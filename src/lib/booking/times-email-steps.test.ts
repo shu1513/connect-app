@@ -27,6 +27,8 @@ const play = vi.hoisted(() => {
 });
 
 vi.mock("server-only", () => ({}));
+// The emails count as translated into every language here (src/lib/written-in.ts): the made-up words below stand in for a round of translating.
+vi.mock("@/lib/written-in", () => ({ writtenIn: () => true }));
 vi.mock("@/db", async () => ({ db: play.db, schema: await vi.importActual("@/db/schema") }));
 vi.mock("@/lib/messages/messages", () => ({
   tell: async (_tx: unknown, telling: Record<string, unknown>) => {

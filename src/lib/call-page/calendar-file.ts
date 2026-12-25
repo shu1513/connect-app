@@ -6,7 +6,8 @@
  * request that still waits has no call at all.
  *
  * The file is made for the person who asks, in their language: the one their account keeps, as for the file in
- * their emails (`calendarEntryOf`; plans/171, part 5, piece 5n). The phone's browser, which comes with a key and
+ * their emails (`calendarEntryOf`; plans/171, part 5, piece 5n). The kept language counts only while the founder
+ * has it open and the emails are translated into it; otherwise the file is English (src/lib/receiver-language.ts). The phone's browser, which comes with a key and
  * no sign-in, gets the language of the person the key stands for.
  *
  * The file's address (src/app/calls/[id]/calendar/route.ts) asks this, and so do the check scripts, which is

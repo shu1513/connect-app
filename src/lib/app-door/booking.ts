@@ -15,6 +15,7 @@ import { proposalForRequest } from "./proposals";
 import { detailsWithheld } from "@/lib/booking/details-withheld";
 import { bookSaid } from "@/lib/booking/book-said";
 import { bookPoints, cardTermsMore, cardTermsWords, cardWords, confirmIdWordsSaid, keptOwnTakenSaid, pointsInView, priceSaid, tooSoonKeptSaid, tooSoonSaid, whatIsAskedFor } from "@/lib/booking/book-words";
+import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { notesWithSaid } from "@/lib/home/person-words";
 import { say } from "@/lib/home/say";
@@ -27,6 +28,7 @@ import { messageToSaid } from "@/lib/home/home-host-words";
 import { requestSaid } from "@/lib/booking/request-said";
 import { endedWords, REQUEST_WORDS, requestPrice, requestTitle, stageWords } from "@/lib/booking/request-words";
 import { cancelQuestion } from "@/lib/home/request-words";
+import { momentInSentence } from "@/lib/moment-written";
 import { words } from "@/words/areas";
 import { CARD_CONSENT_VERSION, cardStepOpen, LIMITS, newRequestKey } from "@/lib/booking/rules";
 import { hostRequestsSaid } from "@/lib/booking/host-requests-said";
@@ -102,8 +104,9 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     title,
     startsAt: page.startsAt.toISOString(),
     minutes: page.minutes,
-    // (The moment in her own time zone is written where the emails write it: English until plans/171, part 5. Only an app from before 14 December 2026 shows the line.)
-    hostTime: say(book.hostTime, { host: name, when: page.hostZoneTime }, language),
+    // (The moment in her own time zone is written in the language of its sentence, as an email writes one:
+    // plans/171, part 5. Only an app from before 14 December 2026 shows the line.)
+    hostTime: say(book.hostTime, { host: name, when: momentInSentence({ timeZone: page.hostZone }, page.startsAt, book.hostTime, BOOKING_WORDS.hostTime, language) }, language),
     // With member time and the rest by card (plans/169): the line says both parts, and they go back with the request.
     ...(page.part ? { part: { memberMinutes: page.part.memberMinutes, cardCents: page.part.cardCents } } : {}),
     // (With member time: a sentence of the area "member-time", plans/171, part 4, piece 4c.)

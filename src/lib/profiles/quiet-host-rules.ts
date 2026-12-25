@@ -10,8 +10,16 @@
  *
  * The count runs from the date of her last sign of life (last-active.ts), as the reminders of plans/79 do. The
  * email's key carries that date: when she comes back and goes quiet again, a new date means one new email.
+ *
+ * The email is written in HER language (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5k):
+ * its sentences are the areas "quiet-host-email" and "quiet-host-email-terms" (quiet-host-email-words.ts), its
+ * greeting the frame's. The line with the postal address is the same in every language.
  */
+import { EMAIL_FRAME, emailFrameIn, type EmailFrame } from "@/lib/email-frame-words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
+import { QUIET_HOST_EMAIL, QUIET_HOST_EMAIL_TERMS, type QuietHostEmailTerms, type QuietHostEmailWords } from "./quiet-host-email-words";
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -66,16 +74,28 @@ export function quietHostProblem(host: QuietHost): string | null {
   return null;
 }
 
-/** The line that names the sender and where they are. The last look before sending asks for this whole line. */
+/**
+ * The line that names the sender and where they are. The last look before sending asks for this whole line, so it
+ * is written exactly so in every language: it is no sentence of an area, and nothing in it is translated.
+ */
 export const quietHostAddressLine = (address: string): string => `${APP_NAME} · ${address}`;
+
+/** The email's sentences in the language it is written in: the host's. `frame`: the greeting every email shares. */
+export type QuietHostSaid = { frame: Pick<EmailFrame, "hi">; words: QuietHostEmailWords; terms: QuietHostEmailTerms; language: Language };
+
+const IN_ENGLISH: QuietHostSaid = { frame: emailFrameIn(EMAIL_FRAME, ENGLISH), words: QUIET_HOST_EMAIL, terms: QUIET_HOST_EMAIL_TERMS, language: ENGLISH };
 
 /**
  * The words, as the founder saw them. The last two lines are what United States law asks for in an advertising
  * email: who sends it and where they are, that it is an advertisement, and how to stop such emails.
+ *
+ * `said`: the sentences in the host's language; left out, English. The lines keep their order in every language:
+ * the address line stands on a line of its own with a line after it, as the look before sending asks.
  */
-export function quietHostWords(facts: { name: string; link: string; address: string; stopUrl: string }): { subject: string; text: string } {
+export function quietHostWords(facts: { name: string; link: string; address: string; stopUrl: string }, said: QuietHostSaid = IN_ENGLISH): { subject: string; text: string } {
+  const { language } = said;
   return {
-    subject: "Your page is still here",
-    text: [`Hi ${facts.name},`, "", "Your followers would love to talk with you. Open a few hours and let them book a call:", facts.link, "", "—", quietHostAddressLine(facts.address), `Advertisement. To stop emails like this: ${facts.stopUrl}`].join("\n"),
+    subject: say(said.words.subject, {}, language),
+    text: [said.frame.hi(facts.name), "", say(said.words.invite, { link: facts.link }, language), "", "—", quietHostAddressLine(facts.address), say(said.terms.advertisement, { url: facts.stopUrl }, language)].join("\n"),
   };
 }

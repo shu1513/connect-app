@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // The database is stood in for. `people`: what each account keeps (its switch for files in emails, its language).
 // `read`: every read, by what was asked for, so a test can say that a language was read, or was not.
 vi.mock("server-only", () => ({}));
+// The emails count as translated into every language here (src/lib/written-in.ts): the made-up words below stand in for a round of translating.
+vi.mock("@/lib/written-in", () => ({ writtenIn: () => true }));
 const base = vi.hoisted(() => ({
   people: {} as Record<string, { byEmail: boolean; language: string | null }>,
   /** Whom the next read of a person's row is about: the stand-in does not read the question, so a test names them. */

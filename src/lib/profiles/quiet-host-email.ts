@@ -9,12 +9,17 @@
  * while there is no postal address.
  *
  * Writing the email does not move her last active date.
+ *
+ * It is written in her own language, read with her row (plans/171, part 5, piece 5k).
  */
 import { and, eq, gt, inArray, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { errorSummary, queueEmail } from "@/lib/email";
+import { emailFrame } from "@/lib/email-frame";
 import { unsubscribeHeaders, unsubscribeTokenFor, unsubscribeUrl } from "@/lib/notifications/unsubscribe";
 import { hasShareAtConnect } from "@/lib/payments/collect";
+import { receiverLanguages } from "@/lib/receiver-language";
+import { words } from "@/words/areas";
 import { NO_ADDRESS_YET, QUIET_AFTER_DAYS, QUIET_UNTIL_DAYS, quietEmailDue, quietEmailExpiresAt, quietHostAddressLine, quietHostEmailsAddress, quietHostKey, quietHostProblem, quietHostWords, readQuietHostKey } from "./quiet-host-rules";
 
 /** Why a host with money waiting gets no such email. */
@@ -32,6 +37,8 @@ const HOST = {
   name: schema.user.name,
   email: schema.user.email,
   unsubscribeToken: schema.user.unsubscribeToken,
+  /** The language the email is written in, if the founder has it open. */
+  language: schema.user.language,
   lastActiveAt: schema.user.hostLastActiveAt,
   closedAt: schema.user.closedAt,
   deletedAt: schema.user.deletedByOwnerAt,
@@ -63,6 +70,8 @@ export async function writeQuietHostEmails(now: Date, only?: { hostIds: string[]
   // Most rounds find every due email already written: one read says which.
   const keys = due.map(({ key }) => key);
   const alreadyWritten = new Set((await db.select({ key: schema.emailOutbox.dedupeKey }).from(schema.emailOutbox).where(inArray(schema.emailOutbox.dedupeKey, keys))).map((row) => row.key));
+  // One look-up of the languages for the whole round: the founder's list of open languages is read at most once.
+  const languages = receiverLanguages();
   let written = 0;
   for (const { host, lastActiveAt, key } of due) {
     if (alreadyWritten.has(key)) continue;
@@ -70,11 +79,13 @@ export async function writeQuietHostEmails(now: Date, only?: { hostIds: string[]
       // A host with a share waiting at Connect, however small, is not written to: plans/79 reminds her of her money.
       if (await hasShareAtConnect(db, host.id)) continue;
       const person = { id: host.id, unsubscribeToken: host.unsubscribeToken ?? (await unsubscribeTokenFor(host.id)) };
-      const words = quietHostWords({ name: host.name, link: `${appUrl()}/host`, address, stopUrl: unsubscribeUrl(person, "marketing") });
+      const language = await languages.of(host);
+      const said = { frame: emailFrame(language), words: words(language, "quiet-host-email"), terms: words(language, "quiet-host-email-terms"), language };
+      const email = quietHostWords({ name: host.name, link: `${appUrl()}/host`, address, stopUrl: unsubscribeUrl(person, "marketing") }, said);
       const told = await queueEmail(db, {
         to: host.email,
-        subject: words.subject,
-        text: words.text,
+        subject: email.subject,
+        text: email.text,
         key,
         // An email that could not be sent in its window is dropped.
         expiresAt: quietEmailExpiresAt(lastActiveAt),

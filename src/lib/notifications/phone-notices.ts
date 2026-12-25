@@ -583,12 +583,15 @@ export async function deliverPhoneNotices(now: Date, transport?: Transport, only
       await settle(row, { status: "queued", nextAttemptAt: new Date(at.getTime() + IN_CALL_WAIT_MS) });
       continue;
     }
-    if (!phone || !isNoticeKind(row.kind) || !(await stillSo(row, at))) {
+    // The account's language is asked BEFORE the last look at whether the event still stands, so that nothing
+    // waits between that look and the hand-over (as before the words had a language).
+    const language = phone && isNoticeKind(row.kind) ? await languages.of(stands?.account) : null;
+    if (!phone || !isNoticeKind(row.kind) || language === null || !(await stillSo(row, at))) {
       await settle(row, { status: "not_wanted", lastError: phone ? "no longer so at the moment of sending" : "the phone or its sign-in no longer stands" });
       continue;
     }
     // Written now, in the account's language: the row kept the event, not the words.
-    const words = noticeWords(row.kind, row.variant, noticeSaid(await languages.of(stands?.account)));
+    const words = noticeWords(row.kind, row.variant, noticeSaid(language));
     const attempts = row.attempts + 1;
     let answer;
     try {

@@ -5,13 +5,21 @@
  *
  * The box on her home page and her Hosting page, and what "Take calls again" answers, are the areas "calls-pause"
  * and "calls-pause-refusals" (./pause-words.ts; plans/171, part 3, piece 3r), said in her language.
- * `MISSED_CALLS_WORDS` below keeps their English under the names they had, for the emails, the founder's pages
- * and the check scripts; no screen of hers reads it any more.
+ * `MISSED_CALLS_WORDS` below keeps their English under the names they had, for the founder's pages and the
+ * check scripts; no screen of hers reads it any more.
+ *
+ * Her emails are written in HER language (plans/171, part 5, piece 5j): their sentences are in the area
+ * "safety-email-terms" (src/lib/safety/email-words.ts), and `pauseEmail` and `awayEmail` are handed them as she
+ * reads them (`safetyEmailSaid`, src/lib/safety/email-said.ts). The founder's email stays English, here.
  */
 import { AWAY, AWAY_DAYS, type PauseLift } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
-import { ENGLISH } from "@/lib/home/languages";
-import { awayRanOutSaid, CALLS_PAUSE_REFUSALS, CALLS_PAUSE_WORDS, onlyAppSaid, takingAgainSaid } from "./pause-words";
+import { insideSaid, sentenceLanguage, type Inside } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { LIST_WORDS, listSaid, type ListWords } from "@/lib/home/list-words";
+import { say } from "@/lib/home/say";
+import { ENGLISH_SAFETY_EMAIL, SAFETY_EMAIL_TERMS, type SafetyEmailWords } from "@/lib/safety/email-words";
+import { awayRanOutSaid, CALLS_PAUSE_REFUSALS, CALLS_PAUSE_WORDS, onlyAppSaid, takingAgainSaid, type CallsPauseRefusals } from "./pause-words";
 
 export { pauseBox, type MissedCall, type PauseBox } from "./pause-words";
 
@@ -41,39 +49,84 @@ export const MISSED_CALLS_WORDS = {
   adminButton: "Let her take calls again",
 } as const;
 
-// plans/171, part 5. The emails below stay English: an email is moved with the emails.
-/** The same sentence for an email: each call with its time already written out for her. */
+/**
+ * What her emails are written from: the areas "safety-email" and "safety-email-terms" with the frame, as she reads
+ * them, and three things other areas hold already: the name of the button on her home page (the area
+ * "calls-pause"; it stands inside a sentence, so it comes in her words and in English), "Only {app} can start your
+ * hosting again. Write to {supportEmail}." (the area "calls-pause-refusals"), and how a list is joined before its
+ * last two things (the area "lists").
+ */
+export type CallsEmailSaid = SafetyEmailWords & { button: Inside; onlyApp: CallsPauseRefusals["onlyApp"]; lists: Pick<ListWords, "start" | "middle"> };
+
+/** The same in English. */
+export const ENGLISH_CALLS_EMAIL: CallsEmailSaid = { ...ENGLISH_SAFETY_EMAIL, button: CALLS_PAUSE_WORDS.button, onlyApp: CALLS_PAUSE_REFUSALS.onlyApp, lists: LIST_WORDS };
+
+/**
+ * A call she missed, as an email names it: who waited, and when it was to start, written out in her time zone.
+ * `when` is a finished text, or a function that writes the moment in the language it is asked for: the moment
+ * stands inside a sentence and follows that sentence's language (`momentWritten`, src/lib/moment-written.ts).
+ */
+export type MissedInEmail = { name: string; when: string | ((written: Language) => string) };
+
+/** The calls in a row for the founder's email, in English as everything the founder is emailed: each call with its time already written out. */
 const listedPlain = (missed: { name: string; when: string }[]): string => missed.map((call, index) => `${index === 0 ? "" : index === missed.length - 1 ? ", and " : ", "}with ${call.name} on ${call.when}`).join("");
 
-/** The email to the host at the moment of the pause. */
-export function pauseEmail(input: { name: string; lift: PauseLift; missed: { name: string; when: string }[]; supportEmail: string; homeUrl: string }): { subject: string; text: string } {
+/**
+ * The paragraph that says why, with the calls she missed where some are known. The calls stand INSIDE that
+ * sentence, so each of them, its moment and the words between them follow the sentence's language: English while
+ * the sentence still waits for its translation.
+ */
+function whySaid({ terms, lists, language }: CallsEmailSaid, key: "missedTwo" | "missedNext", missed: MissedInEmail[]): string {
+  if (missed.length === 0) return terms[`${key}None`];
+  // Hers only when BOTH are translated, the sentence and the "with Ben on …" that stands in it: with one of them
+  // still waiting the whole paragraph is English, so that no English "with Ben on" holds a day in her language.
+  const hers = sentenceLanguage(terms[key], SAFETY_EMAIL_TERMS[key], language) === language && sentenceLanguage(terms.missedCall, SAFETY_EMAIL_TERMS.missedCall, language) === language;
+  const inside = hers ? language : ENGLISH;
+  const [own, joined] = hers ? [terms, lists] : [SAFETY_EMAIL_TERMS, LIST_WORDS];
+  const each = missed.map((call) => say(own.missedCall, { name: call.name, when: typeof call.when === "string" ? call.when : call.when(inside) }, inside));
+  return say(own[key], { calls: listSaid({ ...own.missedList, start: joined.start, middle: joined.middle }, each, inside) }, inside);
+}
+
+/** The email to the host at the moment of the pause, in her language (`said`; left out: English, for the tests). */
+export function pauseEmail(input: { name: string; lift: PauseLift; missed: MissedInEmail[]; supportEmail: string; homeUrl: string }, said: CallsEmailSaid = ENGLISH_CALLS_EMAIL): { subject: string; text: string } {
+  const { terms, frame, language } = said;
   const { name, lift, missed, supportEmail, homeUrl } = input;
-  const calls = missed.length > 0 ? `: ${listedPlain(missed)}` : "";
-  const follows =
-    `So your hosting on ${APP_NAME} is paused: nobody can book you or ask you for a call, the calls you had coming were cancelled at no charge, and your members cannot use their time. Membership time a member has not used by the end of their month goes back to them. Everything else about your account is as before.`;
+  const follows = say(terms.callsMeans, { app: APP_NAME }, language);
   if (lift === "host") {
     return {
-      subject: `You are not taking calls on ${APP_NAME} at the moment`,
-      text: `Hi ${name},\n\nYou were not there for two booked calls in a row${calls}.\n\n${follows}\n\nYou can start again yourself: sign in and press "${MISSED_CALLS_WORDS.button}" on your home page.\n\nIf you are then not there for your next booked call, your hosting is paused again, and only ${APP_NAME} can start it again.\n\n${homeUrl}\n`,
+      subject: say(terms.callsSubject, { app: APP_NAME }, language),
+      text: `${[
+        frame.hi(name),
+        whySaid(said, "missedTwo", missed),
+        follows,
+        say(terms.callsStartAgain, { button: insideSaid(said.button, terms.callsStartAgain, SAFETY_EMAIL_TERMS.callsStartAgain, language) }, language),
+        say(terms.callsNextMiss, { app: APP_NAME }, language),
+        homeUrl,
+      ].join("\n\n")}\n`,
     };
   }
   return {
-    subject: `Your hosting on ${APP_NAME} is paused again`,
-    text: `Hi ${name},\n\nAfter you started taking calls again, you were not there for your next booked call${calls}.\n\n${follows}\n\n${MISSED_CALLS_WORDS.onlyConnect(supportEmail)}\n`,
+    subject: say(terms.callsAgainSubject, { app: APP_NAME }, language),
+    text: `${[frame.hi(name), whySaid(said, "missedNext", missed), follows, onlyAppSaid(said, supportEmail, language)].join("\n\n")}\n`,
   };
 }
 
 /**
- * The one email to a host who is paused for being away (plans/155, rule 10). No reminder follows it. It says
- * what the pause does and what it leaves alone: her booked calls stay booked.
+ * The one email to a host who is paused for being away (plans/155, rule 10), in her language. No reminder follows
+ * it. It says what the pause does and what it leaves alone: her booked calls stay booked.
  */
-export function awayEmail(input: { name: string; ranOut: number; homeUrl: string }): { subject: string; text: string } {
+export function awayEmail(input: { name: string; ranOut: number; homeUrl: string }, said: CallsEmailSaid = ENGLISH_CALLS_EMAIL): { subject: string; text: string } {
+  const { terms, frame, language } = said;
   return {
-    subject: `You are not taking calls on ${APP_NAME} at the moment`,
-    text:
-      `Hi ${input.name},\n\nYou have not opened ${APP_NAME} for ${AWAY_DAYS} days, and ${input.ranOut > 1 ? `${input.ranOut} requests for a call` : "a request for a call"} ran out without an answer.\n\n` +
-      `So your hosting is paused: nobody can ask you for a call or book you, and your members cannot book new calls. Membership time a member has not used by the end of their month goes back to them. The calls you have booked stay booked, and everything else about your account is as before.\n\n` +
-      `You can start again yourself at any time: sign in and press "${MISSED_CALLS_WORDS.button}" on your home page.\n\n${input.homeUrl}\n`,
+    subject: say(terms.callsSubject, { app: APP_NAME }, language),
+    text: `${[
+      frame.hi(input.name),
+      // One request, or a count that was lost, is "a request for a call".
+      say(terms.awayRanOut, { app: APP_NAME, days: AWAY_DAYS, count: Math.max(1, input.ranOut) }, language),
+      terms.awayMeans,
+      say(terms.awayStartAgain, { button: insideSaid(said.button, terms.awayStartAgain, SAFETY_EMAIL_TERMS.awayStartAgain, language) }, language),
+      input.homeUrl,
+    ].join("\n\n")}\n`,
   };
 }
 

@@ -11,7 +11,8 @@
  * the reader's language. What is SAVED is written here and stays English, byte for byte, whoever reads: the
  * sentence on a payment that waits (a rule reads the report's number out of it), staff's two decisions on a
  * closed report, the note on a hold that staff let go (which a receipt looks up again when it shows it), and the
- * sentence of the refund. So does what only the founder reads, and the three emails (emails are part 5 of that plan).
+ * sentence of the refund. So does what only the founder reads. What the reporter is emailed when staff have decided
+ * is written in the reporter's language (`reportClosedEmail`, ./person-emails.ts; the area "safety-email-terms").
  */
 import { APP_NAME } from "@/lib/home/app-name";
 import { say } from "@/lib/home/say";
@@ -117,13 +118,6 @@ export const STAND_IN_WORDS = {
   letGo: LET_GO,
   /** The founder's own sentence of the refund, after the ground the Host Agreement names; the customer and the host read it. */
   refundSentence: REFUND_SENTENCE,
-
-  // plans/171, part 5.
-  /** What the reporter is emailed when staff have decided. */
-  emailConfirmed: "We looked into it. You are not charged for this call. If it was already charged, the money is on its way back to you.",
-  emailCharged: "We looked into it. This call is charged as usual.",
-  /** Staff found it was the host, but the money had been let go meanwhile (nobody decided in time). */
-  emailNothingLeft: "We looked into it. Nothing is charged for this call.",
 
   /**
    * Two plain facts on staff's card of such a report (plans/62-stand-in-hosts.md, decision 28b). They only help the

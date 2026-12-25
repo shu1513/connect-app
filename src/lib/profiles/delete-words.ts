@@ -18,8 +18,13 @@
  *
  * Not here, because a sentence stands once: "Password" and "Your account is deleted. …" (the area
  * "sign-in"), "My earnings" (the area "hosting"), "your host" (the area "membership").
+ *
+ * The two emails of a deleted account are written here too, in the language of the person who receives them
+ * (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5j): their sentences are `DELETING_EMAILS`,
+ * which is a part of the area "profile-email-terms" (./email-words.ts) and is read only by the server.
  */
 import type { Part } from "@/lib/booking/book-words";
+import { EMAIL_FRAME, emailFrameIn, type EmailFrame } from "@/lib/email-frame-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { HOSTING_FRAME_WORDS } from "@/lib/home/hosting-frame-words";
@@ -264,7 +269,55 @@ export type DeleteSaid = ReturnType<typeof deleteSaid>;
  */
 export const DELETE_WORDS = { ...deleteSaid(ENGLISH_DELETE, ENGLISH), ...DELETE_ACCOUNT_REFUSALS } as const;
 
-// plans/171, part 5.
+/**
+ * The two emails of a deleted account, as sentences: the one at the lock, and the last one, when the details are
+ * removed. A part of the area "profile-email-terms" (./email-words.ts), because they say what deleting does and
+ * what is kept. A paragraph is one entry. `{app}`: the app's name; `{reference}`: the account's own number, to name
+ * when writing to support.
+ *
+ * Not here, because it stands once: "Your saved cards are removed at Stripe. A payout account at Stripe stays
+ * open, …" is the screen's own sentence (`DELETE_ACCOUNT_TERMS.wiped`), read from there.
+ */
+export const DELETING_EMAILS = {
+  // ---- The email at the lock.
+  deletedSubject: "You deleted your {app} account",
+  deletedClosed: "You deleted your {app} account. It is closed, and nobody can sign in to it.",
+  /** What ended; the second for someone whose photo was deleted at the lock. */
+  deletedEnded: "Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships you were part of have ended.",
+  deletedEndedPhoto: "Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships you were part of have ended. Your photo is deleted.",
+  deletedMoney: "Deleting your account cancelled no money you owe and stopped no bank dispute. A payment made in the past can still be disputed by a customer's bank.",
+  /** For a host only: what happens to earnings she left, with no amounts of hers, and how to object to a take-back now that she cannot sign in. */
+  deletedHost:
+    "Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole. An email tells you each time. You can still tell us that you think a take-back is wrong: write to {supportEmail} from the account's email address.",
+  /** `{days}`: the promise (`WIPE_WITHIN_DAYS`). */
+  deletedDetails:
+    "Your details are removed within {days, plural, one {# day} other {# days}}. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. The same goes for a call with a refund request that still needs an answer or a report we have not closed. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept, with its emails, until that is over. A second email tells you when we have finished removing your details.",
+  deletedReference: "If you write to us about this account, name this reference: {reference}",
+
+  // ---- The second and last email. It names nobody: by then the name is gone.
+  removedSubject: "Your details have been removed from {app}",
+  removedDone:
+    "You deleted your {app} account. We have now removed your details: your name, your email address, your photo, your sign-ins and what you wrote. Your saved cards are removed at Stripe. If you did an ID check, Stripe has been asked to remove its pictures, which can take Stripe a few days.",
+  // (An email kept for such a case is kept whole, so it still shows the address it was sent to, and a report keeps
+  // what it captured: wiping.ts.)
+  removedKept:
+    "What is kept: records of calls and payments, without your name, for as long as the law asks for them. Reports, and a picture we had to remove and report, are kept for as long as the privacy page says. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept with what was written in it, and with its emails, until that is over. A payout account at Stripe stays open; Stripe keeps what it must under its own duties.",
+  removedLast:
+    "This is the last email from {app} to this address. We have removed the address from your account. It can still appear inside a record we keep, such as a report or an email kept for a legal claim, a complaint or a request from an authority.",
+  removedReference: "If you write to us about this, name this reference: {reference}",
+} as const;
+export type DeletingEmails = typeof DELETING_EMAILS;
+
+/**
+ * What the two emails are written from, as one receiver reads it: their sentences, the screen's sentence about
+ * saved cards, the frame every email shares ("Hi Sam,", the last lines), and the receiver's language
+ * (`deletingEmailSaid`, ./email-said.ts).
+ */
+export type DeletingSaid = { deleting: DeletingEmails; cards: string; frame: EmailFrame; language: Language };
+
+/** The same in English, as the code writes it: for the check scripts and the tests. */
+export const ENGLISH_DELETING: DeletingSaid = { deleting: DELETING_EMAILS, cards: DELETE_ACCOUNT_TERMS.wiped[4], frame: emailFrameIn(EMAIL_FRAME, ENGLISH), language: ENGLISH };
+
 /**
  * The email at the lock, written straight to the person's address in the same database step. It
  * says what the screen said, in the past tense, and gives the account's own number as a reference
@@ -273,31 +326,35 @@ export const DELETE_WORDS = { ...deleteSaid(ENGLISH_DELETE, ENGLISH), ...DELETE_
  *
  * A host also reads what happens to earnings she left, in general words with no amounts, and how to
  * object to a take-back now that she cannot sign in (part 19b).
+ *
+ * `said`: the sentences in the language of the person who deleted (left out: English).
  */
-export function deletedEmail(input: {
-  name: string;
-  reference: string;
-  supportEmail: string;
-  /** A photo of theirs was deleted at the lock. False for someone with none, and for one Connect removed and kept for a report. */
-  photoDeleted: boolean;
-  /** They had a host profile. */
-  host?: boolean;
-}): { subject: string; text: string } {
+export function deletedEmail(
+  input: {
+    name: string;
+    reference: string;
+    supportEmail: string;
+    /** A photo of theirs was deleted at the lock. False for someone with none, and for one Connect removed and kept for a report. */
+    photoDeleted: boolean;
+    /** They had a host profile. */
+    host?: boolean;
+  },
+  said: DeletingSaid = ENGLISH_DELETING,
+): { subject: string; text: string } {
+  const { deleting, frame, language } = said;
   return {
-    subject: `You deleted your ${APP_NAME} account`,
-    text:
-      `Hi ${input.name},\n\n` +
-      `You deleted your ${APP_NAME} account. It is closed, and nobody can sign in to it.\n\n` +
-      `Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships you were part of have ended.${input.photoDeleted ? " Your photo is deleted." : ""}\n\n` +
-      "Deleting your account cancelled no money you owe and stopped no bank dispute. A payment made in the past can still be disputed by a customer's bank.\n\n" +
-      (input.host
-        ? "Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole. An email tells you each time. " +
-          `You can still tell us that you think a take-back is wrong: write to ${input.supportEmail} from the account's email address.\n\n`
-        : "") +
-      `Your details are removed within ${WIPE_WITHIN_DAYS} days. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. The same goes for a call with a refund request that still needs an answer or a report we have not closed. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept, with its emails, until that is over. A second email tells you when we have finished removing your details.\n\n` +
-      "Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.\n\n" +
-      `If you write to us about this account, name this reference: ${input.reference}\n\n` +
-      `—\n${APP_NAME} · questions: ${input.supportEmail}`,
+    subject: say(deleting.deletedSubject, { app: APP_NAME }, language),
+    text: [
+      frame.hi(input.name),
+      say(deleting.deletedClosed, { app: APP_NAME }, language),
+      input.photoDeleted ? deleting.deletedEndedPhoto : deleting.deletedEnded,
+      deleting.deletedMoney,
+      ...(input.host ? [say(deleting.deletedHost, { supportEmail: input.supportEmail }, language)] : []),
+      say(deleting.deletedDetails, { days: WIPE_WITHIN_DAYS }, language),
+      said.cards,
+      say(deleting.deletedReference, { reference: input.reference }, language),
+      frame.footer(input.supportEmail),
+    ].join("\n\n"),
   };
 }
 
@@ -305,18 +362,22 @@ export function deletedEmail(input: {
  * The second and last email (part 19c): written in the step that removes the name and the address, to the address as
  * it was, once. It names nobody: by then the name is gone. It says what was removed, what is kept and for how long,
  * and the reference the first email gave.
+ *
+ * `said`: the sentences in the language the person HAD (left out: English). The language is cleared with the rest
+ * of the row before this email is written, so whoever writes it reads the language first and carries it here
+ * (./wiping.ts).
  */
-export function removedEmail(input: { reference: string; supportEmail: string }): { subject: string; text: string } {
+export function removedEmail(input: { reference: string; supportEmail: string }, said: DeletingSaid = ENGLISH_DELETING): { subject: string; text: string } {
+  const { deleting, frame, language } = said;
   return {
-    subject: `Your details have been removed from ${APP_NAME}`,
-    text:
-      "Hello,\n\n" +
-      `You deleted your ${APP_NAME} account. We have now removed your details: your name, your email address, your photo, your sign-ins and what you wrote. Your saved cards are removed at Stripe. If you did an ID check, Stripe has been asked to remove its pictures, which can take Stripe a few days.\n\n` +
-      "What is kept: records of calls and payments, without your name, for as long as the law asks for them. Reports, and a picture we had to remove and report, are kept for as long as the privacy page says. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept with what was written in it, and with its emails, until that is over. A payout account at Stripe stays open; Stripe keeps what it must under its own duties.\n\n" +
-      // (An email kept for such a case is kept whole, so it still shows the address it was sent to, and a report keeps
-      // what it captured: wiping.ts.)
-      `This is the last email from ${APP_NAME} to this address. We have removed the address from your account. It can still appear inside a record we keep, such as a report or an email kept for a legal claim, a complaint or a request from an authority.\n\n` +
-      `If you write to us about this, name this reference: ${input.reference}\n\n` +
-      `—\n${APP_NAME} · questions: ${input.supportEmail}`,
+    subject: say(deleting.removedSubject, { app: APP_NAME }, language),
+    text: [
+      frame.hello(),
+      say(deleting.removedDone, { app: APP_NAME }, language),
+      deleting.removedKept,
+      say(deleting.removedLast, { app: APP_NAME }, language),
+      say(deleting.removedReference, { reference: input.reference }, language),
+      frame.footer(input.supportEmail),
+    ].join("\n\n"),
   };
 }

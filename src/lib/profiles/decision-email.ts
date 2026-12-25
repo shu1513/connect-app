@@ -1,9 +1,30 @@
 /**
- * The words of the email a host gets when their page goes live (by itself, or by staff) or when staff decline or suspend it. Kept apart
- * from the sending (see emails.ts) so they can be read and tested on their own.
+ * The words of the emails about a decision of the app's people on a host's page or on an account: her page goes
+ * live (by itself, or by staff), staff decline or suspend it, staff take a confirmed account off, or staff close
+ * the whole account. Kept apart from the sending (see emails.ts and closing.ts) so they can be read and tested on
+ * their own.
+ *
+ * Each is written in the language of the person who RECEIVES it, never of the staff member who pressed
+ * (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5j): the sentences are the areas
+ * "profile-email" and "profile-email-terms" (./email-words.ts), handed in as that person reads them
+ * (`profileEmailSaid`, ./email-said.ts). Left out, they are English, to the letter as these emails always were.
+ *
+ * A reason is saved in English with the decision, and stays as saved: a rule's title and what staff typed. The
+ * email looks the rule's title up in the receiver's language, as the page of a paused account does
+ * (`pauseReasonSaid`), and writes what staff typed as typed.
+ *
+ * No database and no network.
  */
-import { SUPPORT_EMAIL } from "@/lib/terms";
 import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
+import { pauseReasonSaid } from "@/lib/safety/paused-words";
+import { SUPPORT_EMAIL } from "@/lib/terms";
+import { ENGLISH_PROFILE_EMAIL, PROFILE_EMAIL_TERMS, type ProfileEmailSaid } from "./email-words";
+
+type Email = { subject: string; text: string };
+
+/** A saved reason as its receiver reads it: the rule's title in their language, what staff typed as typed. */
+const reasonSaid = (said: ProfileEmailSaid, reason: string): string => pauseReasonSaid(said.paused, reason, said.language);
 
 export function profileDecisionEmail(
   decision: "approved" | "declined" | "suspended",
@@ -11,40 +32,56 @@ export function profileDecisionEmail(
   url: string,
   /** Why the page was declined or suspended: the rule and the facts (plans/46, decision 11). The Host Agreement promises it (17.4). */
   reason: string | null = null,
-): { subject: string; text: string } {
+  said: ProfileEmailSaid = ENGLISH_PROFILE_EMAIL,
+): Email {
+  const { own, terms, frame, language } = said;
   const hosting = `${url}/host`;
-  const why = reason ? ["", "The reason:", "", reason] : [];
-  const said = {
+  const why = reason ? ["", terms.theReason, "", reasonSaid(said, reason)] : [];
+  // A declined page stays declined until staff change it (plans/62-stand-in-hosts.md, decision 26): no "change it and we look again".
+  const mistake = say(terms.mistakeWrite, { supportEmail: SUPPORT_EMAIL }, language);
+  const written = {
     approved: {
-      subject: `Your ${APP_NAME} page is approved`,
-      lines: [
-        host.hidden
-          ? "Your host profile is approved. Your page is hidden by you at the moment; you can show it again on your Hosting page."
-          : `Your host page is approved and public: ${url}/h/${host.handle}`,
-        "",
-        "People can ask you for a call once your hours are set on your calendar and, if you charge for calls, once your payouts are set up. Your Hosting page shows what is left to do:",
-        hosting,
-      ],
+      subject: own.approvedSubject,
+      lines: [host.hidden ? own.approvedHidden : say(own.approvedPublic, { url: `${url}/h/${host.handle}` }, language), "", own.approvedNext, hosting],
     },
-    declined: {
-      subject: `Your ${APP_NAME} host profile was not approved`,
-      lines: [
-        "Your host profile was not approved. Your page is not public.",
-        ...why,
-        "",
-        // A declined page stays declined until staff change it (plans/62-stand-in-hosts.md, decision 26): no "change it and we look again".
-        `If you think this is a mistake, write to ${SUPPORT_EMAIL} and say what you want looked at again. A person reads it.`,
-      ],
-    },
-    suspended: {
-      subject: `Your ${APP_NAME} host page has been suspended`,
-      lines: [
-        "Your host page has been suspended and is no longer public. Requests that are waiting for your answer are being ended, and your upcoming calls are being cancelled at no charge to your customers.",
-        ...why,
-        "",
-        `If you think this is a mistake, write to ${SUPPORT_EMAIL} and say what you want looked at again. A person reads it.`,
-      ],
-    },
+    declined: { subject: terms.declinedSubject, lines: [terms.declined, ...why, "", mistake] },
+    suspended: { subject: terms.suspendedSubject, lines: [terms.suspended, ...why, "", mistake] },
   }[decision];
-  return { subject: said.subject, text: [`Hi ${host.name},`, "", ...said.lines, "", `—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}`].join("\n") };
+  return { subject: say(written.subject, { app: APP_NAME }, language), text: [frame.hi(host.name), "", ...written.lines, "", frame.footer()].join("\n") };
+}
+
+/**
+ * The email when staff take a confirmed account off (plans/62-stand-in-hosts.md, part 2, decision 21). `account`:
+ * the network and the account's name ("Instagram @maya"). `hidden`: it was a host's last confirmed account, so her
+ * page is not shown. `hosting` false: the person has no host profile and had connected the account for their photo
+ * (plans/129-customers-connect-accounts.md); their email speaks of the account and the Account page.
+ */
+export function accountTakenOffEmail(input: { name: string; account: string; hidden: boolean; hosting?: boolean; url: string }, said: ProfileEmailSaid = ENGLISH_PROFILE_EMAIL): Email {
+  const { own, terms, frame, language } = said;
+  const fills = { account: input.account, app: APP_NAME };
+  if (input.hosting === false) {
+    return {
+      subject: say(own.takenOffAccountSubject, { app: APP_NAME }, language),
+      text: [frame.hi(input.name), "", say(own.takenOffAccount, fills, language), "", own.connectAgain, `${input.url}/account`, "", own.mistakeAnswer].join("\n"),
+    };
+  }
+  return {
+    subject: say(own.takenOffProfileSubject, { app: APP_NAME }, language),
+    text: [frame.hi(input.name), "", say(own.takenOffProfile, fills, language), ...(input.hidden ? ["", terms.pageNeedsAccount] : []), "", own.confirmAgain, `${input.url}/host`, "", own.mistakeAnswer].join("\n"),
+  };
+}
+
+/**
+ * The one email about an account the app's people closed. `reason`: as the founder's form wrote it down, in
+ * English: a rule's title and what was typed, or that the person asked for it, and what was typed. The sentence
+ * the form itself writes is looked up; what a person typed stays as typed.
+ */
+export function accountClosedEmail(input: { name: string; reason: string }, said: ProfileEmailSaid = ENGLISH_PROFILE_EMAIL): Email {
+  const { terms, frame, language } = said;
+  const asked = PROFILE_EMAIL_TERMS.closedOwnRequest;
+  const reason = input.reason === asked ? terms.closedOwnRequest : input.reason.startsWith(`${asked} `) ? `${terms.closedOwnRequest}${input.reason.slice(asked.length)}` : reasonSaid(said, input.reason);
+  return {
+    subject: say(terms.closedSubject, { app: APP_NAME }, language),
+    text: [frame.hi(input.name), say(terms.closed, { app: APP_NAME }, language), terms.theReason, reason, say(terms.mistakeWrite, { supportEmail: SUPPORT_EMAIL }, language), frame.footer()].join("\n\n"),
+  };
 }

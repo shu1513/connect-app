@@ -47,7 +47,7 @@ import { TIP_REFUSALS } from "./tip-refusals";
 import { callDay } from "./tip-rules";
 import { TIP_TERMS_WORDS } from "./tip-terms-words";
 import type { PaymentState } from "./views";
-import { agreementBox, agreementBoxSaid, CONTRIBUTION_WORDING_VERSION, ENGLISH_CONTRIBUTION_TERMS, summarySentences, type ContributionTermsSaid } from "./wording";
+import { agreementBox, agreementBoxQuoted, agreementBoxSaid, CONTRIBUTION_WORDING_VERSION, ENGLISH_CONTRIBUTION_TERMS, summarySentences, type ContributionTermsSaid } from "./wording";
 
 /**
  * Contributions, the tip's own pages and the diary's news, word for word (plans/171, part 4, piece 4k). Their
@@ -454,7 +454,11 @@ describe("what a person agrees to before they contribute (the area \"contributio
     expect(sentences[3]).toBe("„Album“ von Hana: dafür ist Ihr Beitrag. Er kauft keinen Anruf und keine Gegenleistung.");
     expect([sentences[1], sentences[2], sentences[4], sentences[5]]).toEqual([summaryBefore(input)[1], summaryBefore(input)[2], summaryBefore(input)[4], summaryBefore(input)[5]]);
     expect(agreementBoxSaid(1000, german)).toBe(`Ich bin einverstanden: $10.00 werden heute und jeden Monat von ${APP_NAME} auf meiner Karte reserviert.`);
-    // What is written down and sent stays English: the box the confirming email quotes.
+    // The email that confirms a monthly contribution quotes today's box in its RECEIVER's words (part 5, piece 5i),
+    // and an older one in English, as it was recorded (./emails.test.ts). `agreementBox` itself stays English.
+    expect(agreementBoxQuoted(1000, CONTRIBUTION_WORDING_VERSION, german)).toBe(agreementBoxSaid(1000, german));
+    expect(agreementBoxQuoted(1000, "2026-11-20", german)).toBe(agreementBox(1000, "2026-11-20"));
+    expect(agreementBoxQuoted(1000, undefined)).toBe(boxBefore("$10.00"));
     expect(agreementBox(1000)).toBe(boxBefore("$10.00"));
   });
 });

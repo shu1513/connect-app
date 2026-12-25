@@ -32,6 +32,8 @@ const stood = vi.hoisted(() => {
 });
 
 vi.mock("@/db", async () => ({ db: stood.db, schema: await vi.importActual("@/db/schema") }));
+// The emails count as translated into every language here (src/lib/written-in.ts): the made-up words below stand in for a round of translating.
+vi.mock("@/lib/written-in", () => ({ writtenIn: () => true }));
 // The founder's list of open languages.
 vi.mock("@/lib/safety/switches", () => ({ switches: async () => (stood.state.listRead++, { openLanguages: stood.state.open }) }));
 // Her reminder to check in is still due, whoever asks.

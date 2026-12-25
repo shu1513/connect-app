@@ -5,7 +5,9 @@
  *
  *  - `ID_CHECK_TERMS` (the area "id-check-terms"): what a person agrees to before a check is started.
  *  - `ID_CHECK_REFUSALS` (the area "id-check-refusals"): what the server refuses with.
- *  - `ID_CHECK_EMAILS`: the emails, English until part 5.
+ *  - `ID_CHECK_EMAILS`: the emails in English, under the names they had. The email to the account that already
+ *    has an ID is written in ITS language (`idHolderEmail`; the area "safety-email-terms", ./email-words.ts;
+ *    plans/171, part 5, piece 5j). The three lines of the email about a new request stand here, as they were.
  *
  * Each function is handed the sentences in the reader's language (`words(language, "id-check")`), so the website's
  * page and the phone apps' door say the same in every language. No database and no network.
@@ -16,6 +18,7 @@ import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { ID_CHECK_WORDS, type IdCheckWords } from "@/lib/home/id-check-words";
 import { ENGLISH } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
+import { ENGLISH_SAFETY_EMAIL, type SafetyEmailWords } from "./email-words";
 
 /**
  * What a person AGREES to before a check is started, on the website's page and in the phone apps: the sentence
@@ -74,14 +77,27 @@ export const ID_CHECK_REFUSALS = {
   beforeKeep: "Confirm who you are before you keep or propose a time for someone.",
 } as const;
 
-/** The emails about the check. They stay as they are, in English. */
-// plans/171, part 5.
+/**
+ * One ID, one account (plans/86-one-id-one-account.md): the email to the account that already has the ID
+ * (decision 7), in the language of that account's holder. It names nobody but the holder. `said`: the area
+ * "safety-email-terms" and the frame as they read them (`safetyEmailSaid`, ./email-said.ts).
+ */
+const holderLines = ({ terms, language }: Pick<SafetyEmailWords, "terms" | "language">): string =>
+  [say(terms.idRefused, { app: APP_NAME }, language), terms.idYours, terms.idNotYou].join("\n\n");
+export function idHolderEmail(said: Pick<SafetyEmailWords, "terms" | "frame" | "language">, input: { name: string; supportEmail: string }): { subject: string; text: string } {
+  return {
+    subject: say(said.terms.idSubject, { app: APP_NAME }, said.language),
+    text: [said.frame.hi(input.name), "", holderLines(said), "", said.frame.footer(input.supportEmail)].join("\n"),
+  };
+}
+
+/** The emails about the check, in English. */
 export const ID_CHECK_EMAILS = {
-  // One ID, one account (plans/86-one-id-one-account.md).
-  /** The email to the account that already has the ID (decision 7). It names nobody. */
-  holderSubject: `Someone tried to use your ID for another ${APP_NAME} account`,
-  holderEmail:
-    `Someone tried to use the ID on your ${APP_NAME} account to confirm a new account. That check was refused: one ID can be linked to one account only.\n\nIf it was you: one person can have one account, and this is yours. Sign in with this email address.\n\nIf it was not you, write to us.`,
+  // The email to the account that already has the ID, in English (`idHolderEmail` writes it for its receiver).
+  holderSubject: say(ENGLISH_SAFETY_EMAIL.terms.idSubject, { app: APP_NAME }, ENGLISH),
+  holderEmail: holderLines(ENGLISH_SAFETY_EMAIL),
+  // The three below in English, for the check script that looks for them. The email itself reads them in the host's
+  // language from the area "booking-email-terms" (src/lib/booking/email-words.ts; a test there holds the two equal).
   /** In the email about a new request, for a host who has not passed. The address of the check follows it. */
   inEmail: "Before you can accept it, confirm who you are with a photo of your ID and a selfie. It takes a few minutes:",
   inEmailPending: "Before you can accept it, your ID check has to be finished. See where it stands:",
@@ -144,7 +160,7 @@ export const idNeededLineOf = (line: IdNeededLine | IdNeededEnglish): IdNeededLi
  */
 // Her requests, "Available now", her posts and a kept or proposed time ask `idNeededSaid` (./identity-said.ts) with
 // their reader's language. Still read under these names: by the steps that throw one of the four refusals, by her
-// list of requests to name the line it wants, and by the emails (part 5).
+// list of requests to name the line it wants.
 export const HOST_ID_WORDS = {
   toAccept: ID_CHECK_WORDS.needed.toAccept,
   toUse: ID_CHECK_WORDS.needed.toUse,
@@ -153,7 +169,7 @@ export const HOST_ID_WORDS = {
   refusedNow: ID_CHECK_REFUSALS.beforeNow,
   refusedMembership: ID_CHECK_REFUSALS.beforeMembership,
   refusedKeep: ID_CHECK_REFUSALS.beforeKeep,
-  // plans/171, part 5.
+  // In English, for the check script (see ID_CHECK_EMAILS).
   inEmail: ID_CHECK_EMAILS.inEmail,
   inEmailPending: ID_CHECK_EMAILS.inEmailPending,
   inEmailNoTries: ID_CHECK_EMAILS.inEmailNoTries,

@@ -188,6 +188,12 @@ import { TIMES_EMAIL, TIMES_EMAIL_TERMS } from "@/lib/booking/times-email-words"
 import { MEMBERSHIP_EMAIL, MEMBERSHIP_EMAIL_TERMS } from "@/lib/membership/email-sentences";
 import { TAKEBACK_EMAIL, TAKEBACK_EMAIL_TERMS } from "@/lib/disputes/takeback-email-words";
 import { BOOKING_EMAIL, BOOKING_EMAIL_TERMS } from "@/lib/booking/email-words";
+import { CONTRIBUTION_EMAIL, CONTRIBUTION_EMAIL_TERMS } from "@/lib/contributions/contribution-email-words";
+import { FOLLOW_EMAIL } from "@/lib/follows/email-words";
+import { WAIT_EMAIL, WAIT_EMAIL_TERMS } from "@/lib/waits/email-words";
+import { QUIET_HOST_EMAIL, QUIET_HOST_EMAIL_TERMS } from "@/lib/profiles/quiet-host-email-words";
+import { SAFETY_EMAIL, SAFETY_EMAIL_TERMS } from "@/lib/safety/email-words";
+import { PROFILE_EMAIL, PROFILE_EMAIL_TERMS } from "@/lib/profiles/email-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -614,6 +620,28 @@ export const AREAS = {
   "booking-email": BOOKING_EMAIL,
   /** What those emails tell a person about money, a deadline, a cancelling rule or their rights (piece 5b): what is held or charged and when, that a hold is not a charge, what goes back to a membership or a card, until when a card can be confirmed and what happens if it is not, what is owed after a call paid for afterwards, until when a host can answer, and that she must pass the identity check before she can accept. An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
   "booking-email-terms": BOOKING_EMAIL_TERMS,
+  /** The emails about a contribution to a host's project and about a tip, for the person who gave and for the host (part 5, piece 5i): most subjects, the news itself, why something ended, and the line over a link. Written in the language of the person who receives the email. Only the website's server and the always-on helper say it: the phone apps never carry it, and no file of their door reads it. */
+  "contribution-email": CONTRIBUTION_EMAIL,
+  /** What those emails tell a person about their money and their rights (piece 5i): what is held, taken, charged, paid back or owed, and when; until when a payment can be cancelled and how a contribution is stopped; what a contribution or a tip is and does not buy; what a pause or an end does to money. An area of its own, so that a round of translating can leave it out until a lawyer has read it. Only the website's server and the helper say it, like "contribution-email". */
+  "contribution-email-terms": CONTRIBUTION_EMAIL_TERMS,
+  /** The two emails to a follower (part 5, piece 5k): "Anna is available now" and "Anna wrote in her diary", written in the follower's language. Their greeting and last lines are the frame's. Switched off while there is no postal address. The second names a project's diary: only the server's emails say it, never the phone apps or their door. */
+  "follow-email": FOLLOW_EMAIL,
+  /** "Maya has a time open" (piece 5k): the message from the app to someone who pressed "Notify me", and its email, written in that person's language and kept as written. The email is not sent while there is no postal address. Only the server says it. */
+  "wait-email": WAIT_EMAIL,
+  /** The line of that email that says how to stop being told about this host (piece 5k): what the law asks for in an email that offers something for sale. An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "wait-email-terms": WAIT_EMAIL_TERMS,
+  /** The one email to a host who has gone quiet (piece 5k): "Your page is still here", written in her language. Not written while there is no postal address. Only the server says it. */
+  "quiet-host-email": QUIET_HOST_EMAIL,
+  /** The last line of that email (piece 5k): that it is an advertisement, and how to stop such emails, as United States law asks. An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "quiet-host-email-terms": QUIET_HOST_EMAIL_TERMS,
+  /** The emails about safety that a person receives (part 5, piece 5j): a report that was looked at, and the opening of a reminder of the rules. Written for the person who receives them, in their language. Only the server says it. */
+  "safety-email": SAFETY_EMAIL,
+  /** The same emails where they tell a person about money, a rule, a pause and what it stops, a deadline or their rights: what becomes of a call's money after a report, each rule in short, a paused account and why, the warning about low ratings, the face check before a host's calls, an ID that belongs to another account, and a host who is not taking calls (missed calls, or away). The person relies on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "safety-email-terms": SAFETY_EMAIL_TERMS,
+  /** The emails about a person's page and account (part 5, piece 5j): a host's page approved, an account taken off a profile, and the subject of "Your country has changed". Written for the person who receives them, in their language. Only the server says it. */
+  "profile-email": PROFILE_EMAIL,
+  /** The same emails where they tell a person about their rights, what a decision stops or ends, and what deleting does and keeps: a page declined or suspended and why, a page that is not shown, an account closed, and the two emails of an account its owner deleted. The person relies on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it; it names monthly contributions, so the door of the phone apps never reads it. */
+  "profile-email-terms": PROFILE_EMAIL_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

@@ -1,10 +1,15 @@
 /**
  * The rule of "Tell me when a time opens" (plans/149-tell-me-when-a-time-opens.md): from the times that
  * are open for a waiting person right now and what he already knows, which of them are news, and
- * whether he is told now. Plain logic with no database, so it can be tested on its own.
+ * whether he is told now. Plain logic that reads nothing from the database, so it can be tested on its own. (The
+ * file the moment writer builds on opens the database, so a test of this file stands in for "@/db".)
  */
 import { Temporal } from "@js-temporal/polyfill";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
 import { markAt, WAIT_HOURS } from "@/lib/home/wait-hours";
+import { momentInSentence } from "@/lib/moment-written";
+import { WAIT_EMAIL, type WaitEmailWords } from "./email-words";
 
 const HOUR = 3_600_000;
 
@@ -162,16 +167,27 @@ export function waitEmailsAddress(): string | null {
 /** Why the email is not sent while there is no address. */
 export const NO_ADDRESS_YET = "not sent by email: no postal address yet (plans/149)";
 
-function timeLine(start: number, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(start));
-}
+/** The sentences of the message, and the language they are in: the receiver's (waits.ts). */
+export type WaitWritten = { words: WaitEmailWords; language: Language };
 
-/** The words of the message and its email: the host, and the times, the earliest first. */
-export function waitMessage(hostName: string, news: number[], timeZone: string): { subject: string; text: string } {
+/**
+ * The words of the message and its email: the host, and the times, the earliest first.
+ *
+ * `written`: the sentences in the language of the person who is told (the area "wait-email"); left out, English.
+ * A time is written on the clock his marks are in, in the language of the sentence it stands in or under (the
+ * subject; the heading over the lines of times): English while that sentence still waits for its translation.
+ */
+export function waitMessage(hostName: string, news: number[], timeZone: string, written: WaitWritten = { words: WAIT_EMAIL, language: ENGLISH }): { subject: string; text: string } {
+  const { words, language } = written;
   const sorted = [...news].sort((a, b) => a - b);
-  const named = sorted.slice(0, WAIT.namedTimes).map((start) => timeLine(start, timeZone));
+  const one = sorted.length === 1;
+  const timeUnder = (start: number, said: string, english: string) => momentInSentence({ timeZone }, new Date(start), said, english, language, { day: "short" });
+  const [heading, headingEnglish] = one ? [words.one, WAIT_EMAIL.one] : [words.many, WAIT_EMAIL.many];
+  const named = sorted.slice(0, WAIT.namedTimes).map((start) => timeUnder(start, heading, headingEnglish));
   const more = sorted.length - named.length;
-  const subject = sorted.length === 1 ? `${hostName} has a time open: ${named[0]}` : `${hostName} has ${sorted.length} times open`;
-  const text = `${sorted.length === 1 ? `${hostName} has a time open:` : `${hostName} has times open:`}\n\n${named.join("\n")}${more > 0 ? `\nand ${more} more` : ""}`;
+  const subject = one
+    ? say(words.subjectOne, { host: hostName, time: timeUnder(sorted[0], words.subjectOne, WAIT_EMAIL.subjectOne) }, language)
+    : say(words.subjectMany, { host: hostName, count: sorted.length }, language);
+  const text = `${say(heading, { host: hostName }, language)}\n\n${named.join("\n")}${more > 0 ? `\n${say(words.more, { more }, language)}` : ""}`;
   return { subject, text };
 }

@@ -34,6 +34,7 @@ import { db, schema } from "@/db";
 import { outcomeOf } from "@/lib/disputes/status";
 import { RESERVED } from "@/lib/disputes/takeback-rules";
 import { tell } from "@/lib/messages/messages";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { lockSwitchForSaving } from "@/lib/contributions/locks";
 import { letGo } from "@/lib/contributions/charge";
 import { startAgainFor, stopFor } from "@/lib/contributions/switch";
@@ -46,12 +47,14 @@ import { payWayOf } from "@/lib/payments/pay-way";
 import { projectsOnFor, sixCountriesOpen } from "@/lib/safety/switches";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
 import { APP_NAME } from "@/lib/home/app-name";
+import type { Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
+import { words } from "@/words/areas";
 import { hostCountries, hostCountryName, inSentence, isHostCountry, SIX_NAMES_OR } from "./countries";
 import { changeOwnCountry, nothingWithMoney } from "./country-change";
-import type { Across } from "./country-lines";
+import { countryLines, type Across } from "./country-lines";
 import { COUNTRY_REFUSALS } from "./country-refusals";
 import { HOSTING_REFUSALS } from "./hosting-refusals";
-import { MOVE_WORDS, moveSwitched } from "./hosting-words";
 import { openPersonIn, ProfileError } from "./profiles";
 
 type Reader = Pick<typeof db, "select">;
@@ -112,9 +115,19 @@ async function waitsAtConnect(hostId: string, reader: Reader): Promise<boolean> 
   return hasShareAtConnect(reader, hostId);
 }
 
-// plans/171, part 5. The sentence of the message and the email a host gets after the switch from one country to another, in English.
-const switchedWords = (fromCountry: string, toCountry: string): string =>
-  moveSwitched(hostCountryName(toCountry), { from: hostCountryName(fromCountry), fromWay: payWayOf(fromCountry), toWay: payWayOf(toCountry) });
+/**
+ * The message and the email a host gets after the switch from one country to another, in HER language (plans/171,
+ * part 5): the subject from the area "profile-email", and the sentence her Hosting page says right after the
+ * switch (`switched`, ./country-lines.ts), so it stands once. The areas are read here and not through
+ * ./country-said.ts, which belongs to the website's pages: the always-on helper finishes a move too.
+ */
+export function switchedSaid(fromCountry: string, toCountry: string, language: Language): { subject: string; text: string } {
+  const lines = countryLines(words(language, "country"), words(language, "country-terms"), words(language, "country-refusals"), words(language, "payouts"), words(language, "lists"), language);
+  return {
+    subject: say(words(language, "profile-email").movedSubject, { app: APP_NAME }, language),
+    text: lines.switched(toCountry, { from: fromCountry, fromWay: payWayOf(fromCountry), toWay: payWayOf(toCountry) }),
+  };
+}
 
 /**
  * For a page shown right after the switch, which says that sentence in its reader's language (`switched` in
@@ -307,7 +320,7 @@ export async function finishMove(userId: string): Promise<MoveOutcome> {
     // again), then her calendar, which every change of country takes first, then the person, her profile and her settings.
     if (projectsBack || projectsStop) await lockSwitchForSaving(tx);
     await lockCalendar(tx, userId);
-    const [person] = await tx.select({ id: schema.user.id, email: schema.user.email, closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
+    const [person] = await tx.select({ id: schema.user.id, email: schema.user.email, language: schema.user.language, closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
     if (!person || person.closedAt || person.pausedAt) return "waiting";
     const [profile] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
     // (Her settings are held too: "Collect earnings" holds them while it decides where the money goes.)
@@ -333,9 +346,9 @@ export async function finishMove(userId: string): Promise<MoveOutcome> {
       toLetGo = await stopFor(tx, userId, now);
       at = now;
     }
-    const said = switchedWords(move.fromCountry, move.toCountry);
-    // plans/171, part 5.
-    await tell(tx, { to: person, key: `host-moved:${move.id}`, subject: MOVE_WORDS.switchedSubject, text: said, path: "/host" });
+    // Written once, in her language, asked through this step; the email's own lines follow it.
+    const language = await receiverLanguages(tx).of(person);
+    await tell(tx, { to: person, key: `host-moved:${move.id}`, ...switchedSaid(move.fromCountry, move.toCountry, language), path: "/host", language });
     return "switched";
   });
   // The holds of what was given up are let go once the step is saved, as after saving the switch.

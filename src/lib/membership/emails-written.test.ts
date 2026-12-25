@@ -28,6 +28,8 @@ const world = { users: [] as Row[], profile: null as Row | null, due: [] as Row[
 const emails: Row[] = [];
 const notices: Row[] = [];
 
+// The emails count as translated into every language here (src/lib/written-in.ts): the made-up words below stand in for a round of translating.
+vi.mock("@/lib/written-in", () => ({ writtenIn: () => true }));
 vi.mock("@/db", async () => {
   const schema = (await vi.importActual("@/db/schema")) as typeof import("@/db/schema");
   const rowsOf = (table: unknown): unknown[] => {

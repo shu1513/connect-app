@@ -11,15 +11,26 @@
  * emails (`followEmailsOn`): then nothing is written, and nothing that exists is sent.
  *
  * The emails carry the host's name and nothing a host wrote.
+ *
+ * Each is written in the FOLLOWER's language, read with their own row inside the step that writes it
+ * (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5k). The sentences are the area
+ * "follow-email" (./email-words.ts); the greeting and the last four lines are the frame every email shares.
  */
 import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { instantOffer } from "@/lib/booking/bookings";
-import { whenFor } from "@/lib/booking/emails";
 import { queueEmail } from "@/lib/email";
+import { emailFrame } from "@/lib/email-frame";
+import { insideSaid } from "@/lib/home/day-names";
+import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
+import type { Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
+import { momentInSentence } from "@/lib/moment-written";
 import { isUnsubscribeToken, unsubscribeHeaders, unsubscribeTokenFor, unsubscribeUrl } from "@/lib/notifications/unsubscribe";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { projectsOnFor } from "@/lib/safety/switches";
-import { SUPPORT_EMAIL } from "@/lib/terms";
+import { words } from "@/words/areas";
+import { FOLLOW_EMAIL } from "./email-words";
 import { dropWaiting, FollowError, lockFollowers } from "./follows";
 import { FOLLOW_REFUSALS } from "./refusal-words";
 import { EMAILS, followEmailsAddress, followEmailsOn, insideHours } from "./rules";
@@ -43,7 +54,7 @@ type Standing =
   | {
       problem: null;
       line: typeof schema.follows.$inferSelect;
-      follower: { id: string; name: string; email: string; timeZone: string | null; unsubscribeToken: string | null };
+      follower: { id: string; name: string; email: string; timeZone: string | null; /** The language their emails are written in, while the founder has it open. */ language: string | null; unsubscribeToken: string | null };
       host: { displayName: string; handle: string };
     };
 
@@ -64,6 +75,7 @@ async function standingOf(reader: Reader, followerId: string, hostId: string, ki
       email: schema.user.email,
       emailVerified: schema.user.emailVerified,
       timeZone: schema.user.timeZone,
+      language: schema.user.language,
       closedAt: schema.user.closedAt,
       pausedAt: schema.user.pausedAt,
       followEmails: schema.user.followEmails,
@@ -93,17 +105,41 @@ async function standingOf(reader: Reader, followerId: string, hostId: string, ki
   return { problem: null, line, follower, host: { displayName: host.displayName, handle: host.handle } };
 }
 
-/** The last lines of every one of these emails: who sends it, why they get it, and the two ways to stop. */
-function footer(person: { id: string; unsubscribeToken: string | null }, hostName: string): string {
-  return [
-    "—",
-    `${APP_NAME} · ${followEmailsAddress()} · questions: ${SUPPORT_EMAIL}`,
-    `You get this email because you follow ${hostName} and asked for it. To choose your emails for each host: ${appUrl()}/following`,
-    `To stop all emails about hosts you follow: ${unsubscribeUrl(person, "follows")}`,
-  ].join("\n");
-}
+/** What an email of one kind says to one follower, in the language it is written in: theirs. */
+type Words = (to: { name: string; timeZone: string | null }, host: { displayName: string; handle: string }, language: Language) => { subject: string; lines: string[] };
 
-type Words = (to: { name: string; timeZone: string | null }, host: { displayName: string; handle: string }) => { subject: string; lines: string[] };
+/**
+ * "Anna is available now", as it stood at `now`. The moment is written in the follower's time zone, and the name
+ * of her switch as her own screens say it (the area "host-card"), each in the language of its sentence.
+ */
+const availableNowWords =
+  (now: Date): Words =>
+  (to, host, language) => {
+    const said = words(language, "follow-email").online;
+    const english = FOLLOW_EMAIL.online;
+    const switchName = insideSaid({ said: words(language, "host-card").availableNow, english: HOST_CARD_WORDS.availableNow }, said.switched, english.switched, language);
+    return {
+      subject: say(said.subject, { host: host.displayName, app: APP_NAME }, language),
+      lines: [
+        say(said.switched, { host: host.displayName, switch: switchName }, language),
+        "",
+        say(said.callNow, { url: `${appUrl()}/h/${host.handle}` }, language),
+        "",
+        say(said.wasSo, { when: momentInSentence(to, now, said.wasSo, english.wasSo, language) }, language),
+      ],
+    };
+  };
+
+/** "Anna wrote in her diary". Only the host's name: nothing a host wrote ever goes into an inbox under Connect's name. */
+const diaryWords =
+  (projectId: string): Words =>
+  (_to, host, language) => {
+    const said = words(language, "follow-email").post;
+    return {
+      subject: say(said.subject, { host: host.displayName }, language),
+      lines: [say(said.wrote, { host: host.displayName }, language), "", say(said.readIt, { url: `${appUrl()}/h/${host.handle}/project/${projectId}` }, language)],
+    };
+  };
 
 /**
  * Writes one email to one follower, if everything still holds at this moment. One step, under
@@ -143,12 +179,19 @@ async function tellFollower(input: { kind: Kind; followerId: string; hostId: str
       .from(schema.emailOutbox)
       .where(and(eq(schema.emailOutbox.to, addressOf(follower.email)), eq(schema.emailOutbox.kind, "follow"), gt(schema.emailOutbox.createdAt, new Date(now.getTime() - 24 * HOUR))));
     if (written >= EMAILS.perDay) return false;
-    const { subject, lines } = input.words(follower, host);
+    // The last lines carry the sender's postal address. (`standingOf` has just asked the same switch: there is one.)
+    const address = followEmailsAddress();
+    if (!address) return false;
+    // Written for the follower: in their language, read with their row in this step.
+    const language = await receiverLanguages(tx).of(follower);
+    const frame = emailFrame(language);
+    const { subject, lines } = input.words(follower, host, language);
     const isNew = await queueEmail(tx, {
       to: follower.email,
       kind: "follow",
       subject,
-      text: [`Hi ${follower.name},`, "", ...lines, "", footer(follower, host.displayName)].join("\n"),
+      // The last lines: who sends it, why they get it, and the two ways to stop.
+      text: [frame.hi(follower.name), "", ...lines, "", frame.followFooter({ address, hostName: host.displayName, choosePage: `${appUrl()}/following`, stopUrl: unsubscribeUrl(follower, "follows") })].join("\n"),
       key: input.key,
       expiresAt,
       headers: unsubscribeHeaders(follower, "follows"),
@@ -203,16 +246,7 @@ export async function announceAvailable(now: Date, onlyHosts?: string[]): Promis
           expiresAt: new Date(now.getTime() + EMAILS.onlineUseMinutes * 60_000),
           now,
           announceAt,
-          words: (to, host) => ({
-            subject: `${host.displayName} is available now on ${APP_NAME}`,
-            lines: [
-              `${host.displayName} has switched "Available now" on and can take a call right away.`,
-              "",
-              `Call now: ${appUrl()}/h/${host.handle}`,
-              "",
-              `This was so at ${whenFor(to, now)}. Their page always shows whether they are still available.`,
-            ],
-          }),
+          words: availableNowWords(now),
         }).catch((error) => {
           console.error(`[follows] could not write an "available now" email about host ${hostId}; the next round tries again`, error);
           failed = true;
@@ -258,11 +292,7 @@ export async function announcePosts(now: Date, onlyPosts?: string[]): Promise<nu
           expiresAt: new Date(now.getTime() + EMAILS.postExpiresHours * HOUR),
           now,
           postId: post.id,
-          // Only the host's name: nothing a host wrote ever goes into an inbox under Connect's name.
-          words: (_to, host) => ({
-            subject: `${host.displayName} wrote in their diary`,
-            lines: [`${host.displayName} has written a new post in the diary of their project.`, "", `Read it: ${appUrl()}/h/${host.handle}/project/${projectId}`],
-          }),
+          words: diaryWords(projectId),
         }).catch((error) => {
           console.error(`[follows] could not write a diary email about post ${post.id}; the next round tries again`, error);
           failed = true;

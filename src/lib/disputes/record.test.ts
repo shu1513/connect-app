@@ -8,6 +8,8 @@ const written: Array<{ table: string; values: Record<string, unknown> }> = [];
 const rows: { people: Array<Record<string, unknown>>; profile: Array<Record<string, unknown>>; founders: Array<Record<string, unknown>> } = { people: [], profile: [], founders: [] };
 
 vi.mock("@/db", async () => ({ db: {}, schema: await vi.importActual("@/db/schema") }));
+// The emails count as translated into every language here (src/lib/written-in.ts): the made-up words below stand in for a round of translating.
+vi.mock("@/lib/written-in", () => ({ writtenIn: () => true }));
 // The founder's list of open languages, with the reader it was asked through.
 const switches = vi.fn();
 vi.mock("@/lib/safety/switches", () => ({ switches: (reader: unknown) => switches(reader) }));
@@ -49,7 +51,7 @@ const UNTIL = new Date("2026-11-22T01:00:00.000Z");
 const CALL = new Date("2026-11-16T20:00:00.000Z");
 
 /** The step: a read answers with the rows of the table it asks; a write is kept. */
-const tx = {
+const stepRows = {
   select: () => ({
     from: (table: unknown) => {
       const found = table === schema.user ? rows.people : table === schema.hostProfiles ? rows.profile : table === schema.admins ? rows.founders : [];
@@ -63,6 +65,11 @@ const tx = {
     },
   }),
 } as never;
+// A step is new for each test, as a real one is new for each request: the look-up of languages is kept for a step.
+let tx = { ...(stepRows as object) } as never;
+beforeEach(() => {
+  tx = { ...(stepRows as object) } as never;
+});
 
 const person = (id: string, name: string, timeZone: string, language: string | null) => ({ id, name, email: `${id}@example.test`, timeZone, language });
 const about = {

@@ -114,7 +114,8 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
             return (
               <li key={message.id} id={proposal ? `proposal-${proposal.proposal.id}` : undefined} className="scroll-mt-20 rounded border border-neutral-400 p-4 text-sm" data-message={message.readAt ? "read" : "new"}>
                 <p className="flex flex-wrap items-baseline gap-x-2">
-                  {/* plans/171, part 5. The subject and the words of a message from the app: as they were written when it was sent.
+                  {/* The subject and the words of a message from the app: as they were written when it was sent, in the language
+                      of that moment (plans/171, part 5: written once, kept as written).
                       Only what the app put in place of a removed message is looked up, and said in the reader's language. */}
                   <span className="font-semibold">{storedSaid(said, message.subject)}</span>
                   {!message.readAt && <span className="rounded bg-blue-600 px-1.5 py-0.5 text-xs font-medium text-white">{said.isNew}</span>}

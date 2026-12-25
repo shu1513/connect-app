@@ -9,7 +9,8 @@
  * {app}. Check your connection and try again." (the area "app") and "Loading…" (the area "call"). The Face Check
  * Notice, its name and its text, is a legal document: English for good.
  *
- * What staff and the host are emailed stays in ./face-words.ts, in English (emails are part 5 of that plan).
+ * What staff are emailed stays in ./face-words.ts, in English. The one email to the host is the area
+ * "safety-email-terms" (./email-words.ts).
  *
  * Sentences only, and no imports. `{app}`: the app's name. `{tries}`: how many tries a call has. `{left}`: how
  * many are left. `{supportEmail}`: the support address.

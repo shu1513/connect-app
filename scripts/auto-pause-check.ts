@@ -189,7 +189,7 @@ async function main() {
         const looked = await reportFacts(host.id, now);
         const [oneReport] = await db.select({ id: schema.reports.id }).from(schema.reports).where(eq(schema.reports.reportedId, host.id)).limit(1);
         await db.update(schema.reports).set({ status: "closed" }).where(eq(schema.reports.id, oneReport.id));
-        const words = { reason: "check", because: "check", founder: { subject: "check", text: "check", alreadyText: "check" } };
+        const words = { reason: "check", because: AUTO_PAUSE_WORDS.reports.because, founder: { subject: "check", text: "check", alreadyText: "check" } };
         const stale = await pauseByItself({ userId: host.id, expectedFrom: looked.from, stillTrue: async (tx) => (await reportFacts(host.id, new Date(), tx)).pauses, ...words, key: `paused:${host.id}:by-itself:check` });
         check("counted at 5, then a person closes one report before the pause is made: the second count, in the pause's own step, stops it", looked.pauses === true && looked.reporters === 5 && stale === "not_paused" && (await userRow(host.id)).pausedAt === null && (await emailsOf(anAdmin.email, "check", "check")) === 0);
         await db.update(schema.reports).set({ status: "open" }).where(eq(schema.reports.id, oneReport.id));
@@ -413,7 +413,7 @@ async function main() {
       // A person lifts a pause in the moment between the app's counting and its pause: what was counted is out of date.
       const raced = await person("raced");
       await db.update(schema.user).set({ autoPauseFrom: new Date() }).where(eq(schema.user.id, raced.id));
-      const words = { reason: "check", because: "check", founder: { subject: "check", text: "check", alreadyText: "check" } };
+      const words = { reason: "check", because: AUTO_PAUSE_WORDS.reports.because, founder: { subject: "check", text: "check", alreadyText: "check" } };
       const stale = await pauseByItself({ userId: raced.id, expectedFrom: null, ...words, key: `paused:${raced.id}:by-itself:check` });
       check("a pause counted before a person lifted one is not made: the fresh start is read again in the pause's own step", stale === "not_paused" && (await userRow(raced.id)).pausedAt === null);
 

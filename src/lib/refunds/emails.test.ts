@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Nothing may be read through the database itself: every read goes through the step that is handed in.
 vi.mock("@/db", async () => ({ db: {}, schema: await vi.importActual("@/db/schema") }));
+// The emails count as translated into every language here (src/lib/written-in.ts): the made-up words below stand in for a round of translating.
+vi.mock("@/lib/written-in", () => ({ writtenIn: () => true }));
 // The notices on a phone are another file's: only that one is asked for, and to whom, is looked at here.
 const notices: Array<Record<string, unknown>> = [];
 vi.mock("@/lib/notifications/phone-notices", () => ({ queueNotice: async (_tx: unknown, notice: Record<string, unknown>) => void notices.push(notice) }));
@@ -71,7 +73,7 @@ const BY = new Date("2026-12-02T19:02:00Z");
 const PAGE = "https://app.example.test/calls/c1/results";
 
 /** One database step. Each read is answered by the table it asks; anything the refund emails never read before is an error. */
-const tx = {
+const stepRows = {
   select: () => ({
     from: (table: unknown) => {
       let joined: "left" | "inner" | null = null;
@@ -100,6 +102,11 @@ const tx = {
     },
   }),
 } as never;
+// A step is new for each test, as a real one is new for each request: the look-up of languages is kept for a step.
+let tx = { ...(stepRows as object) } as never;
+beforeEach(() => {
+  tx = { ...(stepRows as object) } as never;
+});
 
 const english = (name: string): Kept => ({ name, timeZone: "America/New_York", language: null });
 const german = (name: string): Kept => ({ name, timeZone: "Europe/Berlin", language: "de" });
