@@ -6,7 +6,7 @@
  *   - "wider": the page is wider than the screen;
  *   - "cut": a box hides part of its own words (a line cut on purpose after a set number of lines is not counted);
  *   - "out": words run out of their button or link;
- *   - "lines": a button or link whose words need more lines than its row has room for in English.
+ *   - "lines": a button, or a link drawn as a box, whose words need more lines than in English.
  *
  * English is walked first and is the measure: only what a language has MORE of than English, on the same page at the
  * same width, is reported. "wider", "cut" and "out" are faults (the tool ends with 1); "lines" is a note to look at.
@@ -87,7 +87,8 @@ const MEASURE = `(() => {
     rects.sort((a, b) => a.top - b.top);
     let rows = 0, floor = -Infinity;
     for (const rect of rects) if (rect.top >= floor - 2) { rows += 1; floor = rect.bottom; } else floor = Math.max(floor, rect.bottom);
-    if (rows >= 2) lines.push(said);
+    // A link inside a sentence breaks where the sentence does: only a button, or a link drawn as a box, is counted.
+    if (rows >= 2 && getComputedStyle(el).display !== "inline") lines.push(said);
   }
   return { wider: document.documentElement.scrollWidth > window.innerWidth + 1, cut, out, lines };
 })()`;
@@ -133,7 +134,6 @@ async function main() {
   });
   const walk = async () => {
     await db.execute(sql`update site_switches set open_languages = ${ASKED.join(",")} where id = 1`);
-    await db.delete(schema.rateLimit);
     let target: { webSocketDebuggerUrl: string } | null = null;
     for (let i = 0; i < 50 && !target; i++) {
       target = await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: "PUT" })
@@ -223,6 +223,8 @@ async function main() {
       // A person of this language: signed up as the form does, the emailed link opened, the welcome step pressed.
       const email = `${mark}${language.toLowerCase()}@example.test`;
       const jar: Jar = new Map();
+      // The login tool counts sign-ups from one place and refuses the eleventh: its count is emptied before each.
+      await db.delete(schema.rateLimit);
       await send("/api/auth/sign-up/email", { body: { name: "Maya Lopez", email, password: randomBytes(12).toString("base64url"), callbackURL: "/welcome" }, language });
       let mail: { body: string } | undefined;
       for (let i = 0; i < 25 && !mail; i++) {

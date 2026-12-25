@@ -84,6 +84,43 @@ layout of every page. The rest looks the same in all 24 languages: English.
 - Digits 0 to 9 on older phones in Arabic, arrows inside sentences, the slide between screens in the
   apps: written in part 6's plan; they wait for the person who checks the Arabic and for a round.
 
+## As built
+
+**The walk** (`scripts/language-walk.ts`). Per language it opens 14 pages at 390 and at 1280 pixels:
+signed out the front page, sign-up, sign-in, forgot password, "Language" and a host's page; as a new
+person the welcome step, Home, account, "Language", past calls, Following, messages and the host's
+page. All 24 languages take about a quarter of an hour. English is walked first and is the measure.
+The tool was tried on a page with a button, a heading and a link made too narrow on purpose: it named
+all three.
+
+**Its first report, 25 December 2026, all 24 languages: nothing is cut, nothing runs out of its
+button, no page is wider than the screen.** That judges the 294 translated sentences (sign-up, sign-in,
+welcome, account, "Language", the foot of every page) and the Arabic layout of all 14 pages at both
+widths. A document's name inside the accepting sentence breaks over two lines on a phone in many
+languages; that is how a sentence breaks, so the tool no longer notes a link inside a sentence.
+Looked at by eye: sign-up in Finnish, Greek, Hungarian and Japanese, the account page in Finnish,
+German, Hindi and Korean, and four pages in Arabic, all at a phone's width.
+
+**The phones.** The Account screen in Finnish on the iPhone simulator and the Android test phone: the
+translated lines fit; the rest waits in English, as on the website.
+
+**The app version** (`mobile/app.config.js`, tests in `mobile/src/lib/app-languages.test.ts`). With no
+`APP_LANGUAGES` Expo reads exactly `app.json` (seen with `expo config`). With
+`APP_LANGUAGES=de,ar,zh-Hans,pt-BR` the two phone projects were written out and read: the iPhone's
+settings name English and the four (`CFBundleLocalizations`), Android's language list names the same
+five (`locales_config.xml`, and the build keeps those languages' resources). The two questions are the
+group `phone-questions`; a translated one reaches an iPhone only while it was made from today's English
+sentence. Lawyer point 71 (`docs/for-the-lawyer.md`, section 116).
+
+**What part 6 left for the walk.** The website at a phone's width in Arabic: looked at, right. A live
+call in Arabic: not looked at. The test call here has no held payment, so its page refuses the call;
+a real one needs Stripe's test side and a second person. The rest of part 6's list (Safari, the apps'
+slide between screens, digits on older phones) stays open and is in part 6's plan.
+
+**Found while walking, not this part's:** the hosts on the check database's front page read "Free
+calls" (made-up hosts with no price; the founder's rule is never "free" for a call, and a real host
+cannot have that price).
+
 ## Before a language is opened (for the founder)
 
 1. Say "translate": until then that language shows the 294 translated sentences and English for the
