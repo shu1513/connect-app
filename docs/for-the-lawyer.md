@@ -7300,6 +7300,43 @@ nobody but the founder can see any of it):**
   with the press. Is "Everything else stays the same" enough, in English and in a
   translation, where moving the call also moves the last moment for cancelling without a
   charge, and can let a hold go and place a new one?
+- 33. Becoming a host and the Host Agreement (piece 3c). What a host agrees to or answers
+  on her Hosting page is kept in a group of its own (17 sentences): the tick "I have read
+  and accept the Host Agreement." (also with the Identity Check Notice as a second
+  document; the apps word two documents "…the Host Agreement, Identity Check Notice.", the
+  website "… and the …", as before), "Read the {document}", the question "Do you offer
+  calls as a business, or as a private person?" with its two answers ("As a private
+  person", "As a business (it is part of your work or trade, or you do it regularly to
+  earn money)") and the line "People can see this where they ask you for a call. In some
+  countries a customer has more rights when buying from a business.", and the box for a
+  new version ("Two things we need from you", "The Host Agreement has a new version",
+  "One thing we need from you", "The Identity Check Notice has a new version", each with
+  its sentence). Recorded with the press, unchanged: the document, its version, the
+  occasion and the time, and her answer "business" or "private". The Host Agreement
+  itself stays English. Which language counts when she ticked or answered in a
+  translation? Is "business or private person", which changes what a customer is told
+  about his rights, safe to ask in a translation the lawyer has not read?
+- 34. A host's price and cancelling rule (piece 3d). Five sentences are kept in a group of
+  their own: "Customers can cancel for free", "After that they pay the full booked price.
+  You can refund them.", "Any time before the start (our default)", "Until {hours} before
+  the start", and "You can no longer set a price of zero. Saving this form sets your price
+  for new requests to at least {lowest} per 15 minutes. Requests and calls already made
+  keep their price." Nothing but her choice is recorded. Left in the ordinary group, for
+  the lawyer to say whether they belong here too: the line about the country she is based
+  in ("For now, hosts can only be paid in these countries. Choose carefully: your payout
+  account is opened for this country. …"), "Your handle cannot be changed later. …", and
+  "Your cancelling rule was saved. It applies to calls created from now on."
+- 35. Connecting a social account (piece 3e). The text under each button is kept in a
+  group of its own (4 sentences): under "Connect my YouTube" ("You sign in at Google and
+  allow Creator Blvd to see your YouTube account … we read which channel is yours, its
+  number and its @name, and nothing else. We cannot post, change or delete anything, and
+  we never see your password."), under TikTok ("You sign in at TikTok, and your account is
+  confirmed at once. We never see your TikTok password."), under Instagram ("You sign in
+  at Meta and share the account with us …"), and the note that Instagram lets only Creator
+  and Business accounts sign in. They say what we read from her account and quote Google's
+  and Meta's own screens in English. Must a translation keep those quoted screen texts in
+  English (Google and Meta show them in her own language), and may the promise "nothing
+  else" be shown translated before the lawyer has read it?
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 
