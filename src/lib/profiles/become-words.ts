@@ -13,6 +13,7 @@
  */
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { countryNameSaid } from "@/lib/home/country-names";
 import type { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
@@ -212,19 +213,12 @@ export function becomeAnswers(words: BecomeWords, language: string): { q: string
 }
 
 /**
- * A country's name for a reader. English reads as the list has always written it; another language is asked of the
- * server's own knowledge of country names, so nobody translates them. (The smallest form of it, for this one line:
- * a helper for country names that every screen shares is not built yet.)
+ * Each country's name for a reader. English reads as the list has always written it; another language is asked of
+ * the server's own knowledge of country names, so nobody translates them (the one writer of country names,
+ * src/lib/home/country-names.ts).
  */
 function countryNamesIn(countries: readonly HostCountry[], language: Language): HostCountry[] {
-  if (language === ENGLISH) return [...countries];
-  try {
-    const names = new Intl.DisplayNames(language, { type: "region" });
-    return countries.map((country) => ({ code: country.code, name: names.of(country.code) ?? country.name }));
-  } catch {
-    // A server that does not know the language: English, as everywhere.
-    return [...countries];
-  }
+  return countries.map((country) => ({ code: country.code, name: countryNameSaid(country.code, country.name, language) }));
 }
 
 /**

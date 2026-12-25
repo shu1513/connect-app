@@ -178,6 +178,9 @@ const NOBODY: NonNullable<AppBooking["host"]> = { customerName: "", photoId: nul
  * requests holds here at every stage:** about a customer whose account is closed, or across a
  * block in either direction, nothing but the name is said: no rating, no "ID confirmed", no
  * photo, and not what they wrote when asking. The same for a founder's test call.
+ *
+ * plans/171, part 3: a host's screen, moved later. (What she is told about the person, her note and her answer are
+ * the words of "Requests for calls".)
  */
 async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullable<AppBooking["host"]>> {
   const { booking } = found;
@@ -212,9 +215,10 @@ async function hostPart(found: RequestPage, paused: boolean): Promise<NonNullabl
  * for a host who was never sent it (one still at the card step, a member's booking that never
  * became a call). What only one of the two may see is filled only for that one.
  *
- * `language`: the asker's (plans/171, piece 2i). The request's customer reads it in that language. What stays
- * English for them says why at its place: the wait of a call asked for right now (piece 2j), choosing out of
- * proposed times (part 3), a member's booking, "Report" and "Block" (part 4).
+ * `language`: the asker's (plans/171, piece 2i). The request's customer reads it in that language, and so does
+ * its host (part 3, piece 3k). What stays English says why at its place: choosing out of proposed times and what
+ * the host is told about the person who asks (other pieces of part 3), a member's booking, "Report" and "Block"
+ * (part 4).
  */
 export async function bookingPageFor(person: { id: string; paused: boolean }, bookingId: string, switches: AppSwitches, now: Date, notice: string | null = null, options: { blockAgain?: boolean } = {}, language: Language = ENGLISH): Promise<AppBooking | null> {
   // (The one sentence made while gathering is the customer's: a time that has become too close, at the card step.)
@@ -222,8 +226,8 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
   if (!found) return null;
   const { booking, role } = found;
   const mine = role === "customer";
-  // plans/171, part 3: a host's screen, moved later. Her whole view of the request stays English until then.
-  const said = requestSaid(mine ? language : ENGLISH);
+  // The request's own sentences in the asker's language, whichever of its two people asks.
+  const said = requestSaid(language);
   const { request } = said;
   // The two may no longer act, and this reader is told nothing about the other person: one sentence, no step, and
   // "Report" and "Block" (for a request that was sent) under labels that name nobody.

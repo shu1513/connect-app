@@ -8,6 +8,7 @@ import { INVITE_WORDS, PROPOSAL_WORDS } from "@/lib/booking/proposal-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { continueMemberBooking } from "@/lib/membership/member-steps";
 import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
+import type { Language } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
@@ -15,7 +16,7 @@ import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 import { backTo } from "./back-to";
 
-// plans/171, part 3: a host's screen, moved later. (Accepting, declining and proposing are the host's steps: what they are refused with is said in English.)
+// plans/171, part 3: "Propose another time", moved later with its own screens. (What proposing is refused with is said in English.)
 function problem(error: unknown): string {
   if (error instanceof BookingError || error instanceof CalendarError) return error.message;
   console.error("[bookings] action failed", error);
@@ -48,15 +49,27 @@ export async function takeBackAction(formData: FormData) {
   redirect(withNotice(origin(formData, id), notice));
 }
 
+/**
+ * What accepting or declining is refused with, in the host's language (plans/171, part 3, piece 3k): the refusal's
+ * own sentence (the area "host-request-refusals" and the ones it shares), written before it travels to the next
+ * page, as for "Cancel request" above.
+ */
+function answerRefused(error: unknown, language: Language): string {
+  if (error instanceof BookingError) return refusalSaid(error, language);
+  console.error("[bookings] action failed", error);
+  return words(language, "request-refusals").wentWrong;
+}
+
 export async function acceptAction(formData: FormData) {
   const user = await requireUser();
   const id = String(formData.get("id") ?? "");
   let notice: string;
   try {
     await accept({ bookingId: id, hostId: user.id, now: new Date(), live: true });
+    // plans/171, part 3: the words of "Requests for calls", moved later (and "declined" below).
     notice = WAITING_WORDS.accepted;
   } catch (error) {
-    notice = problem(error);
+    notice = answerRefused(error, await viewerLanguage());
   }
   redirect(withNotice(origin(formData, id), notice));
 }
@@ -71,7 +84,7 @@ export async function declineAction(formData: FormData) {
     await decline({ bookingId: id, hostId: user.id, now: new Date(), note: typeof note === "string" ? note : null });
     notice = WAITING_WORDS.declined;
   } catch (error) {
-    notice = problem(error);
+    notice = answerRefused(error, await viewerLanguage());
   }
   redirect(withNotice(origin(formData, id), notice));
 }

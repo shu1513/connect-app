@@ -17,15 +17,17 @@ import { endCostFor, sureSaid } from "@/lib/call-page/end-words";
 import { endSaid } from "@/lib/call-page/ended-said";
 import { roomSaid } from "@/lib/call-page/room-said";
 import { OLD_APP_CLOCK, PAY_AFTER_COUNTDOWN_SECONDS } from "@/lib/call-page/room-words";
-import { aboutTitle } from "@/lib/call-page/words";
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { COUNTDOWN_SECONDS, WATCH_SECONDS } from "@/lib/extend/rules";
 import { APP_NAME } from "@/lib/home/app-name";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { noteShown } from "@/lib/home/note-page";
+import { notesWithSaid } from "@/lib/home/person-words";
 import { say } from "@/lib/home/say";
 import { CONFIRM_EVERY_MS, NOTES_PER_BATCH, SEND_EVERY_MS } from "@/lib/quality/rules";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { words } from "@/words/areas";
+import { standIns } from "@/words/stand-ins";
 import { payAfterLineFor } from "./pay-after-line";
 import type { AppRoom } from "./types";
 import { PAY_AFTER } from "@/lib/booking/now-rules";
@@ -73,8 +75,9 @@ export async function roomFor(person: { id: string }, callId: string, now: Date,
     // The same rule as going in (src/lib/video/enter.ts): also not while the two may no longer act, so that "Join" is
     // never offered for a room nobody can enter (plans/45-phone-apps/09a, decision 6).
     ready: page.state === "room" && roomState(call, now) !== "closed" && (await mayStillAct(call.hostId, call.customerId)),
-    // plans/171, part 3: a host's screen, moved later.
-    about: role === "host" && page.about?.text ? { title: aboutTitle(page.otherName ?? "this customer"), text: page.about.text } : null,
+    // Her note about the customer, to read while she waits: "My notes with Sam" (the area "person"), "this customer"
+    // where the name cannot be said, and the date lines of the note written her way (it is only shown here).
+    about: role === "host" && page.about?.text ? { title: notesWithSaid(words(language, "person"), page.otherName ?? standIns(language).customer.this, language), text: noteShown(page.about.text, language) } : null,
     watchSeconds: WATCH_SECONDS,
     askEverySeconds: ASK_EVERY_SECONDS,
     countdownSeconds: payAfter ? PAY_AFTER_COUNTDOWN_SECONDS : COUNTDOWN_SECONDS,

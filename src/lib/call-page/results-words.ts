@@ -16,6 +16,10 @@
  * 2n): `AFTER_CALL_WORDS` (src/lib/home/after-call-words.ts, the area "after-call") and, for the stars and the
  * rest. (The link that opens the thank-you box stands in the area "tip", piece 2p.) The functions that fill them are in
  * ./after-call.ts. `RESULTS_WORDS` below is the same in English, in the form the code had before.
+ *
+ * What only a host reads of her money (what she earned, the fee rows of a receipt, her share, her payout) is a words
+ * object too: `HOST_RECEIPT_WORDS` (./host-receipt-words.ts, the area "host-receipt";
+ * plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3k).
  */
 import type { Payment } from "@/db/schema";
 import type { Interval } from "@/lib/attendance/calc";
@@ -25,7 +29,7 @@ import { AFTER_CALL_WORDS } from "@/lib/home/after-call-words";
 import { ENDED_WORDS, type EndedWords } from "@/lib/home/ended-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { formatMoney } from "@/lib/payments/access";
-import { feeParts, percentText } from "@/lib/payments/fee-parts";
+import { feeParts } from "@/lib/payments/fee-parts";
 import { feeTermsOnCard, homeCardCountryName } from "@/lib/payments/pay-way";
 import { STAND_IN_WORDS, standInReferenceOf } from "@/lib/safety/stand-in-words";
 import {
@@ -51,8 +55,11 @@ import {
   starsSaid,
 } from "./after-call";
 import { whyWholeSaid } from "./end-words";
+import { HOST_RECEIPT_WORDS, type HostReceiptWords } from "./host-receipt-words";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { CALL_WORDS } from "@/lib/home/call-words";
+import { countryNameSaid } from "@/lib/home/country-names";
+import { sentenceLanguage } from "@/lib/home/day-names";
 import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { RECEIPT_WORDS, type ReceiptSentences } from "@/lib/home/receipt-words";
@@ -67,8 +74,8 @@ const fromSeconds = (seconds: number) => new Date(seconds * 1000).toISOString();
 /**
  * In English, in the form the code had before plans/171, piece 2n: a text, or a function that fills one. What
  * the call's two people read is taken from the words objects, for the screens that are not moved yet and for the
- * check scripts; a moved screen reads `words(language, "after-call")`. What only a host reads of her pay, and the
- * founder's own view of the record, are written here itself.
+ * check scripts; a moved screen reads `words(language, "after-call")`. The founder's own view of the record, and
+ * what a host reads of a member's month, are written here itself.
  * Never listed as an area: it holds functions.
  */
 export const RESULTS_WORDS = {
@@ -82,7 +89,7 @@ export const RESULTS_WORDS = {
   details: ENGLISH_AFTER_CALL.call.rowDetails,
   /** For the customer of a call that was paid for afterwards, while a part of it is owed: the way to the call's page, where it is paid (plans/85, decision 8). */
   payOwed: AFTER_CALL_WORDS.payOwed,
-  // plans/171, part 3: a host's screen, moved later.
+  // plans/171, part 4: member time, moved later.
   /** For the host, on a member call of a month that was charged in the host's own name (plans/78, part 5). */
   partOfOwnMonth: "Part of the member's month. That month is one earning, with one fee: see \"A member's month\" under \"My earnings\".",
   /** After the two names: the booked times and the booked length, and what of it was added during the call. */
@@ -167,13 +174,14 @@ export const RESULTS_WORDS = {
  * The words of a receipt and of the one line about a call's money, in one reader's language
  * (plans/171-the-app-in-your-language/02-a-customers-way.md, piece 2o): the receipt's own sentences (the area
  * "receipt"), and three that stand elsewhere and are read from there: "Payment" (the area "call"), "Price" (the
- * area "booking") and "$20.00 per 15 minutes" (the area "host-card"). `receiptSaid` in ./receipt-said.ts reads
- * them for a language; this file reads nothing.
+ * area "booking") and "$20.00 per 15 minutes" (the area "host-card"). `host`: what only a host reads of her money
+ * (the area "host-receipt"; part 3, piece 3k). `receiptSaid` in ./receipt-said.ts reads them for a language; this
+ * file reads nothing.
  */
-export type ReceiptSaid = { receipt: ReceiptSentences; title: string; price: string; per15: string; /** Why a call the customer ended costs its whole booked time: the area "ended". */ ended: Pick<EndedWords, "whyWholeYou" | "whyWholeCustomer">; language: Language };
+export type ReceiptSaid = { receipt: ReceiptSentences; host: HostReceiptWords; title: string; price: string; per15: string; /** Why a call the customer ended costs its whole booked time: the area "ended". */ ended: Pick<EndedWords, "whyWholeYou" | "whyWholeCustomer">; language: Language };
 
 /** The same in English: for the founder's own view, a receipt of member time, the refund box, logs and checks. */
-export const ENGLISH_RECEIPT: ReceiptSaid = { receipt: RECEIPT_WORDS, title: CALL_WORDS.headPayment, price: BOOKING_WORDS.priceLabel, per15: HOST_CARD_WORDS.pricePer15, ended: ENDED_WORDS, language: ENGLISH };
+export const ENGLISH_RECEIPT: ReceiptSaid = { receipt: RECEIPT_WORDS, host: HOST_RECEIPT_WORDS, title: CALL_WORDS.headPayment, price: BOOKING_WORDS.priceLabel, per15: HOST_CARD_WORDS.pricePer15, ended: ENDED_WORDS, language: ENGLISH };
 
 /** What was paid in the end for one payment: what was charged, less what was given back. */
 export const paidCents = (payment: Pick<Payment, "chargedCents" | "refundedCents">) => (payment.chargedCents ?? 0) - payment.refundedCents;
@@ -202,9 +210,9 @@ type MoneyPayment = Pick<
  *
  * Null for a call with no payment at all. Never "$0.00".
  *
- * `given`: the line's sentences in the reader's language (plans/171, piece 2o); English when none is handed. A
- * line that names member time, or a host's earnings, is still built here in English, whole (parts 4 and 3 of that
- * plan), and so is every line of a call with member time in it, so that no line mixes two languages.
+ * `given`: the line's sentences in the reader's language (plans/171, piece 2o; a host's earnings: part 3, piece
+ * 3k); English when none is handed. A line that names member time is still built here in English, whole (part 4 of
+ * that plan), and so is every line of a call with member time in it, so that no line mixes two languages.
  */
 export function moneyLine(
   input: {
@@ -229,6 +237,7 @@ export function moneyLine(
   }
   const pending = all.some(waiting);
   const charged = all.filter((payment) => payment.status === "charged");
+  // (After a line that nobody is shown, or that names member time. What a host earned has a sentence for each reading.)
   const more = pending ? " · More pending" : "";
   const givenBack = charged.some((payment) => payment.refundedCents > 0);
 
@@ -247,14 +256,15 @@ export function moneyLine(
 
   const ownMonth = charged.some(isPartOfOwnMonth);
   const share = input.payments.filter((one) => one.payment.status === "charged" && !isPartOfOwnMonth(one.payment)).reduce((sum, one) => sum + one.hostShareCents, 0);
-  // plans/171, part 3: a host's screen, moved later. (What she earned, with what follows it in the same line.)
-  if (share > 0) return { words: `You earned ${formatMoney(share)}${ownMonth ? " · Part of the member's month" : ""}${more}`, open };
+  // plans/171, part 4: member time, moved later. (Such a line is English whole: see `said` above.)
+  if (share > 0 && ownMonth) return { words: `You earned ${formatMoney(share)} · Part of the member's month${more}`, open };
+  // What she earned, alone or with what is still to come: each a sentence of its own (the area "host-receipt").
+  if (share > 0) return { words: say(pending ? said.host.earnedMore : said.host.earned, { amount: formatMoney(share) }, said.language), open };
   // plans/171, part 4: member time, moved later.
   if (ownMonth) return { words: `Part of the member's month${more}`, open };
   if (pending) return { words: W.pending, open };
   // Something was paid and is still paid, and none of it is hers: the fee was as much as the payment.
-  // plans/171, part 3: a host's screen, moved later.
-  if (charged.some((payment) => paidCents(payment) > 0)) return { words: "No earnings after fees", open };
+  if (charged.some((payment) => paidCents(payment) > 0)) return { words: said.host.noEarnings, open };
   return { words: givenBack ? W.refunded : W.nothingCharged, open };
 }
 
@@ -324,6 +334,16 @@ export type ReceiptWords = {
   refunds: Array<{ id: string; words: string }>;
 };
 
+/** A percentage's number as the reader's language writes it: "2.9", and "2,9" in German. English is written as it always was. */
+function numberSaid(value: number, language: string): string {
+  if (language === ENGLISH) return String(value);
+  try {
+    return new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(value);
+  } catch {
+    return String(value);
+  }
+}
+
 /**
  * What was paid and why, for one payment: the call's own, or the one for more time added during
  * the call. The customer sees the charge; the host also sees the split and her payout.
@@ -336,7 +356,8 @@ export const receiptSaysTogether = (payment: { status: string; frozenHostSeconds
  * `given`: the receipt's sentences in the reader's language (plans/171, piece 2o); English when none is handed.
  * Still English whatever is handed, each said whole so that no receipt mixes two languages: every receipt of a
  * call booked with a membership and every payment from one (part 4 of that plan), and the founder's own view.
- * Inside a card payment's receipt, what only a host reads (the fee, her share, her payout) is English until part 3.
+ * Inside a card payment's receipt, what only a host reads (the fee, her share, her payout) is said in her language
+ * too (the area "host-receipt"; part 3, piece 3k).
  */
 export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_RECEIPT): ReceiptWords {
   const { payment, role, split } = input;
@@ -353,6 +374,8 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
   // plans/171, part 4: member time, moved later. (And the founder's pages stay English.)
   const said = fromMembership || input.memberCall || role === "admin" ? ENGLISH_RECEIPT : given;
   const W = said.receipt;
+  /** What only a host reads: the fee rows, her share, her payout. */
+  const H = said.host;
   const { language } = said;
   /** The reader is the customer: "your card". Everyone else reads "the customer's card". */
   const you = role === "customer";
@@ -458,40 +481,57 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
     // A member call of a month that was charged in the host's name (plans/78, part 5): the month is ONE earning, and
     // its fee was taken once, on the month. This call has no fee, no share and no payout of its own, so none is shown.
     // (Asked of what was used, not of what is left of it: a call whose time was all given back afterwards still says so.)
-    // plans/171, part 3: a host's screen, moved later. (Every row from here on: the fee, her share, her payout.)
+    // (Every row from here on is hers: the area "host-receipt". The founder reads the same rows in English.)
     const partOfOwnMonth = isPartOfOwnMonth(payment);
+    // ("Host's share" is the founder's own view of her row: English.)
+    const shareLabel = role === "host" ? H.myShare : "Host's share";
     if (role !== "customer" && partOfOwnMonth) {
-      row(role === "host" ? "My share" : "Host's share", RESULTS_WORDS.partOfOwnMonth);
+      // plans/171, part 4: member time, moved later (the sentence beside the label).
+      row(shareLabel, RESULTS_WORDS.partOfOwnMonth);
     } else if (role !== "customer") {
       const parts = feeParts({ paidCents: paid, feeCents: split.feeCents, percentBps: payment.feePercentBps });
       // Each figure with what part of the payment it is. Nothing was paid after a full refund, and then there is no percentage to say.
-      const withPercent = (cents: number, after = "") => `${formatMoney(cents)}${paid > 0 ? ` (${percentText(cents, paid)}${after})` : ""}`;
+      // (The number as `percentText` rounds it, src/lib/payments/fee-parts.ts: "2.9", "95.1", "2".)
+      const percentOf = (cents: number) => Math.round((cents * 1000) / paid) / 10;
+      // A number inside a sentence is written as the sentence's own language writes it: English while the sentence waits for its translation.
+      const numberIn = (sentence: keyof HostReceiptWords, value: number) => numberSaid(value, sentenceLanguage(H[sentence], HOST_RECEIPT_WORDS[sentence], language));
+      const withPercent = (cents: number) => (paid > 0 ? say(H.part, { amount: formatMoney(cents), percent: numberIn("part", percentOf(cents)) }, language) : formatMoney(cents));
       // A card that is not from home costs more: said in the label, with the payment's own rate and its own home (plans/78, piece 2a).
       const onCard = feeTermsOnCard(payment);
       const dearer = paid > 0 && onCard.foreignCard && onCard.terms.foreignCardBps > 0;
+      const extra = onCard.terms.foreignCardBps / 100;
       row(
         // The founder, 21 December 2026: each row says what the fee is for, as the "Become a host" page does.
-        `Stripe's payment processing fee${dearer ?` (includes ${onCard.terms.foreignCardBps / 100}% for a card from ${onCard.nearCard ? "the European Economic Area" : `outside ${payment.sellerCountry === null ? "the US" : homeCardCountryName(payment)}`})` : ""}`,
-        withPercent(parts.stripeCents, " of the payment"),
+        !dearer
+          ? H.feeStripe
+          : onCard.nearCard
+            ? say(H.feeStripeEea, { percent: numberIn("feeStripeEea", extra) }, language)
+            : payment.sellerCountry === null
+              ? say(H.feeStripeOutsideUs, { percent: numberIn("feeStripeOutsideUs", extra) }, language)
+              : // Her home by its name, as her language writes it once the sentence around it is translated.
+                say(H.feeStripeOutside, { percent: numberIn("feeStripeOutside", extra), country: countryNameSaid(payment.sellerCountry, homeCardCountryName(payment), sentenceLanguage(H.feeStripeOutside, HOST_RECEIPT_WORDS.feeStripeOutside, language)) }, language),
+        paid > 0 ? say(H.partOfPayment, { amount: formatMoney(parts.stripeCents), percent: numberIn("partOfPayment", percentOf(parts.stripeCents)) }, language) : formatMoney(parts.stripeCents),
       );
-      row(`${APP_NAME}'s fee for hosting`, withPercent(parts.connectCents));
-      row("The fee in total", withPercent(split.feeCents));
-      row(role === "host" ? "My share" : "Host's share", withPercent(split.hostShareCents));
+      row(say(H.feeHosting, { app: APP_NAME }, language), withPercent(parts.connectCents));
+      row(H.feeTotal, withPercent(split.feeCents));
+      row(shareLabel, withPercent(split.hostShareCents));
       row(
-        "Payout",
+        H.payout,
         ...(input.monthFrozen && payment.transferStatus !== "sent"
-          ? ["Held back while the month's payment is disputed"]
+          ? // plans/171, part 4: a member's month, moved later.
+            ["Held back while the month's payment is disputed"]
           : payment.transferStatus === "sent"
-            ? [`Sent ${formatMoney(payment.transferCents ?? 0)}${payment.payoutFeeCents ? ` after a ${formatMoney(payment.payoutFeeCents)} collection charge` : ""}`]
+            ? [payment.payoutFeeCents ? say(H.payoutSentAfterCharge, { amount: formatMoney(payment.transferCents ?? 0), charge: formatMoney(payment.payoutFeeCents) }, language) : say(H.payoutSent, { amount: formatMoney(payment.transferCents ?? 0) }, language)]
             : payment.transferStatus === "not_owed"
-              ? ["Nothing to pay out"]
+              ? [H.payoutNothing]
               : input.awaitsAnswer
                 ? // (A date alone said she could collect then, which is not so while a request waits: Astra, 24 December 2026.)
                   // (And not "you can collect once you have answered": the wait of a call with a request may still run then.)
-                  [`Not collected yet. It waits for ${role === "host" ? "your" : "the host's"} answer to the refund request.`]
+                  // ("… the host's answer …" is the founder's own view: English.)
+                  [role === "host" ? H.payoutWaitsAnswer : "Not collected yet. It waits for the host's answer to the refund request."]
                 : payment.transferDueAt
-                ? ["Not collected yet. Ready to collect from ", { time: payment.transferDueAt.toISOString() }]
-                : ["Not scheduled yet"]),
+                  ? sentenceParts(H.payoutReadyFrom, {}, { when: payment.transferDueAt.toISOString() }, language)
+                  : [H.payoutNotScheduled]),
       );
     }
   }

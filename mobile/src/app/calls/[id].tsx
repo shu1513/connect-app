@@ -10,10 +10,9 @@ import { approveOf, calendarOf, isCallPage, isPayStep, latestNoteOf, togetherOf 
 import { approveHold, placeHold, type CardOutcome } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { aroundWhen } from "../../../../src/lib/home/home-words";
-import { ENGLISH } from "../../../../src/lib/home/languages";
 import { say } from "../../../../src/lib/home/say";
 import { sentenceParts } from "../../../../src/lib/home/sentence-parts";
-import { photosTogether, WE_TALKED_WORDS } from "../../../../src/lib/home/we-talked";
+import { photosTogether } from "../../../../src/lib/home/we-talked";
 import { CustomerVideos } from "@/home/customer-videos";
 import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "@/home/we-talked";
 import { countdownWords, localTime, startLine } from "@/lib/home-rules";
@@ -56,6 +55,8 @@ function OneCall({ id }: { id: string }) {
   const colors = useColors();
   const W = useWords("call");
   const app = useWords("app");
+  // "We talked 7 times · Since March", which a host reads while she waits: in her language (plans/171, part 3, piece 3k).
+  const talked = useWords("we-talked");
   const language = useLanguage();
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
@@ -462,8 +463,7 @@ function OneCall({ id }: { id: string }) {
             <View style={styles.together}>
               {together.ownPhotoId && together.photoId && photosTogether(together.times, together.ownPhotoId, together.photoId) ? <TwoPhotos ownPhotoId={together.ownPhotoId} photoId={together.photoId} name={together.name} /> : null}
               <View style={styles.togetherWords}>
-                {/* plans/171, part 3: a host's screen, moved later. */}
-                <WeTalkedLines talked={together} name={photosTogether(together.times, together.ownPhotoId, together.photoId) ? null : together.name} said={WE_TALKED_WORDS} language={ENGLISH} />
+                <WeTalkedLines talked={together} name={photosTogether(together.times, together.ownPhotoId, together.photoId) ? null : together.name} said={talked} language={language} />
               </View>
             </View>
           ) : null}

@@ -9,7 +9,8 @@
  *
  * Not here, on purpose:
  * - a receipt of member time and everything about a membership (part 4 of that plan);
- * - what only a host reads: her share, the fee rows, her payout (part 3);
+ * - what only a host reads: her share, the fee rows, her payout (the area "host-receipt",
+ *   src/lib/call-page/host-receipt-words.ts; part 3, piece 3k);
  * - what the founder alone reads ("Paid by the customer"), which stays English;
  * - "Payment" (the receipt's heading), "Price" and "$20.00 per 15 minutes": they stand in the areas "call",
  *   "booking" and "host-card", and are read from there.
