@@ -7,8 +7,11 @@ import { callAddress, CallPhoto, CallRow, CallWords, type ListedCall } from "@/c
 import { LocalTime } from "@/components/local-time";
 import { useDateLocale } from "@/components/page-language";
 import { type Ask, CALENDAR, EMPTY_GRID, type KeptBlock, type OwnAsk, daysInView, dayToMoveTo, firstMinuteShown, hostedTotal, hoursToDraw, inLanes, lineIn, linesIn, segmentsOf, totalWords } from "@/lib/home/calendar";
-import { weekStart } from "./week-start";
+import { type HomeCalendarSaid, callBlockSaid, callTitle, dayHeading, ownBlockSaid, ownLineSaid } from "@/lib/home/home-calendar-words";
+import { minutesSaid } from "@/lib/home/home-words";
 import { dayAfter, dayOf } from "@/lib/home/rules";
+import { say } from "@/lib/home/say";
+import { weekInfoOf, weekStartFor } from "@/lib/home/week-start";
 import { removeDatedNoteAction } from "@/app/contacts/actions";
 import { CHECK_IN_WORDS, type Reminder, reminderMark } from "@/lib/home/check-in";
 import type { DayNote } from "@/lib/people/note-rules";
@@ -125,8 +128,15 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
  * exactly the words and numbers for the person looking. Which block is chosen is remembered by its
  * id only, so what the box shows is always what the server sent last; and when the server no longer
  * sends it (the request was answered, the note removed), the box closes.
+ *
+ * `said`: the calendar's own sentences as the page says them to its reader (plans/171, piece 2d). The names of days
+ * and months, the hours and every clock time follow the page's language too, and so does the day a week starts on
+ * (an English page: the browser's own day, as before). What only a host reads here stays English until part 3,
+ * each with a note at its place: the times people asked her for, the times she keeps, her notes and reminders,
+ * what a call earned, and the line of the week's money.
  */
 export function CallsCalendar({
+  said,
   calls: given,
   asks,
   askBoxes,
@@ -145,6 +155,7 @@ export function CallsCalendar({
   notice,
   noticeKey,
 }: {
+  said: HomeCalendarSaid;
   /** This person has a call that is not over, on whatever day: then the days in view are never said to mean "nothing booked" (plans/141). */
   callComing: boolean;
   calls: ListedCall[];
@@ -175,6 +186,7 @@ export function CallsCalendar({
 }) {
   // Dates and clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.
   const locale = useDateLocale();
+  const { language, calendar: words } = said;
   const zone = useSyncExternalStore(
     never,
     () => Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -228,12 +240,12 @@ export function CallsCalendar({
           </p>
         )}
         <ul data-days="plain">
-          {rowsInOrder(coming, own).map((row) => (row.call ? <CallRow key={row.call.id} call={row.call} timeOnly={false} /> : <OwnAskRow key={row.ask.id} ask={row.ask} timeOnly={false} />))}
+          {rowsInOrder(coming, own).map((row) => (row.call ? <CallRow key={row.call.id} call={row.call} timeOnly={false} said={said} /> : <OwnAskRow key={row.ask.id} ask={row.ask} timeOnly={false} words={words} />))}
         </ul>
         {/* This list is only the coming days: the page loads the calls around the day in view, not every call. It is said
             here, for the moment before the calendar is drawn, and for a browser in which it never is. */}
         <p className="mt-2 text-sm text-[#57534e]" data-days-note>
-          {coming.length > 0 && "These are your calls of the coming days. "}The calendar, which shows every week, appears here in a moment. If it does not, scripts (JavaScript) are switched off in your browser, and the calendar needs them.
+          {coming.length > 0 ? words.soonWithCalls : words.soon}
         </p>
       </>
     );
@@ -242,7 +254,9 @@ export function CallsCalendar({
   const columns = wide ? 7 : 3;
   const today = dayOf(new Date(serverNow), zone);
   const shown = day ?? today;
-  const days = daysInView(shown, columns, weekStart());
+  // The day a week starts on (plans/171, piece 2e's rule): the browser's own on an English page and on a page in the
+  // browser's language, and the custom of the page's language where the browser speaks another.
+  const days = daysInView(shown, columns, weekStartFor(language, navigator.language, weekInfoOf(navigator.language)));
   const segments = segmentsOf(
     calls.map((call) => ({ call, startsAt: new Date(call.startsAt), endsAt: new Date(call.endsAt) })),
     days,
@@ -341,7 +355,7 @@ export function CallsCalendar({
       .trim();
   // The words of a block, over as many lines as the block is tall; "…" only where they still do not fit. (One line: as before, cut at its end.)
   // A line is as tall as usual, or as the block has room for: the block of a 15-minute call is a little lower than a usual line.
-  const words = (pixels: number, usualLine: number, inside: ReactNode) => {
+  const inLines = (pixels: number, usualLine: number, inside: ReactNode) => {
     const linePixels = lineIn(pixels, usualLine);
     const lines = linesIn(pixels, linePixels);
     return lines === 1 ? (
@@ -358,20 +372,21 @@ export function CallsCalendar({
   // The first and the last of the days in view, "Nov 29 – Dec 5, 2026": the heading over days that hold nothing.
   const dates = `${plain(days[0]).toLocaleDateString(locale, { month: "short", day: "numeric", timeZone: "UTC" })} – ${plain(days[days.length - 1]).toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
   const look = (call: ListedCall) => (call.finished ? "bg-[#e7e5e4] text-[#44403c]" : call.hosting ? "bg-[#fed7aa] text-[#7c2d12]" : "bg-[#99f6e4] text-[#134e4a]");
-  const said = (call: ListedCall) =>
-    [
-      `${dayName(dayOf(new Date(call.startsAt), zone), true)}, ${new Date(call.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}`,
-      call.noLength ?? `${call.minutes} minutes`,
-      call.name,
-      call.hosting ? "I host" : "I booked",
-      ...(call.finished ? ["finished"] : []),
-      ...(call.earned ? [`earned ${call.earned.text}${call.earned.soFar ? " so far" : ""}`] : []),
-    ].join(", ");
+  // The day a block starts on and its clock time, as a screen reader is told them: "Friday, November 20" and "2:00 PM".
+  const startOf = (iso: string) => ({ day: dayName(dayOf(new Date(iso), zone), true), time: new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" }) });
+  const saidOf = (call: ListedCall) => {
+    const { day: startDay, time } = startOf(call.startsAt);
+    // plans/171, part 3: a host's screen, moved later. What a call earned is said to its host alone, so the whole of
+    // such a call's label stays English, as it was.
+    if (call.earned) return [`${startDay}, ${time}`, call.noLength ?? `${call.minutes} minutes`, call.name, call.hosting ? "I host" : "I booked", ...(call.finished ? ["finished"] : []), `earned ${call.earned.text}${call.earned.soFar ? " so far" : ""}`].join(", ");
+    return callBlockSaid(words, call, { day: startDay, time, length: call.noLength ?? minutesSaid(said.row, call.minutes, language), name: call.name }, language);
+  };
   // What the box holds: the block that was pressed, as the server sent it last. Once it is no longer sent, nothing, and
   // the box closes. (Only over the calendar: in the list a note unfolds under its day.)
   const onward = `${warm.button} inline-flex items-center`;
   const inBox: { title: string; body: ReactNode } | null =
     // A new reminder: over the calendar and over the list alike.
+    // plans/171, part 3: a host's screen, moved later. (Her reminders, the times people asked her for, her notes and the times she keeps.)
     newFor && remind
       ? { title: CHECK_IN_WORDS.reminder, body: <ReminderForm key={`${remind.hostId}:${newFor}`} hostId={remind.hostId} day={newFor} today={today} onSaved={() => choose(null)} /> }
       : view !== "calendar"
@@ -405,16 +420,16 @@ export function CallsCalendar({
           }
         : chosenCall
           ? {
-              title: chosenCall.finished ? "A call that is over" : chosenCall.hosting ? "A call I host" : "A call I booked",
+              title: callTitle(words, chosenCall),
               body: (
                 <div data-call={chosenCall.id}>
                   <div className="flex items-start gap-3">
                     <CallPhoto call={chosenCall} />
-                    <CallWords call={chosenCall} timeOnly={false} page />
+                    <CallWords call={chosenCall} timeOnly={false} page said={said} />
                   </div>
                   <p className="mt-4">
                     <Link href={callAddress(chosenCall)} className={onward}>
-                      {chosenCall.finished ? "See the details" : "Open this call"}
+                      {chosenCall.finished ? words.seeDetails : said.row.openThisCall}
                     </Link>
                   </p>
                 </div>
@@ -422,14 +437,14 @@ export function CallsCalendar({
             }
           : chosenOwn
             ? {
-                title: "A call I asked for",
+                title: words.ownTitle,
                 body: (
                   <div data-own-ask={chosenOwn.id}>
                     <p className="font-bold">
                       <LocalTime iso={chosenOwn.startsAt} /> · {chosenOwn.name}
                     </p>
                     {/* No link (plans/141): what can be done with a request is in "My requests", right over the calendar. */}
-                    <p className="text-sm text-[#57534e]">My request: {chosenOwn.words}</p>
+                    <p className="text-sm text-[#57534e]">{ownLineSaid(words, chosenOwn)}</p>
                   </div>
                 ),
               }
@@ -462,6 +477,7 @@ export function CallsCalendar({
     choose(null);
   };
   const tab = (on: boolean) => `inline-flex min-h-11 items-center rounded-full px-4 text-sm ${on ? "bg-[#1c1917] font-semibold text-white" : "border border-[#d6d3d1]"}`;
+  // plans/171, part 3: a host's screen, moved later. (Her dated notes, and her reminders below.)
   const noteButton = (note: DayNote, small: boolean) => (
     <button
       key={note.id}
@@ -516,16 +532,16 @@ export function CallsCalendar({
           {empty ? dates : months}
         </p>
         <div className="flex items-center gap-2">
-          <Link href={`/?day=${dayToMoveTo(shown, columns, -1)}`} scroll={false} className={arrow} aria-label={columns === 7 ? "The week before" : "The three days before"}>
+          <Link href={`/?day=${dayToMoveTo(shown, columns, -1)}`} scroll={false} className={arrow} aria-label={columns === 7 ? words.weekBefore : words.threeBefore}>
             ‹
           </Link>
           <Link href="/" scroll={false} className="inline-flex min-h-11 items-center rounded-full border border-[#d6d3d1] px-4 text-sm hover:bg-[#f5f5f4]">
-            Today
+            {words.today}
           </Link>
-          <Link href={`/?day=${dayToMoveTo(shown, columns, 1)}`} scroll={false} className={arrow} aria-label={columns === 7 ? "The week after" : "The three days after"}>
+          <Link href={`/?day=${dayToMoveTo(shown, columns, 1)}`} scroll={false} className={arrow} aria-label={columns === 7 ? words.weekAfter : words.threeAfter}>
             ›
           </Link>
-          {/* A new reminder, for a host (plans/159): the same box two quick presses on a day open. */}
+          {/* A new reminder, for a host (plans/159): the same box two quick presses on a day open. plans/171, part 3: a host's screen, moved later. */}
           {remind && (
             <button type="button" onClick={() => choose(`new:${dayForNew}`)} className={arrow} aria-label={CHECK_IN_WORDS.add} aria-haspopup="dialog" data-reminder-add>
               +
@@ -533,6 +549,7 @@ export function CallsCalendar({
           )}
         </div>
       </div>
+      {/* plans/171, part 3: a host's screen, moved later. The line of what the calls she hosts earned and are still to bring is read by a host alone. */}
       {line && (
         <p className="mt-1 text-sm text-[#57534e]" data-calendar-total>
           {line.days && (
@@ -561,15 +578,15 @@ export function CallsCalendar({
           )}
         </p>
       )}
-      <div className="mt-3 flex gap-2" role="group" aria-label="How to show my calls">
+      <div className="mt-3 flex gap-2" role="group" aria-label={words.showAs}>
         <button type="button" className={tab(view === "calendar")} aria-pressed={view === "calendar"} onClick={() => showAs("calendar")}>
-          Calendar
+          {words.calendar}
         </button>
         <button type="button" className={tab(view === "list")} aria-pressed={view === "list"} onClick={() => showAs("list")}>
-          List
+          {words.list}
         </button>
       </div>
-      {cut && <p className="mt-2 text-sm text-[#9a3412]">You have more than {CALENDAR.most} calls around these days, so some are not shown here.</p>}
+      {cut && <p className="mt-2 text-sm text-[#9a3412]">{say(words.cut, { most: CALENDAR.most }, language)}</p>}
       {/* What the server said about an answer given from the box: here, over the days, where she is looking. */}
       {notice && (
         <p ref={noticeLine} role="status" className="mt-3 rounded border border-neutral-400 p-3 text-sm" data-calendar-notice>
@@ -604,7 +621,7 @@ export function CallsCalendar({
               )}
             </div>
             {/* Drawn anew for other days (the `key`), so the window opens anew for them. The short grid of days that hold nothing is all in sight and has no window. */}
-            <Hours key={days.join(",")} opensAt={opensAt} from={hours.from} to={hours.to}>
+            <Hours key={days.join(",")} opensAt={opensAt} from={hours.from} to={hours.to} words={words} language={language}>
               <div className="relative grid" style={acrossDays}>
                 <div className="relative" style={{ height }} aria-hidden>
                   {Array.from({ length: hours.to - hours.from }, (_, index) => (
@@ -633,6 +650,7 @@ export function CallsCalendar({
                         const count = requestsWords(ask.count);
                         return (
                           // A time people asked for: the one block that waits for her, in the colour of the Accept button, with bold white words. A press opens the people who asked, with Accept and Decline.
+                          // plans/171, part 3: a host's screen, moved later.
                           <button
                             key={`ask-${ask.startsAt}-${one}`}
                             type="button"
@@ -645,7 +663,7 @@ export function CallsCalendar({
                             className={`absolute flex flex-col justify-start overflow-hidden rounded-md bg-[#c2410c] ${sides} text-left text-[11px] leading-[14px] font-bold whitespace-nowrap text-white hover:bg-[#9a3412] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
                             style={place}
                           >
-                            {words(tall - 1, 14, count)}
+                            {inLines(tall - 1, 14, count)}
                           </button>
                         );
                       }
@@ -653,6 +671,7 @@ export function CallsCalendar({
                         const time = segment.kept;
                         return (
                           // A time she is keeping for one person: a dotted block. Its box leads to her calendar page, where she can remove it.
+                          // plans/171, part 3: a host's screen, moved later.
                           <button
                             key={`kept-${time.id}-${one}`}
                             type="button"
@@ -663,7 +682,7 @@ export function CallsCalendar({
                             className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dotted border-[#9a3412] bg-[#fff7ed] ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#7c2d12] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
                             style={place}
                           >
-                            {words(tall - 3, 12, <>Kept: {firstName(time.name)}</>)}
+                            {inLines(tall - 3, 12, <>Kept: {firstName(time.name)}</>)}
                           </button>
                         );
                       }
@@ -674,7 +693,7 @@ export function CallsCalendar({
                           <button
                             key={`own-${ask.id}-${one}`}
                             type="button"
-                            aria-label={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${new Date(ask.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}, I asked ${ask.name} for a call, ${ask.words}`}
+                            aria-label={ownBlockSaid(words, ask, { ...startOf(ask.startsAt), name: ask.name }, language)}
                             aria-haspopup="dialog"
                             onClick={press(ask.id)}
                             data-calendar-own={ask.id}
@@ -682,7 +701,7 @@ export function CallsCalendar({
                             className={`absolute flex flex-col justify-start overflow-hidden rounded-md border border-dashed border-[#0f766e] bg-white ${sides} text-left text-[11px] leading-[12px] whitespace-nowrap text-[#134e4a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1c1917]`}
                             style={place}
                           >
-                            {words(tall - 3, 12, <>Request: {firstName(ask.name)}</>)}
+                            {inLines(tall - 3, 12, say(words.ownBlock, { name: firstName(ask.name) }, language))}
                           </button>
                         );
                       }
@@ -691,7 +710,7 @@ export function CallsCalendar({
                         <button
                           key={`${call.id}-${one}`}
                           type="button"
-                          aria-label={said(call)}
+                          aria-label={saidOf(call)}
                           aria-haspopup="dialog"
                           onClick={press(call.id)}
                           data-calendar-call={call.id}
@@ -701,7 +720,7 @@ export function CallsCalendar({
                           // size for a button is set aside (in `place`): the list beside the calendar has the full-size rows.
                           style={place}
                         >
-                          {words(
+                          {inLines(
                             tall - 1,
                             14,
                             // A finished call she hosted says what it earned, first, so it is what stays when the block is narrow.
@@ -733,11 +752,11 @@ export function CallsCalendar({
                   // (Only the box itself takes a press: the days beside it stay pressable, for a new reminder.)
                   <div className="pointer-events-none absolute inset-y-0 right-0 left-11 flex items-center justify-center px-2">
                     <div className="pointer-events-auto max-w-full rounded-lg border border-[#d6d3d1] bg-white px-4 py-3 text-center text-sm shadow-sm" data-calendar-empty>
-                      <p className="font-semibold">{EMPTY_GRID.words}</p>
+                      <p className="font-semibold">{words.nothingBooked}</p>
                       {findHost && (
                         <p className="mt-2">
                           <Link href="/search" className="inline-flex min-h-11 items-center rounded border border-neutral-500 px-3 text-sm">
-                            {EMPTY_GRID.findHost}
+                            {said.findHost}
                           </Link>
                         </p>
                       )}
@@ -750,11 +769,12 @@ export function CallsCalendar({
           {!empty && (
             <>
               <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]" data-calendar-key>
-                {looks.has("hosting") && <Key look="bg-[#fed7aa]" words="I host" />}
-                {looks.has("booked") && <Key look="bg-[#99f6e4]" words="I booked" />}
-                {looks.has("finished") && <Key look="bg-[#e7e5e4]" words="Finished" />}
+                {looks.has("hosting") && <Key look="bg-[#fed7aa]" words={words.keyHost} />}
+                {looks.has("booked") && <Key look="bg-[#99f6e4]" words={words.keyBooked} />}
+                {looks.has("finished") && <Key look="bg-[#e7e5e4]" words={words.finished} />}
+                {/* plans/171, part 3: a host's screen, moved later. (The two looks only a host has: a time people asked her for, and a time she keeps.) */}
                 {askSegments.length > 0 && <Key look="bg-[#c2410c]" words="Waiting for my answer" />}
-                {ownSegments.length > 0 && <Key look="border border-dashed border-[#0f766e] bg-white" words="My request, not booked yet" />}
+                {ownSegments.length > 0 && <Key look="border border-dashed border-[#0f766e] bg-white" words={words.keyOwn} />}
                 {keptSegments.length > 0 && <Key look="border border-dotted border-[#9a3412] bg-[#fff7ed]" words="Kept for one person" />}
               </p>
             </>
@@ -763,7 +783,7 @@ export function CallsCalendar({
       )}
       {view === "list" && (
         <div className="mt-3" data-calendar-list>
-          {inView.length === 0 && ownInView.length === 0 && notesInView.length === 0 && remindersInView.length === 0 && <p className="text-sm text-[#57534e]">No calls in these days.</p>}
+          {inView.length === 0 && ownInView.length === 0 && notesInView.length === 0 && remindersInView.length === 0 && <p className="text-sm text-[#57534e]">{words.noCalls}</p>}
           {days.map((one) => {
             // A call that began the day before the first day in view is listed under that first day, with its own date.
             const starting = inView.filter((call) => firstDayOf.get(call.id) === one);
@@ -773,7 +793,7 @@ export function CallsCalendar({
             if (starting.length === 0 && asked.length === 0 && noted.length === 0 && reminded.length === 0) return null;
             return (
               <section key={one} className="mt-4 first:mt-0">
-                <h3 className="text-sm font-bold text-[#9a3412]">{one === today ? "Today" : one === dayAfter(today) ? "Tomorrow" : dayName(one, true)}</h3>
+                <h3 className="text-sm font-bold text-[#9a3412]">{dayHeading(words, one, today, dayAfter(today), dayName(one, true))}</h3>
                 {/* Her reminders for the day, folded as in the calendar: her words appear when she taps one. */}
                 {reminded.length > 0 && (
                   <div data-calendar-reminders={one}>
@@ -791,9 +811,9 @@ export function CallsCalendar({
                 <ul>
                   {rowsInOrder(starting, asked).map((row) =>
                     row.call ? (
-                      <CallRow key={row.call.id} call={row.call} timeOnly={dayOf(new Date(row.call.startsAt), zone) === one} />
+                      <CallRow key={row.call.id} call={row.call} timeOnly={dayOf(new Date(row.call.startsAt), zone) === one} said={said} />
                     ) : (
-                      <OwnAskRow key={row.ask.id} ask={row.ask} timeOnly={dayOf(new Date(row.ask.startsAt), zone) === one} />
+                      <OwnAskRow key={row.ask.id} ask={row.ask} timeOnly={dayOf(new Date(row.ask.startsAt), zone) === one} words={words} />
                     ),
                   )}
                 </ul>
@@ -803,14 +823,14 @@ export function CallsCalendar({
         </div>
       )}
       {/* (A request of hers on a day that is not in view is in "My requests", over the calendar: plans/141.) */}
-      <CalendarBox chosen={inBox ? (chosen ?? "") : ""} title={inBox?.title ?? ""} onClose={() => choose(null)}>
+      <CalendarBox chosen={inBox ? (chosen ?? "") : ""} title={inBox?.title ?? ""} close={words.close} onClose={() => choose(null)}>
         {inBox?.body}
       </CalendarBox>
     </div>
   );
 }
 
-/** "1 request", "2 requests": the words of a time asked for, on its block and over its box. */
+/** "1 request", "2 requests": the words of a time asked for, on its block and over its box. plans/171, part 3: a host's screen, moved later. */
 const requestsWords = (count: number) => (count === 1 ? "1 request" : `${count} requests`);
 
 /** Calls and her own requests as one list of rows, by start time. (Both carry their start as the server wrote it, so the words compare as the moments do.) */
@@ -819,7 +839,7 @@ function rowsInOrder(calls: ListedCall[], asks: OwnAsk[]): Array<{ at: string; c
 }
 
 /** A request this person sent herself, as a row: when, whom she asked, how it stands, and the link to its page. */
-function OwnAskRow({ ask, timeOnly }: { ask: OwnAsk; timeOnly: boolean }) {
+function OwnAskRow({ ask, timeOnly, words }: { ask: OwnAsk; timeOnly: boolean; words: HomeCalendarSaid["calendar"] }) {
   const locale = useDateLocale();
   return (
     <li className="flex items-center gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0" data-own-ask={ask.id}>
@@ -832,13 +852,13 @@ function OwnAskRow({ ask, timeOnly }: { ask: OwnAsk; timeOnly: boolean }) {
           )}{" "}
           · {ask.name}
         </p>
-        <p className="text-[#57534e]">My request: {ask.words}</p>
+        <p className="text-[#57534e]">{ownLineSaid(words, ask)}</p>
       </div>
     </li>
   );
 }
 
-/** A dated note, opened: whom it is about, its day, its text, and "Remove". Only its own host is ever sent one. */
+/** A dated note, opened: whom it is about, its day, its text, and "Remove". Only its own host is ever sent one. plans/171, part 3: a host's screen, moved later. */
 function NoteShown({ note, dayWords, back }: { note: DayNote; dayWords: string; back: string }) {
   return (
     <div className="py-3 text-sm" data-note-shown={note.id}>
@@ -873,7 +893,7 @@ function NoteShown({ note, dayWords, back }: { note: DayNote; dayWords: string; 
  * window is scrolled, changes its size, or is given other blocks. A press on a note brings the nearest of them into the
  * window, an hour inside it, so that as many of the others as fit come with it.
  */
-function HoursWindow({ opensAt, from, to, children }: { opensAt: number; from: number; to: number; children: ReactNode }) {
+function HoursWindow({ opensAt, from, to, words, language, children }: { opensAt: number; from: number; to: number; words: HomeCalendarSaid["calendar"]; language: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [first] = useState(opensAt);
   const at = useRef(0);
@@ -933,13 +953,13 @@ function HoursWindow({ opensAt, from, to, children }: { opensAt: number; from: n
         {children}
       </div>
       {hidden.earlier > 0 && (
-        <button type="button" onClick={() => show("earlier")} className={`${note} top-2`} style={{ minHeight: 0, minWidth: 0 }} aria-label={`${hidden.earlier} earlier in the day, out of sight. Show.`} data-calendar-earlier={hidden.earlier}>
-          <span aria-hidden>↑</span> {hidden.earlier} earlier
+        <button type="button" onClick={() => show("earlier")} className={`${note} top-2`} style={{ minHeight: 0, minWidth: 0 }} aria-label={say(words.earlierSaid, { count: hidden.earlier }, language)} data-calendar-earlier={hidden.earlier}>
+          <span aria-hidden>↑</span> {say(words.earlier, { count: hidden.earlier }, language)}
         </button>
       )}
       {hidden.later > 0 && (
-        <button type="button" onClick={() => show("later")} className={`${note} bottom-2`} style={{ minHeight: 0, minWidth: 0 }} aria-label={`${hidden.later} later in the day, out of sight. Show.`} data-calendar-later={hidden.later}>
-          <span aria-hidden>↓</span> {hidden.later} later
+        <button type="button" onClick={() => show("later")} className={`${note} bottom-2`} style={{ minHeight: 0, minWidth: 0 }} aria-label={say(words.laterSaid, { count: hidden.later }, language)} data-calendar-later={hidden.later}>
+          <span aria-hidden>↓</span> {say(words.later, { count: hidden.later }, language)}
         </button>
       )}
     </div>
@@ -947,7 +967,7 @@ function HoursWindow({ opensAt, from, to, children }: { opensAt: number; from: n
 }
 
 /** The short grid of days that hold nothing (plans/76-empty-week-grid.md): all in sight, so nothing scrolls. It keeps the same room at its right as the day names, and says its hours as the window does. */
-function ShortHours({ from, to, children }: { opensAt: number; from: number; to: number; children: ReactNode }) {
+function ShortHours({ from, to, children }: { opensAt: number; from: number; to: number; words: HomeCalendarSaid["calendar"]; language: string; children: ReactNode }) {
   return (
     <div className="overflow-hidden pr-1 [scrollbar-gutter:stable]" data-calendar-hours={`${from}-${to}`}>
       {children}

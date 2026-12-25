@@ -62,6 +62,9 @@ describe("the app's own sentences in a language", () => {
     expect(wordsIn("de", "search").title).toBe("Find a host");
     expect(wordsIn("de", "host-card").pricePer15).toBe("{price} per 15 minutes");
     expect(wordsIn("fr", "suggested").showMore).toBe("Show {count, plural:en, one {# more} other {# more}}");
+    // "My calendar" on the home screen (piece 2d): a counted sentence counts the English way there too.
+    expect(wordsIn("de", "home-calendar").nothingBooked).toBe("Nothing booked this week");
+    expect(wordsIn("fr", "home-calendar").cut).toBe("You have more than {most, plural:en, one {# call} other {# calls}} around these days, so some are not shown here.");
     // The places at the bottom: two are the website's top bar's words, which wait too.
     expect([wordsIn("de", "frame").home, wordsIn("de", "frame").messages, wordsIn("de", "app").placeSearch, wordsIn("de", "app").placeCalls]).toEqual(["Home", "Messages", "Search", "Calls"]);
     expect(wordsIn("de", "app").account).not.toBe("Account");
@@ -89,6 +92,7 @@ describe("the app's own sentences in a language", () => {
       "notify",
       "home",
       "booking",
+      "home-calendar",
     ];
     for (const code of others) {
       expect(Object.keys(BUNDLED[code]).sort()).toEqual(areas.filter((area) => !waiting.includes(area)).sort());

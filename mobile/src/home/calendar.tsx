@@ -4,13 +4,15 @@ import { Pressable, StyleSheet, Text, View, type DimensionValue } from "react-na
 import type { AppAsk, AppCall, AppDatedNoteDone, AppDayNote, AppKeptBlock, AppOwnAsk, AppReminder, AppReminderDone } from "../../../src/lib/app-door/types";
 import { CHECK_IN_WORDS, reminderMark } from "../../../src/lib/home/check-in";
 import { CALENDAR, EMPTY_GRID, dayToMoveTo, lineIn, linesIn, totalWords } from "../../../src/lib/home/calendar";
+import { callBlockSaid, callTitle, dayHeading, ownBlockSaid, ownLineSaid } from "../../../src/lib/home/home-calendar-words";
 import { dayAfter, dayOf } from "../../../src/lib/home/rules";
+import { say } from "../../../src/lib/home/say";
 import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isDatedNoteDone } from "@/lib/book-rules";
 import { dateLocaleNow } from "@/lib/date-locale";
 import { calendarView, clockAlone, datesOf, dayName, firstNameOf, lengthOf, localTime, monthsOf, phoneZone, placeOf, rowsInOrder, timeOnly } from "@/lib/home-rules";
-import { useDateLocale } from "@/lib/language";
+import { useDateLocale, useLanguage, useWords } from "@/lib/language";
 import { Button, Notice } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { CalendarBox, RequestsAt } from "./calendar-box";
@@ -106,6 +108,11 @@ const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
  * It draws what it is given and decides nothing about who may see what. Its steps are "Remove" on a
  * note and the answers in a requested time's box, which the server decides; the home screen is then
  * read again (`onChanged`).
+ *
+ * Its own sentences are said in the language in effect (plans/171, piece 2d: the area "home-calendar", with four
+ * of the area "home" and the Search place's name). What only a host reads here stays English until part 3, each
+ * with a note at its place: the times people asked her for, the times she keeps, her notes and reminders, what a
+ * call earned, and the line of the days' money.
  */
 export function Calendar({
   calls,
@@ -162,6 +169,11 @@ export function Calendar({
   const colors = useColors();
   // Dates and clock times here follow the language in effect (plans/171, part 2, rule 7): drawn again when it changes.
   const locale = useDateLocale();
+  const language = useLanguage();
+  const words = useWords("home-calendar");
+  const home = useWords("home");
+  // The button of days that hold nothing is the Search place's own name, as on the website.
+  const findHostWords = useWords("search").title;
   const [chosen, setChosen] = useState<string | null>(null);
   const [view, setView] = useState<"calendar" | "list">("calendar");
   /** "Remove" on a note is on its way; and what the server said about the last one, or about the last answer given in a requested time's box. */
@@ -226,7 +238,7 @@ export function Calendar({
     if (removed !== null) setChosen(null);
     onChanged();
   }
-  /** A note, folded: only whom it is about. A tap shows its text. */
+  /** A note, folded: only whom it is about. A tap shows its text. plans/171, part 3: a host's screen, moved later. */
   const noteButton = (note: AppDayNote, inGrid: boolean) => (
     <Pressable
       key={note.id}
@@ -263,7 +275,7 @@ export function Calendar({
     else setNoteSaid(answer.message);
     onChanged();
   }
-  /** A reminder, folded: the bell and whom it is about, never her words. A touch opens its box. */
+  /** A reminder, folded: the bell and whom it is about, never her words. A touch opens its box. plans/171, part 3: a host's screen, moved later. */
   const reminderButton = (reminder: AppReminder, inGrid: boolean) => {
     const mark = reminderMark(reminder.people.map((person) => ({ id: person.key, name: person.name })));
     return (
@@ -293,9 +305,17 @@ export function Calendar({
   };
   // A call's row leads on, as the website's does: to the call's own page (paying, cancelling, the room), or to the results of one that is over.
   const open = (call: AppCall) => () => (call.finished ? router.push({ pathname: "/results", params: { call: call.id } }) : router.push({ pathname: "/calls/[id]", params: { id: call.id } }));
-  const said = (call: AppCall) =>
-    [`${dayName(dayOf(new Date(call.startsAt), zone), true)}, ${clock(call.startsAt)}`, lengthOf(call), call.name, call.hosting ? "I host" : "I booked", ...(call.finished ? ["finished"] : []), ...(call.earned ? [`earned ${call.earned.text}${call.earned.soFar ? " so far" : ""}`] : [])].join(", ");
+  // The day a block starts on and its clock time, as a screen reader is told them: "Friday, November 20" and "2:00 PM".
+  const startOf = (iso: string) => ({ day: dayName(dayOf(new Date(iso), zone), true), time: clock(iso) });
+  const said = (call: AppCall) => {
+    const { day: startDay, time } = startOf(call.startsAt);
+    // plans/171, part 3: a host's screen, moved later. What a call earned is said to its host alone, so the whole of
+    // such a call's label stays English, as it was.
+    if (call.earned) return [`${startDay}, ${time}`, lengthOf(call), call.name, call.hosting ? "I host" : "I booked", ...(call.finished ? ["finished"] : []), `earned ${call.earned.text}${call.earned.soFar ? " so far" : ""}`].join(", ");
+    return callBlockSaid(words, call, { day: startDay, time, length: lengthOf(call, home, language), name: call.name }, language);
+  };
   // What the box holds: the block that was tapped, as the server sent it last. Once it is no longer sent, nothing, and the box is closed.
+  // plans/171, part 3: a host's screen, moved later. (Her reminders, the times people asked her for and the times she keeps.)
   const inBox: { title: string; body: ReactNode } | null = newFor
     ? {
         title: CHECK_IN_WORDS.reminder,
@@ -348,25 +368,25 @@ export function Calendar({
       }
     : chosenCall
       ? {
-          title: chosenCall.finished ? "A call that is over" : chosenCall.hosting ? "A call I host" : "A call I booked",
+          title: callTitle(words, chosenCall),
           body: (
             <>
               {/* The details of the next call are in the card above, once: its row here goes without them, but for "We talked 7 times" and her note, which stand open in every call's box (plans/164, rule 6). (Only while the card is shown: then `nextId` is set.) */}
               <CallRow key={chosenCall.id} call={chosenCall} plain={chosenCall.id === nextId} alone box onPerson={(key) => leave(() => router.push({ pathname: "/contacts", params: { person: key } }))()} />
-              <Button label={chosenCall.finished ? "See the details" : "Open this call"} onPress={leave(open(chosenCall))} />
+              <Button label={chosenCall.finished ? words.seeDetails : home.openThisCall} onPress={leave(open(chosenCall))} />
             </>
           ),
         }
       : chosenOwn
         ? {
-            title: "A call I asked for",
+            title: words.ownTitle,
             body: (
               <>
                 <View style={styles.ownWords}>
                   <Text style={[styles.ownTitle, { color: colors.text }]}>
                     {localTime(chosenOwn.startsAt)} · {chosenOwn.name}
                   </Text>
-                  <Text style={[styles.small, { color: colors.soft }]}>My request: {chosenOwn.words}</Text>
+                  <Text style={[styles.small, { color: colors.soft }]}>{ownLineSaid(words, chosenOwn)}</Text>
                 </View>
               </>
             ),
@@ -400,16 +420,16 @@ export function Calendar({
           {empty ? datesOf(days) : monthsOf(days)}
         </Text>
         <View style={styles.moves}>
-          <Pressable accessibilityRole="button" accessibilityLabel="The three days before" style={round} onPress={() => onDay(dayToMoveTo(shown, 3, -1))}>
+          <Pressable accessibilityRole="button" accessibilityLabel={words.threeBefore} style={round} onPress={() => onDay(dayToMoveTo(shown, 3, -1))}>
             <Text style={[styles.arrow, { color: colors.text }]}>‹</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Today" style={[styles.todayButton, { borderColor: colors.edge }]} onPress={() => onDay(null)}>
-            <Text style={[styles.small, { color: colors.text }]}>Today</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={words.today} style={[styles.todayButton, { borderColor: colors.edge }]} onPress={() => onDay(null)}>
+            <Text style={[styles.small, { color: colors.text }]}>{words.today}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="The three days after" style={round} onPress={() => onDay(dayToMoveTo(shown, 3, 1))}>
+          <Pressable accessibilityRole="button" accessibilityLabel={words.threeAfter} style={round} onPress={() => onDay(dayToMoveTo(shown, 3, 1))}>
             <Text style={[styles.arrow, { color: colors.text }]}>›</Text>
           </Pressable>
-          {/* A new reminder of her own (plans/159): for a host only. */}
+          {/* A new reminder of her own (plans/159): for a host only. plans/171, part 3: a host's screen, moved later. */}
           {remind ? (
             <Pressable
               accessibilityRole="button"
@@ -425,7 +445,8 @@ export function Calendar({
           ) : null}
         </View>
       </View>
-      {moving ? <Text style={[styles.small, { color: colors.accentDeep }]}>Loading other days…</Text> : null}
+      {moving ? <Text style={[styles.small, { color: colors.accentDeep }]}>{words.loadingDays}</Text> : null}
+      {/* plans/171, part 3: a host's screen, moved later. The line of what the calls she hosts earned and are still to bring is read by a host alone. */}
       {line ? (
         <Text style={[styles.small, { color: colors.soft }]}>
           {line.days ? (
@@ -454,14 +475,14 @@ export function Calendar({
         </Text>
       ) : null}
       <View style={styles.tabs}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Show as a calendar" accessibilityState={{ selected: view === "calendar" }} style={tab(view === "calendar")} onPress={() => setView("calendar")}>
-          <Text style={[styles.small, view === "calendar" ? { color: colors.page, fontWeight: "700" } : { color: colors.text }]}>Calendar</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={words.showCalendar} accessibilityState={{ selected: view === "calendar" }} style={tab(view === "calendar")} onPress={() => setView("calendar")}>
+          <Text style={[styles.small, view === "calendar" ? { color: colors.page, fontWeight: "700" } : { color: colors.text }]}>{words.calendar}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Show as a list" accessibilityState={{ selected: view === "list" }} style={tab(view === "list")} onPress={() => setView("list")}>
-          <Text style={[styles.small, view === "list" ? { color: colors.page, fontWeight: "700" } : { color: colors.text }]}>List</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={words.showList} accessibilityState={{ selected: view === "list" }} style={tab(view === "list")} onPress={() => setView("list")}>
+          <Text style={[styles.small, view === "list" ? { color: colors.page, fontWeight: "700" } : { color: colors.text }]}>{words.list}</Text>
         </Pressable>
       </View>
-      {cut ? <Text style={[styles.small, { color: colors.accentDeep }]}>You have more than {most} calls around these days, so some are not shown here.</Text> : null}
+      {cut ? <Text style={[styles.small, { color: colors.accentDeep }]}>{say(words.cut, { most }, language)}</Text> : null}
       {/* What the server said about "Remove" on a note, or about the answer that closed a requested time's box. */}
       {noteSaid ? (
         <Text accessibilityLiveRegion="polite" style={[styles.small, { color: colors.accentDeep }]}>
@@ -522,19 +543,20 @@ export function Calendar({
                     const bordered = linesOf(place.height - 2);
                     if (piece.ask) {
                       const time = piece.ask;
-                      const words = requestsWords(time.count);
+                      const count = requestsWords(time.count);
                       return (
                         // A time people asked for: how many, never who. A tap opens the people who asked, with Accept and Decline.
+                        // plans/171, part 3: a host's screen, moved later.
                         <Pressable
                           key={piece.key}
                           accessibilityRole="button"
-                          accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, ${words} waiting for my answer`}
+                          accessibilityLabel={`${dayName(dayOf(new Date(time.startsAt), zone), true)}, ${clock(time.startsAt)}, ${count} waiting for my answer`}
                           onPress={() => setChosen(`ask:${time.startsAt}`)}
                           hitSlop={6}
                           style={[styles.block, place, sides, { backgroundColor: ASK.fill }]}
                         >
                           <Text numberOfLines={whole.numberOfLines} allowFontScaling={false} style={[styles.blockWords, styles.bold, small, { lineHeight: whole.lineHeight, color: ASK.ink }]}>
-                            {words}
+                            {count}
                           </Text>
                         </Pressable>
                       );
@@ -543,6 +565,7 @@ export function Calendar({
                       const time = piece.kept;
                       return (
                         // A time she is keeping for one person: a dotted block. Its box leads to her calendar screen, where she can remove it.
+                        // plans/171, part 3: a host's screen, moved later.
                         <Pressable
                           key={piece.key}
                           accessibilityRole="button"
@@ -564,13 +587,13 @@ export function Calendar({
                         <Pressable
                           key={piece.key}
                           accessibilityRole="button"
-                          accessibilityLabel={`${dayName(dayOf(new Date(ask.startsAt), zone), true)}, ${clock(ask.startsAt)}, I asked ${ask.name} for a call, ${ask.words}`}
+                          accessibilityLabel={ownBlockSaid(words, ask, { ...startOf(ask.startsAt), name: ask.name }, language)}
                           onPress={() => setChosen(ask.id)}
                           hitSlop={6}
                           style={[styles.block, styles.ask, place, sides, { borderColor: OWN.line, backgroundColor: OWN.fill }]}
                         >
                           <Text numberOfLines={bordered.numberOfLines} allowFontScaling={false} style={[styles.blockWords, small, { lineHeight: bordered.lineHeight, color:OWN.ink }]}>
-                            Request: {firstNameOf(ask.name)}
+                            {say(words.ownBlock, { name: firstNameOf(ask.name) }, language)}
                           </Text>
                         </Pressable>
                       );
@@ -587,7 +610,7 @@ export function Calendar({
                         style={[styles.block, place, sides, { backgroundColor: look.fill }]}
                       >
                         <Text numberOfLines={whole.numberOfLines} allowFontScaling={false} style={[styles.blockWords, small, { lineHeight: whole.lineHeight, color: look.ink }]}>
-                          {/* A finished call she hosted says what it earned, first, so it is what stays when the block is narrow. */}
+                          {/* A finished call she hosted says what it earned, first, so it is what stays when the block is narrow. plans/171, part 3: a host's screen, moved later. */}
                           {call.earned ? (
                             <>
                               <Text style={styles.bold}>{call.earned.text}</Text>
@@ -610,9 +633,9 @@ export function Calendar({
               <View style={styles.emptyOver} pointerEvents="box-none">
                 <View style={[styles.emptyBox, { backgroundColor: colors.surface, borderColor: colors.edge }]}>
                   <Text maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, styles.emptyWords, { color: colors.text }]}>
-                    {EMPTY_GRID.words}
+                    {words.nothingBooked}
                   </Text>
-                  {findHost ? <Button label={EMPTY_GRID.findHost} kind="plain" onPress={() => router.push("/search")} /> : null}
+                  {findHost ? <Button label={findHostWords} kind="plain" onPress={() => router.push("/search")} /> : null}
                 </View>
               </View>
             ) : null}
@@ -620,11 +643,12 @@ export function Calendar({
           {empty ? null : (
               <View style={styles.keys}>
                 {/* A kind of call is named only when one is in view. */}
-                {inView.some((call) => lookOf(call) === LOOK.hosting) ? <Key fill={LOOK.hosting.fill} words="I host" /> : null}
-                {inView.some((call) => lookOf(call) === LOOK.booked) ? <Key fill={LOOK.booked.fill} words="I booked" /> : null}
-                {inView.some((call) => lookOf(call) === LOOK.finished) ? <Key fill={LOOK.finished.fill} words="Finished" /> : null}
+                {inView.some((call) => lookOf(call) === LOOK.hosting) ? <Key fill={LOOK.hosting.fill} words={words.keyHost} /> : null}
+                {inView.some((call) => lookOf(call) === LOOK.booked) ? <Key fill={LOOK.booked.fill} words={words.keyBooked} /> : null}
+                {inView.some((call) => lookOf(call) === LOOK.finished) ? <Key fill={LOOK.finished.fill} words={words.finished} /> : null}
+                {/* plans/171, part 3: a host's screen, moved later. (The two looks only a host has: a time people asked her for, and a time she keeps.) */}
                 {pieces.some((piece) => piece.ask) ? <Key fill={ASK.fill} words="Waiting for my answer" /> : null}
-                {pieces.some((piece) => piece.own) ? <Key fill={OWN.fill} dashed line={OWN.line} words="My request, not booked yet" /> : null}
+                {pieces.some((piece) => piece.own) ? <Key fill={OWN.fill} dashed line={OWN.line} words={words.keyOwn} /> : null}
                 {pieces.some((piece) => piece.kept) ? <Key fill={KEPT.fill} dashed dotted line={KEPT.line} words="Kept for one person" /> : null}
               </View>
           )}
@@ -632,7 +656,7 @@ export function Calendar({
       )}
       {view === "list" ? (
         <View>
-          {inView.length === 0 && ownInView.length === 0 && notesInView.length === 0 && remindersInView.length === 0 ? <Text style={[styles.small, { color: colors.soft }]}>No calls in these days.</Text> : null}
+          {inView.length === 0 && ownInView.length === 0 && notesInView.length === 0 && remindersInView.length === 0 ? <Text style={[styles.small, { color: colors.soft }]}>{words.noCalls}</Text> : null}
           {days.map((one) => {
             // A call that began the day before the first day in view is listed under that first day, with its own date.
             const starting = inView.filter((call) => firstDayOf.get(call.id) === one);
@@ -643,7 +667,7 @@ export function Calendar({
             return (
               <View key={one} style={styles.listDay}>
                 <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.small, styles.bold, { color: colors.accentDeep }]}>
-                  {one === today ? "Today" : one === dayAfter(today) ? "Tomorrow" : dayName(one, true)}
+                  {dayHeading(words, one, today, dayAfter(today), dayName(one, true))}
                 </Text>
                 {/* Her reminders for the day: the bell and whom each is about. A touch opens its box. */}
                 {reminded.length > 0 ? <View style={styles.notesInList}>{reminded.map((reminder) => reminderButton(reminder, false))}</View> : null}
@@ -663,33 +687,37 @@ export function Calendar({
           })}
         </View>
       ) : null}
-      <CalendarBox open={inBox !== null} title={inBox?.title ?? ""} onClose={() => (answering ? undefined : close())}>
+      <CalendarBox open={inBox !== null} title={inBox?.title ?? ""} close={words.close} onClose={() => (answering ? undefined : close())}>
         {inBox?.body}
       </CalendarBox>
     </View>
   );
 }
 
-/** "1 request", "2 requests": the words of a time asked for, on its block and over its box. */
+/** "1 request", "2 requests": the words of a time asked for, on its block and over its box. plans/171, part 3: a host's screen, moved later. */
 const requestsWords = (count: number) => (count === 1 ? "1 request" : `${count} requests`);
 
 /** A request this person sent herself, as a row: when, whom she asked, how it stands. What can be done with it is in "My requests", over the calendar (plans/141). */
 function OwnAskRow({ ask, withTimeOnly = false, alone = false }: { ask: AppOwnAsk; withTimeOnly?: boolean; alone?: boolean }) {
   const colors = useColors();
+  const language = useLanguage();
+  const words = useWords("home-calendar");
   const when = withTimeOnly ? timeOnly(ask.startsAt) : localTime(ask.startsAt);
+  // How it stands, as one whole sentence: "My request: waiting for the host's answer".
+  const line = ownLineSaid(words, ask);
   return (
-    <View accessible accessibilityLabel={`${when}, ${ask.name}. My request: ${ask.words}.`} style={[styles.ownRow, { borderTopColor: colors.line }, alone ? styles.ownRowAlone : null]}>
+    <View accessible accessibilityLabel={say(words.ownRowSaid, { when, name: ask.name, line }, language)} style={[styles.ownRow, { borderTopColor: colors.line }, alone ? styles.ownRowAlone : null]}>
       <View style={styles.ownWords}>
         <Text style={[styles.ownTitle, { color: colors.text }]}>
           {when} · {ask.name}
         </Text>
-        <Text style={[styles.small, { color: colors.soft }]}>My request: {ask.words}</Text>
+        <Text style={[styles.small, { color: colors.soft }]}>{line}</Text>
       </View>
     </View>
   );
 }
 
-/** A dated note, opened: whom it is about, its day, its text, and "Remove". Only its own host is ever sent one. */
+/** A dated note, opened: whom it is about, its day, its text, and "Remove". Only its own host is ever sent one. plans/171, part 3: a host's screen, moved later. */
 function NoteShown({ note, busy, onRemove }: { note: AppDayNote; busy: boolean; onRemove: () => void }) {
   const colors = useColors();
   return (

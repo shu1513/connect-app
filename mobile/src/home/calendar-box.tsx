@@ -13,9 +13,10 @@ import { useColors } from "@/ui/theme";
  * button close it, and she is where she was on the home screen.
  *
  * `foot`: what stays in view under the part that scrolls, for a box that can grow taller than the screen (the
- * "Done" of the box for her hours, hosting/hours-grid.tsx).
+ * "Done" of the box for her hours, hosting/hours-grid.tsx). `close`: what a screen reader says for the X, in the
+ * language of the screen that opens the box (plans/171, piece 2d).
  */
-export function CalendarBox({ open, title, onClose, foot, children }: { open: boolean; title: string; onClose: () => void; foot?: ReactNode; children: ReactNode }) {
+export function CalendarBox({ open, title, close, onClose, foot, children }: { open: boolean; title: string; close: string; onClose: () => void; foot?: ReactNode; children: ReactNode }) {
   const colors = useColors();
   return (
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={() => (askAside() ? undefined : onClose())}>
@@ -35,7 +36,7 @@ export function CalendarBox({ open, title, onClose, foot, children }: { open: bo
               <View style={styles.title}>
                 <Heading>{title}</Heading>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={6} style={[styles.close, { borderColor: colors.edge }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={close} onPress={onClose} hitSlop={6} style={[styles.close, { borderColor: colors.edge }]}>
                 <Text style={[styles.x, { color: colors.text }]}>✕</Text>
               </Pressable>
             </View>
@@ -62,6 +63,8 @@ export function CalendarBox({ open, title, onClose, foot, children }: { open: bo
  * is left for that time (she answered the last one, here or somewhere else): the box closes, with what was said
  * about the last answer, if anything. `onBusy`: an answer is on its way, or no longer is: the box stays open until
  * the server has said what happened, or that sentence would be lost with the box.
+ *
+ * plans/171, part 3: a host's screen, moved later.
  */
 export function RequestsAt({ at, onLeave, onChanged, onGone, onBusy }: { at: string; onLeave: () => void; onChanged: () => void; onGone: (said: string | null) => void; onBusy: (busy: boolean) => void }) {
   const { opening, refresh: askOpening } = useOpening();

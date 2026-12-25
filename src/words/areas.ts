@@ -44,6 +44,7 @@ import { FRONT_WORDS } from "@/lib/profiles/front-words";
 import { HOME_WORDS } from "@/lib/home/home-words";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { CARD_TERMS_WORDS } from "@/lib/home/card-terms-words";
+import { HOME_CALENDAR_WORDS } from "@/lib/home/home-calendar-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -102,6 +103,8 @@ export const AREAS = {
   booking: BOOKING_WORDS,
   /** What a person agrees to about the card by pressing the box's button (piece 2g): an area of its own, so that a round of translating can leave it out. Only the server says it. */
   "card-terms": CARD_TERMS_WORDS,
+  /** "My calendar" on the home page: its arrows, blocks, key, list view and box, and "Nothing booked this week" (piece 2d). The phone apps say it too. */
+  "home-calendar": HOME_CALENDAR_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

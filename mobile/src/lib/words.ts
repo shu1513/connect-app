@@ -26,6 +26,7 @@ import { SUGGESTED_WORDS } from "../../../src/lib/home/suggested-words";
 import { BOOKING_WORDS } from "../../../src/lib/home/booking-words";
 import { BUNDLED } from "./bundled-words";
 import { HOME_WORDS } from "../../../src/lib/home/home-words";
+import { HOME_CALENDAR_WORDS } from "../../../src/lib/home/home-calendar-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -57,6 +58,8 @@ export const APP_AREAS = {
   home: HOME_WORDS,
   /** The request box under a chosen time, and the booking screen (piece 2g): the same. What a person agrees to about the card is the server's to say (the area "card-terms"), and is not carried here. */
   booking: BOOKING_WORDS,
+  /** "My calendar" on the home screen: its arrows, blocks, key, list view and box (piece 2d): the same. */
+  "home-calendar": HOME_CALENDAR_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

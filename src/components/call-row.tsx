@@ -7,7 +7,10 @@ import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { useDateLocale } from "@/components/page-language";
 import { TwoPhotos } from "@/components/we-talked";
+import type { HomeCalendarSaid } from "@/lib/home/home-calendar-words";
+import { minutesSaid } from "@/lib/home/home-words";
 import type { CustomerDetails } from "@/lib/home/rules";
+import { say } from "@/lib/home/say";
 import { photosTogether } from "@/lib/home/we-talked";
 
 /**
@@ -70,8 +73,11 @@ export function CallPhoto({ call, big = false }: { call: Pick<ListedCall, "photo
 /**
  * What a call's row says: when, with whom, how long, its money, how it stands, what it earned, and what a host is
  * told about the customer. In the row of a list, and in the box the calendar opens for a call (plans/93-calendar-pop-up.md).
+ *
+ * `said`: the calendar's words as the page says them to its reader (plans/171, piece 2d). What only the call's
+ * host reads here (what it earned, and everything about the customer) stays English until part 3.
  */
-export function CallWords({ call, timeOnly, page = false }: { call: ListedCall; timeOnly: boolean; /** In the box of one call: with the link to the page about the customer, and her latest note open (plans/164, rules 6 and 19). */ page?: boolean }) {
+export function CallWords({ call, timeOnly, page = false, said }: { said: HomeCalendarSaid; call: ListedCall; timeOnly: boolean; /** In the box of one call: with the link to the page about the customer, and her latest note open (plans/164, rules 6 and 19). */ page?: boolean }) {
   // The clock time follows the language of the page (plans/171, part 2, rule 7). Only the calendar draws this row, and the calendar runs in the browser.
   const locale = useDateLocale();
   return (
@@ -86,26 +92,27 @@ export function CallWords({ call, timeOnly, page = false }: { call: ListedCall; 
       </p>
       <CustomerAccounts accounts={call.accounts} />
       <p className="text-[#57534e]">
-        {call.noLength ?? `${call.minutes} minutes`} · {call.payment}
+        {call.noLength ?? minutesSaid(said.row, call.minutes, said.language)} · {call.payment}
         {call.hosting && call.sayHosting !== false && (
           <>
             {" "}
-            · <span data-hosting>I host this call</span>
+            · <span data-hosting>{said.row.hosting}</span>
           </>
         )}
         {call.open && !call.finished && (
           <>
             {" "}
-            · <strong>Open now</strong>
+            · <strong>{said.calendar.openNow}</strong>
           </>
         )}
         {call.finished && (
           <>
             {" "}
-            · <span data-finished>Finished</span>
+            · <span data-finished>{said.calendar.finished}</span>
           </>
         )}
       </p>
+      {/* plans/171, part 3: a host's screen, moved later. What a call earned is said to its host alone. */}
       {call.earned && (
         <p className="font-semibold text-[#44403c]" data-earned>
           You earned {call.earned.text}
@@ -126,13 +133,13 @@ export const callAddress = (call: ListedCall) => (call.finished ? `/calls/${call
  * A call's row, in a list by day. A call
  * that is over says so, says what it earned, and leads to its results instead of its room.
  */
-export function CallRow({ call, timeOnly }: { call: ListedCall; timeOnly: boolean }) {
+export function CallRow({ call, timeOnly, said }: { said: HomeCalendarSaid; call: ListedCall; timeOnly: boolean }) {
   return (
     <li className={`${warm.row} flex ${call.about ? "items-start" : "items-center"} gap-3 border-t border-[#e7e5e4] py-3 first:border-t-0`} data-call={call.id}>
       <CallPhoto call={call} />
-      <CallWords call={call} timeOnly={timeOnly} />
+      <CallWords call={call} timeOnly={timeOnly} said={said} />
       {/* The whole row is pressed (the founder, 23 December 2026): no "Open" and no "Details" on every row. */}
-      <RowLink href={callAddress(call)} label={`${call.finished ? "Details" : "Open"}: ${call.name}`} />
+      <RowLink href={callAddress(call)} label={say(call.finished ? said.calendar.detailsNamed : said.row.openNamed, { name: call.name }, said.language)} />
     </li>
   );
 }
