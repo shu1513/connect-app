@@ -95,6 +95,10 @@ export const REQUEST_PAGE_WORDS = {
   cardGivenUp: "You closed the card form before a card was saved. Nothing was sent.",
   cardNotSaved: "Your card could not be saved. Nothing was sent. Please try again, or try another card.",
   cardNotConfirmed: "Your card could not be confirmed yet. Please try again in a moment.",
+  /** The same on the website, where the page is loaded anew. */
+  cardNotConfirmedWeb: "Your card could not be confirmed yet. Please reload the page in a moment.",
+  /** On the website's button while the card is being saved. */
+  cardSaving: "Saving your card…",
   /** The button that asks once more whether a card that was entered has been saved, without opening the card form again. */
   cardCheckAgain: "Check again",
   /** At the start of the sentence about a time that has become too close, for a host whose name cannot be read. */

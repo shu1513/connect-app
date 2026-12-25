@@ -74,7 +74,7 @@ export async function NowBox({ profile, length, here, now }: { profile: { userId
   const points = payAfter ? payAfterPoints({ hostName: profile.displayName, per15, perMinute, hostToo: page.hostToo, where: "website" }, said) : nowPoints({ hostName: profile.displayName, hostToo: page.hostToo, where: "website" }, said);
   const seller = await sellerLine(profile.userId, profile.displayName, booking);
   // The person's cards (plans/121-saved-cards.md): one that has expired, or that cannot pay for a call now, is shown and cannot be chosen.
-  const { cards, notForNow } = paid ? await savedCardsForNow(person.id, now) : { cards: [], notForNow: [] };
+  const { cards, notForNow } = paid ? await savedCardsForNow(person.id, now, language) : { cards: [], notForNow: [] };
 
   return (
     <div className="mt-2" data-now-box="ok">

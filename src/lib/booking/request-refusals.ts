@@ -12,8 +12,8 @@ export const REQUEST_REFUSALS = {
   wentWrong: "Something went wrong. Nothing was changed. Please try again.",
   /** The card form was asked for on a request that has left its card step. */
   cardNotNeeded: "This request does not need a card any more.",
-  /** Stripe could not be asked whether the card was saved. */
-  cardNotChecked: "Could not check your card. Please try again.",
+  // (Stripe could not be asked whether the card was saved: "Could not check your card. Please try again." stands
+  // once, in booking's refusals, `cardCheckFailed`.)
 
   /**
    * Why a request ended before it reached an answer, said to its customer under how it ended. The reason itself is

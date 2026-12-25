@@ -3,8 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppCalls } from "../../../../src/lib/app-door/types";
 import { CallRow } from "@/home/call-row";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { isCalls } from "@/lib/call-rules";
 import { say } from "../../../../src/lib/home/say";
 import { useLanguage, useWords } from "@/lib/language";
@@ -54,7 +53,7 @@ export default function CallsPlace() {
     if (gotComing) setComing(gotComing);
     if (gotPast) setPast(gotPast);
     // What could not be read is said beside what is on the screen.
-    setProblem(gotComing && gotPast ? null : !first.ok ? first.message : !second.ok ? second.message : UNREACHABLE);
+    setProblem(gotComing && gotPast ? null : !first.ok ? first.message : !second.ok ? second.message : unreachable());
   }, [pages, askOpening]);
 
   useFocusEffect(

@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApproveStep, type Approve } from "@/components/approve-step";
 import { LocalTime } from "@/components/local-time";
+import { usePageLanguage } from "@/components/page-language";
+import { stripeLocaleOf } from "@/lib/payments/stripe-language";
 
 /** A piece of a sentence: plain words, words to stress, or a moment, shown in the reader's own time (src/lib/booking/book-words.ts). */
 type Part = string | { bold: string } | { time: string };
@@ -53,6 +55,8 @@ export function PayPanel(props: Props) {
   /** The saved card is being tried first: the server's sentence, while this panel asks again by itself. */
   const [waiting, setWaiting] = useState<string | null>(null);
   const router = useRouter();
+  // Stripe's form is told the page's language, as in the request box (plans/171, piece 2h); nothing for English, as before.
+  const locale = stripeLocaleOf(usePageLanguage());
 
   useEffect(() => {
     let cancelled = false;
@@ -66,7 +70,7 @@ export function PayPanel(props: Props) {
             setWaiting(null);
             if (!response.ok) return setError(body.error ?? props.notStarted);
             if (body.alreadyHeld) return router.refresh();
-            return setSetup({ stripe: loadStripe(body.publishableKey), clientSecret: body.clientSecret, approve: body.approve ?? null });
+            return setSetup({ stripe: loadStripe(body.publishableKey, locale ? { locale } : undefined), clientSecret: body.clientSecret, approve: body.approve ?? null });
           }
           // No card form before the saved card's own try is over (plans/64). Asked again in a few seconds.
           setWaiting(body.error ?? null);

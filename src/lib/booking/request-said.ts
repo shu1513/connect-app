@@ -10,8 +10,9 @@
  */
 import type { Language } from "@/lib/home/languages";
 import { words } from "@/words/areas";
+import { nowSaid } from "./now-said";
 import type { RequestSaid } from "./request-words";
 
 export function requestSaid(language: Language): RequestSaid {
-  return { request: words(language, "request"), refusals: words(language, "request-refusals"), book: words(language, "booking"), language };
+  return { request: words(language, "request"), refusals: words(language, "request-refusals"), book: words(language, "booking"), now: nowSaid(language), language };
 }

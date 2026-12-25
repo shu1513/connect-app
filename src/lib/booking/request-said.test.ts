@@ -11,6 +11,7 @@ import { say } from "@/lib/home/say";
 import { sentencesOf, translated } from "@/lib/home/translated";
 import { faultsOfEnglish } from "@/lib/home/translation-rules";
 import { onwardFrom } from "./request-onward";
+import { BOOKING_REFUSALS } from "./refusal-words";
 import { REQUEST_REFUSALS } from "./request-refusals";
 import { COULD_NOT_GO_AHEAD, endedWords, ENGLISH_REQUEST, KNOWN_REASONS, REQUEST_WORDS, requestPrice, requestTitle, stageWords, type RequestSaid } from "./request-words";
 import { AFTER_CALL_MINUTES, HOST_AWAY, NOT_ANSWERED, PASSED_OVER, TIME_TAKEN } from "./rules";
@@ -65,6 +66,8 @@ describe("the request's page, in English as before", () => {
       cardGivenUp: "You closed the card form before a card was saved. Nothing was sent.",
       cardNotSaved: "Your card could not be saved. Nothing was sent. Please try again, or try another card.",
       cardNotConfirmed: "Your card could not be confirmed yet. Please try again in a moment.",
+      cardNotConfirmedWeb: "Your card could not be confirmed yet. Please reload the page in a moment.",
+      cardSaving: "Saving your card…",
       cardCheckAgain: "Check again",
       thisHost: "This host",
       app: {
@@ -188,7 +191,8 @@ describe("the request's page, in English as before", () => {
   it("what a step is refused with", () => {
     expect(REQUEST_REFUSALS.wentWrong).toBe("Something went wrong. Nothing was changed. Please try again.");
     expect(REQUEST_REFUSALS.cardNotNeeded).toBe("This request does not need a card any more.");
-    expect(REQUEST_REFUSALS.cardNotChecked).toBe("Could not check your card. Please try again.");
+    expect(BOOKING_REFUSALS.cardCheckFailed).toBe("Could not check your card. Please try again.");
+    expect("cardNotChecked" in REQUEST_REFUSALS).toBe(false);
   });
 
   it("the old form of each, for the screens that are not moved yet, says the same", () => {

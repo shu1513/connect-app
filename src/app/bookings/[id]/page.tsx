@@ -165,7 +165,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
         <section className="mt-6">
           <h2 className="mt-4 text-lg font-semibold">{request.cardTitle}</h2>
           {/* A time the host kept for this customer is booked as soon as the card is saved: the button says so (plans/56). */}
-          <CardStep bookingId={booking.id} clientSecret={clientSecret} publishableKey={stripePublishableKey()} button={booking.keptTimeId ? request.keptCardButton : request.cardButton} />
+          <CardStep bookingId={booking.id} clientSecret={clientSecret} publishableKey={stripePublishableKey()} button={booking.keptTimeId ? request.keptCardButton : request.cardButton} said={{ notSaved: words(language, "booking").cardNotSaved, notConfirmed: request.cardNotConfirmedWeb, saving: request.cardSaving }} />
         </section>
       )}
 

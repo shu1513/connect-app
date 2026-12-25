@@ -24,9 +24,9 @@ import { say } from "./say";
  */
 export const WE_TALKED_WORDS = {
   /** Beside the two photos, which say who "we" are. */
-  weTalked: "{times, plural, =1 {We talked once} =2 {We talked twice} other {We talked # times}}",
+  weTalked: "{times, plural, one {We talked once} =2 {We talked twice} other {We talked # times}}",
   /** Where no two photos stand beside the line: the other person by name. */
-  namedTalked: "{times, plural, =1 {{name} and I talked once} =2 {{name} and I talked twice} other {{name} and I talked # times}}",
+  namedTalked: "{times, plural, one {{name} and I talked once} =2 {{name} and I talked twice} other {{name} and I talked # times}}",
   since: "Since {month}",
   lastTime: "Last time {day}",
   /** The first line whole, from the second call on: "We talked 7 times · Since March". */

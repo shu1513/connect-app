@@ -24,7 +24,7 @@ import { savedCardsForNow } from "@/lib/booking/saved-cards";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { words } from "@/words/areas";
 import { ENGLISH, type Language } from "@/lib/home/languages";
-import { lengthSaid } from "@/lib/home/length-words";
+import { minutesSaid } from "@/lib/home/home-words";
 import { say } from "@/lib/home/say";
 import { formatMoney } from "@/lib/payments/access";
 import { stripePublishableKey } from "@/lib/payments/stripe";
@@ -134,7 +134,7 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
     // its sentences, and the words for the app's tick box. A card typed in the app is saved in the account, as one
     // typed on the website is (plans/151-call-now-starts-at-accept.md, part 5), unless every place is taken: the
     // words say which.
-    const { cards: kept, notForNow } = await savedCardsForNow(person.id, now);
+    const { cards: kept, notForNow } = await savedCardsForNow(person.id, now, language);
     const fresh = kept.filter((card) => !card.expired);
     const full = fresh.length >= MAX_SAVED_CARDS;
     // The cards the box offers: a prepaid card cannot pay for a call now, and is not in the list.
@@ -189,8 +189,9 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
     heading: hostHeading(name, profile.socials[0]),
     title,
     minutes: page.minutes,
-    // The length in words, as the screen shows it under "Length": "30 minutes".
-    length: lengthSaid(booking.lengths, page.minutes, language),
+    // The length in words, as the screen shows it under "Length": "30 minutes". Always in minutes, as the screen
+    // wrote it itself before ("90 minutes", never "1 hour 30 minutes").
+    length: minutesSaid(words(language, "home"), page.minutes, language),
     price: priceSaid(booking, page.totalCents, page.minutes),
     // What is being asked for, in the words the app stores' rules turn on. A call now can be cancelled for free until it starts.
     what: whatIsAskedFor(paid, 0, false, booking),

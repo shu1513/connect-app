@@ -17,6 +17,7 @@
  */
 import type { Part } from "./book-words";
 import { NOW, PAY_AFTER } from "./now-rules";
+import { PASSED_OVER } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
 import { NOW_CARD_TERMS_WORDS } from "@/lib/home/now-card-terms-words";
@@ -317,7 +318,8 @@ export function endedInBox(reason: string | null, said: NowSaid = ENGLISH_NOW): 
   // The prepaid refusal is a long sentence where it is kept (it is also read in a message); in the box, under the
   // card that was just typed, the short one is enough.
   if (reason?.startsWith("a prepaid card cannot be used for a call now")) return prepaidInBox(said);
-  const words = (reason ?? "").trim().replace(/\.$/, "");
+  // A request that ended the old way, before plan 135: said in today's words, never "accepted another request".
+  const words = (reason === PASSED_OVER.anotherRequest ? PASSED_OVER.taken : (reason ?? "")).trim().replace(/\.$/, "");
   return words ? `${words[0].toUpperCase()}${words.slice(1)}.` : said.now.notSent;
 }
 

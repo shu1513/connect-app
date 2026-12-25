@@ -99,7 +99,7 @@ export function paymentLine(words: typeof PAYMENT_LINE_WORDS, all: Payment[], la
 export function plainCharge(words: Pick<typeof PAYMENT_LINE_WORDS, "charged">): RegExp {
   const letters = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   // (A sentence that waits for its translation on a test server stands between two marks: they are plain letters here.)
-  return new RegExp(`^${words.charged.split("{amount}").map(letters).join("\\$[\\d,.]+")}$`);
+  return new RegExp(`^${words.charged.split(/\{\s*amount\s*\}/).map(letters).join("\\$[\\d,.]+")}$`);
 }
 
 /** The price of the call is not held on the customer's card yet: its page asks for that before anyone can enter. */

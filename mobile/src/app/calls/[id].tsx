@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppApprove, AppCallPage, AppPayStep } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE, type Answer } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
+import type { Answer } from "@/lib/api-rules";
 import { sameId } from "@/lib/book-rules";
 import { approveOf, calendarOf, isCallPage, isPayStep, latestNoteOf, togetherOf } from "@/lib/call-rules";
 import { approveHold, placeHold, type CardOutcome } from "@/lib/card";
@@ -121,7 +121,7 @@ function OneCall({ id }: { id: string }) {
         void askOpening();
       } else {
         setGone(false);
-        setProblem(answer.ok ? UNREACHABLE : answer.message);
+        setProblem(answer.ok ? unreachable() : answer.message);
       }
       return null;
     },
@@ -282,7 +282,7 @@ function OneCall({ id }: { id: string }) {
     // Whatever the sheet said, and also when it was not shown: the server is asked where the hold stands.
     const after = await asked("/pay-check");
     if (after?.pay) {
-      if (outcome === null) setSaid(!step.ok ? { words: step.message, state: after.state } : !usable && !isCallPage(step.data) ? { words: UNREACHABLE, state: after.state } : null);
+      if (outcome === null) setSaid(!step.ok ? { words: step.message, state: after.state } : !usable && !isCallPage(step.data) ? { words: unreachable(), state: after.state } : null);
       else setSaid({ words: outcome === "given_up" ? (approving?.givenUp ?? words.givenUp) : outcome === "failed" ? (approving?.notApproved ?? words.notHeld) : words.notConfirmed, state: after.state });
     }
     if (outcome === "finished" && (!after || after.pay)) setUnchecked(true);

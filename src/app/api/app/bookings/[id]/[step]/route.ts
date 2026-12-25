@@ -21,6 +21,7 @@ import { MEMBER_BOOK_WORDS } from "@/lib/membership/member-words";
 import { NoteError, saveHostNote } from "@/lib/people/contacts";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
+import { words } from "@/words/areas";
 import { block, BlockError } from "@/lib/safety/blocks";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -163,7 +164,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/booking
     } catch (error) {
       if (!(error instanceof BookingError)) console.error("[bookings] could not finish the card step for the app", error);
       // What booking refuses with says its own sentence in the asker's language (from the day piece 2h names it).
-      return error instanceof BookingError ? refuseWith("not_valid", error, language) : refuse("not_valid", said.refusals.cardNotChecked);
+      return error instanceof BookingError ? refuseWith("not_valid", error, language) : refuse("not_valid", words(language, "booking-refusals").cardCheckFailed);
     }
     return page();
   }

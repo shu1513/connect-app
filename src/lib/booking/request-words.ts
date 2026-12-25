@@ -17,7 +17,7 @@ import { say } from "@/lib/home/say";
 import { partPrice, partsOfBooking } from "@/lib/membership/part-words";
 import { formatMoney } from "@/lib/payments/access";
 import { perMinuteCents } from "./now-rules";
-import { payAfterPrice } from "./now-words";
+import { ENGLISH_NOW, payAfterPrice, type NowSaid } from "./now-words";
 import { REQUEST_REFUSALS, type RequestRefusals } from "./request-refusals";
 import { HOST_AWAY, NOT_ANSWERED, PASSED_OVER, TIME_TAKEN } from "./rules";
 
@@ -26,7 +26,7 @@ import { HOST_AWAY, NOT_ANSWERED, PASSED_OVER, TIME_TAKEN } from "./rules";
  * why a request ended, and what the request box before it says too: the two words of the price line ("Price",
  * and what stands for a price of zero), and the two sentences the home page says once a request is sent.
  */
-export type RequestSaid = { request: RequestPageWords; refusals: RequestRefusals; book: Pick<BookingWords, "priceLabel" | "priceNone" | "sent" | "sentLater">; language: string };
+export type RequestSaid = { request: RequestPageWords; refusals: RequestRefusals; book: Pick<BookingWords, "priceLabel" | "priceNone" | "sent" | "sentLater">; /** The words of "Call now", for the price of a call paid for afterwards; English where none are handed. */ now?: NowSaid; language: string };
 
 /** The same in English: for the host's screens (part 3 of the plan), for logs and for the check scripts. */
 export const ENGLISH_REQUEST: RequestSaid = { request: REQUEST_PAGE_WORDS, refusals: REQUEST_REFUSALS, book: BOOKING_WORDS, language: "en" };
@@ -154,8 +154,8 @@ export function requestPrice(booking: Told, role: "host" | "customer", said: Req
   const byMember = booking.source === "member";
   const label = said.book.priceLabel;
   // No total to name: the price for 15 minutes and by the minute, as where the call was asked for (decision 2).
-  // (plans/171, part 2: the words of "Call now" are moved by piece 2j.)
-  if (booking.payAfter && booking.pricePer15Cents) return { label, words: payAfterPrice(formatMoney(booking.pricePer15Cents), formatMoney(perMinuteCents(booking.pricePer15Cents)), role) };
+  // In the words of "Call now" (piece 2j). A host reads hers in English until part 3.
+  if (booking.payAfter && booking.pricePer15Cents) return { label, words: payAfterPrice(formatMoney(booking.pricePer15Cents), formatMoney(perMinuteCents(booking.pricePer15Cents)), role, role === "customer" ? (said.now ?? ENGLISH_NOW) : ENGLISH_NOW) };
   // With member time and the rest by card (plans/169, rule 15): both parts. (plans/171, part 4: member time, moved later.)
   const parts = partsOfBooking(booking);
   if (parts) return { label, words: partPrice(parts) };

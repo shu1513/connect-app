@@ -128,7 +128,9 @@ const words = (html: string) => unescape(markup(html).replace(/<!--[\s\S]*?-->/g
 type Handed = { calls: Array<{ id: string }>; asks: unknown[]; own: unknown[]; notes?: Array<{ id: string; day: string; name: string; text: string }>; kept?: Array<{ id: string; name: string; startsAt: string; endsAt: string }> };
 function handedTo(raw: string): Handed | null {
   const data = [...raw.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)].map((piece) => JSON.parse(piece[1]) as string).join("");
-  const from = data.indexOf('{"calls":[');
+  // The calendar is handed its words first since plans/171, piece 2d (`"said":{…}`), then the calls.
+  const calls = data.indexOf('"calls":[');
+  const from = calls < 0 ? -1 : data[calls - 1] === "{" ? calls - 1 : data.lastIndexOf('{"said":{', calls);
   if (from < 0) return null;
   let depth = 0;
   let inWords = false;
@@ -314,7 +316,7 @@ async function main() {
       // The line over the calendar (plans/95-calendar-week-line.md): what is still to come is for the host of a call only.
       check("nothing scheduled on a call they booked, and an all-time total of nothing: they hosted no call", one !== undefined && !("scheduled" in one) && body?.calendar.allTimeCents === 0, `${body?.calendar.allTimeCents}`);
       const mine = body?.calendar.own.find((r) => r.id === asked.id);
-      check("their own request is in the calendar: the host's name as on her page, the time, how it stands, and nothing else", mine?.name === hostB.displayName && mine.words === "waiting for the host's answer" && mine.startsAt === asked.startsAt.toISOString() && mine.endsAt === asked.endsAt.toISOString() && Object.keys(mine).sort().join(",") === "endsAt,id,name,startsAt,words", JSON.stringify(mine ?? null));
+      check("their own request is in the calendar: the host's name as on her page, the time, how it stands, and nothing else", mine?.name === hostB.displayName && mine.words === "waiting for the host's answer" && mine.startsAt === asked.startsAt.toISOString() && mine.endsAt === asked.endsAt.toISOString() && Object.keys(mine).sort().join(",") === "endsAt,id,name,standing,startsAt,words" && (mine as { standing?: string }).standing === "waiting", JSON.stringify(mine ?? null));
       // "Upcoming calls" and "My requests" (plans/141, part 3), field by field.
       const coming = body?.upcoming?.calls.find((c) => c.id === booked.id);
       check("\"Upcoming calls\" has the call: the host's name, her photo, the start, the length, not hosted, no move waiting, and nothing else", body?.upcoming?.title === "Upcoming calls" && body.upcoming.more === null && coming?.name === hostA.displayName && coming.startsAt === booked.startsAt.toISOString() && coming.photoId === hostAPhoto && coming.minutes === 30 && coming.hosting === false && coming.move === null && Object.keys(coming).sort().join(",") === "hosting,id,minutes,move,name,photoId,startsAt", JSON.stringify(body?.upcoming ?? null));
