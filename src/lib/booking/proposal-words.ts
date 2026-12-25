@@ -4,6 +4,7 @@
  * shows the rest (the founder, 13 December 2026: users should not have to read extra text).
  */
 import { CARDS_WORDS } from "@/lib/home/cards-words";
+import { sentenceLanguage } from "@/lib/home/day-names";
 import { HOME_CALENDAR_WORDS } from "@/lib/home/home-calendar-words";
 import { aroundWhen, HOME_WORDS } from "@/lib/home/home-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
@@ -275,11 +276,12 @@ export type ProposeFormSaid = {
 export function formSaid(said: ProposalSaid, kind: ProposeFormKind, facts: { name: string; zone: string; minutes: number }): ProposeFormSaid {
   const { proposal: P, move: M, language } = said;
   const { name, minutes } = facts;
-  const zone = zoneInSentence(said, facts.zone);
+  // The zone stands INSIDE the sentence: while that sentence waits in English, the zone is written the English way.
+  const zoneIn = (sentence: string, english: string) => zoneInSentence({ language: sentenceLanguage(sentence, english, language), zones: said.zones }, facts.zone);
   const customer = kind === "call-customer";
   return {
     zone: zoneName(said.zones, facts.zone, facts.zone),
-    included: customer ? say(M.included, { host: name, zone }, language) : say(P.included, { zone }, language),
+    included: customer ? say(M.included, { host: name, zone: zoneIn(M.included, MOVE_CALL_WORDS.included) }, language) : say(P.included, { zone: zoneIn(P.included, PROPOSAL_PAGE_WORDS.included) }, language),
     how: customer ? M.howTouch : P.howTouch,
     keyOpen: customer ? say(M.keyOpen, { host: name }, language) : P.keyOpen,
     keyExtra: customer ? M.keyExtra : say(P.keyExtra, { name }, language),

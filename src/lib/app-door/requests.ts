@@ -145,7 +145,7 @@ export async function proposeWeekFor(hostId: string, booking: { id: string; cust
       one: invite ? null : { start: keptStartSaid(language, zone), zone, send: said.own.proposeSend, hint: proposeHintSaid(language) },
       note: { label: said.own.noteBox, max: LIMITS.noteMax },
     },
-    week: keepWeekForApp(zone, dayOf(now, zone), keepWeek),
+    week: keepWeekForApp(zone, dayOf(now, zone), keepWeek, language),
     minutes: booking.lengthMinutes,
     // The length as the line under the calendar takes it ("Monday, December 21, 3:00 PM, for 30 minutes."), which the app says from the area "kept-time".
     lengthWords: keptChosenLengthSaid(language, booking.lengthMinutes),

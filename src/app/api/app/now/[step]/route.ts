@@ -50,17 +50,17 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[st
   }
   const asked = await appRequest(request, "active");
   if (asked instanceof Response) return asked;
-  if (!switchesForApps(asked.switches).availableNow) return refuse("switched_off");
+  if (!switchesForApps(asked.switches).availableNow) return refuse("switched_off", undefined, undefined, asked.language);
   const me = asked.person!;
   const { language } = asked;
   const sent: unknown = await request.json().catch(() => null);
   const given = (sent !== null && typeof sent === "object" ? sent : {}) as { place?: unknown; period?: unknown; id?: unknown };
   const place = placeFrom("app", given.place);
-  if (!place) return refuse("not_valid");
+  if (!place) return refuse("not_valid", undefined, undefined, asked.language);
   const now = new Date();
 
   if (answering) {
-    if (typeof given.id !== "string" || !isUuid(given.id)) return refuse("not_found");
+    if (typeof given.id !== "string" || !isUuid(given.id)) return refuse("not_found", undefined, undefined, asked.language);
     let done: Awaited<ReturnType<typeof answerNow>>;
     try {
       done = await answerNow({ hostId: me.id, bookingId: given.id, answer: answering, now });
@@ -69,7 +69,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[st
       return error instanceof BookingError ? refuseWith("not_valid", error, language) : refuse("not_valid", words(language, "request-refusals").wentWrong, undefined, language);
     }
     // A request that does not exist, somebody else's, and a booked one (answered on its own page) are the same "not found".
-    if (done.kind === "not_found") return refuse("not_found");
+    if (done.kind === "not_found") return refuse("not_found", undefined, undefined, asked.language);
     // The answer is given by now. If the panel cannot be read after it, that is "it cannot be told", never "nothing
     // was changed": the app then reads again and finds the call.
     const panel = await nowFor(me, place, new Date(), language).catch((error) => {
@@ -103,7 +103,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/now/[st
     if (step === "here") await stillHere(me.id, now, place);
     else if (step === "on") await setAvailableNow({ hostId: me.id, on: true, now, place });
     else {
-      if (given.period !== undefined && (typeof given.period !== "string" || !isUuid(given.period))) return refuse("not_valid");
+      if (given.period !== undefined && (typeof given.period !== "string" || !isUuid(given.period))) return refuse("not_valid", undefined, undefined, asked.language);
       await setAvailableNow({ hostId: me.id, on: false, now, place, closing: typeof given.period === "string" ? { period: given.period } : undefined });
     }
   } catch (error) {

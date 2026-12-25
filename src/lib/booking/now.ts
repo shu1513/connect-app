@@ -316,7 +316,9 @@ export async function liveForHost(hostId: string, now: Date, place: string | nul
   const accounts = await accountsForHost(hostId, customers);
   // The average stands inside the box's sentence "As a customer: …" (plans/171, piece 3q): while that sentence
   // still waits in English for its translation, the average inside it is English too.
-  const ratingIn = sentenceLanguage(words(language, "available-now").asCustomer, AVAILABLE_NOW_WORDS.asCustomer, language);
+  // (A person whose ID is confirmed is written with the sentence of its own, "As a customer: … · ID confirmed".)
+  const boxWords = words(language, "available-now");
+  const ratingIn = (confirmed: boolean) => (confirmed ? sentenceLanguage(boxWords.asCustomerId, AVAILABLE_NOW_WORDS.asCustomerId, language) : sentenceLanguage(boxWords.asCustomer, AVAILABLE_NOW_WORDS.asCustomer, language));
   return {
     ...stateOf(calendar, now, place),
     // A call now she accepted is over (plans/151, part 6): the place that reads this asks for her to be available again.
@@ -325,7 +327,7 @@ export async function liveForHost(hostId: string, now: Date, place: string | nul
       id: booking.id,
       customerName,
       /** "4.9 from 12 ratings", or "New", as the reader's language writes it. */
-      customerRating: averageText(words(ratingIn, "small"), ratings.get(booking.customerId) ?? null, ratingIn),
+      customerRating: ((inside) => averageText(words(inside, "small"), ratings.get(booking.customerId) ?? null, inside))(ratingIn(idConfirmed.has(booking.customerId))),
       /** The same as numbers, or null when there are too few ratings: the phone app writes it its own way, and the website's box draws a star only before an average. */
       rating: ratings.get(booking.customerId) ?? null,
       /** Only a yes or no leaves the server: never the ID or the name on it. */

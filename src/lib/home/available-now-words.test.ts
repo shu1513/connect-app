@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerWithinCut, answerWithinSaid, asCustomerParts, AVAILABLE_NOW_WORDS, cannotSaid, introSaid, namesRowSaid, notReachedSaid, requestsHeadingSaid, staleSaid, stopHidingInside, tabTitleSaid } from "./available-now-words";
+import { answerWithinCut, answerWithinSaid, asCustomerParts, askingNamesSaid, AVAILABLE_NOW_WORDS, cannotSaid, introSaid, namesRowSaid, notReachedSaid, requestsHeadingSaid, staleSaid, stopHidingInside, tabTitleSaid } from "./available-now-words";
 import { HOST_PROFILE_WORDS } from "./host-profile-words";
 import { HOST_REQUESTS_WORDS, requestLineSaid } from "./host-requests-words";
 import { LIST_WORDS } from "./list-words";
@@ -132,5 +132,17 @@ describe("a host's Available now, in a made-up translation that orders its words
   it("a sentence without a translation is English", () => {
     expect(MADE_UP.accept).toBe("Accept and start");
     expect(answerWithinSaid(MADE_UP, null, "de")).toBe("Time is up; this request is ending.");
+  });
+});
+
+describe("what stands inside a sentence of the ringing box (plans/171, piece 3q, Astra's read)", () => {
+  it("a translation may begin with the clock, or write its blank with spaces: the apps still get a text before it", () => {
+    expect(answerWithinCut({ answerWithin: "{clock} zum Antworten." as never })).toEqual({ before: " ", after: " zum Antworten." });
+    expect(answerWithinCut({ answerWithin: "Noch { clock } zum Antworten." as never })).toEqual({ before: "Noch ", after: " zum Antworten." });
+  });
+
+  it("names inside a sentence that still waits are joined the English way; a translated sentence joins them its own way", () => {
+    expect(askingNamesSaid(AVAILABLE_NOW_WORDS, "{rest}、{first}", ["Sam", "Priya"], "ja")).toBe("Asking for a call now (2): Sam, Priya");
+    expect(askingNamesSaid({ askingNames: "今すぐ通話の依頼（{count}）：{names}" as never }, "{rest}、{first}", ["Sam", "Priya"], "ja")).toBe("今すぐ通話の依頼（2）：Priya、Sam");
   });
 });

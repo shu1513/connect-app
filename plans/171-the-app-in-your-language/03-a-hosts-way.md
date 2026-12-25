@@ -481,3 +481,38 @@ The founder's rule is that a call is never called free: for him to say whether t
 **For the lawyer:** points 39 (the question before she accepts) and 40 (what "Available now" means for
 her pay) of section 116.
 
+**Astra's read (GPT-6.3 Astra, high, 25 December 2026).** No change to charging, booking decisions,
+privacy or the ringing rules; English answers of the door match for 768 "Available now" cases, 192
+request lists and 256 proposal weeks, and old and new app copies each take the other's answer; no
+translation file was touched.
+
+Taken:
+
+- A translation that begins with the clock ("{clock} zum Antworten.") would have left the apps an empty
+  text before the countdown, and both app copies then throw away the whole "Available now" answer. The cut
+  now always leaves a text there, and finds a blank written with spaces.
+- Inside a sentence that still waits: the names in the screen reader's line were joined with the reader's
+  comma, the rating of a person with a confirmed ID was written by the other sentence's language, and the
+  time zone in the proposal form's sentence was the reader's. Each now follows the sentence it stands in.
+- Seven refusals of the "Available now" door, and the fallback calendar of "Propose another time" in the
+  apps, were said in English although their sentences are moved: they get the asker's language now.
+
+Not taken, and why:
+
+- An app copy from before this change shows a requested time without "Asked for" in a language that puts
+  the moment first: the apps are in no store, and no such copy exists outside this computer.
+- Two refusals of "add hours and invite" on the people list (signed out, another account) stay English:
+  that step is a membership's, part 4.
+- A count of a thousand gets its comma ("1,000 calls before"), as every counted sentence does.
+
+**Checked.** Website tests 3,643, app tests 652, types and lint clean on both, the count of waiting
+sentences runs. On the private test database: `app-now-check`, `available-now-in-hours-check`,
+`app-proposals-check`, `propose-times-check`, `app-calendar-check` pass; `app-requests-check` passes but
+for one line about the website's page of a blocked request, which leads on since plan 143 (the script is
+behind; this change does not touch that page); `now-check` needs a seeded database and was not run.
+Looked at with the test server's marks, as a German host: "Requests for calls" on the website and on both
+phones, the "Available now" screen on both phones.
+
+**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
+above covers every file).
+

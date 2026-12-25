@@ -17,9 +17,9 @@ import { placeFrom } from "@/lib/booking/now-rules";
 export async function GET(request: Request) {
   const asked = await appRequest(request, "active");
   if (asked instanceof Response) return asked;
-  if (!switchesForApps(asked.switches).availableNow) return refuse("switched_off");
+  if (!switchesForApps(asked.switches).availableNow) return refuse("switched_off", undefined, undefined, asked.language);
   const place = placeFrom("app", new URL(request.url).searchParams.get("place"));
   // Without the phone's own name nothing can be said about whose period runs: a period with no place is a browser tab's.
-  if (!place) return refuse("not_valid");
+  if (!place) return refuse("not_valid", undefined, undefined, asked.language);
   return answer(await nowFor(asked.person!, place, new Date(), asked.language));
 }

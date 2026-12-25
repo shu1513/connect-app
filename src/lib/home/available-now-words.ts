@@ -30,6 +30,7 @@ import { APP_NAME } from "./app-name";
 import { sentenceLanguage } from "./day-names";
 import { HOST_PROFILE_WORDS } from "./host-profile-words";
 import type { Language } from "./languages";
+import { LIST_WORDS } from "./list-words";
 import { partsOf, say } from "./say";
 
 export const AVAILABLE_NOW_WORDS = {
@@ -154,6 +155,15 @@ export function namesRowSaid(comma: string, names: readonly string[], language: 
   return names.length === 0 ? "" : names.reduceRight((rest, first) => say(comma, { first, rest }, language));
 }
 
+/**
+ * "Asking for a call now (2): Sam, Priya", said once to a screen reader. The names stand INSIDE the sentence: while
+ * it still waits in English, they are joined the English way (`sentenceLanguage`), never with another language's comma.
+ */
+export function askingNamesSaid(words: Pick<AvailableNowWords, "askingNames">, comma: string, names: readonly string[], language: string): string {
+  const inside = sentenceLanguage(words.askingNames, AVAILABLE_NOW_WORDS.askingNames, language as Language);
+  return say(words.askingNames, { count: names.length, names: namesRowSaid(inside === language ? comma : LIST_WORDS.middle, names, inside) }, language);
+}
+
 /** "Asking for a call now (2)" */
 export function requestsHeadingSaid(words: Pick<AvailableNowWords, "requestsHeading">, count: number, language: string): string {
   return say(words.requestsHeading, { count }, language);
@@ -170,8 +180,12 @@ export function answerWithinSaid(words: Pick<AvailableNowWords, "answerWithin" |
  */
 export function answerWithinCut(words: Pick<AvailableNowWords, "answerWithin">): { before: string; after: string } {
   const sentence: string = words.answerWithin;
-  const at = sentence.indexOf("{clock}");
-  return at < 0 ? { before: sentence, after: "" } : { before: sentence.slice(0, at), after: sentence.slice(at + "{clock}".length) };
+  // (A translation may write the blank with spaces, "{ clock }".)
+  const blank = /\{\s*clock\s*\}/.exec(sentence);
+  if (!blank) return { before: sentence, after: "" };
+  // A translation may begin with the clock. The apps' own check of an answer refuses an empty text here, and would
+  // then throw away the whole answer; the line is trimmed where it is drawn, so a space stands for "nothing".
+  return { before: sentence.slice(0, blank.index) || " ", after: sentence.slice(blank.index + blank[0].length) };
 }
 
 /** One part of the line about a person asking: plain words, or words drawn in green. */
