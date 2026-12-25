@@ -7,6 +7,7 @@
 import { parseDay } from "./calendar";
 import { plainDaySaid } from "./day-names";
 import { ENGLISH, type Language } from "./languages";
+import { bellSaid, dueSaid, REMINDER_ENGLISH, REMINDER_WORDS, reminderSetSaid, takeOffSaid } from "./reminder-words";
 import { dayOf } from "./rules";
 
 /** The two choices behind the bell. */
@@ -24,14 +25,6 @@ export type Reminder = CheckIn & { text: string; people: ReminderPerson[] };
 
 /** The bell's kind (plans/158): one person and no words. What apps of before plan 159 know a reminder as. */
 export const isBellKind = (reminder: { text: string; people: unknown[] }): boolean => reminder.text === "" && reminder.people.length === 1;
-
-/**
- * What stands before a name in a list of names: nothing before the first, " and " before the last, ", " between.
- * English only, for the two screens that still draw each name themselves with this between them; `listParts`
- * (./list-words.ts) is the same for every language, and the piece that moves those screens takes it (plans/171,
- * part 3). The names in one text, "Sam, Priya and Leo", are `listSaid` there.
- */
-export const nameJoin = (index: number, count: number): string => (index === 0 ? "" : index === count - 1 ? " and " : ", ");
 
 /** The limits of a reminder made on her calendar (plans/159): her words, the people on one, and how many she can have at a time. */
 export const REMINDER = { textMost: 80, peopleMost: 10, most: 50 } as const;
@@ -111,33 +104,31 @@ export function checkInDayWords(day: string, language: Language = ENGLISH): stri
   return plainDaySaid(day, "short", language);
 }
 
+/**
+ * A reminder's words in English, under the names they had before they became sentences of the area "reminders"
+ * (./reminder-words.ts; plans/171, part 3, piece 3r), which her screens now say in her language. Kept for the two
+ * calendars that still say "Reminder" and "New reminder" from here (piece 3s moves them), for her list of people
+ * (piece 3t), and for the checks that read English. What a reminder is refused with is the server's
+ * (src/lib/people/reminder-refusals.ts).
+ */
 export const CHECK_IN_WORDS = {
-  /** What a screen reader hears for the bell. */
-  bell: (name: string) => `Remind me to check in with ${name}`,
-  week: "Next week",
-  month: "Next month",
-  /** The line on a person's page while a reminder is set. */
-  set: (day: string) => `Reminder: ${checkInDayWords(day)}`,
-  remove: "Remove",
-  /** The row on her home page from that day on, for a reminder with no words of hers: "Check in with Sam and Priya". */
-  dueLead: "Check in with",
-  due: (name: string) => `Check in with ${name}`,
-  done: "Done",
-  /** On her calendar (plans/159): the box's heading, and what its fields and buttons are called. */
-  reminder: "Reminder",
-  add: "New reminder",
-  day: "Day",
-  text: "What to remember",
-  addPerson: "Add a person",
-  name: "Name",
-  takeOff: (name: string) => `Take ${name} off`,
-  nobodyToAdd: "Nobody to add.",
-  save: "Save",
-  needsSomething: "Write something or add a person.",
-  notThisDay: "Pick today or a later day.",
-  tooMany: `You can have up to ${REMINDER.most} reminders.`,
-  hostsOnly: "Reminders are for hosts.",
-  notAllowed: "A reminder can only be about someone you have had a call with.",
-  signedOut: "You are not signed in any more. Sign in again, and set it then.",
-  wentWrong: "Something went wrong. Please try again.",
+  bell: (name: string) => bellSaid(REMINDER_ENGLISH, name),
+  week: REMINDER_WORDS.week,
+  month: REMINDER_WORDS.month,
+  set: (day: string) => reminderSetSaid(REMINDER_ENGLISH, day),
+  remove: REMINDER_WORDS.remove,
+  due: (name: string) => dueSaid(REMINDER_ENGLISH, [name]),
+  done: REMINDER_ENGLISH.done,
+  reminder: REMINDER_WORDS.reminder,
+  add: REMINDER_WORDS.add,
+  day: REMINDER_WORDS.day,
+  text: REMINDER_WORDS.text,
+  addPerson: REMINDER_WORDS.addPerson,
+  name: REMINDER_WORDS.name,
+  takeOff: (name: string) => takeOffSaid(REMINDER_ENGLISH, name),
+  nobodyToAdd: REMINDER_WORDS.nobodyToAdd,
+  save: REMINDER_WORDS.save,
+  needsSomething: REMINDER_WORDS.needsSomething,
+  notThisDay: REMINDER_WORDS.notThisDay,
+  wentWrong: REMINDER_ENGLISH.wentWrong,
 } as const;

@@ -559,7 +559,7 @@ export type AppHome = {
    * nobody follows her. `callsPause`: the box of a host who is not taking calls after missed calls (plans/99, part 2);
    * null for everyone else, and for a paused account (its own notice stands in its place, as on the website).
    */
-  hosting: { page: string | null; shareUrl: string | null; visits: string[] | null; followers: string | null; /** "4 people are waiting for a time with you", the way to her hours (plans/149, part 3). Null at none; a server from before sends none. */ waiting?: string | null; /** "4 people": how `waiting` begins, drawn in bold by the app's row (24 December 2026). Null at none; a server from before sends none, and nothing is bold. */ waitingLead?: string | null; callsPause?: AppCallsPause | null; /** "Insights", the way to her numbers (plans/161-post-results.md, part 4), for a host with followers or a post people can see. Null otherwise; a server from before sends none. A copy of the app that knows it shows the lines about visits there, not on Home. */ insights?: string | null } | null;
+  hosting: { page: string | null; shareUrl: string | null; visits: string[] | null; followers: string | null; /** "4 people are waiting for a time with you", the way to her hours (plans/149, part 3). Null at none; a server from before sends none. */ waiting?: string | null; /** "4 people": how `waiting` begins, drawn in bold by the app's row (24 December 2026). Null at none; a server from before sends none, and nothing is bold. */ waitingLead?: string | null; /** The same sentence in parts, the count marked for bold wherever in the sentence a language puts it (plans/171, piece 3r). An app that knows them draws these; a server from before sends none. */ waitingParts?: (string | { bold: string })[] | null; callsPause?: AppCallsPause | null; /** "Insights", the way to her numbers (plans/161-post-results.md, part 4), for a host with followers or a post people can see. Null otherwise; a server from before sends none. A copy of the app that knows it shows the lines about visits there, not on Home. */ insights?: string | null } | null;
   /** Every call the page speaks of: the soonest few that are not over, and the ones around the day in view. */
   calls: AppCall[];
   /**
@@ -3009,16 +3009,18 @@ export type AppCheckInDue = { id: string; key: string; words: string; done: stri
  * One person on the row "Haven't called lately" (plans/158-check-in.md, part 4). `key`: the person's mark, as on her
  * People list; the app hands it to POST /api/app/conversations to open the conversation, and to
  * POST /api/app/contacts/[key]/not-lately-hide for the "×". `last`: "Last call Nov 2". `says` and `hide`: what a
- * screen reader hears for the person and for the "×".
+ * screen reader hears for the person and for the "×". `label`: the person's whole box for a screen reader, as one
+ * sentence ("Message Sam. Last call Nov 2"; plans/171, piece 3r); an app from before it puts `says` and `last`
+ * together itself, and a server from before it sends none.
  */
-export type AppNotLately = { key: string; name: string; photoId: string | null; last: string; says: string; hide: string };
+export type AppNotLately = { key: string; name: string; photoId: string | null; last: string; says: string; hide: string; label?: string };
 /**
  * One person on the row "Follow up" (plans/168-follow-up.md). `key`: the person's mark, which the app hands to
  * POST /api/app/conversations to open the conversation, and to POST /api/app/contacts/[key]/follow-up-hide for the
  * "×" (answered as the other row's "×" is, `AppNotLatelyHidden`). `last`: "First call Dec 21". `says` and `hide`:
- * what a screen reader hears for the person and for the "×".
+ * what a screen reader hears for the person and for the "×". `label`: as for the other row.
  */
-export type AppFollowUp = { key: string; name: string; photoId: string | null; last: string; says: string; hide: string };
+export type AppFollowUp = { key: string; name: string; photoId: string | null; last: string; says: string; hide: string; label?: string };
 /** What the app is answered after "×": whether the person was taken off. The app reads its home screen again either way. */
 export type AppNotLatelyHidden = { hidden: boolean };
 

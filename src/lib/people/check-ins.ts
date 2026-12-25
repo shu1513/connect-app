@@ -21,8 +21,9 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { Refusal } from "@/lib/home/refusal";
-import { CHECK_IN_WORDS, type CheckIn, checkInDay, checkInToday, type CheckInWhen, isBellKind, isPlainDay, mayRemindOn, REMINDER, type Reminder, type ReminderPerson, tidyReminderText } from "@/lib/home/check-in";
+import { type CheckIn, checkInDay, checkInToday, type CheckInWhen, isBellKind, isPlainDay, mayRemindOn, REMINDER, type Reminder, type ReminderPerson, tidyReminderText } from "@/lib/home/check-in";
 import { contactsOf, haveAskedHost, holdForNotes, NoteError, wasCustomerOf } from "./contacts";
+import { REMINDER_REFUSALS } from "./reminder-refusals";
 
 const checkIns = schema.checkIns;
 const linked = schema.checkInPeople;
@@ -85,7 +86,7 @@ export async function setCheckIn(input: { hostId: string; customerId: string; wh
     // The notepad's own check, held until the reminder is written. It takes her calendar's lock, so two settings of
     // hers at one moment are written one after the other, and one row is left.
     await holdForNotes(tx, input.hostId, [input.customerId]);
-    if (!(await wasCustomerOf(input.hostId, input.customerId, input.now, tx))) throw new NoteError(CHECK_IN_WORDS.notAllowed);
+    if (!(await wasCustomerOf(input.hostId, input.customerId, input.now, tx))) throw new NoteError(REMINDER_REFUSALS.notAllowed);
     const before = await visibleReminders(input.hostId, { reader: tx });
     const replaced = before.find((reminder) => isBellKind(reminder) && reminder.people[0].id === input.customerId);
     if (replaced) await tx.delete(checkIns).where(and(eq(checkIns.id, replaced.id), eq(checkIns.hostId, input.hostId)));
@@ -119,22 +120,22 @@ export class ReminderError<T extends string = string> extends Refusal<T> {}
 export async function addReminder(input: { hostId: string; day: unknown; text: unknown; customerIds: unknown; today: string; now: Date }): Promise<Reminder> {
   const text = typeof input.text === "string" ? tidyReminderText(input.text) : null;
   const ids = Array.isArray(input.customerIds) && input.customerIds.every((id) => typeof id === "string") ? [...new Set(input.customerIds as string[])] : null;
-  if (text === null || ids === null || text.length > REMINDER.textMost || ids.length > REMINDER.peopleMost) throw new ReminderError(CHECK_IN_WORDS.wentWrong);
-  if (text === "" && ids.length === 0) throw new ReminderError(CHECK_IN_WORDS.needsSomething);
+  if (text === null || ids === null || text.length > REMINDER.textMost || ids.length > REMINDER.peopleMost) throw new ReminderError(REMINDER_REFUSALS.wentWrong);
+  if (text === "" && ids.length === 0) throw new ReminderError(REMINDER_REFUSALS.needsSomething);
   const day = input.day;
-  if (!isPlainDay(day) || !mayRemindOn(day, input.today)) throw new ReminderError(CHECK_IN_WORDS.notThisDay);
+  if (!isPlainDay(day) || !mayRemindOn(day, input.today)) throw new ReminderError(REMINDER_REFUSALS.notThisDay);
   return db.transaction(async (tx) => {
     try {
       await holdForNotes(tx, input.hostId, ids);
     } catch (error) {
-      if (error instanceof NoteError) throw new ReminderError(CHECK_IN_WORDS.notAllowed);
+      if (error instanceof NoteError) throw new ReminderError(REMINDER_REFUSALS.notAllowed);
       throw error;
     }
     const [host] = await tx.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, input.hostId));
-    if (!host) throw new ReminderError(CHECK_IN_WORDS.hostsOnly);
-    for (const customerId of ids) if (!(await wasCustomerOf(input.hostId, customerId, input.now, tx))) throw new ReminderError(CHECK_IN_WORDS.notAllowed);
+    if (!host) throw new ReminderError(REMINDER_REFUSALS.hostsOnly);
+    for (const customerId of ids) if (!(await wasCustomerOf(input.hostId, customerId, input.now, tx))) throw new ReminderError(REMINDER_REFUSALS.notAllowed);
     const has = await tx.select({ id: checkIns.id }).from(checkIns).where(eq(checkIns.hostId, input.hostId)).limit(REMINDER.most);
-    if (has.length >= REMINDER.most) throw new ReminderError(CHECK_IN_WORDS.tooMany);
+    if (has.length >= REMINDER.most) throw new ReminderError(REMINDER_REFUSALS.tooMany, { most: REMINDER.most });
     const [made] = await tx.insert(checkIns).values({ hostId: input.hostId, dueDay: day, text, createdAt: input.now }).returning({ id: checkIns.id });
     if (ids.length > 0) await tx.insert(linked).values(ids.map((customerId) => ({ checkInId: made.id, customerId })));
     // Read back inside the step: nothing after it can fail once the reminder is kept, so a "try again" never makes a second one.

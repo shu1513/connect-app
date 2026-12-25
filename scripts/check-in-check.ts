@@ -40,7 +40,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, count as rows, desc, eq, inArray, like, or, sql } from "drizzle-orm";
 import { CHECK_IN_WORDS, checkInDay, checkInToday, REMINDER } from "../src/lib/home/check-in";
-import { LIST_WORDS, listSaid } from "../src/lib/home/list-words";
+import { dueSaid, REMINDER_ENGLISH } from "../src/lib/home/reminder-words";
+import { REMINDER_REFUSALS } from "../src/lib/people/reminder-refusals";
+import { say } from "../src/lib/home/say";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -417,7 +419,7 @@ async function main() {
     const rowWords = async (id: string) => (await textOf(`[data-check-in-due="${id}"]`)).replace(/\s+/g, " ").trim();
     await open(1280, "/", `[data-check-in-due="${sharedId}"]`);
     check("with her words and two people, the row says her words, then the names, then Done", (await rowWords(sharedId)) === `${recipe} ${priya.name}, ${sam.name} ${CHECK_IN_WORDS.done}`, await rowWords(sharedId));
-    check('with no words and two people, it says "Check in with Priya and Sam"', (await rowWords(plainId)) === `${CHECK_IN_WORDS.dueLead} ${listSaid(LIST_WORDS, [priya.name, sam.name], "en")} ${CHECK_IN_WORDS.done}`, await rowWords(plainId));
+    check('with no words and two people, it says "Check in with Priya and Sam"', (await rowWords(plainId)) === `${dueSaid(REMINDER_ENGLISH, [priya.name, sam.name])} ${CHECK_IN_WORDS.done}`, await rowWords(plainId));
     check("with her words and nobody, it says her words, and there is nothing to open", (await rowWords(aloneId)) === `${paper} ${CHECK_IN_WORDS.done}` && (await count(`[data-check-in-due="${aloneId}"] a`)) === 0, await rowWords(aloneId));
     await open(390, "/", `[data-check-in-due="${sharedId}"]`);
     check("phone-sized: the rows are there, and nothing is wider than the screen", (await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth")) === true);
@@ -474,11 +476,11 @@ async function main() {
     check(
       "refused, each with its own words: nothing in it, a day that has passed, a day that is none, a day further than her calendar goes, words too long, too many people, someone she never talked to, herself, and anyone who is not a host",
       JSON.stringify(refusals) ===
-        JSON.stringify({ nothing: CHECK_IN_WORDS.needsSomething, past: CHECK_IN_WORDS.notThisDay, noDay: CHECK_IN_WORDS.notThisDay, tooFar: CHECK_IN_WORDS.notThisDay, long: CHECK_IN_WORDS.wentWrong, many: CHECK_IN_WORDS.wentWrong, notPeople: CHECK_IN_WORDS.wentWrong, neverTalked: CHECK_IN_WORDS.notAllowed, herself: CHECK_IN_WORDS.notAllowed, notAHost: CHECK_IN_WORDS.hostsOnly }) && (await rowsOf(maria.id)).length === 0 && (await rowsOf(sam.id)).length === 0,
+        JSON.stringify({ nothing: CHECK_IN_WORDS.needsSomething, past: CHECK_IN_WORDS.notThisDay, noDay: CHECK_IN_WORDS.notThisDay, tooFar: CHECK_IN_WORDS.notThisDay, long: CHECK_IN_WORDS.wentWrong, many: CHECK_IN_WORDS.wentWrong, notPeople: CHECK_IN_WORDS.wentWrong, neverTalked: REMINDER_REFUSALS.notAllowed, herself: REMINDER_REFUSALS.notAllowed, notAHost: REMINDER_REFUSALS.hostsOnly }) && (await rowsOf(maria.id)).length === 0 && (await rowsOf(sam.id)).length === 0,
       refusals,
     );
     await block({ blockerId: priya.id, blockedId: maria.id, now: new Date() });
-    check("refused while one of the people has blocked her, and nothing is kept", (await answer(add(maria.id, today, "x", [sam.id, priya.id]))) === CHECK_IN_WORDS.notAllowed && (await rowsOf(maria.id)).length === 0);
+    check("refused while one of the people has blocked her, and nothing is kept", (await answer(add(maria.id, today, "x", [sam.id, priya.id]))) === REMINDER_REFUSALS.notAllowed && (await rowsOf(maria.id)).length === 0);
     const toRemindBlocked = (await C.peopleToRemind(maria.id, new Date())).map((one) => one.id);
     await unblock(priya.id, maria.id);
     const toRemind = await C.peopleToRemind(maria.id, new Date());
@@ -491,7 +493,7 @@ async function main() {
     check("made: her words on one line, each person once, by name", spaced.text === `Call the printer ${RUN}` && spaced.day === dayFrom(today, 3) && JSON.stringify(spaced.people.map((one) => one.id)) === JSON.stringify([priya.id, sam.id]), spaced);
     await db.insert(checkIns).values(Array.from({ length: REMINDER.most - 1 }, () => ({ hostId: maria.id, dueDay: dayFrom(today, 200), text: "filler" })));
     const atMost = [await answer(add(maria.id, today, "one too many", [])), await refusal(set(maria.id, sam.id, "week"))];
-    check(`with ${REMINDER.most} she can make no more on her calendar; the bell still sets one`, atMost[0] === CHECK_IN_WORDS.tooMany && atMost[1] === "set" && (await rowsOf(maria.id)).length === REMINDER.most + 1, atMost);
+    check(`with ${REMINDER.most} she can make no more on her calendar; the bell still sets one`, atMost[0] === say(REMINDER_REFUSALS.tooMany, { most: REMINDER.most }, "en") && atMost[1] === "set" && (await rowsOf(maria.id)).length === REMINDER.most + 1, atMost);
     await db.delete(checkIns).where(eq(checkIns.hostId, maria.id));
 
     // A host with no call at all, and nothing else on her calendar.

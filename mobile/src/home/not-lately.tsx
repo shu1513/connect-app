@@ -7,6 +7,7 @@ import { ask } from "@/lib/api";
 import { UNREACHABLE, type Answer } from "@/lib/api-rules";
 import { isConversationOpened } from "@/lib/conversation-rules";
 import { useWatch } from "@/lib/here";
+import { useWords } from "@/lib/language";
 import { Photo } from "@/ui/photo";
 import { Card, Heading, Notice } from "@/ui/pieces";
 import { shape, type, useColors } from "@/ui/theme";
@@ -27,6 +28,9 @@ const SHOWN = 3;
  * `followUpRow`): the people of `row`, then the ones of `more`, in lines of three under the server's title, with a
  * small "i" that says who is here. Each person keeps their own line and their own "×". Without `one` (an older
  * server) it draws a single row under that row's own title, as before.
+ *
+ * A person's box is read out as the one sentence the server sends (`label`, "Message Sam. Last call Nov 2";
+ * plans/171, part 3, piece 3r); from a server of before it, as the two it sent, one after the other.
  */
 type Person = AppFollowUp & { step: HideStep; button: string | undefined };
 type HideStep = "not-lately-hide" | "follow-up-hide";
@@ -34,6 +38,8 @@ type HideStep = "not-lately-hide" | "follow-up-hide";
 export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged, onChanged, refused }: { row: AppHome["lately"] | AppHome["followUp"]; hideStep?: HideStep; /** The people of "Haven't seen lately", drawn after the ones of `row` in the same box. */ more?: AppHome["lately"]; /** The one box's title and what its "i" says. */ one?: AppHome["followUpRow"]; onChanged: () => Promise<void>; /** True when the answer says this person may not be here any more: the home screen then takes itself off. */ refused: (answer: Answer<unknown>) => boolean }) {
   const colors = useColors();
   const watch = useWatch();
+  // "Close", for the "×" of the little box: the calendar's word, which stands once (the area "home-calendar"; plans/171, part 3, piece 3r).
+  const close = useWords("home-calendar").close;
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
   // What the server said about a touch, with the person it was about: it goes when that person leaves the row.
@@ -134,7 +140,7 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
         <View key={line[0].key} style={styles.people}>
           {line.map((one) => (
             <View key={one.key} style={[styles.person, { borderColor: colors.line }]}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`${one.says}. ${one.last}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void open(one)} style={({ pressed }) => [styles.face, pressed ? styles.pressed : null]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={one.label ?? `${one.says}. ${one.last}`} accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void open(one)} style={({ pressed }) => [styles.face, pressed ? styles.pressed : null]}>
                 <Photo photoId={one.photoId} name={one.name} />
                 <Text style={[styles.name, { color: colors.text }]}>{one.name}</Text>
                 <Text style={[styles.last, { color: colors.soft }]}>{one.last}</Text>
@@ -182,7 +188,7 @@ export function NotLately({ row, hideStep = "not-lately-hide", more, one: merged
               </View>
             ))}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setAboutOpen(false)} style={styles.aboutClose}>
+          <Pressable accessibilityRole="button" accessibilityLabel={close} onPress={() => setAboutOpen(false)} style={styles.aboutClose}>
             <Ionicons name="close" size={18} color={colors.soft} />
           </Pressable>
         </View>

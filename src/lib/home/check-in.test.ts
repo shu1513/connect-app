@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CHECK_IN_WORDS, checkInDay, checkInDayWords, checkInHour, checkInTellNow, checkInToday, isBellKind, isCheckInWhen, isPlainDay, mayRemindOn, nameJoin, reminderMark, tidyReminderText } from "./check-in";
+import { CHECK_IN_WORDS, checkInDay, checkInDayWords, checkInHour, checkInTellNow, checkInToday, isBellKind, isCheckInWhen, isPlainDay, mayRemindOn, reminderMark, tidyReminderText } from "./check-in";
+import { dueSaid, REMINDER_ENGLISH } from "./reminder-words";
 import { LIST_WORDS, listSaid } from "./list-words";
 
 describe("the day of a reminder (plans/158)", () => {
@@ -83,9 +84,9 @@ describe("the words", () => {
     expect(namesInWords(["Sam", "Priya"])).toBe("Sam and Priya");
     expect(namesInWords(["Sam", "Priya", "Leo"])).toBe("Sam, Priya and Leo");
     expect(namesInWords(["Sam", "Priya", "Leo", "Ana"])).toBe("Sam, Priya, Leo and Ana");
-    expect([0, 1, 2].map((index) => nameJoin(index, 3))).toEqual(["", ", ", " and "]);
-    // The row's first words and the one-person sentence are the same words.
-    expect(`${CHECK_IN_WORDS.dueLead} ${namesInWords(["Sam"])}`).toBe(CHECK_IN_WORDS.due("Sam"));
+    // The row of several people and the one-person sentence are the same sentence (the area "reminders", piece 3r).
+    expect(dueSaid(REMINDER_ENGLISH, ["Sam"])).toBe(CHECK_IN_WORDS.due("Sam"));
+    expect(dueSaid(REMINDER_ENGLISH, ["Sam", "Priya", "Leo"])).toBe(`Check in with ${namesInWords(["Sam", "Priya", "Leo"])}`);
   });
   it("the bell's kind is one person and no words; anything else is not", () => {
     expect(isBellKind({ text: "", people: ["sam"] })).toBe(true);

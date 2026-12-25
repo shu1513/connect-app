@@ -31,7 +31,7 @@ const isSentence = (value: unknown): boolean => Array.isArray(value) && value.le
 const isListOf = (value: unknown, each: (item: Record<string, unknown>) => boolean): boolean => Array.isArray(value) && value.every((item) => isThing(item) && each(item));
 
 /** One person on the row "Haven't called lately": the mark the server names them by, a photo or none, and four words. */
-const isNotLately = (one: Record<string, unknown>): boolean => isText(one.key) && /^[A-Za-z0-9_-]{20,100}$/.test(one.key) && isTextOrNull(one.photoId) && [one.name, one.last, one.says, one.hide].every((word) => isText(word) && word !== "");
+const isNotLately = (one: Record<string, unknown>): boolean => isText(one.key) && /^[A-Za-z0-9_-]{20,100}$/.test(one.key) && isTextOrNull(one.photoId) && [one.name, one.last, one.says, one.hide].every((word) => isText(word) && word !== "") && (one.label === undefined || (isText(one.label) && one.label !== ""));
 
 /**
  * The box of a host who is not taking calls after missed calls (plans/99-host-misses-calls.md, part 2): absent
@@ -158,6 +158,8 @@ export function isHome(data: unknown): data is AppHome {
   if (!(hosting.waiting === undefined || isTextOrNull(hosting.waiting))) return false;
   // (`waitingLead`, "4 people", how that sentence begins: the same. The row then draws nothing in bold.)
   if (!(hosting.waitingLead === undefined || isTextOrNull(hosting.waitingLead))) return false;
+  // (`waitingParts`, the same sentence in parts with the count marked for bold: the same. Plain words and bold words only, and never empty.)
+  if (!(hosting.waitingParts === undefined || hosting.waitingParts === null || (Array.isArray(hosting.waitingParts) && hosting.waitingParts.length > 0 && hosting.waitingParts.every((part: unknown) => isText(part) || (isThing(part) && isText(part.bold)))))) return false;
   // (`insights`, "Insights", came with plans/161: the same. The screen then draws no link.)
   if (!(hosting.insights === undefined || isTextOrNull(hosting.insights))) return false;
   // (`callsPause`, the box of a host who is not taking calls, came with plans/99: the same. The screen then draws no box.)

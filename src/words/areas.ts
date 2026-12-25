@@ -100,6 +100,10 @@ import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
 import { KEPT_TIME_WORDS } from "@/lib/home/kept-time-words";
 import { KEPT_TIME_REFUSALS } from "@/lib/booking/kept-refusals";
 import { FEWER_HOURS_REFUSALS, FEWER_HOURS_TERMS, FEWER_HOURS_WORDS } from "@/lib/booking/fewer-hours-words";
+import { HOME_HOST_WORDS } from "@/lib/home/home-host-words";
+import { REMINDER_WORDS } from "@/lib/home/reminder-words";
+import { REMINDER_REFUSALS } from "@/lib/people/reminder-refusals";
+import { CALLS_PAUSE_REFUSALS, CALLS_PAUSE_WORDS } from "@/lib/missed-calls/pause-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -280,6 +284,16 @@ export const AREAS = {
   "fewer-hours-terms": FEWER_HOURS_TERMS,
   /** What a look at that step is refused with (piece 3n). Only the server says it. */
   "fewer-hours-refusals": FEWER_HOURS_REFUSALS,
+  /** A host's half of Home: the links beside "Hosting", the heading of the requests that wait for her, "See all 12 requests", and the box "Follow up" with the people of "Haven't seen lately" (piece 3r). The phone apps say it too. */
+  "home-host": HOME_HOST_WORDS,
+  /** A host's reminders: the bell of "Remind me to check in", the yellow row "Check in with Sam" on her home page, and the box "Reminder" on her calendar (piece 3r). The phone apps say it too. */
+  reminders: REMINDER_WORDS,
+  /** What the server refuses a reminder with (piece 3r). Three of them are also said by the box itself before anything is sent. Only the server says it. */
+  "reminder-refusals": REMINDER_REFUSALS,
+  /** The box of a host who is not taking calls, on her home page and her Hosting page: why, what follows a next miss, "Take calls again" and what the press answers (piece 3r). Only the server says it; the apps draw the box they are sent. */
+  "calls-pause": CALLS_PAUSE_WORDS,
+  /** What "Take calls again" is refused with (piece 3r). The first of them is also the last paragraph of the box of a host only the app's people can start again. Only the server says it. */
+  "calls-pause-refusals": CALLS_PAUSE_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

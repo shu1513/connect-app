@@ -46,6 +46,8 @@ import { LENGTH_WORDS } from "../../../src/lib/home/length-words";
 import { HOURS_WORDS } from "../../../src/lib/home/hours-words";
 import { HOURS_GRID_WORDS } from "../../../src/lib/home/hours-grid-words";
 import { KEPT_TIME_WORDS } from "../../../src/lib/home/kept-time-words";
+import { HOME_HOST_WORDS } from "../../../src/lib/home/home-host-words";
+import { REMINDER_WORDS } from "../../../src/lib/home/reminder-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -117,6 +119,10 @@ export const APP_AREAS = {
   "hours-grid": HOURS_GRID_WORDS,
   /** "A time for one person" on the screen of her hours (piece 3n): the same. The server sends most of it with the screen; the app says from here what it says by itself (who the time is for, the line under the calendar, the question before a kept time is removed). What keeping a time is refused with is the server's to say (the area "kept-time-refusals"), and is not carried here. */
   "kept-time": KEPT_TIME_WORDS,
+  /** A host's half of Home (piece 3r): the same. The server sends most of it; the app says from here the heading "Requests for me" and what it says when the press of "Take calls again" got no answer. */
+  "home-host": HOME_HOST_WORDS,
+  /** A host's reminders (piece 3r): the same. The yellow row "Check in with Sam" and the box "Reminder" are the app's own to say. */
+  reminders: REMINDER_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

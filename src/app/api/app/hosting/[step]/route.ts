@@ -12,7 +12,7 @@ import { countryChanged, MOVE_WORDS } from "@/lib/profiles/hosting-words";
 import { cancelMove, changeCountryFor } from "@/lib/profiles/move";
 import { answerHostBox, createHostProfile, ProfileError, setProfileHidden, updateHostProfile } from "@/lib/profiles/profiles";
 import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
-import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
+import { takingAgainSaid } from "@/lib/missed-calls/pause-words";
 import { words } from "@/words/areas";
 
 /**
@@ -109,7 +109,7 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       if (!(await hasProfile(me.id))) return noProfile();
       const { membersTold } = await takeCallsAgain({ hostId: me.id, by: "host", now: new Date() });
       // (Her members are not named while memberships are switched off for the apps.)
-      return done(MISSED_CALLS_WORDS.takingAgain(membersTold > 0 && switchesForApps(asked.switches).memberships !== "off"));
+      return done(takingAgainSaid(words(asked.language, "calls-pause"), membersTold > 0 && switchesForApps(asked.switches).memberships !== "off"));
     }
   } catch (error) {
     // Each of the three is a refusal that can know its sentence: said in the asker's language where its piece has moved it, as it was thrown where not.
