@@ -1,0 +1,88 @@
+/**
+ * What a host AGREES to and states when she applies, or answers the box at the top of her Hosting page (the area
+ * "host-terms", plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3c, rule 3): the tick beside the Host
+ * Agreement with the link that opens it, the question "business or private" with its two answers, and the box that
+ * asks for them.
+ *
+ * An area of its own, so that a round of translating can leave it out until a lawyer has read it. What is written
+ * down with her yes does not depend on these words: one line for each document she was shown, with its version and
+ * the occasion (`agreementAcceptances`, src/legal/accept.ts), and her answer (`seller_kind` on her profile). The
+ * documents themselves stay English.
+ *
+ * Sentences only. Only the server says them (the phone apps are sent them through their door).
+ */
+import { say } from "@/lib/home/say";
+import { agreementSaid } from "@/lib/home/welcome-words";
+
+export const HOST_TERMS = {
+  /**
+   * Beside the tick. One sentence for each number of documents; each document's name stands inside its own mark
+   * and is drawn as a link to exactly the version shown. The Host Agreement alone, or with the Identity Check
+   * Notice for a host who passed the check under an earlier notice.
+   */
+  tickOne: "I have read and accept the <first>{first}</first>.",
+  tickTwo: "I have read and accept the <first>{first}</first> and the <second>{second}</second>.",
+  /** The same for two documents as the phone apps have always said it, where the names are no links. */
+  tickTwoApp: "I have read and accept the <first>{first}</first>, <second>{second}</second>.",
+  /** In the phone apps, above the tick: opens the document on the website. */
+  read: "Read the {document}",
+
+  // "Business or private" (plans/46, decision 10).
+  sellerQuestion: "Do you offer calls as a business, or as a private person?",
+  sellerPrivate: "As a private person",
+  sellerBusiness: "As a business (it is part of your work or trade, or you do it regularly to earn money)",
+  sellerHint: "People can see this where they ask you for a call. In some countries a customer has more rights when buying from a business.",
+
+  /** The box at the top of the Hosting page, by what the host still owes. */
+  box: {
+    both: {
+      title: "Two things we need from you",
+      text: "Hosts on {app} accept the Host Agreement and say how they offer their calls. Please answer both below.",
+    },
+    newVersion: {
+      title: "The Host Agreement has a new version",
+      text: "Please read the new version and accept it below. Your answer about how you offer calls is kept; you can change it here.",
+    },
+    one: {
+      title: "One thing we need from you",
+      text: "Hosts on {app} accept the Host Agreement. Please read it and accept it below. Your answer about how you offer calls is kept; you can change it here.",
+    },
+    /** Only the Identity Check Notice is owed: she passed the identity check under an earlier one (plans/62-stand-in-hosts.md, decision 19). */
+    notice: {
+      title: "The Identity Check Notice has a new version",
+      text: "It says that our team may look at your ID picture at Stripe when a customer reports that someone else took one of your calls. Please read the new version and accept it below. Your answer about how you offer calls is kept; you can change it here.",
+    },
+    /** Said after one of the first three texts, when the notice is owed as well. */
+    noticeToo:
+      "The Identity Check Notice has a new version too. It says that our team may look at your ID picture at Stripe when a customer reports that someone else took one of your calls. The one tick below accepts both.",
+  },
+} as const;
+
+export type HostTerms = typeof HOST_TERMS;
+
+/**
+ * The box at the top of the Hosting page, for a host who must still accept the Host Agreement or
+ * say "business or private". The words follow what is missing: a host who has said business or
+ * private is only asked for the agreement, as "a new version" if she accepted an earlier one, and
+ * as the one thing missing if not.
+ *
+ * `notice`: she passed the identity check under an earlier Identity Check Notice, and accepts the one in effect
+ * with the same tick (plans/62-stand-in-hosts.md, decision 19). "only": nothing else is owed.
+ */
+export function hostBoxSaid(owed: { agreementOnly: boolean; acceptedBefore: boolean; notice?: "also" | "only" }, terms: HostTerms, app: string, language: string): { title: string; text: string } {
+  const { box } = terms;
+  if (owed.notice === "only") return box.notice;
+  const words = !owed.agreementOnly ? { title: box.both.title, text: say(box.both.text, { app }, language) } : owed.acceptedBefore ? box.newVersion : { title: box.one.title, text: say(box.one.text, { app }, language) };
+  return owed.notice === "also" ? { title: words.title, text: `${words.text} ${box.noticeToo}` } : words;
+}
+
+/**
+ * The sentence beside the tick, said: each document's name put in, the marks around the names left in for whoever
+ * draws it (`agreementPieces`, src/lib/home/welcome-words.ts). `where`: the phone apps keep their own sentence for
+ * two documents. Null when no sentence names that many documents: nothing may then be drawn in its place, never
+ * a sentence that leaves a document out.
+ */
+export function hostTickSaid(terms: HostTerms, titles: readonly string[], language: string, where: "website" | "app" = "website"): string | null {
+  // (The sentence names no button: the tick itself is the yes.)
+  return agreementSaid([terms.tickOne, where === "app" ? terms.tickTwoApp : terms.tickTwo], "", titles, language);
+}

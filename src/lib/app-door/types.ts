@@ -2617,7 +2617,8 @@ export type AppNoticeOpened =
  */
 export type AppChoice = { value: string; label: string };
 /** `where`: where a step that is still to do is done. A screen of the app, or the website while the app has no screen for it; null for a step that is Connect's own. */
-export type AppHostingStep = { key: string; done: boolean; words: string; note: string | null; where: "profile" | "identity" | "accounts" | "payouts" | "calendar" | "website" | null };
+/** `line`: the step's whole sentence with its place in the list, "1. Fill in your profile." (plans/171, piece 3c). `words` is the same in English without the number, for a copy of the app from before it; a server from before it sends no `line`. */
+export type AppHostingStep = { key: string; done: boolean; words: string; line?: string; note: string | null; where: "profile" | "identity" | "accounts" | "payouts" | "calendar" | "website" | null };
 /** A version of the Host Agreement that is announced and not yet in effect, in fixed words. */
 export type AppHostingComing = { name: string; version: string; words: string; link: string; href: string };
 export type AppHostingProfile = {
@@ -2665,7 +2666,7 @@ export type AppHosting = {
    * who passed the identity check under an earlier Identity Check Notice, the notice in effect is in the list too:
    * the box's one tick accepts both.
    */
-  agreements: AppAgreement[];
+  agreements: Array<AppAgreement & { /** The words of the link that opens the document, "Read the Host Agreement" (plans/171, piece 3c). Absent from a server older than that. */ read?: string }>;
   /** Always empty since plan 91: a coming version of the Host Agreement is no longer announced on this screen. The place stays for copies of the app that are already installed. */
   coming: AppHostingComing[];
   /** A host who still owes the agreement or "business or private" is asked in a box. */
@@ -2675,7 +2676,14 @@ export type AppHosting = {
   /** What the forms say and allow. The app knows no limit of its own. */
   form: {
     intro: string;
+    /** The English beginning of the sentence beside the tick, for a copy of the app from before plans/171, piece 3c. */
     tick: string;
+    /**
+     * The whole sentence beside the tick, in the asker's language, with a mark around each document's name
+     * (`agreementPieces`, src/lib/home/welcome-words.ts). Null when no sentence names that many documents, and
+     * absent from a server older than this: the app then puts the documents' names after `tick`, as before.
+     */
+    tickWhole?: string | null;
     forGood: string;
     name: { min: number; max: number; hint: string; start: string };
     handle: { min: number; max: number; hint: string };

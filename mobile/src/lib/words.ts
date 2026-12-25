@@ -37,6 +37,7 @@ import { SHARE_LINK_WORDS } from "../../../src/lib/home/share-link-words";
 import { TIME_WORDS } from "../../../src/lib/home/time-words";
 import { LIST_WORDS } from "../../../src/lib/home/list-words";
 import { PERSON_WORDS } from "../../../src/lib/home/person-words";
+import { HOSTING_FRAME_WORDS } from "../../../src/lib/home/hosting-frame-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -90,6 +91,8 @@ export const APP_AREAS = {
   lists: LIST_WORDS,
   /** "My notes with Sam", and what a person is called where a name cannot be said (piece 3a): the same. */
   person: PERSON_WORDS,
+  /** The Hosting screen's own rows and headings, and "Getting started" (piece 3c): the same. The server sends most of it with the screen; what a host agrees to when she applies and what a step is refused with are the server's to say (the areas "host-terms" and "hosting-refusals"), and are not carried here. */
+  hosting: HOSTING_FRAME_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

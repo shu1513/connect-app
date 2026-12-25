@@ -19,7 +19,15 @@ import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { languageNames } from "@/lib/profiles/languages";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
-import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, earlierAccountWords, gettingStarted, hostBoxWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
+import { ACCOUNT_WORDS, CANCEL_RULE_LABEL, COUNTRY_WORDS, earlierAccountWords, HOSTING_WORDS, MOVE_WORDS, moveSwitched, moveUnderWay, topPriceWords } from "@/lib/profiles/hosting-words";
+import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
+import { startReadings } from "@/lib/home/hosting-frame-words";
+import { AGREEMENT_PLACES } from "@/lib/home/welcome-words";
+import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
+import { Marked } from "@/components/marked";
 import { countryWayOf, earlierAccountsOf, MOVE_PROJECT_NOTE, moveCountries, projectNoteFor, settleMove, switchedWordsOf, type CountryWay } from "@/lib/profiles/move";
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
@@ -78,12 +86,20 @@ import { CountryField } from "./country-field";
 import { LanguagePicker } from "./language-picker";
 import { MembershipPart } from "./membership";
 
-export const metadata: Metadata = { title: "Hosting" };
-
+// The page's name is the top bar's word (plans/171, piece 3c: a sentence stands once).
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "frame").hosting };
+}
 
 export default async function HostPage(props: PageProps<"/host">) {
   const user = await requireUser("/host");
   const query = await props.searchParams;
+  // The frame of the page, "Getting started" and applying are said in the reader's language (plans/171, piece 3c).
+  // The profile form, her accounts, her photo, getting paid and the two rules wait for their own pieces.
+  const language = await viewerLanguage();
+  const said = words(language, "hosting");
+  // What she agrees to and states when she applies: an area of its own (plans/171, part 3, rule 3).
+  const terms = words(language, "host-terms");
   const sentence = readNotice("/host", query);
   const identity = await identityState(user.id);
   // A move whose new payout account Stripe has finished checking is switched before anything is read
@@ -107,41 +123,49 @@ export default async function HostPage(props: PageProps<"/host">) {
   // The box's words follow what is missing. A host who has said business or private is only asked for the Host
   // Agreement: as "a new version" if she accepted an earlier one (part 2), and as the one thing missing if not.
   const agreementOnly = Boolean(profile) && !holdsAgreement && sellerKind !== null;
-  const boxWords = hostBoxWords({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(user.id) : false, notice: !owesNotice ? undefined : holdsAgreement && sellerKind !== null ? "only" : "also" });
+  const boxWords = hostBoxSaid({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(user.id) : false, notice: !owesNotice ? undefined : holdsAgreement && sellerKind !== null ? "only" : "also" }, terms, APP_NAME, language);
   const sellerChoice = (chosen: string | null) => (
     <fieldset className="text-sm">
-      <legend>{HOSTING_WORDS.sellerQuestion}</legend>
+      <legend>{terms.sellerQuestion}</legend>
       <label className="mt-1 flex items-start gap-2">
         <input type="radio" name="sellerKind" value="private" required defaultChecked={chosen === "private"} className="mt-1" />
-        <span>{HOSTING_WORDS.sellerPrivate}</span>
+        <span>{terms.sellerPrivate}</span>
       </label>
       <label className="mt-1 flex items-start gap-2">
         <input type="radio" name="sellerKind" value="business" required defaultChecked={chosen === "business"} className="mt-1" />
-        <span>{HOSTING_WORDS.sellerBusiness}</span>
+        <span>{terms.sellerBusiness}</span>
       </label>
-      <span className="mt-1 block opacity-70">{HOSTING_WORDS.sellerHint}</span>
+      <span className="mt-1 block opacity-70">{terms.sellerHint}</span>
     </fieldset>
   );
-  const agreementTick = (agreements: typeof hostAgreements) => (
-    <>
-      <input type="hidden" name="shown" value={shownValue(agreements)} />
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name="hostAgreement" required className="mt-1" />
-        <span>
-          I have read and accept the{" "}
-          {agreements.map((agreement, index) => (
-            <span key={agreement.name}>
-              {index > 0 && " and the "}
-              <Link href={agreement.href} target="_blank" className="underline underline-offset-2" data-agreement={`${agreement.name}@${agreement.version}`}>
-                {agreement.title}
-              </Link>
-            </span>
-          ))}
-          .
-        </span>
-      </label>
-    </>
-  );
+  // The sentence beside the tick is one whole sentence, with each document's name a link to exactly the version
+  // shown, by its place in the sentence: no name can lead to another document's version. With no sentence for the
+  // number of documents there are, the page fails: never a tick that leaves a document out.
+  const agreementTick = (agreements: typeof hostAgreements) => {
+    const tick = hostTickSaid(terms, agreements.map((agreement) => agreement.title), language);
+    if (tick === null) throw new Error(`No sentence names ${agreements.length} documents beside the Host Agreement's tick.`);
+    const marks = Object.fromEntries(
+      agreements.map((agreement, at) => [
+        AGREEMENT_PLACES[at],
+        () => (
+          <Link href={agreement.href} target="_blank" className="underline underline-offset-2" data-agreement={`${agreement.name}@${agreement.version}`}>
+            {agreement.title}
+          </Link>
+        ),
+      ]),
+    );
+    return (
+      <>
+        <input type="hidden" name="shown" value={shownValue(agreements)} />
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" name="hostAgreement" required className="mt-1" />
+          <span>
+            <Marked sentence={tick} marks={marks} />
+          </span>
+        </label>
+      </>
+    );
+  };
   const hostAgreementTick = agreementTick(hostAgreements);
   const ownAccounts = await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, user.id)).orderBy(schema.socialAccounts.network);
   const socials = profile ? ownAccounts : [];
@@ -205,42 +229,44 @@ export default async function HostPage(props: PageProps<"/host">) {
   // Less to read (the founder, 21 December 2026): the part is drawn only when there is something to do in it, or a
   // video to remove. "Not open yet." with nothing under it is not a part.
   const introShown = Boolean(intro) && (Boolean(intro?.videoKey) || (intro?.channel ? introOpen : youtubeOn));
-  // The list's own words are the app's too (src/lib/profiles/hosting-words.ts); where a line leads is this page's.
+  // The list's own words are the app's too (src/lib/home/hosting-frame-words.ts); where a line leads is this page's.
   const stepHref = { profile: "#profile", identity: "/identity?next=%2Fhost", account: "#social", approval: undefined, payouts: "#paid", calendar: "/host/calendar" } as const;
-  const steps = gettingStarted({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: anyHours }).map((step) => ({
+  const steps = startReadings({ status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: anyHours }, said.steps, language).map((step) => ({
     ...step,
-    href: step.go ? stepHref[step.key] : undefined,
+    href: stepHref[step.key],
   }));
   const allDone = steps.every((step) => step.done);
   const projectsOn = await projectsOnFor(user.id);
   // The sections of this page that can be jumped to, in the order they stand, each with the name its link has.
   const jumps = [
-    ["profile", "Profile"],
-    ...(profile ? [["social", "Social accounts"], ...(introShown ? [["intro", INTRO_WORDS.navigation]] : []), ["photo", "Photo"]] : []),
-    ["paid", "Getting paid"],
+    ["profile", said.jump.profile],
+    ...(profile ? [["social", said.jump.social], ...(introShown ? [["intro", INTRO_WORDS.navigation]] : []), ["photo", said.jump.photo]] : []),
+    ["paid", said.jump.paid],
+    // plans/171, part 4. (These two words are never in an area the phone apps carry.)
     ["membership", "Membership"],
     ...(projectsOn ? [["project", "Project"]] : []),
-    ["cancelling", "Cancelling rule"],
-    ["who-can-ask", "Who can ask"],
+    ["cancelling", said.jump.cancelling],
+    ["who-can-ask", said.jump.whoCanAsk],
   ];
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-semibold">Hosting</h1>
+      <h1 className="text-2xl font-semibold">{words(language, "frame").hosting}</h1>
       <p className="mt-2 text-sm">
         <Link href="/host/requests" className="underline underline-offset-2">
-          Requests for calls
+          {said.requests}
         </Link>
         <Link href="/host/calendar" className="ml-4 underline underline-offset-2">
-          Available hours (and call lengths)
+          {said.hours}
         </Link>
+        {/* The link's words are this page's; the connection check itself is plans/171, part 4. */}
         <Link href="/connection-test" className="ml-4 underline underline-offset-2">
-          Test my connection
+          {said.testConnection}
         </Link>
       </p>
       {/* One row of links that jump to this page's sections; only to those that are drawn (plans/75-easier-to-use.md, choice T). */}
-      <nav aria-label="On this page" className="mt-1 flex flex-wrap items-center gap-x-4 text-sm" data-jump-links>
-        <span className="opacity-70">On this page:</span>
+      <nav aria-label={said.jumpRow} className="mt-1 flex flex-wrap items-center gap-x-4 text-sm" data-jump-links>
+        <span className="opacity-70">{said.jumpLead}</span>
         {jumps.map(([id, words]) => (
           <Link key={id} href={`#${id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
             {words}
@@ -256,10 +282,16 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       {user.paused && (
         <p className="mt-6 rounded border border-red-600 p-3 text-sm">
-          {HOSTING_WORDS.paused}{" "}
-          <Link href="/paused" className="underline underline-offset-2">
-            Why, and what to do
-          </Link>
+          <Marked
+            sentence={said.paused}
+            marks={{
+              why: (label) => (
+                <Link href="/paused" className="underline underline-offset-2">
+                  {label}
+                </Link>
+              ),
+            }}
+          />
         </p>
       )}
 
@@ -268,25 +300,30 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       {!allDone && (
         <section className="mt-6 rounded border border-blue-600 p-4 text-sm">
-          <h2 className="text-base font-semibold">{HOSTING_WORDS.startTitle}</h2>
-          <p className="mt-1 opacity-80">{HOSTING_WORDS.startIntro}</p>
+          <h2 className="text-base font-semibold">{said.startTitle}</h2>
+          <p className="mt-1 opacity-80">{said.startIntro}</p>
           <ol className="mt-3 space-y-2">
-            {steps.map((step, index) => (
-              <li key={step.text} className="flex gap-2">
+            {steps.map((step) => (
+              <li key={step.key} className="flex gap-2">
                 <span aria-hidden className={step.done ? "text-green-700" : "opacity-50"}>
                   {step.done ? "✓" : "○"}
                 </span>
                 <span>
-                  <span className="sr-only">{step.done ? "Done: " : "To do: "}</span>
-                  {index + 1}. {step.text}
-                  {!step.done && step.href && (
-                    <>
-                      {" "}
-                      <Link href={step.href} className="underline underline-offset-2">
-                        {step.go}
-                      </Link>
-                    </>
-                  )}
+                  {/* One whole sentence for each reading of a step, counted: what only a screen reader is told and the link stand inside it, marked. */}
+                  <Marked
+                    sentence={step.said}
+                    marks={{
+                      sr: (label) => <span className="sr-only">{label}</span>,
+                      go: (label) =>
+                        step.href ? (
+                          <Link href={step.href} className="underline underline-offset-2">
+                            {label}
+                          </Link>
+                        ) : (
+                          label
+                        ),
+                    }}
+                  />
                   {!step.done && step.note && <span className="block opacity-80">{step.note}</span>}
                 </span>
               </li>
@@ -305,7 +342,8 @@ export default async function HostPage(props: PageProps<"/host">) {
             {sellerChoice(sellerKind)}
             {agreementTick(boxAgreements)}
             <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-              Save
+              {/* The Following page's word (a sentence stands once). */}
+              {words(language, "following").save}
             </button>
           </form>
         </section>
@@ -315,8 +353,8 @@ export default async function HostPage(props: PageProps<"/host">) {
         <h2 className="text-lg font-semibold">My host profile</h2>
         {!profile ? (
           <>
-            <p className="mt-2 text-sm opacity-70">{HOSTING_WORDS.applyIntro}</p>
-            {connectedBefore && <p className="mt-2 text-sm" data-apply-connected>{HOSTING_WORDS.applyConnected}</p>}
+            <p className="mt-2 text-sm opacity-70">{say(said.applyIntro, { app: APP_NAME }, language)}</p>
+            {connectedBefore && <p className="mt-2 text-sm" data-apply-connected>{said.applyConnected}</p>}
             <form action={createProfile} className="mt-3 max-w-md space-y-3">
               <label className="block text-sm">
                 Display name (what people see)
@@ -362,19 +400,19 @@ export default async function HostPage(props: PageProps<"/host">) {
         ) : (
           <>
             <p className="mt-2 text-sm">
-              {profile.status === "pending" && HOSTING_WORDS.pending}
-              {profile.status === "declined" && HOSTING_WORDS.declined}
-              {profile.status === "suspended" && HOSTING_WORDS.suspended}
+              {profile.status === "pending" && said.pending}
+              {profile.status === "declined" && said.declined}
+              {profile.status === "suspended" && said.suspended}
               {(profile.status === "declined" || profile.status === "suspended") && profile.decidedReason && (
                 <span className="mt-1 block" data-decided-reason>
-                  The reason: {profile.decidedReason}
+                  {say(said.reason, { reason: profile.decidedReason }, language)}
                 </span>
               )}
-              {profile.status === "approved" && profile.hidden && HOSTING_WORDS.approvedHidden}
+              {profile.status === "approved" && profile.hidden && said.approvedHidden}
               {profile.status === "approved" && !profile.hidden && (
                 <>
                   {/* The address in full, and the link leads to that very address: what she reads, what the browser's own "copy link" gives and what the button shares or copies are one (plans/70, choice M; plans/74-share-your-link.md). */}
-                  {HOSTING_WORDS.approvedPublic}{" "}
+                  {said.approvedPublic}{" "}
                   <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
                     {hostPageAddress(profile.handle)}
                   </Link>{" "}

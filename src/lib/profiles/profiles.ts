@@ -32,6 +32,7 @@ import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { say } from "@/lib/home/say";
 import { Refusal } from "@/lib/home/refusal";
 import { notePriceChangeInStep } from "./price-changes";
+import { HOSTING_REFUSALS } from "./hosting-refusals";
 
 /**
  * A problem the person can fix. Its message is safe to show them.
@@ -140,10 +141,9 @@ function checkedLanguages(sent: readonly string[]): string[] {
 export const SELLER_KINDS = ["business", "private"] as const;
 export type SellerKind = (typeof SELLER_KINDS)[number];
 export const SELLER_KIND_WORDS: Record<SellerKind, string> = { business: "as a business", private: "as a private person, not as a business" };
-const NO_SELLER_KIND = "Please say whether you offer calls as a business or as a private person.";
 
 function checkedSellerKind(sent: unknown): SellerKind {
-  if (sent !== "business" && sent !== "private") throw new ProfileError(NO_SELLER_KIND);
+  if (sent !== "business" && sent !== "private") throw new ProfileError(HOSTING_REFUSALS.sellerKind);
   return sent;
 }
 
@@ -155,7 +155,7 @@ export function sellerKindOf(profile: { sellerKind: string | null }): SellerKind
 /** Reads the person with their line locked and refuses a closed or paused account. For steps that write for a host. */
 export async function openPersonIn(tx: Parameters<Parameters<typeof db.transaction>[0]>[0], userId: string, options: { alsoPaused?: boolean } = {}): Promise<void> {
   const [person] = await tx.select({ closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
-  if (!person || person.closedAt || (person.pausedAt && !options.alsoPaused)) throw new ProfileError("Your account cannot do this at the moment.");
+  if (!person || person.closedAt || (person.pausedAt && !options.alsoPaused)) throw new ProfileError(HOSTING_REFUSALS.accountCannot);
 }
 
 /**
@@ -201,19 +201,19 @@ export async function createHostProfile(
 ): Promise<{ live: boolean }> {
   // Someone who applies has no top price of her own: the founder can only give one to a host there already is.
   const details = { ...checkedDetails(input, MAX_PRICE_PER_15_CENTS), languages: checkedLanguages(input.languages) };
-  if (!input.agreements) throw new ProfileError("Please tick the box to accept the Host Agreement.");
+  if (!input.agreements) throw new ProfileError(HOSTING_REFUSALS.tickFirst);
   const sellerKind = checkedSellerKind(input.sellerKind);
   const agreements = input.agreements;
   const handle = tidyHandle(input.handle);
   const problem = handleProblem(handle);
   if (problem) throw new ProfileError(problem);
   const country = input.country;
-  if (!isHostCountry(country, await sixCountriesOpen())) throw new ProfileError("Choose the country you are based in from the list. For now, hosts can only be paid in those countries.");
+  if (!isHostCountry(country, await sixCountriesOpen())) throw new ProfileError(HOSTING_REFUSALS.country);
   // Someone who started payout setup before applying has a payout account in the United States (only that could be
   // opened without a profile). It cannot serve a host in another country.
   const [started] = await db.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId));
   if (started?.accountId && country !== HOME_COUNTRY) {
-    throw new ProfileError("You started setting up a payout account for the United States, so you cannot apply from another country here. Please write to support.");
+    throw new ProfileError(HOSTING_REFUSALS.payoutsElsewhere);
   }
   try {
     return await db.transaction(async (tx) => {
@@ -231,11 +231,12 @@ export async function createHostProfile(
       return { live: await approveIfReadyIn(tx, userId) };
     });
   } catch (error) {
-    if (error instanceof AgreementError) throw new ProfileError(error.message);
+    // (An agreement is refused for one reason only: the form showed another version than the one in effect.)
+    if (error instanceof AgreementError) throw new ProfileError(HOSTING_REFUSALS.documentsChanged);
     if (!isTaken(error)) throw error;
     const [mine] = await db.select({ id: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
     // Taken, blocked and look-alike handles all get the same answer.
-    throw new ProfileError(mine ? "You already have a host profile." : "That handle is not available.");
+    throw new ProfileError(mine ? HOSTING_REFUSALS.alreadyHost : HOSTING_REFUSALS.handleTaken);
   }
 }
 
@@ -353,14 +354,14 @@ export async function setTopPrice(input: { userId: string; topPricePer15Cents: n
  * (plans/62-stand-in-hosts.md, decisions 5 and 19). Accepting changes nothing about the pause.
  */
 export async function answerHostBox(userId: string, input: { sellerKind: string; agreements: Shown | null }): Promise<void> {
-  if (!input.agreements) throw new ProfileError("Please tick the box to accept the Host Agreement.");
+  if (!input.agreements) throw new ProfileError(HOSTING_REFUSALS.tickFirst);
   const sellerKind = checkedSellerKind(input.sellerKind);
   const agreements = input.agreements;
   try {
     await db.transaction(async (tx) => {
       await openPersonIn(tx, userId, { alsoPaused: true });
       const [profile] = await tx.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
-      if (!profile) throw new ProfileError("You do not have a host profile yet.");
+      if (!profile) throw new ProfileError(HOSTING_REFUSALS.noProfile);
       // The clock is read with both locks held, as applying does it: an answer that waited across the midnight a new
       // Host Agreement takes effect is judged by the moment it writes, and never records the version of the day before.
       const now = new Date();
@@ -370,7 +371,7 @@ export async function answerHostBox(userId: string, input: { sellerKind: string;
       await tx.update(schema.hostProfiles).set({ sellerKind, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
     });
   } catch (error) {
-    if (error instanceof AgreementError) throw new ProfileError(error.message);
+    if (error instanceof AgreementError) throw new ProfileError(HOSTING_REFUSALS.documentsChanged);
     throw error;
   }
 }

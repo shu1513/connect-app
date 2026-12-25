@@ -105,6 +105,7 @@ describe("the app's own sentences in a language", () => {
       "time",
       "lists",
       "person",
+      "hosting",
     ];
     for (const code of others) {
       expect(Object.keys(BUNDLED[code]).sort()).toEqual(areas.filter((area) => !waiting.includes(area)).sort());

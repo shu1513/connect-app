@@ -1,4 +1,4 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { hasProfile, profileFieldsFrom } from "@/lib/app-door/hosting";
 import { shownFrom } from "@/lib/app-door/shown";
 import { switchesForApps } from "@/lib/app-door/start";
@@ -12,6 +12,7 @@ import { cancelMove, changeCountryFor } from "@/lib/profiles/move";
 import { answerHostBox, createHostProfile, ProfileError, setProfileHidden, updateHostProfile } from "@/lib/profiles/profiles";
 import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
 import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
+import { words } from "@/words/areas";
 
 const NO_PROFILE = "You do not have a host profile yet.";
 
@@ -51,14 +52,15 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       const pricePer15Cents = priceCents(price);
       if (step === "apply") {
         const made = await createHostProfile(me.id, { ...details, handle, country, pricePer15Cents, agreements });
-        return done(made.live ? HOSTING_WORDS.appliedLive : HOSTING_WORDS.applied);
+        // Applying and the box answer in the asker's language (plans/171, piece 3c); the other steps wait for their own pieces.
+        return done(made.live ? words(asked.language, "hosting").appliedLive : words(asked.language, "hosting").applied);
       }
       await updateHostProfile(me.id, { ...details, pricePer15Cents });
       return done(HOSTING_WORDS.saved);
     }
     if (step === "box") {
       await answerHostBox(me.id, { sellerKind: typeof sent.sellerKind === "string" ? sent.sellerKind : "", agreements: sent.agreed === true ? shownFrom(sent.agreements) : null });
-      return done(HOSTING_WORDS.boxSaved);
+      return done(words(asked.language, "hosting").boxSaved);
     }
     if (step === "hidden") {
       if (typeof sent.hidden !== "boolean") return refuse("not_valid", HOSTING_WORDS.needsYesOrNo);
@@ -105,9 +107,11 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       return done(MISSED_CALLS_WORDS.takingAgain(membersTold > 0 && switchesForApps(asked.switches).memberships !== "off"));
     }
   } catch (error) {
-    if (error instanceof ProfileError || error instanceof PayoutSetupError || error instanceof MissedCallsError) return refuse("not_valid", error.message);
+    // A refusal says its own sentence in the asker's language; one whose text is not moved yet is said as it is, in English.
+    if (error instanceof ProfileError || error instanceof PayoutSetupError || error instanceof MissedCallsError) return refuseWith("not_valid", error, asked.language);
     console.error("[app hosting] a step failed", error instanceof Error ? error.message : error);
-    return refuse("not_valid", HOSTING_WORDS.wentWrong);
+    // "Something went wrong. …" is the Following page's word (a sentence stands once).
+    return refuse("not_valid", words(asked.language, "following").wentWrong, undefined, asked.language);
   }
   return refuse("not_found");
 }

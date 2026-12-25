@@ -72,6 +72,9 @@ import { SHARE_LINK_WORDS } from "@/lib/home/share-link-words";
 import { TIME_WORDS } from "@/lib/home/time-words";
 import { LIST_WORDS } from "@/lib/home/list-words";
 import { PERSON_WORDS } from "@/lib/home/person-words";
+import { HOSTING_FRAME_WORDS } from "@/lib/home/hosting-frame-words";
+import { HOST_TERMS } from "@/lib/profiles/host-terms-words";
+import { HOSTING_REFUSALS } from "@/lib/profiles/hosting-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -186,6 +189,12 @@ export const AREAS = {
   lists: LIST_WORDS,
   /** What a person is called where a name cannot be said ("this customer", "The other person"), beside the stand-ins part 2 already has, and the heading "My notes with Sam" (piece 3a). The phone apps say it too. */
   person: PERSON_WORDS,
+  /** The frame of "Hosting": the head of the website's page with its links, "Getting started" with its steps, where a profile stands, what applying answers with, and the rows of the apps' Hosting screen (piece 3c). The profile form, the two rules, her accounts and her photo are not in it. The phone apps say it too. */
+  hosting: HOSTING_FRAME_WORDS,
+  /** What a host agrees to and states when she applies or answers the box at the top of her Hosting page: the tick beside the Host Agreement, "business or private", the box for a new version (piece 3c). An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "host-terms": HOST_TERMS,
+  /** What applying to host and that box are refused with (piece 3c). Only the server says it. */
+  "hosting-refusals": HOSTING_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
