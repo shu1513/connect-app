@@ -40,7 +40,7 @@ async function main() {
   const C = await import("../src/lib/safety/id-claims");
   const { idMark, TEST_MARK } = await import("../src/lib/safety/id-mark");
   const { ID_MARK_NOTICE, IDENTITY_TRIES } = await import("../src/lib/safety/identity-rules");
-  const { IDENTITY_WORDS } = await import("../src/lib/safety/identity-words");
+  const { ID_CHECK_EMAILS } = await import("../src/lib/safety/identity-words");
   const { closeAccount } = await import("../src/lib/profiles/closing");
 
   const now = new Date();
@@ -95,7 +95,7 @@ async function main() {
   const checkRow = async (id: string) => (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.id, id)))[0];
   const claimsOf = (p: Person) => db.select().from(schema.idClaims).where(eq(schema.idClaims.userId, p.id));
   const claimOn = async (mark: string) => (await db.select().from(schema.idClaims).where(eq(schema.idClaims.mark, mark)))[0];
-  const mailsTo = (p: Person, subject: string = IDENTITY_WORDS.holderSubject) => db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, p.email), eq(schema.emailOutbox.subject, subject)));
+  const mailsTo = (p: Person, subject: string = ID_CHECK_EMAILS.holderSubject) => db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, p.email), eq(schema.emailOutbox.subject, subject)));
   const deleteOwn = (p: Person) => closeAccount({ userId: p.id, by: p.id, byOwner: true });
   const markOf = (number: string, country = "US", kind = "passport") => idMark({ number, kind, country }, KEY, { test: true, testAccount: null })!;
   /** A call between the two that ended ten days ago and was really paid for. */

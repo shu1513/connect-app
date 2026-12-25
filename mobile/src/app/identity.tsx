@@ -3,10 +3,10 @@ import * as WebBrowser from "expo-web-browser";
 import { useCallback, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 import type { AppIdentity, AppIdentityStart } from "../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { ask, unreachable } from "@/lib/api";
 import { isIdentity, isStripeCheckPage } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
+import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { openOutside, openWebsite } from "@/lib/website";
 import { LegalText } from "@/ui/legal-text";
@@ -33,6 +33,10 @@ const PENDING_SECONDS = 5;
 export default function IdentityScreen() {
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
+  // What the app says by itself here (plans/171, piece 3g); everything else on the screen is the server's, in the same language.
+  const screen = useWords("id-check").app;
+  // "Continue" is the sign-in screens' word.
+  const goOn = useWords("sign-in").goOn;
   const [state, setState] = useState<AppIdentity | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -58,7 +62,7 @@ export default function IdentityScreen() {
         setProblem(answer.message);
         void askOpening();
       } else {
-        setProblem(answer.ok ? UNREACHABLE : answer.message);
+        setProblem(answer.ok ? unreachable() : answer.message);
       }
     })().finally(() => {
       flight.current = null;
@@ -114,7 +118,7 @@ export default function IdentityScreen() {
     const notice = state?.notice;
     if (busy.current || !notice) return;
     if (!own) {
-      setSaid("Please tick the box first.");
+      setSaid(screen.tickFirst);
       return;
     }
     busy.current = true;
@@ -127,14 +131,14 @@ export default function IdentityScreen() {
       // Only Stripe's own page is ever opened here, whatever the answer says. And only on the screen it was asked
       // from, for the person who asked: an answer that comes after they have left this screen, or after somebody
       // else has signed in, opens nothing (the check it started stays theirs, and can be started again).
-      if (still() && !(await openOutside(answer.data.url, still))) setSaid("The page for the check could not be opened on this phone. Please try again.");
+      if (still() && !(await openOutside(answer.data.url, still))) setSaid(screen.notOpened);
     } else if (!answer.ok && (answer.code === "not_valid" || answer.code === "paused" || answer.code === "unreachable")) {
       setSaid(answer.message);
     } else if (!answer.ok) {
       setSaid(answer.message);
       void askOpening();
     } else {
-      setSaid(UNREACHABLE);
+      setSaid(unreachable());
     }
     await loadFresh();
     busy.current = false;
@@ -165,7 +169,7 @@ export default function IdentityScreen() {
       {said ? <Notice>{said}</Notice> : null}
       {state.button && state.notice ? <Button label={state.button} busy={starting} onPress={() => void start()} /> : null}
       {state.tries ? <Words soft>{state.tries}</Words> : null}
-      {state.passed ? <Button label="Continue" onPress={back} /> : null}
+      {state.passed ? <Button label={goOn} onPress={back} /> : null}
       <Words soft>{state.small}</Words>
     </Page>
   );

@@ -21,7 +21,7 @@ import { recordAdminAction } from "./audit";
 import { claimIn, letGoIfUnshownIn, lookAgainAtRefused, tellHolderIn } from "./id-claims";
 import { idMark, idMarkKeyConfigured, markSettings } from "./id-mark";
 import { adultAt, hostIdStand, IDENTITY_TRIES, SAME_ID, SET_ASIDE, tooLateToRead, UNREADABLE, wantsMark, type HostIdStand } from "./identity-rules";
-import type { IdRefusal } from "./identity-words";
+import { ID_CHECK_REFUSALS, type IdRefusal } from "./identity-words";
 
 // The statuses are named in identity-rules.ts, which reads no database, so that id-claims.ts can use them too.
 export { SAME_ID, SET_ASIDE, UNREADABLE };
@@ -47,8 +47,8 @@ export function identityResults(): Stripe {
  *
  * A refusal that can know its sentence (plans/171, part 3, piece 3a; part 2, rule 3): one made from an entry of a
  * words object in an area ending "-refusals" and the values of its blanks can be said in the reader's language by
- * whoever catches it (`refusalSaid`, `refuseWith`). One made from a finished text, as all still are until the piece
- * of its screen moves them, is shown as it is, in English: its message is that text, to the letter as before.
+ * whoever catches it (`refusalSaid`, `refuseWith`). Its sentences are the area "id-check-refusals"
+ * (./identity-words.ts, piece 3g). One made from a finished text is shown as it is, in English.
  */
 export class IdentityError<T extends string = string> extends Refusal<T> {}
 
@@ -130,8 +130,8 @@ export async function verifiedAmong(userIds: string[]): Promise<Set<string>> {
  */
 export async function startIdentityCheck(user: { id: string; email: string }, returnUrl: string, noticeVersion: string): Promise<string> {
   const state = await identityState(user.id);
-  if (state.passed) throw new IdentityError("You have already passed the identity check.");
-  if (state.triesLeft === 0) throw new IdentityError("You have used all your tries. Please write to us.");
+  if (state.passed) throw new IdentityError(ID_CHECK_REFUSALS.passedAlready);
+  if (state.triesLeft === 0) throw new IdentityError(ID_CHECK_REFUSALS.noTriesLeft);
   const session = await stripe().identity.verificationSessions.create(
     {
       type: "document",
@@ -144,7 +144,7 @@ export async function startIdentityCheck(user: { id: string; email: string }, re
     { idempotencyKey: `identity:${user.id}:${noticeVersion}:${(await db.select({ n: sql<number>`count(*)::int` }).from(schema.identityChecks).where(eq(schema.identityChecks.userId, user.id)))[0].n + 1}` },
   );
   await db.insert(schema.identityChecks).values({ userId: user.id, stripeSessionId: session.id, status: session.status === "requires_input" ? "started" : session.status, noticeVersion }).onConflictDoNothing();
-  if (!session.url) throw new IdentityError("Stripe did not return a page to go to. Please try again.");
+  if (!session.url) throw new IdentityError(ID_CHECK_REFUSALS.noStripePage);
   return session.url;
 }
 

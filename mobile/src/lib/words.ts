@@ -37,6 +37,7 @@ import { SHARE_LINK_WORDS } from "../../../src/lib/home/share-link-words";
 import { TIME_WORDS } from "../../../src/lib/home/time-words";
 import { LIST_WORDS } from "../../../src/lib/home/list-words";
 import { PERSON_WORDS } from "../../../src/lib/home/person-words";
+import { ID_CHECK_WORDS } from "../../../src/lib/home/id-check-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -90,6 +91,8 @@ export const APP_AREAS = {
   lists: LIST_WORDS,
   /** "My notes with Sam", and what a person is called where a name cannot be said (piece 3a): the same. */
   person: PERSON_WORDS,
+  /** The identity check, "Confirm who I am" (piece 3g): the same. The server sends its screen's sentences; the app says from here what it says by itself (the box not ticked, Stripe's page that could not be opened). What a person agrees to and what a check is refused with are the server's to say (the areas "id-check-terms" and "id-check-refusals"), and are not carried here. */
+  "id-check": ID_CHECK_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

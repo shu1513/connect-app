@@ -72,6 +72,9 @@ import { SHARE_LINK_WORDS } from "@/lib/home/share-link-words";
 import { TIME_WORDS } from "@/lib/home/time-words";
 import { LIST_WORDS } from "@/lib/home/list-words";
 import { PERSON_WORDS } from "@/lib/home/person-words";
+import { ID_CHECK_WORDS } from "@/lib/home/id-check-words";
+import { ID_CHECK_REFUSALS, ID_CHECK_TERMS } from "@/lib/safety/identity-words";
+import { AGREEMENT_REFUSALS } from "@/legal/refusal-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -186,6 +189,14 @@ export const AREAS = {
   lists: LIST_WORDS,
   /** What a person is called where a name cannot be said ("this customer", "The other person"), beside the stand-ins part 2 already has, and the heading "My notes with Sam" (piece 3a). The phone apps say it too. */
   person: PERSON_WORDS,
+  /** The identity check, "Confirm who I am", for a host and a customer alike: its page, the two pages Stripe sends a person back to, and the line a host reads where a button would be until she has passed (piece 3g). Its name, "Confirm who I am", is the request box's word (the area "booking"). The phone apps say it too. */
+  "id-check": ID_CHECK_WORDS,
+  /** What a person agrees to before an identity check is started: the sentence above the button, the box that is ticked, the button itself (piece 3g). An area of its own, so that a round of translating can leave it out. The Identity Check Notice itself stays English. Only the server says it. */
+  "id-check-terms": ID_CHECK_TERMS,
+  /** What the server refuses with when a check cannot be started, and when a host's step needs a passed check (piece 3g). Only the server says it. */
+  "id-check-refusals": ID_CHECK_REFUSALS,
+  /** What the server refuses with when a page showed a legal document in a version that is no longer the one due (piece 3g, for the identity check; applying to host and the face check throw it too). Only the server says it. */
+  "agreement-refusals": AGREEMENT_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

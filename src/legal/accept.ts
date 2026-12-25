@@ -10,14 +10,22 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { agreementsToAccept, currentVersion, DOCUMENTS, generalStamp, GENERAL_DOCUMENTS, isDocumentName, versionHref, type AgreementToAccept, type DocumentName, type Occasion } from "./versions";
+import { Refusal } from "@/lib/home/refusal";
 import { zoneAtSignUp } from "@/lib/time-zones";
+import { AGREEMENT_REFUSALS } from "./refusal-words";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** Refused for a reason a person can read. Nothing was written. */
-export class AgreementError extends Error {}
+/**
+ * Refused for a reason a person can read. Nothing was written.
+ *
+ * A refusal that knows its sentence (plans/171, part 3, piece 3g): whoever catches it can say it in the reader's
+ * language (`refusalSaid`, `refuseWith`). Its message is the English sentence, to the letter as before.
+ */
+export class AgreementError<T extends string = string> extends Refusal<T> {}
 
-export const STALE_AGREEMENTS = "These documents have changed since this page was opened. Please read them again.";
+/** The one sentence: an entry of the area "agreement-refusals" (./refusal-words.ts). */
+export const STALE_AGREEMENTS = AGREEMENT_REFUSALS.changed;
 
 /** What a form sends back: for each document it showed, the version it showed. */
 export type Shown = Partial<Record<DocumentName, string>>;
