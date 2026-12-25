@@ -53,7 +53,11 @@ describe("the request box, in English as before", () => {
     expect(BOOK_WORDS.price(5000, 30)).toBe("$50.00 for 30 minutes");
     expect(BOOK_WORDS.price(12000, 90)).toBe("$120.00 for 1 hour 30 minutes");
     expect(BOOK_WORDS).toMatchObject({ send: "Request to book", keptSend: "Book this call", fullDetails: "Full details", cardTermsTitle: "Card terms", keptPointsTitle: "What happens when I book this time", termsFirst: "Accept the updated terms to request this call" });
-    expect(CARD_WORDS).toEqual({ title: "My card", savedLine: "Your card is saved for your next calls.", change: "Change", useNew: "Use a new card", expired: "expired", full: "You have 5 saved cards. To use a new one, remove a card first.", yourCards: "My cards" });
+    // (`expired` is one whole sentence with the card's name since plans/171, piece 2h; the list reads as it did.)
+    expect(CARD_WORDS).toEqual({ title: "My card", savedLine: "Your card is saved for your next calls.", change: "Change", useNew: "Use a new card", expired: "{card} (expired)", full: "You have 5 saved cards. To use a new one, remove a card first.", yourCards: "My cards" });
+    expect(say(CARD_WORDS.expired, { card: "Visa ending 4242" }, "en")).toBe("Visa ending 4242 (expired)");
+    // What a screen reader says for "Change" in the phone apps: the two words the app put together itself before.
+    expect(BOOKING_WORDS.card.changeNamed).toBe(`${CARD_WORDS.change}: ${CARD_WORDS.title}`);
     expect(cardWords(ENGLISH_BOOK)).toEqual(CARD_WORDS);
     expect(CONFIRM_ID_FIRST.title).toBe("One thing first");
     expect(CONFIRM_ID_FIRST.words("free", "Maya")).toBe("Before your first free call, please confirm who you are: a photo of your ID and a selfie on Stripe's own pages. We never keep the photos. It takes a couple of minutes and is needed once.");

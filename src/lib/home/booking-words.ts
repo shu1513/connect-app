@@ -113,8 +113,11 @@ export const BOOKING_WORDS = {
   card: {
     title: "My card",
     change: "Change",
+    /** What a screen reader says for "Change" in the phone apps: it names what is changed. */
+    changeNamed: "Change: My card",
     useNew: "Use a new card",
-    expired: "expired",
+    /** A saved card in the list that can no longer be chosen: "Visa ending 4242 (expired)". */
+    expired: "{card} (expired)",
     /** With every place in the list taken no new card is typed: one is removed first. */
     full: "You have {count, plural, one {# saved card} other {# saved cards}}. To use a new one, remove a card first.",
     yourCards: "My cards",

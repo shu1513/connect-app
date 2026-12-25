@@ -1199,7 +1199,21 @@ export type AppCards = {
   /** One line above the list; the other when there is no card. */
   intro: string;
   none: string;
-  cards: Array<{ id: string; label: string; /** "expires 08/29", or "expired 08/25". */ line: string; expired: boolean; /** The card a new call uses: it carries `usedFirst`, and no button "Use first". */ first: boolean }>;
+  cards: Array<{
+    id: string;
+    label: string;
+    /** "expires 08/29", or "expired 08/25". */
+    line: string;
+    expired: boolean;
+    /** The card a new call uses: it carries `usedFirst`, and no button "Use first". */
+    first: boolean;
+    /**
+     * What a screen reader says for this card's two buttons, each one whole sentence in the asker's language: "Use
+     * first: Visa ending 4242" (plans/171, piece 2h). Left out by a server from before that piece: the app then puts
+     * the button's word and the card's name together itself, as it did.
+     */
+    says?: { useFirst: string; remove: string };
+  }>;
   usedFirst: string;
   useFirst: string;
   remove: string;

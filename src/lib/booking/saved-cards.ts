@@ -10,11 +10,11 @@ import { and, desc, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db, schema } from "@/db";
 import type { SavedCard } from "@/db/schema";
-import { ENGLISH } from "@/lib/home/languages";
-import { SMALL_WORDS } from "@/lib/home/small-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
 import { lockCard } from "@/lib/membership/cards";
 import type { Tx } from "@/lib/payments/operations";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
+import { words } from "@/words/areas";
 import { cardAllowedForPayAfter } from "./now-rules";
 import { isUuid } from "./rules";
 import { cardExpired, cardsShown, MAX_SAVED_CARDS, type CardShown } from "./saved-card-rules";
@@ -74,21 +74,25 @@ async function freshCardsOf(userId: string, now: Date): Promise<SavedCard[]> {
   return fresh;
 }
 
-/** The person's cards as a page shows them, the one used first on top. */
-export async function savedCardsOf(userId: string, now: Date): Promise<CardShown[]> {
-  // plans/171, part 2: this screen is moved by a later piece.
-  return cardsShown(SMALL_WORDS, await freshCardsOf(userId, now), now, ENGLISH);
+/**
+ * The person's cards as a page shows them, the one used first on top. `language`: the reader's, for each card's
+ * name ("Visa ending 4242": plans/171, piece 2h); English for a caller that names none (the check scripts).
+ */
+export async function savedCardsOf(userId: string, now: Date, language: Language = ENGLISH): Promise<CardShown[]> {
+  return cardsShown(words(language, "small"), await freshCardsOf(userId, now), now, language);
 }
 
 /**
  * The same list for a call now (plans/151-call-now-starts-at-accept.md, part 5), and which of the cards cannot pay
  * for one: a prepaid card, or one whose kind Stripe did not name (`cardAllowedForPayAfter`). Only so that the box
  * does not offer them: the card is judged again, from what Stripe says then, when the request is made.
+ *
+ * `language`: the reader's, for each card's name. The box of a call now hands none yet and so says English
+ * (plans/171, piece 2j moves that box).
  */
-export async function savedCardsForNow(userId: string, now: Date): Promise<{ cards: CardShown[]; notForNow: string[] }> {
+export async function savedCardsForNow(userId: string, now: Date, language: Language = ENGLISH): Promise<{ cards: CardShown[]; notForNow: string[] }> {
   const fresh = await freshCardsOf(userId, now);
-  // plans/171, part 2: this screen is moved by a later piece.
-  return { cards: cardsShown(SMALL_WORDS, fresh, now, ENGLISH), notForNow: fresh.filter((card) => !cardAllowedForPayAfter(card.funding)).map((card) => card.id) };
+  return { cards: cardsShown(words(language, "small"), fresh, now, language), notForNow: fresh.filter((card) => !cardAllowedForPayAfter(card.funding)).map((card) => card.id) };
 }
 
 /**

@@ -2,7 +2,9 @@
  * The rules of a saved card that need no database (plans/121-saved-cards.md): how a card is named, when it has
  * expired, and how many a person can keep. Read by the website and, through the app door, by the phone apps.
  */
+import type { CardsWords } from "@/lib/home/cards-words";
 import type { Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
 import { cardSaid, type SMALL_WORDS } from "@/lib/home/small-words";
 
 /** How many cards one account keeps (decision 4). A card typed after that is used for its call only. */
@@ -61,20 +63,15 @@ export function cardsShown(words: typeof SMALL_WORDS, cards: Array<{ id: string;
   });
 }
 
-/** The page "My cards" (the website's, and through the app door the phone apps'). */
-export const YOUR_CARDS = {
-  title: "My cards",
-  /** One line: what the list is for, and how a card gets into it. */
-  intro: "The first card is used when you ask for a call. A card is added when you type it for a call.",
-  none: "No saved card.",
-  usedFirst: "used first",
-  useFirst: "Use first",
-  remove: "Remove",
-  expires: (shown: string) => `expires ${shown}`,
-  expired: (shown: string) => `expired ${shown}`,
-  removed: "Card removed.",
-  /** A request or a call still names the card: said once, so nobody is surprised by a charge on a card they removed. */
-  removedStillNeeded: "Card removed. It is still used for the requests and calls you made with it, and is deleted after them.",
-  first: "This card is now used first.",
-  notFound: "That card is no longer in your account.",
-} as const;
+/**
+ * Beside a card in the list "My cards": "expires 08/29", or "expired 08/25". `words`: the page's sentences as said
+ * to the reader (the area "cards", src/lib/home/cards-words.ts; plans/171, piece 2h).
+ */
+export function cardLine(words: CardsWords, card: Pick<CardShown, "expires" | "expired">, language: string): string {
+  return say(card.expired ? words.expired : words.expires, { date: card.expires }, language);
+}
+
+/** What a press on "Remove" is answered with: the card is gone, gone but still needed by a request or a call, or was not the person's to remove. */
+export function removedSaid(words: CardsWords, done: { removed: boolean; stillNeeded: boolean }): string {
+  return !done.removed ? words.notFound : done.stillNeeded ? words.removedStillNeeded : words.removed;
+}
