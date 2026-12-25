@@ -68,6 +68,7 @@ import { MESSAGES_WORDS } from "../../../src/lib/home/messages-words";
 import { HOST_MEMBERSHIP_APP_WORDS } from "../../../src/lib/home/host-membership-app-words";
 import { MEMBER_BOOK_APP_WORDS } from "../../../src/lib/home/member-book-app-words";
 import { SAFETY_APP_WORDS } from "../../../src/lib/home/safety-app-words";
+import { PHONE_NOTICE_APP_WORDS } from "../../../src/lib/home/phone-notice-app-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -185,6 +186,8 @@ export const APP_AREAS = {
   "member-book-app": MEMBER_BOOK_APP_WORDS,
   /** A report and the face check before a call (part 4, piece 4g): the same. The server sends every sentence of the report form, of a block and of the face check; the app says from here what it says by itself: the line under "Not found" on the report screen, "The message: …" over the form, and the two buttons before a call that needs a face check. */
   "safety-app": SAFETY_APP_WORDS,
+  /** Notifications on this phone (part 5, piece 5m): no translation yet. The app says all of it by itself: the little box before the phone itself asks whether notifications are allowed, the name of Android's channel "Calls right now", the sentence for a touched notification that is over, and the one notification the app makes itself. What a notification from the server says is the server's (the area "phone-notice"), and is not carried here. */
+  "phone-notice-app": PHONE_NOTICE_APP_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

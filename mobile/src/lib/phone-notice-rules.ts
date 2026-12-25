@@ -6,26 +6,18 @@
  * its own, and the server says where a touched one leads. What is here is the phone's own
  * housekeeping: which registration it keeps, when it may ask for permission, and how the server's
  * answer becomes a screen.
+ *
+ * The few sentences the app says about notifications by itself (the one sentence before the phone
+ * itself asks, the one for a touched notification that is over) are in the area "phone-notice-app"
+ * (src/lib/home/phone-notice-app-words.ts), in the app's language.
  */
 import type { AppNoticeOpened } from "../../../src/lib/app-door/types";
-import { APP_NAME } from "../../../src/lib/home/app-name";
 
 /** Android's channels. The names are the server's (src/lib/notifications/phone-words.ts): a notification that names a channel the phone does not have is not shown. "messages" is for a new message alone, so a person can quieten it by itself. */
 export const CHANNELS = { urgent: "calls-now", ordinary: "your-calls", messages: "messages" } as const;
 
 /** Connect's own sound for someone asking for a call now, as the app carries it (mobile/assets/sounds). */
 export const NOW_SOUND = "call_now.wav";
-
-/** The one sentence before the phone itself asks (decision 6). */
-export const WHY = {
-  host: `Your phone will now ask whether ${APP_NAME} may send you notifications. They tell you when someone asks you for a call, and when a call is about to start.`,
-  customer: `Your phone will now ask whether ${APP_NAME} may send you notifications. They tell you when your request is answered, and when your call is about to start.`,
-  /** After a person's first message sent from the app, if they were never asked (plans/45-phone-apps/17b-messages-between-two-people.md, decision 19). */
-  writer: `Your phone will now ask whether ${APP_NAME} may send you notifications. They tell you when you have a new message, and when a call is about to start.`,
-} as const;
-
-/** Said when a touched notification leads nowhere any more. Nothing of what it was. */
-export const OVER = "That notification is no longer open.";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID.test(value);

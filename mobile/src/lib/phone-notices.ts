@@ -7,6 +7,11 @@
  * else; when it is touched, the server is asked where it leads, for whoever is signed in, and the
  * screen it names asks the server itself.
  *
+ * What the app says here by itself follows the app's language (the area "phone-notice-app",
+ * plans/171, part 5, piece 5m): the little box before the phone's own question, the names of
+ * Android's channels, the sentence for a notification that is over. What a notification from the
+ * server says is the server's, in the language of the account.
+ *
  * **No real address yet.** Connect has no project at the outside service and no Apple or Google
  * account, so this copy cannot fetch the address notifications are sent to. In a test build a
  * made-up address stands in, so that registering, touching and signing out can be tried; any
@@ -23,9 +28,11 @@ import { askAt } from "@/ui/ask-box";
 import type { AppNoticeOpened, AppPhoneRegistered } from "../../../src/lib/app-door/types";
 import { ask } from "./api";
 import { PLATFORM, TEST_SCREENS } from "./config";
-import { afterFreshSignIn, CHANNELS, isKeptPhone, isNoticeOpened, isUrgent, isUuid, leadsTo, makeId, mayAsk, nextStep, noticeIdOf, NOW_SOUND, OVER, WHY, type KeptPhone } from "./phone-notice-rules";
+import { languageNow, wordsNow } from "./language";
+import { afterFreshSignIn, CHANNELS, isKeptPhone, isNoticeOpened, isUrgent, isUuid, leadsTo, makeId, mayAsk, nextStep, noticeIdOf, NOW_SOUND, type KeptPhone } from "./phone-notice-rules";
 import { forgetTheRing } from "./straight-in";
 import { APP_NAME } from "../../../src/lib/home/app-name";
+import { whySaid, type AskedAs } from "../../../src/lib/home/phone-notice-app-words";
 
 /** This phone's registration, as the phone keeps it. */
 const KEPT_KEY = "connect.phone";
@@ -51,14 +58,21 @@ Notifications.setNotificationHandler({
 /**
  * Android's channels, made when the app starts, before anything could be sent: a
  * notification that names a channel the phone does not have is not shown. (An iPhone has none.)
+ *
+ * Their names show in the phone's own settings, and follow the app's language: made again when the
+ * language in effect changes (the app's frame asks). A channel is known by its id, which never
+ * changes. For one the phone already has, Android takes the new name and leaves everything else as
+ * the person set it: the package's own note says that only a channel's name and description can be
+ * changed once it was made (expo-notifications, setNotificationChannelAsync).
  */
 export async function makeChannels(): Promise<void> {
   if (Platform.OS !== "android") return;
   try {
-    await Notifications.setNotificationChannelAsync(CHANNELS.urgent, { name: "Calls right now", importance: AndroidImportance.MAX, sound: NOW_SOUND, vibrationPattern: [0, 400, 200, 400] });
-    await Notifications.setNotificationChannelAsync(CHANNELS.ordinary, { name: "My calls", importance: AndroidImportance.DEFAULT });
+    await Notifications.setNotificationChannelAsync(CHANNELS.urgent, { name: wordsNow("phone-notice-app").channelNow, importance: AndroidImportance.MAX, sound: NOW_SOUND, vibrationPattern: [0, 400, 200, 400] });
+    // "My calls" is the call screens' word, and "Messages" the name of the place at the bottom: each stands once.
+    await Notifications.setNotificationChannelAsync(CHANNELS.ordinary, { name: wordsNow("call").myCalls, importance: AndroidImportance.DEFAULT });
     // A channel of its own for a new message from a host or a customer, so a person can quieten it by itself.
-    await Notifications.setNotificationChannelAsync(CHANNELS.messages, { name: "Messages", importance: AndroidImportance.DEFAULT });
+    await Notifications.setNotificationChannelAsync(CHANNELS.messages, { name: wordsNow("frame").messages, importance: AndroidImportance.DEFAULT });
   } catch {
     // Tried again the next time the app starts.
   }
@@ -94,14 +108,16 @@ async function allowed(): Promise<boolean> {
  * question, once; after that the answer is the person's. Whatever the answer, and whatever goes
  * wrong here, the step the person was taking goes on.
  */
-export async function askForNotices(who: keyof typeof WHY, me: string): Promise<void> {
+export async function askForNotices(who: AskedAs, me: string): Promise<void> {
   // One question at a time, whoever asks: two moments at once must not both pass the look below.
   if (asking) return;
   asking = true;
   try {
     const now = await Notifications.getPermissionsAsync();
     if (!mayAsk({ granted: now.granted, canAskAgain: now.canAskAgain, askedBefore: await noticesAskedBefore() })) return;
-    await new Promise<void>((resolve) => askAt("Notifications", WHY[who], [{ text: "Continue", onPress: () => resolve() }]));
+    // In the app's language. "Continue" is the sign-in screens' word.
+    const words = wordsNow("phone-notice-app");
+    await new Promise<void>((resolve) => askAt(words.title, whySaid(words, who, languageNow()), [{ text: wordsNow("sign-in").goOn, onPress: () => resolve() }]));
     await noteNoticesAsked();
     phoneAsking = true;
     const got = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } }).finally(() => {
@@ -255,7 +271,7 @@ async function follow(notice: string | null, who: string, still: () => boolean):
   const answer = notice && mine ? await ask<AppNoticeOpened>("/api/app/phones/notice", { body: { phone: mine.phone, notice } }) : null;
   if (!still()) return;
   if (!answer || !answer.ok || !isNoticeOpened(answer.data)) {
-    askAt(APP_NAME, answer && !answer.ok && answer.code === "unreachable" ? answer.message : OVER);
+    askAt(APP_NAME, answer && !answer.ok && answer.code === "unreachable" ? answer.message : wordsNow("phone-notice-app").over);
     return;
   }
   // (A touch on a notification is another way in than the ring: the call it leads to shows "Join". plans/151, part 3.)
@@ -322,7 +338,7 @@ export async function soundOnce(): Promise<void> {
   try {
     if (!(await allowed())) return;
     await Notifications.scheduleNotificationAsync({
-      content: { title: APP_NAME, body: "Someone is asking for a call now.", sound: true, data: { own: OWN_SOUND } },
+      content: { title: APP_NAME, body: wordsNow("phone-notice-app").askingNow, sound: true, data: { own: OWN_SOUND } },
       trigger: Platform.OS === "android" ? { channelId: CHANNELS.ordinary } : null,
     });
   } catch {
@@ -337,7 +353,7 @@ export async function soundOnce(): Promise<void> {
 /**
  * Makes the phone itself show a notification in a few seconds, as the outside service would
  * deliver it: the look, the sound and the channel can then be seen and heard without one. The
- * words are samples typed here; the real ones are the server's.
+ * words are samples typed here, in English as the whole test screen is; the real ones are the server's.
  */
 export async function showSample(kind: "urgent" | "ordinary" | "message", notice: string | null, seconds = 5): Promise<void> {
   const urgent = kind === "urgent";

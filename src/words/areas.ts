@@ -177,6 +177,8 @@ import { BLOCK_WEB_TERMS } from "@/lib/safety/block-web-terms";
 import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS, FACE_CHECK_WORDS } from "@/lib/safety/face-sentences";
 import { SAFETY_APP_WORDS } from "@/lib/home/safety-app-words";
 import { EMAIL_FRAME } from "@/lib/email-frame-words";
+import { PHONE_NOTICE } from "@/lib/notifications/phone-words";
+import { PHONE_NOTICE_APP_WORDS } from "@/lib/home/phone-notice-app-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -567,6 +569,10 @@ export const AREAS = {
   "email-choices": EMAIL_CHOICES_WORDS,
   /** The frame every email shares (part 5, piece 5a): "Hi Sam,", "Hello,", the last lines with where to write and how to stop reminders or follower emails, and the two lines an email adds under a message from the app. Written in the language of the person who receives the email. Only the server says it. */
   "email-frame": EMAIL_FRAME,
+  /** What a notification on a person's phone says (part 5, piece 5l): one sentence for each kind, which names nobody, no amount and no time, and what the app shows once a "… has written to you" was touched (that one is answered by the door, in the asker's language). A notification is written in the language of the account it goes to, at the moment it is sent. Nothing in it names a tip, a contribution or a project. Only the server says it: the phone apps never carry it. */
+  "phone-notice": PHONE_NOTICE,
+  /** What the phone apps say by themselves about notifications (part 5, piece 5m): the little box before the phone itself asks whether notifications are allowed, the name of Android's channel "Calls right now", the sentence for a touched notification that is over, and "Someone is asking for a call now.", which the server sends to a host's phone from here too. Android's two other channels are named with the words "My calls" (the area "call") and "Messages" (the area "frame"). The phone apps carry it. */
+  "phone-notice-app": PHONE_NOTICE_APP_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
