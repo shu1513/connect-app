@@ -7,6 +7,11 @@
  * mark that never comes off. Everything the closing does is used as it is: coming calls are
  * cancelled at no charge, memberships end, and the helper finishes what a stop halfway left over.
  * Settling money afterwards is part 19b, and removing the person's details is part 19c.
+ *
+ * What is read here is facts only (`whatDeletingDoes`). The sentences are made from them for one reader, in the
+ * reader's language (plans/171-the-app-in-your-language/04-everything-else.md, piece 4i), in ./delete-lines.ts.
+ * The press refuses with a refusal that knows its sentence (the area "delete-account-refusals"); whoever asked
+ * says it in the reader's language.
  */
 import { randomUUID } from "node:crypto";
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
@@ -14,39 +19,16 @@ import { db, schema } from "@/db";
 import { shownName } from "@/lib/app-door/host-membership";
 import { totalsOf } from "@/lib/app-door/earnings-shown";
 import { auth } from "@/lib/auth";
-import type { Part } from "@/lib/booking/book-words";
 import { membershipsOf } from "@/lib/membership/access";
 import { gatherMembership } from "@/lib/membership/member-page";
-import { MEMBER_WORDS } from "@/lib/membership/member-words";
 import { unsentEarnings } from "@/lib/payments/collect";
 import { everyPlaceReady } from "@/lib/payments/collect-preview";
 import { switches } from "@/lib/safety/switches";
-import { SUPPORT_EMAIL } from "@/lib/terms";
 import { closeAccount } from "./closing";
-import { DELETE_WORDS as W } from "./delete-words";
+import type { WhatDeletingDoes } from "./delete-lines";
+import { DELETE_ACCOUNT_REFUSALS as NO } from "./delete-words";
 import { ownPhotoState } from "./photo";
 import { ProfileError } from "./profiles";
-
-export type WhatDeletingDoes = {
-  /** A call of theirs is under way: deleting puts them out of it. */
-  inCall: boolean;
-  /** Their calls that have not started, as host and as customer, the soonest first: each is cancelled at no charge. */
-  calls: Array<{ otherName: string; startsAt: Date }>;
-  /** How many requests wait, asked by them or of them: each is ended. */
-  waitingRequests: number;
-  /** Their own memberships as a member, which end. */
-  memberships: Array<{ id: string; hostName: string }>;
-  /**
-   * "Cancel within 14 days", for each of their own memberships that has something to say about it: the
-   * membership's own words, the sentence that follows them here, and the membership's number where its page is
-   * the way on (null where only writing to Connect helps).
-   */
-  fourteen: Array<{ words: Part[]; then: string; membershipId: string | null }>;
-  /** Only for someone with a host profile: how many members she has, her two totals of earnings not yet collected, and whether her payout account is ready as last recorded. */
-  host: { members: number; readyCents: number; waitingCents: number; payoutReady: boolean } | null;
-  /** They have a photo that will be deleted (one that Connect removed and locked is kept). */
-  photo: boolean;
-};
 
 /** Reads what deleting this account would do, as things stand. Writes nothing. */
 export async function whatDeletingDoes(userId: string, now: Date = new Date()): Promise<WhatDeletingDoes> {
@@ -79,21 +61,13 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
     // The membership as its own page reads it: the host's name, and what that page says about the 14 days.
     const page = await gatherMembership(userId, membership.id, now);
     if (!page) continue;
-    const hostShown = shownName(page.hostName) ?? MEMBER_WORDS.yourHost;
+    // (Where the page could not name her it holds "your host" in English: here that is no name, and the reader's own words stand in.)
+    const hostShown = page.hostNamed ? shownName(page.hostName) : null;
     own.push({ id: membership.id, hostName: hostShown });
     const about = page.fourteen;
-    if (about?.asked && about.blockedBy) {
-      // A request on record that a rule stops for now: the page's own sentence, and where to write.
-      fourteen.push({ words: [MEMBER_WORDS.fourteenBlocked(about.asked, about.blockedBy)], then: W.fourteenStopped(SUPPORT_EMAIL), membershipId: null });
-    } else if (about?.lastDay && page.running) {
-      // The button is open: nothing on record yet, or a request the helper is finishing. The page's own words, whole;
-      // only "here" becomes "on the membership's page", since this screen has no such button.
-      fourteen.push({
-        words: [`${MEMBER_WORDS.fourteenFor(about.lastDay, about.asked, W.fourteenPlace)} `, ...MEMBER_WORDS.fourteenWhat(hostShown, page.running.held)],
-        then: about.asked ? W.fourteenFinishing : W.fourteenOpen,
-        membershipId: membership.id,
-      });
-    }
+    // A request on record that a rule stops for now; or the button is open: nothing on record yet, or a request the helper is finishing.
+    if (about?.asked && about.blockedBy) fourteen.push({ is: "stopped", asked: about.asked, blockedBy: about.blockedBy, blockedWhy: about.blockedWhy });
+    else if (about?.lastDay && page.running) fourteen.push({ is: "open", membershipId: membership.id, hostName: hostShown, lastDay: about.lastDay, asked: about.asked, held: page.running.held });
   }
 
   let host: WhatDeletingDoes["host"] = null;
@@ -112,7 +86,7 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
 
   return {
     inCall: open.some((call) => call.startsAt <= now),
-    calls: ahead.map((call) => ({ otherName: (call.hostId === userId ? customerName.get(call.customerId) : hostName.get(call.hostId)) ?? (call.hostId === userId ? "your customer" : MEMBER_WORDS.yourHost), startsAt: call.startsAt })),
+    calls: ahead.map((call) => ({ otherName: (call.hostId === userId ? customerName.get(call.customerId) : hostName.get(call.hostId)) ?? null, other: call.hostId === userId ? ("customer" as const) : ("host" as const), startsAt: call.startsAt })),
     waitingRequests: waiting?.n ?? 0,
     memberships: own,
     fourteen,
@@ -120,29 +94,6 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
     // Their current photo goes, also when Connect keeps an older one of theirs locked for a report.
     photo: Boolean(photo.photo),
   };
-}
-
-/** What happens now, sentence by sentence and in order, only where it applies. (The earnings sentence is not among them: it has a button of its own.) */
-export function happensNow(what: WhatDeletingDoes): Part[][] {
-  return [
-    ...(what.inCall ? [[W.inCall]] : []),
-    ...what.calls.map((call) => W.call(call.otherName, call.startsAt)),
-    ...(what.waitingRequests > 0 ? [[W.requests(what.waitingRequests)]] : []),
-    ...what.memberships.map((membership) => [W.membership(membership.hostName)]),
-    ...(what.host ? [[what.host.members > 0 ? `${W.hostPage} ${W.members(what.host.members)}` : W.hostPage]] : []),
-    ...(what.photo ? [[W.photo]] : []),
-    [W.signedOut],
-  ];
-}
-
-/** The earnings sentence for a host with something not yet collected, or null. `money` writes an amount out ("$12.38"). */
-export function earningsSentence(what: WhatDeletingDoes, money: (cents: number) => string): string | null {
-  return what.host && what.host.readyCents + what.host.waitingCents > 0 ? W.earnings(money(what.host.readyCents), money(what.host.waitingCents), what.host.payoutReady) : null;
-}
-
-/** The sentences for everyone, and after them, for every host alike, how she can still object to a take-back afterwards. */
-export function generalSentences(what: WhatDeletingDoes): string[] {
-  return [...W.general, ...(what.host ? [W.objectLater(SUPPORT_EMAIL)] : [])];
 }
 
 /** Whether the account has a password of its own (one made with Google has none, until "Forgot password" sets one). */
@@ -199,19 +150,21 @@ async function codeIsRight(userId: string, signIn: Headers, code: string): Promi
  * password, by the login library's own check; the code, for an account with a second step; then
  * the closing, with the owner's mark. An admin's account is refused by the closing itself.
  *
- * Answers that it is done, or the sentence for why nothing was deleted.
+ * Answers that it is done, or why nothing was deleted: a refusal that knows its sentence (the area
+ * "delete-account-refusals"; the closing's own where the closing refused), which the page or the door that asked
+ * says in the reader's language. It is handed back, never thrown.
  */
-export async function deleteOwnAccount(input: { userId: string; signIn: Headers; ticked: boolean; password: string; code: string; now?: Date }): Promise<{ done: true } | { refused: string }> {
+export async function deleteOwnAccount(input: { userId: string; signIn: Headers; ticked: boolean; password: string; code: string; now?: Date }): Promise<{ done: true } | { refused: ProfileError }> {
   const now = input.now ?? new Date();
-  if (!(await switches()).accountDeletion) return { refused: W.off };
-  if (!input.ticked) return { refused: W.noTick };
+  if (!(await switches()).accountDeletion) return { refused: new ProfileError(NO.off) };
+  if (!input.ticked) return { refused: new ProfileError(NO.noTick) };
   const hash = await passwordHashOf(input.userId);
-  if (hash === null) return { refused: W.noPassword };
-  if ((await countTry(input.userId, now)) > WRONG_TRIES) return { refused: W.tooManyTries };
-  if (!input.password || !(await (await auth.$context).password.verify({ hash, password: input.password }))) return { refused: W.wrongPassword };
+  if (hash === null) return { refused: new ProfileError(NO.noPassword) };
+  if ((await countTry(input.userId, now)) > WRONG_TRIES) return { refused: new ProfileError(NO.tooManyTries) };
+  if (!input.password || !(await (await auth.$context).password.verify({ hash, password: input.password }))) return { refused: new ProfileError(NO.wrongPassword) };
   const [person] = await db.select({ secondStep: schema.user.twoFactorEnabled }).from(schema.user).where(eq(schema.user.id, input.userId));
-  if (!person) return { refused: W.failed };
-  if (person.secondStep && !(await codeIsRight(input.userId, input.signIn, input.code.replace(/\s/g, "")))) return { refused: W.wrongCode };
+  if (!person) return { refused: new ProfileError(NO.failed) };
+  if (person.secondStep && !(await codeIsRight(input.userId, input.signIn, input.code.replace(/\s/g, "")))) return { refused: new ProfileError(NO.wrongCode) };
   // A right press is not a wrong try.
   await db.delete(schema.rateLimit).where(eq(schema.rateLimit.key, triesKey(input.userId)));
   try {
@@ -223,7 +176,7 @@ export async function deleteOwnAccount(input: { userId: string; signIn: Headers;
     // at the same moment too: the first one made the lock, and this one finds the account closed already.
     const [locked] = await db.select({ at: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, input.userId));
     if (!locked?.at) {
-      if (error instanceof ProfileError) return { refused: error.message };
+      if (error instanceof ProfileError) return { refused: error };
       throw error;
     }
     if (error instanceof ProfileError) return { done: true };
