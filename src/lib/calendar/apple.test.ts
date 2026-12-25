@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { appleCalendarOpenFor, appleStillFetches, feedPrint, isFeedSecret, onAppleDevice, subscribeUrl } from "./apple";
-import { calendarFeed } from "./ics";
+import { CALENDAR_SENTENCE, calendarFeed } from "./ics";
 
 const kept = { ...process.env };
 afterEach(() => {
@@ -50,8 +50,8 @@ describe("Subscribe in Apple Calendar: the plain parts (plans/145, part 5)", () 
       name: "Creator Blvd",
       writtenAt: new Date("2026-12-17T12:00:00Z"),
       events: [
-        { uid: "call-1-customer", count: 0, title: "Call with Maya Lopez (Creator Blvd)", startsAt: new Date("2026-12-23T14:00:00Z"), endsAt: new Date("2026-12-23T14:30:00Z"), page: "https://creatorblvd.com/calls/1" },
-        { uid: "call-2-customer", count: 3, title: "Call with Sam, the baker (Creator Blvd)", startsAt: new Date("2026-12-24T14:00:00Z"), endsAt: new Date("2026-12-24T14:30:00Z"), page: "https://creatorblvd.com/calls/2" },
+        { uid: "call-1-customer", count: 0, title: "Call with Maya Lopez (Creator Blvd)", sentence: CALENDAR_SENTENCE, startsAt: new Date("2026-12-23T14:00:00Z"), endsAt: new Date("2026-12-23T14:30:00Z"), page: "https://creatorblvd.com/calls/1" },
+        { uid: "call-2-customer", count: 3, title: "Call with Sam, the baker (Creator Blvd)", sentence: CALENDAR_SENTENCE, startsAt: new Date("2026-12-24T14:00:00Z"), endsAt: new Date("2026-12-24T14:30:00Z"), page: "https://creatorblvd.com/calls/2" },
       ],
     });
     expect(file.endsWith("END:VCALENDAR\r\n")).toBe(true);
@@ -59,6 +59,8 @@ describe("Subscribe in Apple Calendar: the plain parts (plans/145, part 5)", () 
     expect(file).toContain("X-WR-CALNAME:Creator Blvd\r\n");
     expect(file).toContain("UID:call-1-customer\r\nDTSTAMP:20261217T120000Z\r\nDTSTART:20261223T140000Z\r\nDTEND:20261223T143000Z\r\n");
     expect(file).toContain("SUMMARY:Call with Sam\\, the baker (Creator Blvd)\r\n");
+    // (A long line is folded: put together again before it is read.)
+    expect(file.replace(/\r\n /g, "")).toContain("DESCRIPTION:To move or cancel this call\\, open it on Creator Blvd.\\nhttps://creatorblvd.com/calls/2\r\n");
     expect(file).toContain("SEQUENCE:3\r\nSTATUS:CONFIRMED\r\n");
     expect(file).not.toContain("CANCELLED");
     expect(file).toContain("SEQUENCE:0\r\nSTATUS:CONFIRMED\r\n");

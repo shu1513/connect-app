@@ -7,7 +7,8 @@
  *
  * Not here: the menu's first line, "Copy link" (the sign-in page's word, ./sign-in-words.ts, `copyLink`); the names
  * of the six services, which no language changes; and the sentence that is copied WITH her link, which she posts
- * for her followers and which stays as it is (`shareSentence`, src/lib/share-link.ts).
+ * for her followers: it is an area of its own, "share" (`SHARE_WORDS`, src/lib/share-link.ts), which only the
+ * website reads.
  *
  * Sentences only. The steps name other companies' own menus ("Edit profile", "Links", "Customization"): a
  * translation uses the word that company's own app shows in that language.

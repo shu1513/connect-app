@@ -13,17 +13,28 @@
  *
  * And the fallback for a person no way reaches by itself, the "Add to calendar" button on a call's page (part 2a,
  * 02-add-to-calendar.md): which calls have it, and the entry it adds (`calendarEntryOf`).
+ *
+ * IN WHOSE LANGUAGE (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5n): an entry is written in
+ * the language of the person whose calendar it goes into, as an email to them is (src/lib/receiver-language.ts):
+ * the language their account keeps while the founder has it open, English otherwise. Every way asks the same, so
+ * one call reads alike in the email's file, behind the button, in a connected calendar and on a subscribed list.
+ * `entryWordsIn` is the one place that reads the words.
  */
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Booking } from "@/db/schema";
+import type { Language } from "@/lib/home/languages";
+import type { NameIn } from "@/lib/home/person-words";
 import { appUrl } from "@/lib/messages/messages";
 import { sendingMailbox } from "@/lib/notifications/amazon-send";
+import { receiverLanguages } from "@/lib/receiver-language";
+import { words } from "@/words/areas";
 import type { Call } from "@/db/schema";
 import type { CalendarEntry } from "./button";
 import { connectionShownOf, connectionStateOf } from "./connections";
+import { entryWritten, type EntryWritten } from "./entry-words";
 import type { ServiceName } from "./services";
-import { calendarFile, calendarTitle, calendarUid, otherPersonNamed, type CalendarFileKind } from "./ics";
+import { calendarFile, calendarUid, type CalendarFileKind } from "./ics";
 
 type Reader = Pick<typeof db, "select">;
 
@@ -36,6 +47,17 @@ export type CalendarWay = "connected" | "email" | "none";
  */
 export const BOOKED_SOURCES = ["customer", "member"] as const;
 const bookedForATime = (booking: Pick<Booking, "callId" | "source">): boolean => Boolean(booking.callId) && BOOKED_SOURCES.some((source) => source === booking.source);
+
+/**
+ * The title and the one sentence of a person's entry of a call, in `language`: that person's own
+ * (`receiverLanguages`). `role`: which of the call's two people the entry is for; `otherName`: the other person,
+ * as this person knows them. A name that holds an email address is not written into the title (`entryWritten`).
+ * "your host" and "your customer" stand once each, in the areas that first needed them.
+ */
+export function entryWordsIn(language: Language, role: "host" | "customer", otherName: NameIn | null): EntryWritten {
+  const set = { words: words(language, "calendar-entry"), yourHost: words(language, "membership").yourHost, yourCustomer: words(language, "delete-account").yourCustomer };
+  return entryWritten(set, language, { name: otherName, is: role === "host" ? "customer" : "host" });
+}
 
 /**
  * How this person's newly booked calls reach their calendar: through a connected calendar that works; otherwise
@@ -89,19 +111,28 @@ export async function invitedByEmail(reader: Reader, booking: Pick<Booking, "id"
  *     move and for a cancellation, and the round leaves that call alone. So no call shows twice.
  *
  * `booking`: as it stands after the event (a moved call with its new time and its count of moves).
- * `otherName`: the other person of the call, as this person knows them. The file names nobody else, and holds
- * no address but the receiver's own and the sender's: a name that holds an email address is not written into
- * the title (`otherPersonNamed`).
+ * `otherName`: the other person of the call, as this person knows them (a name, or a function that gives it in
+ * the language it is asked for; null where there is none, and the title then says "your host" or "your customer"
+ * in the receiver's language). The file names nobody else, and holds no address but the receiver's own and the
+ * sender's: a name that holds an email address is not written into the title (`entryWritten`).
+ *
+ * The file is written in the receiver's language of this moment, and kept so with the email (plans/171, part 5,
+ * piece 5n). `to.language`: what their account keeps, where the caller read it beside the name; left out, it is
+ * read here. A cancellation written in another language than its invitation still takes the entry out: a
+ * calendar finds it by its number.
  */
 export async function calendarFileFor(
   reader: Reader,
-  input: { booking: Booking; to: { id: string; name: string; email: string }; role: "host" | "customer"; otherName: string; kind: CalendarFileKind },
+  input: { booking: Booking; to: { id: string; name: string; email: string; language?: string | null }; role: "host" | "customer"; otherName: NameIn | null; kind: CalendarFileKind },
 ): Promise<string | null> {
   const { booking, to, role, kind } = input;
   if (!booking.callId || !bookedForATime(booking)) return null;
   const way = await calendarWayOf(reader, to.id);
   if (way === "none" || (way === "connected" && !(await emailsCarryFiles(reader, to.id)))) return null;
   if ((way === "connected" || kind === "cancellation") && !(await invitedByEmail(reader, booking, role))) return null;
+  // Asked only now that a file is written, and through the step this is asked in.
+  const languages = receiverLanguages(reader);
+  const language = to.language === undefined ? await languages.ofId(to.id) : await languages.of({ language: to.language });
   return calendarFile({
     kind,
     uid: calendarUid(booking.callId, role),
@@ -110,7 +141,7 @@ export async function calendarFileFor(
     to: { name: to.name, email: to.email },
     // The mailbox the email itself comes from, not the support address: the one who invites is the one who sends.
     from: sendingMailbox(),
-    title: calendarTitle(otherPersonNamed(input.otherName, role === "host" ? "customer" : "host")),
+    ...entryWordsIn(language, role, input.otherName),
     startsAt: booking.startsAt,
     endsAt: booking.endsAt,
     page: `${appUrl()}/calls/${booking.callId}`,
@@ -123,24 +154,26 @@ export async function calendarFileFor(
  * button (part 2a of the plan, rule 1): only a booked call that has not started and is not cancelled.
  *
  * The entry is the person's own, as in the emails: the same number and the same title, which names the other
- * person and holds no address (`otherPersonNamed`), the count of the call's moves, and nothing about money.
- * `otherName`: the other person of the call, as this person knows them.
+ * person and holds no address (`entryWritten`), the count of the call's moves, and nothing about money.
+ * `otherName`: the other person of the call, as this person knows them. Written in the person's own language, as
+ * the emails' file is: the two links and the file say the same, whichever of the three is pressed.
  *
  * The start, the end and the count of moves come from one reading, the booking's (a move writes all three there
  * in one step, as the emails' file reads them): the call handed in was read a moment earlier, and a file fetched
  * in the instant of a move would otherwise carry the old time with the new count.
  */
-export async function calendarEntryOf(call: Call, role: "host" | "customer", otherName: string | null, now: Date): Promise<CalendarEntry | null> {
+export async function calendarEntryOf(call: Call, role: "host" | "customer", otherName: NameIn | null, now: Date): Promise<CalendarEntry | null> {
   if (call.cancelledAt || call.safetyEndedAt || now >= call.startsAt) return null;
   const [booking] = await db
     .select({ callId: schema.bookings.callId, source: schema.bookings.source, moves: schema.bookings.moves, startsAt: schema.bookings.startsAt, endsAt: schema.bookings.endsAt })
     .from(schema.bookings)
     .where(eq(schema.bookings.callId, call.id));
   if (!booking || !bookedForATime(booking) || now >= booking.startsAt) return null;
+  const language = await receiverLanguages().ofId(role === "host" ? call.hostId : call.customerId);
   return {
     uid: calendarUid(call.id, role),
     count: booking.moves,
-    title: calendarTitle(otherPersonNamed(otherName, role === "host" ? "customer" : "host")),
+    ...entryWordsIn(language, role, otherName),
     startsAt: booking.startsAt,
     endsAt: booking.endsAt,
     page: `${appUrl()}/calls/${call.id}`,

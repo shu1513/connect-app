@@ -17,7 +17,6 @@
  */
 import { createHash } from "node:crypto";
 import { APP_NAME } from "@/lib/home/app-name";
-import { CALENDAR_SENTENCE } from "./ics";
 import { calendarKeySecret } from "./key-lock";
 import { form, notDone, send, siteOrigin, standInOf, switchedOnFor, text, withKey } from "./outside";
 
@@ -109,7 +108,7 @@ export function googleCalendarLoginUrl(input: { settings: GoogleCalendarSettings
 export const googleEntryId = (callId: string, userId: string): string => createHash("sha256").update(`calendar-entry:${callId}:${userId}`).digest("hex");
 
 /** What an entry says (rule 6 of the plan's overview). Nothing about money, and nobody's address. */
-export type GoogleEntry = { id: string; title: string; startsAt: Date; endsAt: Date; /** The web address of the call's page. */ page: string };
+export type GoogleEntry = { id: string; title: string; /** The one sentence of the entry, in the language the title is in (./entry-words.ts). */ sentence: string; startsAt: Date; endsAt: Date; /** The web address of the call's page. */ page: string };
 
 /** A moment in world time, so Google shows it in the person's own time zone. */
 const moment = (at: Date) => ({ dateTime: at.toISOString() });
@@ -119,7 +118,7 @@ export const googleEntryBody = (entry: GoogleEntry) => ({
   id: entry.id,
   summary: entry.title,
   // The address stands under the sentence too, as in the emails' file.
-  description: `${CALENDAR_SENTENCE}\n${entry.page}`,
+  description: `${entry.sentence}\n${entry.page}`,
   location: entry.page,
   start: moment(entry.startsAt),
   end: moment(entry.endsAt),

@@ -5,6 +5,10 @@
  * (`calendarEntryOf`): one that has started or was cancelled, a "call now", a call a check script made. A
  * request that still waits has no call at all.
  *
+ * The file is made for the person who asks, in their language: the one their account keeps, as for the file in
+ * their emails (`calendarEntryOf`; plans/171, part 5, piece 5n). The phone's browser, which comes with a key and
+ * no sign-in, gets the language of the person the key stands for.
+ *
  * The file's address (src/app/calls/[id]/calendar/route.ts) asks this, and so do the check scripts, which is
  * why this file reads nothing that only the website itself can load.
  */

@@ -11,11 +11,19 @@
  * "held". It names one guest, the person the email goes to: a host never sees a customer's address and a customer
  * never sees a host's.
  *
+ * The title and the sentence are handed in as they were written for the person whose calendar it is, in their
+ * language (./entry-words.ts; plans/171, part 5, piece 5n). Nothing here is found by its words: a calendar knows
+ * the entry by its number alone (`calendarUid`), so a cancellation takes out the entry of an invitation that was
+ * written in another language.
+ *
  * The file behind the "Add to calendar" button (part 2a of the plan) is a third kind, a plain entry: it is no
  * invitation, so it names no method, no sender and no guest, and holds no address at all.
  */
 import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
 import { shownName } from "@/lib/people/people-words";
+import { CALENDAR_ENTRY_WORDS } from "./entry-words";
 
 /** The two kinds of file that travel with an email. */
 export type CalendarFileKind = "invitation" | "cancellation";
@@ -30,6 +38,8 @@ type CalendarEntryFacts = {
    */
   count: number;
   title: string;
+  /** The one sentence of the entry, in the language the title is in (`entryWritten`, ./entry-words.ts). The page's address is put under it here. */
+  sentence: string;
   startsAt: Date;
   endsAt: Date;
   /** The web address of the call's page. */
@@ -51,17 +61,21 @@ export type CalendarFileFacts = CalendarEntryFacts &
     | { kind: "entry" }
   );
 
-/** The one sentence of an entry. */
-export const CALENDAR_SENTENCE = `To move or cancel this call, open it on ${APP_NAME}.`;
+/**
+ * The one sentence of an entry, in English: what an English person's entry says, for the tests and the check
+ * scripts. Whoever writes an entry asks for the person's own words (`entryWordsIn`, ./way.ts).
+ */
+export const CALENDAR_SENTENCE = say(CALENDAR_ENTRY_WORDS.sentence, { app: APP_NAME }, ENGLISH);
 
-/** The title of a person's entry: it names the other person of the call. */
-export const calendarTitle = (otherName: string): string => `Call with ${otherName} (${APP_NAME})`;
+/** The title of a person's entry, in English, for the same readers: it names the other person of the call. */
+export const calendarTitle = (otherName: string): string => say(CALENDAR_ENTRY_WORDS.title, { name: otherName, app: APP_NAME }, ENGLISH);
 
 /**
- * What the other person of a call is called in an entry's title, and in the two short emails that are there to
- * carry a file (booking/emails.ts): their name, or "your customer" / "your host" when the name holds an email
+ * What the other person of a call is called in the two short emails that are there to carry a file
+ * (booking/emails.ts), in English: their name, or "your customer" / "your host" when the name holds an email
  * address. A person can save their address as their name, and nobody is handed another person's address that way
- * (`shownName`). `other`: which of the two the other person is.
+ * (`shownName`). `other`: which of the two the other person is. An entry's title says the same in the language of
+ * the person whose calendar it is (`entryWritten`, ./entry-words.ts).
  */
 export const otherPersonNamed = (name: string | null, other: "host" | "customer"): string => shownName(name) ?? (other === "host" ? "your host" : "your customer");
 
@@ -141,7 +155,7 @@ export function calendarFile(facts: CalendarFileFacts): string {
     `DTEND:${moment(facts.endsAt)}`,
     `SUMMARY:${text(facts.title)}`,
     // The address stands under the sentence too: not every calendar makes the place of an entry a link.
-    `DESCRIPTION:${text(`${CALENDAR_SENTENCE}\n${facts.page}`)}`,
+    `DESCRIPTION:${text(`${facts.sentence}\n${facts.page}`)}`,
     `LOCATION:${text(facts.page)}`,
     ...(facts.kind === "entry"
       ? []
@@ -186,7 +200,7 @@ export function calendarFeed(feed: { name: string; writtenAt: Date; events: Feed
       `DTSTART:${moment(event.startsAt)}`,
       `DTEND:${moment(event.endsAt)}`,
       `SUMMARY:${text(event.title)}`,
-      `DESCRIPTION:${text(`${CALENDAR_SENTENCE}\n${event.page}`)}`,
+      `DESCRIPTION:${text(`${event.sentence}\n${event.page}`)}`,
       `LOCATION:${text(event.page)}`,
       `SEQUENCE:${event.count}`,
       "STATUS:CONFIRMED",

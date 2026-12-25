@@ -393,14 +393,14 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n5. A calendar file goes with its email, and never alone (plans/145, part 1)");
     {
-      const { calendarFile, calendarTitle, calendarUid } = await import("../src/lib/calendar/ics");
+      const { CALENDAR_SENTENCE, calendarFile, calendarTitle, calendarUid } = await import("../src/lib/calendar/ics");
       const { amazonRequest } = await import("../src/lib/notifications/amazon-send");
       const { emptyOldEmails } = await import("../src/lib/retention");
       const addr = (name: string) => `notifycheck-${RUN}-${name}@example.test`;
       const callId = randomUUID();
       const startsAt = new Date(now.getTime() + 48 * HOUR);
       const fileFor = (to: string, kind: "invitation" | "cancellation") =>
-        calendarFile({ kind, uid: calendarUid(callId, "customer"), count: kind === "cancellation" ? 1 : 0, to: { name: "Check José", email: to }, from: SUPPORT_EMAIL, title: calendarTitle("Host One"), startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), page: `${BASE}/calls/${callId}`, writtenAt: now });
+        calendarFile({ kind, uid: calendarUid(callId, "customer"), count: kind === "cancellation" ? 1 : 0, to: { name: "Check José", email: to }, from: SUPPORT_EMAIL, title: calendarTitle("Host One"), sentence: CALENDAR_SENTENCE, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), page: `${BASE}/calls/${callId}`, writtenAt: now });
       /** What the pretend service was handed, by the email's own number. */
       const handed = new Map<string, Parameters<Transport>[0]>();
       const keeping: Transport = async (email) => {

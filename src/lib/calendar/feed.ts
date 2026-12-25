@@ -18,10 +18,11 @@ import { db, schema } from "@/db";
 import { otherNameOf } from "@/lib/call-page/other-name";
 import { APP_NAME } from "@/lib/home/app-name";
 import { appUrl } from "@/lib/messages/messages";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { CONFIRM_DAYS, feedPrint, isFeedSecret, subscribeUrl, SUBSCRIBE_HOURS } from "./apple";
 import { endOpenTries, stateOf } from "./connections";
-import { calendarFeed, calendarTitle, calendarUid, otherPersonNamed, type FeedEvent } from "./ics";
-import { BOOKED_SOURCES, invitedByEmail } from "./way";
+import { calendarFeed, calendarUid, type FeedEvent } from "./ics";
+import { BOOKED_SOURCES, entryWordsIn, invitedByEmail } from "./way";
 
 const connections = schema.calendarConnections;
 const tries = schema.calendarConnectTries;
@@ -115,6 +116,10 @@ async function firstFetch(print: string, now: Date): Promise<boolean> {
  * A call whose invitation was already written for this person by email is not on it: it stays with the email
  * (rule 5 of the plan's overview). Each entry as rule 6 says: the other person's name, the time, the call's page;
  * nothing about money and nobody's address.
+ *
+ * In the language of the person whose list it is (plans/171, part 5, piece 5n): no reader is signed in here, so it
+ * is the language their account keeps, as for an email. The list is made afresh at every fetch, so unlike a file
+ * in an email it follows a language chosen later: a subscribed calendar shows what the list says now.
  */
 async function listOf(userId: string, now: Date): Promise<string> {
   const rows = await db
@@ -133,6 +138,7 @@ async function listOf(userId: string, now: Date): Promise<string> {
       ),
     )
     .orderBy(bookings.startsAt);
+  const language = await receiverLanguages().ofId(userId);
   const events: FeedEvent[] = [];
   for (const row of rows) {
     const role = row.hostId === userId ? "host" : "customer";
@@ -140,7 +146,7 @@ async function listOf(userId: string, now: Date): Promise<string> {
     events.push({
       uid: calendarUid(row.callId, role),
       count: row.moves,
-      title: calendarTitle(otherPersonNamed(await otherNameOf(row, role), role === "host" ? "customer" : "host")),
+      ...entryWordsIn(language, role, await otherNameOf(row, role)),
       startsAt: row.startsAt,
       endsAt: row.endsAt,
       page: `${appUrl()}/calls/${row.callId}`,

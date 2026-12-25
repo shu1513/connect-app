@@ -5,9 +5,11 @@ import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
 import { sentencesOf, translated } from "@/lib/home/translated";
 import { faultsOfEnglish } from "@/lib/home/translation-rules";
 import { AREAS } from "@/words/areas";
-import { SHARE_LINK_WORDS, SHARE_PLACES, shareOrCopy, shareSaid, shareSentence } from "./share-link";
+import { SHARE_LINK_WORDS, SHARE_PLACES, SHARE_WORDS, shareOrCopy, shareSaid, shareSentence } from "./share-link";
 
 const LINK = "https://connect.example/h/maya";
+/** The sentence that is copied with the link, as an English host's button is handed it. */
+const IN_ENGLISH = { sentence: SHARE_WORDS.sentence, language: "en" };
 
 /** Stand-ins for the browser's share menu and its clipboard, which write down what they were handed. */
 function tools(share: "none" | "takes" | "closed" | "open already" | "fails", copy: "takes" | "refuses") {
@@ -35,7 +37,10 @@ function tools(share: "none" | "takes" | "closed" | "open already" | "fails", co
 
 describe("the link with a sentence (plans/165-found-by-google-and-ai.md, rule 21)", () => {
   it("says what the link is for, with the whole link after it", () => {
-    expect(shareSentence(LINK)).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
+    expect(shareSentence(LINK, IN_ENGLISH)).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
+    // The link is put in as it is, whatever it holds.
+    expect(shareSentence("https://connect.example/h/a&b=c#d", IN_ENGLISH)).toBe("Book a one-on-one video call with me: https://connect.example/h/a&b=c#d");
+    expect(shareSentence("https://connect.example/h/{link}", IN_ENGLISH)).toBe("Book a one-on-one video call with me: https://connect.example/h/{link}");
     expect(SHARE_LINK_WORDS.copySentence).toBe("Copy link with a sentence");
     expect(SHARE_LINK_WORDS.copiedSentence).toBe("Copied. Paste it under a video or in a post.");
   });
@@ -44,7 +49,7 @@ describe("the link with a sentence (plans/165-found-by-google-and-ai.md, rule 21
 describe("the six services of the menu (plans/87-share-menu.md; YouTube since plans/165, rule 20)", () => {
   const place = (key: string) => SHARE_PLACES.find((one) => one.key === key)!;
   // What the menu says in English. Its first line, "Copy link", is the sign-in page's word (the area "sign-in").
-  const said = shareSaid(SHARE_LINK_WORDS, SIGN_IN_WORDS.copyLink, "en");
+  const said = shareSaid(SHARE_LINK_WORDS, SIGN_IN_WORDS.copyLink, "en", SHARE_WORDS.sentence);
 
   it("are YouTube, then Instagram, TikTok, X, Facebook and Linktree, in that order", () => {
     expect(SHARE_PLACES.map((one) => one.name)).toEqual(["YouTube", "Instagram", "TikTok", "X (Twitter)", "Facebook", "Linktree"]);
@@ -181,14 +186,25 @@ describe('the button and its menu in a reader\'s language (the area "share-link"
     expect(sentences.flatMap((one) => faultsOfEnglish(one.english).map((fault) => `${one.name}: ${fault}`))).toEqual([]);
     const leaves = (value: unknown): unknown[] => (value !== null && typeof value === "object" ? Object.values(value).flatMap(leaves) : [value]);
     expect(leaves(SHARE_LINK_WORDS).filter((leaf) => typeof leaf !== "string")).toEqual([]);
-    // "Copy link" stands once, in the area "sign-in"; and the sentence that is copied with the link is nobody's to translate.
+    // "Copy link" stands once, in the area "sign-in"; and the sentence that is copied with the link stands once too, in an area of its own.
     const english = sentences.map((one) => one.english);
     expect(english).not.toContain("Copy link");
     expect(english.some((sentence) => sentence.includes("Book a one-on-one video call with me"))).toBe(false);
   });
 
+  it('the sentence that is copied with her link is an area of its own, "share": one sentence, sound, and not carried by the phone apps (plans/171, part 5, piece 5o)', () => {
+    expect(AREAS.share).toBe(SHARE_WORDS);
+    expect(sentencesOf(SHARE_WORDS)).toEqual([{ name: "sentence", english: "Book a one-on-one video call with me: {link}" }]);
+    expect(faultsOfEnglish(SHARE_WORDS.sentence)).toEqual([]);
+    // Only the website's menu has the line "Copy link with a sentence": the apps hand her link alone to the phone's share sheet.
+    const apps = read("../../mobile/src/lib/words.ts");
+    expect(apps).toContain('"share-link": SHARE_LINK_WORDS');
+    expect(apps).not.toContain("SHARE_WORDS");
+    expect(apps).not.toMatch(/^\s*share:/m);
+  });
+
   it("reads in English as it always did", () => {
-    const said = shareSaid(SHARE_LINK_WORDS, SIGN_IN_WORDS.copyLink, "en");
+    const said = shareSaid(SHARE_LINK_WORDS, SIGN_IN_WORDS.copyLink, "en", SHARE_WORDS.sentence);
     expect({ ...said, places: null }).toEqual({
       button: "Share my link",
       copy: "Copy link",
@@ -199,13 +215,17 @@ describe('the button and its menu in a reader\'s language (the area "share-link"
       more: "More…",
       moreNote: "Messages and other apps",
       places: null,
+      // The sentence that is copied with her link, its blank still open: the button fills it with the link it knows.
+      sentence: "Book a one-on-one video call with me: {link}",
+      language: "en",
     });
+    expect(shareSentence(LINK, said)).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
     // Every service of the menu has its small line.
     expect(Object.keys(said.places)).toEqual(SHARE_PLACES.map((place) => place.key));
     expect(say(SHARE_LINK_WORDS.copiesThenOpens, { place: "Linktree" }, "en")).toBe("Copies my link, then opens Linktree");
   });
 
-  it("another language puts a service's name where it belongs; the sentence that is copied with the link stays as it is", () => {
+  it("another language puts a service's name where it belongs; a sentence that still waits for its translation stays the English one", () => {
     // Made-up translations, only to show that each language orders a sentence its own way. No translation file is read.
     const german = translated(SHARE_LINK_WORDS, {
       button: [SHARE_LINK_WORDS.button, "Meinen Link teilen"],
@@ -213,7 +233,7 @@ describe('the button and its menu in a reader\'s language (the area "share-link"
       writePost: [SHARE_LINK_WORDS.writePost, "Einen Beitrag mit meinem Link schreiben"],
       "pasted.linktree": [SHARE_LINK_WORDS.pasted.linktree, "Link kopiert. In Linktree auf Add drücken und einfügen."],
     });
-    const said = shareSaid(german, "Link kopieren", "de");
+    const said = shareSaid(german, "Link kopieren", "de", SHARE_WORDS.sentence);
     expect(said.button).toBe("Meinen Link teilen");
     expect(said.copy).toBe("Link kopieren");
     expect(said.places.youtube.note).toBe("Öffnet YouTube Studio, nachdem mein Link kopiert ist");
@@ -221,9 +241,20 @@ describe('the button and its menu in a reader\'s language (the area "share-link"
     expect(said.places.linktree.pasted).toBe("Link kopiert. In Linktree auf Add drücken und einfügen.");
     // A sentence with no translation yet stays the English one.
     expect(said.places.tiktok.pasted).toBe(SHARE_LINK_WORDS.pasted.tiktok);
-    // What she posts for other people is not said in her language: it is in none of the words handed to the button.
-    expect(shareSentence(LINK)).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
+    // The sentence that is copied with her link has no German yet here: she copies the English one, whole.
+    expect(shareSentence(LINK, said)).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
+  });
+
+  it("what she posts for other people is written in HER language: a German host copies a German sentence, with her link where German puts it", () => {
+    // A made-up translation with the blank moved to the front. No translation file is read.
+    const hers = translated(SHARE_WORDS, { sentence: [SHARE_WORDS.sentence, "{link} – buche ein Videogespräch unter vier Augen mit mir"] });
+    const said = shareSaid(SHARE_LINK_WORDS, "Link kopieren", "de", hers.sentence);
+    expect(said.sentence).toBe("{link} – buche ein Videogespräch unter vier Augen mit mir");
+    expect(said.language).toBe("de");
+    expect(shareSentence(LINK, said)).toBe("https://connect.example/h/maya – buche ein Videogespräch unter vier Augen mit mir");
     expect(JSON.stringify(said)).not.toContain("Book a one-on-one");
+    // An English host, beside her: to the letter what it always was.
+    expect(shareSentence(LINK, shareSaid(SHARE_LINK_WORDS, SIGN_IN_WORDS.copyLink, "en", SHARE_WORDS.sentence))).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
   });
 
   it("the button says nothing by itself: every page that draws it hands it the reader's words, and the copy-only button has no English of its own", () => {
@@ -235,6 +266,10 @@ describe('the button and its menu in a reader\'s language (the area "share-link"
     for (const page of ["../components/home-numbers.tsx", "../app/host/page.tsx", "../app/host/insights/page.tsx"]) {
       expect(read(page)).toContain("said={await shareLinkSaid()} />");
     }
-    expect(read("./share-link-said.ts")).toContain('shareSaid(words(language, "share-link"), words(language, "sign-in").copyLink, language)');
+    expect(read("./share-link-said.ts")).toContain('shareSaid(words(language, "share-link"), words(language, "sign-in").copyLink, language, words(language, "share").sentence)');
+    // The button fills the sentence it was handed, and has no English one of its own.
+    expect(code.match(/shareSentence\(address, said\)/g)?.length).toBe(2);
+    expect(code).not.toContain("SHARE_WORDS");
+    expect(code).not.toContain("Book a one-on-one");
   });
 });

@@ -179,6 +179,8 @@ import { SAFETY_APP_WORDS } from "@/lib/home/safety-app-words";
 import { EMAIL_FRAME } from "@/lib/email-frame-words";
 import { PHONE_NOTICE } from "@/lib/notifications/phone-words";
 import { PHONE_NOTICE_APP_WORDS } from "@/lib/home/phone-notice-app-words";
+import { CALENDAR_ENTRY_WORDS } from "@/lib/calendar/entry-words";
+import { SHARE_WORDS } from "@/lib/share-link";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -285,7 +287,7 @@ export const AREAS = {
   "ended-refusals": ENDED_REFUSALS,
   /** The public page "Become a host": what hosting is, its four steps, who can be a host, the common questions with the fees (piece 3b). Its button "Become a host" is the front page's word. Only the website says it. */
   become: BECOME,
-  /** "Share my link": the button, the website's small menu and what stands beside the button after a press (piece 3b). The sentence that is copied with her link is not in it: she posts it for other people. The phone apps say the button's words too. */
+  /** "Share my link": the button, the website's small menu and what stands beside the button after a press (piece 3b). The sentence that is copied with her link is not in it: it is the area "share". The phone apps say the button's words too. */
   "share-link": SHARE_LINK_WORDS,
   /** Hours and stretches of time inside a host's sentences: "midnight", "2 more hours and 30 minutes", "8 weeks" (piece 3a). The names of days, hours and months are the device's and are not here. The phone apps say it too. */
   time: TIME_WORDS,
@@ -573,6 +575,10 @@ export const AREAS = {
   "phone-notice": PHONE_NOTICE,
   /** What the phone apps say by themselves about notifications (part 5, piece 5m): the little box before the phone itself asks whether notifications are allowed, the name of Android's channel "Calls right now", the sentence for a touched notification that is over, and "Someone is asking for a call now.", which the server sends to a host's phone from here too. Android's two other channels are named with the words "My calls" (the area "call") and "Messages" (the area "frame"). The phone apps carry it. */
   "phone-notice-app": PHONE_NOTICE_APP_WORDS,
+  /** A call's entry in a person's own calendar (part 5, piece 5n): its title, "Call with Maya Lopez (Creator Blvd)", and its one sentence. The same two wherever a call reaches a calendar: the file in an email, the "Add to calendar" button, a connected Google or Outlook calendar, the list Apple's Calendar subscribes to. Written in the language of the person whose calendar it is, and kept as written. "your host" and "your customer" in a title are the areas "membership" and "delete-account". Only the server says it. */
+  "calendar-entry": CALENDAR_ENTRY_WORDS,
+  /** The sentence that is copied with a host's link by "Copy link with a sentence" (part 5, piece 5o): "Book a one-on-one video call with me: …". She posts it for other people, so it is in HER language. Only the website's menu has that line: the phone apps do not carry it. */
+  share: SHARE_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

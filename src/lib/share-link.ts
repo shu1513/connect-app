@@ -13,7 +13,9 @@
  * search engine and an AI reader learn most from.
  *
  * The sentences themselves are in src/lib/home/share-link-words.ts (the area "share-link", plans/171, piece 3b),
- * because the phone apps say the button's words too.
+ * because the phone apps say the button's words too. The one sentence that is copied WITH her link is here, an
+ * area of its own ("share", plans/171, part 5, piece 5o): only the website's menu has that line, so the apps do
+ * not carry it.
  */
 import { say } from "@/lib/home/say";
 import { SHARE_LINK_WORDS } from "@/lib/home/share-link-words";
@@ -21,14 +23,25 @@ import { SHARE_LINK_WORDS } from "@/lib/home/share-link-words";
 export { SHARE_LINK_WORDS };
 
 /**
+ * The area "share": the sentence that is copied with a host's link. A sentence only.
+ *
+ * It is not said to her: it is what she posts for other people. It is written in HER language all the same
+ * (plans/171-the-app-in-your-language/05-emails-and-notices.md, rule 12): she is the one who sends it, under her
+ * own video or in her own post, to people who read what she writes.
+ */
+export const SHARE_WORDS = {
+  /** `{link}`: her link, whole, as it is copied. */
+  sentence: "Book a one-on-one video call with me: {link}",
+} as const;
+
+/**
  * What "Copy link with a sentence" copies (plans/165-found-by-google-and-ai.md, rule 21): her link with the words
  * that say what it is for, to paste under a video or into a post. A bare link tells a reader nothing.
  *
- * English, whatever the host reads: it is not said to her, it is what she posts for other people, and the menu
- * shows it under the line exactly as it is copied.
+ * `said`: the sentence as the server handed it to the button, in the host's language, with the language it is
+ * filled for (`ShareSaid`). The menu shows it under the line exactly as it is copied.
  */
-// plans/171, part 5.
-export const shareSentence = (link: string) => `Book a one-on-one video call with me: ${link}`;
+export const shareSentence = (link: string, said: Pick<ShareSaid, "sentence" | "language">) => say(said.sentence, { link }, said.language);
 
 /** The services that take no link from another website: each has its own sentence about where to paste (`SHARE_LINK_WORDS.pasted`). */
 type Pasting = keyof (typeof SHARE_LINK_WORDS)["pasted"];
@@ -69,10 +82,17 @@ export type ShareSaid = {
   more: string;
   moreNote: string;
   places: Readonly<Record<string, { note: string; pasted: string | null }>>;
+  /** The sentence that is copied with her link (the area "share"), its blank `{link}` still open: the button knows the link. */
+  sentence: string;
+  /** The language all of this is said in: what the button fills that sentence for (`shareSentence`). */
+  language: string;
 };
 
-/** `copyLink`: the menu's first line, "Copy link", which is the sign-in page's word (the area "sign-in"). */
-export function shareSaid(words: typeof SHARE_LINK_WORDS, copyLink: string, language: string): ShareSaid {
+/**
+ * `copyLink`: the menu's first line, "Copy link", which is the sign-in page's word (the area "sign-in").
+ * `sentence`: the sentence that is copied with her link, in her language (`SHARE_WORDS.sentence`, the area "share").
+ */
+export function shareSaid(words: typeof SHARE_LINK_WORDS, copyLink: string, language: string, sentence: string): ShareSaid {
   return {
     button: words.button,
     copy: copyLink,
@@ -85,6 +105,8 @@ export function shareSaid(words: typeof SHARE_LINK_WORDS, copyLink: string, lang
     places: Object.fromEntries(
       SHARE_PLACES.map((place) => [place.key, place.copies ? { note: say(words.copiesThenOpens, { place: place.copies.opened }, language), pasted: words.pasted[place.copies.pasted] } : { note: words.writePost, pasted: null }]),
     ),
+    sentence,
+    language,
   };
 }
 

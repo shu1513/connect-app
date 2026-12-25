@@ -199,11 +199,11 @@ export function ShareLink({ address, said }: { address: string; said: ShareSaid 
               <button type="button" onClick={() => void copy()} className={`${MENU_LINE} font-semibold`} data-share-choice="copy">
                 {said.copy}
               </button>
-              {/* The link with the words that say what it is for; the small line is exactly what is copied, so it is not said in the reader's language. */}
-              <button type="button" onClick={() => void copy({ text: shareSentence(address), copied: said.copiedSentence })} className={MENU_LINE} data-share-choice="sentence">
+              {/* The link with the words that say what it is for, in the host's own language: she is the one who posts it. The small line is exactly what is copied. */}
+              <button type="button" onClick={() => void copy({ text: shareSentence(address, said), copied: said.copiedSentence })} className={MENU_LINE} data-share-choice="sentence">
                 <span className="font-semibold">{said.copySentence}</span>
                 {/* A long address breaks wherever it must: the menu never gets wider than a narrow phone. */}
-                <span className="max-w-full text-sm [overflow-wrap:anywhere] text-[#57534e]">{shareSentence(address)}</span>
+                <span className="max-w-full text-sm [overflow-wrap:anywhere] text-[#57534e]">{shareSentence(address, said)}</span>
               </button>
               {SHARE_PLACES.map((place) => (
                 // A real link, followed by the browser itself: a new tab opened from code after the copy would be
