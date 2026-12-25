@@ -165,6 +165,14 @@ sentence out of order (website and apps); a quoted note's "?" at the wrong end; 
 inside an English block on an Arabic page (own variant in `globals.css`); two sign rules in the apps made
 one.
 
+**The three pull requests** (677 pieces, 678 pages, 679 apps). CodeRabbit read 677: one point taken (each
+line of a typed note that keeps its line breaks goes by its own first letter: `[dir="auto"]` in
+`globals.css`), one not (a reason on the founder's own page). It skipped 678 and 679, which stood on
+another branch, so a Fable helper read each of them whole in its place. In 678 that read found two faults,
+both fixed: the headings of two tables had moved to the middle for every reader ("start" on a table does
+not reach its heading cells as "left" did), and the English legal notice inside the identity check and the
+face check was not marked "from the left".
+
 **Looked at in Arabic** (private test database, Arabic opened only there): website at 1100 wide (Home,
 available hours, a host's page, Insights, My calls, an agreement, My account, the share box) and in
 English again; the Android test phone and the iPhone simulator (Home, available hours, a host's page, the

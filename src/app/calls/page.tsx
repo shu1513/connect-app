@@ -78,7 +78,8 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
       ) : (
         <div className="mt-6 overflow-x-auto" data-calls="earlier">
           {/* Under 640 pixels wide the styles draw each row as a small card (warm-ui.css); each call is on the page once (plans/75, part 3). */}
-          <table className={`${warm.calls} w-full text-start text-sm`}>
+          {/* A heading cell stands in the middle by itself unless it is told its side: "left" on the table told it, "start" does not. */}
+          <table className={`${warm.calls} w-full text-start text-sm [&_th]:text-start`}>
             <thead className="border-b border-neutral-400">
               <tr>
                 <th className="py-2 pe-4 font-medium">{W.headStarted}</th>

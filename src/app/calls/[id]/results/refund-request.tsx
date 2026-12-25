@@ -46,7 +46,8 @@ function QualityRecord({ record, back, said }: { record: RecordWords; /** While 
       )}
       {record.rows.length > 0 && (
         <div className="mt-2 overflow-x-auto">
-          <table className="text-start" data-record-table>
+          {/* A heading cell stands in the middle by itself unless it is told its side: "left" on the table told it, "start" does not. */}
+          <table className="text-start [&_th]:text-start" data-record-table>
             <thead>
               <tr className="border-b border-neutral-400">
                 <th className="py-1 pe-3 font-medium">{record.gradesTitle}</th>
