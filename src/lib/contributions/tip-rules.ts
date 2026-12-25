@@ -10,13 +10,17 @@
  * The sentences these functions say are written in three words objects beside this file (plans/171, piece 2p):
  * ./tip-words.ts (the box and the line of a tip), ./tip-terms-words.ts (what a person agrees to before the card
  * step) and ./tip-refusals.ts (what a tip is refused with). A function that says one takes the reader's words
- * (`said`); without them it says English, as the tip's own pages still do (part 4 of that plan).
+ * (`said`); without them it says English. The tip's own pages hand theirs in too (part 4 of that plan, piece 4k).
  */
 import { splitCharge, type FeeTerms } from "@/lib/payments/pricing";
 import type { RateState } from "@/lib/ratings/rules";
 import { ContributionError, readSum } from "./rules";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { plainDaySaid, sentenceLanguage } from "@/lib/home/day-names";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { nameIn, type NameIn } from "@/lib/home/person-words";
+import { dayOf } from "@/lib/home/rules";
 import { say } from "@/lib/home/say";
 import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
 import { TIP_REFUSALS } from "./tip-refusals";
@@ -29,13 +33,13 @@ import { TIP_WORDS } from "./tip-words";
  * and `feeOut`, the sentence about the payment fee in the line of a held tip, which is one of the terms the
  * person agreed to (the area "tip-terms").
  */
-export type TipSaid = { tip: typeof TIP_WORDS; feeOut: (typeof TIP_TERMS_WORDS)["feeOut"]; goOn: string; language: string };
+export type TipSaid = { tip: typeof TIP_WORDS; feeOut: (typeof TIP_TERMS_WORDS)["feeOut"]; goOn: string; language: Language };
 
-/** The same in English: for the tip's own pages, which are not moved yet (plans/171, part 4), and for logs and checks. */
+/** The same in English: for logs, for checks, and for whoever is handed no reader. */
 export const ENGLISH_TIP: TipSaid = { tip: TIP_WORDS, feeOut: TIP_TERMS_WORDS.feeOut, goOn: SIGN_IN_WORDS.goOn, language: "en" };
 
 /** What a person agrees to before the card step of a tip, in one reader's language (the area "tip-terms"). */
-export type TipTermsSaid = { terms: typeof TIP_TERMS_WORDS; language: string };
+export type TipTermsSaid = { terms: typeof TIP_TERMS_WORDS; language: Language };
 
 export const ENGLISH_TIP_TERMS: TipTermsSaid = { terms: TIP_TERMS_WORDS, language: "en" };
 
@@ -132,9 +136,12 @@ export const withCommas = (cents: number) => `$${(cents / 100).toLocaleString("e
  * What the box says before the card step of a tip of $100.00 or more (plans/118, decision 8), or null for a smaller
  * tip, which gets no box: "You are sending Hana a thank-you of $150.00." (The founder's words: "a gratitude of"
  * from 11 December 2026, "a thank-you of" since 23 December 2026, with the box that invites.)
+ *
+ * `hostName`: her name, or, for a host who cannot be named, a function that gives "your host" in the language it
+ * is asked for (`NameIn`, src/lib/home/person-words.ts): it is said in this sentence's own language.
  */
-export const sureWords = (tipCents: number, hostName: string, said: Pick<TipSaid, "tip" | "language"> = ENGLISH_TIP): string | null =>
-  tipCents >= TIP.sureFromCents ? say(said.tip.sure, { host: hostName, amount: withCommas(tipCents) }, said.language) : null;
+export const sureWords = (tipCents: number, hostName: NameIn, said: Pick<TipSaid, "tip" | "language"> = ENGLISH_TIP): string | null =>
+  tipCents >= TIP.sureFromCents ? say(said.tip.sure, { host: nameIn(hostName, said.tip.sure, TIP_WORDS.sure, said.language), amount: withCommas(tipCents) }, said.language) : null;
 
 /**
  * Reads a tip typed in dollars and cents ("5", "7.50") and gives it back in cents, or refuses it in
@@ -219,9 +226,13 @@ export function refusal(why: NonNullable<ReturnType<typeof whyNoTip>>): string {
   return NO_TIP;
 }
 
-/** The day of a call, in words, in the reader's own time zone: "November 18". */
-export function callDay(person: { timeZone: string | null }, startsAt: Date): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone: person.timeZone ?? "America/New_York", month: "long", day: "numeric" }).format(startsAt);
+/**
+ * The day of a call, in words, in the reader's own time zone: "November 18". It stands inside a sentence of the
+ * terms, so `language` is that sentence's language (`sentenceLanguage`, src/lib/home/day-names.ts): English while
+ * the sentence still waits for its translation, and English when none is handed in, as before.
+ */
+export function callDay(person: { timeZone: string | null }, startsAt: Date, language: Language = ENGLISH): string {
+  return plainDaySaid(dayOf(startsAt, person.timeZone ?? "America/New_York"), "long", language);
 }
 
 /**
@@ -250,20 +261,28 @@ export const feeWords = (terms: FeeTerms | undefined, said: TipTermsSaid = ENGLI
 
 const money = moneyText;
 
-/** `said`: the reader's words. Without them English, as the summary page still says it (plans/171, part 4). */
-export function tipSentences(input: { tipCents: number; hostName: string; callOn: string; terms?: FeeTerms }, said: TipTermsSaid = ENGLISH_TIP_TERMS): string[] {
+/**
+ * `said`: the reader's words, as the summary page hands them in. Without them English.
+ *
+ * What goes into a sentence follows that sentence: a fee in cents and the stand-in for a host who cannot be named
+ * (`hostName` as a function, `NameIn`) are said in English while the sentence they stand in still waits for its
+ * translation, so nobody reads "A payment fee of 45 Cent comes out of it".
+ */
+export function tipSentences(input: { tipCents: number; hostName: NameIn; callOn: string; terms?: FeeTerms }, said: TipTermsSaid = ENGLISH_TIP_TERMS): string[] {
   // `tipCents` is the tip as the customer gives it: what they pay.
   const { tipCents, hostName, callOn, terms } = input;
   const { terms: words, language } = said;
-  // A fee under a dollar is written in cents: "45 cents".
-  const cents = (amount: number) => (amount < 100 ? say(words.cents, { cents: amount }, language) : money(amount));
+  // A fee under a dollar is written in cents: "45 cents". It stands inside the sentence about the fee.
+  const feeIn = sentenceLanguage(words.feeOut, TIP_TERMS_WORDS.feeOut, language);
+  const cents = (amount: number) => (amount >= 100 ? money(amount) : feeIn === language ? say(words.cents, { cents: amount }, language) : say(TIP_TERMS_WORDS.cents, { cents: amount }, ENGLISH));
+  const host = (sentence: "pay" | "feeOut" | "givingBack") => nameIn(hostName, words[sentence], TIP_TERMS_WORDS[sentence], language);
   return [
-    say(words.pay, { amount: money(tipCents), host: hostName, day: callOn }, language),
+    say(words.pay, { amount: money(tipCents), host: host("pay"), day: callOn }, language),
     // Two sentences of one paragraph: the fee and what the host receives, then what the fee is.
-    say(words.row, { before: say(words.feeOut, { fee: cents(feeFor(tipCents, terms)), host: hostName, reaches: money(reachesHost(tipCents, terms)) }, language), next: feeWords(terms, said) }, language),
+    say(words.row, { before: say(words.feeOut, { fee: cents(feeFor(tipCents, terms)), host: host("feeOut"), reaches: money(reachesHost(tipCents, terms)) }, language), next: feeWords(terms, said) }, language),
     words.held,
     words.bank,
     words.whatItIs,
-    say(words.givingBack, { host: hostName }, language),
+    say(words.givingBack, { host: host("givingBack") }, language),
   ];
 }

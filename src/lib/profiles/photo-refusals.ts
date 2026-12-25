@@ -10,7 +10,8 @@
  * far from any reader, and the try keeps the reason in English in the database (`detail`). The sentence a person
  * is told looks its reason up here and says it in their language (`reasonSaid`, ./photo-words.ts). The copy of a
  * picture is made by the same function for a project's diary (src/lib/projects/copy.ts reads its reasons from
- * here, so each stands once); a diary's own page still says them in English.
+ * here, so each stands once); the step that adds a picture to a diary says them in the host's language too
+ * (plans/171, piece 4k).
  *
  * `{points}`: how many points a side needs at least, a number of the code.
  *

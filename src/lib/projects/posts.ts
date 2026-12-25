@@ -15,13 +15,16 @@ import { recordAdminAction } from "@/lib/safety/audit";
 import { projectsOnFor } from "@/lib/safety/switches";
 import { hasLockedPicture, removeInStep } from "./picture-steps";
 import { isId, NOT_RUNNING, PROJECTS_OFF } from "./projects";
+import { PROJECT_REFUSALS } from "./refusal-words";
 import { linksToText, PROJECT, ProjectError, readPost } from "./rules";
 import { followEmailsOn } from "@/lib/follows/rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-const NOT_FOUND = "Post not found.";
+// What a host is refused with stands in the area "project-refusals" (plans/171, piece 4k). The founder's two steps at
+// the end of this file throw plain English, which only the app's people read.
+const NOT_FOUND = PROJECT_REFUSALS.postNotFound;
 
 /**
  * The post and its project, both locked, if the post is this host's and she has not removed it.
@@ -72,8 +75,8 @@ export async function changePost(input: { hostId: string; postId: string; text: 
   await db.transaction(async (tx) => {
     if (!(await projectsOnFor(input.hostId, tx))) throw new ProjectError(PROJECTS_OFF);
     const { post, project } = await ownPost(tx, input.hostId, input.postId);
-    if (project.status !== "running") throw new ProjectError("This project has ended, so its posts can no longer be changed.");
-    if (post.hiddenAt) throw new ProjectError(`This post was hidden by ${APP_NAME} and cannot be changed. You can remove it.`);
+    if (project.status !== "running") throw new ProjectError(PROJECT_REFUSALS.postEnded);
+    if (post.hiddenAt) throw new ProjectError(PROJECT_REFUSALS.postHidden, { app: APP_NAME });
     await tx.update(schema.projectPosts).set({ text, links: linksToText(links), updatedAt: input.now }).where(eq(schema.projectPosts.id, post.id));
   });
 }
@@ -86,7 +89,7 @@ export async function changePost(input: { hostId: string; postId: string; text: 
 export async function removePost(input: { hostId: string; postId: string; now: Date }): Promise<void> {
   await db.transaction(async (tx) => {
     const { post } = await ownPost(tx, input.hostId, input.postId);
-    if (await hasLockedPicture(tx, post.id)) throw new ProjectError(`This post is kept by ${APP_NAME} and cannot be removed.`);
+    if (await hasLockedPicture(tx, post.id)) throw new ProjectError(PROJECT_REFUSALS.postKept, { app: APP_NAME });
     await tx.update(schema.projectPosts).set({ removedAt: input.now, updatedAt: input.now }).where(eq(schema.projectPosts.id, post.id));
     const mine = await tx.select({ id: schema.projectPictures.id }).from(schema.projectPictures).where(and(eq(schema.projectPictures.postId, post.id), inArray(schema.projectPictures.state, ["waiting", "shown", "refused"])));
     await removeInStep(tx, mine.map((picture) => picture.id), "host", input.now);

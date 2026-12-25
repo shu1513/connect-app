@@ -12,6 +12,7 @@ import { ContributionError, readSuggested } from "@/lib/contributions/rules";
 import { publicProfile, type PublicProfile } from "@/lib/profiles/profiles";
 import { identityState } from "@/lib/safety/identity";
 import { projectsOnFor } from "@/lib/safety/switches";
+import { PROJECT_REFUSALS } from "./refusal-words";
 import { ProjectError, projectProblem, tidyName, tidyText } from "./rules";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -21,13 +22,17 @@ const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Whether a text is an id as our database makes them. Anything else is never looked up. */
 export const isId = (text: string): boolean => ID.test(text);
 
-export const PROJECTS_OFF = "Projects are not open at the moment.";
+/** One of the sentences `startProblem` answers with. */
+export type StartProblem = "Account not found." | (typeof PROJECT_REFUSALS)["pausedStart" | "pageFirst" | "payoutsFirst" | "identityFirst" | "off"];
+
+// What a host is refused with stands in the area "project-refusals" (./refusal-words.ts; plans/171, piece 4k).
+export const PROJECTS_OFF = PROJECT_REFUSALS.off;
 /**
  * Said when a form names a project that is not this host's running one: someone else's, one that
  * has ended since the page was drawn (an old tab), or no project at all. Every form that changes
  * a project names the project it was drawn for, so an old form can never act on a newer project.
  */
-export const NOT_RUNNING = "That project is not running any more. Open the page again to see how things stand. Nothing was changed.";
+export const NOT_RUNNING = PROJECT_REFUSALS.notRunning;
 
 function alreadyExists(error: unknown): boolean {
   const e = error as { code?: string; cause?: { code?: string } };
@@ -49,21 +54,26 @@ export async function projectsOf(hostId: string): Promise<Project[]> {
  * Why this host cannot start a project right now, or null when she can. The rulebook's gate: her
  * page is approved and her payout account is ready. Beside it: her account is not paused, and the
  * founder's switch covers her.
+ *
+ * The answer is a sentence of the area "project-refusals", in English and with no blank: thrown as a
+ * `ProjectError` it knows its sentence, and a page says it in its reader's language (`startProblemSaid`,
+ * ./said.ts).
  */
-export async function startProblem(hostId: string, reader: Reader = db): Promise<string | null> {
+export async function startProblem(hostId: string, reader: Reader = db): Promise<StartProblem | null> {
   const [row] = await reader
     .select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt, status: schema.hostProfiles.status, payoutsReady: schema.hostSettings.payoutsReady })
     .from(schema.user)
     .leftJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.user.id))
     .leftJoin(schema.hostSettings, eq(schema.hostSettings.userId, schema.user.id))
     .where(eq(schema.user.id, hostId));
+  // No sentence of an area: nobody reads it, because a closed account cannot sign in. (A contribution says the same words, piece 4k2.)
   if (!row || row.closedAt) return "Account not found.";
-  if (row.pausedAt) return "Your account is paused, so you cannot start a project at the moment.";
-  if (row.status !== "approved") return "Your host page must be approved before you can start a project.";
-  if (!row.payoutsReady) return "Your payout account must be ready before you can start a project.";
+  if (row.pausedAt) return PROJECT_REFUSALS.pausedStart;
+  if (row.status !== "approved") return PROJECT_REFUSALS.pageFirst;
+  if (!row.payoutsReady) return PROJECT_REFUSALS.payoutsFirst;
   if (!(await projectsOnFor(hostId, reader))) return PROJECTS_OFF;
   // A project takes money with no call: only for a host who has passed the identity check (plans/82-id-check-before-the-first-call.md).
-  if (!(await identityState(hostId, reader)).passed) return "Confirm who you are before you start a project.";
+  if (!(await identityState(hostId, reader)).passed) return PROJECT_REFUSALS.identityFirst;
   return null;
 }
 
@@ -72,7 +82,7 @@ export async function startProject(input: { hostId: string; name: string; descri
   const name = tidyName(input.name);
   const description = tidyText(input.description);
   const problem = projectProblem({ name, description });
-  if (problem) throw new ProjectError(problem);
+  if (problem) throw problem;
   try {
     return await db.transaction(async (tx) => {
       const cannot = await startProblem(input.hostId, tx);
@@ -81,7 +91,7 @@ export async function startProject(input: { hostId: string; name: string; descri
       return project;
     });
   } catch (error) {
-    if (alreadyExists(error)) throw new ProjectError("You already have a project. End it before you start another.");
+    if (alreadyExists(error)) throw new ProjectError(PROJECT_REFUSALS.already);
     throw error;
   }
 }
@@ -91,7 +101,7 @@ export async function changeProject(input: { hostId: string; projectId: string; 
   const name = tidyName(input.name);
   const description = tidyText(input.description);
   const problem = projectProblem({ name, description });
-  if (problem) throw new ProjectError(problem);
+  if (problem) throw problem;
   if (!isId(input.projectId)) throw new ProjectError(NOT_RUNNING);
   await db.transaction(async (tx) => {
     if (!(await projectsOnFor(input.hostId, tx))) throw new ProjectError(PROJECTS_OFF);
@@ -117,7 +127,9 @@ export async function changeSuggested(input: { hostId: string; projectId: string
     once = readSuggested(input.once);
     monthly = readSuggested(input.monthly);
   } catch (error) {
-    if (error instanceof ContributionError) throw new ProjectError(error.message);
+    // The sentence is a contribution's (the area "contribution-refusals"): handed on as it was thrown, so that it
+    // is said in the reader's language.
+    if (error instanceof ContributionError) throw Object.keys(error.values).length > 0 ? new ProjectError(error.sentence, error.values) : new ProjectError(error.sentence);
     throw error;
   }
   await db.transaction(async (tx) => {

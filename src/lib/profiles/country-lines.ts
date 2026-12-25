@@ -64,6 +64,8 @@ export function countryLines(said: CountryChangeWords, terms: typeof COUNTRY_TER
     say(refusals.payoutsFirst, { app: APP_NAME, countries: six(sentenceLanguage(refusals.payoutsFirst, COUNTRY_REFUSALS.payoutsFirst, language)) }, language);
   return {
     language,
+    /** Those six in a row, for a sentence of another area that names them (her project's, which only the website says: plans/171, piece 4k). */
+    six,
     /** The sentences with nothing to put in, as they are. */
     said,
     terms,

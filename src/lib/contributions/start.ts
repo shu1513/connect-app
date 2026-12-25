@@ -9,6 +9,7 @@
  */
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
+import { stoppedSentence } from "@/lib/disputes/stopped-words";
 import { db, schema } from "@/db";
 import type { Contribution, ContributionPayment, Project } from "@/db/schema";
 import { lockPeople } from "@/lib/membership/join";
@@ -20,17 +21,21 @@ import { isId } from "@/lib/projects/projects";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { projectsOnFor, takingOnFor } from "@/lib/safety/switches";
 import { everTried, intentFor, paymentById, syncPayment, writeDownPayment } from "./charge";
+import { CONTRIBUTION_REFUSALS as NO } from "./contribution-refusals";
 import { lockPair, lockSwitchForWriting } from "./locks";
-import { ContributionError, kindsOffered, monthMissed, readAmount } from "./rules";
+import { ContributionError, kindNotOffered, kindsOffered, monthMissed, readAmount } from "./rules";
 import { CONTRIBUTION_WORDING_VERSION } from "./wording";
 
 type Reader = Pick<typeof db, "select">;
 
+// What a contribution is refused with is written in ./contribution-refusals.ts (the area "contribution-refusals";
+// plans/171, part 4, piece 4k): each refusal knows its sentence, so the page that catches it says it in the
+// reader's language.
 /** Said for everything on the host's side that stands in the way, and for a block: from here they all look the same. */
-export const NOT_TAKING = "This project is not taking contributions at the moment.";
-const OPEN_AGAIN = "Please open the page again. Nothing was started.";
+export const NOT_TAKING = NO.notTaking;
+const OPEN_AGAIN = NO.openAgain;
 /** What the person agrees to is the wording the page showed them, never one that changed while it was open. */
-const STALE_WORDING = "The wording of this page has changed since you opened it. Please read it again before you contribute.";
+const STALE_WORDING = NO.wordingChanged;
 
 const WAITING = ["requires_payment_method", "requires_confirmation", "requires_action"];
 
@@ -39,10 +44,13 @@ const WAITING = ["requires_payment_method", "requires_confirmation", "requires_a
  * choice 4). The one function that answers it: starting a contribution, the "Contribute" part of
  * the diary and the boxes after a call all ask it. With no person (a visitor who is not signed
  * in) it answers for the project and its host alone.
+ *
+ * The answer is a sentence of ./contribution-refusals.ts without a blank, in English: a `ContributionError` made
+ * from it knows its sentence, and a page says it in the reader's language (`refusedSaid`, ./contribution-said.ts).
  */
 export async function whyNotContribute(reader: Reader, input: { contributorId: string | null; project: Pick<Project, "id" | "hostId" | "status" | "suggestedOnce" | "suggestedMonthly"> }): Promise<string | null> {
   const { contributorId, project } = input;
-  if (project.status !== "running") return "This project has ended and takes no contributions.";
+  if (project.status !== "running") return NO.projectEnded;
   const [host] = await reader
     .select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt, status: schema.hostProfiles.status, hidden: schema.hostProfiles.hidden })
     .from(schema.user)
@@ -54,10 +62,10 @@ export async function whyNotContribute(reader: Reader, input: { contributorId: s
   if (kindsOffered(project).length === 0) return NOT_TAKING;
   if (!stripeConfigured()) return NOT_TAKING;
   if (contributorId === null) return null;
-  if (contributorId === project.hostId) return "This is your own project.";
+  if (contributorId === project.hostId) return NO.ownProject;
   const [me] = await reader.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, contributorId));
-  if (!me || me.closedAt) return "Account not found.";
-  if (me.pausedAt) return "Your account is paused, so you cannot contribute at the moment.";
+  if (!me || me.closedAt) return NO.accountNotFound;
+  if (me.pausedAt) return NO.paused;
   if (await isBlockedEitherWay(project.hostId, contributorId, reader)) return NOT_TAKING;
   return null;
 }
@@ -112,15 +120,20 @@ export async function startContribution(input: { contributorId: string; projectI
       }
 
       if (input.wordingVersion !== CONTRIBUTION_WORDING_VERSION) throw new ContributionError(STALE_WORDING);
-      if (kind === "monthly" && !input.agreed) throw new ContributionError("Please tick the box to agree before you contribute every month.");
+      if (kind === "monthly" && !input.agreed) throw new ContributionError(NO.tickToAgree);
       // Then the project, so it cannot end underneath.
       const [project] = await tx.select().from(schema.projects).where(eq(schema.projects.id, projectId)).for("share");
       const cannot = await whyNotContribute(tx, { contributorId, project });
       if (cannot) throw new ContributionError(cannot);
       // A new contribution is a new agreement to pay: a person with a chargeback cannot make one (plans/47, decision 9).
+      // (Its sentences stand in the area "booking-refusals": the refusal is told which one it is, so that it is said in the reader's language.)
       const stopped = await whyNoNewPayment(tx, contributorId);
-      if (stopped) throw new ContributionError(stopped);
-      if (!kindsOffered(project).includes(kind)) throw new ContributionError(kind === "monthly" ? "This project does not take monthly contributions at the moment." : "This project only takes monthly contributions at the moment.");
+      if (stopped) {
+        const known = stoppedSentence(stopped);
+        throw known ? new ContributionError(known.sentence, known.values) : new ContributionError(stopped);
+      }
+      const notOffered = kindNotOffered(project, kind);
+      if (notOffered) throw new ContributionError(notOffered);
       await lockPair(tx, contributorId, project.hostId);
       // Asked once more with the pair's lock held: a block that was being saved at this very moment holds
       // that lock while it ends the contributions between the two, so it is either seen here or it sees us.
@@ -130,7 +143,7 @@ export async function startContribution(input: { contributorId: string; projectI
           .select({ id: schema.contributions.id })
           .from(schema.contributions)
           .where(and(eq(schema.contributions.contributorId, contributorId), eq(schema.contributions.projectId, projectId), eq(schema.contributions.kind, "monthly"), ne(schema.contributions.status, "ended")));
-        if (running) throw new ContributionError('You already contribute to this project every month. You find it on "My account", under "Projects I support".');
+        if (running) throw new ContributionError(NO.alreadyMonthly);
       }
 
       const [contribution] = await tx.insert(schema.contributions).values({ projectId, hostId: project.hostId, contributorId, kind, amountCents, requestKey }).returning();

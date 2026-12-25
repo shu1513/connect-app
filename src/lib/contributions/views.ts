@@ -7,7 +7,7 @@ import { db, schema } from "@/db";
 import type { Contribution, ContributionPayment, ContributionRefund, Payment } from "@/db/schema";
 import { currentSplit } from "@/lib/payments/actions";
 import { unsentEarnings } from "@/lib/payments/collect";
-import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH_CONTRIBUTION, whyEnded, type ContributionSaid } from "./contribution-page";
 
 const pays = schema.contributionPayments;
 
@@ -29,43 +29,12 @@ export function stateOf(payment: Pick<ContributionPayment, "status" | "endedHow"
  * Why a contribution ended, in words for the person who made it. It says why, and nothing about
  * money: whether anything was charged is said by each payment's own line, from what is known
  * about that payment.
+ *
+ * The sentences are the area "contribution" (./contribution-words.ts; plans/171, part 4, piece 4k), picked by
+ * `whyEnded` (./contribution-page.ts). `said`: the reader's words; without them English, as before.
  */
-export function endedWords(how: string | null): string {
-  switch (how) {
-    case "paid":
-      return "It was paid.";
-    case "stopped":
-      return "You stopped it.";
-    case "cancelled":
-      return "You cancelled it.";
-    case "card_step":
-      return "The card step was not finished in time.";
-    case "project_ended":
-      return "The project has ended.";
-    case "host_let_go":
-      return "The host let the payment go.";
-    case "switch":
-      return "It could not be taken while this was paused.";
-    case "account_paused":
-      return "It could not be taken while one of the two accounts was paused.";
-    case "saved_card":
-      return `The card is one that is saved for something else on ${APP_NAME}, so it was not used. Please type a card for it.`;
-    case "given_up":
-      return "No payment could be put in place for 7 days.";
-    case "never_again":
-      return "Your bank told us not to try your card again.";
-    case "card_gone":
-      return "The card saved for it is no longer there.";
-    case "dispute":
-      return "Your bank disputed one of its charges.";
-    case "hold_lost":
-      return "Your bank let the hold go by itself.";
-    case "not_taken_in_time":
-    case "no_hold_end":
-      return "The payment could not be taken in time.";
-    default:
-      return "It can no longer go on.";
-  }
+export function endedWords(how: string | null, said: Pick<ContributionSaid, "own" | "language"> = ENGLISH_CONTRIBUTION): string {
+  return whyEnded(how, said);
 }
 
 export type Supported = {

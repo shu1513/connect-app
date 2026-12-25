@@ -10,20 +10,25 @@
  */
 import { eq } from "drizzle-orm";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
+import { stoppedSentence } from "@/lib/disputes/stopped-words";
 import { db, schema } from "@/db";
 import { lockPeople } from "@/lib/membership/join";
 import { CARD_STEP_MS } from "@/lib/membership/rules";
 import { isId } from "@/lib/projects/projects";
 import { writeDownPayment } from "./charge";
+import { CONTRIBUTION_REFUSALS as NO } from "./contribution-refusals";
 import { lockPair, lockSwitchForWriting } from "./locks";
 import { ContributionError } from "./rules";
 import { NO_TIP, reachesHost, readTip, refusal, TIP_WORDING_VERSION, whyNoTip } from "./tip-rules";
 import { tipFacts, tipTermsOfHost } from "./tips";
 
-const OPEN_AGAIN = "Please open the page again. Nothing was started.";
+// What the start of a tip is refused with, beside what the tip's rules refuse with (./tip-refusals.ts), is written
+// in ./contribution-refusals.ts (plans/171, part 4, piece 4k): each refusal knows its sentence, so the page that
+// catches it says it in the reader's language.
+const OPEN_AGAIN = NO.openAgain;
 /** What the person agrees to is the wording the page showed them, never one that changed while it was open. */
-const STALE_SHARE = "What the host receives of this tip has changed since you opened this page. Please read it again before you give a tip.";
-const STALE_WORDING = "The wording of this page has changed since you opened it. Please read it again before you give a tip.";
+const STALE_SHARE = NO.tipShareChanged;
+const STALE_WORDING = NO.tipWordingChanged;
 
 function alreadyExists(error: unknown): boolean {
   const e = error as { code?: string; cause?: { code?: string } };
@@ -90,8 +95,12 @@ export async function startTip(input: { customerId: string; callId: string; amou
       const why = whyNoTip(await tipFacts(tx, customerId, call, now));
       if (why) throw new ContributionError(refusal(why));
       // A tip is a new payment: a customer with a chargeback cannot start one (plans/47, decision 9).
+      // (Its sentences stand in the area "booking-refusals": the refusal is told which one it is, so that it is said in the reader's language.)
       const stopped = await whyNoNewPayment(tx, customerId);
-      if (stopped) throw new ContributionError(stopped);
+      if (stopped) {
+        const known = stoppedSentence(stopped);
+        throw known ? new ContributionError(known.sentence, known.values) : new ContributionError(stopped);
+      }
 
       const [tip] = await tx.insert(schema.contributions).values({ callId, hostId: call.hostId, contributorId: customerId, kind: "tip", amountCents, tipCents, requestKey }).returning();
       await tx.insert(schema.contributionAgreements).values({ contributionId: tip.id, version: TIP_WORDING_VERSION, kind: "tip", amountCents, agreedAt: now });

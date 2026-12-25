@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import type { PostFormSaid } from "@/lib/projects/lines";
 import type { PostFormState } from "./post-form-state";
 
 const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
@@ -19,6 +20,9 @@ const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3
  * ended, projects are switched off). The form is still drawn, in the same place, with its boxes
  * to read only and no button: so if that happened while she was typing, what she typed comes
  * back here and can be copied, and is not replaced by the page being drawn again.
+ *
+ * `said`: what the form says by itself, handed over by its page in the reader's language (plans/171, piece 4k).
+ * A refusal comes back from the step already said in that language.
  */
 export function PostForm(props: {
   action: (state: PostFormState, formData: FormData) => Promise<PostFormState>;
@@ -27,6 +31,7 @@ export function PostForm(props: {
   text: string;
   links: string[];
   button: string;
+  said: PostFormSaid;
   closed?: string | null;
   rows: number;
   textMax: number;
@@ -39,16 +44,16 @@ export function PostForm(props: {
       <input type="hidden" name={props.hidden.name} value={props.hidden.value} />
       {state.error && (
         <p role="alert" className="rounded border border-red-600 p-3 text-sm">
-          {state.error} Nothing was saved. What you typed is still below.
+          {state.error} {props.said.notSaved}
         </p>
       )}
       {props.closed && <p className="rounded border border-neutral-400 p-3 text-sm">{props.closed}</p>}
       <label className="block text-sm">
-        Your post (up to {props.textMax} characters)
+        {props.said.text}
         <textarea name="text" rows={props.rows} required maxLength={props.textMax} defaultValue={state.text} readOnly={Boolean(props.closed)} className={field} />
       </label>
       <fieldset className="text-sm">
-        <legend>YouTube links (optional, up to {props.linksMax})</legend>
+        <legend>{props.said.links}</legend>
         {Array.from({ length: props.linksMax }, (_, index) => (
           <input
             key={index}
@@ -59,12 +64,12 @@ export function PostForm(props: {
             defaultValue={state.links[index] ?? ""}
             readOnly={Boolean(props.closed)}
             placeholder="https://www.youtube.com/watch?v=…"
-            aria-label={`YouTube link ${index + 1}`}
+            aria-label={props.said.linkLabels[index]}
             autoCapitalize="none"
             className={field}
           />
         ))}
-        <p className="mt-1 opacity-70">Other web addresses in your text are shown as plain text. Only these links can be clicked.</p>
+        <p className="mt-1 opacity-70">{props.said.plainText}</p>
       </fieldset>
       {!props.closed && (
         <button type="submit" disabled={pending} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">

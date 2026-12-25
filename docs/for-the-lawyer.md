@@ -7471,6 +7471,22 @@ nobody but the founder can see any of it):**
   English words only, so a message in another language passes it unread. Is the sentence
   still right for a reader of another language, and may it be shown translated before the
   lawyer has read it?
+- 53. A host's project (piece 4k, website only), group `project-terms` (13 sentences,
+  `src/lib/projects/terms.ts`): when contributions are collected and why not yet, a paused
+  monthly contribution, an amount that is held or disputed, her share that was sent, a
+  refund she gave, what ending and what removing a project means with their "yes", the rule
+  for pictures, what changing her country does to a project, and the line beside
+  "Contribute". The same two questions as for point 43.
+- 54. Contributing and a tip's own page (piece 4k, website only), group
+  `contribution-terms` (26 sentences, `src/lib/contributions/contribution-terms-words.ts`).
+  Lines 34 to 45 of that file are the wording a contributor agrees to, recorded by its
+  version ("2026-12-24", unchanged), moved letter for letter: what is paid once or every
+  month, that the amount is first held, what a bank can shorten, that it supports a person
+  and is no charity, who decides on giving back, stopping at any time, and the tick box.
+  The rest says what is charged, held and refunded on the pages themselves. Three of the
+  sentences read the same as three of `tip-terms` and are kept apart, because each agreed
+  wording has its own version. If a person reads the recorded wording in a translation and
+  ticks, which text did they agree to?
 
 ## 117. The screens say "thank-you", the terms say "tip" (new, 23 December 2026; decided by the founder; built on the website)
 

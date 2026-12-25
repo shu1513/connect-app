@@ -3,15 +3,21 @@
 import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
+import { CONTRIBUTION_REFUSALS } from "@/lib/contributions/contribution-refusals";
 import { letPaymentGo } from "@/lib/contributions/monthly";
 import { refundContribution } from "@/lib/contributions/refund";
 import { ContributionError, readSum } from "@/lib/contributions/rules";
 import { payNow } from "@/lib/contributions/start";
 import { startTip } from "@/lib/contributions/tip-start";
+import type { Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
+import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { MoneyError } from "@/lib/payments/operations";
 import { requireActiveUser, requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 /**
  * What people do about a tip (plans/44). Starting one is the customer's; from its card step on,
@@ -19,16 +25,21 @@ import { requireActiveUser, requireUser } from "@/lib/session";
  * tip go and refunding a taken one are the host's, from the results of the call the tip was given
  * for. Every action takes the person from the login, never from the form, and the library checks
  * again that the call, or the payment, is theirs.
+ *
+ * What an action answers with is said in the reader's language (plans/171, part 4, piece 4k): a refusal by its
+ * own sentence (the areas "tip-refusals" and "contribution-refusals"), the rest from the areas "tip-page" and
+ * "contribution", which only the website reads.
  */
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** An id from a form, or "" when it is not one: it becomes part of an address of our own only when it is. */
 const idOf = (value: FormDataEntryValue | null): string => (ID.test(String(value ?? "")) ? String(value).toLowerCase() : "");
 
-function problem(error: unknown): string {
-  if (error instanceof ContributionError || error instanceof MoneyError) return error.message;
+function problem(error: unknown, language: Language): string {
+  // (A `MoneyError` is the founder's and the helper's: its text is in no area, and is said as it is.)
+  if (error instanceof ContributionError || error instanceof MoneyError) return refusalSaid(error, language);
   console.error("[tips] an action failed", error);
-  return "Something went wrong. Please look at this page again to see how things stand, and try again.";
+  return words(language, "contribution").wentWrong;
 }
 
 /**
@@ -47,7 +58,7 @@ export async function startTipAction(formData: FormData) {
     await payNow({ paymentId: started.paymentId, contributorId: user.id }).catch((error) => console.error(`[tips] could not make payment ${started.paymentId} ready yet`, error));
     to = `/contributions/${started.contributionId}`;
   } catch (error) {
-    to = withNotice(`/tips/new?call=${callId}&amount=${encodeURIComponent(amount)}`, problem(error));
+    to = withNotice(`/tips/new?call=${callId}&amount=${encodeURIComponent(amount)}`, problem(error, await viewerLanguage()));
   }
   redirect(to);
 }
@@ -75,11 +86,12 @@ export async function letTipGoAsHostAction(formData: FormData) {
   const user = await requireUser("/");
   const tip = await hostsTip(user.id, formData);
   if (!tip) redirect("/");
-  let notice = "The tip is being let go. This page says so once that is done.";
+  const language = await viewerLanguage();
+  let notice: string = words(language, "tip-page").lettingGo;
   try {
     await letPaymentGo({ paymentId: tip.paymentId, by: "host", actorId: user.id });
   } catch (error) {
-    notice = problem(error);
+    notice = problem(error, language);
   }
   redirect(withNotice(`/calls/${tip.callId}/results`, notice));
 }
@@ -89,16 +101,17 @@ export async function refundTipAsHostAction(formData: FormData) {
   const user = await requireUser("/");
   const tip = await hostsTip(user.id, formData);
   if (!tip) redirect("/");
+  const language = await viewerLanguage();
   let notice: string;
   try {
     const request = idOf(formData.get("request"));
-    if (!request) throw new ContributionError("Please open the page again. Nothing was refunded.");
+    if (!request) throw new ContributionError(CONTRIBUTION_REFUSALS.openAgainRefund);
     const amountCents = readSum(String(formData.get("amount") ?? ""));
     const refund = await refundContribution({ paymentId: tip.paymentId, amountCents, by: "host", deciderId: user.id, reason: String(formData.get("reason") ?? "").replace(/\s+/g, " ").trim().slice(0, 300), requestKey: request });
     // The amount that is really owed: a form sent a second time gets the refund its first sending made.
-    notice = `The refund of ${formatMoney(refund.amountCents)} is on its way to the customer's card.`;
+    notice = say(words(language, "tip-page").refundOnWay, { amount: formatMoney(refund.amountCents) }, language);
   } catch (error) {
-    notice = problem(error);
+    notice = problem(error, language);
   }
   redirect(withNotice(`/calls/${tip.callId}/results`, notice));
 }

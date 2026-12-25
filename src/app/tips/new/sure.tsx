@@ -13,8 +13,10 @@ import { useRef } from "react";
  * "Cancel". When it opens its sentence has the keyboard, not a button, so a key that was on its way to the page
  * cannot answer it. "Confirm" sends the form the button stands in. The button of a tip with a box sends nothing by
  * itself, so a press before the scripts have loaded is lost and not a tip without the question.
+ *
+ * `said`: the three buttons' words in the reader's language, handed over by the page (plans/171, part 4, piece 4k).
  */
-export function ContinueToCard({ sure }: { sure: string | null }) {
+export function ContinueToCard({ sure, said }: { sure: string | null; said: { goOn: string; confirm: string; cancel: string } }) {
   const box = useRef<HTMLDialogElement>(null);
   const sentence = useRef<HTMLParagraphElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -31,7 +33,7 @@ export function ContinueToCard({ sure }: { sure: string | null }) {
           sentence.current?.focus();
         }}
       >
-        Continue to the card step
+        {said.goOn}
       </button>
       {sure !== null && (
         <dialog
@@ -54,10 +56,10 @@ export function ContinueToCard({ sure }: { sure: string | null }) {
                 button.current?.form?.requestSubmit();
               }}
             >
-              Confirm
+              {said.confirm}
             </button>
             <button type="button" className="rounded border border-stone-300 px-5 py-2 font-medium" onClick={() => box.current?.close()}>
-              Cancel
+              {said.cancel}
             </button>
           </div>
         </dialog>

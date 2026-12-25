@@ -4,13 +4,15 @@
  */
 
 import { Refusal } from "@/lib/home/refusal";
+import { CONTRIBUTION_REFUSALS as NO } from "./contribution-refusals";
 
 /**
  * A contribution was refused for a reason a person can read. Nothing was changed.
  *
- * A refusal that can know its sentence (plans/171, part 2, rule 3): one made from an entry of a words object and
- * the values of its blanks can be said in the reader's language by the page that catches it. One made from a
- * finished text, as most still are, is shown as it is, in English.
+ * A refusal that knows its sentence (plans/171, part 2, rule 3): made from an entry of a words object and the
+ * values of its blanks, it can be said in the reader's language by the page that catches it. What a person reads
+ * is thrown from ./contribution-refusals.ts and ./tip-refusals.ts (plans/171, part 4, piece 4k); what only the
+ * founder reads is still made from a finished English text, and is shown as it is.
  */
 export class ContributionError<T extends string = string> extends Refusal<T> {}
 
@@ -48,9 +50,11 @@ export const CONTRIBUTION = {
  * cents, or refuses it in words for the person. US dollars only.
  */
 export function readAmount(typed: string): number {
-  const amount = readSum(typed, "The largest contribution is $100,000.");
-  if (amount < CONTRIBUTION.minCents) throw new ContributionError("The smallest contribution is $5.");
-  if (amount > CONTRIBUTION.maxCents) throw new ContributionError("The largest contribution is $100,000.");
+  // The two limits in whole dollars, as money is always written: "$5", "$100,000".
+  const tooLarge = () => new ContributionError(NO.largest, { amount: `$${(CONTRIBUTION.maxCents / 100).toLocaleString("en-US")}` });
+  const amount = readSum(typed, tooLarge);
+  if (amount < CONTRIBUTION.minCents) throw new ContributionError(NO.smallest, { amount: `$${CONTRIBUTION.minCents / 100}` });
+  if (amount > CONTRIBUTION.maxCents) throw tooLarge();
   return amount;
 }
 
@@ -58,10 +62,10 @@ export function readAmount(typed: string): number {
  * Reads any sum of money typed in dollars and cents ("25", "25.5", "$1,000.00"), in cents: a
  * refund's amount, for example, which can be less than the smallest contribution.
  */
-export function readSum(typed: string, tooLarge: string | (() => ContributionError) = "That amount is too large."): number {
+export function readSum(typed: string, tooLarge: string | (() => ContributionError) = NO.tooLarge): number {
   const text = typed.trim().replace(/^\$\s*/, "");
   // Either plain digits, or digits grouped in threes with commas; then, if any, one or two digits of cents.
-  if (!/^(\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?$/.test(text)) throw new ContributionError("Please type an amount in dollars, like 25 or 25.50.");
+  if (!/^(\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?$/.test(text)) throw new ContributionError(NO.typeAmount);
   const [dollars, cents = ""] = text.replace(/,/g, "").split(".");
   // (`tooLarge` as a function: the caller's own refusal, which knows its sentence.)
   if (dollars.length > 7) throw typeof tooLarge === "string" ? new ContributionError(tooLarge) : tooLarge();
@@ -78,7 +82,7 @@ export const SUGGESTED_AMOUNTS = 3;
  */
 export function readSuggested(typed: string[]): number[] {
   const filled = typed.map((box) => box.trim()).filter((box) => box !== "");
-  if (filled.length > SUGGESTED_AMOUNTS) throw new ContributionError(`You can suggest up to ${SUGGESTED_AMOUNTS} amounts.`);
+  if (filled.length > SUGGESTED_AMOUNTS) throw new ContributionError(NO.suggestUpTo, { most: SUGGESTED_AMOUNTS });
   return [...new Set(filled.map(readAmount))].sort((a, b) => a - b);
 }
 
@@ -95,6 +99,16 @@ export function suggestedOf(kept: string): number[] {
 /** The kinds of contribution a project takes: the ones its host suggests an amount for. */
 export function kindsOffered(project: { suggestedOnce: string; suggestedMonthly: string }): Array<"once" | "monthly"> {
   return [...(suggestedOf(project.suggestedOnce).length > 0 ? (["once"] as const) : []), ...(suggestedOf(project.suggestedMonthly).length > 0 ? (["monthly"] as const) : [])];
+}
+
+/**
+ * Why a project does not take a contribution of this kind right now, or null when it does: its host suggests no
+ * amount for it. The page before paying and the start of a contribution say the same. The answer is a sentence
+ * without a blank of ./contribution-refusals.ts, in English: a `ContributionError` made from it knows its sentence.
+ */
+export function kindNotOffered(project: { suggestedOnce: string; suggestedMonthly: string }, kind: "once" | "monthly"): string | null {
+  if (kindsOffered(project).includes(kind)) return null;
+  return kind === "monthly" ? NO.noMonthly : NO.onlyMonthly;
 }
 
 /**

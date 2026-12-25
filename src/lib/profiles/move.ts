@@ -131,14 +131,10 @@ export async function lastSwitchOf(userId: string, reader: Reader = db): Promise
   return last ? { to: last.to, across: { from: last.from, fromWay: payWayOf(last.from), toWay: payWayOf(last.to) } } : null;
 }
 
-// plans/171, part 4.
-/** On the website only, for a host with a project, before she starts a move (the phone apps say nothing about a project). */
-export const MOVE_PROJECT_NOTE = `Projects are not offered for hosts based in ${SIX_NAMES_OR}. While you are based in one of them, your project is not shown and its monthly contributions are not charged. Nothing is deleted: if you move back, your project is shown again and the monthly contributions go on.`;
-
 /**
  * Whether the website tells this host, before she changes her country or starts a move, what being based in one of
  * the six does to her project: she is based in one of the 33 and has a project that is shown now. (Never in the phone apps, which say
- * nothing about projects.)
+ * nothing about projects. The sentence itself is one of her project's: `moveNote` in src/lib/projects/terms.ts.)
  */
 export async function projectNoteFor(hostId: string, country: string, reader: Reader = db): Promise<boolean> {
   if (payWayOf(country) !== "connect") return false;

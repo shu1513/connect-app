@@ -3,18 +3,32 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Linked } from "@/app/contributions/drawn";
 import { SitePage } from "@/components/site-page";
 import { db, schema } from "@/db";
+import { amountRow, strongAmount } from "@/lib/contributions/contribution-page";
+import { contributionSaid, refusedSaid } from "@/lib/contributions/contribution-said";
 import { ContributionError } from "@/lib/contributions/rules";
 import { callDay, reachesHost, readTip, refusal, sureWords, TIP_WORDING_VERSION, tipSentences, whyNoTip } from "@/lib/contributions/tip-rules";
+import { tipSaid } from "@/lib/contributions/tip-said";
+import { TIP_TERMS_WORDS } from "@/lib/contributions/tip-terms-words";
 import { tipFacts, tipTermsOfHost } from "@/lib/contributions/tips";
+import { TIP_PAGE_WORDS } from "@/lib/contributions/tip-page-words";
+import { sentenceLanguage } from "@/lib/home/day-names";
+import { nameIn, type NameIn } from "@/lib/home/person-words";
+import { say } from "@/lib/home/say";
+import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
-import { formatMoney } from "@/lib/payments/access";
 import { requireUser } from "@/lib/session";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 import { startTipAction } from "../actions";
 import { ContinueToCard } from "./sure";
 
-export const metadata: Metadata = { title: "Send a thank-you" };
+/** The page's name is the small link that leads to the box after a call: "Send a thank-you" (the area "tip"). */
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "tip").link };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +40,12 @@ const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * writes nothing: it only makes the id of a request. The tip is written when the form is sent.
  *
  * The address names the call and the tip as the person picked or typed it on the call's results.
+ *
+ * Every sentence is said in the reader's language (plans/171, part 4, piece 4k), from areas only the website
+ * reads: this page's own ("tip-page"), the box's sentence ("tip"), what the person agrees to ("tip-terms", and
+ * the lines a tip's page shares with a contribution's, "contribution-terms"), and what a tip is refused with.
+ * The stand-in for a host who cannot be named and the button to the card step are a membership's words, read
+ * from its area (src/lib/contributions/contribution-said.ts).
  */
 export default async function NewTipPage(props: PageProps<"/tips/new">) {
   const query = await props.searchParams;
@@ -40,31 +60,37 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
   // Someone else's call and one that does not exist look the same.
   if (!call || call.customerId !== user.id) notFound();
   const [profile] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, call.hostId));
-  const hostName = profile?.displayName ?? "your host";
+  const language = await viewerLanguage();
+  const said = contributionSaid(language);
+  const own = said.tipPage;
+  const terms = { terms: words(language, "tip-terms"), language };
+  // A host whose page cannot be read is called by a membership's stand-in for her (it stands once, in that area),
+  // in the language of the sentence it goes into: English while that sentence still waits for its translation.
+  const hostName: NameIn = profile?.displayName ?? ((inside) => contributionSaid(inside).shared.yourHost);
   const back = `/calls/${call.id}/results`;
 
   // Asked here so that a page that cannot lead anywhere says so at once; asked again, under its locks, when the form is sent.
   const why = whyNoTip(await tipFacts(db, user.id, call, new Date()));
   // What the card payment costs depends on the host's country (plans/78, part 4).
-  const { terms } = await tipTermsOfHost(db, call.hostId);
+  const { terms: feeTerms } = await tipTermsOfHost(db, call.hostId);
   let tipCents: number | null = null;
   let amountProblem: string | null = null;
   try {
     tipCents = readTip(typed);
   } catch (error) {
     if (!(error instanceof ContributionError)) throw error;
-    amountProblem = typed ? error.message : "Please pick or type an amount.";
+    amountProblem = typed ? refusalSaid(error, language) : said.own.pickAmount;
   }
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <p className="text-sm">
         <Link href={back} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← My call with {hostName}
+          {say(own.backToCall, { host: nameIn(hostName, own.backToCall, TIP_PAGE_WORDS.backToCall, language) }, language)}
         </Link>
       </p>
       {/* The heading invites with "thank-you" (the founder, 23 December 2026); the sentences below, which the person agrees to, say "tip". */}
-      <h1 className="mt-2 text-2xl font-semibold">A thank-you for {hostName}</h1>
+      <h1 className="mt-2 text-2xl font-semibold">{say(own.title, { host: nameIn(hostName, own.title, TIP_PAGE_WORDS.title, language) }, language)}</h1>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -74,22 +100,29 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
 
       {why ? (
         <p className="mt-6 text-sm" data-cannot>
-          {refusal(why)}
+          {refusedSaid(refusal(why), language)}
         </p>
       ) : tipCents === null ? (
         <p className="mt-6 text-sm" data-amount-problem>
-          {amountProblem}{" "}
-          <Link href={back} className="underline underline-offset-2">
-            Choose an amount on the call&apos;s page.
-          </Link>
+          <Linked
+            parts={amountRow(amountProblem ?? said.own.pickAmount, "call", said)}
+            links={{
+              page: (text) => (
+                <Link href={back} className="underline underline-offset-2">
+                  {text}
+                </Link>
+              ),
+            }}
+          />
         </p>
       ) : (
         <section className="mt-6 text-sm" data-summary>
           <p className="text-base">
-            <strong>{formatMoney(tipCents)}, once</strong>
+            <strong>{strongAmount({ kind: "once", amountCents: tipCents }, said)}</strong>
           </p>
           <ul className="mt-3 list-disc space-y-2 pl-5">
-            {tipSentences({ tipCents, hostName, callOn: callDay(user, call.startsAt), terms }).map((sentence) => (
+            {/* The day of the call stands inside the first sentence, so it is written in that sentence's language. */}
+            {tipSentences({ tipCents, hostName, callOn: callDay(user, call.startsAt, sentenceLanguage(terms.terms.pay, TIP_TERMS_WORDS.pay, language)), terms: feeTerms }, terms).map((sentence) => (
               <li key={sentence}>{sentence}</li>
             ))}
           </ul>
@@ -100,10 +133,10 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
             <input type="hidden" name="request" value={randomUUID()} />
             <input type="hidden" name="wording" value={TIP_WORDING_VERSION} />
             {/* What this page said the host receives: the tip does not start if that is no longer so. */}
-            <input type="hidden" name="reaches" value={reachesHost(tipCents, terms)} />
+            <input type="hidden" name="reaches" value={reachesHost(tipCents, feeTerms)} />
             {/* A tip of $100.00 or more asks once more, in a box, before it goes on (plans/118, decision 8). */}
-            <ContinueToCard sure={sureWords(tipCents, hostName)} />
-            <p className="mt-2 opacity-70">The next step asks for your card. Nothing is held until you have paid there.</p>
+            <ContinueToCard sure={sureWords(tipCents, hostName, tipSaid(language))} said={{ goOn: said.shared.toCardStep, confirm: own.confirm, cancel: said.shared.cancel }} />
+            <p className="mt-2 opacity-70">{said.terms.cardNext}</p>
           </form>
         </section>
       )}

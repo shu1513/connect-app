@@ -207,8 +207,9 @@ export default async function HomePage(props: PageProps<"/">) {
   // "Suggested hosts" (piece 2b), and the greeting, the card of the next call, "Upcoming calls", "My requests", the
   // green row and "Hosts I follow" (piece 2c, `said`), the calendar (piece 2d), and the wait of a call asked for
   // right now (piece 2j), and what only a host reads (part 3: the areas "home-host", "reminders", "host-calendar",
-  // and the words of "Requests for calls"). What stays English below says why, each at its place: member time, the
-  // refund row and the diary (part 4).
+  // and the words of "Requests for calls"), the refund row (part 4, piece 4f) and the diary's news (part 4, piece
+  // 4k: the area "diary-news", which only the website reads). What stays English below says why, at its place:
+  // member time (part 4, piece 4c).
   const language = await viewerLanguage();
   const search = words(language, "search");
   const said = words(language, "home");
@@ -894,10 +895,11 @@ export default async function HomePage(props: PageProps<"/">) {
       {/* The feed: the newest videos of the hosts this person follows, the most relevant first. It loads more as the person scrolls. */}
       <div className="min-w-0 xl:col-start-1 xl:row-start-2">
         {/* The diary's news (shown only while projects are switched on) keeps its place after "Hosts I follow" on a narrow screen. */}
-        {/* plans/171, part 4: the diary, moved later into words that only the website reads (the phone apps must never be handed them). */}
+        {/* Its words are the area "diary-news", which only the website reads (the phone apps must never be handed them);
+            "Read the diary" is the word of the project's own box (the area "project-diary", the website's alone too). */}
       {news.length > 0 && (
         <section className={`${warm.card} mt-6`} data-diary-news>
-          <h2 className={sectionTitle}>News from my hosts</h2>
+          <h2 className={sectionTitle}>{words(language, "diary-news").title}</h2>
           <ul className="mt-2">
             {news.map((post) => {
               const picture = (pictures.get(post.postId) ?? [])[0];
@@ -906,7 +908,10 @@ export default async function HomePage(props: PageProps<"/">) {
                   <div className="flex items-center gap-3">
                     <HostPhoto photoId={photos.get(post.hostId) ?? null} name={post.hostName} small />
                     <p className="min-w-0 text-sm">
-                      <span className="font-bold">{post.hostName}</span> in {post.projectName}
+                      {/* The sentence is cut at its mark before the names go in: a name that holds a mark stays the letters it is. */}
+                      {sentenceParts(words(language, "diary-news").inProject, { host: post.hostName, project: post.projectName }, {}, language).map((part, place) =>
+                        typeof part === "string" ? part : "bold" in part ? <span key={place} className="font-bold">{part.bold}</span> : null,
+                      )}
                       <br />
                       <span className="text-[#57534e]">
                         <LocalTime iso={post.writtenAt.toISOString()} />
@@ -921,7 +926,7 @@ export default async function HomePage(props: PageProps<"/">) {
                   <p className="mt-3 text-[#44403c]" data-news-text>{firstLines(post.text, HOME.newsLetters)}</p>
                   <p className="text-sm">
                     <Link href={`/h/${post.handle}/project/${post.projectId}`} className={plainLink}>
-                      Read the diary
+                      {words(language, "project-diary").read}
                     </Link>
                   </p>
                 </li>
