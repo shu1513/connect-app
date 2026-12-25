@@ -29,12 +29,19 @@ export type AppArea = keyof typeof APP_AREAS;
 
 const made = new Map<string, unknown>();
 
+/**
+ * A test build started with EXPO_PUBLIC_WORDS_MARKED=1 writes each of the app's own sentences that has no
+ * translation between two marks, "‹Home›", as the test server does (src/lib/words.ts; plans/171, part 2, rule
+ * 6). Never in a build for the stores.
+ */
+const WAITING_MARKED = __DEV__ && process.env.EXPO_PUBLIC_WORDS_MARKED === "1";
+
 /** An area's sentences in a language: English where the app carries no translation that is up to date. */
 export function wordsIn<Area extends AppArea>(language: string, area: Area): (typeof APP_AREAS)[Area] {
   const english = APP_AREAS[area];
   if (language === "en") return english;
   const key = `${language}/${area}`;
-  if (!made.has(key)) made.set(key, translated(english, pairsOf(BUNDLED[language]?.[area])));
+  if (!made.has(key)) made.set(key, translated(english, pairsOf(BUNDLED[language]?.[area]), WAITING_MARKED));
   return made.get(key) as (typeof APP_AREAS)[Area];
 }
 

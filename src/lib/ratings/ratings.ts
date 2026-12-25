@@ -12,9 +12,10 @@ import type { Call } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
 import { roleOnCall } from "@/lib/calls";
 import { RATING, callIsOver, changeDeadline, countedUpTo, rateState, shownAverage, validStars, type CountedRating, type RateState, type ShownAverage } from "./rules";
+import { Refusal } from "@/lib/home/refusal";
 
 /** A problem the person can understand. Its message is safe to show them. */
-export class RatingError extends Error {}
+export class RatingError<T extends string = string> extends Refusal<T> {}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Reader = Pick<typeof db, "select">;

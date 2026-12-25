@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { say } from "./say";
-import { markedEnglish, sentencesOf, translated, waitingIn, type Translations } from "./translated";
+import { markedEnglish, sentencesOf, shownWaiting, translated, type Translations, waitingIn } from "./translated";
 
 const ENGLISH = {
   title: "Your account",
@@ -84,5 +84,20 @@ describe("what a round of translating has to write", () => {
 
   it("nothing waits when every sentence has its translation", () => {
     expect(waitingIn({ title: ENGLISH.title }, GERMAN)).toEqual([]);
+  });
+});
+
+describe("sentences that wait for a translation, marked for a test server", () => {
+  const ENGLISH = { title: "Your account", save: "Save", minutes: "{n, plural, one {# minute} other {# minutes}}", rows: ["One", "Two"] } as const;
+  const pairs = { title: ["Your account", "Dein Konto"], save: ["Keep", "Behalten"], "rows.1": ["Two", "Zwei"] } as const;
+
+  it("a translated sentence stays as it is; one that waits stands between the marks", () => {
+    expect(translated(ENGLISH, pairs, true)).toEqual({ title: "Dein Konto", save: "‹Save›", minutes: "‹{n, plural:en, one {# minute} other {# minutes}}›", rows: ["‹One›", "Zwei"] });
+  });
+
+  it("nothing is marked unless it is asked for", () => {
+    expect(translated(ENGLISH, pairs)).toEqual(translated(ENGLISH, pairs, false));
+    expect(translated(ENGLISH, pairs).save).toBe("Save");
+    expect(shownWaiting("Home")).toBe("‹Home›");
   });
 });

@@ -82,6 +82,14 @@ export function readTranslationsStrictly(language: Language, area: string, folde
 const kept = new Map<string, { english: unknown; words: unknown }>();
 
 /**
+ * A test server started with WORDS_MARKED=1 writes every sentence that has no translation between two marks,
+ * "‹Home›", for a reader of another language (plans/171-the-app-in-your-language/02-a-customers-way.md, rule
+ * 6): a part of the plan moves sentences without translating them, and this is how a moved screen is told from
+ * one that has not been moved. Never on the live site, whatever is set there.
+ */
+const WAITING_MARKED = process.env.WORDS_MARKED === "1" && process.env.NODE_ENV !== "production";
+
+/**
  * The English object `english` of the area `area`, in `language`: the same shape, each sentence
  * translated where a translation made from exactly this English sentence exists, English where
  * not. For English, the object itself.
@@ -93,7 +101,7 @@ export function wordsIn<T>(language: Language, area: string, english: T, folder:
   const key = `${folder}\n${language}\n${area}`;
   const found = kept.get(key);
   if (found && found.english === english) return found.words as T;
-  const words = translated(english, readTranslations(language, area, folder));
+  const words = translated(english, readTranslations(language, area, folder), WAITING_MARKED);
   if (process.env.NODE_ENV !== "development") kept.set(key, { english, words });
   return words;
 }

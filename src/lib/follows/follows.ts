@@ -20,9 +20,10 @@ import { publicProfile } from "@/lib/profiles/profiles";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { switches } from "@/lib/safety/switches";
 import { FOLLOW, followsAfterCall, inListOrder } from "./rules";
+import { Refusal } from "@/lib/home/refusal";
 
 /** A problem the person can understand. Its message is safe to show them. */
-export class FollowError extends Error {}
+export class FollowError<T extends string = string> extends Refusal<T> {}
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Reader = Pick<typeof db, "select">;

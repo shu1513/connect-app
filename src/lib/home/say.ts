@@ -79,6 +79,9 @@ export type BlanksOf<T extends string> = string extends T
   ? Values
   : { [Name in Extract<Found<T>, ["count", string]>[1] as Real<Name>]: number } & { [Name in Extract<Found<T>, ["blank", string]>[1] as Real<Name>]: string | number } & Values;
 
+/** Whether a sentence written in the code has a blank or a count: false for one without, and for a text that is not known until the code runs. */
+export type HasBlanks<T extends string> = string extends T ? false : [Found<T>] extends [never] ? false : true;
+
 /**
  * A sentence read into its pieces: plain words, a blank, a plural with its forms (each read the
  * same way), or something in braces that is neither. `raw` is the piece as it was written. The

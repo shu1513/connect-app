@@ -17,6 +17,7 @@ import { languageOfAsker } from "@/lib/language-kept";
 import { switches, type Switches } from "@/lib/safety/switches";
 import { signedInFrom, type SignedIn } from "@/lib/session";
 import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 import { comesTheAppsWay, isTooOld, LANGUAGE_HEADER, signInFrom, whyNot, type AppClient, type Who } from "./rules";
 import type { Refusal, RefusalCode } from "./types";
 import { APP_NAME } from "../home/app-name";
@@ -48,6 +49,14 @@ const NOT_KEPT = { "cache-control": "private, no-store" };
 export function refuse(code: RefusalCode, message?: string, page?: string, language: Language = ENGLISH): Response {
   const body: Refusal = { error: { code, message: message ?? say(words(language, "door")[code] as string, { app: APP_NAME }, language), ...(page ? { page } : {}) } };
   return Response.json(body, { status: STATUS[code], headers: NOT_KEPT });
+}
+
+/**
+ * A refusal for something that was caught (plans/171, part 2, rule 3): a `Refusal` says its own sentence in the
+ * asker's language, with its own values; any other error's message is sent as it is.
+ */
+export function refuseWith(code: RefusalCode, error: unknown, language: Language, page?: string): Response {
+  return refuse(code, refusalSaid(error, language), page, language);
 }
 
 /** An answer of the door. */
