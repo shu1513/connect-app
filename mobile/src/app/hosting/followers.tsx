@@ -2,8 +2,10 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState } from "react-native";
 import type { AppFollowers } from "../../../../src/lib/app-door/types";
-import { ask } from "@/lib/api";
-import { UNREACHABLE } from "@/lib/api-rules";
+import { noteShown } from "../../../../src/lib/home/note-page";
+import { ask, unreachable } from "@/lib/api";
+import { ownTagNow } from "@/lib/date-locale";
+import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { isFollowers } from "@/lib/people-rules";
 import { Asker } from "@/requests/asker";
@@ -22,6 +24,10 @@ import { BackLink, Card, Heading, Loading, Notice, Page, Problem, TextLink, Titl
  * when the person comes back to the app.
  */
 export default function HostFollowersScreen() {
+  // What the screen says by itself, in the app's language (plans/171, piece 3t): its title before the answer has
+  // come. Everything else is the server's, in the asker's language.
+  const own = useWords("people");
+  const language = useLanguage();
   const { refresh: askOpening } = useOpening();
   const [page, setPage] = useState<AppFollowers | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -60,7 +66,7 @@ export default function HostFollowersScreen() {
         void askOpening();
       } else {
         // Connect could not be reached. What is on the screen is the last answer that came, with a line saying so.
-        setProblem(UNREACHABLE);
+        setProblem(unreachable());
         if (turning) setTop({ y: 0 });
       }
     },
@@ -88,7 +94,7 @@ export default function HostFollowersScreen() {
       }}
     >
       <BackLink onBack={back} />
-      <Title>{page?.title ?? "My followers"}</Title>
+      <Title>{page?.title ?? own.followersTitle}</Title>
       {page ? (
         <>
           {page.count ? <Heading>{page.count}</Heading> : null}
@@ -118,7 +124,8 @@ export default function HostFollowersScreen() {
                 {one.asked?.note && noteOpen ? (
                   <>
                     <Heading>{one.asked.note.title}</Heading>
-                    <Words>{one.asked.note.text}</Words>
+                    {/* Her note is only shown here: a date line in it is written the reader's way. */}
+                    <Words>{noteShown(one.asked.note.text, language, ownTagNow())}</Words>
                   </>
                 ) : null}
               </Card>

@@ -9,6 +9,7 @@ import { personPage } from "@/lib/home/we-talked";
 import { addTimeThenInvite } from "@/lib/membership/add-time-invite";
 import { invite, takeBackInvitation } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
+import { words } from "@/words/areas";
 import { withNotice } from "@/lib/notice";
 import { callForParticipant } from "@/lib/payments/access";
 import { addReminder, checkInsAbout, peopleToRemind, ReminderError, removeCheckIn, setCheckIn, takeOffCheckIn } from "@/lib/people/check-ins";
@@ -17,10 +18,12 @@ import { NoteChangedError, NoteError, saveHostNote } from "@/lib/people/contacts
 import { hideFollowUp } from "@/lib/people/follow-up";
 import { hideNotLately } from "@/lib/people/not-lately";
 import { removeDatedNote } from "@/lib/people/dated-notes";
-import { DATED_NOTE_WORDS, NOTE_PAGE_WORDS } from "@/lib/people/note-rules";
+import { DATED_NOTE_WORDS } from "@/lib/people/note-rules";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
 import { safeNext } from "@/lib/safe-next";
 import { getUser, requireActiveUser, requireUser } from "@/lib/session";
+import { viewerLanguage } from "@/lib/language";
+import { refusalSaid } from "@/words/said";
 
 /** What the notes page is answered when it saves (src/components/note-page.tsx). `stop`: saving again from this page cannot help. */
 export type NoteSaved = { ok: true; stored: string | null } | { ok: false; error: string; stop: boolean };
@@ -33,25 +36,31 @@ export type NoteSaved = { ok: true; stored: string | null } | { ok: false; error
  * Everything in `input` comes from the browser. `shown` (the note as that page last knew it stored) is only ever
  * compared with the stored note. `hostId` is who the page was drawn for: when someone else is signed in by now
  * (another tab signed in as another host), nothing is saved, so a note never lands in another host's notepad.
+ *
+ * What it answers with is said in the language of whoever looks (plans/171, piece 3t): a refusal's own sentence
+ * (the area "notes-refusals"), and the page's sentences (the area "notes").
  */
 export async function saveNoteNow(input: { hostId: string; customerId: string; callId?: string; text: string; shown: string | null }): Promise<NoteSaved> {
+  const language = await viewerLanguage();
+  const said = words(language, "notes");
+  const wentWrong = words(language, "sign-in").wentWrong;
   const given = (input ?? {}) as Record<string, unknown>;
-  if (typeof given.hostId !== "string" || typeof given.customerId !== "string" || (given.callId !== undefined && typeof given.callId !== "string") || typeof given.text !== "string" || (given.shown !== null && typeof given.shown !== "string")) return { ok: false, error: NOTE_PAGE_WORDS.wentWrong, stop: false };
+  if (typeof given.hostId !== "string" || typeof given.customerId !== "string" || (given.callId !== undefined && typeof given.callId !== "string") || typeof given.text !== "string" || (given.shown !== null && typeof given.shown !== "string")) return { ok: false, error: wentWrong, stop: false };
   // Asked without sending the browser to the login page: someone whose login ran out while they were typing keeps what they typed.
   const user = await getUser();
-  if (!user) return { ok: false, error: NOTE_PAGE_WORDS.signedOut, stop: false };
-  if (user.id !== given.hostId) return { ok: false, error: NOTE_PAGE_WORDS.someoneElse, stop: true };
+  if (!user) return { ok: false, error: said.signedOut, stop: false };
+  if (user.id !== given.hostId) return { ok: false, error: said.someoneElse, stop: true };
   try {
     // With a call named, it is that call's own note (plans/164, rule 11): who the customer is comes from the call, never from the browser.
     if (given.callId !== undefined) return { ok: true, stored: await saveCallNote({ hostId: user.id, callId: given.callId, text: given.text, shown: given.shown, now: new Date() }) };
     return { ok: true, stored: await saveHostNote({ hostId: user.id, customerId: given.customerId, text: given.text, shown: given.shown, now: new Date() }) };
   } catch (error) {
-    if (error instanceof NoteError) return { ok: false, error: error.message, stop: error instanceof NoteChangedError };
+    if (error instanceof NoteError) return { ok: false, error: refusalSaid(error, language), stop: error instanceof NoteChangedError };
     // Never the error itself: a database error carries the statement's values, which here are the note that was
     // typed and the note that was stored. Only what kind of error it was is written down.
     const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code;
     console.error(`[contacts] could not save a note (${error instanceof Error ? error.name : "unknown error"}${typeof code === "string" ? `, database code ${code}` : ""})`);
-    return { ok: false, error: NOTE_PAGE_WORDS.wentWrong, stop: false };
+    return { ok: false, error: wentWrong, stop: false };
   }
 }
 

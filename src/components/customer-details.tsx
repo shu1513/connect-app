@@ -1,10 +1,9 @@
-import Link from "next/link";
+import { PersonPageLink } from "@/components/person-page-link";
 import { AboutCustomer } from "@/components/about-customer";
 import { AddNote, LatestNote } from "@/components/latest-note";
 import { WeTalkedLines } from "@/components/we-talked";
 import { type CustomerDetails } from "@/lib/home/rules";
-import { ENGLISH } from "@/lib/home/languages";
-import { pageWords, personPage, photosTogether, WE_TALKED_WORDS } from "@/lib/home/we-talked";
+import { photosTogether } from "@/lib/home/we-talked";
 
 /**
  * What a host sees about the customer of a call she hosts, on the home page (plans/38): what they
@@ -37,6 +36,7 @@ export function CustomerDetailsLines({ callId, name, about, photoId = null, shor
           &ldquo;{about.words}&rdquo;
         </p>
       )}
+      {/* plans/171, part 3: "ID confirmed", "My member" and "First call with me" are piece 3o's (its area "host-requests"), on a branch this piece does not have. */}
       {(about.idConfirmed || about.member || first) && (
         <p className="mt-1 text-[#57534e]">
           {about.idConfirmed && (
@@ -52,20 +52,14 @@ export function CustomerDetailsLines({ callId, name, about, photoId = null, shor
       )}
       {!first && (
         <div className="mt-1" data-customer-before={about.callsBefore}>
-          {/* plans/171, part 3: a host's screen, moved later. */}
-          <WeTalkedLines talked={{ times: about.callsBefore, firstAt: about.firstCallAt, lastAt: about.lastCallAt }} name={together ? null : name} said={WE_TALKED_WORDS} language={ENGLISH} />
+          {/* In the page's language, like her note and "Sam's page" below (plans/171, piece 3t): these parts take their sentences from the frame around all pages. */}
+          <WeTalkedLines talked={{ times: about.callsBefore, firstAt: about.firstCallAt, lastAt: about.lastCallAt }} name={together ? null : name} />
         </div>
       )}
       {/* The key: when this place comes to hold another call, a note that was open is closed again. */}
       {about.latestNote && (noteOpen ? <LatestNote key={callId} name={name} note={about.latestNote} /> : <AboutCustomer key={callId} name={name} text={about.latestNote.text} callAt={about.latestNote.callAt} folded />)}
       {noteOpen && !about.latestNote && about.personId && <AddNote personId={about.personId} />}
-      {page && about.personId && (
-        <p>
-          <Link href={personPage(about.personId)} className="inline-flex min-h-11 items-center underline underline-offset-2" data-person-page={about.personId}>
-            {pageWords(name)}
-          </Link>
-        </p>
-      )}
+      {page && about.personId && <PersonPageLink personId={about.personId} name={name} />}
     </div>
   );
 }

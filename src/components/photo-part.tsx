@@ -6,7 +6,7 @@ import { HostPhoto } from "@/components/host-photo";
 import { db, schema } from "@/db";
 import { canShowVideos, saidYes } from "@/lib/customer-videos/shown";
 import { APP_NAME } from "@/lib/home/app-name";
-import { CUSTOMER_VIDEOS_WORDS } from "@/lib/home/customer-videos";
+import { words } from "@/words/areas";
 import { YOUTUBE_CHANNEL } from "@/lib/posts/rules";
 import { bioSettings } from "@/lib/profiles/bio-check";
 import { accountsSaid } from "@/lib/profiles/accounts-said";
@@ -96,8 +96,8 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
           {/* Their own yes to showing this channel's newest videos to the hosts they book (plans/166, rule 1): off until they switch it on. */}
           {canShowVideos(social) && (
             <span className="flex w-full items-center gap-3" data-host-videos-slide={saidYes(social) ? "on" : "off"}>
-              <CustomerVideosSlide id={social.id} channel={social.providerAccountId ?? ""} on={saidYes(social)} label={CUSTOMER_VIDEOS_WORDS.slide} back="account" change={setVideosForHosts} />
-              <span className="min-w-0">{CUSTOMER_VIDEOS_WORDS.slide}</span>
+              <CustomerVideosSlide id={social.id} channel={social.providerAccountId ?? ""} on={saidYes(social)} label={words(mine.language, "people").videosSlide} back="account" change={setVideosForHosts} />
+              <span className="min-w-0">{words(mine.language, "people").videosSlide}</span>
             </span>
           )}
         </li>

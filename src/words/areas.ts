@@ -100,6 +100,9 @@ import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
 import { KEPT_TIME_WORDS } from "@/lib/home/kept-time-words";
 import { KEPT_TIME_REFUSALS } from "@/lib/booking/kept-refusals";
 import { FEWER_HOURS_REFUSALS, FEWER_HOURS_TERMS, FEWER_HOURS_WORDS } from "@/lib/booking/fewer-hours-words";
+import { PEOPLE_WORDS } from "@/lib/home/people-words";
+import { NOTES_WORDS } from "@/lib/home/notes-words";
+import { NOTE_REFUSALS } from "@/lib/people/note-refusals";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -280,6 +283,12 @@ export const AREAS = {
   "fewer-hours-terms": FEWER_HOURS_TERMS,
   /** What a look at that step is refused with (piece 3n). Only the server says it. */
   "fewer-hours-refusals": FEWER_HOURS_REFUSALS,
+  /** A host's people: "People I have talked to" with its rows and the page about one person, "My followers" with the line of her followers on "Insights", and a customer's newest videos for his host with his own slide for it (piece 3t). What she reads about managing a membership on that list is part 4 and is not in it. The phone apps say it too. */
+  people: PEOPLE_WORDS,
+  /** A host's notes about a person and about a call: the page she writes on, with no "Save", the latest note beside a coming call, and her notes for each call of the two (piece 3t). The heading "My notes with Sam" is the area "person". The phone apps say it too. */
+  notes: NOTES_WORDS,
+  /** What the server refuses with when a host saves a note about a person or about a call (piece 3t). Only the server says it. */
+  "notes-refusals": NOTE_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

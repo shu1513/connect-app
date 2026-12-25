@@ -46,6 +46,8 @@ import { LENGTH_WORDS } from "../../../src/lib/home/length-words";
 import { HOURS_WORDS } from "../../../src/lib/home/hours-words";
 import { HOURS_GRID_WORDS } from "../../../src/lib/home/hours-grid-words";
 import { KEPT_TIME_WORDS } from "../../../src/lib/home/kept-time-words";
+import { PEOPLE_WORDS } from "../../../src/lib/home/people-words";
+import { NOTES_WORDS } from "../../../src/lib/home/notes-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -117,6 +119,10 @@ export const APP_AREAS = {
   "hours-grid": HOURS_GRID_WORDS,
   /** "A time for one person" on the screen of her hours (piece 3n): the same. The server sends most of it with the screen; the app says from here what it says by itself (who the time is for, the line under the calendar, the question before a kept time is removed). What keeping a time is refused with is the server's to say (the area "kept-time-refusals"), and is not carried here. */
   "kept-time": KEPT_TIME_WORDS,
+  /** A host's people: "People I have talked to", the screen about one person and "My followers" (piece 3t): no translation yet. The server sends most of it; the app says from here what it says by itself (a screen's title before its answer has come, "Sam's page"). */
+  people: PEOPLE_WORDS,
+  /** A host's notes about a person and about a call (piece 3t): the same. The page she writes on, "Show more" under a long note, and the calls folded away. */
+  notes: NOTES_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

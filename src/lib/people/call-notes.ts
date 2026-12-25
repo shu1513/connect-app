@@ -12,6 +12,7 @@ import { db, schema } from "@/db";
 import { isUuid } from "@/lib/booking/rules";
 import type { LatestNote, NotesWith } from "@/lib/home/we-talked";
 import { haveAskedHost, holdForNote, hostNoteAbout, joined, NOTE_MAX, NoteChangedError, NoteError } from "./contacts";
+import { NOTE_REFUSALS } from "./note-refusals";
 import { tidyNote } from "./note-rules";
 
 const { calls, bookings } = schema;
@@ -80,8 +81,8 @@ export const latestOf = (newest: { text: string; callAt: string } | undefined, l
 export async function saveCallNote(input: { hostId: string; callId: string; text: string; shown: string | null; now: Date }): Promise<string | null> {
   const text = tidyNote(input.text);
   const shown = tidyNote(input.shown ?? "") || null;
-  if (text.length > NOTE_MAX) throw new NoteError(`A note can be up to ${NOTE_MAX.toLocaleString("en-US")} characters.`);
-  const refused = new NoteError("You can keep a note only for a call you hosted, once it has ended.");
+  if (text.length > NOTE_MAX) throw new NoteError(NOTE_REFUSALS.tooLong, { max: NOTE_MAX });
+  const refused = new NoteError(NOTE_REFUSALS.notYourCall);
   if (!isUuid(input.callId)) throw refused;
   return db.transaction(async (tx) => {
     // The call itself, asked each time (rule 14): she was its host...
