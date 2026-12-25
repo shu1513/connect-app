@@ -213,8 +213,8 @@ about those four.
   without real faces, and invented faces would be a small lie. So the call is two video
   boxes with a coloured circle and a letter. The link is plain letters so it stays sharp.
 
-Under each picture stands "Example screen", and each has a sentence for people who have
-the screen read aloud.
+Each picture has a sentence for people who have the screen read aloud. (Until 25 December
+2026 "Example screen" also stood under each one; see the end of this plan.)
 
 How they stay true: **one command takes all the real pictures again.** A small script puts
 Maya and Sam into a private test database, opens the real pages in a hidden browser and
@@ -765,3 +765,9 @@ found it right.
   picture dots). True, but the founder had never seen that one on the live site: the picture
   the founder looked at was 1,334 dots tall, and the founder asked for 9 AM to 5 PM by name.
   The new one is that, and shorter than what the founder saw.
+
+## No line under the pictures (the founder, 25 December 2026)
+
+The founder asked to take off "Example screen" and "Example picture" under the four pictures.
+Both are gone, and nothing stands in their place. The sentences read aloud for each picture
+stay. What this means for the law is in docs/for-the-lawyer.md, sections 61 and 72.

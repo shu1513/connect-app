@@ -45,27 +45,26 @@ const DARK = "bg-[#1c1917] text-white hover:bg-[#44403c]";
  * A real screen of Connect, cut to the part that matters, in a phone-shaped frame. The files are made by scripts/become-a-host-pictures.ts.
  *
  * The picture is a screen in English, and what is read aloud for it (`shot.alt`) says what that picture shows, with
- * its hours, amounts and buttons as they are drawn there: it stays English with the picture. Only the line under
- * it is the reader's (`caption`).
+ * its hours, amounts and buttons as they are drawn there: it stays English with the picture. No line stands under
+ * a picture (the founder, 25 December 2026).
  */
-function Shot({ shot, caption }: { shot: BecomeShot; caption: string }) {
+function Shot({ shot }: { shot: BecomeShot }) {
   return (
     <figure className="mx-auto w-full max-w-[340px]">
       <div className="overflow-hidden rounded-[26px] border-[6px] border-[#1c1917] bg-white">
         {/* eslint-disable-next-line @next/next/no-img-element -- a small saved picture; nothing to resize on the way */}
         <img src={`/become-a-host/${shot.file}`} width={shot.width} height={shot.height} alt={shot.alt} loading="lazy" decoding="async" className="block h-auto w-full" />
       </div>
-      <figcaption className="mt-2 text-center text-xs text-[#78716c]">{caption}</figcaption>
     </figure>
   );
 }
 
 /**
  * The call, as a picture the founder supplied (12 December 2026; plans/108, "The founder's picture of a call"): two
- * people in a video call, one filling the screen, one in the corner. It is not a screen of Connect, so its line says
- * "Example picture", not "Example screen". Before it, the call was drawn with two letters.
+ * people in a video call, one filling the screen, one in the corner. It is not a screen of
+ * Connect. Before it, the call was drawn with two letters.
  */
-function CallPicture({ alt, caption }: { /** What is read aloud for the picture, in the reader's language. */ alt: string; caption: string }) {
+function CallPicture({ alt }: { /** What is read aloud for the picture, in the reader's language. */ alt: string }) {
   const { file, width, height } = BECOME_CALL_PICTURE;
   return (
     <figure className="mx-auto w-full max-w-[340px]">
@@ -81,7 +80,6 @@ function CallPicture({ alt, caption }: { /** What is read aloud for the picture,
           className="block h-auto w-full"
         />
       </div>
-      <figcaption className="mt-2 text-center text-xs text-[#78716c]">{caption}</figcaption>
     </figure>
   );
 }
@@ -112,10 +110,10 @@ export default async function BecomeAHostPage() {
   const footerLink = `inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-[#9a3412] ${focus}`;
   // One picture beside each step, in the steps' order. Two pictures in one step made the words beside them stand under a tall empty space.
   const pictures = [
-    <Shot key="week" shot={BECOME_SHOTS.week} caption={said.exampleScreen} />,
-    <Shot key="request" shot={BECOME_SHOTS.request} caption={said.exampleScreen} />,
-    <CallPicture key="call" alt={say(said.callPicture, { host: BECOME_STORY.host, follower: BECOME_STORY.follower }, language)} caption={said.examplePicture} />,
-    <Shot key="earnings" shot={BECOME_SHOTS.earnings} caption={said.exampleScreen} />,
+    <Shot key="week" shot={BECOME_SHOTS.week} />,
+    <Shot key="request" shot={BECOME_SHOTS.request} />,
+    <CallPicture key="call" alt={say(said.callPicture, { host: BECOME_STORY.host, follower: BECOME_STORY.follower }, language)} />,
+    <Shot key="earnings" shot={BECOME_SHOTS.earnings} />,
   ];
 
   return (

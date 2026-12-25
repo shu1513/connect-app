@@ -3948,6 +3948,10 @@ itself say "at the earliest"? The step about requests now says "You can choose t
 or decline it." and the step about the call says "A private video call with your computer's
 browser or your phone."
 
+**The marks are gone (25 December 2026, asked for by the founder).** "Example screen" and
+"Example picture" no longer stand under the pictures. For point 5: may the pictures of made-up
+people, with an earnings amount ($94.80 from one call) in one of them, stand with no mark?
+
 
 ## 62. The Host Agreement says "self-employed", and the lowest price against minimum wages (new, 9 December 2026; decided by the founder; a draft of the Host Agreement, 14 December 2026)
 
@@ -4343,6 +4347,14 @@ a tool made it, whether that tool's terms allow business use, and whether a pict
 who do not exist must be marked as such anywhere the page is shown (the line "Example picture"
 is all it says today); and whether showing two happy "users" who are not users is a problem
 under the rules on misleading advertising.
+
+**The line is gone (25 December 2026, asked for by the founder).** Nothing under the picture
+says that it is an example. Two things follow. If a tool made the picture, the page now has no
+words at all where New York General Business Law § 396-b may ask for a clear notice ("Example
+picture" was already not enough: docs/legal/lawyer-review-2026-12-23/g5-platforms-content.md).
+And section 1.6 of the Terms of Service speaks of pictures "that are marked as examples", which
+no picture on this page is any more. **To decide:** whether a notice must come back, and whether
+section 1.6 should say "pictures of made-up people" instead.
 
 ## 73. The phone app keeps the last feed on the phone (new, plan 119, 13 December 2026; asked for by the founder; built)
 
