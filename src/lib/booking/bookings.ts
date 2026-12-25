@@ -28,6 +28,8 @@ import { switches } from "@/lib/safety/switches";
 import { BOOK_WORDS } from "./book-words";
 import { queueBookingEmails } from "./emails";
 import { bookedSoon, cardAllowedForPayAfter, fittingLengths, instantAnswerBy, instantStart, isAvailableNow, latestInstantStart, NOW, PAY_AFTER, payAfterEnd, takenNow } from "./now-rules";
+// What a call asked for right now refuses with (plans/171, piece 2j): each a sentence of its own area, said in the reader's language by whoever catches it.
+import { NOW_REFUSALS, NOW_REFUSAL_VALUES } from "./now-refusal-words";
 import { HOST_NOTE_WORDS, hostNoteOf } from "./host-note";
 import { AFTER_CALL_MINUTES, answerDeadline, CARD_CONSENT_VERSION, PAY_AFTER_CARD_VERSIONS, cardStaysInAccount, cardStepOpen, knownCardSaid, earliestStartFor, isUuid, keptStartBookable, HOST_AWAY, LIMITS, NOT_ANSWERED, PASSED_OVER, payByAtYes, readLengths, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, takenUntil, touches, TIME_TAKEN } from "./rules";
 import { ownDaysOf } from "./own-days";
@@ -51,16 +53,13 @@ export const DECLINED_BY_HOST = "declined by the host";
 /** Why a request ended that the host did not answer in her time. Also read back: the wait after an unanswered request for a call now. */
 /** Said to a customer who is already taken at the time they ask for, the time kept free after each call included. */
 export const TAKEN_THEN = `You already have a request or a call at that time, or within ${AFTER_CALL_MINUTES} minutes of it.`;
-const TAKEN_NOW = `You already have a request or a call at this time, or within ${AFTER_CALL_MINUTES} minutes of it.`;
-/** For a call now without a length (plans/85): the one who asks has something of their own running, or starting too soon. */
-const TAKEN_SOON = `You have a request or a call of your own now or in the next ${PAY_AFTER.offBeforeMinutes} minutes, so you cannot ask for a call now.`;
 /** How a request ends whose card may not pay for a call that is paid for afterwards (plans/85, decision 9). Read after "Your request ended:". */
 export const PAY_AFTER_CARD_REFUSED = "a prepaid card cannot be used for a call now, because a call now is paid for after the call; please ask again with a credit or debit card, or book a call for a set time";
 /**
  * A call now asked for with a saved card whose bank said no to the check (plans/151, part 5): said in the box, and
  * how the request that was begun ends. (The second is read after "Your request ended:".)
  */
-export const CARD_NOT_CHECKED = "This card could not be checked. Choose another card.";
+export const CARD_NOT_CHECKED = NOW_REFUSALS.cardNotChecked;
 const CARD_NOT_CHECKED_REASON = "your card could not be checked; please ask again with another card";
 const NOT_ACCEPTED_NOW = "This request can no longer be accepted.";
 const TOO_NEAR = "There is not enough time left for this call before the next booked call, so this request can no longer be accepted.";
@@ -603,48 +602,48 @@ async function checkMayAskNow(tx: Tx, offer: Offer, booking: { id?: string; cust
   const open = await instantOffer(offer.hostId, now, tx);
   // A request keeps the rules it was made under (plans/85): one made without a length is not sent on as one with,
   // and the other way round, if the host began or stopped charging while its card was being entered.
-  if (!open || open.payAfter !== (booking.payAfter ?? false) || (!open.payAfter && !open.lengths.includes(booking.lengthMinutes))) throw new BookingError("This host is not available right now.");
+  if (!open || open.payAfter !== (booking.payAfter ?? false) || (!open.payAfter && !open.lengths.includes(booking.lengthMinutes))) throw new BookingError(NOW_REFUSALS.notAvailable);
   if (open.payAfter) {
     // The one who asks must be free too: nothing of their own running, and nothing starting within 10 minutes (the
     // call would have to end 2 minutes before it). At the card step the request holds none of their time yet.
     const mine = await busyOf(tx, booking.customerId, now);
-    if (takenNow(mine, now) || bookedSoon(mine, now)) throw new BookingError(TAKEN_SOON);
+    if (takenNow(mine, now) || bookedSoon(mine, now)) throw new BookingError(NOW_REFUSALS.takenSoon, NOW_REFUSAL_VALUES.takenSoon);
   }
   // A request that was made a while ago and is only now sent on (its card was being entered) belongs to the period
   // it was asked in. If the host has switched off and on again since, that is another period: to this request she
   // is no longer available (plans/45-phone-apps/11-available-now.md, decision 2).
-  if (booking.id !== undefined && (booking.nowPeriod ?? null) !== open.period) throw new BookingError("This host is not available right now.");
+  if (booking.id !== undefined && (booking.nowPeriod ?? null) !== open.period) throw new BookingError(NOW_REFUSALS.notAvailable);
   const refusal = await askNowRefusal(tx, { customerId: booking.customerId, hostId: offer.hostId, exceptBookingId: booking.id }, now);
-  if (refusal) throw new BookingError(refusal);
+  if (refusal) throw refusal;
 }
 
 /**
- * The limits on one person's requests for a call now with one host, as the words of the refusal, or null: a
+ * The limits on one person's requests for a call now with one host, as the refusal itself, or null: a
  * request of theirs for a call now already waits, they have asked very often today, or this host said no to them
  * (or did not answer them) in the last minutes. Asked when a request is sent, and by "told when she is available
  * now" before it tells anybody (plans/160-available-now-in-my-hours.md): nobody is called to a button that refuses.
  */
-export async function askNowRefusal(reader: Pick<typeof db, "select">, asking: { customerId: string; hostId: string; exceptBookingId?: string }, now: Date): Promise<string | null> {
+export async function askNowRefusal(reader: Pick<typeof db, "select">, asking: { customerId: string; hostId: string; exceptBookingId?: string }, now: Date): Promise<BookingError | null> {
   const count = async (...conditions: Parameters<typeof and>) =>
     (await reader.select({ n: sql<number>`count(*)::int` }).from(schema.bookings).where(and(...conditions)))[0].n;
   const mine = eq(schema.bookings.customerId, asking.customerId);
   const instant = eq(schema.bookings.source, "now");
   const notThis = asking.exceptBookingId ? ne(schema.bookings.id, asking.exceptBookingId) : undefined;
   if ((await count(mine, instant, inArray(schema.bookings.stage, ["card", "waiting"]), notThis)) >= NOW.outstandingPerCustomer) {
-    return "You already have a request for a call now. Wait for the answer, or cancel it.";
+    return new BookingError(NOW_REFUSALS.alreadyAsking);
   }
   // Every try counts, including ones that never reached the host.
   if ((await count(mine, instant, gt(schema.bookings.createdAt, new Date(now.getTime() - DAY)), notThis)) >= LIMITS.sentPerDay) {
-    return "You have asked for a lot of calls today. Please try again tomorrow.";
+    return new BookingError(NOW_REFUSALS.tooManyToday);
   }
   const toThisHost = eq(schema.bookings.hostId, asking.hostId);
   const lately = gt(schema.bookings.endedAt, new Date(now.getTime() - NOW.cooldownMinutes * 60_000));
   const declined = await count(mine, instant, toThisHost, eq(schema.bookings.stage, "declined"), eq(schema.bookings.endedReason, DECLINED_BY_HOST), lately);
-  if (declined > 0) return `This host cannot take your call right now. You can ask again ${NOW.cooldownMinutes} minutes after your last request ended.`;
+  if (declined > 0) return new BookingError(NOW_REFUSALS.cannotTake, NOW_REFUSAL_VALUES.cannotTake);
   // The same wait after a request of theirs that she did not answer (plans/84-available-now-slide.md, decision 8).
   // Only their own unanswered request counts, not one that ended because she was slid off by someone else's.
   const unanswered = await count(mine, instant, toThisHost, eq(schema.bookings.stage, "ran_out"), eq(schema.bookings.endedReason, NOT_ANSWERED), lately);
-  if (unanswered > 0) return `This host did not answer your last request. You can ask again ${NOW.cooldownMinutes} minutes after it ended.`;
+  if (unanswered > 0) return new BookingError(NOW_REFUSALS.notAnswered, NOW_REFUSAL_VALUES.notAnswered);
   return null;
 }
 
@@ -943,7 +942,7 @@ export async function askNow(input: {
   if (made && made.customerId === customer.id && made.source === "now" && made.stripePaymentMethodId && made.stage === "card") return savedCardStepFor(made, customer, now);
   const open = await instantOffer(input.hostId, now);
   const payAfter = open?.payAfter ?? false;
-  if (!open || (!payAfter && (input.lengthMinutes === undefined || !open.lengths.includes(input.lengthMinutes)))) throw new BookingError("This host is not available right now.");
+  if (!open || (!payAfter && (input.lengthMinutes === undefined || !open.lengths.includes(input.lengthMinutes)))) throw new BookingError(NOW_REFUSALS.notAvailable);
   // Paid for afterwards: no length is chosen. The request carries its first stretch in place of one, and that
   // stretch's price, which nobody is shown as the price of the call.
   const lengthMinutes = payAfter ? PAY_AFTER.firstMinutes : input.lengthMinutes!;
@@ -986,7 +985,7 @@ export async function askNow(input: {
         .set({ stage: "ran_out", endedReason: "replaced by a newer request", endedAt: now })
         .where(and(eq(schema.bookings.customerId, customer.id), eq(schema.bookings.source, "now"), eq(schema.bookings.stage, "card")));
       const current = await offerOf(input.hostId, tx);
-      if (!current || !current.canTakePaid) throw new BookingError("This host is not available right now.");
+      if (!current || !current.canTakePaid) throw new BookingError(NOW_REFUSALS.notAvailable);
       if (current.pricePer15Cents !== input.seen.pricePer15Cents || current.pricePer15Cents !== open.offer.pricePer15Cents) {
         throw new BookingError("This host's price changed while you were looking. Please check the details again.");
       }
@@ -1003,7 +1002,7 @@ export async function askNow(input: {
       const stopped = totalCents > 0 ? await whyNoNewPayment(tx, customer.id, { forApp: input.fromApp === true }) : null;
       if (stopped) throw new BookingError(stopped);
       const taken = !payAfter && (await busyOf(tx, customer.id, now)).some((b) => b.start < takenUntil(endsAt) && b.end > now);
-      if (taken) throw new BookingError(TAKEN_NOW);
+      if (taken) throw new BookingError(NOW_REFUSALS.takenNow, NOW_REFUSAL_VALUES.takenNow);
       // The last thing before a request is made: the app's key must still be alive (see `askForCall`).
       if (input.fromApp && !requestKeyLives(input.requestKey, new Date())) throw new BookingError(KEY_TOO_OLD);
       // Exactly the saved card the box showed, looked at under the card's lock, as for a booked request. It is
@@ -1045,7 +1044,7 @@ export async function askNow(input: {
       return paid ? draft : sendToHost(tx, draft, now, null);
     });
   } catch (error) {
-    if (isOverlap(error)) throw new BookingError(TAKEN_NOW);
+    if (isOverlap(error)) throw new BookingError(NOW_REFUSALS.takenNow, NOW_REFUSAL_VALUES.takenNow);
     throw error;
   }
   return booking.stage === "card" && booking.stripePaymentMethodId ? savedCardStepFor(booking, customer, now) : cardStepFor(booking, customer);
@@ -1074,7 +1073,7 @@ async function savedCardStepFor(found: Booking, customer: Person, now: Date): Pr
       .update(schema.bookings)
       .set({ stage: "ran_out", endedReason: CARD_NOT_CHECKED_REASON, endedAt: new Date(), ...(setupId ? { stripeSetupIntentId: setupId } : {}) })
       .where(and(eq(schema.bookings.id, booking.id), eq(schema.bookings.stage, "card")));
-    throw new BookingError(CARD_NOT_CHECKED);
+    throw new BookingError(NOW_REFUSALS.cardNotChecked);
   };
   let setup: Stripe.SetupIntent;
   try {

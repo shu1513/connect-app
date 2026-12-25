@@ -1,4 +1,4 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { nowSummaryFor } from "@/lib/app-door/now";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppBookSent } from "@/lib/app-door/types";
@@ -20,14 +20,18 @@ import { publicProfile } from "@/lib/profiles/profiles";
  * step. For someone who may act (not a paused person). Who asks comes from the sign-in. Sending holds
  * every rule again, whatever the summary said. Nothing is held or charged by either address. Both are
  * refused while "available now" is switched off for the apps.
+ *
+ * The summary's sentences, the door's own refusals and what a call now refuses with are said in the language the
+ * app asked in (plans/171, piece 2j). One of booking's refusals that is not moved yet (piece 2h) is sent as it
+ * comes, in English.
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/app/hosts/[handle]/now">) {
   const asked = await appRequest(request, "active");
   if (asked instanceof Response) return asked;
-  if (!switchesForApps(asked.switches).availableNow) return refuse("switched_off");
+  if (!switchesForApps(asked.switches).availableNow) return refuse("switched_off", undefined, undefined, asked.language);
   const { handle } = await ctx.params;
-  const summary = await nowSummaryFor(asked.person!, handle, new URL(request.url).searchParams.get("length"), new Date());
-  return summary ? answer(summary) : refuse("not_found");
+  const summary = await nowSummaryFor(asked.person!, handle, new URL(request.url).searchParams.get("length"), new Date(), asked.language);
+  return summary ? answer(summary) : refuse("not_found", undefined, undefined, asked.language);
 }
 
 /** "It cannot be told just now what became of this request": said as the server not being reached, as for a booked request. */
@@ -44,21 +48,21 @@ function notKnown(): Response {
 export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[handle]/now">) {
   const asked = await appRequest(request, "active");
   if (asked instanceof Response) return asked;
-  if (!switchesForApps(asked.switches).availableNow) return refuse("switched_off");
+  if (!switchesForApps(asked.switches).availableNow) return refuse("switched_off", undefined, undefined, asked.language);
   const me = asked.person!;
   const { handle } = await ctx.params;
   const sent: unknown = await request.json().catch(() => null);
   const given = (sent !== null && typeof sent === "object" ? sent : {}) as { length?: unknown; requestKey?: unknown; cardTerms?: unknown; cardTermsVersion?: unknown; savedCardId?: unknown; seen?: unknown };
   const seen = (given.seen !== null && typeof given.seen === "object" ? given.seen : {}) as { price?: unknown };
   const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
-  if (given.length !== undefined && !whole(given.length)) return refuse("not_valid");
-  if (typeof given.requestKey !== "string" || !whole(seen.price)) return refuse("not_valid");
-  if (given.cardTerms !== undefined && typeof given.cardTerms !== "boolean") return refuse("not_valid");
-  if (given.cardTermsVersion !== undefined && given.cardTermsVersion !== null && typeof given.cardTermsVersion !== "string") return refuse("not_valid");
+  if (given.length !== undefined && !whole(given.length)) return refuse("not_valid", undefined, undefined, asked.language);
+  if (typeof given.requestKey !== "string" || !whole(seen.price)) return refuse("not_valid", undefined, undefined, asked.language);
+  if (given.cardTerms !== undefined && typeof given.cardTerms !== "boolean") return refuse("not_valid", undefined, undefined, asked.language);
+  if (given.cardTermsVersion !== undefined && given.cardTermsVersion !== null && typeof given.cardTermsVersion !== "string") return refuse("not_valid", undefined, undefined, asked.language);
   // A tick always says which words it was given for: a tick without them is no tick.
-  if (given.cardTerms === true && typeof given.cardTermsVersion !== "string") return refuse("not_valid");
+  if (given.cardTerms === true && typeof given.cardTermsVersion !== "string") return refuse("not_valid", undefined, undefined, asked.language);
   // The saved card the box showed as chosen (plans/151, part 5b); nothing, for a card typed now.
-  if (given.savedCardId !== undefined && given.savedCardId !== null && !(typeof given.savedCardId === "string" && isUuid(given.savedCardId))) return refuse("not_valid");
+  if (given.savedCardId !== undefined && given.savedCardId !== null && !(typeof given.savedCardId === "string" && isUuid(given.savedCardId))) return refuse("not_valid", undefined, undefined, asked.language);
   const savedCardId = typeof given.savedCardId === "string" ? given.savedCardId : null;
   const requestKey = given.requestKey;
   /** A request begun with a saved card that still waits for the bank: the answer carries what the app needs to show the bank's step. */
@@ -81,7 +85,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   // A sending that saw a free call has a length, though: one without it is refused here, after the look above (a
   // request already made is still answered as it was made) and before anything is done with the key, so that the
   // same key can still be sent again with the length.
-  if (given.length === undefined && seen.price === 0) return refuse("not_valid");
+  if (given.length === undefined && seen.price === 0) return refuse("not_valid", undefined, undefined, asked.language);
   /** Looks for the request once every sending with this key is through. `spend`: "no request was made" is about to be said for good. */
   const settled = async (spend: boolean) => {
     try {
@@ -93,7 +97,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
     }
   };
   const profile = await publicProfile(handle);
-  if (!profile) return (await settled(true)) ?? refuse("not_found");
+  if (!profile) return (await settled(true)) ?? refuse("not_found", undefined, undefined, asked.language);
   try {
     const { booking, clientSecret } = await askNow({
       customer: me,
@@ -124,11 +128,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
     // (plans/151, part 5), and not a request made: the app is not sent to the ended request's screen.
     if (error instanceof BookingError && savedCardId) {
       const begun = await requestWithKey(me.id, requestKey).catch(() => null);
-      if (begun && begun.source === "now" && begun.endedAt !== null) return refuse("not_valid", error.message);
+      if (begun && begun.source === "now" && begun.endedAt !== null) return refuseWith("not_valid", error, asked.language);
     }
     const made = await settled(error instanceof BookingError);
     if (made) return made;
     if (!(error instanceof BookingError)) return notKnown();
-    return refuse("not_valid", error.message);
+    return refuseWith("not_valid", error, asked.language);
   }
 }

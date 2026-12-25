@@ -11,16 +11,21 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { offerOf, payAfterFor } from "@/lib/booking/bookings";
-import { BOOK_WORDS, CARD_WORDS, CONFIRM_ID_FIRST, whatIsAskedFor } from "@/lib/booking/book-words";
+import { bookSaid } from "@/lib/booking/book-said";
+import { cardWords, confirmIdWordsSaid, priceSaid, whatIsAskedFor } from "@/lib/booking/book-words";
 import { liveForHost } from "@/lib/booking/now";
 import { gatherNowPage } from "@/lib/booking/now-page";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
-import { NOW_WORDS, nowPoints, payAfterCardTermsMore, payAfterCardTickWords, payAfterPoints, payAfterPrice } from "@/lib/booking/now-words";
+import { nowSaid } from "@/lib/booking/now-said";
+import { goneSaid, NOW_WORDS, nowButton, nowPoints, payAfterCardTermsMore, payAfterCardTickWords, payAfterPoints, payAfterPrice } from "@/lib/booking/now-words";
 import { newRequestKey, PAY_AFTER_CARD_ONCE_VERSION, PAY_AFTER_CARD_VERSION } from "@/lib/booking/rules";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
 import { savedCardsForNow } from "@/lib/booking/saved-cards";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { REQUEST_WORDS } from "@/lib/booking/request-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { lengthSaid } from "@/lib/home/length-words";
+import { say } from "@/lib/home/say";
 import { formatMoney } from "@/lib/payments/access";
 import { stripePublishableKey } from "@/lib/payments/stripe";
 import { hostHeading } from "@/lib/profiles/host-page-words";
@@ -37,6 +42,7 @@ const NOW_REFRESH_SECONDS = 3;
  * whether the period that runs is its own. Reading it changes nothing.
  */
 export async function nowFor(host: { id: string }, place: string | null, now: Date): Promise<AppNow> {
+  // plans/171, part 3: a host's screen, moved later.
   // As the website's page decides it: no switch for a host who cannot be booked at all yet, or cannot be paid yet.
   const offer = await offerOf(host.id);
   const live = await liveForHost(host.id, now, place);
@@ -102,23 +108,34 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
  * What a customer reads before asking this host for a call right now, or null when there is no such page for
  * anyone to open. The same four outcomes as the website's page, by the same function; as one more kind of the
  * summary for a booked call, so the app's one screen shows both (a call now has no time yet, and no note).
+ *
+ * `language`: the asker's (plans/171, piece 2j). Every sentence is said in it: the box's own (the area "call-now"),
+ * what the press agrees to about the card (the area "now-card-terms"), and what the request for a time says too
+ * (the area "booking": one's own page, "one thing first", the card's labels). One line is English still, named
+ * where it stands: it is the request's own.
  */
-export async function nowSummaryFor(person: { id: string }, handle: string, length: string | null, now: Date): Promise<AppBookSummary | null> {
+export async function nowSummaryFor(person: { id: string }, handle: string, length: string | null, now: Date, language: Language = ENGLISH): Promise<AppBookSummary | null> {
   const profile = await publicProfile(handle);
   if (!profile) return null;
+  const said = nowSaid(language);
+  const booking = bookSaid(language);
+  const { book } = booking;
+  const cards = cardWords(booking);
   const page = await gatherNowPage(person, profile, length ?? undefined, now);
   const name = profile.displayName;
-  if (page.kind === "gone") return { kind: "gone", title: NOW_WORDS.goneTitle(name), button: NOW_WORDS.goneBack };
-  if (page.kind === "own") return { kind: "own", title: BOOK_WORDS.ownTitle, words: BOOK_WORDS.own };
-  if (page.kind === "confirm_id") return { kind: "confirm_id", title: CONFIRM_ID_FIRST.title, words: CONFIRM_ID_FIRST.words(page.reason, name), small: CONFIRM_ID_FIRST.small(name), button: CONFIRM_ID_FIRST.button };
+  if (page.kind === "gone") return { kind: "gone", title: goneSaid(said, name), button: said.now.goneBack };
+  if (page.kind === "own") return { kind: "own", title: book.ownTitle, words: book.own };
+  if (page.kind === "confirm_id") return { kind: "confirm_id", title: book.confirmId.title, words: confirmIdWordsSaid(booking, page.reason, name), small: say(book.confirmId.small, { host: name }, language), button: book.confirmId.button };
+  const title = say(said.now.title, { host: name }, language);
+  const idLine = page.idConfirmed ? say(book.idLine, { host: name }, language) : null;
   const { offer, paid } = page;
   if (page.payAfter) {
     // A call without a length, paid for after the call (plans/85-call-now-pay-after.md): the price by the minute,
     // its sentences, and the words for the app's tick box. A card typed in the app is saved in the account, as one
     // typed on the website is (plans/151-call-now-starts-at-accept.md, part 5), unless every place is taken: the
     // words say which.
-    const { cards, notForNow } = await savedCardsForNow(person.id, now);
-    const fresh = cards.filter((card) => !card.expired);
+    const { cards: kept, notForNow } = await savedCardsForNow(person.id, now);
+    const fresh = kept.filter((card) => !card.expired);
     const full = fresh.length >= MAX_SAVED_CARDS;
     // The cards the box offers: a prepaid card cannot pay for a call now, and is not in the list.
     const usable = fresh.filter((card) => !notForNow.includes(card.id));
@@ -127,15 +144,15 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
     return {
       kind: "now",
       heading: hostHeading(name, profile.socials[0]),
-      title: NOW_WORDS.callTitle(name),
+      title,
       minutes: page.minutes,
       payAfter: true,
-      price: payAfterPrice(per15, perMinute),
-      what: whatIsAskedFor(paid, 0),
-      pointsTitle: NOW_WORDS.pointsTitle,
-      seller: await sellerLine(profile.userId, name),
-      points: payAfterPoints({ hostName: name, per15, perMinute, hostToo: page.hostToo, where: "app" }),
-      cardTerms: payAfterCardTickWords(per15, perMinute, full),
+      price: payAfterPrice(per15, perMinute, "customer", said),
+      what: whatIsAskedFor(paid, 0, false, booking),
+      pointsTitle: said.now.pointsTitle,
+      seller: await sellerLine(profile.userId, name, booking),
+      points: payAfterPoints({ hostName: name, per15, perMinute, hostToo: page.hostToo, where: "app" }, said),
+      cardTerms: payAfterCardTickWords(per15, perMinute, full, said),
       cardTermsVersion: full ? PAY_AFTER_CARD_ONCE_VERSION : PAY_AFTER_CARD_VERSION,
       // The box on her screen (plans/151, part 5b): the card right there and one button, as the website's box. With
       // every place taken and no card that can pay for a call now there is nothing to choose and nothing may be
@@ -145,23 +162,24 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
           ? null
           : {
               card: {
-                title: CARD_WORDS.title,
+                title: cards.title,
                 publishableKey: stripePublishableKey(),
-                saved: usable.map((card) => ({ id: card.id, label: card.label, terms: payAfterCardTermsMore(per15, perMinute, { label: card.label }) })),
-                full: full ? CARD_WORDS.full : null,
-                change: CARD_WORDS.change,
-                useNew: CARD_WORDS.useNew,
-                savedLine: CARD_WORDS.savedLine,
-                termsTitle: BOOK_WORDS.cardTermsTitle,
-                termsNew: payAfterCardTermsMore(per15, perMinute, "new"),
+                saved: usable.map((card) => ({ id: card.id, label: card.label, terms: payAfterCardTermsMore(per15, perMinute, { label: card.label }, said) })),
+                full: full ? cards.full : null,
+                change: cards.change,
+                useNew: cards.useNew,
+                savedLine: cards.savedLine,
+                termsTitle: book.cardTermsTitle,
+                termsNew: payAfterCardTermsMore(per15, perMinute, "new", said),
+                // (The request's own words: English until plans/171, piece 2i.)
                 notSaved: REQUEST_WORDS.cardNotSaved,
               },
-              nothing: NOW_WORDS.nothingNow,
-              button: NOW_WORDS.callNow,
+              nothing: said.terms.nothingNow,
+              button: said.now.callNow,
               version: PAY_AFTER_CARD_VERSION,
             },
-      idLine: page.idConfirmed ? BOOK_WORDS.idLine(name) : null,
-      button: NOW_WORDS.button(paid),
+      idLine,
+      button: nowButton(said, paid),
       requestKey: newRequestKey(now),
       seen: { price: offer.pricePer15Cents },
     };
@@ -169,19 +187,21 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
   return {
     kind: "now",
     heading: hostHeading(name, profile.socials[0]),
-    title: NOW_WORDS.callTitle(name),
+    title,
     minutes: page.minutes,
-    price: BOOK_WORDS.price(page.totalCents, page.minutes),
+    // The length in words, as the screen shows it under "Length": "30 minutes".
+    length: lengthSaid(booking.lengths, page.minutes, language),
+    price: priceSaid(booking, page.totalCents, page.minutes),
     // What is being asked for, in the words the app stores' rules turn on. A call now can be cancelled for free until it starts.
-    what: whatIsAskedFor(paid, 0),
-    pointsTitle: NOW_WORDS.pointsTitle,
-    seller: await sellerLine(profile.userId, name),
-    points: nowPoints({ hostName: name, hostToo: page.hostToo, where: "app" }),
+    what: whatIsAskedFor(paid, 0, false, booking),
+    pointsTitle: said.now.pointsTitle,
+    seller: await sellerLine(profile.userId, name, booking),
+    points: nowPoints({ hostName: name, hostToo: page.hostToo, where: "app" }, said),
     // No card box: a call now with a length is a free call (one that costs something is the kind above).
     cardTerms: null,
     cardTermsVersion: null,
-    idLine: page.idConfirmed ? BOOK_WORDS.idLine(name) : null,
-    button: NOW_WORDS.button(paid),
+    idLine,
+    button: nowButton(said, paid),
     // Made here, as for a booked call: sent twice with it, a request counts once.
     requestKey: newRequestKey(now),
     seen: { price: offer.pricePer15Cents },

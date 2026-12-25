@@ -44,6 +44,9 @@ import { FRONT_WORDS } from "@/lib/profiles/front-words";
 import { HOME_WORDS } from "@/lib/home/home-words";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { CARD_TERMS_WORDS } from "@/lib/home/card-terms-words";
+import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
+import { NOW_CARD_TERMS_WORDS } from "@/lib/home/now-card-terms-words";
+import { NOW_REFUSALS } from "@/lib/booking/now-refusal-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -102,6 +105,12 @@ export const AREAS = {
   booking: BOOKING_WORDS,
   /** What a person agrees to about the card by pressing the box's button (piece 2g): an area of its own, so that a round of translating can leave it out. Only the server says it. */
   "card-terms": CARD_TERMS_WORDS,
+  /** "Call now", as a customer reads it: the button and the price on her page, the box, the points, the wait while it rings for her (piece 2j). Only the server says it. */
+  "call-now": CALL_NOW_WORDS,
+  /** What a person agrees to about the card by pressing "Call now" (piece 2j): an area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "now-card-terms": NOW_CARD_TERMS_WORDS,
+  /** What the server refuses with when someone asks a host for a call right now (piece 2j). Only the server says it. */
+  "call-now-refusals": NOW_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;
