@@ -24934,3 +24934,15 @@ screen changed, and no rule: a kept time can still be booked without her answer.
 sentence under it. Older notes, plans and comments still say "A time for one person"; the words file names both.
 
 **For the lawyer.** docs/for-the-lawyer.md, point 92 number 3 and the list of sentences, number 38: one sentence fewer.
+
+## "Sam supported me with $420.00 in total" (25 December 2026)
+
+The founder, about "Sam paid $420.00 in total" on the page about one person: "paid" seems too commercial. Offered
+"Sam supported me with $420.00 in total", he said it is perfect. ("Contributed" was left: in the app it means giving
+to a host's project, which this sum does not count.) He also looked at a picture with the total talk time as one more
+line, and chose to leave the page without it.
+
+**Built.** One sentence of the area "people" (`paid`). The website and the phone apps both say it from there, so an
+installed app has it as soon as the server does. What is counted, and who sees it, did not change.
+
+**For the lawyer.** docs/for-the-lawyer.md, section 111, number 4.

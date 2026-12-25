@@ -39,7 +39,7 @@ export const PEOPLE_WORDS = {
   /** An older phone app's line about a person: the moment of the last call stands where the mark is. */
   callsLastOn: "{calls, plural, one {# call} other {# calls}}, the last on <when></when>",
   /** What the customer has paid the host in all (plans/164, rule 23), on the page about him only. `amount`: "$420.00". */
-  paid: "{name} paid {amount} in total",
+  paid: "{name} supported me with {amount} in total",
   /** The link to the page about one person, beside a call: "Sam's page". */
   page: "{name}'s page",
   /** What a screen reader hears for a person's row in the phone apps: the name, and the row's words. "Sam Lee, Talked 7 times". */
@@ -103,7 +103,7 @@ export function rowSaid(words: Pick<PeopleWords, "talked" | "talkedStanding">, t
   return standing ? say(words.talkedStanding, { talked, standing }, language) : talked;
 }
 
-/** "Sam paid $420.00 in total". */
+/** "Sam supported me with $420.00 in total". */
 export function paidSaid(words: Pick<PeopleWords, "paid">, name: string, cents: number, language: string): string {
   return say(words.paid, { name, amount: moneyText(cents) }, language);
 }
