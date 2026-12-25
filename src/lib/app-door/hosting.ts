@@ -7,6 +7,8 @@
  * state is what was last known). It never reads a project, earnings or a membership, and never
  * hands on the reason a person at Connect typed when a profile was declined or suspended.
  */
+import { COUNTRY_CHANGE_WORDS } from "@/lib/home/country-words";
+import { sentenceLanguage } from "@/lib/home/day-names";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, type Shown } from "@/legal/accept";
@@ -20,7 +22,7 @@ import { countrySaidIn } from "@/lib/profiles/country-said";
 import { MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
-import { countryChoicesIn, hostCountries } from "@/lib/profiles/countries";
+import { countryChoicesIn, countryNameIn, hostCountries } from "@/lib/profiles/countries";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
@@ -99,6 +101,9 @@ export async function hostingFor(
   // (part 1), by a move after that (part 2), or not at the moment.
   const countryWay: CountryWay = profile ? await countryWayOf(person, profile.country) : { is: "none" };
   const toChoices = (countries: readonly { code: string; name: string }[]) => countryChoicesIn(countries, language).map((country) => ({ value: country.code, label: country.name }));
+  // The country inside the app's question "Your new country: Germany." follows that sentence: English while it waits.
+  const questionIn = sentenceLanguage(countrySaid.said.sureCountry, COUNTRY_CHANGE_WORDS.sureCountry, language);
+  const namedInQuestion = (countries: readonly { code: string }[]) => Object.fromEntries(countries.map((country) => [country.code, countryNameIn(country.code, questionIn)]));
   const holdsAgreement = profile ? await holdsHostAgreement(person.id, now) : true;
   // What is accepted with a tick: by someone who applies, the Host Agreement; in a host's box, also the Identity
   // Check Notice in effect if she passed the check under an earlier one (plans/62-stand-in-hosts.md, decision 19).
@@ -167,9 +172,9 @@ export async function hostingFor(
           countryChange:
             countryWay.is === "at_once"
               ? // (One sentence opens the form and is its button: the apps tell a change at once from a move by that. Two whole sentences, one after the other, where the website has two paragraphs.)
-                { open: countrySaid.said.change, hint: sixOpen && !countryWay.anyWay ? `${countrySaid.changeHint} ${countrySaid.payoutsFirst}` : countrySaid.changeHint, choose: mine.said.countryChoose, button: countrySaid.said.change, sure: countrySaid.terms.changeSure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)), notes: fees.countryNotes(sixOpen && countryWay.anyWay) }
+                { open: countrySaid.said.change, hint: sixOpen && !countryWay.anyWay ? `${countrySaid.changeHint} ${countrySaid.payoutsFirst}` : countrySaid.changeHint, choose: mine.said.countryChoose, button: countrySaid.said.change, sure: countrySaid.terms.changeSure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)), notes: fees.countryNotes(sixOpen && countryWay.anyWay), named: namedInQuestion(hostCountries(sixOpen && countryWay.anyWay)) }
               : countryWay.is === "move"
-                ? { open: countrySaid.said.moveOpen, hint: countrySaid.terms.moveHint, choose: mine.said.countryChoose, button: countrySaid.said.moveButton, sure: countrySaid.terms.moveSure, countries: toChoices(moveCountries(profile.country, sixOpen)), notes: fees.countryNotes(sixOpen) }
+                ? { open: countrySaid.said.moveOpen, hint: countrySaid.terms.moveHint, choose: mine.said.countryChoose, button: countrySaid.said.moveButton, sure: countrySaid.terms.moveSure, countries: toChoices(moveCountries(profile.country, sixOpen)), notes: fees.countryNotes(sixOpen), named: namedInQuestion(moveCountries(profile.country, sixOpen)) }
                 : null,
           // (Refused: the one reason there is, profiles/move.ts: she owes money back, or a bank dispute is open.)
           countryFixed: countryWay.is === "moving" ? countrySaid.underWay(profile.country, countryWay.toCountry) : countryWay.is === "refused" ? countrySaid.refusals.owes : countrySaid.said.fixed,

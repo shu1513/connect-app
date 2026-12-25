@@ -2654,7 +2654,7 @@ export type AppHostingProfile = {
    * screen says and the countries she can choose. Null once it is fixed; `countryFixed` is said then. Both are
    * absent from a server older than this.
    */
-  countryChange?: { open: string; hint: string; choose: string; button: string; sure: string; countries: AppChoice[]; /** For a country of the list, what she reads as soon as she picks it: its own fee (the six countries of plans/78) and the currency she is paid in. Absent from a server older than plan 83, part 3. */ notes?: Record<string, string> } | null;
+  countryChange?: { open: string; hint: string; choose: string; button: string; sure: string; countries: AppChoice[]; /** For a country of the list, what she reads as soon as she picks it: its own fee (the six countries of plans/78) and the currency she is paid in. Absent from a server older than plan 83, part 3. */ notes?: Record<string, string>; /** Each country's name as the app's question "Your new country: {country}." writes it: English while that sentence still waits for its translation, the reader's after (plans/171, piece 3h). An app without it writes the list's own name. */ named?: Record<string, string> } | null;
   countryFixed?: string;
   /**
    * A host whose move to another country is under way (plans/83, part 2): what the screen says (`countryFixed`

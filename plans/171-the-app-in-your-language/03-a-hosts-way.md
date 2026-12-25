@@ -516,3 +516,77 @@ phones, the "Available now" screen on both phones.
 **CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
 above covers every file).
 
+### Pieces 3f, 3h and 3i: her photo, "Getting paid", "My earnings" (one change, 25 December 2026)
+
+Built by three helpers side by side, joined by a fourth, looked through by me. Nothing is translated; every
+language stays closed. 257 sentences in 13 groups.
+
+**3f, her photo.** The photo part on the Hosting page and on the Account page (a customer's too), the
+notice after each step, the upload, the return from TikTok, the apps' photo screen. Groups: `photo` (59,
+the apps carry it), `photo-terms` (3), `photo-refusals` (12). The 25 outcomes of a step are whole
+sentences now.
+
+**3h, "Getting paid", her country, the fee in words.** The payout box and what Stripe's form answers,
+the apps' payouts screen, changing her country and a move, the fee line and its fold under her price.
+Groups: `payouts` (21, the apps carry it), `payout-refusals` (4), `country` (24, the apps carry it),
+`country-terms` (5), `country-refusals` (6), `fee-terms` (26). The fee wording was glued from pieces; each
+reading is one whole sentence. A percentage, a country and a currency inside a sentence follow that
+sentence's language.
+
+**3i, "My earnings".** The box on the Hosting page, the collect step, the door's earnings answer, the
+apps' earnings screen. Groups, all on the server: `earnings` (20), `earnings-web` (8), `earnings-terms`
+(58), `earnings-refusals` (11). The door decides by the fact where it used to compare an English sentence.
+
+**Wired and folded at the join.** The fee lines stand inside the earnings rules through one helper, so
+no caller can forget them; "Fees and how I am paid" and "How the fee is worked out" stand in `payouts`
+only; four private copies of one small joiner are one (`src/lib/home/row-gap.ts`).
+
+**What stays English on these screens, on purpose.**
+
+- Part 4: the "owed back" list and the bank-disputes list under the earnings box, the closed-account and
+  deleted-account lines, the note about projects after a move, a diary's own page.
+- Part 5: the message and email after a move, the email about a payment her bank sent back.
+- Founder or helper only: the refusals that go into an operation's failure note.
+- Piece 3t, marked: the slide "Show my newest videos to hosts I book" inside the photo part.
+- As found: "Tip for the call" and "1 tip" in the website's earnings list (the screens that invite a
+  customer say "thank-you"; this list is a record).
+- "My photo" stands twice on purpose: the website's heading is already translated in its own group, and
+  the apps need the title before the server answers.
+
+**For the lawyer:** points 41 (the question before a photo is checked; only the apps ask it), 42 (her
+country and a move), 43 (the fee in words) and 44 ("My earnings") of section 116.
+
+**Astra's read (GPT-6.3 Astra, high, 25 December 2026).** No change to collecting, payouts, Stripe
+requests, the photo check or any refusal's decision; every decision that used to compare an English
+sentence comes out the same in each case; the fee wording matches for every cent from $1 to $2,500 in
+every fee schedule and all 39 countries; old and new app copies each take the other's answer.
+
+Taken:
+
+- The apps' question "Your new country: Deutschland." put the picker's German name into a waiting
+  English sentence: the server now sends each country's name as that sentence writes it.
+- "(added time)" had moved inside the call's link in the website's earnings list: it stands after the
+  link again.
+- The account check script still expected the account answer without its language part (part 1): brought
+  up to date.
+
+Not taken, and why:
+
+- A new app with a server from before this change shows "Collect earnings" twice without "Are you
+  sure?": the apps are in no store and are built with the server they talk to.
+- A count of a thousand gets its comma, as every counted sentence does.
+- A moment the browser writes inside a waiting sentence follows the browser (part 1's rule), and the
+  percentage in the "Become a host" answer keeps piece 3b's noted exception.
+
+**Checked.** Website tests 3,681, app tests 653, types and lint clean on both, the count of waiting
+sentences runs. On the private test database: `app-earnings-check`, `app-hosting-check`,
+`country-change-check`, `app-account-check`, `abroad-check`, `payout-came-back-check`,
+`payouts-ready-check`, `statement-check` pass; `photo-check` passes but for its two lines that look at
+pages on the app's usual address, which the test server does not use. Looked at with the test server's marks, as a German
+host: the Hosting page's photo, "Getting paid", fee and earnings parts on the website; the earnings,
+payouts and photo screens on the iPhone and on Android. "Collect earnings" was not pressed (it would
+ask Stripe).
+
+**CodeRabbit:** see the pull request; if it was at its limit, I read the whole change myself (Astra's read
+above covers every file).
+

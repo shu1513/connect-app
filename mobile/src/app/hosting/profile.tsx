@@ -262,7 +262,7 @@ export default function HostProfileScreen() {
                   disabled={sending || newCountry === ""}
                   onPress={() =>
                     // (Whole sentences, one after the other: the country she picked, what the server says about it, and what the press does.)
-                    askAt(countryChange.sure, [say(country.sureCountry, { country: labelOf(countryChange.countries, newCountry) }, language), ...(countryChange.notes?.[newCountry] ? [countryChange.notes[newCountry]] : []), countryChange.hint].join(" "), [
+                    askAt(countryChange.sure, [say(country.sureCountry, { country: countryChange.named?.[newCountry] ?? labelOf(countryChange.countries, newCountry) }, language), ...(countryChange.notes?.[newCountry] ? [countryChange.notes[newCountry]] : []), countryChange.hint].join(" "), [
                       { text: own.notYet, style: "cancel" },
                       { text: countryChange.button, onPress: () => void sendCountry(newCountry) },
                     ])
