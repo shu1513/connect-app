@@ -5,7 +5,7 @@
   "onButClosed": ["Your Facebook account is joined to this account, but signing in with Facebook is switched off on {app} at the moment.", "Váš účet na Facebooku je s tímto účtem propojený, ale přihlašování přes Facebook je teď ve službě {app} vypnuté."],
   "passwordNote": ["Setting a password switches Facebook off for this account; you can switch it on again below.", "Nastavením hesla se Facebook pro tento účet vypne; níže ho můžete znovu zapnout."],
   "off": ["Also sign in with Facebook", "Přihlašovat se i přes Facebook"],
-  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Na Facebooku použijte stejnou e-mailovou adresu. Od Facebooku dostaneme vaše jméno, e-mailovou adresu a číslo účtu."],
+  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Na Facebooku použijte stejnou e-mailovou adresu. Od Facebooku dostaneme vaše jméno, e-mailovou adresu a identifikátor vašeho facebookového účtu."],
   "switchOff": ["Stop signing in with Facebook", "Vypnout přihlašování přes Facebook"],
   "switchedOn": ["You can now sign in with Facebook.", "Teď se můžete přihlašovat přes Facebook."],
   "switchedOff": ["Signing in with Facebook is switched off for this account.", "Přihlašování přes Facebook je pro tento účet vypnuté."],

@@ -223,7 +223,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
           />
         ) : (
           <p className="mt-2 text-sm opacity-70">
-            {say(web.noPassword, { service: facebook ? (ways.includes("google") ? web.googleOrFacebook : "Facebook") : "Google", forgot: signIn.forgotTab }, language)}
+            {say(web.noPassword, { service: facebook ? (ways.includes("google") ? web.googleOrFacebook : "Facebook") : "Google", forgot: signIn.forgotLink }, language)}
             {facebook ? ` ${facebookSaid.passwordNote}` : ""}
           </p>
         )}

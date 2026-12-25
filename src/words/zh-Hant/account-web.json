@@ -36,7 +36,7 @@
   "hostingTitle": ["Hosting", "主持"],
   "hostingLink": ["Your host profile, payouts and calendar", "你的主持人個人檔案、撥款和行事曆"],
   "followEmails": ["Email me about hosts I follow, where I asked for it", "以電子郵件通知我追蹤的主持人的消息（僅限我選擇的）"],
-  "followWhere": ["Which emails, for which host, is chosen under <following>Hosts you follow</following>. Nothing is sent about a host you have not ticked there.", "要收到哪位主持人的哪些電子郵件，可在<following>你追蹤的主持人</following>中選擇。你沒有在那裡勾選的主持人，不會寄送任何郵件。"],
+  "followWhere": ["Which emails, for which host, is chosen under <following>Hosts you follow</following>. Nothing is sent about a host you have not ticked there.", "要收到哪位主持人的哪些電子郵件，可在<following>你追蹤的主持人</following>中選擇。對於你沒有在那裡勾選的主持人，我們不會寄送任何相關郵件。"],
   "cardsTitle": ["Your cards", "你的卡片"],
   "cardsLink": ["See or remove your saved cards", "查看或移除已儲存的卡片"],
   "deleteLink": ["Delete my account", "刪除我的帳號"]

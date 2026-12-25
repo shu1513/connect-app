@@ -524,6 +524,36 @@ choice a native reader should confirm):
 - The test people were removed, the phones set back to English, and `open_languages` in the private database
   is empty again. The shared database was not touched.
 
+## Astra's read of piece 1d (GPT-6.3 Astra, high, 24 December 2026)
+
+Astra read the commit: the code, and in all 24 languages the whole of `account-web`, `welcome` and
+`sign-in`, the other eight areas by sample. Six points, all taken:
+
+1. **"Show" / "Hide" inside a password box could cover the password.** The room kept for the button was a
+   fixed width, right for the English word. Hungarian "Megjelenítés" and Indonesian "Sembunyikan" are wider
+   (German "Verbergen" was too, since piece 1b). The room is now the button's own measured width, on the
+   website (`src/components/auth-forms.tsx`) and in the apps (`mobile/src/ui/pieces.tsx`).
+2. **In Arabic the documents' names stood in the wrong order.** Two English names with only an Arabic comma
+   between them are read by a screen as one stretch written from the left, so "Payment Terms" came before
+   "Terms of Service". Each marked stretch of a sentence now keeps its own direction: `<bdi>` on the website
+   (`src/components/marked.tsx`), Unicode's two unseen "isolate" letters around a link's words in the apps
+   (`LinkedWords` in `mobile/src/ui/pieces.tsx`). No sentence changed.
+3. **The account page named the wrong link.** "…sign out and use "Forgot password" on the sign-in page"
+   quoted the browser tab's title, not the link, which reads "Forgot password?". In Korean, Greek and Turkish
+   the two differ a lot. The page now quotes the link itself, so English gains the question mark.
+4. **Norwegian "kontonummeret ditt"** (what Facebook hands over) reads as a bank account number. Corrected to
+   the ID of the Facebook account, and the same slip corrected where I found it on reading the sentence in
+   all 24: Czech, Polish, Turkish, Greek, Brazilian Portuguese, Hindi and Danish.
+5. **Traditional Chinese** said hosts that are not ticked "send no email"; the English says Connect sends
+   nothing about them. Corrected.
+6. **A Greek slip of grammar** ("τη πρώτα" for "την πρώτα"). Corrected.
+
+Astra found nothing wrong in what "held", "paid" and "18 or older" say in any language, and no file missing
+from the apps. Seen again afterwards: the Arabic sign-up sentence on the website, the iPhone and the Android
+phone (the names in order), and a long password under the Hungarian button on all three (it stops before the
+button). All tests, the language check and the tip check (`scripts/tip-check.ts`, because the account page's
+tip lines changed) pass.
+
 ## Astra's read of piece 1c's second half (GPT-6.3 Astra, high, 24 December 2026)
 
 Six points; it found no copy of the app that breaks and no number whose plural form is wrong (it compared

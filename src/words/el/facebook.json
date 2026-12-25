@@ -5,7 +5,7 @@
   "onButClosed": ["Your Facebook account is joined to this account, but signing in with Facebook is switched off on {app} at the moment.", "Ο λογαριασμός σας στο Facebook είναι συνδεδεμένος με αυτόν τον λογαριασμό, αλλά η σύνδεση μέσω Facebook είναι προς το παρόν απενεργοποιημένη στο {app}."],
   "passwordNote": ["Setting a password switches Facebook off for this account; you can switch it on again below.", "Αν ορίσετε κωδικό πρόσβασης, το Facebook απενεργοποιείται για αυτόν τον λογαριασμό· μπορείτε να το ενεργοποιήσετε ξανά παρακάτω."],
   "off": ["Also sign in with Facebook", "Σύνδεση και μέσω Facebook"],
-  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Χρησιμοποιήστε την ίδια διεύθυνση email στο Facebook. Από το Facebook λαμβάνουμε το όνομά σας, τη διεύθυνση email σας και τον αριθμό του λογαριασμού σας."],
+  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Χρησιμοποιήστε την ίδια διεύθυνση email στο Facebook. Από το Facebook λαμβάνουμε το όνομά σας, τη διεύθυνση email σας και το αναγνωριστικό του λογαριασμού σας στο Facebook."],
   "switchOff": ["Stop signing in with Facebook", "Διακοπή σύνδεσης μέσω Facebook"],
   "switchedOn": ["You can now sign in with Facebook.", "Τώρα μπορείτε να συνδέεστε μέσω Facebook."],
   "switchedOff": ["Signing in with Facebook is switched off for this account.", "Η σύνδεση μέσω Facebook είναι απενεργοποιημένη για αυτόν τον λογαριασμό."],

@@ -5,7 +5,7 @@
   "onButClosed": ["Your Facebook account is joined to this account, but signing in with Facebook is switched off on {app} at the moment.", "Facebook-kontoen din er knyttet til denne kontoen, men innlogging med Facebook er slått av på {app} for øyeblikket."],
   "passwordNote": ["Setting a password switches Facebook off for this account; you can switch it on again below.", "Hvis du lager et passord, slås Facebook av for denne kontoen; du kan slå det på igjen nedenfor."],
   "off": ["Also sign in with Facebook", "Logg inn med Facebook også"],
-  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Bruk samme e-postadresse hos Facebook. Vi får navnet ditt, e-postadressen din og kontonummeret ditt fra Facebook."],
+  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Bruk samme e-postadresse hos Facebook. Vi får navnet ditt, e-postadressen din og ID-en til Facebook-kontoen din fra Facebook."],
   "switchOff": ["Stop signing in with Facebook", "Slutt å logge inn med Facebook"],
   "switchedOn": ["You can now sign in with Facebook.", "Nå kan du logge inn med Facebook."],
   "switchedOff": ["Signing in with Facebook is switched off for this account.", "Innlogging med Facebook er slått av for denne kontoen."],

@@ -5,7 +5,7 @@
   "onButClosed": ["Your Facebook account is joined to this account, but signing in with Facebook is switched off on {app} at the moment.", "Facebook hesabın bu hesaba bağlı, ama {app} üzerinde Facebook ile giriş şu anda kapalı."],
   "passwordNote": ["Setting a password switches Facebook off for this account; you can switch it on again below.", "Şifre belirlemek bu hesap için Facebook'u kapatır; aşağıdan tekrar açabilirsin."],
   "off": ["Also sign in with Facebook", "Facebook ile de giriş yap"],
-  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Facebook'ta aynı e-posta adresini kullan. Facebook'tan adını, e-posta adresini ve hesap numaranı alırız."],
+  "offNote": ["Use the same email address at Facebook. We get your name, email address and account number from Facebook.", "Facebook’ta aynı e-posta adresini kullan. Facebook’tan adını, e-posta adresini ve Facebook hesabının kimlik numarasını alırız."],
   "switchOff": ["Stop signing in with Facebook", "Facebook ile girişi kapat"],
   "switchedOn": ["You can now sign in with Facebook.", "Artık Facebook ile giriş yapabilirsin."],
   "switchedOff": ["Signing in with Facebook is switched off for this account.", "Bu hesap için Facebook ile giriş kapalı."],
