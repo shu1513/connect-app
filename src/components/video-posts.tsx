@@ -8,7 +8,16 @@ import { BlockSure } from "./block-sure";
 import { HostPhoto } from "./host-photo";
 import { PostTime } from "./post-time";
 import { firstWords } from "@/lib/posts/text-rules";
+import { say } from "@/lib/home/say";
+import { VIDEO_WORDS, type VideoWords } from "@/lib/posts/video-words";
 import { POST_WORDS, TEXT_WORDS } from "@/lib/posts/words";
+
+/**
+ * What a video's card says, in the reader's language (the area "videos"; plans/171, piece 3e): the page that draws
+ * the cards hands it in. English when left out: the home feed does that until its own piece (3u) of that plan.
+ */
+export type VideoSaid = { words: Pick<VideoWords, "more" | "report" | "hide" | "showAgain" | "hiddenNote" | "play">; language: string };
+const ENGLISH_SAID: VideoSaid = { words: VIDEO_WORDS, language: "en" };
 
 export type VideoPost = {
   id: string;
@@ -63,25 +72,26 @@ type Host = { name: string; photoId: string | null; handle?: string; available?:
 /** One line of the menu behind the "…". */
 const MENU_ITEM = "flex min-h-11 w-full items-center px-4 text-left hover:bg-stone-100";
 
-export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boolean; report: boolean; host: Host; more: string | null; /** Only on her own view: the line of numbers under a post, by the post's number (plans/161-post-results.md). */ results?: Record<string, string> } & Steps) {
+export function VideoPosts(props: { posts: Array<VideoPost | TextPost>; own: boolean; report: boolean; host: Host; more: string | null; /** Only on her own view: the line of numbers under a post, by the post's number (plans/161-post-results.md). */ results?: Record<string, string>; said?: VideoSaid } & Steps) {
+  const said = props.said ?? ENGLISH_SAID;
   return (
     <>
       <ul className="mt-4 grid gap-6 sm:grid-cols-2" data-video-posts>
         {props.posts.map((post) => (
-          <Card key={post.id} post={post} own={props.own} report={props.report} host={props.host} setHidden={props.setHidden} removeText={props.removeText} results={props.results?.[post.id]} />
+          <Card key={post.id} post={post} own={props.own} report={props.report} host={props.host} setHidden={props.setHidden} removeText={props.removeText} results={props.results?.[post.id]} said={said} />
         ))}
       </ul>
       {props.more && (
         // Not kept among the pages to go back through: "back" leaves her page, as before.
         <Link href={props.more} scroll={false} replace prefetch={false} className="mt-4 inline-flex min-h-11 items-center underline underline-offset-2" data-video-more>
-          {POST_WORDS.more}
+          {said.words.more}
         </Link>
       )}
     </>
   );
 }
 
-function Card({ post, own, report, host, setHidden, removeText, results }: { post: VideoPost | TextPost; own: boolean; report: boolean; host: Host; results?: string } & Steps) {
+function Card({ post, own, report, host, setHidden, removeText, results, said }: { post: VideoPost | TextPost; own: boolean; report: boolean; host: Host; results?: string; said: VideoSaid } & Steps) {
   // How the post did, for her alone: "320 views · 32 opened your page (10%) · 3 requests".
   const numbers = results ? (
     <p className="mt-3 text-sm text-stone-600" data-post-results>
@@ -97,14 +107,14 @@ function Card({ post, own, report, host, setHidden, removeText, results }: { pos
     return (
       // Across both columns: in one narrow column 500 letters are thirty lines, with a hole beside them.
       <li id={`post-${post.id}`} className={`${look} scroll-mt-4 sm:col-span-2`} data-text-post={post.takenDown !== null ? "taken-down" : post.waiting ? "waiting" : "shown"}>
-        <TextCard post={post} own={own} report={report} host={host} removeText={removeText} />
+        <TextCard post={post} own={own} report={report} host={host} removeText={removeText} said={said} />
         {numbers}
       </li>
     );
   }
   return (
     <li id={`post-${post.id}`} className={`${look} scroll-mt-4`} data-video-post={post.hidden ? "hidden" : "shown"}>
-      <VideoCard post={post} own={own} report={report} host={host} setHidden={setHidden} />
+      <VideoCard post={post} own={own} report={report} host={host} setHidden={setHidden} said={said} />
       {numbers}
     </li>
   );
@@ -134,6 +144,7 @@ function Top({ id, host, iso, network, onlyShe, children }: { /** The post's num
             <Link href={`/h/${host.handle}`} className="py-3 font-semibold underline decoration-[#c2410c] underline-offset-4" onClick={tell} onAuxClick={(event) => event.button === 1 && tell()} data-feed-name>
               {host.name}
             </Link>
+            {/* plans/171, part 3: the feed's own words, moved later (piece 3u). */}
             {host.available && <span role="img" aria-label={POST_WORDS.feedAvailable} title={POST_WORDS.feedAvailable} className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-green-600 align-middle" data-feed-available />}
           </span>
         ) : (
@@ -162,8 +173,9 @@ function Top({ id, host, iso, network, onlyShe, children }: { /** The post's num
  * A post the founder took down is only ever handed to her: it says so, with the founder's few words, and has no
  * "…". So is one that three reports have hidden until the founder has looked.
  */
-export function TextCard({ post, own, report, host, removeText }: { post: TextPost; own: boolean; report: boolean; host: Host; removeText?: (formData: FormData) => Promise<void> }) {
+export function TextCard({ post, own, report, host, removeText, said = ENGLISH_SAID }: { post: TextPost; own: boolean; report: boolean; host: Host; removeText?: (formData: FormData) => Promise<void>; said?: VideoSaid }) {
   const notShown = post.takenDown !== null || post.waiting;
+  // plans/171, part 3: a text post's own words, moved later (piece 3u). Only "Report" is a video's word too.
   return (
     <>
       <Top id={post.id} host={host} iso={post.publishedIso} onlyShe={notShown}>
@@ -177,7 +189,7 @@ export function TextCard({ post, own, report, host, removeText }: { post: TextPo
         ) : report ? (
           <More>
             <Link href={`/report?textpost=${post.id}`} className={MENU_ITEM} data-text-report>
-              {POST_WORDS.report}
+              {said.words.report}
             </Link>
           </More>
         ) : null}
@@ -258,7 +270,7 @@ function More({ children }: { children: ReactNode }) {
  * feed. There is no link to the video's own page at the network (the founder, 9 December 2026): a video is watched
  * here, by a press on play.
  */
-export function VideoCard({ post, own, report, host, setHidden }: { post: VideoPost; own: boolean; report: boolean; host: Host; setHidden?: (formData: FormData) => Promise<void> }) {
+export function VideoCard({ post, own, report, host, setHidden, said = ENGLISH_SAID }: { post: VideoPost; own: boolean; report: boolean; host: Host; setHidden?: (formData: FormData) => Promise<void>; said?: VideoSaid }) {
   const [playing, setPlaying] = useState(false);
   const [noPicture, setNoPicture] = useState(false);
   return (
@@ -270,14 +282,14 @@ export function VideoCard({ post, own, report, host, setHidden }: { post: VideoP
               <input type="hidden" name="id" value={post.id} />
               <input type="hidden" name="hidden" value={post.hidden ? "0" : "1"} />
               <button type="submit" className={`${MENU_ITEM} cursor-pointer`} data-video-hide>
-                {post.hidden ? POST_WORDS.showAgain : POST_WORDS.hide}
+                {post.hidden ? said.words.showAgain : said.words.hide}
               </button>
             </form>
           </More>
         ) : report ? (
           <More>
             <Link href={`/report?video=${post.id}`} className={MENU_ITEM} data-video-report>
-              {POST_WORDS.report}
+              {said.words.report}
             </Link>
           </More>
         ) : null}
@@ -295,7 +307,7 @@ export function VideoCard({ post, own, report, host, setHidden }: { post: VideoP
             className="absolute inset-0 h-full w-full border-0"
           />
         ) : (
-          <button type="button" onClick={() => setPlaying(true)} aria-label={POST_WORDS.play(post.words)} className="absolute inset-0 h-full w-full cursor-pointer" data-video-play>
+          <button type="button" onClick={() => setPlaying(true)} aria-label={say(said.words.play, { words: post.words }, said.language)} className="absolute inset-0 h-full w-full cursor-pointer" data-video-play>
             {!noPicture && (
               // eslint-disable-next-line @next/next/no-img-element -- the framework's picture component would make and keep copies of its own
               <img
@@ -317,7 +329,7 @@ export function VideoCard({ post, own, report, host, setHidden }: { post: VideoP
         )}
       </div>
       <p className="mt-2 font-medium break-words">{post.words}</p>
-      {post.hidden && <p className="mt-2 text-sm font-medium text-stone-900">{POST_WORDS.hiddenNote}</p>}
+      {post.hidden && <p className="mt-2 text-sm font-medium text-stone-900">{said.words.hiddenNote}</p>}
     </>
   );
 }

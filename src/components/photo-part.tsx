@@ -9,7 +9,7 @@ import { APP_NAME } from "@/lib/home/app-name";
 import { CUSTOMER_VIDEOS_WORDS } from "@/lib/home/customer-videos";
 import { YOUTUBE_CHANNEL } from "@/lib/posts/rules";
 import { bioSettings } from "@/lib/profiles/bio-check";
-import { ACCOUNT_WORDS } from "@/lib/profiles/hosting-words";
+import { accountsSaid } from "@/lib/profiles/accounts-said";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { PHOTO_WORDS } from "@/lib/profiles/photo-words";
@@ -60,6 +60,9 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
       .where(eq(schema.socialAccounts.userId, userId)),
   ]);
   const confirmed = (network: string) => socials.find((social) => social.network === network && social.confirmedAt) ?? null;
+  // "Connect my Instagram" and "Unlink", in the reader's language (plans/171, piece 3e). The photo's own sentences
+  // are English until their piece (3f).
+  const mine = await accountsSaid();
   // Which networks can give a photo right now: Connect's own key for Instagram and for YouTube, TikTok's sign-in.
   const can = { instagram: Boolean(bioSettings().instagram), tiktok: tiktokSignInOn(), youtube: youtubePhotoOn() };
   const fromInstagram = can.instagram && Boolean(confirmed("instagram"));
@@ -70,9 +73,9 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
   const connect = host
     ? []
     : [
-        { network: "instagram", on: can.instagram && instagramSignInOn(), action: connectInstagram, words: ACCOUNT_WORDS.connectInstagram },
-        { network: "tiktok", on: can.tiktok, action: connectTikTok, words: ACCOUNT_WORDS.connectTikTok },
-        { network: "youtube", on: can.youtube, action: connectYouTube, words: ACCOUNT_WORDS.connectYouTube },
+        { network: "instagram", on: can.instagram && instagramSignInOn(), action: connectInstagram, words: mine.connect(NETWORKS.instagram.label) },
+        { network: "tiktok", on: can.tiktok, action: connectTikTok, words: mine.connect(NETWORKS.tiktok.label) },
+        { network: "youtube", on: can.youtube, action: connectYouTube, words: mine.connect(NETWORKS.youtube.label) },
       ].filter((one) => one.on && !confirmed(one.network));
   const connected = host ? [] : socials.filter((social) => social.confirmedAt && isNetwork(social.network));
   // The accounts someone with no host profile has connected, each with its own "Unlink". Also shown when their photo
@@ -86,8 +89,8 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
           </span>
           <form action={removeConnected}>
             <input type="hidden" name="id" value={social.id} />
-            <button type="submit" className="underline underline-offset-2" aria-label={`${ACCOUNT_WORDS.remove} ${isNetwork(social.network) ? NETWORKS[social.network].label : social.network} @${social.nameKey}`}>
-              {ACCOUNT_WORDS.remove}
+            <button type="submit" className="underline underline-offset-2" aria-label={mine.unlinkSays(`${isNetwork(social.network) ? NETWORKS[social.network].label : social.network} @${social.nameKey}`)}>
+              {mine.unlink}
             </button>
           </form>
           {/* Their own yes to showing this channel's newest videos to the hosts they book (plans/166, rule 1): off until they switch it on. */}

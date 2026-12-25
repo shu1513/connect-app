@@ -88,6 +88,11 @@ import { HOSTING_REFUSALS } from "@/lib/profiles/hosting-refusals";
 import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
 import { HOST_PROFILE_TERMS } from "@/lib/profiles/host-profile-terms";
 import { HOST_PROFILE_REFUSALS } from "@/lib/profiles/host-profile-refusals";
+import { ACCOUNTS_WORDS } from "@/lib/home/accounts-words";
+import { ACCOUNTS_TERMS } from "@/lib/profiles/accounts-terms";
+import { ACCOUNTS_REFUSALS } from "@/lib/profiles/accounts-refusals";
+import { INTRO_VIDEO_WORDS } from "@/lib/intro/intro-words";
+import { VIDEO_WORDS } from "@/lib/posts/video-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -240,6 +245,16 @@ export const AREAS = {
   "host-profile-terms": HOST_PROFILE_TERMS,
   /** What the server refuses with when a host saves her profile, her price, her cancelling rule or who can ask her, or types a handle (piece 3d). Only the server says it. */
   "host-profile-refusals": HOST_PROFILE_REFUSALS,
+  /** "My social media accounts": the list of a person's connected accounts and its buttons, "Connect my Instagram", and what they are told when they come back from the network's sign-in (piece 3e). The small word "Unlink" is the Account page's. The phone apps say it too. */
+  accounts: ACCOUNTS_WORDS,
+  /** What a person reads under each button before they connect an account: what the other company's screen will ask, and what we read (piece 3e). They go ahead on it, so it is an area of its own that a round of translating can leave out. Only the server says it. */
+  "accounts-terms": ACCOUNTS_TERMS,
+  /** What the server refuses with when an account is connected, taken away or picked as a heading (piece 3e). Only the server says it. */
+  "accounts-refusals": ACCOUNTS_REFUSALS,
+  /** A host's intro video: the part on her Hosting page, what "Save" and "Remove" answer, and the video's words on her public page (piece 3e). What the founder reads about it stays English. Only the server says it. */
+  intro: INTRO_VIDEO_WORDS,
+  /** A host's new videos as posts: the section on her public page with the words of one video, and her slide under a connected account with what a press on it answers (piece 3e). The feed's own words are not in it. Only the server says it. */
+  videos: VIDEO_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

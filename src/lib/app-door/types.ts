@@ -2765,6 +2765,8 @@ export type AppHostingAccount = {
   remove: string;
   /** The question asked before it is done: "Unlink Instagram?". Missing from a server from before plans/137. */
   ask?: string;
+  /** The button's word as a screen reader says it, with the account: "Unlink Instagram: @anna" (plans/171, piece 3e: one whole sentence). Missing from a server from before it; the app then puts the word before the account's name itself. */
+  removeSays?: string;
   /** Said under the account that is her heading now. Null for every account while fewer than two of hers count. */
   heading: string | null;
   /** The label of "Use as my heading", or null where there is no such button: an account that does not count, the heading itself, or nothing to choose. */

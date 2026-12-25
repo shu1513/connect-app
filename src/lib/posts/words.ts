@@ -1,39 +1,52 @@
 /**
  * The words of posts (plans/103-new-videos-as-posts.md), in one place, for the website and later
- * the phone apps. Plain text only: nothing here imports anything but the app's name and the numbers of a text post.
+ * the phone apps. Plain text only: nothing here imports anything but the app's name, the numbers of a text post
+ * and the sentences of her videos and of the button that connects an account.
  */
+import { ACCOUNTS_WORDS, type AccountsWords } from "@/lib/home/accounts-words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
 import { TEXT_POSTS } from "./text-rules";
+import { VIDEO_WORDS, type VideoWords } from "./video-words";
 
+/**
+ * The half about her videos shown as posts stands in the area "videos" now (./video-words.ts;
+ * plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3e), and her page, her Hosting page and the phone
+ * apps' door say it from there in the reader's language. Those entries are kept here in English, word for word,
+ * under the names they had: the check scripts and the feed (piece 3u of that plan) still read them.
+ */
 export const POST_WORDS = {
   /** The section on a host's page. */
-  title: (name: string) => `New from ${name}`,
+  title: (name: string) => say(VIDEO_WORDS.title, { name }, "en"),
   /** Said once under the section's title (choice C4): the player is only loaded when a person presses play. */
-  cookies: (networkName: string) => `Playing loads ${networkName}'s player. ${networkName} sets its own cookies.`,
-  play: (words: string) => `Play: ${words}`,
-  more: "Show more",
-  report: "Report",
-  hide: "Hide",
-  showAgain: "Show again",
-  hiddenNote: "Hidden. Only I see this.",
+  cookies: (networkName: string) => say(VIDEO_WORDS.cookies, { network: networkName }, "en"),
+  play: (words: string) => say(VIDEO_WORDS.play, { words }, "en"),
+  more: VIDEO_WORDS.more,
+  report: VIDEO_WORDS.report,
+  hide: VIDEO_WORDS.hide,
+  showAgain: VIDEO_WORDS.showAgain,
+  hiddenNote: VIDEO_WORDS.hiddenNote,
   /** Said in the phone apps only, where "Hide" still stands under each video. On the website it is behind the "…". */
-  ownNote: "Only I see the buttons under each video.",
-  hiddenDone: `Done. That video is hidden on ${APP_NAME}.`,
-  shownDone: "Done. That video is shown again.",
+  ownNote: VIDEO_WORDS.ownNote,
+  hiddenDone: say(VIDEO_WORDS.hiddenDone, { app: APP_NAME }, "en"),
+  shownDone: VIDEO_WORDS.shownDone,
   /** "Show again" on a video whose title holds a refused word by now. */
-  heldDone: `That video is not shown on ${APP_NAME}, because of a word in its title. Change the title on the network and it shows again by itself.`,
+  heldDone: say(VIDEO_WORDS.heldDone, { app: APP_NAME }, "en"),
 
   /** The host's slide, under a confirmed account on her Hosting page. */
-  slide: (networkName: string) => `Show my new ${networkName} videos on ${APP_NAME}`,
-  slideOn: (networkName: string) =>
-    `On. Your new ${networkName} videos appear on your ${APP_NAME} page by themselves, and play in ${networkName}'s own player. Switch this off and they are removed from ${APP_NAME} at once.`,
-  /** Added to "Account confirmed" (the founder's decision of 8 December 2026: on from that moment, with a line telling her). */
+  slide: (networkName: string) => say(VIDEO_WORDS.slide, { network: networkName, app: APP_NAME }, "en"),
+  slideOn: (networkName: string) => say(VIDEO_WORDS.slideOn, { network: networkName, app: APP_NAME }, "en"),
+  /**
+   * Added to "Account confirmed" (the founder's decision of 8 December 2026: on from that moment, with a line telling her).
+   * A screen says the two as one sentence now (`nowConfirmedWithVideos` of the area "accounts"); only a check script
+   * reads this half, and a test holds the two equal.
+   */
   onFromNow: (networkName: string) => ` Your new ${networkName} videos will now appear on your ${APP_NAME} page by themselves. You can switch that off below, under the account.`,
-  /** The same in the phone app, where the slide stands under the account as well (part 3). */
+  /** The same in the phone app, where the slide stands under the account as well (part 3). No account is connected in the apps any more, so nobody reads it. */
   onFromNowInApp: (networkName: string) => ` Your new ${networkName} videos will now appear on your ${APP_NAME} page by themselves. You can switch that off under the account, here or on the website.`,
-  failing: (networkName: string) =>
-    `We have not been able to read your ${networkName} channel for a few days, so no new videos are added. If you closed or moved the channel, remove it here and add your channel again.`,
+  failing: (networkName: string) => say(VIDEO_WORDS.failing, { network: networkName }, "en"),
 
+  // plans/171, part 4: said above a report of a video, on the report's own page.
   aboutVideo: "Tell us what is wrong with this video. Only our team reads this.",
 
   /** The feed on the home page. */
@@ -220,19 +233,26 @@ export function friendlyTime(then: Date, now: Date): string | null {
   return sameDay ? TEXT_WORDS.yesterday : null;
 }
 
-/** After the slide was moved: what became of it. `code` is her proof code, when it has to go back into the channel's description. */
-export function slideWords(outcome: string, networkName: string, nameKey: string, canSignIn = true): string {
-  const words: Record<string, string> = {
-    on: `Done. Your new ${networkName} videos will appear on your ${APP_NAME} page.`,
-    off: `Done. Your ${networkName} videos are no longer shown on ${APP_NAME}.`,
-    // (While the sign-in is not set up there is no such button to send her to.)
-    sign_in: canSignIn
-      ? `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours. Press "Connect my ${networkName}" on ${APP_NAME}'s website, under "Hosting", and sign in once. Your videos are shown from then on.`
-      : `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours, by a sign-in at ${networkName}. That is not possible at the moment. Please try again later, or write to us.`,
-    gone: "This made no change. Look at the account below to see where it stands.",
-    taken: "The videos of that channel are shown for another host already. If the channel is yours, write to us.",
+/**
+ * After the slide was moved: what became of it, in the reader's language. `nameKey` is her channel's @name without
+ * the @. `canSignIn`: whether the sign-in is set up (while it is not there is no such button to send her to).
+ * `words` and `accounts` are the areas "videos" and "accounts" in that language (English when left out).
+ */
+export function slideSaid(outcome: string, networkName: string, nameKey: string, canSignIn = true, words: VideoWords = VIDEO_WORDS, accounts: Pick<AccountsWords, "connect"> = ACCOUNTS_WORDS, language: string = "en"): string {
+  const values = { network: networkName, app: APP_NAME, name: nameKey, button: say(accounts.connect, { network: networkName }, language) };
+  const sentences: Record<string, string> = {
+    on: words.slideNowOn,
+    off: words.slideNowOff,
+    sign_in: canSignIn ? words.slideSignIn : words.slideSignInClosed,
+    gone: words.slideGone,
+    taken: words.slideTaken,
   };
-  return words[outcome] ?? "We could not do that right now. Please try again in a few minutes.";
+  return say(Object.hasOwn(sentences, outcome) ? sentences[outcome] : words.slideFailed, values, language);
+}
+
+/** The same in English, under the name it had: the check scripts read it. */
+export function slideWords(outcome: string, networkName: string, nameKey: string, canSignIn = true): string {
+  return slideSaid(outcome, networkName, nameKey, canSignIn);
 }
 
 /**

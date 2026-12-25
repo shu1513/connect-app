@@ -1,8 +1,9 @@
-import { answer, appRequest, refuse } from "@/lib/app-door/gate";
+import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import type { AppAccountDone } from "@/lib/app-door/types";
 import { disconnectOwn } from "@/lib/profiles/disconnect";
 import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { ProfileError } from "@/lib/profiles/profiles";
+import { words } from "@/words/areas";
 
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -25,10 +26,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   if (!IS_ID.test(id)) return refuse("not_found");
   try {
-    return answer({ said: await disconnectOwn(me.id, id) } satisfies AppAccountDone);
+    return answer({ said: await disconnectOwn(me.id, id, words(asked.language, "accounts")) } satisfies AppAccountDone);
   } catch (error) {
-    if (error instanceof ProfileError) return refuse("not_valid", error.message);
+    if (error instanceof ProfileError) return refuseWith("not_valid", error, asked.language);
     console.error("[app account] disconnecting an account failed", error instanceof Error ? error.name : "error");
+    // plans/171, part 3: the Hosting screen's own sentence, moved with that screen's.
     return refuse("not_valid", HOSTING_WORDS.wentWrong);
   }
 }

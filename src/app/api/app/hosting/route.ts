@@ -17,5 +17,6 @@ export async function GET(request: Request) {
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
   // (Members are not named while memberships are switched off for the apps.)
+  // The frame, her profile, her two rules, her accounts, her intro video and her videos' slide are said in the asker's language (plans/171, pieces 3c, 3d and 3e).
   return answer(await hostingFor(asked.person!, new Date(), networkCountry(request.headers), switchesForApps(asked.switches).memberships !== "off", asked.language));
 }

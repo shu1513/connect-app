@@ -7,6 +7,7 @@ import { UNREACHABLE } from "@/lib/api-rules";
 import { isHosting, shownOf } from "@/lib/hosting-rules";
 import { readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
+import { AccountsCard } from "@/hosting/accounts-card";
 import { CallsPauseBox } from "@/hosting/calls-pause-box";
 import { useOpening } from "@/lib/opening";
 import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
@@ -195,13 +196,7 @@ export default function HostingScreen() {
         )}
       </Card>
 
-      {page.accounts ? (
-        <Card>
-          <Heading>{page.accounts.title}</Heading>
-          {page.accounts.list.length > 0 ? page.accounts.list.map((one) => <Words key={one.id}>{one.name}</Words>) : <Words soft>{own.noAccounts}</Words>}
-          <Button label={page.accounts.list.length > 0 ? own.accounts : own.howToConnect} kind="plain" onPress={() => router.push("/hosting/accounts")} />
-        </Card>
-      ) : null}
+      {page.accounts ? <AccountsCard accounts={page.accounts} /> : null}
 
       {page.photo ? (
         <Card>

@@ -16,6 +16,9 @@ import { HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { removePhoto } from "@/lib/profiles/photo";
 import { ProfileError } from "@/lib/profiles/profiles";
 import { requireActiveUser, requireUser } from "@/lib/session";
+import { viewerLanguage } from "@/lib/language";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
 // The steps below are shared with the phone app (src/lib/account/account-steps.ts): the same checks, the same writing.
 
@@ -73,11 +76,14 @@ export async function removeOwnPhoto() {
 export async function removeConnected(formData: FormData) {
   const user = await requireActiveUser("/account");
   let notice: string;
+  // Said in the reader's language, and it travels in the address so (plans/171, piece 3e).
+  const language = await viewerLanguage();
   try {
-    notice = await disconnectOwn(user.id, String(formData.get("id") ?? ""));
+    notice = await disconnectOwn(user.id, String(formData.get("id") ?? ""), words(language, "accounts"));
   } catch (error) {
     if (!(error instanceof ProfileError)) console.error("[profiles] a connected account could not be removed", error instanceof Error ? error.name : "error");
-    notice = error instanceof ProfileError ? error.message : HOSTING_WORDS.wentWrong;
+    // plans/171, part 3: "Something went wrong" is the Hosting page's own sentence, moved with that page's.
+    notice = error instanceof ProfileError ? refusalSaid(error, language) : HOSTING_WORDS.wentWrong;
   }
   // With nothing to say, the address is the one the person is on already: the page is told that it changed. (Always:
   // an address with the same sentence as last time is one the person has been on, too.)

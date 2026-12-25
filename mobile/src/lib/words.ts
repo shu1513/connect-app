@@ -41,6 +41,7 @@ import { ID_CHECK_WORDS } from "../../../src/lib/home/id-check-words";
 import { PROPOSE_FORM_WORDS } from "../../../src/lib/home/propose-draft";
 import { HOSTING_FRAME_WORDS } from "../../../src/lib/home/hosting-frame-words";
 import { HOST_PROFILE_WORDS } from "../../../src/lib/home/host-profile-words";
+import { ACCOUNTS_WORDS } from "../../../src/lib/home/accounts-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -102,6 +103,8 @@ export const APP_AREAS = {
   hosting: HOSTING_FRAME_WORDS,
   /** "My host profile" on the two Hosting screens: the form's own labels, "Based in", the question before applying (piece 3d): the same. What she agrees to by saving a rule or a price, and what a step is refused with, are the server's to say (the areas "host-profile-terms" and "host-profile-refusals"), and are not carried here. */
   "host-profile": HOST_PROFILE_WORDS,
+  /** "My social media accounts" (piece 3e): the same. The app says the title and a handful of small sentences; what a return page of the website says comes along unread. */
+  accounts: ACCOUNTS_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

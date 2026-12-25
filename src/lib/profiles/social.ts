@@ -63,6 +63,10 @@ export type SocialName = { nameKey: string; url: string };
 /**
  * Reads a name typed by a host: "@Name", "name", or the full link to the
  * account. Returns the cleaned-up name and our own link to it, or a problem.
+ *
+ * Nobody reads a problem's words any more: a name is no longer typed (plans/106-sign-in-only.md), only handed over
+ * by a network's sign-in, and the two readers ask only whether there is a problem. So the words stay as they are,
+ * in English, for a log or a test (plans/171, piece 3e: not sentences of a screen).
  */
 export function readSocialName(network: Network, typed: string): SocialName | { problem: string } {
   const rule: NetworkRule = NETWORKS[network];

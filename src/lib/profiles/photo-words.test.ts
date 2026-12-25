@@ -62,7 +62,7 @@ describe("a host's photo, as the website and the app both say it", () => {
 
   it("someone with no host profile connects an account in the photo part, and a host does not (plans/129)", () => {
     // The three buttons carry the words of the Hosting page's buttons, and only stand there for someone who is no host.
-    for (const piece of ["ACCOUNT_WORDS.connectInstagram", "ACCOUNT_WORDS.connectTikTok", "ACCOUNT_WORDS.connectYouTube"]) expect(page).toContain(piece);
+    for (const piece of ["mine.connect(NETWORKS.instagram.label)", "mine.connect(NETWORKS.tiktok.label)", "mine.connect(NETWORKS.youtube.label)"]) expect(page).toContain(piece);
     expect(page).toContain("const connect = host\n    ? []");
     expect(page).toContain("const connected = host ? [] :");
     // A network that cannot give a photo right now is not offered: connecting it would lead nowhere.
@@ -72,7 +72,7 @@ describe("a host's photo, as the website and the app both say it", () => {
     // Removing it says something only when the photo went with it.
     // (The step is one for the website and the phone app, plans/137-disconnect-an-account.md; the sentence itself is pinned with the account words.)
     expect(readFileSync("src/app/account/actions.ts", "utf8")).toContain("notice = await disconnectOwn(user.id,");
-    expect(readFileSync("src/lib/profiles/disconnect.ts", "utf8")).toContain('return gone ? ACCOUNT_WORDS.photoWentToo : "";');
+    expect(readFileSync("src/lib/profiles/disconnect.ts", "utf8")).toContain('return gone ? said.photoWentToo : "";');
   });
 
   it("says nothing about a project, a contribution, a diary or a tip", () => {

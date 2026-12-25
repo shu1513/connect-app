@@ -17,13 +17,19 @@ import { confirmSocialByLogin, noteRefusedSignIn, ProfileError } from "./profile
 import { hasScope, readLoginNote, sameValue, YOUTUBE_LOGIN_MINUTES, youtubeChannelFor, youtubeLoginUrl, writeLoginNote, type YouTubeLookup, type YouTubeSettings } from "./youtube";
 import { APP_NAME } from "@/lib/home/app-name";
 import { lookAtChannelNow } from "./public-video";
+import { ACCOUNTS_WORDS } from "@/lib/home/accounts-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 
-export const YOUTUBE_OFF = "Connecting with YouTube is not switched on yet.";
-const NOT_FINISHED = "YouTube was not connected. Nothing was changed. Please try again.";
-const TRY_LATER = "We could not connect YouTube right now. Please try again later.";
-export const YOUTUBE_NOT_ALLOWED = "Google did not share your YouTube channel with us. Nothing was changed. Please try again and leave the YouTube box ticked on Google's screen.";
-export const YOUTUBE_NO_CHANNEL = "That Google account has no YouTube channel. Nothing was changed. Please try again and choose the account your channel belongs to.";
-export const YOUTUBE_NO_NAME = `We could not use your channel's @name: ${APP_NAME} can keep a name of 3 to 30 English letters, digits, dots, dashes and underscores. Nothing was changed. Please write to us.`;
+/** The network by its own name, which no language changes. */
+const NETWORK = "YouTube";
+/** These four in English, for the check script; a person is told them in the return page's language (below). */
+export const YOUTUBE_OFF = say(ACCOUNTS_WORDS.off, { network: NETWORK }, "en");
+export const YOUTUBE_NOT_ALLOWED = ACCOUNTS_WORDS.channelNotShared;
+export const YOUTUBE_NO_CHANNEL = ACCOUNTS_WORDS.noChannel;
+export const YOUTUBE_NO_NAME = say(ACCOUNTS_WORDS.noName, { app: APP_NAME }, "en");
 
 /** Where to send the host, and the note to keep in their browser until they come back. */
 export function startYouTubeLogin(input: { userId: string; now: Date; settings: YouTubeSettings }): { url: string; note: string; maxAgeSeconds: number } {
@@ -60,17 +66,25 @@ export async function finishYouTubeLogin(input: {
   quiet?: boolean;
   /** Only the check script passes this, to pretend Google's side. */
   channelFor?: YouTubeLookup;
+  /**
+   * The reader's language (plans/171, piece 3e): the return page's own, which it works out as every page does. What
+   * is returned is said in it. English when left out, as the check scripts read it.
+   */
+  language?: Language;
 }): Promise<string> {
-  if (!input.settings) return YOUTUBE_OFF;
+  const language = input.language ?? ENGLISH;
+  const said = words(language, "accounts");
+  const NOT_FINISHED = say(said.notConnected, { network: NETWORK }, language);
+  if (!input.settings) return say(said.off, { network: NETWORK }, language);
   const started = readLoginNote(input.note, input.settings.signingSecret, input.now);
   // The same person who started, with the value we gave them. This is what stops one person's
   // channel from being attached to another person's Connect account.
   if (!started || !input.state || !sameValue(started.state, input.state) || started.userId !== input.userId) return NOT_FINISHED;
-  if (input.refused || !input.code) return "You did not connect YouTube. Nothing was changed.";
+  if (input.refused || !input.code) return say(said.saidNo, { network: NETWORK }, language);
   // Google names the permissions it gave in the address, though no rule makes it. When it does and ours is not
   // among them, she is told at once. When it names none, the answer that comes with the key decides
   // (`readTokenAnswer`): no channel is ever read with a key that lacks the permission.
-  if (input.scopes !== null && !hasScope(input.scopes)) return YOUTUBE_NOT_ALLOWED;
+  if (input.scopes !== null && !hasScope(input.scopes)) return said.channelNotShared;
 
   const [person] = await db.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.userId));
   if (!person || person.pausedAt || person.closedAt) return NOT_FINISHED;
@@ -80,14 +94,15 @@ export async function finishYouTubeLogin(input: {
     // Google did not accept our own set-up: the founder's page says so.
     console.error(`[youtube] sign-in not finished: our own set-up was refused (${found.reason})`);
     await noteRefusedSignIn(input.userId, "youtube", input.now).catch(() => undefined);
-    return TRY_LATER;
+    return say(said.tryLater, { network: NETWORK }, language);
   }
   if (found.kind === "failed") {
     console.error(`[youtube] sign-in not finished: ${found.reason}`);
-    return found.reason === "permission missing" ? YOUTUBE_NOT_ALLOWED : NOT_FINISHED;
+    // (What Google's side reports is a fixed English reason of our own reading; the person is told a sentence looked up for it.)
+    return found.reason === "permission missing" ? said.channelNotShared : NOT_FINISHED;
   }
-  if (found.kind === "no_channel") return YOUTUBE_NO_CHANNEL;
-  if (found.kind === "no_name") return YOUTUBE_NO_NAME;
+  if (found.kind === "no_channel") return said.noChannel;
+  if (found.kind === "no_name") return say(said.noName, { app: APP_NAME }, language);
   try {
     const { nameKey } = await confirmSocialByLogin({ userId: input.userId, network: "youtube", accountId: found.channelId, username: found.username, now: input.now });
     // Her YouTube name is shown to other people once her channel has a public video (plans/136-host-intro-video.md,
@@ -96,12 +111,13 @@ export async function finishYouTubeLogin(input: {
     if (!input.channelFor) await lookAtChannelNow(input.userId, { now: input.now }).catch(() => undefined);
     // Her new videos are shown from this moment, when the founder has switched that on: she is told in the same message.
     // (The founder's switch is asked here too: her own slide can still stand on "on" from a time when posts were on.)
+    // Whether they are is what `toldAtConfirm` answers; the sentence that says both is one sentence of this file's own area.
     const videos = await switches()
       .then((now) => (now.postsNetworks.includes("youtube") ? toldAtConfirm(input.userId, "confirmed", "youtube", "website") : ""))
       .catch(() => "");
-    return input.quiet ? "" : `YouTube @${nameKey} is confirmed.${videos}`;
+    return input.quiet ? "" : videos !== "" ? say(said.nowConfirmedWithVideos, { network: NETWORK, name: nameKey, app: APP_NAME }, language) : say(said.nowConfirmed, { network: NETWORK, name: nameKey }, language);
   } catch (error) {
-    if (error instanceof ProfileError) return error.message;
+    if (error instanceof ProfileError) return refusalSaid(error, language);
     console.error("[youtube] the confirmed channel could not be saved");
     return NOT_FINISHED;
   }

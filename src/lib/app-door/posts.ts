@@ -15,12 +15,22 @@ import { HOST_ID_WORDS, hostIdNeededWords } from "@/lib/safety/identity-words";
 import type { HostIdStand } from "@/lib/safety/identity-rules";
 import { switches as siteSwitches } from "@/lib/safety/switches";
 import { SUPPORT_EMAIL } from "@/lib/terms";
+import type { AccountsSaid } from "@/lib/profiles/accounts-said";
+import { say } from "@/lib/home/say";
+import { VIDEO_WORDS, type VideoWords } from "@/lib/posts/video-words";
 import type { AppFeed, AppFeedCard, AppFeedTextCard, AppPosts, AppTextPost, AppVideo, AppVideos, AppVideosSlide, AppWriteBox } from "./types";
 
 /** How many of a host's videos her page shows before "Show more". */
 const SHOWN_FIRST = 6;
 
-const video = (post: { id: string; networkName: string; words: string; publishedIso: string; hidden: boolean; address: string; player: string }): AppVideo => ({
+/**
+ * A video's sentences in the asker's language (the area "videos"; plans/171, piece 3e). A host's page hands them in;
+ * English where they are left out, which the home feed does until its own piece (3u) of that plan.
+ */
+type VideosIn = { words: VideoWords; language: string };
+const ENGLISH_VIDEOS: VideosIn = { words: VIDEO_WORDS, language: "en" };
+
+const video = (post: { id: string; networkName: string; words: string; publishedIso: string; hidden: boolean; address: string; player: string }, said: VideosIn = ENGLISH_VIDEOS): AppVideo => ({
   id: post.id,
   network: post.networkName,
   words: post.words,
@@ -29,24 +39,26 @@ const video = (post: { id: string; networkName: string; words: string; published
   picture: `/posts/${post.id}/picture`,
   player: post.player,
   address: post.address,
-  play: POST_WORDS.play(post.words),
+  play: say(said.words.play, { words: post.words }, said.language),
 });
 
 /** The videos on a host's page, from what the page's gathering read. Null when there are none. */
-export function videosFor(hostName: string, videos: PostShown[], viewer: { own: boolean; signedIn: boolean }): AppVideos | null {
+export function videosFor(hostName: string, videos: PostShown[], viewer: { own: boolean; signedIn: boolean }, said: VideosIn = ENGLISH_VIDEOS): AppVideos | null {
   if (videos.length === 0) return null;
   const networks = [...new Set(videos.map((one) => one.networkName))];
+  const own = said.words;
   return {
-    title: POST_WORDS.title(hostName),
-    note: `${networks.map((name) => POST_WORDS.cookies(name)).join(" ")}${viewer.own ? ` ${POST_WORDS.ownNote}` : ""}`,
+    title: say(own.title, { name: hostName }, said.language),
+    // (One whole sentence for each network, and one more for her: said one after the other, as the website's page says them.)
+    note: `${networks.map((network) => say(own.cookies, { network }, said.language)).join(" ")}${viewer.own ? ` ${own.ownNote}` : ""}`,
     shownFirst: SHOWN_FIRST,
-    more: POST_WORDS.more,
-    list: videos.map((one) => video({ ...one, publishedIso: one.publishedAt.toISOString() })),
+    more: own.more,
+    list: videos.map((one) => video({ ...one, publishedIso: one.publishedAt.toISOString() }, said)),
     own: viewer.own,
-    report: viewer.signedIn && !viewer.own ? POST_WORDS.report : null,
-    hide: POST_WORDS.hide,
-    showAgain: POST_WORDS.showAgain,
-    hiddenNote: POST_WORDS.hiddenNote,
+    report: viewer.signedIn && !viewer.own ? own.report : null,
+    hide: own.hide,
+    showAgain: own.showAgain,
+    hiddenNote: own.hiddenNote,
   };
 }
 
@@ -116,28 +128,30 @@ export function writeBoxFor(host: { name: string; photoId: string | null }, stan
  * website's page cuts them (`pagePosts`: her first six, then ten more at each "Show more", by the place the list
  * ended at). Null when there is nothing to show and nothing to write in.
  */
-export function postsFor(host: { name: string; photoId: string | null }, videos: PostShown[], texts: { posts: TextPostShown[]; box: { idStand: HostIdStand; stopped: boolean } | null }, after: After | null, viewer: { own: boolean; signedIn: boolean }): AppPosts | null {
+export function postsFor(host: { name: string; photoId: string | null }, videos: PostShown[], texts: { posts: TextPostShown[]; box: { idStand: HostIdStand; stopped: boolean } | null }, after: After | null, viewer: { own: boolean; signedIn: boolean }, said: VideosIn = ENGLISH_VIDEOS): AppPosts | null {
   const listed = pagePosts(
     [
-      ...videos.map((one) => ({ id: one.id, at: one.publishedAt, card: { video: video({ ...one, publishedIso: one.publishedAt.toISOString() }) } })),
+      ...videos.map((one) => ({ id: one.id, at: one.publishedAt, card: { video: video({ ...one, publishedIso: one.publishedAt.toISOString() }, said) } })),
       ...texts.posts.map((post) => ({ id: post.id, at: post.createdAt, card: { text: textPost({ ...post, publishedIso: post.createdAt.toISOString() }) } })),
     ],
     after,
   );
   if (listed.shown.length === 0 && !texts.box) return null;
   const networks = [...new Set(listed.shown.flatMap((post) => ("video" in post.card ? [post.card.video.network] : [])))];
+  // Her videos' sentences are in the asker's language (plans/171, piece 3e); a text post's own are English until their piece (3u).
+  const own = said.words;
   return {
-    title: POST_WORDS.title(host.name),
-    note: networks.length > 0 ? networks.map((name) => POST_WORDS.cookies(name)).join(" ") : null,
+    title: say(own.title, { name: host.name }, said.language),
+    note: networks.length > 0 ? networks.map((network) => say(own.cookies, { network }, said.language)).join(" ") : null,
     list: listed.shown.map((post) => post.card),
-    more: POST_WORDS.more,
+    more: own.more,
     next: listed.next,
     own: viewer.own,
-    report: viewer.signedIn && !viewer.own ? POST_WORDS.report : null,
+    report: viewer.signedIn && !viewer.own ? own.report : null,
     menu: TEXT_WORDS.menu,
-    hide: POST_WORDS.hide,
-    showAgain: POST_WORDS.showAgain,
-    hiddenNote: POST_WORDS.hiddenNote,
+    hide: own.hide,
+    showAgain: own.showAgain,
+    hiddenNote: own.hiddenNote,
     waiting: TEXT_WORDS.waiting,
     takenDown: TEXT_WORDS.takenDown,
     onlyYou: TEXT_WORDS.onlyYou,
@@ -150,7 +164,10 @@ export function postsFor(host: { name: string; photoId: string | null }, videos:
  * The slides under a host's confirmed accounts, by network: only for a network the founder has switched on, as on
  * the website's Hosting page.
  */
-export async function videoSlidesFor(personId: string, now: Date): Promise<Map<string, AppVideosSlide>> {
+/**
+ * `mine`: the sentences of her videos in the asker's language (plans/171, piece 3e; src/lib/profiles/accounts-said.ts).
+ */
+export async function videoSlidesFor(personId: string, now: Date, mine: Pick<AccountsSaid, "slide" | "slideOn" | "failing">): Promise<Map<string, AppVideosSlide>> {
   const on = (await siteSwitches()).postsNetworks;
   const out = new Map<string, AppVideosSlide>();
   if (on.length === 0) return out;
@@ -160,11 +177,11 @@ export async function videoSlidesFor(personId: string, now: Date): Promise<Map<s
     const name = NETWORK_NAMES[network];
     const isOn = slides.get(network)?.on ?? false;
     out.set(network, {
-      label: POST_WORDS.slide(name),
+      label: mine.slide(name),
       on: isOn,
       // While it is off the slide itself says so (the founder, 21 December 2026: less to read).
-      words: isOn ? POST_WORDS.slideOn(name) : "",
-      failing: failing.some((one) => one.network === network) ? POST_WORDS.failing(name) : null,
+      words: isOn ? mine.slideOn(name) : "",
+      failing: failing.some((one) => one.network === network) ? mine.failing(name) : null,
     });
   }
   return out;
