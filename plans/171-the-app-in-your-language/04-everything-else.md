@@ -1,6 +1,6 @@
 # Plan 171, part 4: everything else a person sees
 
-Written on 25 December 2026, against main after part 3 (pull requests 656 to 661). The count this plan
+Written on 25 December 2026, against main after part 3 (pull requests 656 to 662). The count this plan
 stands on is beside it: `04-everything-else-inventory.md` (about 1,850 sentences in about 250 files, 12
 pieces). The main plan is `../171-the-app-in-your-language.md`; the rules of part 2
 (`02-a-customers-way.md`, "The rules this part is built by") and of part 3 (`03-a-hosts-way.md`) hold here
