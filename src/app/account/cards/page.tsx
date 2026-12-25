@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: YOUR_CARDS.title };
 export const dynamic = "force-dynamic";
 
 /**
- * "Your cards" (plans/121-saved-cards.md): the cards a person keeps in their account for calls. A card gets here
+ * "My cards" (plans/121-saved-cards.md): the cards a person keeps in their account for calls. A card gets here
  * when it is typed for a call; here it can be put first, and removed. Only what Stripe says of a card is shown:
  * its brand, its last four digits and its last month.
  */
@@ -25,7 +25,7 @@ export default async function YourCardsPage(props: PageProps<"/account/cards">) 
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <p className="text-sm">
         <Link href="/account" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Your account
+          ← My account
         </Link>
       </p>
       <h1 className="text-2xl font-semibold">{YOUR_CARDS.title}</h1>

@@ -1,5 +1,5 @@
 /**
- * The sentences of "People you have talked to" and of "Hosts you follow", kept in one place so
+ * The sentences of "People I have talked to" and of "Hosts I follow", kept in one place so
  * that the website's two pages and the phone app say the same
  * (plans/45-phone-apps/17-contacts-and-following.md).
  *
@@ -10,7 +10,7 @@
 import { EMAILS } from "@/lib/follows/rules";
 
 export const CONTACTS_WORDS = {
-  title: "People you have talked to",
+  title: "People I have talked to",
   none: "Nobody yet. People appear here after a call you were both in.",
   /** "2 calls, the last on": the moment of the last call follows. Only the phone apps still say it; the website has "Past calls" (plans/139). */
   calls: (calls: number) => `${calls} ${calls === 1 ? "call" : "calls"}, the last on`,
@@ -30,12 +30,12 @@ export const CONTACTS_WORDS = {
   /** In a person's row on the list, for an invitation that is still open (plans/164, rule 18). */
   invitedShort: "Invited",
   /** On the page about one person: the way back to the list. */
-  backToList: "← People you have talked to",
+  backToList: "← People I have talked to",
   /** Under the line about a member: opens that member's row, as on Hosting, inside the person's box (plans/138; the founder's words). */
   manage: "Manage membership",
   /** The app's words for folding it shut again. */
   manageClose: "Close",
-  invite: (name: string) => `Invite ${name} to your membership`,
+  invite: (name: string) => `Invite ${name} to my membership`,
   /** What the two buttons answer. */
   invited: "Invited. They have 24 hours to join, and a place is kept for them until then. They got an email, and see the invitation on your page.",
   takenBack: "The invitation was taken back. Its place is free again, and they were told.",
@@ -74,14 +74,14 @@ export function membershipStanding(link: Link | null, canInvite: boolean, now: D
 }
 
 export const FOLLOWING_WORDS = {
-  title: "Hosts you follow",
+  title: "Hosts I follow",
   none: "You do not follow anyone yet.",
   findHost: "Find a host",
   available: "Available now",
   callNow: "Call now",
   notTaking: "Not taking calls at the moment.",
   /** "Your next call: [the moment]. Go to the call" */
-  nextCall: "Your next call:",
+  nextCall: "My next call:",
   goToCall: "Go to the call",
   emailsAbout: (name: string) => `Emails about ${name}`,
   whenAvailable: "When they are available now",
@@ -103,11 +103,11 @@ export const FOLLOWING_WORDS = {
 } as const;
 
 /**
- * A host's own page "Your followers", and the link to it on her home page
+ * A host's own page "My followers", and the link to it on her home page
  * (plans/98-your-followers.md). The website's page and the app's screen say the same.
  */
 export const FOLLOWERS_WORDS = {
-  title: "Your followers",
+  title: "My followers",
   /** The link in the line "Hosting", and the page's own count: "1 follower", "128 followers". */
   count: (followers: number) => `${followers} ${followers === 1 ? "follower" : "followers"}`,
   none: "Nobody follows you yet. People follow you from your page, and a customer follows you after a call.",
@@ -115,20 +115,20 @@ export const FOLLOWERS_WORDS = {
   nameless: "A follower",
   /** The same follower inside a title: "My notes with this follower". */
   namelessInWords: "this follower",
-  /** "Follows you since": the day follows. */
-  since: "Follows you since",
+  /** "Follows me since": the day follows. */
+  since: "Follows me since",
   /** "2 calls with you, the last on": the day follows. */
   calls: (calls: number) => `${calls} ${calls === 1 ? "call" : "calls"} with you, the last on`,
   /** Someone who asked her for a call that has not taken place (yet). */
-  askedOnly: "Has asked you for a call",
-  member: "Your member",
+  askedOnly: "Has asked me for a call",
+  member: "My member",
   /** A follower whose own host page is open to everyone (part 3): these words, then the name of that page, which is the link. */
   alsoHost: "Also a host:",
   older: "Older followers",
   newer: "Newer followers",
   /** In the phone apps: the link that opens and closes her own note about a follower. */
-  note: "Your notes",
-  closeNote: "Close your notes",
+  note: "My notes",
+  closeNote: "Close my notes",
   toHome: "← Home",
 } as const;
 

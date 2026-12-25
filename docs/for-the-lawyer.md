@@ -7414,3 +7414,33 @@ Copyright Policy brings no screen: its only announcement is now the notice on it
    30 days before its day, but the notice is seen only once that code is online. The founder
    puts new code online by hand; a version must go online the day it is added.
 
+
+## 120. Headings and buttons say "My" and "I" (new, 24 December 2026; asked for by the founder; built on the website and in the phone apps)
+
+**What is built.** The founder wants the app to say "I" and "my" wherever the person is the
+one speaking. Headings, menu names, buttons and small labels changed: "Your account" is now
+"My account", "Your cards" is "My cards", "Hosts you follow" is "Hosts I follow", "Projects
+you support" is "Projects I support", "Share your link" is "Share my link", and so on.
+Sentences in which the app tells or asks the person something, emails, notifications and the
+legal documents themselves still say "you".
+
+**Where this touches agreed words.** Some sentences a person agrees to name one of these
+pages. Only the name inside them changed, nothing about what is agreed:
+
+- The Payment Terms (draft of 23 December 2026, sections 2.2a, 11.4 and 12) and the Privacy
+  Policy (draft of 25 December 2026) now say "My account", "My cards", "Projects I support"
+  and "Hosts I follow"; the Terms of Service (draft of 23 December 2026) say "Share my link".
+  These three drafts had never been online, so they were corrected in place. Earlier versions
+  are untouched.
+- The card terms of a paid request and of a call now ("You can remove the card at any time
+  under "My cards" in your account") have new version names ("2026-12-i",
+  "2026-12-pay-after-e"). Cards saved under the versions before are treated as before.
+- The sentences beside the membership box and beside the monthly-contribution box name "My
+  account" and "Projects I support", and have the new version "2026-12-24". The boxes
+  themselves did not change by a word.
+
+**Question.**
+
+1. A legal text written in "you" that names a page called "My account" ("You can cancel at
+   any time on "My account""): is that clear enough, or should the documents say "your
+   account page" without quoting the page's name?

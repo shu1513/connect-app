@@ -222,7 +222,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
 const whole = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value);
 const text = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length <= 100;
 
-/** "Your choices", saved as the website's form saves them. Every value must be there, and of its kind: a missing one is never read as a choice. */
+/** "My choices", saved as the website's form saves them. Every value must be there, and of its kind: a missing one is never read as a choice. */
 export async function saveChoicesFor(person: Host, sent: Record<string, unknown>): Promise<string> {
   const { timeZone, shortest, longest, horizonWeeks, breakMinutes } = sent;
   // Her lengths as a list of minutes (plans/146-three-typed-call-lengths.md). An app installed before that sends

@@ -138,7 +138,7 @@ export const APP_OPERATIONS: AppOperation[] = [
   read("reminders/[step]", "home-rules:isReminderPeople"),
   change("reminders/[step]", "check-in-app-check"),
   read("following", "people-rules:isFollowing"),
-  // "Your cards" (plans/121-saved-cards.md).
+  // "My cards" (plans/121-saved-cards.md).
   read("cards", "book-rules:isCards"),
   change("cards/[id]/[step]", "app-booking-check"),
   change("following/[key]/[step]", "app-people-check"),
@@ -175,7 +175,7 @@ export const APP_OPERATIONS: AppOperation[] = [
   change("account/accounts/[id]/disconnect", "app-account-check"),
   // A person's own slide "Show my newest videos to hosts I book" (plans/166, part 2), on the photo screen or a host's accounts screen.
   change("account/accounts/[id]/host-videos", "app-customer-videos-check"),
-  // "Your calendar": connecting a Google Calendar from inside the app, asking what the try came to, and "Unlink"
+  // "My calendar": connecting a Google Calendar from inside the app, asking what the try came to, and "Unlink"
   // (plans/145-calls-in-your-own-calendar/03-connect-google-calendar.md).
   change("account/google-calendar/[step]", "calendar-connect-check"),
   change("account/outlook-calendar/[step]", "calendar-connect-check"),

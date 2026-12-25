@@ -15,9 +15,9 @@ export const POST_WORDS = {
   report: "Report",
   hide: "Hide",
   showAgain: "Show again",
-  hiddenNote: "Hidden. Only you see this.",
+  hiddenNote: "Hidden. Only I see this.",
   /** Said in the phone apps only, where "Hide" still stands under each video. On the website it is behind the "…". */
-  ownNote: "Only you see the buttons under each video.",
+  ownNote: "Only I see the buttons under each video.",
   hiddenDone: `Done. That video is hidden on ${APP_NAME}.`,
   shownDone: "Done. That video is shown again.",
   /** "Show again" on a video whose title holds a refused word by now. */
@@ -37,9 +37,9 @@ export const POST_WORDS = {
   aboutVideo: "Tell us what is wrong with this video. Only our team reads this.",
 
   /** The feed on the home page. */
-  feedTitle: "New from your hosts",
+  feedTitle: "New from my hosts",
   /** The feed's heading when every card in it is a suggested host's (the person follows nobody yet, or their hosts published nothing). */
-  feedTitleSuggested: "New from hosts you might like",
+  feedTitleSuggested: "New from hosts I might like",
   /** The mark on the card of a host the person does not follow (C15). Never why she is suggested. */
   suggested: "Suggested",
   feedCookies: "Playing loads the network's own player, which sets its own cookies.",
@@ -68,7 +68,7 @@ export const TEXT_WORDS = {
   post: "Post",
   posted: "Posted. Your followers see it on their home page.",
   /** After that sentence on her home page, where her own post does not stand: the way to it on her page. */
-  seePost: "See your post",
+  seePost: "See my post",
 
   /** When it is not posted. */
   nothing: "Write something first.",
@@ -108,7 +108,7 @@ export const TEXT_WORDS = {
   waiting: "Not shown. Our team is looking at this post.",
   /** On her own page, on a post the founder took down (greyed, only she sees it). The founder's few words follow the first. */
   takenDown: `Removed by ${APP_NAME}: `,
-  onlyYou: "Only you see this.",
+  onlyYou: "Only I see this.",
 } as const;
 
 /**
@@ -119,7 +119,7 @@ export const RESULT_WORDS = {
   /** The page's title, and the link to it in the line "Hosting" on her home page. */
   title: "Insights",
   /** The button under her followers in the phone apps (the website's own button carries the same words). */
-  share: "Share your link",
+  share: "Share my link",
   chartTitle: (days: number) => `Requests · last ${days} days`,
   /** Over the one graph of part 5: her followers as a line, her requests as bars under it. */
   graphTitle: (days: number) => `Last ${days} days`,
@@ -145,8 +145,8 @@ export const RESULT_WORDS = {
    * part with nothing to say is left out.
    */
   customers: {
-    // (The founder, 23 December 2026: "customers" feels too transactional; "People you talked with".)
-    title: "People you talked with",
+    // (The founder, 23 December 2026: "customers" feels too transactional; "People I talked with".)
+    title: "People I talked with",
     byEarned: "Most earned",
     byTime: "Most time talked",
     member: "Member",
@@ -227,7 +227,7 @@ export function slideWords(outcome: string, networkName: string, nameKey: string
     off: `Done. Your ${networkName} videos are no longer shown on ${APP_NAME}.`,
     // (While the sign-in is not set up there is no such button to send her to.)
     sign_in: canSignIn
-      ? `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours. Press "Connect your ${networkName}" on ${APP_NAME}'s website, under "Hosting", and sign in once. Your videos are shown from then on.`
+      ? `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours. Press "Connect my ${networkName}" on ${APP_NAME}'s website, under "Hosting", and sign in once. Your videos are shown from then on.`
       : `Before we show the videos of @${nameKey}, we need to see once more that the channel is yours, by a sign-in at ${networkName}. That is not possible at the moment. Please try again later, or write to us.`,
     gone: "This made no change. Look at the account below to see where it stands.",
     taken: "The videos of that channel are shown for another host already. If the channel is yours, write to us.",

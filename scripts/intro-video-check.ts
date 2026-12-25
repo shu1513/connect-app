@@ -75,7 +75,7 @@ async function main() {
     await db.insert(schema.socialAccounts).values({ userId: id, network: "instagram", nameTyped: `iv${RUN}${name}ig`, nameKey: `iv${RUN}${name}ig`, url: "https://example.test/ig", code: "KEEP", codeExpiresAt: new Date(start.getTime() + DAY), confirmedAt: start });
     return id;
   }
-  /** She signs in at Google, and Google names her channel: what the return from "Connect your YouTube" calls. */
+  /** She signs in at Google, and Google names her channel: what the return from "Connect my YouTube" calls. */
   const connect = (userId: string, name: string, channelId: string) => P.confirmSocialByLogin({ userId, network: "youtube", accountId: channelId, username: `iv${RUN}${name}` });
   const youtubeAccountOf = async (userId: string) => (await db.select().from(schema.socialAccounts).where(and(eq(schema.socialAccounts.userId, userId), eq(schema.socialAccounts.network, "youtube"))))[0];
   const savedOf = async (userId: string) => (await db.select({ key: profiles.introVideoKey, channel: profiles.introVideoChannel, setAt: profiles.introVideoSetAt }).from(profiles).where(eq(profiles.userId, userId)))[0];

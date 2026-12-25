@@ -226,7 +226,7 @@ export function cutBody(cut: AppCalendarCut, picks: Record<string, Pick>): { mar
 }
 
 export type ChoicesForm = { timeZone: string; shortest: number; longest: number; /** Her shortest notice, in minutes (plans/101-booking-on-short-notice.md). */ noticeMinutes: number; horizonWeeks: number; breakMinutes: number };
-/** "Your choices" as the server last said they stand. */
+/** "My choices" as the server last said they stand. */
 export function choicesOf(page: AppCalendar): ChoicesForm {
   const { zone, lengths, notice, horizon } = page.choices;
   return { timeZone: zone.saved, shortest: lengths.shortest, longest: lengths.longest, noticeMinutes: notice.saved, horizonWeeks: horizon.saved, breakMinutes: page.choices.break.saved };

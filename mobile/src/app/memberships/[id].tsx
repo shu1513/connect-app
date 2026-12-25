@@ -38,7 +38,7 @@ type CardStep = "join" | "resume" | "pay";
  * the sheet reports, the app then asks the server, which asks Stripe.
  *
  * When the server says that the membership's saved card only needs its bank's approval, that is
- * offered in place of the sheet: which card, "Approve with your bank", and "Use a different card"
+ * offered in place of the sheet: which card, "Approve with my bank", and "Use a different card"
  * for the sheet (plans/66-approve-the-membership-month.md). No card is typed again.
  */
 export default function MembershipScreen() {

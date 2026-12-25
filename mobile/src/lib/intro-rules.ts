@@ -27,7 +27,7 @@ export function isIntro(value: unknown, handle: string): value is AppIntroVideo 
   return isThing(value) && isText(value.videoKey) && VIDEO.test(value.videoKey) && value.picture === `/h/${handle}/intro-picture?v=${value.videoKey}` && isText(value.play) && isTextOrNull(value.cannotPlay);
 }
 
-/** The part "Your intro video" on her accounts screen. */
+/** The part "My intro video" on her accounts screen. */
 export function isHostingIntro(value: unknown): value is AppHostingIntro {
   if (!isThing(value) || !isText(value.title) || !isText(value.about) || !isTextOrNull(value.note)) return false;
   const { form, set } = value;

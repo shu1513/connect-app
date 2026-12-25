@@ -36,7 +36,7 @@ export const dynamic = "force-dynamic";
  * bell; where they stand with her membership; "We talked 7 times" and what they have paid her in all (rule 23); and "My notes with Sam", open: her lasting note
  * about them, then one entry for each of their calls, the newest first, with her note for that call (rules 10 and 11).
  *
- * Only she can open it: the person must be on her own "People you have talked to" as someone she was the host
+ * Only she can open it: the person must be on her own "People I have talked to" as someone she was the host
  * for, by the very reading that list is made from (a closed account and a block either way are left out there).
  * Any other address answers "not found", whoever asks. It is not a profile: the person fills nothing in, and
  * never sees it.
@@ -65,7 +65,7 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
   // The box "Invite Sam": only when the address asks for it, and only for someone she can invite now.
   const hoursOpen = week !== null && params.hours !== undefined && membershipStanding(link, inviting.canInvite, now)?.kind === "invite";
   const [memberRows, customerPhotos, accounts, ownPhotos, hostPhotos, checkIns, canWrite, notes, paidCents] = await Promise.all([
-    // Their row as "Your members" on Hosting has it, for "Manage membership" (plans/138). Read only beyond an invitation.
+    // Their row as "My members" on Hosting has it, for "Manage membership" (plans/138). Read only beyond an invitation.
     link && link.status !== "invited" ? hostMembersByPerson(user.id, now) : new Map<string, HostMember>(),
     // Their photo and connected accounts: by the rule of the photo's own address, asked afresh here (plans/139, rule 1).
     photosForHost(user.id, [contact.userId]),

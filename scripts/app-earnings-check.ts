@@ -432,7 +432,7 @@ async function main() {
     check("for a call, and called off before anything was taken: no list, as the website's list has no entry", (await read(dana)).box?.owed === null);
     await owedBack(dana, danaCall.paymentId, "settled");
     const owes = (await read(dana)).box?.owed;
-    check("for a call: the website's heading and one entry, in the website's sentence, with the words of the way to its screen", owes?.title === "Money you owe back, or that was taken back" && owes.entries.length === 1 && flat(owes.entries[0].words) === `$1.00 was settled with ${APP_NAME} outside the app. Nothing more is owed for it.` && owes.entries[0].read === "Read about this", owes);
+    check("for a call: the website's heading and one entry, in the website's sentence, with the words of the way to its screen", owes?.title === "Money I owe back, or that was taken back" && owes.entries.length === 1 && flat(owes.entries[0].words) === `$1.00 was settled with ${APP_NAME} outside the app. Nothing more is owed for it.` && owes.entries[0].read === "Read about this", owes);
     check("the list has these parts and no other: no count and no sum", Object.keys(owes ?? {}).sort().join(",") === "entries,title" && Object.keys(owes?.entries[0] ?? {}).sort().join(",") === "id,read,words");
     for (let i = 0; i < 10; i++) await owedBack(dana, danaTip.paymentId, "settled");
     const still = (await read(dana)).box?.owed;
@@ -451,7 +451,7 @@ async function main() {
       await db.insert(schema.collectionItems).values({ collectionId, paymentId: checking.paymentId, operationId: operation.id, amountCents: 1213, payoutFeeCents: 25 });
       const started = await read(tia);
       const last = flat(started.box?.last);
-      check("her last collection carries Connect's sentence, says what is being checked, and not \"You do not need to press again\"", last.includes("Nothing is confirmed as sent yet. $12.13 is being checked.") && last.includes(STARTED_BY_CONNECT) && !last.includes("You do not need to press again") && last.startsWith(`Your last collection, on ${when(acceptedAt)}: `), last);
+      check("her last collection carries Connect's sentence, says what is being checked, and not \"You do not need to press again\"", last.includes("Nothing is confirmed as sent yet. $12.13 is being checked.") && last.includes(STARTED_BY_CONNECT) && !last.includes("You do not need to press again") && last.startsWith(`My last collection, on ${when(acceptedAt)}: `), last);
       check("the share reads as being checked with Stripe, and is not counted as ready", lines(started).join(" | ") === `Call on ${when(checking.call.startsAt)}, $12.38: ${W.beingSent}` && flat(started.box?.ready) === "Ready to collect: $7.00 (from other earnings)", lines(started));
       check("within 24 hours of it, \"You can collect again from\" stands beside the money that is ready, and there is no button", flat(started.box?.why) === `${W.collectAgain} ${when(new Date(acceptedAt.getTime() + DAY))}.` && started.box?.collect === null && !last.includes(W.collectAgain), flat(started.box?.why));
       // Taken away again at once, so that nothing of it is left for the helper.
@@ -561,7 +561,7 @@ async function main() {
       check("the same number sent twice is one collection: accepted again, and nothing new was started", said(again) === W.acceptedApp && (await collectionsOf(maya)).length === 1 && (await db.select().from(schema.collectionItems).where(eq(schema.collectionItems.collectionId, number))).length === 2, said(again));
       const afterwards = await read(maya);
       const lastNow = flat(afterwards.box?.last);
-      check("read again: her last collection with the amounts of both shares together, as totals", lastNow === `Your last collection, on ${when(collection?.acceptedAt ?? new Date(0))}: ${lastCollectionWords({ sentCents: total - 25, feeCents: 25, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host" }, money)} ${W.collectAgain} ${when(new Date((collection?.acceptedAt.getTime() ?? 0) + DAY))}.`, lastNow);
+      check("read again: her last collection with the amounts of both shares together, as totals", lastNow === `My last collection, on ${when(collection?.acceptedAt ?? new Date(0))}: ${lastCollectionWords({ sentCents: total - 25, feeCents: 25, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host" }, money)} ${W.collectAgain} ${when(new Date((collection?.acceptedAt.getTime() ?? 0) + DAY))}.`, lastNow);
       check("with nothing left to collect there is no button and no reason; \"You can collect again from\" stands with the last collection", afterwards.box?.collect === null && afterwards.box.why === null && flat(afterwards.box.ready) === "Ready to collect: $0.00");
       // Something becomes ready within her 24 hours (pretended; it is never sent).
       await db.update(schema.payments).set({ transferDueAt: earlier }).where(eq(schema.payments.id, readyCall.paymentId));

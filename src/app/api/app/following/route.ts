@@ -3,7 +3,7 @@ import { followingFor } from "@/lib/app-door/people";
 import { switchesForApps } from "@/lib/app-door/start";
 
 /**
- * "Hosts you follow", for the phone app (plans/45-phone-apps/17-contacts-and-following.md): what
+ * "Hosts I follow", for the phone app (plans/45-phone-apps/17-contacts-and-following.md): what
  * the website's Following page shows, without the choice about diary posts.
  *
  *   GET /api/app/following

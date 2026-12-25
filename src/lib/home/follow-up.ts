@@ -44,10 +44,10 @@ export const FOLLOW_UP_WORDS = {
    * his own rhythm.
    *
    * A line leads in, and the two kinds of people follow as short points (the founder, 23 December 2026: "how about
-   * 'Suggested people to follow up:' then that description", and to "First call with you in the last week": "is
+   * 'Suggested people to follow up:' then that description", and to "First call with me in the last week": "is
    * fine then"). "Suggested": it is a hint, nothing she has to do.
    */
   aboutLabel: "About this list",
   aboutLead: "Suggested people to follow up with:",
-  about: (days: number) => ["First call with you in the last week", `No call for more than ${days} days, or for longer than is usual for them`],
+  about: (days: number) => ["First call with me in the last week", `No call for more than ${days} days, or for longer than is usual for them`],
 } as const;

@@ -488,7 +488,7 @@ async function main() {
     check("with a test card entered, the app finds the hold at Stripe itself: $25.00 is held", paid.status === 200 && paid.json?.status === "held" && (await PM(once.paymentId)).status === "held", JSON.stringify(paid.json));
     check("the email about the hold is written, and the host is told of her new contributor", (await emailsTo(cara.email, `Your contribution to ${host.displayName}'s project: $25.00`)) === 1 && (await emailsTo(host.email, `${cara.name} contributes to`)) === 1);
     const account = await page("/account", cara);
-    check("\"Your account\" lists it under \"Projects you support\", as held", account.words.includes("Projects you support") && account.text.includes(`/contributions/${once.contributionId}`) && account.words.includes("Held on your card"));
+    check("\"My account\" lists it under \"Projects I support\", as held", account.words.includes("Projects I support") && account.text.includes(`/contributions/${once.contributionId}`) && account.words.includes("Held on your card"));
     check("the box is gone from the call's results: she contributes", noBox(await results(goodCall, cara)));
 
     // ----------------------------------------------------------------------
@@ -528,8 +528,8 @@ async function main() {
     const share1 = await shareOf(month1);
     check("three days later the helper takes the money, and writes the host's share", taken1.status === "taken" && taken1.takenCents === 1000 && Boolean(share1), taken1.status);
     const hostProject = await page("/host/project", host);
-    check("the host sees her contributor, the payment and her share on her project's page", hostProject.words.includes(cara.name) && hostProject.words.includes("$10.00 every month") && hostProject.words.includes("$10.00 was taken") && hostProject.words.includes(`Your share: ${money(currentSplit(share1).hostShareCents)}`) && hostProject.words.includes("Nothing is ready to collect right now"), hostProject.words.match(/Contributors have paid[^.]*\.[^.]*\./)?.[0]);
-    // (Read from the function the "Your earnings" part is drawn from: that part is only drawn for a host with a payout account, which this host borrows in step 6 only.)
+    check("the host sees her contributor, the payment and her share on her project's page", hostProject.words.includes(cara.name) && hostProject.words.includes("$10.00 every month") && hostProject.words.includes("$10.00 was taken") && hostProject.words.includes(`My share: ${money(currentSplit(share1).hostShareCents)}`) && hostProject.words.includes("Nothing is ready to collect right now"), hostProject.words.match(/Contributors have paid[^.]*\.[^.]*\./)?.[0]);
+    // (Read from the function the "My earnings" part is drawn from: that part is only drawn for a host with a payout account, which this host borrows in step 6 only.)
     const earning1 = (await unsentEarnings(new Date(), host.id)).find((earning) => earning.payment.contributionPaymentId === month1);
     check("and in her earnings, as not ready yet", earning1?.shareCents === currentSplit(share1).hostShareCents && earning1.heldBack !== null && earning1.project === NAME, { share: earning1?.shareCents, why: earning1?.heldBack, project: earning1?.project });
 
@@ -590,7 +590,7 @@ async function main() {
           check("seven days after the taking one collection sends her share of the contribution and the call's share together, with one collection charge", both === null && fromContribution.transferStatus === "sent" && fromCall.transferStatus === "sent" && collections.length === 1 && (fromContribution.transferCents ?? 0) + (fromCall.transferCents ?? 0) === currentSplit(share1).hostShareCents + 1238 - 25 && (fromContribution.payoutFeeCents ?? 0) + (fromCall.payoutFeeCents ?? 0) === 25, `${both?.message} ${fromContribution.transferStatus} ${fromCall.transferStatus} in ${collections.length} collection(s)`);
           const transfer = fromContribution.stripeTransferId ? await stripe().transfers.retrieve(fromContribution.stripeTransferId) : null;
           check("at Stripe the contribution's transfer comes from the contribution's own charge", transfer?.destination === payoutAccount && transfer.source_transaction === (await PM(month1)).stripeChargeId);
-          check("her project's page now says the share was sent to her, and her Hosting page shows the collection", (await page("/host/project", host)).words.includes(", sent to you") && (await page("/host", host)).words.includes("Your last collection"));
+          check("her project's page now says the share was sent to her, and her Hosting page shows the collection", (await page("/host/project", host)).words.includes(", sent to you") && (await page("/host", host)).words.includes("My last collection"));
         } finally {
           await give(host.id, seeded.id);
         }
@@ -713,7 +713,7 @@ async function main() {
     const hoaPressed = await press(hoa, "/host/project", "Add to the diary", { text: "This must not be saved." }, { drawn: hoaDrawn.text });
     check("she cannot write: a post from a form that was open before is not saved", hoaPressed.found && (await postsOf(project2.id)).length === 1, `${hoaPressed.status} ${noticeOf(hoaPressed)}`);
     const hoaHosting = await page("/host", hoa);
-    check("her own project page is \"not found\", and \"Your project\" is gone from her hosting settings", (await page("/host/project", hoa)).status === 404 && hoaHosting.status === 200 && !hoaHosting.words.includes("Your project") && !hoaHosting.text.includes('href="/host/project"'));
+    check("her own project page is \"not found\", and \"My project\" is gone from her hosting settings", (await page("/host/project", hoa)).status === 404 && hoaHosting.status === 200 && !hoaHosting.words.includes("My project") && !hoaHosting.text.includes('href="/host/project"'));
     const offDiary = await page(`/h/${hoa.handle}/project`, finn);
     check("the box after a call and the \"Contribute\" line are gone", noBox(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === null);
     check("her diary is \"not found\", for her customer and for a visitor who is not signed in, at both of its addresses", offDiary.status === 404 && !offDiary.words.includes("The first beds are built.") && (await page(`/h/${hoa.handle}/project`)).status === 404 && (await page(`/h/${hoa.handle}/project/${project2.id}`, finn)).status === 404, String(offDiary.status));

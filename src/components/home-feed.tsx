@@ -12,7 +12,7 @@ import type { HomeCard } from "@/lib/posts/views";
 const AT_A_TIME = 10;
 
 /**
- * The home feed, "New from your hosts" (plans/103-new-videos-as-posts.md, C9 and C19). The first
+ * The home feed, "New from my hosts" (plans/103-new-videos-as-posts.md, C9 and C19). The first
  * cards come with the page. The numbers of the posts that follow come with it too, in their order;
  * when the person nears the end, the next ten are asked for by those numbers, with no button.
  *

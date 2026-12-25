@@ -78,7 +78,7 @@ export type Supported = {
   began: boolean;
 };
 
-/** "Projects you support": every contribution of a person, the newest first, each with its latest payment. */
+/** "Projects I support": every contribution of a person, the newest first, each with its latest payment. */
 export async function supportedBy(contributorId: string): Promise<Supported[]> {
   const rows = await db
     .select({ contribution: schema.contributions, projectName: schema.projects.name, hostName: schema.hostProfiles.displayName, userName: schema.user.name, handle: schema.hostProfiles.handle })

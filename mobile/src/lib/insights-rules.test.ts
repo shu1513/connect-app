@@ -4,7 +4,7 @@ const days = (numbers: number[]) => numbers.map((followers, at) => ({ label: `De
 const insights = {
   title: "Insights",
   followers: { title: "Followers · last 30 days", days: days([5, 5, 6]), line: "6 followers", said: "Followers, last 30 days: from 5 on Dec 1 to 6 on Dec 3.", none: null },
-  share: { label: "Share your link", url: "https://connect.example/h/ada" },
+  share: { label: "Share my link", url: "https://connect.example/h/ada" },
   visits: null,
   requests: { title: "Requests · last 30 days", days: [{ label: "Dec 1", requests: 0, posts: 1 }, { label: "Dec 2", requests: 2, posts: 0 }], total: "2 requests", dot: "Post", said: "Last 30 days: 2 requests." },
   posts: [{ words: "My new video", day: "Dec 1", line: "320 views · 32 opened your page (10%) · 3 requests" }, { words: "Hello", day: "Dec 2", line: null }],
@@ -27,7 +27,7 @@ describe("the answer \"Insights\"", () => {
       { ...insights, followers: { ...insights.followers, days: days([5, -1]) } },
       { ...insights, followers: { ...insights.followers, days: days([5, 1.5]) } },
       { ...insights, followers: { title: "Followers", days: null, line: null, said: null, none: null } },
-      { ...insights, share: { label: "Share your link", url: "javascript:alert(1)" } },
+      { ...insights, share: { label: "Share my link", url: "javascript:alert(1)" } },
       { ...insights, share: { label: "", url: "https://connect.example/h/ada" } },
       { ...insights, visits: [42] },
       { ...insights, requests: { ...insights.requests, days: [] } },
@@ -130,10 +130,10 @@ describe("part 5: the one graph, the two orders and her home screen's part", () 
     expect(isInsights({ ...whole, graph: empty })).toBe(false);
   });
 
-  it("takes \"People you talked with\" (part 7): the list, null with nobody, or left out by an earlier server", () => {
+  it("takes \"People I talked with\" (part 7): the list, null with nobody, or left out by an earlier server", () => {
     const row = { key: "k1", name: "Ana Ruiz", photoId: "p1", member: "Member", earned: "$283.50", talked: "2 hours", calls: "6 calls" };
     const other = { key: null, name: "Ben Carter", member: null, earned: null, talked: "3 hours 40 minutes", calls: "4 calls" };
-    const customers = { title: "People you talked with", orders: { earned: "Most earned", time: "Most time talked" }, words: { earned: "earned", talked: "talked" }, rows: [row, other], byTime: [1, 0], shown: 5, showAll: null };
+    const customers = { title: "People I talked with", orders: { earned: "Most earned", time: "Most time talked" }, words: { earned: "earned", talked: "talked" }, rows: [row, other], byTime: [1, 0], shown: 5, showAll: null };
     for (const one of [customers, { ...customers, showAll: "Show all 2", shown: 1 }, { ...customers, rows: [{ ...row, talked: null, calls: null }], byTime: [0] }, null]) expect(isInsights({ ...whole, customers: one })).toBe(true);
     expect(isInsights({ ...insights, customers })).toBe(true);
     const wrong: unknown[] = [

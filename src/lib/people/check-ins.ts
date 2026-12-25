@@ -7,7 +7,7 @@
  *
  * Who may keep one about whom is the notepad's own check (contacts.ts): the person really asked her for a call, no
  * block either way, both accounts open. Setting asks it in the same step as the write, and asks besides that he
- * was her customer in a call that happened: the people with a box on her "People you have talked to", where a
+ * was her customer in a call that happened: the people with a box on her "People I have talked to", where a
  * reminder leads.
  *
  * Every read here goes one way (`visibleReminders`): her reminders are read whole, everyone on them is checked
@@ -137,7 +137,7 @@ export async function addReminder(input: { hostId: string; day: unknown; text: u
 
 /**
  * For "Add a person" in the box on her calendar: the people a reminder of hers can be about, the most recent call
- * first. The people with a bell on "People you have talked to": someone who was her customer in a call that
+ * first. The people with a bell on "People I have talked to": someone who was her customer in a call that
  * happened, whose account is open, with no block between the two, and who asked her for a call (the notepad's
  * rule). Nobody for someone who is not a host.
  */
@@ -212,7 +212,7 @@ export async function takeOffCheckIn(input: { hostId: string; id: string; custom
 }
 
 /**
- * For "People you have talked to": for each of these people, the nearest reminder of hers they are on, when she
+ * For "People I have talked to": for each of these people, the nearest reminder of hers they are on, when she
  * may read it. Read from her reminders whole, never from one person's alone: a reminder Sam and Priya are on is
  * not in Sam's box while Priya's block hides it.
  *

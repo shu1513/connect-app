@@ -14,7 +14,7 @@ import { changePostAction, removePictureAction, removePostAction } from "../../a
 import { PostForm } from "../../post-form";
 import { APP_NAME } from "@/lib/home/app-name";
 
-export const metadata: Metadata = { title: "Your post" };
+export const metadata: Metadata = { title: "My post" };
 
 /** One post of the host's diary, to change or remove, and its pictures. Someone else's post, a removed one and one that does not exist are all "not found". */
 export default async function HostPostPage(props: PageProps<"/host/project/posts/[id]">) {
@@ -40,10 +40,10 @@ export default async function HostPostPage(props: PageProps<"/host/project/posts
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <p className="text-sm">
         <Link href="/host/project" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Your project
+          ← My project
         </Link>
       </p>
-      <h1 className="mt-2 text-2xl font-semibold">Your post</h1>
+      <h1 className="mt-2 text-2xl font-semibold">My post</h1>
       <p className="mt-1 text-sm opacity-70">
         In &ldquo;{project.name}&rdquo;, written <LocalTime iso={post.createdAt.toISOString()} />.
       </p>

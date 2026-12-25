@@ -210,7 +210,7 @@ async function main() {
     `I allow ${APP_NAME} to save this card for my future calls and, if my request is accepted, to charge up to ${total} after the call. Where I have a 14-day right to cancel (United Kingdom and Europe), I ask for the call as booked and know that the right ends once the call has taken place.`;
   // What is folded under "Card terms" right below the box (plans/120).
   const CARD_MORE = (total: string) =>
-    `If your request is accepted, up to ${total} is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. You can remove the card at any time under "Your cards" in your account.`;
+    `If your request is accepted, up to ${total} is held on your card while you are not present. If you ask for more time during the call, the price of that extra time is held on the same card and charged in the same way. You can remove the card at any time under "My cards" in your account.`;
 
   try {
     const cust = await newPerson("cust");
@@ -287,7 +287,7 @@ async function main() {
       check("a paid call: its price for the booked length, and the price it is worked out from", p?.price === "$40.00 for 30 minutes" && p.seen.price === 2000 && p.seen.freeCancel === 60, p?.price);
       check("the box about the card carries the website's wording, word for word: whole for an app from before, and in the two parts the website shows", p?.cardTerms === `${CARD_TERMS("$40.00")} ${CARD_MORE("$40.00")}` && p.cardTermsFold?.beside === CARD_TERMS("$40.00") && p.cardTermsFold.title === "Card terms" && p.cardTermsFold.more === CARD_MORE("$40.00") && p.cardTermsVersion === CARD_CONSENT_VERSION && p.button === "Request to book");
       // The card on the same screen, with no box to tick (plans/121-saved-cards.md, plans/122-book-on-the-calendar.md).
-      check("the card part of a paid call: Stripe's public key, no saved card yet, and the words the button stands under", p?.card?.title === "Your card" && /^pk_test_/.test(p.card.publishableKey) && p.card.saved.length === 0 && p.card.full === null && p.card.termsNew.startsWith(`By pressing "Request to book" you allow ${APP_NAME} to save this card for your future calls`) && p.card.termsNew.includes("$40.00") && p.card.savedLine === "Your card is saved for your next calls.", JSON.stringify(p?.card).slice(0, 300));
+      check("the card part of a paid call: Stripe's public key, no saved card yet, and the words the button stands under", p?.card?.title === "My card" && /^pk_test_/.test(p.card.publishableKey) && p.card.saved.length === 0 && p.card.full === null && p.card.termsNew.startsWith(`By pressing "Request to book" you allow ${APP_NAME} to save this card for your future calls`) && p.card.termsNew.includes("$40.00") && p.card.savedLine === "Your card is saved for your next calls.", JSON.stringify(p?.card).slice(0, 300));
       check("a free call has no card part", f?.card === null);
       check("a paid call says the same, without her cancelling rule when it costs something: that rule is in view among the points, and not said twice", p?.what === "A live, private one-on-one video call. It is not recorded.", p?.what);
       check("the points about the money are all there, with what ending the call himself costs", p?.points.length === 9 && JSON.stringify(p.points).includes("Nothing is charged now.") && JSON.stringify(p.points).includes("If you end the call yourself with") && JSON.stringify(p.points).includes("until 1 hour before the call starts") && (() => {
@@ -603,7 +603,7 @@ async function main() {
       check("the tick is recorded with the wording's version, and Stripe's step is made", made1?.cardConsentVersion === CARD_CONSENT_VERSION && made1.cardConsentAt !== null && Boolean(made1.stripeSetupIntentId));
       check("nobody's time is taken yet, and no email has gone", !(await busyOf(second.id)).some((b) => b.bookingId === id) && (await emailsTo(second.email, `Your request to ${noor.displayName} was sent`)) === 0);
       const page = (await requestPage(id, second.jar)).body;
-      check("its page shows the card step with no sentence at all: none above it, none under \"Your card\", no \"enter your card by\"", page?.stage === "card" && page.stageWords === "" && typeof page.card?.publishableKey === "string" && page.card.publishableKey.startsWith("pk_") && page.card?.title === "Your card" && page.card.words === "" && page.card.button === "Request to book" && page.card.deadline.length === 0 && keys(page.card) === "button,checkAgain,deadline,givenUp,heading,notConfirmed,notSaved,publishableKey,title,words" && page.card.checkAgain === "Check again" && page.refreshSeconds === 30 && page.takeBack === null && page.takeBackSure === null && page.hearBy === null, keys(page?.card));
+      check("its page shows the card step with no sentence at all: none above it, none under \"My card\", no \"enter your card by\"", page?.stage === "card" && page.stageWords === "" && typeof page.card?.publishableKey === "string" && page.card.publishableKey.startsWith("pk_") && page.card?.title === "My card" && page.card.words === "" && page.card.button === "Request to book" && page.card.deadline.length === 0 && keys(page.card) === "button,checkAgain,deadline,givenUp,heading,notConfirmed,notSaved,publishableKey,title,words" && page.card.checkAgain === "Check again" && page.refreshSeconds === 30 && page.takeBack === null && page.takeBackSure === null && page.hearBy === null, keys(page?.card));
       check("a request that was not sent yet offers no report", page?.report === null);
       // Her confirmed account stood at the card step too (plans/62, decision 28). The founder took it off on 14 December 2026
       // (plans/120, decision 19): with or without a confirmed account the card step carries no heading, in the app and on the website.
@@ -656,7 +656,7 @@ async function main() {
       {
         const cards = (await asApp("/api/app/cards", { jar: second.jar })).json as AppCards;
         const mine = cards.cards[0];
-        check('"Your cards" over the app door: the card he typed, by Stripe\'s own words for it, used first', cards.title === "Your cards" && cards.cards.length === 1 && mine.label === "Visa ending 4242" && mine.first && !mine.expired && /^expires \d\d\/\d\d$/.test(mine.line), JSON.stringify(cards).slice(0, 300));
+        check('"My cards" over the app door: the card he typed, by Stripe\'s own words for it, used first', cards.title === "My cards" && cards.cards.length === 1 && mine.label === "Visa ending 4242" && mine.first && !mine.expired && /^expires \d\d\/\d\d$/.test(mine.line), JSON.stringify(cards).slice(0, 300));
         check("nobody else reads them, and somebody else has none", ((await asApp("/api/app/cards", { jar: cust.jar })).json as AppCards).cards.every((card) => card.id !== mine.id) && (await asApp("/api/app/cards", {})).status !== 200);
         const nextS = await okSummary(noor.handle, nextPaid(), second.jar);
         check("the next summary offers that card, with the words for it", nextS.card?.saved.length === 1 && nextS.card.saved[0].id === mine.id && nextS.card.saved[0].label === "Visa ending 4242" && nextS.card.saved[0].terms.includes("to charge your Visa ending 4242 up to $40.00"), JSON.stringify(nextS.card?.saved).slice(0, 300));
@@ -756,7 +756,7 @@ async function main() {
       };
       check("nobody signed in, and a browser, get nothing", refusal((await read()).reply) === "not_signed_in" && refusal(await asBrowser("/api/app/identity", { jar: fresh.jar })) === "not_the_app" && refusal(await asBrowser("/api/app/identity/start", { jar: fresh.jar, body: {} })) === "not_the_app");
       const before = await read(fresh.jar);
-      check("someone who never did it: what it is, the button, the tries", before.body?.passed === false && before.body.pending === false && before.body.title === "Confirm who you are" && before.body.words.length === 1 && before.body.words[0] === "Stripe checks your photo ID and a selfie to confirm that you are 18 or older." && before.body.button === "I agree, continue to Stripe" && before.body.tries === "3 of 3 tries left", JSON.stringify(before.body).slice(0, 200));
+      check("someone who never did it: what it is, the button, the tries", before.body?.passed === false && before.body.pending === false && before.body.title === "Confirm who I am" && before.body.words.length === 1 && before.body.words[0] === "Stripe checks your photo ID and a selfie to confirm that you are 18 or older." && before.body.button === "I agree, continue to Stripe" && before.body.tries === "3 of 3 tries left", JSON.stringify(before.body).slice(0, 200));
       // The Identity Check Notice in effect, in full, above the button (plans/46-agreements-live.md, decision 9).
       const { currentVersion, linkFor, textOf, versionHref } = await import("../src/legal/registry");
       const { parse } = await import("../src/legal/parse");
@@ -1378,7 +1378,7 @@ async function main() {
         const box = (await hostPage(pia.handle, ravi.jar)).kept;
         check(
           "he finds it on her page in the app, with the server's sentence about until when it is kept; nobody else does",
-          box?.list.length === 1 && box.list[0].id === kept?.id && JSON.stringify(box.list[0].until) === JSON.stringify(["Kept for you until ", { time: kept?.expiresAt?.toISOString() }, "."]) && box.list[0].until?.[0] === KEPT_WORDS.boxUntil && (await hostPage(pia.handle, sana.jar)).kept === null,
+          box?.list.length === 1 && box.list[0].id === kept?.id && JSON.stringify(box.list[0].until) === JSON.stringify(["Kept for me until ", { time: kept?.expiresAt?.toISOString() }, "."]) && box.list[0].until?.[0] === KEPT_WORDS.boxUntil && (await hostPage(pia.handle, sana.jar)).kept === null,
           JSON.stringify(box?.list),
         );
         const summary = (await asApp(`/api/app/hosts/${pia.handle}/book?kept=${kept?.id}`, { jar: ravi.jar })).json as AppBookSummary;

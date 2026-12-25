@@ -198,8 +198,8 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
 }
 
 /**
- * Her members' rows by person, for "People you have talked to" (plans/138-manage-membership-on-the-people-list.md,
- * rule 1): the very rows of "Your members" on Hosting, from the same reading. Her regular price and her payout
+ * Her members' rows by person, for "People I have talked to" (plans/138-manage-membership-on-the-people-list.md,
+ * rule 1): the very rows of "My members" on Hosting, from the same reading. Her regular price and her payout
  * account only decide the form on Hosting, which the people list does not show, so they are not asked for here.
  */
 export async function hostMembersByPerson(hostId: string, now: Date): Promise<Map<string, HostMember>> {

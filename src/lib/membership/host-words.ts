@@ -80,7 +80,7 @@ export const HOST_WORDS = {
   invitations: (n: number) => `${n} open ${n === 1 ? "invitation" : "invitations"}.`,
 
   // ---- Her members.
-  membersTitle: "Your members",
+  membersTitle: "My members",
   noMembers: "No members yet.",
   /** Where a member's account no longer gives a name. */
   aMember: "A member",

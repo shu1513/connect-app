@@ -115,7 +115,7 @@ request applies it to that call.**
 that is not so, you owe what it costs the host and us: the amount a bank takes back, and the
 bank's fee for the dispute (Terms of Service, section 18.4).
 
-2.2a **Your cards.** The page "Your cards" in your account lists the cards saved there: the
+2.2a **Your cards.** The page "My cards" in your account lists the cards saved there: the
 brand, the last four digits and the month each expires. You can remove a card at any time, and
 choose which one is used first. A card you remove is used for nothing new. A request or a
 booked call you made with it is still held and charged on it as these terms say, and the card
@@ -243,7 +243,7 @@ card that still owes for such a call cannot be used for another one, on any acco
 such a card again we keep, with the record of the payment, a mark that Stripe gives a card
 number. It is not the card number. A card that cannot be used for a call now is still saved in
 your account, like any other card you type with a request (section 2.2a), and can be used for
-a call booked for a later time. You can remove it under "Your cards".
+a call booked for a later time. You can remove it under "My cards".
 
 4a.4 **What you pay.** You pay the host's price for each 15 minutes, in proportion to the time
 you and the host were both connected, counted to the second. Time when only one of you was
@@ -550,7 +550,7 @@ membership with that host, not for one you resumed.
 10.3 **The monthly payment.** Your card is kept for the membership. At the start of each month
 the amount is first only held on your card. It is taken when you make your first booking of
 that month, or after 72 hours, whichever comes first (sooner if your bank's hold would run out;
-"Your account" shows the exact time).
+"My account" shows the exact time).
 
 10.4 **How to cancel, and when it takes effect.** You can cancel at any time on "Your
 account", under your memberships.
@@ -615,7 +615,7 @@ more is charged, and you can resume as section 10.12 says.
 
 10.9 **If a payment fails.** We tell you at once and try again over the following days. While
 a payment has failed you cannot book as a member. If it has not gone through after 7 days, the
-membership is paused. You can resume it yourself on "Your account", under the host's offer at
+membership is paused. You can resume it yourself on "My account", under the host's offer at
 that time and after agreeing to it again.
 
 10.10 **When a membership ends without your choosing.** It ends if the host ends it, if the
@@ -627,7 +627,7 @@ current month is paid back to your card.
 the membership is paused with it and not ended. Nothing is charged while it is paused, your
 calls ahead that use it are cancelled, and the price of your unused time for the month you had
 paid is paid back to your card. When the pause is lifted you can resume the membership yourself
-on "Your account", with the time you had, at the price you had or the host's price of that day
+on "My account", with the time you had, at the price you had or the host's price of that day
 if that is lower.
 
 10.11a **When only the host's calls are stopped** (section 6.3a). Your month that is running
@@ -678,8 +678,8 @@ three days, and taken after that. A bank can make that time shorter for a card. 
 shown, and sent by email, the real moment your money is taken. **Until it is taken you can
 cancel that payment and pay nothing.**
 
-11.4 **Stopping a monthly contribution.** You can stop at any time on "Your account", under
-"Projects you support". It takes effect at once: no further month is held or taken. Money that
+11.4 **Stopping a monthly contribution.** You can stop at any time on "My account", under
+"Projects I support". It takes effect at once: no further month is held or taken. Money that
 was already taken is not returned by stopping. Cancelling one month's payment while it is only
 held skips that month; it does not end the contribution.
 
@@ -772,7 +772,7 @@ Neither is a contract for a service still to come, so no 14-day right applies to
 cancel each one for free until its money is
 taken (section 11.3).
 
-12.5 **How to cancel under this section.** Use the cancel buttons on "Your account", or write
+12.5 **How to cancel under this section.** Use the cancel buttons on "My account", or write
 to [SUPPORT EMAIL] saying clearly that you cancel. You may use the model form at the end of
 this document but do not have to. We pay back what is owed to the card you paid with, within
 14 days of your telling us, at no cost to you. If the money cannot reach that card, section

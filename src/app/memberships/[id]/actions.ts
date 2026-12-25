@@ -22,7 +22,7 @@ function problem(error: unknown): string {
   return MEMBER_WORDS.wrongNothingChanged;
 }
 
-/** The membership the form is about, as this person's own; anyone else's and one that does not exist go to "Your account". */
+/** The membership the form is about, as this person's own; anyone else's and one that does not exist go to "My account". */
 async function mine(formData: FormData): Promise<{ userId: string; membership: { id: string; currentMonthId: string | null }; page: string }> {
   const user = await requireUser();
   const found = await membershipFor(user.id, String(formData.get("membership") ?? ""));

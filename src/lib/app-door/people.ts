@@ -1,5 +1,5 @@
 /**
- * "People you have talked to" and "Hosts you follow", for the phone app
+ * "People I have talked to" and "Hosts I follow", for the phone app
  * (plans/45-phone-apps/17-contacts-and-following.md): what the website's two pages show, from the
  * website's own functions and with the website's own sentences (src/lib/people/people-words.ts).
  *

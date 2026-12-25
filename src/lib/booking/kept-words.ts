@@ -30,7 +30,7 @@ export const KEPT_WORDS = {
   // ("You are taken" read oddly: the founder, 15 December 2026.)
   keyTaken: "Busy",
   keyShut: "Too soon, or too far ahead",
-  keyBlock: "The time you are choosing",
+  keyBlock: "The time I am choosing",
   /** On the calendar of "Propose another time" (plans/102): the times of requests that still wait for her answer. */
   keyAsked: "Asked for, not answered yet",
   /** What is chosen, in words, under the calendar. */
@@ -38,7 +38,7 @@ export const KEPT_WORDS = {
   start: (timeZone: string) => `Start (${timeZone.replace(/_/g, " ")})`,
   length: "Length",
   keep: "Keep this time",
-  listTitle: "Times you are keeping",
+  listTitle: "Times I am keeping",
   /** One line of that list; `when` is in her calendar's time zone. */
   line: (when: string, minutes: number, name: string) => `${when}, ${lengthWords(minutes)}, for ${name}`,
   remove: "Remove",
@@ -87,5 +87,5 @@ export const KEPT_WORDS = {
   boxWords: (hostName: string) => `Nobody else can ask for it. When you book it, the call is fixed at once: ${hostName} has already said yes.`,
   book: "Book this time",
   /** Under a proposed time, before the moment it expires (the page writes that moment in the reader's own time zone, and a full stop after it). */
-  boxUntil: "Kept for you until ",
+  boxUntil: "Kept for me until ",
 } as const;

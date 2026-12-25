@@ -254,7 +254,7 @@ async function main() {
     check("\"Take down\": the post is kept, with who decided, when, and the few words", down === "done" && kept?.state === "taken_down" && kept.decidedBy === staff && kept.decidedAt !== null && kept.decidedNote === "advertising another service");
     check("nobody else sees it any more", !(await wordsOn(anna, ben)).includes("A post on the next day") && (await wordsOn(anna, ben)).length === shownBefore - 1);
     const hers = (await allOn(anna, anna)).find((post) => post.id === target.id);
-    check("she still sees it, with the founder's words", hers?.takenDown === "advertising another service" && `${TEXT_WORDS.takenDown}${hers.takenDown}` === `Removed by ${APP_NAME}: advertising another service` && TEXT_WORDS.onlyYou === "Only you see this.");
+    check("she still sees it, with the founder's words", hers?.takenDown === "advertising another service" && `${TEXT_WORDS.takenDown}${hers.takenDown}` === `Removed by ${APP_NAME}: advertising another service` && TEXT_WORDS.onlyYou === "Only I see this.");
     check("her other posts carry no such words", (await allOn(anna, anna)).filter((post) => post.takenDown !== null).length === 1);
     check("she cannot delete a post the founder took down", (await T.deleteTextPost(anna, target.id)) === "no" && (await keptOf(anna)).some((post) => post.id === target.id));
     check("taking it down a second time changes nothing", (await T.takeDownTextPost({ postId: target.id, adminId: staff, note: "again" })) === "gone" && (await keptOf(anna)).find((post) => post.id === target.id)?.decidedNote === "advertising another service");

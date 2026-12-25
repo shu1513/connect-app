@@ -148,7 +148,7 @@ export const END_WORDS = {
   neitherWhat: (name: string) => `Nothing else happens. You can still report or block ${name} later from this call's page.`,
   toResults: "See the call's page",
   /** On the call screen, when the call was ended with the button and this screen does not go on by itself (the person was not in the call): the way to the three choices. */
-  toChoices: "See what you can do now",
+  toChoices: "See what I can do now",
   /** Under the three choices, while the call can (still) be rated by this person. `open`: the stars can be given now. */
   rate: (name: string, open: boolean) =>
     open

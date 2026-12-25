@@ -115,19 +115,19 @@ export default async function AccountPage(props: PageProps<"/account">) {
   const idConfirmed = (await identityState(user.id)).passed;
   // The person's own memberships as a member (also paused and ended ones, for their receipts).
   const memberships = await membershipsOf(user.id);
-  // "Projects you support". One that was left at the card step and never paid is not listed: nothing was contributed.
+  // "Projects I support". One that was left at the card step and never paid is not listed: nothing was contributed.
   const supported = (await supportedBy(user.id)).filter(({ contribution, began }) => began || contribution.status !== "ended");
-  // "Tips you gave" (plans/44): kept apart from projects. One that was left at the card step and never paid is not listed.
+  // "Tips I gave" (plans/44): kept apart from projects. One that was left at the card step and never paid is not listed.
   const tips = await tipsBy(user.id);
   const hostNames = new Map(
     memberships.length > 0
       ? (await db.select({ id: schema.hostProfiles.userId, name: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, memberships.map((membership) => membership.hostId)))).map((row) => [row.id, row.name])
       : [],
   );
-  // "Your photo" (plans/35, plans/129): one part for everyone. A host has here what her Hosting page has, to the letter
+  // "My photo" (plans/35, plans/129): one part for everyone. A host has here what her Hosting page has, to the letter
   // (the founder, 15 December 2026); someone with no host profile also connects an account in it.
   const [hostProfile] = await db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
-  // "Your calendar" (plans/145-calls-in-your-own-calendar, parts 3 to 5): Google Calendar, Outlook or Apple's. What shows
+  // "My calendar" (plans/145-calls-in-your-own-calendar, parts 3 to 5): Google Calendar, Outlook or Apple's. What shows
   // when is `yourCalendarOf`'s to say.
   // "Subscribe in Apple Calendar" (part 5) shows only to a browser on an iPhone, an iPad or a Mac.
   const calendar = await yourCalendarOf(db, { id: user.id, email: user.email, paused: user.paused, appleDevice: onAppleDevice((await headers()).get("user-agent")) });

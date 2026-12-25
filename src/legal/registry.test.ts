@@ -356,7 +356,7 @@ describe("which version is in effect", () => {
     const terms = flat("payment-terms", DOCUMENTS["payment-terms"].versions.at(-1)!.version);
     expect(terms).toContain("A card you type with a request for a paid call is saved in your account for your later calls.");
     expect(terms).toContain("pressing the button that sends it is your agreement");
-    expect(terms).toContain('2.2a **Your cards.** The page "Your cards" in your account lists the cards saved there');
+    expect(terms).toContain('2.2a **Your cards.** The page "My cards" in your account lists the cards saved there');
     expect(terms).toContain("An account keeps up to 5 cards.");
     // A card put in after a card failed is still a card of that one call. A card typed for a call now is saved
     // like any other, and there is no box to tick (plans/151, part 5); the draft before keeps its words.

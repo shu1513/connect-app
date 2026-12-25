@@ -157,7 +157,7 @@ export default function HostCalendarScreen() {
     const got = answer.ok ? keepCardOf(answer.data) : undefined;
     if (got !== undefined && cardAsked.current === asked && cardOf.current === key) setCard({ of: key, card: got });
   }, []);
-  /** Only what she changed in "Your choices" and has not saved: everything else is always what the server last said. */
+  /** Only what she changed in "My choices" and has not saved: everything else is always what the server last said. */
   const [changed, setChanged] = useState<Partial<ChoicesForm>>({});
   // Her call lengths as she is typing them; null while they stand as the server last said (plans/146-three-typed-call-lengths.md).
   const [typedLengths, setTypedLengths] = useState<string[] | null>(null);

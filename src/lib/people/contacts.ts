@@ -1,5 +1,5 @@
 /**
- * "People you have talked to", and a host's private notes about a customer.
+ * "People I have talked to", and a host's private notes about a customer.
  *
  * Contacts are worked out from calls that happened; nothing is stored for
  * them. A note is one-way: a host keeps it about someone who was their
@@ -46,7 +46,7 @@ export const joined = (who: typeof schema.calls.hostId | typeof schema.calls.cus
 
 /**
  * A call that counts as "they have talked": over by its booked end, not cancelled, not made by a
- * check script, and joined by each of the two. Written once: "People you have talked to" and the
+ * check script, and joined by each of the two. Written once: "People I have talked to" and the
  * count a host sees beside a booked call (plans/38) can never disagree. For a query over calls
  * joined with their bookings.
  */
@@ -88,7 +88,7 @@ export async function talkedBefore(userId: string, otherIds: string[], now: Date
 
 /**
  * Whether this person was this host's customer in at least one call that counts as "they have talked": the people
- * with a box, a pencil and a bell on her "People you have talked to". It says nothing about blocks or closed
+ * with a box, a pencil and a bell on her "People I have talked to". It says nothing about blocks or closed
  * accounts: whoever asks this asks about those too.
  */
 export async function wasCustomerOf(hostId: string, customerId: string, now: Date, reader: Reader = db): Promise<boolean> {

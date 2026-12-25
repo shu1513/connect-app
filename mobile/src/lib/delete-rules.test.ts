@@ -3,16 +3,16 @@ import { deleteLink, deletionOn, forFront, isDeleteAccount, isDeleteDone, keepFo
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const whole: AppDeleteAccount = {
-  title: "Delete your account",
+  title: "Delete my account",
   lead: `This deletes your ${APP_NAME} account for good. It cannot be undone.`,
   now: [["Your call with Maya on ", { time: "2026-12-04T18:00:00.000Z" }, " is cancelled. Nobody is charged for it."], ["You are signed out everywhere and cannot sign in again."]],
   fourteen: [{ words: ['"Cancel within 14 days" is for a new membership, until the end of 2026-12-09 (UTC). ', "It ", { bold: "ends your membership at once, for good" }, "."], then: "If you want that, do it first, on the membership's page.", membershipId: "membership-1", open: "Open the membership's page" }],
-  earnings: 'Earnings you have not collected: $17.38 ready and $0.00 not ready yet. Collect what is ready first, under "Your earnings".',
-  toEarnings: "Your earnings",
+  earnings: 'Earnings you have not collected: $17.38 ready and $0.00 not ready yet. Collect what is ready first, under "My earnings".',
+  toEarnings: "My earnings",
   general: ["Deleting your account cancels no money you owe and stops no bank dispute."],
   wiped: ["Within 30 days we remove your name, your email address, your photo and what you wrote."],
   tick: "I understand that this cannot be undone.",
-  passwordLabel: "Your password",
+  passwordLabel: "Password",
   codeLabel: null,
   button: "Delete my account for good",
   noAnswer: "We could not confirm that your account was deleted. Check your email, or write to support@connect.example.",

@@ -65,15 +65,15 @@ export const APP_WORDS = {
 
   // The Account screen.
   account: "Account",
-  changeZone: "Change your time zone",
+  changeZone: "Change my time zone",
   closeList: "Close the list",
   notNow: "Not now",
-  following: "Hosts you follow",
-  contacts: "People you have talked to",
-  memberships: "Your memberships",
-  cards: "Your cards",
+  following: "Hosts I follow",
+  contacts: "People I have talked to",
+  memberships: "My memberships",
+  cards: "My cards",
   hosting: "Hosting",
-  hostMembership: "Hosting: your membership",
+  hostMembership: "Hosting: my membership",
   version: "App version {version}.",
 } as const;
 

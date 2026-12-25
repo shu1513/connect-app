@@ -684,7 +684,7 @@ export type NoticeTarget =
   | { screen: "conversation"; id: string }
   /** Times that were proposed (plans/131): the proposal's own screen. */
   | { screen: "proposal"; id: string }
-  /** "People you have talked to", at one person, with her notes about them open (plans/158): by that person's mark. */
+  /** "People I have talked to", at one person, with her notes about them open (plans/158): by that person's mark. */
   | { screen: "people"; key: string }
   /** The home screen: for a reminder about nobody or about several people (plans/159), whose row is there. */
   | { screen: "home" };
@@ -773,7 +773,7 @@ export async function noticeFor(person: { id: string; sessionId: string }, phone
       // Answered above, by its own look.
       return null;
     case "check_in": {
-      // Her reminder to check in (plans/158): that person's box on "People you have talked to", by their mark.
+      // Her reminder to check in (plans/158): that person's box on "People I have talked to", by their mark.
       // A reminder about nobody or about several people (plans/159) has no one box to open: the home screen, where
       // its row is.
       const people = await dueCheckInAbout(person.id, found.notice.aboutId!, now);

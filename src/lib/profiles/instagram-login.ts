@@ -1,5 +1,5 @@
 /**
- * "Connect your Instagram": starting the sign-in and finishing it. A host logs in at Meta and
+ * "Connect my Instagram": starting the sign-in and finishing it. A host logs in at Meta and
  * shares their Instagram account, Meta tells us which account that is, and the account is
  * confirmed for them. Connect never sees the password. The key Meta gives us is used for one
  * question and dropped; our secret travels in the body of a request and the key in a header,

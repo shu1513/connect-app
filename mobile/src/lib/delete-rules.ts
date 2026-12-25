@@ -1,5 +1,5 @@
 /**
- * The plain logic of the app's screen "Delete your account"
+ * The plain logic of the app's screen "Delete my account"
  * (plans/45-phone-apps/19-deleting-your-account.md): checking the server's answers before the
  * screen reads them, and carrying one sentence over to the first screens. No phone in it, so it
  * can be tested on its own.

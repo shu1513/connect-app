@@ -104,7 +104,7 @@ function CardForm({ contributionId, paymentId, clientSecret, button }: Props) {
         <>
           <p className="text-sm">Your bank wants you to approve this payment.</p>
           <button type="button" onClick={finishBankStep} disabled={!stripe || busy} className="mt-4 w-full rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50">
-            {busy ? "One moment…" : "Continue to your bank"}
+            {busy ? "One moment…" : "Continue to my bank"}
           </button>
         </>
       ) : (

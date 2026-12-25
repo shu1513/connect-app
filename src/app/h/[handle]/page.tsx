@@ -355,7 +355,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       )}
       {own && (own.status === "joining" || own.status === "unpaid" || own.status === "paused") && (
         <section className={`${warm.card} mt-6`}>
-          <h2 className="text-lg font-semibold">Your membership</h2>
+          <h2 className="text-lg font-semibold">My membership</h2>
           <p className="mt-1">
             {membershipStateWords(own.status)}
           </p>
@@ -369,7 +369,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
 
       {memberView && (
         <section id="member" className={`${warm.card} mt-6 scroll-mt-4`}>
-          <h2 className="text-lg font-semibold">Your membership</h2>
+          <h2 className="text-lg font-semibold">My membership</h2>
           <p className="mt-1">
             <strong>{timeWords(memberView.minutesLeft)} left</strong>, until <LocalTime iso={memberView.monthEndsAt.toISOString()} />. Your price is{" "}
             {formatMoney(memberView.month.pricePer15Cents)} per 15 minutes.
@@ -520,7 +520,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                   <>
                     {" "}
                     <Link href={`/identity?next=${encodeURIComponent(boxStart ? `/h/${profile.handle}?length=${chosen}&start=${encodeURIComponent(boxStart)}` : `/h/${profile.handle}`)}`} className="underline underline-offset-2">
-                      Confirm yours
+                      Confirm mine
                     </Link>
                   </>
                 )}

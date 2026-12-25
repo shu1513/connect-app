@@ -61,7 +61,7 @@ describe("what the player says", () => {
 });
 
 describe("the part on her accounts screen", () => {
-  const part = { title: "Your intro video", about: "A short video of you.", form: { label: "Link", hint: "Public or unlisted.", button: "Save", most: 300 }, note: null, set: null };
+  const part = { title: "My intro video", about: "A short video of you.", form: { label: "Link", hint: "Public or unlisted.", button: "Save", most: 300 }, note: null, set: null };
 
   it("takes a form, a note in its place, and a video that is set", () => {
     expect(isHostingIntro(part)).toBe(true);

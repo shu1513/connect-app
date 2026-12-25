@@ -4,7 +4,7 @@ import { switchesForApps } from "@/lib/app-door/start";
 import { followersPageAsked } from "@/lib/follows/followers";
 
 /**
- * "Your followers", for the phone app (plans/98-your-followers.md, part 2): what the website's
+ * "My followers", for the phone app (plans/98-your-followers.md, part 2): what the website's
  * page /host/followers shows a host.
  *
  *   GET /api/app/hosting/followers          the newest followers

@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
 /**
  * A host's page "Insights" (plans/161-post-results.md; "I want all analytics in one place", the founder): one graph
  * of the last 30 days, over it how long she talked and what she earned in those days (part 6), her followers as a line and under it the requests sent to her as bars, the part of a bar
- * that came from a post in a second colour (part 5); "Share your link" right under it; the visits to her page
+ * that came from a post in a second colour (part 5); "Share my link" right under it; the visits to her page
  * (plans/72-page-visits.md, while the founder's switch for them is on); and her posts with how each did, the one
  * with the most requests first, or the newest first (`?order=newest`).
  *
@@ -64,7 +64,7 @@ export default async function InsightsPage(props: PageProps<"/host/insights">) {
       </Link>
     );
   const hasGraph = drawn || days.some((day) => day.requests > 0);
-  // The visits to her page: for a host whose page is open to everyone, as "Share your link" is.
+  // The visits to her page: for a host whose page is open to everyone, as "Share my link" is.
   const visits = handle ? await visitLinesFor(user.id, now) : null;
 
   return (

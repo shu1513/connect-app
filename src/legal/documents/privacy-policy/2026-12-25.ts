@@ -251,7 +251,7 @@ call and in their own notes and reminders (section 6).
 - **YouTube in particular.** Connecting a YouTube channel, and what rests on it (a host's
   videos as posts, an introduction video, your own newest videos for the hosts you book), is
   there only where we have switched it on. Connect uses YouTube API Services. When you press
-  "Connect your YouTube", Google's own screen asks you to let Connect "view your YouTube
+  "Connect my YouTube", Google's own screen asks you to let Connect "view your YouTube
   account". Google
   offers no narrower permission for the one thing we need. **We ask Google one question with
   it: which channel you signed in as. We read and keep that channel's number and its @name,
@@ -342,7 +342,7 @@ brackets.
 | Store a host's private notes and reminders about their customers (section 6) | Our legitimate interest, and the host's, in a host remembering their customers and preparing for calls. You can object (section 9) |
 | Show a host a few past customers to follow up with, worked out from the dates of their calls with that host (section 6) | Our legitimate interest, and the host's, in a host staying in touch with their customers. You can stop that host from writing to you, and you can object (section 9) |
 | Email you about hosts you follow, where we send such emails | Your consent, given for each host; you can withdraw it at any time |
-| Tell you when a host has a time open in the hours you marked (a message in your account, a notification on your phone and, where we send one, an email), and when that host is available for a call right away in those hours (a line on your home page and a notification on your phone; no email) | Your consent, given for each host by marking the hours; you can withdraw it at any time by stopping it on the host's page or on "Hosts you follow", and from the link in each such email |
+| Tell you when a host has a time open in the hours you marked (a message in your account, a notification on your phone and, where we send one, an email), and when that host is available for a call right away in those hours (a line on your home page and a notification on your phone; no email) | Your consent, given for each host by marking the hours; you can withdraw it at any time by stopping it on the host's page or on "Hosts I follow", and from the link in each such email |
 | Show a host how many people wait for a time, for each hour of the week, as numbers only | Our legitimate interest, and the host's, in a host knowing when people want to talk. You can stop waiting at any time, and you can object (section 9) |
 | Send reminders before calls | Our legitimate interest; you can switch them off |
 | Put your booked calls into your own calendar: the calendar file in our emails, and the "Add to calendar" button | To perform our contract with you; our legitimate interest, and yours and the other person's, in a call not being missed. You can switch the files off on your account page |
@@ -470,7 +470,7 @@ notice; we answer within 30 days.
 - **When a link to a host's page is shared,** the app it is shared in fetches the public
   details of the host's page (name, photo, confirmed account, price) from us to show a small
   card, and may keep its own copy. We cannot take back a copy another service has kept.
-- **The "Share your link" menu and the links to social accounts** open another company's
+- **The "Share my link" menu and the links to social accounts** open another company's
   website or app. For X and Facebook the address of the host's page is handed over, so that it
   stands in the new post. For the others nothing is handed over. We keep no record of which
   line was pressed. From there on, that company's own privacy policy applies.
@@ -770,8 +770,8 @@ On your account page you can change your name, photo and time zone; remove your 
 switch off reminders, calendar invitations in our emails and, where we send them, emails about
 hosts you follow; and hide suggestions. Switching calendar invitations off does not take out
 the entries that earlier emails put into your calendar: remove those yourself. On the page
-"Hosts you follow" you can unfollow a host; that host then no longer sees you among their
-followers. On a host's page, and on the page "Hosts you follow", you can stop being told when
+"Hosts I follow" you can unfollow a host; that host then no longer sees you among their
+followers. On a host's page, and on the page "Hosts I follow", you can stop being told when
 that host has a time open. An advertising email from us has a link that stops such emails,
 with one press on the page it opens and without signing in. It does not stop emails about your
 calls, your money or your account. In a conversation you can stop a host from writing to you.

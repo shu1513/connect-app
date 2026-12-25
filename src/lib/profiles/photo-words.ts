@@ -62,13 +62,13 @@ export function photoNotice(result: PhotoResult, network: PhotoSource): string {
  * cannot drift apart unnoticed.
  */
 export const PHOTO_WORDS = {
-  title: "Your photo",
+  title: "My photo",
   locked: `Your photo was removed by ${APP_NAME}, and you cannot choose another one. If you have questions, write to us.`,
   none: "You have no photo yet. Your page shows the first letter of your name.",
   uploadFirst: "Upload a picture",
   uploadAnother: "Upload another picture",
   uploadKinds: "(JPEG, PNG or WebP, up to 10 MB)",
-  fromPictures: "Choose from your pictures",
+  fromPictures: "Choose from my pictures",
   fromCamera: "Take a picture",
   useInstagram: "Use my Instagram photo",
   useTikTok: "Use my TikTok photo",
@@ -91,14 +91,14 @@ export const PHOTO_WORDS = {
   // Said by the phone app only, to someone with no host profile who has connected no account that can give a photo.
   connectOnWebsite: `To use your Instagram, TikTok or YouTube picture, connect the account on ${APP_NAME}'s website first, on your Account page.`,
   /** Before the first photo is sent or taken from an account: who looks at it, and why. The companies as the privacy page names them. */
-  consentTitle: "Before your photo is checked",
+  consentTitle: "Before my photo is checked",
   consent:
     "Before anyone sees your photo, our copy of it is checked automatically, to keep out pictures that break the rules. For that check our copy is sent, without your name or anything else about you, to these companies: OpenAI, Microsoft (Azure AI Content Safety) and Sightengine. Do you agree to that?",
   agree: "I agree",
   notNow: "Not now",
   // The photo of someone with no host profile, on the Account page (plans/35) and the app's Account screen
   // (plans/45-phone-apps/18-the-account-page.md).
-  // The one thing said under "Your photo" to someone with no host profile: who sees it. (A host's photo is on her public page.)
+  // The one thing said under "My photo" to someone with no host profile: who sees it. (A host's photo is on her public page.)
   whoSees: "Hosts you ask for a call see your photo beside your name, and so do hosts you follow.",
   // The same, for someone who has connected an account or is offered to connect one (plans/132-hosts-see-a-customers-accounts.md,
   // the founder, 15 December 2026: "Hosts see the name"): said before they connect, and for as long as one is connected.
@@ -107,8 +107,8 @@ export const PHOTO_WORDS = {
   whoSeesAccounts: "Hosts you ask for a call see your connected accounts beside your name, and so do hosts you follow.",
   // Said by the phone app only (the website writes "Hosts see this letter." beside its own preview).
   noneForHosts: "You have no photo yet. Hosts see the first letter of your name.",
-  openOwn: "Add, change or remove your photo",
+  openOwn: "Add, change or remove my photo",
   /** The same button beside a photo Connect locked, for someone who still has a connected account to take away (plans/137-disconnect-an-account.md). */
-  openAccounts: "Your connected accounts",
+  openAccounts: "My connected accounts",
 } as const;
 

@@ -71,7 +71,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
         <h1 className="text-xl font-semibold">{CALL_WORDS.title(other?.name ?? "Unknown")}</h1>
         <p className="text-sm">
           <Link href="/" className="mr-4 underline underline-offset-2">
-            Your calls
+            My calls
           </Link>
           {/* Before the start there are no results yet, and the rules are in the page's foot: only the way back. */}
           {beforeStart ? null : (

@@ -5,7 +5,7 @@
  *   - a host sets a reminder about someone who asked her for a call, "Next week" or "Next month", counted from the
  *     day where she is; a second one takes the place of the first, with a number of its own, so the old number
  *     removes nothing; nobody can set one about someone they never had a call with, and another host cannot remove hers;
- *   - her "People you have talked to" shows the line and the dot on the bell, and her home page shows the row
+ *   - her "People I have talked to" shows the line and the dot on the bell, and her home page shows the row
  *     "Check in with …" from the reminder's day on (by her own time zone), and not before;
  *   - the customer's own pages never contain any of it;
  *   - across a block, or with the customer's account closed, it is on none of her pages, cannot be set and cannot be

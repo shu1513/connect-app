@@ -82,7 +82,7 @@ export function uncollectedWords(facts: UncollectedFacts): { subject: string; te
     if (facts.notSent) lines.push("We try again by ourselves. You do not need to do anything.");
   } else {
     if (facts.notSent) lines.push(facts.ownAccount ? "We try again by ourselves, about once a day." : "If you have not used your account by then, we try again in about 30 days.");
-    if (facts.notSent || open) lines.push('"Your earnings" on your Hosting page shows what is yours to collect now.');
+    if (facts.notSent || open) lines.push('"My earnings" on your Hosting page shows what is yours to collect now.');
   }
   if ((facts.sent || facts.checking) && !facts.ownAccount) {
     lines.push(

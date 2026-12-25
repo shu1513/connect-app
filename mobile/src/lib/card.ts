@@ -205,7 +205,7 @@ async function sheet(secret: { paymentIntentClientSecret: string }, step: { publ
 export function useCardReturns(): void {
   useEffect(() => {
     const hand = (url: string | null | undefined) => {
-      // (And the way back from a bank after "Approve with your bank", which is no screen: plans/65-approve-with-the-saved-card.md.)
+      // (And the way back from a bank after "Approve with my bank", which is no screen: plans/65-approve-with-the-saved-card.md.)
       if (url?.startsWith(`${APP_SCHEME}://bookings/`) || url?.startsWith(`${APP_SCHEME}://calls/`) || url?.startsWith(`${APP_SCHEME}://memberships/`) || isBankReturn(APP_SCHEME, url)) void handleURLCallback(url!).catch(() => {});
     };
     void Linking.getInitialURL()

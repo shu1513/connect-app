@@ -102,11 +102,11 @@ function Calls({ list, earlier, further, onPage }: { list: AppCalls; earlier: st
           </Pressable>
           {/* Her own rating, under the row and outside its link: "Rate" leads to the call's results, where the stars are. */}
           {call.ownRating === "open" ? (
-            <Pressable accessibilityRole="link" accessibilityLabel={`Rate your call with ${call.name}`} onPress={() => router.push({ pathname: "/results", params: { call: call.id } })} style={styles.rate} hitSlop={4}>
+            <Pressable accessibilityRole="link" accessibilityLabel={`Rate my call with ${call.name}`} onPress={() => router.push({ pathname: "/results", params: { call: call.id } })} style={styles.rate} hitSlop={4}>
               <Text style={[styles.small, styles.rateWords, { color: colors.accent }]}>Rate</Text>
             </Pressable>
           ) : call.ownRating ? (
-            <Text style={[styles.small, { color: colors.soft }]}>Your rating: {starsWords(call.ownRating)}</Text>
+            <Text style={[styles.small, { color: colors.soft }]}>My rating: {starsWords(call.ownRating)}</Text>
           ) : null}
         </View>
       ))}

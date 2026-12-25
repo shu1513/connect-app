@@ -1365,7 +1365,7 @@ async function main() {
       {
         const html = await page(olga);
         const answer = await account(olga);
-        check("her Account page has no part \"Your calendar\", and names Google Calendar nowhere", calendarPart(html) === null && !html.includes("Google Calendar") && !html.includes("Outlook") && html.includes(olga.name));
+        check("her Account page has no part \"My calendar\", and names Google Calendar nowhere", calendarPart(html) === null && !html.includes("Google Calendar") && !html.includes("Outlook") && html.includes(olga.name));
         check("the app's answer has no such part either", answer.details !== undefined && !("yourCalendar" in answer) && !JSON.stringify(answer).includes("Google Calendar") && !JSON.stringify(answer).includes("Outlook"));
         const mark = sinceMark();
         const pressed = await asBrowser("/api/calendar/google/start", { method: "POST", jar: olga.web });
@@ -1377,7 +1377,7 @@ async function main() {
       {
         const html = await page(tess);
         const part = calendarPart(html);
-        check("her Account page has the part, with the two buttons and no sentence under them", part !== null && wordsOf(part) === "Your calendar Connect Google Calendar Connect Outlook" && /data-account-calendar="none"/.test(part), part ? wordsOf(part) : "no part");
+        check("her Account page has the part, with the two buttons and no sentence under them", part !== null && wordsOf(part) === "My calendar Connect Google Calendar Connect Outlook" && /data-account-calendar="none"/.test(part), part ? wordsOf(part) : "no part");
         check("the button is a plain form to the start address", /<form[^>]*method="post"[^>]*action="\/api\/calendar\/google\/start"/.test(part ?? "") || /<form[^>]*action="\/api\/calendar\/google\/start"[^>]*method="post"/.test(part ?? ""));
         const elsewhere = await asBrowser("/api/calendar/google/start", { method: "POST", jar: tess.web, from: "elsewhere" });
         const nobody = await asBrowser("/api/calendar/google/start", { method: "POST", jar: new Map() });
@@ -1406,9 +1406,9 @@ async function main() {
         check("the same return a second time connects nothing more, and Google is not asked", repeat.status === 307 && (repeat.headers.location ?? "").startsWith("/account?notice=") && askedSince(twice).length === 0 && (await connectionOf(tess))?.lockedKey === row?.lockedKey);
 
         const after = calendarPart(await page(tess));
-        check("her Account page now says \"Connected to Google Calendar.\" with the small \"Unlink\", and nothing else", after !== null && wordsOf(after) === "Your calendar Connected to Google Calendar. Unlink" && /data-account-calendar="working"/.test(after), after ? wordsOf(after) : "no part");
+        check("her Account page now says \"Connected to Google Calendar.\" with the small \"Unlink\", and nothing else", after !== null && wordsOf(after) === "My calendar Connected to Google Calendar. Unlink" && /data-account-calendar="working"/.test(after), after ? wordsOf(after) : "no part");
         const answer = await account(tess);
-        check("the app's answer says the same: the line, \"Unlink\" with its question, and no button", JSON.stringify(answer.yourCalendar) === JSON.stringify({ title: "Your calendar", line: "Connected to Google Calendar.", connect: null, unlink: { label: "Unlink", ask: "Unlink Google Calendar?" }, notOpened: ACCOUNT_WORDS.calendarNotOpened, outlook: { connect: null, notOpened: ACCOUNT_WORDS.outlookNotOpened }, apple: { connect: null, notOpened: ACCOUNT_WORDS.appleNotOpened } }), JSON.stringify(answer.yourCalendar));
+        check("the app's answer says the same: the line, \"Unlink\" with its question, and no button", JSON.stringify(answer.yourCalendar) === JSON.stringify({ title: "My calendar", line: "Connected to Google Calendar.", connect: null, unlink: { label: "Unlink", ask: "Unlink Google Calendar?" }, notOpened: ACCOUNT_WORDS.calendarNotOpened, outlook: { connect: null, notOpened: ACCOUNT_WORDS.outlookNotOpened }, apple: { connect: null, notOpened: ACCOUNT_WORDS.appleNotOpened } }), JSON.stringify(answer.yourCalendar));
         check("neither holds the key, the calendar's number or the secret", [after ?? "", JSON.stringify(answer)].every((text) => !text.includes(row?.lockedKey ?? "-") && !text.includes(row?.calendarId ?? "-") && !text.includes("lasting-") && !text.includes(CHECK_SECRET)));
       }
 
@@ -1433,7 +1433,7 @@ async function main() {
         const unlinked = await step(tess, "unlink");
         check("the app's \"Unlink\" removes her coming entry at Google and deletes our rows, and says nothing", unlinked.status === 200 && JSON.stringify(unlinked.json) === JSON.stringify({ said: "" }) && (await connectionOf(tess)) === undefined && (await entryRows(tess)).length === 0 && entriesIn(connection.calendarId).length === 0 && askedSince(mark).some((one) => one.method === "DELETE") && !google.asked.some((one) => /revoke/i.test(one.path)));
         const answer = await account(tess);
-        check("the app's answer has the two buttons again", JSON.stringify(answer.yourCalendar) === JSON.stringify({ title: "Your calendar", line: null, connect: "Connect Google Calendar", unlink: null, notOpened: ACCOUNT_WORDS.calendarNotOpened, outlook: { connect: "Connect Outlook", notOpened: ACCOUNT_WORDS.outlookNotOpened }, apple: { connect: "Subscribe in Apple Calendar", notOpened: ACCOUNT_WORDS.appleNotOpened } }), JSON.stringify(answer.yourCalendar));
+        check("the app's answer has the two buttons again", JSON.stringify(answer.yourCalendar) === JSON.stringify({ title: "My calendar", line: null, connect: "Connect Google Calendar", unlink: null, notOpened: ACCOUNT_WORDS.calendarNotOpened, outlook: { connect: "Connect Outlook", notOpened: ACCOUNT_WORDS.outlookNotOpened }, apple: { connect: "Subscribe in Apple Calendar", notOpened: ACCOUNT_WORDS.appleNotOpened } }), JSON.stringify(answer.yourCalendar));
         check("nobody who is not signed in to the app can start, ask or unlink", (await Promise.all([step(null, "start"), step(null, "done", { tryId: randomUUID() }), step(null, "unlink")])).every((reply) => reply.status === 401 || reply.status === 403) && refusal(await step(tess, "no-such-step")) === "not_found");
 
         const started = await step(tess, "start");
@@ -1490,8 +1490,8 @@ async function main() {
 
         const after = calendarPart(await page(tess));
         const answer = await account(tess);
-        check("her Account page now says \"Connected to Outlook.\" with the small \"Unlink\", and nothing else", after !== null && wordsOf(after) === "Your calendar Connected to Outlook. Unlink" && /data-account-calendar="working"/.test(after), after ? wordsOf(after) : "no part");
-        check("the app's answer says the same, and has no button", JSON.stringify(answer.yourCalendar) === JSON.stringify({ title: "Your calendar", line: "Connected to Outlook.", connect: null, unlink: { label: "Unlink", ask: "Unlink Outlook?" }, notOpened: ACCOUNT_WORDS.calendarNotOpened, outlook: { connect: null, notOpened: ACCOUNT_WORDS.outlookNotOpened }, apple: { connect: null, notOpened: ACCOUNT_WORDS.appleNotOpened } }), JSON.stringify(answer.yourCalendar));
+        check("her Account page now says \"Connected to Outlook.\" with the small \"Unlink\", and nothing else", after !== null && wordsOf(after) === "My calendar Connected to Outlook. Unlink" && /data-account-calendar="working"/.test(after), after ? wordsOf(after) : "no part");
+        check("the app's answer says the same, and has no button", JSON.stringify(answer.yourCalendar) === JSON.stringify({ title: "My calendar", line: "Connected to Outlook.", connect: null, unlink: { label: "Unlink", ask: "Unlink Outlook?" }, notOpened: ACCOUNT_WORDS.calendarNotOpened, outlook: { connect: null, notOpened: ACCOUNT_WORDS.outlookNotOpened }, apple: { connect: null, notOpened: ACCOUNT_WORDS.appleNotOpened } }), JSON.stringify(answer.yourCalendar));
         check("neither holds the key or the secret", [after ?? "", JSON.stringify(answer)].every((text) => !text.includes(row?.lockedKey ?? "-") && !text.includes("ms-lasting-") && !text.includes(CHECK_SECRET)));
 
         const call = await bookedCall(tess, maya, at(13, 10, 45));
@@ -1523,7 +1523,7 @@ async function main() {
         check("paused, she is shown her connection and can unlink, but is offered no connecting", answer.yourCalendar?.line === "Connected to Outlook." && answer.yourCalendar.unlink !== null && refusal(await step(tess, "start")) === "not_found" && refusal(await outlookStep(tess, "start")) === "not_found");
         const unlinked = await step(tess, "unlink");
         const html = await page(tess);
-        check("after \"Unlink\" a paused person has no part \"Your calendar\" at all, in the app or on the website", unlinked.status === 200 && (await connectionOf(tess)) === undefined && !("yourCalendar" in (await account(tess))) && calendarPart(html) === null);
+        check("after \"Unlink\" a paused person has no part \"My calendar\" at all, in the app or on the website", unlinked.status === 200 && (await connectionOf(tess)) === undefined && !("yourCalendar" in (await account(tess))) && calendarPart(html) === null);
         await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, tess.id));
       }
 
@@ -1534,7 +1534,7 @@ async function main() {
         const appleStep = (who: Signed | null, name: string) => asApp(`/api/app/account/apple-calendar/${name}`, { jar: who?.app, body: {} });
         const onIphone = calendarPart((await asBrowser("/account", { jar: tess.web, agent: IPHONE })).text) ?? "";
         const elsewhere = calendarPart(await page(tess)) ?? "";
-        check("on an iPhone her Account page has a third button, a plain form to an address of its own; a browser on another device has two", wordsOf(onIphone) === "Your calendar Connect Google Calendar Connect Outlook Subscribe in Apple Calendar" && /<form[^>]*action="\/api\/calendar\/apple\/start"/.test(onIphone) && wordsOf(elsewhere) === "Your calendar Connect Google Calendar Connect Outlook", `iPhone: ${wordsOf(onIphone)}; elsewhere: ${wordsOf(elsewhere)}`);
+        check("on an iPhone her Account page has a third button, a plain form to an address of its own; a browser on another device has two", wordsOf(onIphone) === "My calendar Connect Google Calendar Connect Outlook Subscribe in Apple Calendar" && /<form[^>]*action="\/api\/calendar\/apple\/start"/.test(onIphone) && wordsOf(elsewhere) === "My calendar Connect Google Calendar Connect Outlook", `iPhone: ${wordsOf(onIphone)}; elsewhere: ${wordsOf(elsewhere)}`);
         const forOlga = await asBrowser("/api/calendar/apple/start", { method: "POST", jar: olga.web });
         const fromElsewhere = await asBrowser("/api/calendar/apple/start", { method: "POST", jar: tess.web, from: "elsewhere" });
         const nobody = await asBrowser("/api/calendar/apple/start", { method: "POST" });
@@ -1550,8 +1550,8 @@ async function main() {
         await asBrowser(list);
         const after = calendarPart((await asBrowser("/account", { jar: tess.web, agent: IPHONE })).text);
         const answer = await account(tess);
-        check("after the next fetch her Account page says \"Subscribed in Apple Calendar.\" with the small \"Unlink\", and nothing else", after !== null && wordsOf(after) === "Your calendar Subscribed in Apple Calendar. Unlink" && /data-account-calendar="working"/.test(after), after === null ? "no part" : wordsOf(after));
-        check("the app's answer says the same, and has no button", JSON.stringify(answer.yourCalendar) === JSON.stringify({ title: "Your calendar", line: "Subscribed in Apple Calendar.", connect: null, unlink: { label: "Unlink", ask: "Unlink Apple Calendar?" }, notOpened: ACCOUNT_WORDS.calendarNotOpened, outlook: { connect: null, notOpened: ACCOUNT_WORDS.outlookNotOpened }, apple: { connect: null, notOpened: ACCOUNT_WORDS.appleNotOpened } }), JSON.stringify(answer.yourCalendar));
+        check("after the next fetch her Account page says \"Subscribed in Apple Calendar.\" with the small \"Unlink\", and nothing else", after !== null && wordsOf(after) === "My calendar Subscribed in Apple Calendar. Unlink" && /data-account-calendar="working"/.test(after), after === null ? "no part" : wordsOf(after));
+        check("the app's answer says the same, and has no button", JSON.stringify(answer.yourCalendar) === JSON.stringify({ title: "My calendar", line: "Subscribed in Apple Calendar.", connect: null, unlink: { label: "Unlink", ask: "Unlink Apple Calendar?" }, notOpened: ACCOUNT_WORDS.calendarNotOpened, outlook: { connect: null, notOpened: ACCOUNT_WORDS.outlookNotOpened }, apple: { connect: null, notOpened: ACCOUNT_WORDS.appleNotOpened } }), JSON.stringify(answer.yourCalendar));
         check("subscribed, she gets no second list: neither the website's address nor the app's step gives one", (await asBrowser("/api/calendar/apple/start", { method: "POST", jar: tess.web })).headers.location === "/account" && refusal(await appleStep(tess, "start")) === "not_found");
 
         const call = await bookedCall(tess, maya, at(13, 11, 20));

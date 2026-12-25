@@ -156,7 +156,7 @@ export function choiceWords(facts: Facts): Told {
 
 /** The bank has decided, or the dispute ended with no decision. */
 export function endedWords(role: Role, facts: Facts, outcome: Outcome): Told {
-  const earnings = "Your earnings on the Hosting page show when the money for this payment can be collected.";
+  const earnings = '"My earnings" on the Hosting page shows when the money for this payment can be collected.';
   // Only a chargeback ever kept the customer from new payments, so only its ending says anything about them. It
   // speaks of this dispute alone: another one of theirs may still be open.
   const again = facts.stage === "chargeback" ? ` This dispute no longer keeps you from starting new bookings and payments on ${APP_NAME}.` : "";

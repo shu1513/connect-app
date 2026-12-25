@@ -234,7 +234,7 @@ export default async function HostPage(props: PageProps<"/host">) {
           Available hours (and call lengths)
         </Link>
         <Link href="/connection-test" className="ml-4 underline underline-offset-2">
-          Test your connection
+          Test my connection
         </Link>
       </p>
       {/* One row of links that jump to this page's sections; only to those that are drawn (plans/75-easier-to-use.md, choice T). */}
@@ -311,7 +311,7 @@ export default async function HostPage(props: PageProps<"/host">) {
       )}
 
       <section id="profile" className="mt-8 scroll-mt-4">
-        <h2 className="text-lg font-semibold">Your host profile</h2>
+        <h2 className="text-lg font-semibold">My host profile</h2>
         {!profile ? (
           <>
             <p className="mt-2 text-sm opacity-70">{HOSTING_WORDS.applyIntro}</p>
@@ -322,12 +322,12 @@ export default async function HostPage(props: PageProps<"/host">) {
                 <input name="displayName" type="text" defaultValue={user.name} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />
               </label>
               <label className="block text-sm">
-                Handle (the address of your page: /h/your_handle)
+                Handle (the address of my page: /h/my_handle)
                 <input name="handle" type="text" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" autoCapitalize="none" className={field} />
                 <span className="mt-1 block opacity-70">{HOSTING_WORDS.handleHint}</span>
               </label>
               <label className="block text-sm">
-                About you (up to {ABOUT_MAX} characters)
+                About me (up to {ABOUT_MAX} characters)
                 <textarea name="about" rows={3} maxLength={ABOUT_MAX} className={field} />
               </label>
               <LanguagePicker chosen={[]} />
@@ -481,7 +481,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                 <input name="displayName" type="text" defaultValue={profile.displayName} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />
               </label>
               <label className="block text-sm">
-                About you (up to {ABOUT_MAX} characters)
+                About me (up to {ABOUT_MAX} characters)
                 <textarea name="about" rows={3} maxLength={ABOUT_MAX} defaultValue={profile.about} className={field} />
               </label>
               <p className="text-sm" data-host-languages={savedLanguages.length}>
@@ -709,7 +709,7 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       {profile && (
         <section id="photo" className="mt-10 scroll-mt-4">
-          <h2 className="text-lg font-semibold">Your photo</h2>
+          <h2 className="text-lg font-semibold">My photo</h2>
           <PhotoPart userId={user.id} name={profile.displayName} back="host" said={photoSaid} host />
         </section>
       )}
@@ -791,7 +791,7 @@ export default async function HostPage(props: PageProps<"/host">) {
         {profile && (
           <p className="mt-4 text-sm">
             <Link href="/host/statement" className="underline underline-offset-2" data-statement-link>
-              Your yearly statement
+              My yearly statement
             </Link>
           </p>
         )}
@@ -838,7 +838,7 @@ export default async function HostPage(props: PageProps<"/host">) {
 }
 
 /**
- * The part "Your project" of Hosting: a short note and the way to the project's own page, where
+ * The part "My project" of Hosting: a short note and the way to the project's own page, where
  * everything about it is done (plans/24, choice 1). The page draws it, and the link that jumps to
  * it, only while projects are switched on for her (plans/69, choice U).
  */
@@ -847,7 +847,7 @@ async function ProjectPart({ hostId }: { hostId: string }) {
   const cannotStart = running ? null : await startProblem(hostId);
   return (
     <section id="project" className="mt-10 scroll-mt-4">
-      <h2 className="text-lg font-semibold">Your project</h2>
+      <h2 className="text-lg font-semibold">My project</h2>
       <p className="mt-2 text-sm">
         {running ? (
           <>
@@ -859,7 +859,7 @@ async function ProjectPart({ hostId }: { hostId: string }) {
           "You have no project at the moment. "
         )}
         <Link href="/host/project" className="underline underline-offset-2">
-          {running ? "Write a post, change or end it" : cannotStart ? "See your earlier projects" : "Start a project"}
+          {running ? "Write a post, change or end it" : cannotStart ? "See my earlier projects" : "Start a project"}
         </Link>
       </p>
     </section>

@@ -290,7 +290,7 @@ async function newestOfSuggested(viewerId: string, now: Date, suggested: readonl
 }
 
 /**
- * The home feed, "New from your hosts" (C9, C18, C19): the first ten cards, and the numbers of the
+ * The home feed, "New from my hosts" (C9, C18, C19): the first ten cards, and the numbers of the
  * posts that follow, in their order. The order is made here once, as the page opens; the page asks
  * for the next ten by their numbers (`feedCards`, `homeFeedCards`), so a post never shows twice and never jumps.
  * Read from Connect's own lines only: no network is asked.

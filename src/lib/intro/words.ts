@@ -26,16 +26,16 @@ export type SaveOutcome =
   | "not_open";
 
 export const INTRO_WORDS = {
-  title: "Your intro video",
+  title: "My intro video",
   navigation: "Intro video",
   about: "A short video of you at the top of your page. It starts by itself, without sound.",
-  linkLabel: "Link to a YouTube video from your channel",
+  linkLabel: "Link to a YouTube video from my channel",
   linkHint: "It can be public or unlisted.",
   save: "Save",
   remove: "Remove",
   /** On her Hosting page, while she has one. */
   isSet: "Your intro video is on your page.",
-  seePage: "See your page",
+  seePage: "See my page",
   /** A host with no YouTube channel (the founder, 15 December 2026: she is invited to connect one). */
   connectFirst: "Connect your YouTube channel first. A new channel with one video is enough.",
   connectNotOpen: "Connecting YouTube is not open yet.",
@@ -51,7 +51,7 @@ export const INTRO_WORDS = {
       case "no_channel":
         return "Connect your YouTube channel first.";
       case "needs_sign_in":
-        return 'Press "Connect your YouTube" once more. Then save your video.';
+        return 'Press "Connect my YouTube" once more. Then save your video.';
       case "no_video":
         return 'We could not find this video. If it is private, set it to "Unlisted" or "Public" at YouTube.';
       case "other_channel":
@@ -79,8 +79,8 @@ export const INTRO_WORDS = {
   ownCannotPlay: "Your intro video cannot be played. Choose another one on your Hosting page.",
   toHosting: "Hosting",
   /** The same in the phone apps, where the part is on her accounts screen. */
-  ownCannotPlayApp: 'Your intro video cannot be played. Choose another one under "Hosting", "Your accounts".',
-  needsSignInApp: `On ${APP_NAME}'s website, under "Hosting", press "Connect your YouTube" once more. Then save your video here.`,
+  ownCannotPlayApp: 'Your intro video cannot be played. Choose another one under "Hosting", "My accounts".',
+  needsSignInApp: `On ${APP_NAME}'s website, under "Hosting", press "Connect my YouTube" once more. Then save your video here.`,
   /** In the phone apps, where an account is connected on the website. */
   connectFirstApp: `Connect your YouTube channel first, on ${APP_NAME}'s website, under "Hosting". A new channel with one video is enough.`,
 

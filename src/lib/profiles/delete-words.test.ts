@@ -26,7 +26,7 @@ describe("the sentences about deleting an account, as the website and the app bo
 
   it("a host's earnings: the two totals, then what happens to what she leaves, or that nothing can be sent yet", () => {
     expect(DELETE_WORDS.earnings("$29.36", "$31.16", true)).toBe(
-      'Earnings you have not collected: $29.36 ready and $31.16 not ready yet. Collect what is ready first, under "Your earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole.',
+      'Earnings you have not collected: $29.36 ready and $31.16 not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole.',
     );
     expect(DELETE_WORDS.earnings("$29.36", "$31.16", false)).toBe(
       'Earnings you have not collected: $29.36 ready and $31.16 not ready yet. Your payout account at Stripe is not ready, so nothing can be sent to you. Finish it first, under "Getting paid".',

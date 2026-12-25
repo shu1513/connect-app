@@ -154,7 +154,7 @@ export async function membershipFor(viewerId: string, membershipId: string): Pro
   return { membership, months };
 }
 
-/** Every membership a person has or had as a member, for "Your account". */
+/** Every membership a person has or had as a member, for "My account". */
 export async function membershipsOf(viewerId: string): Promise<Membership[]> {
   return db.select().from(schema.memberships).where(eq(schema.memberships.customerId, viewerId)).orderBy(desc(schema.memberships.createdAt));
 }
@@ -170,7 +170,7 @@ export async function membersOfHost(hostId: string): Promise<Array<{ membership:
 }
 
 /**
- * For "People you have talked to", as a host: whether she can invite anyone right now (her
+ * For "People I have talked to", as a host: whether she can invite anyone right now (her
  * membership is switched on and memberships are open for her), and where each person she has a
  * membership or an invitation with stands. Only her own; keyed by the other person.
  */

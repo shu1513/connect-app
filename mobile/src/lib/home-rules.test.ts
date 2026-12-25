@@ -222,7 +222,7 @@ describe("the server's answer for the home page", () => {
   });
 
   it("the two rows as one box: absent, none, or a title with what the \"i\" says", () => {
-    const about = { label: "About this list", lines: ["First call with you in the last week", "No call for more than 45 days, or for longer than is usual for them"] };
+    const about = { label: "About this list", lines: ["First call with me in the last week", "No call for more than 45 days, or for longer than is usual for them"] };
     expect(isHome({ ...home, followUpRow: null })).toBe(true);
     expect(isHome({ ...home, followUpRow: { title: "Follow up", about } })).toBe(true);
     // The line that leads in: left out by a server from before it; never empty, never something else.

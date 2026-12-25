@@ -274,7 +274,7 @@ export async function queueInvitationOverEmail(tx: Writer, membership: Membershi
       to: host.email,
       key: `membership-invite-over:${inviteId}:host`,
       subject: `Your invitation to ${member.name} has run out`,
-      text: `Hi ${host.name},\n\n${member.name} did not join within 24 hours, so the invitation has ended and its place is free again. You can invite them again from "People you have talked to".\n\n${appUrl()}/host#membership\n`,
+      text: `Hi ${host.name},\n\n${member.name} did not join within 24 hours, so the invitation has ended and its place is free again. You can invite them again from "People I have talked to".\n\n${appUrl()}/host#membership\n`,
     });
   }
 }

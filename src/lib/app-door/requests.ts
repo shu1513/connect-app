@@ -153,7 +153,7 @@ export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: stri
 /**
  * Her waiting requests as groups, one for each time asked for, each request with how she answers it. `times`: the
  * times in their order, with their people (`regularsFirst`); `about`: what `aboutWaiting` said of those requests.
- * The one place that makes them, for her list of requests and for "Requests for you" on the home screen, which
+ * The one place that makes them, for her list of requests and for "Requests for me" on the home screen, which
  * shows the first few times (plans/143-home-rows-say-what-they-are.md, rule B): so a request has the same buttons,
  * the same question and the same lines on both.
  */

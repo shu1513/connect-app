@@ -23,9 +23,9 @@ const RULES_HEAD_OWN_ACCOUNT =
   "Collect once every 24 hours. The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund, and not before Stripe has made it available in your Stripe account. That takes Stripe some days; the day is shown beside each payment that waits for it. The money for a member's month is ready one day after the month ends at the earliest; its fee is taken once, on the month's payment. ";
 
 export const EARNINGS_WORDS = {
-  title: "Your earnings",
+  title: "My earnings",
   /** The words the rules are folded under, on the Hosting page and in the apps (the founder, 21 December 2026: less to read). */
-  feesFold: "Fees and how you are paid",
+  feesFold: "Fees and how I am paid",
   /** The fold under the price field: the same fee, worked out for her price. Named differently, so the page does not have two folds of one name. */
   feeExampleFold: "How the fee is worked out",
   // Above the box on the website's Hosting page, for a host whose payout account is ready.
@@ -68,7 +68,7 @@ export const EARNINGS_WORDS = {
   atStripeFrom: "Stripe makes this money available on",
   atStripe: "waiting for Stripe to make this money available",
   /** Followed by the moment and a colon. */
-  lastHead: "Your last collection, on",
+  lastHead: "My last collection, on",
   // Under the box.
   afterHome: "Stripe then pays your bank. A first payout typically takes 7 to 14 days.",
   afterAbroad:
@@ -91,9 +91,9 @@ export const EARNINGS_WORDS = {
   notNow: "Collecting is not possible right now. Please try again in a few minutes.",
   acceptedApp: "Your collection was accepted. What was sent is shown below.",
   /** An older collection on the screen proves nothing about this press, so the sentence points at the moment of the last one. */
-  notConfirmedApp: 'We could not confirm what happened. Look at the time of "Your last collection" below: if it is from just now, your collection was made and you do not need to press again.',
+  notConfirmedApp: 'We could not confirm what happened. Look at the time of "My last collection" below: if it is from just now, your collection was made and you do not need to press again.',
   no: "Not now",
-  toPayouts: "Getting paid: your payout account",
+  toPayouts: "Getting paid: my payout account",
   statement: "Your yearly statement is on the website.",
 } as const;
 

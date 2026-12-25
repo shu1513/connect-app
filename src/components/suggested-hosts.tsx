@@ -56,7 +56,7 @@ function Card({ day, host }: { day: string; host: SuggestedHost }) {
       </div>
       <form action={hideSuggestionAction} className="shrink-0">
         <input type="hidden" name="handle" value={host.handle} />
-        <button type="submit" className="inline-flex size-11 items-center justify-center rounded-full text-xl text-[#78716c] hover:bg-[#fff7ed] hover:text-[#9a3412]" aria-label={`Hide ${host.displayName} from your suggestions`} title="Hide this suggestion">
+        <button type="submit" className="inline-flex size-11 items-center justify-center rounded-full text-xl text-[#78716c] hover:bg-[#fff7ed] hover:text-[#9a3412]" aria-label={`Hide ${host.displayName} from my suggestions`} title="Hide this suggestion">
           <span aria-hidden>×</span>
         </button>
       </form>

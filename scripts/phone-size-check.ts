@@ -347,7 +347,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n6. A member: the member's calendar stands above the ordinary one, also when the length first shown has no time left");
     await open(page(cleo.handle), '[data-lengths="member"]');
-    check("the member's box is there with both lengths as rows (no price: a member books with membership time), 30 minutes chosen, and no time for it", (await textOf("#member h2")) === "Your membership" && (await count(lengthButtons("member"))) === 2 && (await chosenLength("member")) === "30 minutes" && (await count(times("member"))) === 0 && (await textOf("#member")).includes("There are no open times for this length before your month ends."), `${await chosenLength("member")}, ${await count(times("member"))} times`);
+    check("the member's box is there with both lengths as rows (no price: a member books with membership time), 30 minutes chosen, and no time for it", (await textOf("#member h2")) === "My membership" && (await count(lengthButtons("member"))) === 2 && (await chosenLength("member")) === "30 minutes" && (await count(times("member"))) === 0 && (await textOf("#member")).includes("There are no open times for this length before your month ends."), `${await chosenLength("member")}, ${await count(times("member"))} times`);
     check('there is no "See open times" any more: the member\'s box stands above the ordinary calendar', (await count("[data-see-times]")) === 0 && (await placeOf("#member"))!.bottom <= (await placeOf("#ask"))!.top);
     await press(`${lengthButtons("member")}[href*="mlength=15"]`);
     const memberTimes = await until(async () => (await count(`${times("member")}[data-go*="as=member"][data-go*="length=15"]`)) > 0);
@@ -463,7 +463,7 @@ async function main() {
       { href: "/following", words: "Following" },
       { href: "/host", words: "Hosting" },
       { href: "/messages", words: "Messages (1)" },
-      { href: "/account", words: "Your account" },
+      { href: "/account", words: "My account" },
     ];
     await open("/calls", "[data-site-menu]");
     const closedBar = await bar();
@@ -527,10 +527,10 @@ async function main() {
     // been a customer), nor "Finished", nor "Charged $26.03". Its card has three lines.
     const lines = [first.when, first.with, first.link];
     check("an ordinary call's card has three lines: when; who; her rating and \"Details\"", lines.every(Boolean) && lines.every((line, at) => at === 0 || line!.top >= lines[at - 1]!.bottom - 1) && first.role === null && first.status!.shown === "none" && first.payment!.shown === "none" && Math.abs(first.rating!.top - first.link!.top) <= 12 && first.link!.left > first.rating!.left, JSON.stringify(lines.map((line) => line && Math.round(line.top))));
-    check('it reads her name and "Your rating: Rate", and neither "Finished" nor "Charged $26.03"', first.with!.words === mia.name && first.status!.words === "" && first.payment!.words === "" && `${first.rating!.before}${first.rating!.words}` === "Your rating: Rate" && !(await said("Finished")) && !(await said("Charged $26.03")) && !(await said("you were the")), `${first.status!.words} / ${first.payment!.words} / ${first.rating!.before}${first.rating!.words}`);
+    check('it reads her name and "My rating: Rate", and neither "Finished" nor "Charged $26.03"', first.with!.words === mia.name && first.status!.words === "" && first.payment!.words === "" && `${first.rating!.before}${first.rating!.words}` === "My rating: Rate" && !(await said("Finished")) && !(await said("Charged $26.03")) && !(await said("I was the")), `${first.status!.words} / ${first.payment!.words} / ${first.rating!.before}${first.rating!.words}`);
     const second = await cardOf(rated.id);
     const third = await cardOf(cancelled.id);
-    check('a call whose money was all given back says "Refunded in full", with her 5 stars; a cancelled one says "Cancelled · Not charged" and has no rating line', second.payment!.words === "Refunded in full" && second.payment!.before === "" && `${second.rating!.before}${second.rating!.words}` === "Your rating: 5 stars" && third.status!.words === "Cancelled" && `${third.payment!.before}${third.payment!.words}` === "· Not charged" && Math.abs(third.payment!.top - third.status!.top) <= 3 && `${third.rating!.before}${third.rating!.words}` === "" && !(await said("Charged $0.00")), `${second.payment!.words} / ${second.rating!.words} / ${third.status!.words} ${third.payment!.words}`);
+    check('a call whose money was all given back says "Refunded in full", with her 5 stars; a cancelled one says "Cancelled · Not charged" and has no rating line', second.payment!.words === "Refunded in full" && second.payment!.before === "" && `${second.rating!.before}${second.rating!.words}` === "My rating: 5 stars" && third.status!.words === "Cancelled" && `${third.payment!.before}${third.payment!.words}` === "· Not charged" && Math.abs(third.payment!.top - third.status!.top) <= 3 && `${third.rating!.before}${third.rating!.words}` === "" && !(await said("Charged $0.00")), `${second.payment!.words} / ${second.rating!.words} / ${third.status!.words} ${third.payment!.words}`);
     const detailLinks = await inPage<{ words: string; href: string; tall: number }[]>(`[...document.querySelectorAll('[data-call] [data-cell="link"] a')].map((a) => ({ words: a.innerText.trim(), href: a.getAttribute("href"), tall: a.getBoundingClientRect().height }))`);
     check('each card has its "Details" link, at least 44 pixels tall, and there is no "Results"', detailLinks.length === 3 && detailLinks.every((link, at) => link.words === "Details" && link.href === `/calls/${[toRate.id, rated.id, cancelled.id][at]}/results` && link.tall >= 44) && !(await said("Results")), detailLinks.map((link) => `${link.words} ${Math.round(link.tall)}`).join(", "));
     check('"Rate" is at least 44 pixels tall and leads to the call', (await inPage<boolean>(`(() => { const a = document.querySelector('[data-call="${toRate.id}"] [data-cell="rating"] a'); return Boolean(a) && a.innerText.trim() === "Rate" && a.getAttribute("href") === "/calls/${toRate.id}/results" && a.getBoundingClientRect().height >= 44; })()`)));
@@ -540,7 +540,7 @@ async function main() {
     await open("/following", 'main a[href="/search"]');
     check('"Find a host" on the Following page is at least 44 pixels tall', (await inPage<boolean>(`(() => { const a = document.querySelector('main a[href="/search"]'); return a.innerText.trim() === "Find a host" && a.getBoundingClientRect().height >= 44; })()`)) && (await notWider()));
     await open("/account", "[data-account-photo]");
-    check('"Your account" no longer says the line about the email address (the founder, 15 December 2026), and is not wider than the phone', !(await said("To change your email address")) && !(await said(anna.email)) && (await notWider()));
+    check('"My account" no longer says the line about the email address (the founder, 15 December 2026), and is not wider than the phone', !(await said("To change your email address")) && !(await said(anna.email)) && (await notWider()));
     await open(page(mia.handle), times("ask"));
     const memberBar = await bar();
     check("on a host's page her bar is one line, and the heading is inside the first 667 pixels", oneLine(memberBar) && memberBar.length === 2 && (await endOf("[data-host-heading]")) <= PHONE.height, `the heading ends at ${Math.round(await endOf("[data-host-heading]"))}`);
@@ -618,7 +618,7 @@ async function main() {
     check('the bar is one row of every link, then "Sign out"; there is no "Menu"', named(wideBar) === [APP_NAME, ...LINKS.map((link) => link.words.replace(" (1)", "")), "Sign out"].join(" | ") && oneLine(wideBar) && wideBar.every((piece, at) => at === 0 || piece.left >= wideBar[at - 1].right), named(wideBar));
     const wide = await cardOf(toRate.id);
     const cells = Object.values(wide).filter((one) => one !== null);
-    check("\"Past calls\" is a table: its heading row is drawn, and a call's cells stand side by side in one row", named(await drawnIn("[data-calls] th")).startsWith("Started | With | Status | Payment | Your rating") && wide.role === null && cells.every((one) => one?.shown === "table-cell") && cells.every((one, at) => at === 0 || one!.left >= cells[at - 1]!.right - 1) && (await inPage<string>(`getComputedStyle(document.querySelector("[data-call]")).display`)) === "table-row");
+    check("\"Past calls\" is a table: its heading row is drawn, and a call's cells stand side by side in one row", named(await drawnIn("[data-calls] th")).startsWith("Started | With | Status | Payment | My rating") && wide.role === null && cells.every((one) => one?.shown === "table-cell") && cells.every((one, at) => at === 0 || one!.left >= cells[at - 1]!.right - 1) && (await inPage<string>(`getComputedStyle(document.querySelector("[data-call]")).display`)) === "table-row");
     check('its cells say only their own words (nothing for an ordinary charge, "Rate"), and the link says "Details"', wide.payment!.words === "" && wide.payment!.before === "" && wide.rating!.words === "Rate" && wide.rating!.before === "" && wide.link!.words === "Details", `${wide.payment!.before}${wide.payment!.words} / ${wide.rating!.before}${wide.rating!.words} / ${wide.link!.words}`);
     await chromeDo("Network.clearBrowserCookies");
     await open(page(mia.handle), times("ask"));

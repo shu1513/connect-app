@@ -17,7 +17,7 @@ import { requireUser } from "@/lib/session";
 import { payNowAction } from "@/app/h/[handle]/membership/actions";
 import { MembershipPayStep, PaymentCheck } from "@/app/h/[handle]/membership/card-form";
 
-export const metadata: Metadata = { title: "Pay for your membership" };
+export const metadata: Metadata = { title: "Pay for my membership" };
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,7 @@ function Parts({ parts }: { parts: Part[] }) {
  * member's page. For the member of that membership only. Opening or reloading it starts nothing:
  * the card form is shown for the payment the month already has, once the "Pay now" button (an
  * action) has made it ready to be paid by hand. When the saved card only waits for its owner's
- * approval at the bank, "Approve with your bank" is shown in the form's place, with the form one
+ * approval at the bank, "Approve with my bank" is shown in the form's place, with the form one
  * press away (plans/66-approve-the-membership-month.md).
  */
 export default async function PayPage(props: PageProps<"/memberships/[id]/pay">) {
@@ -63,7 +63,7 @@ export default async function PayPage(props: PageProps<"/memberships/[id]/pay">)
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <p className="text-sm">
         <Link href={`/memberships/${membership.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Your membership with {hostName}
+          ← My membership with {hostName}
         </Link>
       </p>
       <h1 className="mt-2 text-2xl font-semibold">{MEMBER_WORDS.payTitle}</h1>

@@ -6,7 +6,7 @@
  *
  * A sign-in for the photo never changes the account on the host's page: nothing here calls the
  * function that confirms an account. The key TikTok gives is used for one question and handed
- * back, as for "Connect your TikTok".
+ * back, as for "Connect my TikTok".
  */
 import { randomBytes } from "node:crypto";
 import { and, eq, isNotNull } from "drizzle-orm";

@@ -528,7 +528,7 @@ async function main() {
         check("two members, each with their own month, added up: \"2 members · $100.00 a month\"; a paused one is not counted", (await membersOf(late.id)) === "2 members · $100.00 a month", await membersOf(late.id));
         check("they stand apart from what she talked and earned, which they do not change", (await totalsOf(late.id)) === `${moneyText(lateShare)} earned`, await totalsOf(late.id));
 
-        // Part 7: "People you talked with", the line over the graph taken apart by person.
+        // Part 7: "People I talked with", the line over the graph taken apart by person.
         const { insightsCustomersFor } = await import("../src/lib/posts/customers");
         const { customerOrder } = await import("../src/lib/posts/result-rules");
         const rowOf = (one: { name: string; member: boolean; hasPage: boolean; earned: string | null; talked: string | null; calls: string | null }) =>

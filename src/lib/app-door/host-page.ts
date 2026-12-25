@@ -188,7 +188,7 @@ export async function hostPageFor(
       viewer && viewer.id !== profile.userId && profile.openToAll && !viewerBlocks
         ? { label: BLOCK_WORDS.label(profile.displayName), sure: END_WORDS.blockWhat(profile.displayName, { memberships }, "host"), yes: BLOCK_WORDS.yes, no: BLOCK_WORDS.no }
         : null,
-    // A shared link leads to her page on the web: the same address the website's "Share your link" gives (plans/70, choice N2).
+    // A shared link leads to her page on the web: the same address the website's "Share my link" gives (plans/70, choice N2).
     shareUrl: profile.openToAll ? hostPageAddress(profile.handle) : null,
     wait: waitShown && waitLength ? { length: waitLength, mine: waitMine ? { id: waitMine.id, marks: waitMine.hours, timeZone: waitMine.timeZone } : null } : null,
     // The app sends its signal "this page was opened" only for a page anyone can open, and never from her own page.

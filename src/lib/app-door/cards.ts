@@ -1,5 +1,5 @@
 /**
- * "Your cards", for the phone app (plans/121-saved-cards.md): what the website's page /account/cards shows, from
+ * "My cards", for the phone app (plans/121-saved-cards.md): what the website's page /account/cards shows, from
  * the same list and with the same words. Never more of a card than Stripe's own words for it.
  */
 import "server-only";

@@ -81,7 +81,7 @@ export default function RequestsScreen() {
       {list.groups.map((group) => (
         <RequestGroup key={group.startsAt} group={group} requests={requests} availableNowOn={availableNowOn} />
       ))}
-      {/* "Times you proposed" (plans/131, part 3): what she sent and the person has not answered yet. Each opens its own screen, where it can be taken back. */}
+      {/* "Times I proposed" (plans/131, part 3): what she sent and the person has not answered yet. Each opens its own screen, where it can be taken back. */}
       {proposed ? (
         <Card>
           <Heading>{proposed.title}</Heading>

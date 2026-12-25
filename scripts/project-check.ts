@@ -1475,7 +1475,7 @@ async function main() {
     walk("src/app");
     // (With part two: the host's actions about contributions set her suggested amounts, and the summary page before a contribution reads a project's id.)
     const hostsOwn = ["src/app/host/page.tsx", "src/app/host/project/actions.ts", "src/app/host/project/contribution-actions.ts", "src/app/host/project/page.tsx", "src/app/host/project/posts/[id]/page.tsx", "src/app/host/project/posts/[id]/pictures/route.ts"];
-    // (With the home page, plans/36: its "News from your hosts" shows the first picture of a post through `picturesOf`, the reader's own question, which gives only the pictures everyone may see.)
+    // (With the home page, plans/36: its "News from my hosts" shows the first picture of a post through `picturesOf`, the reader's own question, which gives only the pictures everyone may see.)
     // (Since the phone apps, plans/45: the home page and a host's page read through src/lib/home/gather.ts and src/lib/profiles/host-page.ts, so neither page file names this code itself.)
     // (Since plans/69: the report form asks `publicPost`, the reader's own question, before it is drawn for a post.)
     const readersOwn = ["src/app/contributions/new/page.tsx", "src/app/h/[handle]/project/diary.tsx", "src/app/pictures/[id]/route.ts", "src/app/report/page.tsx"];

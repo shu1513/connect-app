@@ -1,6 +1,6 @@
 /**
  * Testing tool: a host's intro video, from the phone app (plans/136-host-intro-video.md, part 3): the video on a
- * host's page, the part "Your intro video" on her accounts screen, and the two addresses the app sends to. It asks
+ * host's page, the part "My intro video" on her accounts screen, and the two addresses the app sends to. It asks
  * the app running on this computer the way the phone app does. YouTube is not asked: the video is saved here with
  * YouTube pretended, and the app's own "Save" is only tried with what is refused before YouTube would be asked.
  *

@@ -58,7 +58,7 @@ export function SecureForm() {
     return (
       <form method="post" onSubmit={start} className="mt-6 space-y-4">
         <label className="block text-sm">
-          Your password
+          Password
           <input name="password" type="password" autoComplete="current-password" required className={input} />
         </label>
         {error && (

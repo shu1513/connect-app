@@ -12,11 +12,11 @@
  */
 export const SIGN_IN_WORDS = {
   // The pages' names.
-  signUpTitle: "Create your account",
+  signUpTitle: "Create my account",
   signInTitle: "Sign in",
   /** The name of the browser's tab; the page's own heading asks. */
   forgotTab: "Forgot password",
-  forgotTitle: "Forgot your password?",
+  forgotTitle: "Forgot password?",
   forgotLead: "Enter your email address and we will send you a link to choose a new one.",
   resetTitle: "Choose a new password",
   resetNote: "Saving it logs you out on every device, so only you can get back in.",
@@ -39,8 +39,8 @@ export const SIGN_IN_WORDS = {
 
   // The fields.
   email: "Email",
-  yourEmail: "Your email",
-  yourName: "Your name",
+  yourEmail: "Email",
+  yourName: "Name",
   password: "Password",
   passwordForNew: "Password (at least 12 characters)",
   passwordNew: "New password (at least 12 characters)",

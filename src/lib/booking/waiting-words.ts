@@ -47,7 +47,7 @@ export const WAITING_WORDS = {
   /** The host's own notepad about a customer. */
   noteTitle: (name: string) => `My notes with ${name}`,
   /** No longer drawn anywhere (the founder, 8 December 2026). Still sent, because an app installed before that day refuses a note without it. */
-  noteHint: "Your private notes. Only you can see them.",
+  noteHint: "My private notes. Only I can see them.",
   noteSave: "Save",
   noteSaved: "Saved.",
   noteNotSaved: "Nothing was saved. What you typed is still in the box.",

@@ -17,7 +17,7 @@ const card = (n: number, handle = "maya") => ({
   host: { handle, name: "Maya", photoId: null, price: "$5.00 per 15 minutes" },
 });
 const feed = (more: Partial<AppFeed> = {}): AppFeed => ({
-  title: "New from your hosts",
+  title: "New from my hosts",
   note: "A note",
   cards: [card(1), card(2, "ava")],
   rest: [id(3), id(4)],
@@ -41,7 +41,7 @@ describe("what the phone keeps of a home answer (plans/119)", () => {
     const kept = toKeep("sam", { firstName: "Sam", feed: feed() }, nine);
     expect(kept).toMatchObject({ v: 1, personId: "sam", firstName: "Sam", keptAt: "2026-12-13T09:00:00.000Z" });
     expect(kept?.feed.cards.map((one) => ("text" in one ? one.text.id : one.video.id))).toEqual([id(1), id(2)]);
-    expect(kept?.feed.title).toBe("New from your hosts");
+    expect(kept?.feed.title).toBe("New from my hosts");
   });
   it("leaves out who is available now, the posts that follow, and the list of every host in the feed", () => {
     // "zoe" has a post further down the feed, not among the first cards: her name is not kept.

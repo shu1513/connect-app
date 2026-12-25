@@ -15,7 +15,7 @@ export function LanguagePicker({ chosen }: { chosen: readonly string[] }) {
         Languages you can hold a call in (choose 1 to {MAX_LANGUAGES})
       </summary>
       <fieldset className="mt-2 grid grid-cols-2 gap-x-4">
-        <legend className="sr-only">Languages you can hold a call in</legend>
+        <legend className="sr-only">Languages I can hold a call in</legend>
         {HOST_LANGUAGES.map((language) => (
           <label key={language.code} className="flex min-h-9 items-center gap-2">
             <input type="checkbox" name="languages" value={language.code} defaultChecked={chosen.includes(language.code)} />

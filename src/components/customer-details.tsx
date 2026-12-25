@@ -7,13 +7,13 @@ import { pageWords, personPage, photosTogether } from "@/lib/home/we-talked";
 
 /**
  * What a host sees about the customer of a call she hosts, on the home page (plans/38): what they
- * want to talk about, "ID confirmed", "Your member", how often the two have talked, and her own
+ * want to talk about, "ID confirmed", "My member", how often the two have talked, and her own
  * note, folded. Each only when there is something to show.
  *
  * How often they have talked reads "We talked 7 times · Since March" and "Last time Dec 2"
  * (plans/164-we-talked.md; the founder, 22 December 2026). `photoId` is the customer's photo as the row beside
  * these lines shows it: when it stands there together with her own (`CallPhoto`), the sentence says "We";
- * without the two photos it names him, "Sam and I talked 7 times". Before a first call: "First call with you".
+ * without the two photos it names him, "Sam and I talked 7 times". Before a first call: "First call with me".
  *
  * `page`: with the link "Sam's page" to the page about this customer (plans/164, rule 19), where she looks at
  * one call: the box a press on her calendar opens, and the card of the next call. Not in the rows of a list.
@@ -44,9 +44,9 @@ export function CustomerDetailsLines({ callId, name, about, photoId = null, shor
             </span>
           )}
           {about.idConfirmed && (about.member || first) && " · "}
-          {about.member && <span data-customer-member>Your member</span>}
+          {about.member && <span data-customer-member>My member</span>}
           {about.member && first && " · "}
-          {first && <span data-customer-before={0}>First call with you</span>}
+          {first && <span data-customer-before={0}>First call with me</span>}
         </p>
       )}
       {!first && (

@@ -24,7 +24,7 @@ type Money = (cents: number) => string;
 
 export const OWED_WORDS = {
   // The list in the earnings box.
-  listTitle: "Money you owe back, or that was taken back",
+  listTitle: "Money I owe back, or that was taken back",
   /** The link of an entry: to the take-back's own page, or to its dispute's page. */
   read: "Read about this",
   readDispute: "Read about this dispute",
@@ -118,12 +118,12 @@ export function refundSumWords(
   const label = fellAway
     ? "What had been written as owed back: "
     : debt.status === "taken" || debt.status === "settled"
-      ? "What you owed back: "
+      ? "What I owed back: "
       : debt.status === "cancelled"
         ? "What had been written as owed back: "
         : debt.byHandCents > 0
-          ? "What you still owe back: "
-          : "What you owe back: ";
+          ? "What I still owe back: "
+          : "What I owe back: ";
   const cutShort = debt.amountCents + debt.byHandCents < refund.hostOwesCents;
   return [
     `Your share of that payment was ${money(refund.shareBeforeCents ?? 0)} before this refund and is ${money(refund.shareAfterCents ?? 0)} after it. ${label}`,

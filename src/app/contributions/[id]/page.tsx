@@ -15,7 +15,7 @@ import { cancelPaymentAction, payNowAction, stopContributionAction } from "../ac
 import { ContributionCardForm, PaymentCheck } from "./card-form";
 import { APP_NAME } from "@/lib/home/app-name";
 
-export const metadata: Metadata = { title: "Your contribution" };
+export const metadata: Metadata = { title: "My contribution" };
 
 export const dynamic = "force-dynamic";
 
@@ -65,10 +65,10 @@ export default async function ContributionPage(props: PageProps<"/contributions/
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <p className="text-sm">
         <Link href="/account" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Your account
+          ← My account
         </Link>
       </p>
-      <h1 className="mt-2 text-2xl font-semibold">{tip ? `Your tip for ${hostName}` : `Your contribution to ${projectName}`}</h1>
+      <h1 className="mt-2 text-2xl font-semibold">{tip ? `My tip for ${hostName}` : `My contribution to ${projectName}`}</h1>
       {tip ? (
         <p className="mt-1 text-sm" data-tip-lead>
           {formatMoney(contribution.amountCents)}, once: a tip for{" "}
@@ -227,7 +227,7 @@ function PaymentLine({ row, contributionId, monthly, hostName }: { row: PaymentR
           </form>
         </>
       )}
-      {state === "to_pay" && <p className="mt-1">Waiting for your card.</p>}
+      {state === "to_pay" && <p className="mt-1">Waiting for my card.</p>}
       {state === "failed" && <p className="mt-1">This payment did not go through. Nothing has been charged. You can pay above.</p>}
       {state === "confirm" && <p className="mt-1">Your bank wants you to confirm this payment. Nothing has been charged. You can do that above.</p>}
       {state === "cancelling" && (

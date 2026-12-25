@@ -9,7 +9,7 @@ import { formatDuration } from "@/lib/format";
 import { agoWords, countdownWords } from "@/lib/home/rules";
 
 /**
- * The countdown on the home page's "Your next call" (plans/36): how long until the room of this
+ * The countdown on the home page's "My next call" (plans/36): how long until the room of this
  * call can be entered, and the way in once the server says it is open.
  *
  * It follows the server's clock. The server sends its own time with the page (`serverNow`); from

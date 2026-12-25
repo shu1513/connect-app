@@ -72,7 +72,7 @@ export async function queueAgreementEmail(tx: Tx, contribution: Contribution): P
       `Hi ${giver.name},\n\nYou ticked this box:\n\n"${agreementBox(agreed?.amountCents ?? contribution.amountCents, agreed?.version)}"\n\nYour contribution supports ${hostName}'s project "${projectName}".\n\n` +
       `It does not buy a call or any promised reward, and it is not a donation to a charity.\n\n` +
       `Before each month's money is taken you get an email with the exact moment, and until that moment you can cancel that month's payment and pay nothing for it.\n\n` +
-      `To stop: open "Your account", "Projects you support", and choose "Stop contributing". It takes effect at once. Or use this link: ${contributionPage(contribution)}\n\n${footer}\n`,
+      `To stop: open "My account", "Projects I support", and choose "Stop contributing". It takes effect at once. Or use this link: ${contributionPage(contribution)}\n\n${footer}\n`,
   });
 }
 
@@ -319,7 +319,7 @@ export async function queueProjectEndedEmail(tx: Tx, input: { projectId: string;
     to: giver.email,
     key: `project-ended:${input.projectId}:${input.contributorId}`,
     subject: `${hostName}'s project "${projectName}" has ended`,
-    text: `Hi ${giver.name},\n\n${hostName} has ended the project "${projectName}", which you contributed to. Its diary stays readable, marked as ended, and it takes no more contributions.\n\nNothing changes about what you paid: money that was taken stays with the project. Your contributions are on "Your account", under "Projects you support": ${appUrl()}/account\n\n${footer}\n`,
+    text: `Hi ${giver.name},\n\n${hostName} has ended the project "${projectName}", which you contributed to. Its diary stays readable, marked as ended, and it takes no more contributions.\n\nNothing changes about what you paid: money that was taken stays with the project. Your contributions are on "My account", under "Projects I support": ${appUrl()}/account\n\n${footer}\n`,
   });
 }
 

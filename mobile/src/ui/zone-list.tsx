@@ -36,7 +36,7 @@ export function ZoneList({ common = [], zones, value, onPick, onTouch }: { commo
       {zones && more ? (
         <>
           <Field
-            label="Find your time zone"
+            label="Find my time zone"
             value={typed}
             onChangeText={(next) => {
               onTouch?.();

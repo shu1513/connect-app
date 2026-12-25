@@ -126,7 +126,7 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
       {offer?.on && open && (
         <p className="mt-2 text-sm">
           <Link href="/contacts" className="inline-flex min-h-11 items-center underline underline-offset-2">
-            Invite someone you have had a call with
+            Invite someone I have had a call with
           </Link>
         </p>
       )}
@@ -165,7 +165,7 @@ function Member({ member }: { member: HostMember }) {
 
 /**
  * One member's row without the name: where they stand, and the buttons the rulebook gives the host for them. It is
- * drawn in "Your members" here, and on the page about one person (src/app/contacts/[id]/page.tsx)
+ * drawn in "My members" here, and on the page about one person (src/app/contacts/[id]/page.tsx)
  * (plans/138-manage-membership-on-the-people-list.md): the same piece, so the two can never show different buttons.
  * `person`: on that page, whom the row stands beside. Every form then carries their id, and its action sends
  * the browser back to that person's page (membership-actions.ts, `backTo`) and not to Hosting. The question before

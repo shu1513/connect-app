@@ -7,7 +7,7 @@
  * account may be another one than the sign-in's. One connection for each person (rule 4): connecting one service
  * replaces the other.
  *
- * WHO A RETURN IS FOR. On the website a signed note in a cookie says who started, as for "Connect your YouTube":
+ * WHO A RETURN IS FOR. On the website a signed note in a cookie says who started, as for "Connect my YouTube":
  * the person who comes back must be signed in as the one who started, with the value the service was sent, and
  * the cookie is removed at the first return. The phone app's browser sheet has no cookie and no sign-in of ours,
  * so there the try is written down (`calendar_connect_tries`) and says who it is for: the value the service hands
@@ -68,7 +68,7 @@ const shownWordsOf = (service: string | null): { connected: string; unlinkAsk: s
   service === "apple" ? { connected: ACCOUNT_WORDS.appleSubscribed, unlinkAsk: ACCOUNT_WORDS.appleUnlinkAsk, stopped: ACCOUNT_WORDS.appleStopped } : (serviceOf(service ?? "")?.words ?? null);
 
 /**
- * "Your calendar" as the Account page and the phone app show it, or null for a person who has no connection and
+ * "My calendar" as the Account page and the phone app show it, or null for a person who has no connection and
  * for whom connecting is not open: then there is no such part at all.
  *
  *   - Nothing connected: a button for each service that is open for this person.
@@ -173,7 +173,7 @@ async function keyToRemoveWith(connection: CalendarConnection, now: Date, otherw
  * this very moment either has its row by then, and its number is taken along here, or finds its row gone
  * afterwards and is taken out by the round itself (round.ts).
  *
- * The key is NOT handed back to the service: sign-in with Google and "Connect your YouTube" use the same Google
+ * The key is NOT handed back to the service: sign-in with Google and "Connect my YouTube" use the same Google
  * keys, and Google ends everything a person allowed an app when one key is handed back.
  */
 export async function unlinkCalendar(userId: string, now: Date): Promise<string | null> {

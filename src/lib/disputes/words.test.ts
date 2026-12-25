@@ -146,7 +146,7 @@ describe("the other messages", () => {
     for (const outcome of ["won", "closed"] as const) {
       const told = endedWords("host", facts, outcome).text;
       expect(told).toContain("no longer holds the money back");
-      expect(told).toContain("Your earnings");
+      expect(told).toContain("My earnings");
       expect(told).not.toMatch(/can be collected again/);
     }
   });

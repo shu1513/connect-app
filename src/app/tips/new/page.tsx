@@ -60,7 +60,7 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <p className="text-sm">
         <Link href={back} className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Your call with {hostName}
+          ← My call with {hostName}
         </Link>
       </p>
       {/* The heading invites with "thank-you" (the founder, 23 December 2026); the sentences below, which the person agrees to, say "tip". */}

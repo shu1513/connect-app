@@ -27,7 +27,7 @@ function Parts({ parts }: { parts: Part[] }) {
 }
 
 /**
- * "Delete your account" (plans/45-phone-apps/19-deleting-your-account.md), at a plain address of
+ * "Delete my account" (plans/45-phone-apps/19-deleting-your-account.md), at a plain address of
  * its own: the page the app stores' listings link to. It works without the app.
  *
  * Signed out, it says in general words what deleting does, and how to get in. Signed in with a
@@ -159,7 +159,7 @@ export default async function DeleteAccountPage(props: PageProps<"/account/delet
 
       <p className="mt-6 text-sm">
         <Link href="/account" className="underline underline-offset-2">
-          Back to your account
+          Back to my account
         </Link>
       </p>
     </SitePage>

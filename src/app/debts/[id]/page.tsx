@@ -131,7 +131,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
               )}
             </p>
             <p className="mt-2 whitespace-pre-wrap" data-debt-reason>
-              {asHost ? OWED_WORDS.whyRefunded : "The reason you gave: "}
+              {asHost ? OWED_WORDS.whyRefunded : "The reason I gave: "}
               {refund.reason}
             </p>
             <p className="mt-2" data-debt-how>
@@ -221,7 +221,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
         </p>
         {debt.objection && (debt.status === "objected" || debt.status === "answered") && (
           <p className="mt-2 whitespace-pre-wrap opacity-80" data-objection>
-            {asHost ? "What you wrote: " : "What the host wrote: "}
+            {asHost ? "What I wrote: " : "What the host wrote: "}
             {debt.objection}
           </p>
         )}
@@ -233,7 +233,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
         )}
         {debt.answer && debt.status === "answered" && (
           <p className="mt-2 whitespace-pre-wrap opacity-80" data-answer-to-objection>
-            {asHost ? OWED_WORDS.ourAnswer : "Your answer: "}
+            {asHost ? OWED_WORDS.ourAnswer : "My answer: "}
             {debt.answer}
           </p>
         )}

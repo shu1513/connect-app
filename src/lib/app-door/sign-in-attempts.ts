@@ -149,7 +149,7 @@ export async function lookAtAttempt(input: { person: AttemptPerson; ticket: unkn
 
 /**
  * Step 4. The person said yes to the name they were shown: exactly that account is confirmed on
- * their page, as "Connect your TikTok" and "Connect your Instagram" do on the website (the same
+ * their page, as "Connect my TikTok" and "Connect my Instagram" do on the website (the same
  * functions, with the same refusals: a paused or closed account, no host profile, an account
  * confirmed for another host; for Instagram, the choice among several shared accounts, made again
  * with her profile locked). The try is used up before anything is attached, so of two at the

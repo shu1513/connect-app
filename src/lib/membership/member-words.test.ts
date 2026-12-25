@@ -25,7 +25,7 @@ const month = (over: Partial<MembershipMonth>): MembershipMonth =>
  */
 describe("the sentences of a member's own membership, word for word as the website's pages had them", () => {
   it("names it for the website, and for the app as what it is", () => {
-    expect(MEMBER_WORDS.title("Maya")).toBe("Your membership with Maya");
+    expect(MEMBER_WORDS.title("Maya")).toBe("My membership with Maya");
     expect(MEMBER_WORDS.appName("Maya")).toBe("Membership: monthly talk time with Maya");
   });
 
@@ -47,7 +47,7 @@ describe("the sentences of a member's own membership, word for word as the websi
   });
 
   it("whether it renews, and what stops it", () => {
-    expect(MEMBER_WORDS.nextTitle(false)).toBe("Your next payment");
+    expect(MEMBER_WORDS.nextTitle(false)).toBe("My next payment");
     expect(MEMBER_WORDS.nextTitle(true)).toBe("It does not renew");
     expect(MEMBER_WORDS.nextPayment(6000, "2 hours", "$7.50")).toBe("$60.00 for 2 hours, at $7.50 per 15 minutes, is held on your card when this month ends.");
     expect(MEMBER_WORDS.renewsIfAccepted("Maya")).toBe("Your membership renews on that day only if you accept the smaller time Maya offered (below). Otherwise it is paused then.");

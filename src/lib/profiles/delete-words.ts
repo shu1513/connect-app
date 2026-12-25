@@ -34,7 +34,7 @@ export function nextWipeRoundAfter(now: Date): Date {
 }
 
 export const DELETE_WORDS = {
-  title: "Delete your account",
+  title: "Delete my account",
   /** The way to the page: the last line of the account page, and of the "18 and terms" step. */
   link: "Delete my account",
   lead: `This deletes your ${APP_NAME} account for good. It cannot be undone.`,
@@ -55,9 +55,9 @@ export const DELETE_WORDS = {
   earnings: (ready: string, waiting: string, payoutReady: boolean) =>
     `Earnings you have not collected: ${ready} ready and ${waiting} not ready yet. ` +
     (payoutReady
-      ? 'Collect what is ready first, under "Your earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole.'
+      ? 'Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole.'
       : 'Your payout account at Stripe is not ready, so nothing can be sent to you. Finish it first, under "Getting paid".'),
-  toEarnings: "Your earnings",
+  toEarnings: "My earnings",
 
   // ---- "Cancel within 14 days": the membership's own words come first (member-words.ts); one of these follows them.
   fourteenPlace: "on the membership's page",
@@ -92,8 +92,8 @@ export const DELETE_WORDS = {
 
   // ---- The form.
   tick: "I understand that this cannot be undone.",
-  passwordLabel: "Your password",
-  codeLabel: "A code from your authenticator app",
+  passwordLabel: "Password",
+  codeLabel: "A code from my authenticator app",
   button: "Delete my account for good",
 
   // ---- The refusals. Each says that nothing was deleted.
@@ -112,7 +112,7 @@ export const DELETE_WORDS = {
   noAnswer: (supportEmail: string) => `We could not confirm that your account was deleted. Check your email, or write to ${supportEmail}.`,
 
   // ---- The website's page for someone who is not logged in.
-  logIn: "Sign in to delete your account",
+  logIn: "Sign in to delete my account",
   cannotLogIn: (supportEmail: string) => `If you cannot sign in, write to ${supportEmail} from the account's email address.`,
 } as const;
 

@@ -10,7 +10,7 @@ import { Asker } from "@/requests/asker";
 import { BackLink, Card, Heading, Loading, Notice, Page, Problem, TextLink, Title, Words } from "@/ui/pieces";
 
 /**
- * "Your followers" (plans/98-your-followers.md, part 2): the website's page /host/followers on a
+ * "My followers" (plans/98-your-followers.md, part 2): the website's page /host/followers on a
  * phone. How many people follow this host, and a card for each, the newest first: the photo, the
  * name and the day the follow began. For a follower who asked her for a call, also what stands
  * beside a request of theirs, and her own note about them, which opens with a touch. A follower
@@ -88,7 +88,7 @@ export default function HostFollowersScreen() {
       }}
     >
       <BackLink onBack={back} />
-      <Title>{page?.title ?? "Your followers"}</Title>
+      <Title>{page?.title ?? "My followers"}</Title>
       {page ? (
         <>
           {page.count ? <Heading>{page.count}</Heading> : null}

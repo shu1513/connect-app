@@ -123,7 +123,7 @@ export function autoNotice(input: AutoNoticeInput): string[] {
     ...early,
     AUTO_WORDS.source,
     `If you think this is wrong, write to ${input.writeTo} within 14 days and tell us why. A person at ${APP_NAME} will look at the record and answer you.`,
-    'You can test your connection before your next call on the page "Test your connection".',
+    'You can test your connection before your next call on the page "Test my connection".',
   ];
 }
 

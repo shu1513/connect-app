@@ -14,7 +14,7 @@ export const FOLLOW = {
   perRound: 50,
   /** The list and the home page ask the server again this often while the tab is in front. */
   refreshSeconds: 60,
-  /** "News from your hosts" on the home page: at most this many diary posts, from the last so many days (plans/36). */
+  /** "News from my hosts" on the home page: at most this many diary posts, from the last so many days (plans/36). */
   newsPosts: 10,
   newsDays: 30,
 } as const;
@@ -67,7 +67,7 @@ export function followsAfterCall(facts: AfterCallFacts): boolean {
 }
 
 /**
- * The order of "Hosts you follow": the hosts who are available now first, then those with a
+ * The order of "Hosts I follow": the hosts who are available now first, then those with a
  * call coming up (the soonest first), then the rest; by name inside each group.
  */
 export function inListOrder<T extends { name: string; available: boolean; nextCallAt: Date | null }>(hosts: T[]): T[] {

@@ -1,5 +1,5 @@
 /**
- * "Connect your TikTok": starting the sign-in and finishing it. A host logs in at TikTok, TikTok
+ * "Connect my TikTok": starting the sign-in and finishing it. A host logs in at TikTok, TikTok
  * tells us which account that is, and the account is confirmed for them. Connect never sees the
  * TikTok password. The key TikTok gives us is used once, handed back to be cancelled, and never
  * kept; our secret travels in the body of a request and the key in a header, never in an address.

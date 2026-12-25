@@ -23,7 +23,7 @@ const page = {
   refreshSeconds: 30,
   notice: null,
 };
-const pay = { title: "Confirm your card", points: [["This call costs $20.00 per 15 minutes, up to ", { bold: "$40.00" }, " in total."]], button: "Hold $40.00 and confirm the call", givenUp: "a", notHeld: "b", notConfirmed: "c", checkAgain: "Check again" };
+const pay = { title: "Confirm my card", points: [["This call costs $20.00 per 15 minutes, up to ", { bold: "$40.00" }, " in total."]], button: "Hold $40.00 and confirm the call", givenUp: "a", notHeld: "b", notConfirmed: "c", checkAgain: "Check again" };
 
 describe("a call's page", () => {
   it("takes each kind of page", () => {
@@ -153,7 +153,7 @@ describe("what the card sheet is given to place a hold", () => {
 
 describe("the offer to approve with the saved card, in place of the card sheet (plans/65-approve-with-the-saved-card.md)", () => {
   const step = { clientSecret: "pi_MadeUp123_secret_MadeUp456", publishableKey: "pk_test_51Abc", merchant: APP_NAME };
-  const approve = { paymentMethodId: "pm_1MadeUp", words: "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184.", button: "Approve with your bank", otherCard: "Use a different card", notApproved: "Your bank did not approve the hold.", givenUp: "You closed your bank's approval." };
+  const approve = { paymentMethodId: "pm_1MadeUp", words: "Your bank wants you to approve this hold yourself. Your saved card: Visa ending 3184.", button: "Approve with my bank", otherCard: "Use a different card", notApproved: "Your bank did not approve the hold.", givenUp: "You closed your bank's approval." };
   it("a step that comes with one is still a step for the sheet, and the offer is read from it", () => {
     expect(isPayStep({ ...step, approve })).toBe(true);
     expect(approveOf({ ...step, approve })).toEqual(approve);

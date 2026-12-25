@@ -941,7 +941,7 @@ async function main() {
     const started = await pressed(host);
     const sentTo = new URL(started.url);
     const line = await tryOf(started);
-    check("the press writes the try down (a TikTok try, still running, not yet taken up, with the entry it started from) and sends the host to TikTok's sign-in, asking for no more than \"Connect your TikTok\" does", line?.network === "tiktok" && line.result === null && line.returnedAt === null && line.entryNameKey === host.ttName && line.entryAccountId === host.ttNumber && sentTo.origin + sentTo.pathname === "https://www.tiktok.com/v2/auth/authorize/" && sentTo.searchParams.get("scope") === BOTH && sentTo.searchParams.get("redirect_uri") === ON.returnUrl, started.url);
+    check("the press writes the try down (a TikTok try, still running, not yet taken up, with the entry it started from) and sends the host to TikTok's sign-in, asking for no more than \"Connect my TikTok\" does", line?.network === "tiktok" && line.result === null && line.returnedAt === null && line.entryNameKey === host.ttName && line.entryAccountId === host.ttNumber && sentTo.origin + sentTo.pathname === "https://www.tiktok.com/v2/auth/authorize/" && sentTo.searchParams.get("scope") === BOTH && sentTo.searchParams.get("redirect_uri") === ON.returnUrl, started.url);
     check("the note the browser keeps is a photo's note and never an ordinary sign-in's; an ordinary note is not a photo's", Tik.isPhotoReturn(started.note) && readNote("tiktok-login", started.note, ON.signingSecret, now()) === null && !Tik.isPhotoReturn(writeNote("tiktok-login", { state: "s", userId: host.id, expiresAt: new Date(clock + 600_000) }, ON.signingSecret)) && !Tik.isPhotoReturn(undefined) && !Tik.isPhotoReturn(""));
 
     // The return.
@@ -1030,7 +1030,7 @@ async function main() {
     const byNamePhoto = await photoOf(byName);
     check("the account of that name (in whatever capitals) gives the photo; the photo remembers TikTok's number, and the entry still has none", rightName === SAVED && byNamePhoto?.sourceAccountId === byName.ttNumber && (await proofOf(byName)) === byNameBefore && (await entryOf(byName, "tiktok")).providerAccountId === null, rightName);
     await profiles.confirmSocialByLogin({ userId: byName.id, network: "tiktok", accountId: byName.ttNumber, username: byName.ttName, now: now() });
-    check("when that entry later gains the same number through \"Connect your TikTok\", the photo stays", (await photoOf(byName))?.id === byNamePhoto.id && (await entryOf(byName, "tiktok")).providerAccountId === byName.ttNumber);
+    check("when that entry later gains the same number through \"Connect my TikTok\", the photo stays", (await photoOf(byName))?.id === byNamePhoto.id && (await entryOf(byName, "tiktok")).providerAccountId === byName.ttNumber);
     await profiles.confirmSocialByLogin({ userId: byName.id, network: "tiktok", accountId: "tt-quite-another", username: byName.ttName, now: now() });
     check("and when a sign-in brings another number under that name, the photo goes", !(await photoOf(byName)));
 
@@ -1151,7 +1151,7 @@ async function main() {
     const removedAccount = await away(async (host) => profiles.removeSocialName(host.id, (await entryOf(host, "tiktok")).id));
     check("the TikTok account is removed from the page while away: the photo goes with it, and what comes back writes none", removedAccount.said.startsWith(USED) && !removedAccount.after && removedAccount.asked === 0, removedAccount.said);
     const replaced = await away((host) => profiles.confirmSocialByLogin({ userId: host.id, network: "tiktok", accountId: `tt-new-${made}`, username: `new.${made}.${TAG}`, now: now() }));
-    check("\"Connect your TikTok\" brings another account while away: the old account's picture is not written", replaced.said.startsWith(USED) && !replaced.after, replaced.said);
+    check("\"Connect my TikTok\" brings another account while away: the old account's picture is not written", replaced.said.startsWith(USED) && !replaced.after, replaced.said);
     const lockedAway = await away(async (host) => Photo.lockPhotoAsFounder({ adminId: admin.id, photoId: (await photoOf(host)).id, now: now() }));
     check("the founder removes and reports the photo while away: no new photo is written", lockedAway.said.startsWith(USED) && !lockedAway.after && (await lockedOf(lockedAway.host)).length === 1, lockedAway.said);
     const closedAway = await away((host) => closing.closeAccount({ userId: host.id, by: admin.id }));
@@ -1741,7 +1741,7 @@ async function main() {
     };
     const account = await page2("/account", visitor.jar);
     const photoPart = account.html.slice(account.html.indexOf("data-account-photo"));
-    check("the Account page of a person who is not a host has \"Your photo\", with the upload form and who will see the photo", account.status === 200 && account.html.includes("data-account-photo") && photoPart.includes("data-photo-upload") && photoPart.includes('action="/photo?from=account"') && (photoPart.includes("Hosts you ask for a call see your photo beside your name") || photoPart.includes("Hosts you ask for a call see your photo and your connected accounts beside your name")) && photoPart.includes("Hosts see") && !photoPart.includes("data-connected-accounts") && !photoPart.includes("We make our own copy"), account.status);
+    check("the Account page of a person who is not a host has \"My photo\", with the upload form and who will see the photo", account.status === 200 && account.html.includes("data-account-photo") && photoPart.includes("data-photo-upload") && photoPart.includes('action="/photo?from=account"') && (photoPart.includes("Hosts you ask for a call see your photo beside your name") || photoPart.includes("Hosts you ask for a call see your photo and your connected accounts beside your name")) && photoPart.includes("Hosts see") && !photoPart.includes("data-connected-accounts") && !photoPart.includes("We make our own copy"), account.status);
     const hostAccount = await page2("/account", who.jar);
     const hostPhotoPart = hostAccount.html.slice(hostAccount.html.indexOf("data-account-photo"));
     check("the Account page of a host has her photo part as the Hosting page has it, with an upload form that brings her back to the Account page", hostAccount.status === 200 && hostPhotoPart.includes("data-photo-upload") && hostPhotoPart.includes('action="/photo?from=account"') && !hostPhotoPart.includes("We make our own copy") && !hostPhotoPart.includes("Your photo stays as it is") && !hostAccount.html.includes("Your photo is on your"), hostAccount.status);

@@ -190,7 +190,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   /**
    * After a refused save of her notes. A refusal that says "this person may not be here" (the
    * sign-in ran out, "18 and terms" is to do again, this copy is too old) takes the page, with her private notes, off
-   * the screen at once, as on "People you have talked to": it must not wait for a reading that may not get through.
+   * the screen at once, as on "People I have talked to": it must not wait for a reading that may not get through.
    * Anything else reads the page again.
    */
   function afterNote(answer: Answer<unknown>) {

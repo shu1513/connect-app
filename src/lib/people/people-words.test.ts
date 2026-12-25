@@ -4,7 +4,7 @@ import { appEmailNote, CONTACTS_WORDS, FOLLOWING_WORDS, HOUR_NAMES, membershipSt
 
 describe("the two lists of people, as the website and the app both say them", () => {
   it("the sentences the website's Contacts page has always shown, to the letter", () => {
-    expect(CONTACTS_WORDS.title).toBe("People you have talked to");
+    expect(CONTACTS_WORDS.title).toBe("People I have talked to");
     // No line under the title any more (the founder, 14 December 2026).
     expect("intro" in CONTACTS_WORDS).toBe(false);
     expect(CONTACTS_WORDS.none).toBe("Nobody yet. People appear here after a call you were both in.");
@@ -15,7 +15,7 @@ describe("the two lists of people, as the website and the app both say them", ()
     expect(CONTACTS_WORDS.joining).toBe("Joining");
     expect(CONTACTS_WORDS.member).toBe("Member");
     expect(CONTACTS_WORDS.pausedMember).toBe("Paused member");
-    expect(CONTACTS_WORDS.invite("Ben")).toBe("Invite Ben to your membership");
+    expect(CONTACTS_WORDS.invite("Ben")).toBe("Invite Ben to my membership");
     expect(CONTACTS_WORDS.invited).toBe("Invited. They have 24 hours to join, and a place is kept for them until then. They got an email, and see the invitation on your page.");
     expect(CONTACTS_WORDS.takenBack).toBe("The invitation was taken back. Its place is free again, and they were told.");
     expect(CONTACTS_WORDS.wentWrong).toBe("Something went wrong. Nothing was changed. Please try again.");
@@ -23,14 +23,14 @@ describe("the two lists of people, as the website and the app both say them", ()
   });
 
   it("the sentences the website's Following page has always shown, to the letter", () => {
-    expect(FOLLOWING_WORDS.title).toBe("Hosts you follow");
+    expect(FOLLOWING_WORDS.title).toBe("Hosts I follow");
     expect(FOLLOWING_WORDS.none).toBe("You do not follow anyone yet.");
     expect([FOLLOWING_WORDS.findHost, FOLLOWING_WORDS.available, FOLLOWING_WORDS.callNow, FOLLOWING_WORDS.notTaking]).toEqual(["Find a host", "Available now", "Call now", "Not taking calls at the moment."]);
-    expect([FOLLOWING_WORDS.nextCall, FOLLOWING_WORDS.goToCall]).toEqual(["Your next call:", "Go to the call"]);
+    expect([FOLLOWING_WORDS.nextCall, FOLLOWING_WORDS.goToCall]).toEqual(["My next call:", "Go to the call"]);
     expect(FOLLOWING_WORDS.emailsAbout("Maya")).toBe("Emails about Maya");
     expect([FOLLOWING_WORDS.whenAvailable, FOLLOWING_WORDS.onlyBetween, FOLLOWING_WORDS.and, FOLLOWING_WORDS.anyTime, FOLLOWING_WORDS.save, FOLLOWING_WORDS.unfollow]).toEqual(["When they are available now", "only between", "and", "any time", "Save", "Unfollow"]);
     expect(`${FOLLOWING_WORDS.accountOff}${FOLLOWING_WORDS.accountOffAfter} ${FOLLOWING_WORDS.switchOn}`).toBe("Emails about hosts are switched off for your account, so none are sent whatever is ticked. Switch them on");
-    expect(FOLLOWING_WORDS.toContacts).toBe("People you have talked to");
+    expect(FOLLOWING_WORDS.toContacts).toBe("People I have talked to");
     // "Follow" and "Unfollow" answer with no sentence since 21 December 2026: the button that changes says it.
     expect(Object.keys(FOLLOWING_WORDS)).not.toContain("unfollowed");
     expect(FOLLOWING_WORDS.choicesSaved).toBe("Your choice of emails was saved.");
@@ -75,7 +75,7 @@ describe("the two lists of people, as the website and the app both say them", ()
 
   it("what someone is called whose name may not be shown", () => {
     expect(NAMELESS).toEqual({ customer: { name: "A customer", inWords: "this customer" }, host: { name: "A host", inWords: "this host" } });
-    expect(CONTACTS_WORDS.invite(NAMELESS.customer.inWords)).toBe("Invite this customer to your membership");
+    expect(CONTACTS_WORDS.invite(NAMELESS.customer.inWords)).toBe("Invite this customer to my membership");
     expect(FOLLOWING_WORDS.emailsAbout(NAMELESS.host.inWords)).toBe("Emails about this host");
   });
 

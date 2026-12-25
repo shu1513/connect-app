@@ -80,7 +80,7 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
             <p className="mt-4 text-sm">
               It was already used to join, and cannot be used a second time. How that membership stands is on{" "}
               <Link href="/account#memberships" className="underline underline-offset-2">
-                Your account
+                My account
               </Link>
               .
             </p>
@@ -166,7 +166,7 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
   // back with is worked out where the phone app's address works it out too (src/lib/membership/member-page.ts).
   const { offer, open, terms } = await resumeView(host, mine);
   return (
-    <Frame title={MEMBER_WORDS.resumeTitle(host.displayName)} back={{ href: `/memberships/${mine.id}`, text: "Your membership" }}>
+    <Frame title={MEMBER_WORDS.resumeTitle(host.displayName)} back={{ href: `/memberships/${mine.id}`, text: "My membership" }}>
       {notice && <Notice text={notice} />}
       <p className="mt-4 text-sm">{MEMBER_WORDS.resumePaused}</p>
       {!offer || !open ? (

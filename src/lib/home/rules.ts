@@ -58,7 +58,7 @@ export function urgent(call: CallMoments, now: Date): boolean {
 export function notHeldWords(hosting: boolean, otherName: string): { title: string; small: string; button: string | null } {
   return hosting
     ? { title: `Waiting for ${otherName} to confirm their card`, small: "Nobody can enter until the price of the call is held on their card.", button: null }
-    : { title: "Your card is not confirmed yet", small: "The price of the call is held on your card before anyone can enter. You are charged after the call.", button: "Confirm your card" };
+    : { title: "Your card is not confirmed yet", small: "The price of the call is held on your card before anyone can enter. You are charged after the call.", button: "Confirm my card" };
 }
 
 /** The call the countdown is about: the soonest that is not over. With the same start, the one that ends first. */
@@ -126,7 +126,7 @@ export type CustomerDetails = {
   idConfirmed: boolean;
   /** The customer has an active membership with this host: a month is held or running. */
   member: boolean;
-  /** How often the two have talked before, by the rule of "People you have talked to". */
+  /** How often the two have talked before, by the rule of "People I have talked to". */
   callsBefore: number;
   /** When the last of those calls started; null when there was none. */
   lastCallAt: string | null;
@@ -147,6 +147,6 @@ export type CustomerDetails = {
 
 /** The words for the calls before. With one or more, a date follows: "1 call before, on …", "3 calls before, the last on …". */
 export function callsBeforeWords(calls: number): string {
-  if (calls <= 0) return "First call with you";
+  if (calls <= 0) return "First call with me";
   return calls === 1 ? "1 call before, on" : `${calls} calls before, the last on`;
 }

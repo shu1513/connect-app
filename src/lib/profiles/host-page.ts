@@ -38,7 +38,7 @@ export function siteAddress(): string {
 }
 
 /**
- * The full address of a host's page, as it is handed out to paste elsewhere: the website's "Share your link" and the
+ * The full address of a host's page, as it is handed out to paste elsewhere: the website's "Share my link" and the
  * phone app's "Share this page" (plans/70-open-times-calendar.md, choice N2). The site's public address comes first;
  * the sign-in address stands in only when that is not set. One rule, so the two can never hand out different addresses.
  */

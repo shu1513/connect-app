@@ -14,7 +14,7 @@ const POLL_MS = 2_000;
  * where things stand; when the host accepts, goes to the call page, and
  * straight into the call (plans/151, part 2).
  *
- * `plain`: inside a row of "Your requests" on the home page (plans/141-requests-on-the-home-page.md), where the
+ * `plain`: inside a row of "My requests" on the home page (plans/141-requests-on-the-home-page.md), where the
  * person waits after asking: the same words and the same way into the call, without the box around them.
  */
 export function NowWaiting(props: { bookingId: string; respondBy: string; hostName: string; plain?: boolean }) {

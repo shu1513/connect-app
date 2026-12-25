@@ -1,6 +1,6 @@
 /**
  * "Insights", for the phone app (plans/161-post-results.md, part 4): what the website's page /host/insights shows
- * a host, from the very same functions. Her followers day by day, "Share your link", the lines about visits, the
+ * a host, from the very same functions. Her followers day by day, "Share my link", the lines about visits, the
  * requests of the same 30 days, and her newest posts with how each did.
  *
  * The answer is built field by field, and holds only numbers, days and her own posts' words: nobody is named.

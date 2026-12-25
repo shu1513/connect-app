@@ -8,7 +8,7 @@ import type { CalendarService } from "@/lib/calendar/services";
 import { words } from "@/words/areas";
 
 /**
- * "Your calendar" on the phone app's Account screen (plans/145-calls-in-your-own-calendar, parts 3 and 4;
+ * "My calendar" on the phone app's Account screen (plans/145-calls-in-your-own-calendar, parts 3 and 4;
  * decision 7 of the plan's overview: nobody has to leave the app for the website to connect a calendar). The
  * same three steps for each service, each under the service's own address:
  *

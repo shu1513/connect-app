@@ -208,7 +208,7 @@ export function payAfterCardTermsMore(per15: string, perMinute: string, card: "n
     card === "new"
       ? `By pressing "${NOW_WORDS.callNow}" you allow ${APP_NAME} to save this card for your future calls and to charge it ${price}.`
       : `By pressing "${NOW_WORDS.callNow}" you allow ${APP_NAME} to charge your ${card.label} ${price}.`;
-  return `${allow} Nothing is held on it when you ask or when the host accepts. The call has no fixed length. During the call your bank is asked, without asking you again, to hold the price of each part of the call (${FIRST_PART}, then each further hour). After the call your card is charged for the time you were both in it, also for a part your bank was not asked about during the call. If a payment does not go through, you owe that amount, and you cannot ask for or book a new call until it is paid. You can remove the card at any time under "Your cards" in your account. Where you have a 14-day right to cancel (United Kingdom and Europe), you ask for this call to take place right away, also within those 14 days, and know that the right ends once the call has taken place.`;
+  return `${allow} Nothing is held on it when you ask or when the host accepts. The call has no fixed length. During the call your bank is asked, without asking you again, to hold the price of each part of the call (${FIRST_PART}, then each further hour). After the call your card is charged for the time you were both in it, also for a part your bank was not asked about during the call. If a payment does not go through, you owe that amount, and you cannot ask for or book a new call until it is paid. You can remove the card at any time under "My cards" in your account. Where you have a 14-day right to cancel (United Kingdom and Europe), you ask for this call to take place right away, also within those 14 days, and know that the right ends once the call has taken place.`;
 }
 
 /**
@@ -220,7 +220,7 @@ export function payAfterCardTermsMore(per15: string, perMinute: string, card: "n
 export function payAfterCardTickWords(per15: string, perMinute: string, full = false): string {
   const kept = full
     ? `I agree that ${APP_NAME} keeps my card for this call, and removes it once the call is over and my bank has been asked for all of it (my account already has all the cards it can keep).`
-    : `I allow ${APP_NAME} to save this card for my future calls. I can remove it at any time under "Your cards" in my account.`;
+    : `I allow ${APP_NAME} to save this card for my future calls. I can remove it at any time under "My cards" in my account.`;
   return `${kept} Nothing is held on it when I ask or when the host accepts. The call has no fixed length and costs ${per15} per 15 minutes (${perMinute} a minute) for the time we were both in it. I allow ${APP_NAME} to ask my bank during the call to hold the price of each part of the call (${FIRST_PART}, then each further hour), and to charge my card after the call for the time we were both in it, also for a part my bank was not asked about during the call. If a payment does not go through, I owe that amount, and I cannot ask for or book a new call until it is paid. Where a 14-day right to cancel applies to me (in the United Kingdom and Europe): I ask for this call to take place right away, also within those 14 days, and I understand that the right ends once the call has taken place.`;
 }
 

@@ -31,7 +31,7 @@ export function PhotoSaid({ said }: { said: string | null }) {
 }
 
 /**
- * A person's photo, under the heading "Your photo" (plans/29, plans/33, plans/35, plans/129): the photo they have,
+ * A person's photo, under the heading "My photo" (plans/29, plans/33, plans/35, plans/129): the photo they have,
  * a button for each connected account that can give one, "Remove", and the upload form. For a host it stands on
  * the Hosting page and, the same to the letter, on the Account page (the founder, 15 December 2026: a host looks
  * for her photo there too). For someone with no host profile it stands on the Account page.

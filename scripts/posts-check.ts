@@ -119,7 +119,7 @@ async function main() {
   };
   const round = (at: Date) => runPostRound(at, { reader });
 
-  /** She signs in at Google, and Google names her channel: what the return from "Connect your YouTube" calls (plans/106-sign-in-only.md). */
+  /** She signs in at Google, and Google names her channel: what the return from "Connect my YouTube" calls (plans/106-sign-in-only.md). */
   async function confirmYouTube(userId: string, name: string, accountKey: string, at: Date) {
     await P.confirmSocialByLogin({ userId, network: "youtube", accountId: accountKey, username: name, now: at });
     return { outcome: "confirmed" };

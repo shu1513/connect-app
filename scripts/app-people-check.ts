@@ -707,7 +707,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n8b. Your followers: a host's own list (plans/98, part 2)");
+    console.log("\n8b. My followers: a host's own list (plans/98, part 2)");
     {
       const W = "/api/app/hosting/followers";
       const followers = async (who: Person | null, page?: string) => {
@@ -746,7 +746,7 @@ async function main() {
       check("Ben, who asked her, comes with what stands beside a request of his: the two calls that count and the day of the last, the rating words, and these parts only", keys(benCard) === "idConfirmed,line,member,note,rating,ratingWords" && benCard?.line === `${FOLLOWERS_WORDS.calls(2)} ${day(lastWithBen.startsAt)}` && benCard.rating === null && benCard.ratingWords === WAITING_WORDS.newCustomer && benCard.idConfirmed === false && benCard.member === null, JSON.stringify(benCard));
       const kept = await noteOf(maya.id, ben.id);
       check("and with her own note about him, to read, under its own title", kept !== null && benCard?.note?.text === kept && benCard.note.title === WAITING_WORDS.noteTitle(ben.name) && benCard.note.hint === WAITING_WORDS.noteHint && keys(benCard.note) === "hint,text,title");
-      check("Mona is \"Your member\"; Emma, without a name to show, has her one call and no note", on(mayas, mona.name)?.asked?.member === FOLLOWERS_WORDS.member && on(mayas, FOLLOWERS_WORDS.nameless)?.asked?.line === `${FOLLOWERS_WORDS.calls(1)} ${day(new Date(Math.floor((now.getTime() - 6 * DAY) / 1000) * 1000))}` && on(mayas, FOLLOWERS_WORDS.nameless)?.asked?.note === null, JSON.stringify(on(mayas, FOLLOWERS_WORDS.nameless)));
+      check("Mona is \"My member\"; Emma, without a name to show, has her one call and no note", on(mayas, mona.name)?.asked?.member === FOLLOWERS_WORDS.member && on(mayas, FOLLOWERS_WORDS.nameless)?.asked?.line === `${FOLLOWERS_WORDS.calls(1)} ${day(new Date(Math.floor((now.getTime() - 6 * DAY) / 1000) * 1000))}` && on(mayas, FOLLOWERS_WORDS.nameless)?.asked?.note === null, JSON.stringify(on(mayas, FOLLOWERS_WORDS.nameless)));
       await setSwitches({ appMemberships: "off" });
       const membersOff = (await followers(maya)).body;
       await setSwitches({ appMemberships: "on" });

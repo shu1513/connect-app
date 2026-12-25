@@ -433,7 +433,7 @@ const SAVED_CARDS_PAYMENT_TERMS: DocumentVersion = {
   addedOn: "2026-12-14",
   draft: true,
   summary:
-    'Sections 2.2 and 2.2a: a card you type when you ask for a paid call is now saved in your account for your later calls, and pressing the button that sends the request is your agreement. You can remove a card at any time under "Your cards". The draft before said the card is removed once the call is over.',
+    'Sections 2.2 and 2.2a: a card you type when you ask for a paid call is now saved in your account for your later calls, and pressing the button that sends the request is your agreement. You can remove a card at any time under "My cards". The draft before said the card is removed once the call is over.',
 };
 /**
  * A customer who blocks a host cancels his calls with her as his own cancellations
