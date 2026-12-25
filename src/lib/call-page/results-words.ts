@@ -10,19 +10,47 @@
  * Not here, because the phone app does not get them: the project's box, the tip, "Write to", and
  * the founder's own view. (A refund request and a refund's message have their own words, which
  * the app is sent from an address of their own: refund-words.ts.)
+ *
+ * What the call's two people read of the stars, "Next call with …", the follow box, how the call ended and where
+ * its record stands is written in words objects (plans/171-the-app-in-your-language/02-a-customers-way.md, piece
+ * 2n): `AFTER_CALL_WORDS` (src/lib/home/after-call-words.ts, the area "after-call") and, for the one link the
+ * phone apps must not get, `AFTER_CALL_WEB_WORDS` (./after-call-web-words.ts). The functions that fill them are in
+ * ./after-call.ts. `RESULTS_WORDS` below is the same in English, in the form the code had before.
  */
 import type { Payment } from "@/db/schema";
 import type { Interval } from "@/lib/attendance/calc";
 import type { Part } from "@/lib/booking/book-words";
-import { EMAILS } from "@/lib/follows/rules";
 import { formatDuration } from "@/lib/format";
+import { AFTER_CALL_WORDS } from "@/lib/home/after-call-words";
+import { APP_NAME } from "@/lib/home/app-name";
 import { formatMoney } from "@/lib/payments/access";
 import { feeParts, percentText } from "@/lib/payments/fee-parts";
 import { feeTermsOnCard, homeCardCountryName } from "@/lib/payments/pay-way";
-import { RATING } from "@/lib/ratings/rules";
 import { STAND_IN_WORDS, standInReferenceOf } from "@/lib/safety/stand-in-words";
+import { AFTER_CALL_WEB_WORDS } from "./after-call-web-words";
+import {
+  bookedParts,
+  byHandSaid,
+  cancelledParts,
+  emailWhenOnlineSaid,
+  emailWhenOnlineSmallSaid,
+  endedNowParts,
+  endedOldParts,
+  ENGLISH_AFTER_CALL,
+  followingSaid,
+  nextBookedCut,
+  nextSentSaid,
+  nextTitleSaid,
+  ratedSaid,
+  rateHintSaid,
+  rateNotYetSaid,
+  rateSureSaid,
+  rateTitleSaid,
+  recordForTwoSaid,
+  recordSaid,
+  starsSaid,
+} from "./after-call";
 import { END_WORDS } from "./end-words";
-import { APP_NAME } from "@/lib/home/app-name";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
@@ -32,143 +60,99 @@ import { saidAgain } from "@/lib/home/said-again";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 
+export { callNowRuns } from "./after-call";
+
 const fromSeconds = (seconds: number) => new Date(seconds * 1000).toISOString();
-/**
- * The length of a call in its "Booked" line, without seconds where it has none (the founder, 16 December 2026):
- * "30 minutes". A call now that is paid for afterwards ends on any second, and keeps "21:13".
- */
-const lengthWords = (seconds: number) => (seconds % 60 === 0 ? `${seconds / 60} ${seconds === 60 ? "minute" : "minutes"}` : formatDuration(seconds));
-
-/** In place of the end and the length of a call now that is still running. */
-const NO_LENGTH = "No fixed length";
 
 /**
- * A call now that is paid for afterwards and still runs: its end is only where its present part ends (15 or 75
- * minutes in, then hour by hour: plans/152, part 3), so no end and no length is said of it yet.
+ * In English, in the form the code had before plans/171, piece 2n: a text, or a function that fills one. What
+ * the call's two people read is taken from the words objects, for the screens that are not moved yet and for the
+ * check scripts; a moved screen reads `words(language, "after-call")`. What only a host reads of her pay, and the
+ * founder's own view of the record, are written here itself.
+ * Never listed as an area: it holds functions.
  */
-export function callNowRuns(call: { endsAt: Date; payAfter?: boolean; cancelledAt?: Date | null; safetyEndedAt?: Date | null }, now: Date): boolean {
-  return Boolean(call.payAfter) && !call.cancelledAt && !call.safetyEndedAt && call.endsAt.getTime() > now.getTime();
-}
-
 export const RESULTS_WORDS = {
-  noLength: NO_LENGTH,
+  /** In place of the end and the length of a call now that is still running: the small words' sentence. */
+  noLength: ENGLISH_AFTER_CALL.small.noLength,
   /** The browser tab, and the title an app from before plans/153 shows. The page's own heading is "Call with Sam Rivera". */
-  title: "Call summary",
+  title: AFTER_CALL_WORDS.title,
   /** The button that holds "Report" and "Block" (plans/153-after-a-call-less-to-read.md): three dots, read out as this. */
-  more: "More",
-  /** Under the one line about the money: opens the payments, the record and when each of them was connected. */
-  details: "Details",
+  more: AFTER_CALL_WORDS.more,
+  /** Under the one line about the money: opens the payments, the record and when each of them was connected. The call page's own word. */
+  details: ENGLISH_AFTER_CALL.call.rowDetails,
   /** For the customer of a call that was paid for afterwards, while a part of it is owed: the way to the call's page, where it is paid (plans/85, decision 8). */
-  payOwed: "Pay what I owe for this call",
+  payOwed: AFTER_CALL_WORDS.payOwed,
+  // plans/171, part 3: a host's screen, moved later.
   /** For the host, on a member call of a month that was charged in the host's own name (plans/78, part 5). */
   partOfOwnMonth: "Part of the member's month. That month is one earning, with one fee: see \"A member's month\" under \"My earnings\".",
   /** After the two names: the booked times and the booked length, and what of it was added during the call. */
-  booked: (call: { startsAt: Date; endsAt: Date; payAfter?: boolean; cancelledAt?: Date | null; safetyEndedAt?: Date | null }, addedMinutes: number, now?: Date): Part[] =>
-    now && callNowRuns(call, now)
-      ? ["A call now, started ", { time: call.startsAt.toISOString() }, `. ${NO_LENGTH}.`]
-      : RESULTS_WORDS.bookedOver(call, addedMinutes),
-  bookedOver: (call: { startsAt: Date; endsAt: Date; payAfter?: boolean }, addedMinutes: number): Part[] => [
-    // A call now that is paid for afterwards was never booked for a length: its time grew by itself (plans/85).
-    call.payAfter ? "A call now, from " : "Booked ",
-    { time: call.startsAt.toISOString() },
-    " to ",
-    { time: call.endsAt.toISOString() },
-    ` (${lengthWords(Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 1000))}).`,
-    ...(addedMinutes > 0 && !call.payAfter ? [` That includes ${addedMinutes} minutes added during the call.`] : []),
-  ],
+  booked: (call: { startsAt: Date; endsAt: Date; payAfter?: boolean; cancelledAt?: Date | null; safetyEndedAt?: Date | null }, addedMinutes: number, now?: Date): Part[] => bookedParts(ENGLISH_AFTER_CALL, call, addedMinutes, now),
+  bookedOver: (call: { startsAt: Date; endsAt: Date; payAfter?: boolean }, addedMinutes: number): Part[] => bookedParts(ENGLISH_AFTER_CALL, call, addedMinutes),
 
   /** The rating. */
-  rated: (name: string, stars: number) => `You gave ${name} ${stars} ${stars === 1 ? "star" : "stars"}.`,
-  rateTitle: (name: string) => `How was your call with ${name}?`,
-  rateHint: (name: string) => `${name} never sees what you gave, and you never see what they gave. You have ${RATING.windowDays} days from the call.`,
-  stars: (stars: number) => `${stars} ${stars === 1 ? "star" : "stars"}`,
-  rateSend: "Send rating",
+  rated: (name: string, stars: number) => ratedSaid(ENGLISH_AFTER_CALL, name, stars),
+  rateTitle: (name: string) => rateTitleSaid(ENGLISH_AFTER_CALL, name),
+  rateHint: (name: string) => rateHintSaid(ENGLISH_AFTER_CALL, name),
+  stars: (stars: number) => starsSaid(ENGLISH_AFTER_CALL, stars),
+  rateSend: AFTER_CALL_WORDS.rateSend,
   /**
    * In the tip box's place, for a customer who has not rated (plans/157-next-call-first.md): it opens the box.
-   * "Thank-you", not "tip", as the box itself says (the founder, 23 December 2026).
+   * "Thank-you", not "tip", as the box itself says (the founder, 23 December 2026). Only the website says it.
    */
-  tipLink: "Send a thank-you",
-  /** `inApp`: the phone app has no refresh button, so it names what its screens have: pulling the page down (plans/61-walk-findings.md). */
-  /**
-   * Why the stars are not there (plans/125-stars-at-once.md). "running": the call is not over. "record": over, and
-   * so far the two were not in it together for long enough. (For the second or two in which the stars only wait
-   * for the video service to say that both have left, nothing is said: the stars simply appear. The founder,
-   * 14 December 2026, on the sentence that stood there: "a stupid saying".)
-   */
-  rateNotYet: (why: "running" | "record") =>
-    why === "running"
-      ? "You can rate this call as soon as it is over."
-      : "This call can be rated if the two of you were in it together for at least 2 minutes. That is known for certain a few minutes after its booked end.",
+  tipLink: AFTER_CALL_WEB_WORDS.tipLink,
+  /** Why the stars are not there (plans/125-stars-at-once.md): `rateNotYetSaid`. */
+  rateNotYet: (why: "running" | "record") => rateNotYetSaid(ENGLISH_AFTER_CALL, why),
   /** The phone app asks once more before it sends a rating, because a rating is final. */
-  rateSure: (name: string, stars: number) => `Give ${name} ${stars} ${stars === 1 ? "star" : "stars"}?`,
-  rateNo: "Not yet",
+  rateSure: (name: string, stars: number) => rateSureSaid(ENGLISH_AFTER_CALL, name, stars),
+  rateNo: AFTER_CALL_WORDS.rateNo,
   /** A call whose time to rate has passed, and one that cannot be rated: said in the app, so that the promise to rate does not just disappear (plans/61-walk-findings.md). */
-  rateTooLate: "The time to rate this call is over.",
-  rateNever: "This call cannot be rated: the two of you were not in it together for long enough, or its record is not clear.",
-  rateSaved: "Thank you. Your rating was saved. The other person never sees what you gave.",
-  rateNotSaved: "Something went wrong. Your rating was not saved. Please try again.",
+  rateTooLate: AFTER_CALL_WORDS.rateTooLate,
+  rateNever: AFTER_CALL_WORDS.rateNever,
+  rateSaved: AFTER_CALL_WORDS.rateSaved,
+  rateNotSaved: AFTER_CALL_WORDS.rateNotSaved,
 
   /** The follow box, for the customer of the call. */
   // (One short line, and no paragraph before the follow that comes by itself: the founder, 21 December 2026, on the
   // picture of that paragraph: "a lot of reading and unnecessary". What a host sees of her followers is in the Privacy Policy.)
-  following: (name: string) => `You follow ${name}.`,
-  emailWhenOnline: (name: string) => `Email me when ${name} is available now`,
-  emailWhenOnlineSmall: `No more than one every ${EMAILS.perHostHours} hours. You can choose hours later.`,
-  /** The Follow button's own words, for the phone app (the website's button is one piece for every page that has it). */
-  followingNow: "Following",
-  unfollow: "Unfollow",
-  follow: "Follow",
+  following: (name: string) => followingSaid(ENGLISH_AFTER_CALL, name),
+  emailWhenOnline: (name: string) => emailWhenOnlineSaid(ENGLISH_AFTER_CALL, name),
+  emailWhenOnlineSmall: emailWhenOnlineSmallSaid(ENGLISH_AFTER_CALL),
+  /** The Follow button's own words, for the phone app (the website's button is one piece for every page that has it): a host's page's own. */
+  followingNow: ENGLISH_AFTER_CALL.follow.following,
+  unfollow: ENGLISH_AFTER_CALL.follow.unfollow,
+  follow: ENGLISH_AFTER_CALL.follow.follow,
 
-  /** A call ended with "End call now": who ended it and when, and then the rule its charge follows (`END_WORDS.money`). */
-  endedNow: (endedBy: string, at: Date, money: string | null): Part[] => [`${endedBy} ended this call on `, { time: at.toISOString() }, `, with "End call now".${money ? ` ${money}` : ""}`],
+  /** A call ended with "End call now": who ended it and when, and then the rule its charge follows (`END_WORDS.money`). `endedBy`: "You", a name, "The host" or "The customer". */
+  endedNow: (endedBy: string, at: Date, money: string | null): Part[] => endedNowParts(ENGLISH_AFTER_CALL, { name: endedBy }, at, money),
   /** A call ended with the earlier button: its charge was the founder's to decide. */
-  endedOld: (at: Date): Part[] => ['This call was ended with "End call and report" on ', { time: at.toISOString() }, ". Time after that is not counted, and the charge is decided by a person."],
+  endedOld: (at: Date): Part[] => endedOldParts(ENGLISH_AFTER_CALL, at),
+  /** Never offered any more: "Next call with …" comes before the page after a call. Kept for the check script; it is in no area. */
   bookAgain: (hostName: string) => `Book another call with ${hostName}`,
   /**
    * "Next call with Maya Chen" (plans/157-next-call-first.md): the screen a customer sees first after a call, with
    * her calendar alone. The title is the founder's (21 December 2026), and so is a small grey "Skip".
    */
-  nextTitle: (hostName: string) => `Next call with ${hostName}`,
-  nextTab: "Next call",
+  nextTitle: (hostName: string) => nextTitleSaid(ENGLISH_AFTER_CALL, hostName),
+  nextTab: AFTER_CALL_WORDS.nextTab,
   /** Over the stars, for a customer who already has a call booked with her; the day and time follow, as a link to that call. */
-  nextBooked: (name: string) => `My next call with ${name} is on`,
-  nextSkip: "Skip",
+  nextBooked: (name: string) => nextBookedCut(ENGLISH_AFTER_CALL, name).before,
+  nextSkip: AFTER_CALL_WORDS.nextSkip,
   /** Said on the call's page once a request made on that screen has reached her. */
-  nextSent: (hostName: string) => `Your request was sent to ${hostName}.`,
-  cancelled: (call: { cancelledAt: Date; cancelledBy: string | null; cancelledLate: boolean }): Part[] => [
-    `This call was cancelled by ${call.cancelledBy === "admin" ? APP_NAME : `the ${call.cancelledBy}`} on `,
-    { time: call.cancelledAt.toISOString() },
-    call.cancelledLate ? ", after the free cancelling period." : ".",
-  ],
-  free: "This was a free call. Nothing is charged.",
+  nextSent: (hostName: string) => nextSentSaid(ENGLISH_AFTER_CALL, hostName),
+  cancelled: (call: { cancelledAt: Date; cancelledBy: string | null; cancelledLate: boolean }): Part[] =>
+    cancelledParts(ENGLISH_AFTER_CALL, call) ?? [`This call was cancelled by the ${call.cancelledBy} on `, { time: call.cancelledAt.toISOString() }, call.cancelledLate ? ", after the free cancelling period." : "."],
+  free: AFTER_CALL_WORDS.free,
 
-  /** Where the call's record stands. */
-  record: (result: { status: "complete" | "in_progress" | "needs_review"; stillConnected: boolean }, inApp = false): { label: string; note: string } =>
-    result.status === "complete"
-      ? { label: "Complete", note: "The call is over and the record is consistent." }
-      : result.status === "in_progress"
-        ? {
-            label: "Not final yet",
-            note: result.stillConnected
-              ? `Someone is still connected. Totals appear once they disconnect. ${inApp ? "Pull this page down to update." : "Refresh this page to update."}`
-              : `The call is still running or has only just ended. ${inApp ? "Pull this page down to update." : "Refresh this page to update."}`,
-          }
-        : { label: "Needs review", note: "The record is incomplete or contradicts itself, so no totals are shown." },
-  /**
-   * What the two people on a call see of its record under "Details" (the founder, 21 December 2026: "imagine
-   * yourself from the user's perspective"): nothing while it is complete, but the time together where no receipt
-   * already says it. Each one's own time and when each was connected are the founder's to read, on the website.
-   * A record that is not final, or needs review, still says so.
-   */
-  recordForTwo: (result: { status: "complete" | "in_progress" | "needs_review"; stillConnected: boolean; totals?: { togetherSeconds: number } | null }, onReceipt: boolean, inApp = false): { label: string | null; note: string | null; together: string | null } => {
-    const status = RESULTS_WORDS.record(result, inApp);
-    const complete = result.status === "complete";
-    return { label: complete ? null : status.label, note: complete ? null : status.note, together: onReceipt || !result.totals ? null : formatDuration(result.totals.togetherSeconds) };
-  },
-  byHand: `A person at ${APP_NAME} looks at records like this one by hand.`,
+  /** Where the call's record stands (`recordSaid`). */
+  record: (result: { status: "complete" | "in_progress" | "needs_review"; stillConnected: boolean }, inApp = false): { label: string; note: string } => recordSaid(ENGLISH_AFTER_CALL, result, inApp),
+  /** What the two people on a call see of its record under "Details" (`recordForTwoSaid`). */
+  recordForTwo: (result: { status: "complete" | "in_progress" | "needs_review"; stillConnected: boolean; totals?: { togetherSeconds: number } | null }, onReceipt: boolean, inApp = false): { label: string | null; note: string | null; together: string | null } =>
+    recordForTwoSaid(ENGLISH_AFTER_CALL, result, onReceipt, inApp),
+  byHand: byHandSaid(ENGLISH_AFTER_CALL),
+  timeTogether: AFTER_CALL_WORDS.timeTogether,
+  // The founder's own view of the record: English.
   hostTime: "Host time",
   customerTime: "Customer time",
-  timeTogether: "Time together",
   total: (seconds: number | undefined) => (seconds === undefined ? "Not known yet" : formatDuration(seconds)),
   counted: (billing: string) => `Connected time as reported by the video service, counted only inside the booked window.${billing === "together" ? " This call charges the time together." : " This call charges the host's time."}`,
   periodsTitle: "When each of you was connected, inside the booked time",

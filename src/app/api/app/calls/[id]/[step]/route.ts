@@ -6,8 +6,8 @@ import { refusalForApp } from "@/lib/app-door/more-time";
 import { mayInApp } from "@/lib/app-door/rules";
 import type { AppBlocked, AppEnded, AppInvitedAfterCall, AppMoreTimeAnswered, AppMoreTimeAsked, AppNoteSaved, AppPass, AppPayStep, AppRated } from "@/lib/app-door/types";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
-import { RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { callSaid } from "@/lib/call-page/call-said";
+import { ENDED_REFUSALS } from "@/lib/call-page/ended-refusals";
 import { cancelledWords } from "@/lib/call-page/words";
 import type { Language } from "@/lib/home/languages";
 import { BOOKING_REFUSALS } from "@/lib/booking/refusal-words";
@@ -32,6 +32,7 @@ import { endCallNow } from "@/lib/safety/calls";
 import { faceCheckPage } from "@/lib/safety/face-words";
 import { enterCall } from "@/lib/video/enter";
 import { APP_NAME } from "@/lib/home/app-name";
+import { words } from "@/words/areas";
 
 /**
  * "It cannot be told just now what became of this step": said as the server not being reached (no answer of the
@@ -207,13 +208,14 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       // Who is rated, and in which role, comes from the call; whether it can be rated (still), from its record. One
       // rating per person per call: the first one stands.
       await rateCall({ callId: id, raterId: me.id, stars: typeof stars === "number" ? stars : Number.NaN, now: new Date() });
-      const body: AppRated = { notice: RESULTS_WORDS.rateSaved };
+      // What the app says after it, and what a rating is refused with, are in the asker's language (plans/171, piece 2n).
+      const body: AppRated = { notice: words(asked.language, "after-call").rateSaved };
       return answer(body);
     } catch (error) {
       // Not taken, in the rule's own sentence ("Choose 1 to 5 stars.", not yet, too late, rated already).
-      if (error instanceof RatingError) return error.message === "Call not found." ? refuse("not_found") : refuse("not_valid", error.message);
+      if (error instanceof RatingError) return isRefusal(error, ENDED_REFUSALS.callNotFound) ? refuse("not_found", undefined, undefined, asked.language) : refuseWith("not_valid", error, asked.language);
       console.error("[ratings] could not save a rating for the app", error);
-      return refuse("not_valid", RESULTS_WORDS.rateNotSaved);
+      return refuse("not_valid", words(asked.language, "after-call").rateNotSaved, undefined, asked.language);
     }
   }
 
@@ -288,12 +290,12 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
 
   if (step === "end-now") {
     const access = await callForParticipant(id, me.id);
-    if (!access) return refuse("not_found");
+    if (!access) return refuse("not_found", undefined, undefined, asked.language);
     try {
       const outcome = await endCallNow({ call: access.call, by: me.id, now: new Date() });
       // A call that has not opened yet cannot be ended this way (it can be cancelled). One that is already over
       // needs no ending: the person goes on to the three choices as usual.
-      if (outcome.state === "not_open_yet") return refuse("not_valid", "This call has not started yet.");
+      if (outcome.state === "not_open_yet") return refuse("not_valid", words(asked.language, "ended-refusals").notStarted, undefined, asked.language);
       // A call that was over already, with its room not confirmed closed: nothing was pressed and nothing is known.
       // The app says so and offers to try again, and trying again asks the video service again.
       if (outcome.state === "over" && !outcome.closed) return notKnown();

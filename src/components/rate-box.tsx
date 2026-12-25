@@ -1,5 +1,5 @@
 import { rateCallAction } from "@/app/calls/[id]/actions";
-import { RESULTS_WORDS } from "@/lib/call-page/results-words";
+import { ratedSaid, rateTitleSaid, starsSaid, type AfterCallSaid } from "@/lib/call-page/after-call";
 import { StarRow, StarsGiven } from "./star-row";
 import { StarsSoon } from "./stars-soon";
 
@@ -17,8 +17,10 @@ import { StarsSoon } from "./stars-soon";
  * `soon`: the call is over and the stars only wait for the video service to say that both have
  * left it, a second or two. Nothing is shown and nothing is said for that moment; the page reads
  * itself again, and the stars appear. (The page that draws this puts no box round it then.)
+ *
+ * `said`: the words of the page after a call in the reader's language (plans/171, piece 2n).
  */
-export function RateBox({ callId, otherName, soon = false, given = null, canPress = true, changeUntil = null }: { callId: string; otherName: string; soon?: boolean; /** The stars this person gave already. */ given?: number | null; /** A star can be pressed: nothing was given yet, or it can still be changed. */ canPress?: boolean; /** Until when the stars given can be changed: at that moment the page reads itself again, and they are only drawn. */ changeUntil?: Date | null }) {
+export function RateBox({ callId, otherName, said, soon = false, given = null, canPress = true, changeUntil = null }: { callId: string; otherName: string; said: AfterCallSaid; soon?: boolean; /** The stars this person gave already. */ given?: number | null; /** A star can be pressed: nothing was given yet, or it can still be changed. */ canPress?: boolean; /** Until when the stars given can be changed: at that moment the page reads itself again, and they are only drawn. */ changeUntil?: Date | null }) {
   if (soon) {
     return (
       <span hidden data-stars="soon">
@@ -26,12 +28,12 @@ export function RateBox({ callId, otherName, soon = false, given = null, canPres
       </span>
     );
   }
-  const title = <h2 className="text-base font-semibold">{RESULTS_WORDS.rateTitle(otherName)}</h2>;
+  const title = <h2 className="text-base font-semibold">{rateTitleSaid(said, otherName)}</h2>;
   if (given !== null && !canPress) {
     return (
       <div data-stars="given">
         {title}
-        <StarsGiven stars={given} words={RESULTS_WORDS.rated(otherName, given)} />
+        <StarsGiven stars={given} words={ratedSaid(said, otherName, given)} />
       </div>
     );
   }
@@ -39,7 +41,7 @@ export function RateBox({ callId, otherName, soon = false, given = null, canPres
     <form action={rateCallAction} data-stars={given === null ? "open" : "change"}>
       <input type="hidden" name="callId" value={callId} />
       {title}
-      <StarRow given={given} labels={[1, 2, 3, 4, 5].map((stars) => RESULTS_WORDS.stars(stars))} until={changeUntil?.toISOString() ?? null} />
+      <StarRow given={given} labels={[1, 2, 3, 4, 5].map((stars) => starsSaid(said, stars))} until={changeUntil?.toISOString() ?? null} />
     </form>
   );
 }

@@ -16,8 +16,11 @@ import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { mayReportStandIn } from "@/lib/safety/stand-in";
 import { answeredByItself, AUTO_WORDS } from "@/lib/quality-member/words";
-import { END_WORDS, endMoneyFor, reportIsNotMoneyFor } from "./end-words";
+import { END_WORDS, endedBySaid, endMoneyFor, endMoneySaid, endRateSaid, reportIsNotMoneyFor } from "./end-words";
+import { endSaid } from "./ended-said";
 import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
 
 export type EndedScreen = {
   callId: string;
@@ -61,42 +64,50 @@ export function hasEndedScreen(call: Pick<Call, "cancelledAt" | "safetyEndedAt" 
  *
  * `forApp`: the reading is for the phone app, whose sentence about blocking names no contribution, and a
  * membership only while memberships are on for the apps (see `END_WORDS.blockWhat`).
+ *
+ * `language`: the reader's (plans/171, piece 2n). Who ended the call, what that means for the money, "Neither" and
+ * the line about the stars are said in it. "Report" and "Block", with every sentence about them, stay English
+ * until part 4 of that plan; so does the report form, which asks without a language and reads only those.
  */
-export async function endedScreenFor(userId: string, callId: string, now: Date, forApp?: { memberships: boolean }): Promise<EndedScreen | "not_ended" | null> {
+export async function endedScreenFor(userId: string, callId: string, now: Date, forApp?: { memberships: boolean }, language: Language = ENGLISH): Promise<EndedScreen | "not_ended" | null> {
   const access = await callForParticipant(callId, userId);
   if (!access) return null;
   const { call, role } = access;
   if (!hasEndedScreen(call, now)) return "not_ended";
+  const said = endSaid(language);
+  const { ended } = said;
 
   const otherId = role === "host" ? call.customerId : call.hostId;
   const [customer] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, call.customerId));
   // A customer knows the host by the name on her page, and by nothing else: never by her account name.
   const [hostPage] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, call.hostId));
-  const names = { host: hostPage?.displayName ?? "the host", customer: customer?.name ?? "the customer" };
+  const names = { host: hostPage?.displayName ?? said.names.theHost, customer: customer?.name ?? said.names.theCustomer };
   const otherName = role === "host" ? names.customer : names.host;
 
   const lines: string[] = [];
   let reportMoney: string | null = null;
   if (!call.safetyEndedAt) {
     // The room had closed by itself when the button was pressed: the call is charged as any call that ran to its end.
-    lines.push(END_WORDS.alreadyOver);
+    lines.push(ended.alreadyOver);
   } else {
-    lines.push(call.safetyEndedBy === userId ? END_WORDS.byYou(call.closedAt !== null) : END_WORDS.byOther(otherName, call.closedAt !== null));
+    lines.push(endedBySaid(said, call.safetyEndedBy === userId ? null : otherName, call.closedAt !== null));
     if (call.endedNowBy === null) {
       // Ended with the earlier button: its money waits for the founder, as it always did.
-      if (call.pricePer15Cents > 0) lines.push(`The charge for this call is decided by a person at ${APP_NAME}.`);
+      if (call.pricePer15Cents > 0) lines.push(say(ended.decidedByPerson, { app: APP_NAME }, language));
     } else {
       // (A refund request the app answered by itself, plans/77: the call is not charged, whoever ended it.)
       const [request] = await db.select({ status: schema.refundRequests.status, decidedAs: schema.refundRequests.decidedAs, decidedBy: schema.refundRequests.decidedBy }).from(schema.refundRequests).where(eq(schema.refundRequests.callId, call.id));
       const byItself = answeredByItself(request);
-      const money = byItself ? AUTO_WORDS.afterEnd : END_WORDS.money(role, endMoneyFor(call), names);
+      // plans/171, part 4: the refund request, moved later (`AUTO_WORDS`).
+      const money = byItself ? AUTO_WORDS.afterEnd : endMoneySaid(said, role, endMoneyFor(call), names);
       // While the call's own money is still to be taken, when that happens; once it is settled, where to read it.
       // (Every charge of the call counts: its own, and each stretch of added time the host accepted.)
       const settled = !(await ordinaryPayments(db, call.id)).some((payment) => payment.status === "held" || payment.status === "awaiting_payment");
       const kind = endMoneyFor(call);
       // (Where nothing is charged there is nothing to wait for.)
-      if (money) lines.push(...(kind === "free_early" || byItself ? [money] : [money, settled ? END_WORDS.moneyDone : END_WORDS.moneyWhen]));
+      if (money) lines.push(...(kind === "free_early" || byItself ? [money] : [money, settled ? ended.moneyDone : ended.moneyWhen]));
       // For the customer of a call that is charged: a report does not change the charge (plans/57-a-report-is-not-about-money.md).
+      // plans/171, part 4: report and block, moved later.
       if (reportIsNotMoneyFor(role, call) && !byItself) reportMoney = END_WORDS.reportNoMoney;
     }
   }
@@ -111,7 +122,7 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
   const view = await ratingViewOf(call, now);
   const rating = view.state;
   const unrated = (await myRating(call.id, userId)) === null;
-  const rate = (rating === "open" || rating === "not_yet") && unrated ? END_WORDS.rate(otherName, rating === "open") : null;
+  const rate = (rating === "open" || rating === "not_yet") && unrated ? endRateSaid(said, otherName, rating === "open") : null;
   const stars = !unrated ? null : rating === "open" ? ("open" as const) : view.soon ? ("soon" as const) : null;
 
   return {
@@ -120,13 +131,14 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
     otherId,
     otherName,
     closed: call.closedAt !== null,
-    title: END_WORDS.title,
+    title: ended.title,
     lines,
-    what: END_WORDS.what,
+    what: ended.what,
+    // plans/171, part 4: report and block, moved later.
     report: { label: REPORT_WORDS.reportPerson(otherName), what: END_WORDS.reportWhat(otherName), money: reportMoney },
     // A block that stands can be made again: that tries once more to cancel the calls still to come, and is safe.
     block: { label: blockDone ? END_WORDS.blockAgain(otherName) : BLOCK_WORDS.label(otherName), what: blockDone ? END_WORDS.blockAgainWhat(otherName, role === "host" ? "customer" : "host") : END_WORDS.blockWhat(otherName, forApp, role === "host" ? "customer" : "host"), done: blockDone, doneWords: END_WORDS.blocked(otherName) },
-    neither: { label: END_WORDS.neither, what: END_WORDS.neitherWhat(otherName) },
+    neither: { label: ended.neither, what: say(ended.neitherWhat, { name: otherName }, language) },
     rate,
     stars,
   };

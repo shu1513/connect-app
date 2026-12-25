@@ -32,6 +32,7 @@ import { HOME_CALENDAR_WORDS } from "../../../src/lib/home/home-calendar-words";
 import { CALL_WORDS } from "../../../src/lib/home/call-words";
 import { WE_TALKED_WORDS } from "../../../src/lib/home/we-talked";
 import { ROOM_WORDS } from "../../../src/lib/home/room-words";
+import { ENDED_WORDS } from "../../../src/lib/home/ended-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -75,6 +76,8 @@ export const APP_AREAS = {
   "we-talked": WE_TALKED_WORDS,
   /** The waiting room and the call room (piece 2l): the same. The server sends most of them with the room; the app says from here what it says by itself (the clock line, the red button's choices, the buttons on one's own picture). What entering is refused with is the server's to say (the area "room-refusals"), and is not carried here. */
   room: ROOM_WORDS,
+  /** "End call now" and the screen after it (piece 2n): the same. The question before the press and what a step is refused with are the server's to say (the areas "end-now-terms" and "ended-refusals"), and are not carried here. */
+  ended: ENDED_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

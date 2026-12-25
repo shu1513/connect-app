@@ -97,11 +97,12 @@ export function isResults(data: unknown): data is AppResults {
 /**
  * The call a customer already has with the host, still to come (plans/157, part 3): the server's words, the start
  * for the phone to write in its own time, and the call to open. Anything else, and nothing is shown.
+ * `after`: what the sentence says after the moment, in a language that puts words there (plans/171, piece 2n).
  */
-export function comingCall(value: unknown): { words: string; at: string; call: string } | null {
+export function comingCall(value: unknown): { words: string; after?: string; at: string; call: string } | null {
   if (!isThing(value)) return null;
   if (!said(value.words) || typeof value.at !== "string" || Number.isNaN(Date.parse(value.at)) || typeof value.call !== "string" || !/^[0-9a-f-]{36}$/i.test(value.call)) return null;
-  return { words: value.words, at: value.at, call: value.call };
+  return { words: value.words, ...(said(value.after) ? { after: value.after } : {}), at: value.at, call: value.call };
 }
 
 /**

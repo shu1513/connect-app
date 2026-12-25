@@ -1,5 +1,6 @@
 import { useRef, useState, type ComponentRef } from "react";
 import { Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { useWords } from "@/lib/language";
 import { type, useColors } from "@/ui/theme";
 
 /** A moment for the menu to be gone before an entry acts: on an iPhone a question box asked while the menu is still closing is never shown. */
@@ -9,10 +10,12 @@ const AFTER_CLOSE_MS = Platform.OS === "ios" ? 350 : 0;
  * The three dots beside a call's title, and the small menu they open: right under the dots and over the page, as
  * on the website (plans/157-next-call-first.md; the founder, 21 December 2026: drawn as a box of its own under the
  * stars, the entries were "way too far away" from the dots; Astra chose the same). Plain lines, nothing else. A
- * tap beside the menu and Android's back button close it; a screen reader finds "Close" beside the entries.
+ * tap beside the menu and Android's back button close it; a screen reader finds "Close" beside the entries, in
+ * the person's language (the word the calendar's box closes with; plans/171, piece 2n).
  */
 export function MoreMenu({ label, entries }: { /** What a screen reader says for the dots. */ label?: string; entries: { label: string; onPress: () => void }[] }) {
   const colors = useColors();
+  const { close: closeWord } = useWords("home-calendar");
   const dots = useRef<ComponentRef<typeof View>>(null);
   const { width } = useWindowDimensions();
   // Where the menu stands: under the dots, its right edge on theirs.
@@ -25,7 +28,7 @@ export function MoreMenu({ label, entries }: { /** What a screen reader says for
         <Text style={[styles.dots, { color: colors.text }]}>⋯</Text>
       </Pressable>
       <Modal visible={at !== null} transparent animationType="none" statusBarTranslucent onRequestClose={close}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="Close" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel={closeWord} />
         {at ? (
           <View accessibilityRole="menu" style={[styles.menu, { top: at.top, right: at.right, backgroundColor: colors.surface, borderColor: colors.line }]}>
             {entries.map((entry) => (

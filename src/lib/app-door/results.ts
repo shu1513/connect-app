@@ -11,7 +11,9 @@
  */
 import "server-only";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
-import { END_WORDS } from "@/lib/call-page/end-words";
+import { cancelledParts, emailWhenOnlineSaid, emailWhenOnlineSmallSaid, endedNowByOf, endedNowParts, endedOldParts, followingSaid, nextBookedCut, nextSentSaid, nextTitleSaid, ratedSaid, rateHintSaid, rateNotYetSaid, rateSureSaid, rateTitleSaid, starsSaid } from "@/lib/call-page/after-call";
+import { END_WORDS, endMoneyFor, endMoneySaid } from "@/lib/call-page/end-words";
+import { afterCallSaid, endSaid } from "@/lib/call-page/ended-said";
 import { hasEndedScreen } from "@/lib/call-page/ended";
 import { gatherNextCall } from "@/lib/call-page/next-call";
 import { receiptSaid } from "@/lib/call-page/receipt-said";
@@ -49,6 +51,8 @@ function callNotesOf(calls: CallNote[], callId: string) {
  * call exists. It only reads. `switches`: what is on for the apps, for the one sentence that
  * names a membership only while memberships are (what blocking ends). `language`: the asker's, for the receipts,
  * the line about the money and the call's title (plans/171, piece 2o); an address that hands none gets English.
+ * The stars, "Next call with …", the follow box and how the call ended are said in it too (piece 2n). English
+ * still: her notes and her invitation (part 3), "Report" and "Block" (part 4).
  */
 export async function resultsFor(person: { id: string; paused?: boolean }, callId: string, now: Date, switches: AppSwitches, options: { /** The app comes from the call screen and asks whether "Next call with …" is first (plans/157). */ next?: boolean } = {}, language: Language = ENGLISH): Promise<AppResults | null> {
   // Never as the founder: the founder's view of a call that is not her own stays on the website.
@@ -56,6 +60,14 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
   if (!results || results.role === "admin") return null;
   const { call, role, otherName, rating, follow, hostProfile } = results;
   const { result } = results.attendance;
+  const said = afterCallSaid(language);
+  const W = said.after;
+  // A call ended with "End call now": the rule its charge follows, in the asker's language. (Null where the reading
+  // says nothing of it: a refund request the app answered by itself says in its own notice that nothing is charged.)
+  const ends = endSaid(language);
+  const endedMoney = results.endMoney === null ? null : endMoneySaid(ends, role, endMoneyFor(call), { host: results.nameOf.get(call.hostId) ?? ends.names.theHost, customer: results.nameOf.get(call.customerId) ?? ends.names.theCustomer });
+  // "My next call with Maya is on [the day and time]": the app writes the moment itself, between the two halves.
+  const coming = nextBookedCut(said, otherName);
   // "Next call with …" (plans/157): asked for once, by an app that comes from the call screen. The same reading
   // as the website's screen; memberships only where they are on for the apps.
   const found = options.next ? await gatherNextCall(person, results, {}, now, { membership: switches.memberships !== "off" }) : null;
@@ -63,17 +75,17 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     found === null
       ? undefined
       : found.stand === "show"
-        ? { handle: found.profile.handle, title: RESULTS_WORDS.nextTitle(found.profile.displayName), skip: RESULTS_WORDS.nextSkip, sent: RESULTS_WORDS.nextSent(found.profile.displayName), ...(found.ordinary ? { length: found.ordinary.chosen } : {}), ...(found.member ? { mlength: found.member.chosen } : {}) }
+        ? { handle: found.profile.handle, title: nextTitleSaid(said, found.profile.displayName), skip: W.nextSkip, sent: nextSentSaid(said, found.profile.displayName), ...(found.ordinary ? { length: found.ordinary.chosen } : {}), ...(found.member ? { mlength: found.member.chosen } : {}) }
         : found.stand === "wait"
           ? { wait: true }
           : null;
 
   // The receipt's sentences in the asker's language.
-  const said = receiptSaid(language);
+  const receiptSentences = receiptSaid(language);
   const forTwo = RESULTS_WORDS.recordForTwo(result, results.receipts.some((receipt) => receiptSaysTogether(receipt.payment)), true);
   const receipts: AppReceipt[] = results.receipts.map((receipt) => {
     // Connect's fee and the host's share are worked out for the host alone: a customer's receipt is written without them.
-    const written = receiptWords({ ...receipt, role, memberCall: results.payment?.kind === "member_call", billing: call.billing, split: role === "host" ? currentSplit(receipt.payment) : { feeCents: 0, hostShareCents: 0 } }, said);
+    const written = receiptWords({ ...receipt, role, memberCall: results.payment?.kind === "member_call", billing: call.billing, split: role === "host" ? currentSplit(receipt.payment) : { feeCents: 0, hostShareCents: 0 } }, receiptSentences);
     return {
       title: written.title,
       headline: written.headline,
@@ -99,7 +111,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     payments: results.receipts
       .filter((receipt) => receipt.ordinary)
       .map((receipt) => ({ payment: receipt.payment, hostShareCents: role === "host" ? currentSplit(receipt.payment).hostShareCents : 0, monthFrozen: receipt.monthFrozen, toCard: receipt.toCard.length > 0 })),
-  }, said);
+  }, receiptSentences);
   const other = role === "host" ? "customer" : "host";
   // A block that stands can be made again: that tries once more to cancel the calls still to come, and is safe.
   const blockedByMe = gone ? false : await hasBlocked(person.id, otherId);
@@ -107,47 +119,47 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
   return {
     id: call.id,
     role,
-    title: RESULTS_WORDS.title,
+    title: W.title,
     // ("Call with Maya" stands in the area "call", as the title of the call's page: read from there.)
     who: callTitle(words(language, "call"), otherName, language),
     // (No screen of the apps draws this one after a call; they only ask that it is there. So it is no sentence of an area.)
     roleWords: youAreWords(role),
     booked: RESULTS_WORDS.booked(call, results.addedMinutes, now),
     // The way to the step that pays what is owed for a call that was paid for afterwards (plans/85, decision 8), as on the website's page.
-    ...(role === "customer" && call.payAfter && (await owedPaymentOf(call.id))?.status === "awaiting_payment" ? { payOwed: { label: RESULTS_WORDS.payOwed } } : {}),
+    ...(role === "customer" && call.payAfter && (await owedPaymentOf(call.id))?.status === "awaiting_payment" ? { payOwed: { label: W.payOwed } } : {}),
     rating:
       !rating
         ? null
         : rating.mine !== null
           ? {
               state: "given",
-              words: RESULTS_WORDS.rated(otherName, rating.mine),
+              words: ratedSaid(said, otherName, rating.mine),
               // The stars as shapes, and until when another can be pressed (plans/157).
               stars: rating.mine,
-              title: RESULTS_WORDS.rateTitle(otherName),
-              labels: [1, 2, 3, 4, 5].map((stars) => RESULTS_WORDS.stars(stars)),
+              title: rateTitleSaid(said, otherName),
+              labels: [1, 2, 3, 4, 5].map((stars) => starsSaid(said, stars)),
               changeUntil: rating.canChange && rating.changeUntil ? rating.changeUntil.toISOString() : null,
             }
           : rating.state === "open"
             ? {
                 state: "open",
-                title: RESULTS_WORDS.rateTitle(otherName),
-                hint: RESULTS_WORDS.rateHint(otherName),
+                title: rateTitleSaid(said, otherName),
+                hint: rateHintSaid(said, otherName),
                 // (`sure`, `send` and `no` are for an app from before plans/157, which asks once more before it sends.)
-                choices: [1, 2, 3, 4, 5].map((stars) => ({ stars, label: RESULTS_WORDS.stars(stars), sure: RESULTS_WORDS.rateSure(otherName, stars) })),
-                send: RESULTS_WORDS.rateSend,
-                no: RESULTS_WORDS.rateNo,
+                choices: [1, 2, 3, 4, 5].map((stars) => ({ stars, label: starsSaid(said, stars), sure: rateSureSaid(said, otherName, stars) })),
+                send: W.rateSend,
+                no: W.rateNo,
               }
             : rating.state === "not_yet"
               ? // (`soon`: the app shows nothing for that second or two and asks again; the words are for a copy of the app from before that.)
-                { state: "not_yet", words: RESULTS_WORDS.rateNotYet(rating.why === "running" ? "running" : "record"), ...(rating.soon ? { soon: true } : {}) }
+                { state: "not_yet", words: rateNotYetSaid(said, rating.why === "running" ? "running" : "record"), ...(rating.soon ? { soon: true } : {}) }
               : // Not for a cancelled call or one ended with the earlier button: nothing was ever promised there.
                 call.cancelledAt || results.oldStop
                 ? null
                 : rating.state === "too_late"
-                  ? { state: "too_late", words: RESULTS_WORDS.rateTooLate }
+                  ? { state: "too_late", words: W.rateTooLate }
                   : rating.state === "never" && result.status !== "in_progress"
-                    ? { state: "never", words: RESULTS_WORDS.rateNever }
+                    ? { state: "never", words: W.rateNever }
                     : null,
     note: results.note?.allowed ? { title: WAITING_WORDS.noteTitle(otherName), hint: WAITING_WORDS.noteHint, text: results.note.text, max: NOTE_MAX, save: WAITING_WORDS.noteSave, notSaved: WAITING_WORDS.noteNotSaved } : null,
     // The call's start, with her notes: a touch on them writes this day as a line to type under (plans/139, rule 7).
@@ -172,19 +184,22 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
         ? {
             handle: hostProfile.handle,
             box: follow.box,
-            words: follow.box === "following" ? RESULTS_WORDS.following(otherName) : null,
-            standing: follow.box === "following" ? RESULTS_WORDS.followingNow : null,
-            button: follow.box === "following" ? RESULTS_WORDS.unfollow : RESULTS_WORDS.follow,
-            online: follow.askEmail ? { label: RESULTS_WORDS.emailWhenOnline(otherName), small: RESULTS_WORDS.emailWhenOnlineSmall } : null,
+            words: follow.box === "following" ? followingSaid(said, otherName) : null,
+            standing: follow.box === "following" ? said.follow.following : null,
+            button: follow.box === "following" ? said.follow.unfollow : said.follow.follow,
+            online: follow.askEmail ? { label: emailWhenOnlineSaid(said, otherName), small: emailWhenOnlineSmallSaid(said) } : null,
           }
         : null,
-    // By role: a host's sentence never says that she was reported (`END_WORDS.money`).
-    ended: call.safetyEndedAt && results.endedBy ? RESULTS_WORDS.endedNow(results.endedBy, call.safetyEndedAt, results.endMoney) : results.oldStop && call.safetyEndedAt ? RESULTS_WORDS.endedOld(call.safetyEndedAt) : null,
-    cancelled: call.cancelledAt ? RESULTS_WORDS.cancelled({ cancelledAt: call.cancelledAt, cancelledBy: call.cancelledBy, cancelledLate: call.cancelledLate }) : null,
+    // By role: a host's sentence never says that she was reported (`endMoneySaid`).
+    ended: call.safetyEndedAt && results.endedBy ? endedNowParts(said, endedNowByOf(call, person.id, results.nameOf), call.safetyEndedAt, endedMoney) : results.oldStop && call.safetyEndedAt ? endedOldParts(said, call.safetyEndedAt) : null,
+    // (Who cancelled is written on the call in English; a call that names nobody the sentences know keeps its old words.)
+    cancelled: call.cancelledAt
+      ? (cancelledParts(said, { cancelledAt: call.cancelledAt, cancelledBy: call.cancelledBy, cancelledLate: call.cancelledLate }) ?? RESULTS_WORDS.cancelled({ cancelledAt: call.cancelledAt, cancelledBy: call.cancelledBy, cancelledLate: call.cancelledLate }))
+      : null,
     // Never offered any more: "Next call with …" comes before this screen (the founder, 21 December 2026). The part stays, for apps from before it.
     bookAgain: null,
     ...(next === undefined ? {} : { next }),
-    coming: results.nextBooked ? { words: RESULTS_WORDS.nextBooked(otherName), at: results.nextBooked.startsAt.toISOString(), call: results.nextBooked.id } : null,
+    coming: results.nextBooked ? { words: coming.before, ...(coming.after ? { after: coming.after } : {}), at: results.nextBooked.startsAt.toISOString(), call: results.nextBooked.id } : null,
     // "Write to …", on the website's own condition (not after an old "End call and report", not for a cancelled
     // call, and only while messages are on), and only while messages are on for the apps
     // (plans/45-phone-apps/17b-messages-between-two-people.md, decision 10).
@@ -214,7 +229,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
       money: money && !money.quiet ? money.words : null,
       details: RESULTS_WORDS.details,
       open: Boolean(money?.open),
-      more: RESULTS_WORDS.more,
+      more: W.more,
       actions: gone
         ? null
         : {
