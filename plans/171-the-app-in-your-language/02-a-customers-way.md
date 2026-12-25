@@ -636,3 +636,99 @@ words files, every place the pieces met, and the three joins line by line; the f
 ones settled under "Where the pieces met".
 
 For the lawyer: `docs/for-the-lawyer.md`, section 116, points 22 and 23.
+
+### Pieces 2l, 2m, 2n, 2o and 2p: the call itself and what follows it, joined into one change (24 December 2026)
+
+The last five pieces of this part, built by five helpers at the same time and merged as ONE pull request,
+because they meet in the same files (the call's screen, the page after a call, the apps' answers). 392
+sentences in thirteen new areas; nothing is translated, and English reads as before.
+
+**2l. The waiting room and the call room.** Kenji opens his call with Maya. After the next "translate"
+he reads in Japanese: "Check your camera and microphone, then join.", "Join call", "Maya has not joined
+yet.", the clock ("Time left 29:56"), the buttons' names for a screen reader, the red button's two choices
+("Step out. You can come back." and "End call now, for both."), and "This call is now open on another
+device." Area `room` (101 sentences, the apps say it too) and `room-refusals` (8, server only: why
+entering is refused). Maya, the host, reads the same room in her own language: it is one screen.
+
+**2m. More time.** The bar near the end of a call: "Add time:", "+5 min $6.67", "Ask", where a request
+stands, the host's "Accept" and "Decline", "10 minutes added." Areas `more-time` (24) and
+`more-time-refusals` (26), server only: the apps are sent the sentences. **What more time costs is an area
+of its own, `more-time-terms`** (10 sentences), so a round of translating can leave it out. Which refusals
+the apps must not show (the three that name a membership) is now decided by which refusal it is, not by
+searching the English words.
+
+**2n. "End call now", and the page after a call.** The screen after the press ("The call has ended",
+"See the call's page"), the stars ("How was your call with Maya?"), "My next call with Maya is on …",
+"Next call with Maya" with her calendar and "Skip", the follow box, who ended a call and what that means
+for the money, "Details". Areas `ended` (33, the apps say it too), `after-call` (49) and `ended-refusals`
+(7, why a rating or a too-early press is refused). **The question that says what the press costs is an area
+of its own, `end-now-terms`** (6 sentences).
+
+**2o. The receipt.** Under "Details": "Payment", "Charged $50.00 of the $50.00 booked.", "To be charged:
+$13.33, on …", "Why this amount", "Time together", "Refunded", "Total", and the one line about the money
+("Refunded", "Payment pending", "You owe $13.33"). Area `receipt` (63, server only). Why nothing was
+charged is kept in the database in English; ten known reasons are looked up and said in the reader's
+language, any other is shown as stored.
+
+**2p. The thank-you box (website only).** "Send Maya a thank-you", the three amounts, the line of a tip
+on the page after a call, for the customer and for the host. Areas `tip` (49) and `tip-refusals` (6).
+**What a person agrees to before the card step is an area of its own, `tip-terms`** (10 sentences; the
+recorded version "2026-12-11" is unchanged). Tests hold that no area the apps carry, and no answer to the
+apps, says anything of a tip: the phone stores do not allow it.
+
+**Where the pieces met (settled in the join; a sentence stands once):**
+
+- 2n and 2o both gave the page after a call and the apps' answer the reader's language: it is asked for
+  once, and each piece's words have their own name there.
+- "Send a thank-you" was moved by 2n and by 2p: it stands in `tip`; 2n's area for it is gone. "Time
+  together" was moved by 2n and by 2o: it stands in `receipt`.
+- Each piece had left the other's lines in English "until that piece": the apps' red button with its
+  question and two answers, the lines under "Details" for the two people (where the record stands, "A
+  person at Creator Blvd looks at records like this one by hand.", the booked line and "No fixed length" in
+  the apps' answer, "This was a free call. Nothing is charged."), and the receipt's "Why this amount" for a
+  call the customer ended. All switched over. On a payment of added time that last one was two pieces of
+  text glued together; it is one sentence with a blank now ("{why}, for these extra minutes").
+- In the apps, "cannot reach the server" on the call screen's "more time" and on the two screens after a
+  call, and the stand-in names "The customer" / "The host" in the bar, were fixed English: they follow
+  the language.
+
+**What stays English on these screens, on purpose:**
+
+- All of it in every language, until the founder says "translate".
+- "Report" and "Block" with every sentence about them, "Ask for a refund" and the refund box, a receipt
+  of member time and every membership sentence, the connection check before a call ("Test my
+  connection", "About 12 seconds. …"), and the tip's own pages (`/tips/new`, the card step, the page of
+  one tip): part 4.
+- What only a host reads of her money inside a receipt (the fee rows, "My share", "Payout", "You earned
+  …"), her notes, her invitation after a call: part 3. So a host who reads German will, until part 3,
+  see these rows in English under translated rows.
+- The founder's own view of a call (the record table, who was connected when, the reasons).
+- The video kit's own words in the website's chat: "Messages", "Enter a message...", "Send", and its
+  small notices ("Reconnecting", "Start Audio"). The kit has no language setting; putting them into a
+  language means writing our own chat panel. Not built; see the main plan's list.
+- The iPhone's and Android's own questions ("Allow the camera?"): part 7.
+- Left as found, for the founder to decide: "This was a free call. Nothing is charged." (it clashes with
+  "never free for a call"), and under the clock of a call paid for afterwards "You pay $20.00 per 15
+  minutes…" and "You can pay after the call."
+
+**English that changed, on purpose:** only counts of exactly one that nobody can reach ("1 minute added."
+where the least that can be added is 5).
+
+**Seen while looking, not changed:** the question that says what "End call now" costs ("…Your whole booked
+time is still charged…") is still made and sent to the apps, but since the call screen was made simpler
+(plans 113 to 116) no screen draws it: the red button offers "Step out. You can come back." and "End call
+now, for both.", and the second ends the call. It is in the lawyer's file (point 25). The more-time bar's
+whole list of sentences is handed to the website's room for either role, so a host's page carries the
+customer's sentences without showing them; `app-calls-check` now looks for the held line itself.
+
+**Checked:** 229 test files with 3,350 tests on the website, 43 suites with 636 tests in the apps; types
+and lint; the translating tool still runs (1,196 sentences wait in each language). On the private database:
+`app-room-check`, `app-during-check`, `app-results-check`, `ratings-check`, `membership-more-time-check`,
+`pay-after-check`, `language-check` and `app-calls-check` pass. Not run: `end-now-check` (it needs the
+test accounts file, which is never linked here), `extend-check` (it needs the seed) and `tip-check` (it
+needs the projects switch on). Looked at with the marks on, in German: on the website the waiting room, the
+call room itself (hidden Chrome with a made-up camera: the clock, the chat, the red button's choices), the
+page after a call with its stars, "Details" and receipt, and the thank-you box; on the iPhone simulator
+and the Android test phone the call's page, the waiting room, the call room, "This call is now open on
+another device.", the red button's choices, a real "End call now", the screen after it and the results
+with "Details" open. Every moved sentence stood between the marks.
