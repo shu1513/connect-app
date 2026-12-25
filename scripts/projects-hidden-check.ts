@@ -109,7 +109,7 @@ async function main() {
   requireLocalDatabase();
   const { db, schema } = await import("../src/db");
   const { removeTestsOf } = await import("../src/lib/connection/tests");
-  const { FOLLOWING_WORDS } = await import("../src/lib/people/people-words");
+  const { FOLLOWING_WORDS } = await import("../src/lib/home/following-words");
   const { PAID_FOR } = await import("../src/lib/payments/statement");
   const { publicPost } = await import("../src/lib/projects/posts");
   const { setSwitches, switches } = await import("../src/lib/safety/switches");

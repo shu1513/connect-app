@@ -19,6 +19,7 @@ import { SETTLE_SECONDS } from "@/lib/calls";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { switches } from "@/lib/safety/switches";
+import { FOLLOW_REFUSALS } from "./refusal-words";
 import { FOLLOW, followsAfterCall, inListOrder } from "./rules";
 import { Refusal } from "@/lib/home/refusal";
 
@@ -74,8 +75,8 @@ export async function dropWaiting(tx: Pick<typeof db, "update">, followerId: str
     .where(and(eq(schema.emailOutbox.kind, "follow"), inArray(schema.emailOutbox.status, ["queued", "sending"]), or(...keys.map((key) => like(schema.emailOutbox.dedupeKey, key)))));
 }
 
-/** Said to someone the host has blocked who presses "Follow". It does not say why. */
-export const FOLLOW_REFUSED = "You cannot follow this host.";
+/** Said to someone the host has blocked who presses "Follow". It does not say why. (The sentence itself: ./refusal-words.ts.) */
+export const FOLLOW_REFUSED = FOLLOW_REFUSALS.refused;
 
 /**
  * A person follows the host whose page has this handle. The page must be open to everyone, so a
@@ -86,23 +87,23 @@ export const FOLLOW_REFUSED = "You cannot follow this host.";
 export async function follow(input: { followerId: string; handle: string; now: Date }): Promise<{ hostId: string; displayName: string }> {
   const { followerId, now } = input;
   const profile = await publicProfile(input.handle);
-  if (!profile) throw new FollowError("That page cannot be followed at the moment.");
-  if (profile.userId === followerId) throw new FollowError("You cannot follow yourself.");
+  if (!profile) throw new FollowError(FOLLOW_REFUSALS.pageNotNow);
+  if (profile.userId === followerId) throw new FollowError(FOLLOW_REFUSALS.yourself);
   await db.transaction(async (tx) => {
     await lockFollowers(tx, [followerId]);
     const [me] = await tx.select({ closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, followerId));
-    if (!me || me.closedAt || me.pausedAt) throw new FollowError("Your account cannot follow anyone at the moment.");
+    if (!me || me.closedAt || me.pausedAt) throw new FollowError(FOLLOW_REFUSALS.accountNotNow);
     // Only their own block stands in the way: they chose to cut contact.
     const [mine] = await tx
       .select({ blockerId: schema.blocks.blockerId })
       .from(schema.blocks)
       .where(and(eq(schema.blocks.blockerId, followerId), eq(schema.blocks.blockedId, profile.userId)));
-    if (mine) throw new FollowError("You have blocked this person. To follow them, unblock them on your account page first.");
+    if (mine) throw new FollowError(FOLLOW_REFUSALS.youBlocked);
     // The host's block of this person refuses it too. (A follow that began before the block stays, quietly: see `followedHosts`.)
     if (await isBlockedEitherWay(followerId, profile.userId, tx)) throw new FollowError(FOLLOW_REFUSED);
     const [line] = await tx.select().from(schema.follows).where(pair(followerId, profile.userId));
     if (line && !line.unfollowedAt) return;
-    if ((await listed(tx, followerId)) >= FOLLOW.limit) throw new FollowError(`You can follow up to ${FOLLOW.limit} hosts. Unfollow one first.`);
+    if ((await listed(tx, followerId)) >= FOLLOW.limit) throw new FollowError(FOLLOW_REFUSALS.tooMany, { limit: FOLLOW.limit });
     await tx
       .insert(schema.follows)
       .values({ followerId, hostId: profile.userId, how: "self", createdAt: now })

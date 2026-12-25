@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
-import { LocalTime } from "@/components/local-time";
+import { Marked } from "@/components/marked";
 import { RefreshEvery } from "@/components/refresh-every";
+import { Sentence } from "@/components/sentence";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { AvailableNowLink, WeekBars } from "@/components/week-bars";
@@ -9,19 +11,22 @@ import { followEmailsOf } from "@/lib/follows/emails";
 import { followedHosts } from "@/lib/follows/follows";
 import { weeksOf } from "@/lib/follows/week";
 import { EMAILS, FOLLOW, followEmailsOn } from "@/lib/follows/rules";
-import { FOLLOWING_WORDS, HOUR_NAMES } from "@/lib/people/people-words";
+import { emailsAboutSaid, hourNames, hoursRow, ownZoneSaid } from "@/lib/home/following-words";
+import { say } from "@/lib/home/say";
+import { sentenceParts } from "@/lib/home/sentence-parts";
+import { viewerLanguage } from "@/lib/language";
+import { languageToldBy } from "@/lib/language-kept";
 import { readNotice } from "@/lib/notice";
 import { projectsCover, switches } from "@/lib/safety/switches";
 import { requireUser } from "@/lib/session";
 import { saveChoicesAction, unfollowAction } from "./actions";
 import { stopWaitAction } from "@/app/h/[handle]/wait-actions";
-import { WAIT_WORDS } from "@/lib/home/wait-hours";
 import { waitsOf } from "@/lib/waits/waits";
+import { words } from "@/words/areas";
 
-// plans/171, part 2: this screen is moved by a later piece. (Then: `hourNames(language)`.)
-const HOURS = HOUR_NAMES;
-
-export const metadata: Metadata = { title: FOLLOWING_WORDS.title };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: words(await viewerLanguage(), "following").title };
+}
 
 // Who is available changes by the minute: always built fresh.
 export const dynamic = "force-dynamic";
@@ -29,6 +34,16 @@ export const dynamic = "force-dynamic";
 /** The hosts this person follows: who is available now, the week of the others, and their next call with each. Only they ever see it. */
 export default async function FollowingPage(props: PageProps<"/following">) {
   const user = await requireUser("/following");
+  // The list in the reader's language (plans/171, piece 2f): its own sentences, what only the website's page says (the
+  // diary tick, the sentence about each kind of email), and "Notify me"'s short list. A notice arrives in that language
+  // already (./actions.ts). The week bars' letters and their name for a screen reader are the home page's (piece 2c).
+  const language = await viewerLanguage();
+  const said = words(language, "following");
+  const web = words(language, "following-web");
+  const notify = words(language, "notify");
+  // The hours of the two lists, as the reader's browser would write them where its own language is the page's.
+  const hours = hourNames(language, languageToldBy(await headers()).tags[0] ?? null);
+  const row = hoursRow(said);
   const notice = readNotice("/following", await props.searchParams);
   const now = new Date();
   const hosts = await followedHosts(user.id, now);
@@ -44,7 +59,7 @@ export default async function FollowingPage(props: PageProps<"/following">) {
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
       <RefreshEvery seconds={FOLLOW.refreshSeconds} />
-      <h1 className={warm.title}>{FOLLOWING_WORDS.title}</h1>
+      <h1 className={warm.title}>{said.title}</h1>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -54,15 +69,13 @@ export default async function FollowingPage(props: PageProps<"/following">) {
 
       {emails && hosts.length > 0 && (
         <p className="mt-4 text-sm opacity-70" data-email-note>
-          You can get an email about a host, if you tick it below: no more than one of each kind per host every {EMAILS.perHostHours} hours, and {EMAILS.perDay} a day in all. The hours are in
-          your own time zone{user.timeZone ? ` (${user.timeZone.replace(/_/g, " ")})` : ""}.
+          {say(web.emailNote, { hours: EMAILS.perHostHours, perDay: EMAILS.perDay }, language)} {ownZoneSaid(said, user.timeZone, language)}
           {!emails.accountOn && (
             <>
               {" "}
-              <strong>{FOLLOWING_WORDS.accountOff}</strong>
-              {FOLLOWING_WORDS.accountOffAfter}{" "}
+              <Marked sentence={said.accountOff} marks={{ b: (stressed) => <strong>{stressed}</strong> }} />{" "}
               <Link href="/account" className="underline underline-offset-2">
-                {FOLLOWING_WORDS.switchOn}
+                {said.switchOn}
               </Link>
             </>
           )}
@@ -71,9 +84,9 @@ export default async function FollowingPage(props: PageProps<"/following">) {
 
       {hosts.length === 0 ? (
         <p className="mt-6 text-sm">
-          {FOLLOWING_WORDS.none}{" "}
+          {said.none}{" "}
           <Link href="/search" className="inline-flex min-h-11 items-center underline underline-offset-2">
-            {FOLLOWING_WORDS.findHost}
+            {said.findHost}
           </Link>
         </p>
       ) : (
@@ -93,19 +106,19 @@ export default async function FollowingPage(props: PageProps<"/following">) {
                   )}
                 </p>
                 {host.available && host.handle ? (
-                  <AvailableNowLink handle={host.handle} />
+                  <AvailableNowLink handle={host.handle} label={said.available} />
                 ) : host.handle && weeks.get(host.hostId) ? (
                   <span className="shrink-0">
                     <WeekBars handle={host.handle} week={weeks.get(host.hostId)!} />
                   </span>
                 ) : null}
               </div>
-              {!host.handle && <p className="mt-1 opacity-70">{FOLLOWING_WORDS.notTaking}</p>}
+              {!host.handle && <p className="mt-1 opacity-70">{said.notTaking}</p>}
               {host.nextCall && (
                 <p className="mt-2">
-                  {FOLLOWING_WORDS.nextCall} <LocalTime iso={host.nextCall.startsAt.toISOString()} />.{" "}
+                  <Sentence parts={sentenceParts(said.nextCall, {}, { when: host.nextCall.startsAt.toISOString() }, language)} />{" "}
                   <Link href={`/calls/${host.nextCall.id}`} className="underline underline-offset-2">
-                    {FOLLOWING_WORDS.goToCall}
+                    {said.goToCall}
                   </Link>
                 </p>
               )}
@@ -113,46 +126,42 @@ export default async function FollowingPage(props: PageProps<"/following">) {
                 <form action={saveChoicesAction} className="mt-4 border-t border-neutral-300/60 pt-3" data-email-choices>
                   <input type="hidden" name="hostId" value={host.hostId} />
                   <fieldset>
-                    <legend className="font-semibold">{FOLLOWING_WORDS.emailsAbout(host.name)}</legend>
+                    <legend className="font-semibold">{emailsAboutSaid(said, host.name, language)}</legend>
                     <label className="mt-2 flex min-h-11 items-center gap-2">
-                      <input type="checkbox" name="online" defaultChecked={host.tellOnline} /> {FOLLOWING_WORDS.whenAvailable}
+                      <input type="checkbox" name="online" defaultChecked={host.tellOnline} /> {said.whenAvailable}
                     </label>
                     <p className="flex flex-wrap items-center gap-2 pl-6">
-                      <label className="flex items-center gap-2">
-                        <span className="whitespace-nowrap">{FOLLOWING_WORDS.onlyBetween}</span>
-                        <select name="from" defaultValue={host.hoursFrom === null ? "" : String(host.hoursFrom / 60)} className={`${warm.input} w-auto`}>
-                          <option value="">{FOLLOWING_WORDS.anyTime}</option>
-                          {HOURS.map(({ hour, label }) => (
-                            <option key={hour} value={hour}>
-                              {label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="flex items-center gap-2">
-                        <span className="whitespace-nowrap">{FOLLOWING_WORDS.and}</span>
-                        <select name="to" defaultValue={host.hoursTo === null ? "" : String(host.hoursTo / 60)} className={`${warm.input} w-auto`}>
-                          <option value="">{FOLLOWING_WORDS.anyTime}</option>
-                          {HOURS.map(({ hour, label }) => (
-                            <option key={hour} value={hour}>
-                              {label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      {/* One sentence, "only between [hour] and [hour]": each list stands where the sentence has its mark, with the words before it as its label. */}
+                      {row.lists.map(({ list, words: before }) => {
+                        const saved = list === "from" ? host.hoursFrom : host.hoursTo;
+                        return (
+                          <label key={list} className="flex items-center gap-2">
+                            {before !== "" && <span className="whitespace-nowrap">{before}</span>}
+                            <select name={list} defaultValue={saved === null ? "" : String(saved / 60)} className={`${warm.input} w-auto`}>
+                              <option value="">{said.anyTime}</option>
+                              {hours.map(({ hour, label }) => (
+                                <option key={hour} value={hour}>
+                                  {label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        );
+                      })}
+                      {row.after !== "" && <span className="whitespace-nowrap">{row.after}</span>}
                     </p>
                     {projects && projectsCover(projects, host.hostId) && (
                       <>
                         {/* Says that the box below was on this form: without it, a missing "posts" is not read as "unticked". */}
                         <input type="hidden" name="postsShown" value="1" />
                         <label className="mt-1 flex min-h-11 items-center gap-2">
-                          <input type="checkbox" name="posts" defaultChecked={host.tellPosts} /> When they write in their diary
+                          <input type="checkbox" name="posts" defaultChecked={host.tellPosts} /> {web.whenDiary}
                         </label>
                       </>
                     )}
                   </fieldset>
                   <button type="submit" className={`${warm.secondary} mt-2`}>
-                    {FOLLOWING_WORDS.save}
+                    {said.save}
                   </button>
                 </form>
               )}
@@ -161,8 +170,8 @@ export default async function FollowingPage(props: PageProps<"/following">) {
                 <form action={unfollowAction} className="mt-3">
                   <input type="hidden" name="hostId" value={host.hostId} />
                   <input type="hidden" name="back" value="/following" />
-                  <button type="submit" className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70" title={`Stop following ${host.name}`}>
-                    {FOLLOWING_WORDS.unfollow}
+                  <button type="submit" className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70" title={say(said.unfollowHint, { name: host.name }, language)}>
+                    {said.unfollow}
                   </button>
                 </form>
               )}
@@ -173,7 +182,7 @@ export default async function FollowingPage(props: PageProps<"/following">) {
 
       {waiting.length > 0 && (
         <section className="mt-8 text-sm" data-waiting>
-          <h2 className="text-lg font-semibold">{WAIT_WORDS.listTitle}</h2>
+          <h2 className="text-lg font-semibold">{notify.listTitle}</h2>
           <ul className="mt-2">
             {waiting.map((wait) => (
               <li key={wait.hostId} className="flex flex-wrap items-center gap-x-4">
@@ -182,7 +191,7 @@ export default async function FollowingPage(props: PageProps<"/following">) {
                   <input type="hidden" name="hostId" value={wait.hostId} />
                   <input type="hidden" name="back" value="/following" />
                   <button type="submit" className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70">
-                    {WAIT_WORDS.stop}
+                    {notify.stop}
                   </button>
                 </form>
               </li>
@@ -193,7 +202,7 @@ export default async function FollowingPage(props: PageProps<"/following">) {
 
       <p className="mt-8 text-sm">
         <Link href="/contacts" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          {FOLLOWING_WORDS.toContacts}
+          {said.toContacts}
         </Link>
       </p>
     </SitePage>

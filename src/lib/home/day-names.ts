@@ -9,7 +9,7 @@
  *
  * In this folder, importing nothing outside it, because the phone app reads it too.
  */
-import { ENGLISH, type Language } from "./languages";
+import { ENGLISH, languageOf, type Language } from "./languages";
 
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 const SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -19,9 +19,9 @@ const LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 const A_MONDAY = Date.UTC(2026, 0, 5, 12);
 const A_DAY = 86_400_000;
 
-/** One writer for each language and form, made once: making one is what takes the time, and a week has 168 hours. */
+/** One writer for each language (or a device's own way of it, "es-MX") and form, made once: making one is what takes the time, and a week has 168 hours. */
 const WRITERS = new Map<string, Intl.DateTimeFormat>();
-function writerOf(language: Language, form: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+function writerOf(language: string, form: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const key = `${language}/${form}`;
   let writer = WRITERS.get(key);
   if (!writer) WRITERS.set(key, (writer = new Intl.DateTimeFormat(language, { ...options, timeZone: "UTC" })));
@@ -46,14 +46,29 @@ export function weekdaySaid(weekday: number, form: "letter" | "short" | "long", 
 /**
  * An hour of the day (0 to 23) by its name: "12 AM", "1 AM", … "11 PM"; with `small`, "12 am" … "11 pm", as the
  * list a follower chooses from has always written it. Another language writes its own way ("14 Uhr", "14 h").
+ *
+ * `own`: what the browser or the phone calls its own language ("es-MX"), when known. Where that IS the page's
+ * language, the hour is written the device's own way, as its dates and clock times are (`dateLocaleOf`,
+ * ./languages.ts): a Mexican phone that reads Spanish writes "2 p.m.", where Spanish alone would write "14"
+ * (plans/171, piece 2f). It is named here, never left to the device, so that the server writes the same hour
+ * as the device would. English takes no notice of it: it reads to the letter as it always did.
  */
-export function hourSaid(hour: number, language: Language, small = false): string {
+export function hourSaid(hour: number, language: Language, small = false, own?: string | null): string {
   const twelve = hour % 12 === 0 ? 12 : hour % 12;
   const half = hour < 12 ? "AM" : "PM";
   const english = `${twelve} ${small ? half.toLowerCase() : half}`;
   if (language === ENGLISH) return english;
+  const moment = A_MONDAY + (hour - 12) * 3_600_000;
+  if (own && languageOf(own) === language) {
+    try {
+      // (Some devices write their language with an underscore, "es_MX".)
+      return writerOf(own.replace(/_/g, "-"), "hour", { hour: "numeric" }).format(moment);
+    } catch {
+      // A tag the device's knowledge of dates cannot read: the language's own way, below.
+    }
+  }
   try {
-    return writerOf(language, "hour", { hour: "numeric" }).format(A_MONDAY + (hour - 12) * 3_600_000);
+    return writerOf(language, "hour", { hour: "numeric" }).format(moment);
   } catch {
     return english;
   }

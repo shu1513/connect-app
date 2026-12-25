@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
-import { WAIT_WORDS } from "@/lib/home/wait-hours";
 import { handleProblem, tidyHandle } from "@/lib/profiles/handles";
 import { stopWait } from "@/lib/waits/waits";
+import { words } from "@/words/areas";
 
 /**
  * Stops "Tell me when a time opens" for one host, from the phone app (plans/149, part 3):
@@ -17,12 +17,14 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   const asked = await appRequest(request, "member");
   if (asked instanceof Response) return asked;
   const handle = tidyHandle((await ctx.params).handle);
+  // What it answers is said in the language the app asked in (plans/171, piece 2f).
+  const said = words(asked.language, "notify");
   try {
     const [host] = handleProblem(handle) ? [] : await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.handle, handle));
     if (host) await stopWait({ customerId: asked.person!.id, hostId: host.userId });
   } catch (error) {
     console.error(`[time waits] could not stop from the app (${error instanceof Error ? error.name : "unknown error"})`);
-    return refuse("not_valid", WAIT_WORDS.wentWrong);
+    return refuse("not_valid", said.wentWrong, undefined, asked.language);
   }
-  return answer({ words: WAIT_WORDS.nowStopped });
+  return answer({ words: said.nowStopped });
 }

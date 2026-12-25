@@ -5,13 +5,11 @@ import { readChoices } from "@/lib/app-door/people";
 import type { AppBlockDone, AppFollowDone } from "@/lib/app-door/types";
 import { saveChoices } from "@/lib/follows/emails";
 import { follow, FollowError, unfollow } from "@/lib/follows/follows";
-import { FOLLOWING_WORDS } from "@/lib/people/people-words";
 import { handleProblem, tidyHandle } from "@/lib/profiles/handles";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { block, BlockError } from "@/lib/safety/blocks";
-
-const WRONG = FOLLOWING_WORDS.wentWrong;
+import { words } from "@/words/areas";
 
 /** The host a handle belongs to, whatever the state of her page: only ever used to end or adjust the asker's own following. */
 async function hostOf(typed: string): Promise<string | null> {
@@ -35,9 +33,8 @@ async function hostOf(typed: string): Promise<string | null> {
  * diary posts is not among these, and is never touched from here:** the function underneath
  * changes only what it is handed, so the choice a person made on the website stays as it was.
  *
- * A refusal is answered in the language the app asked in (plans/171, piece 2e). The sentences following and
- * blocking themselves refuse with are English until their own pieces move them (2f, part 4): a refusal of
- * following already goes through `refuseWith`, so it is said in that language from the day its sentence is.
+ * A refusal is answered in the language the app asked in (plans/171, piece 2e), and so is everything following says
+ * (piece 2f). The sentences blocking itself refuses with are English until their own piece moves them (part 4).
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[handle]/[step]">) {
   const { handle, step } = await ctx.params;
@@ -50,6 +47,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   const now = new Date();
+  const said = words(asked.language, "following");
+  const WRONG = said.wentWrong;
 
   if (step === "follow") {
     try {
@@ -94,7 +93,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   }
 
   // The choices, read by the one reading the list "Hosts I follow" uses too (part 17).
-  const choice = readChoices(await request.json().catch(() => null));
+  const choice = readChoices(await request.json().catch(() => null), asked.language);
   if ("problem" in choice) return refuse("not_valid", choice.problem ?? undefined, undefined, asked.language);
   try {
     // A name that is no host's is handed on as a host nobody can follow, so that it is answered by the very same
@@ -105,5 +104,5 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
     if (!(error instanceof FollowError)) console.error("[follows] could not save the choice of emails", error);
     return error instanceof FollowError ? refuseWith("not_valid", error, asked.language) : refuse("not_valid", WRONG, undefined, asked.language);
   }
-  return answer({ words: FOLLOWING_WORDS.choicesSaved });
+  return answer({ words: said.choicesSaved });
 }
