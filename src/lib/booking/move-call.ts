@@ -28,7 +28,6 @@ import { completeMoneyOperation, lockPayment, OutcomeUnknownError, startMoneyOpe
 import { ownPaymentOf } from "@/lib/payments/own";
 import { holdServesMove, payOpensAt } from "@/lib/payments/rules";
 import { mayStillAct } from "@/lib/safety/may-act";
-import { otherPersonNamed } from "@/lib/calendar/ics";
 import { calendarFileFor } from "@/lib/calendar/way";
 import { busyOf, endRequestsInTheWay, isOverlap, lockCalendars, offerOf, slotInput, takenAsHost, type Offer } from "./bookings";
 import { CalendarError, momentIn } from "./calendar";
@@ -381,9 +380,9 @@ async function tellMoved(tx: Tx, input: { proposal: TimeProposal; booking: Booki
       path: `/calls/${call.id}`,
       emailExpiresAt: input.to,
       // The email carries an invitation for the new time, under the call's own number and with a count one higher,
-      // so the person's calendar moves the entry it has (plans/145, part 1). The entry names the other person as it
-      // always did (the calendar's own words for a missing name).
-      calendarFile: await calendarFileFor(tx, { booking: input.booking, to, role, otherName: otherName ?? otherPersonNamed(null, otherIs), kind: "invitation" }),
+      // so the person's calendar moves the entry it has (plans/145, part 1). A missing name is handed over as
+      // missing: the calendar says "your host" or "your customer" itself, in the receiver's language.
+      calendarFile: await calendarFileFor(tx, { booking: input.booking, to, role, otherName: otherName ?? null, kind: "invitation" }),
       language,
     });
     if (told) await queueConnectWrote(tx, { to: to.id, key, cause: "call_moved", aboutId: proposal.id, expiresAt: input.to });

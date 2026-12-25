@@ -245,10 +245,11 @@ describe("a call moves: both of its people are told, each in their own language 
     ]);
   });
 
-  it("a host whose page cannot be read is \"your host\" in the message, and in the calendar entry as it always was", async () => {
+  it("a host whose page cannot be read is \"your host\" in the message; the calendar entry gets the name as missing and says it itself", async () => {
     rows({ timeZone: "America/New_York", language: null }, { timeZone: "America/New_York", language: null }, []);
     await chooseMovedTime({ proposalId: PROPOSAL, personId: HOST, startsAt: NEW, now });
     expect(play.told[1].subject).toBe("Your call with your host moved to Saturday, December 5 at 10:00 AM EST");
-    expect(play.files[1].otherName).toBe("your host");
+    // The calendar piece writes "your host" itself, in the receiver's language (src/lib/calendar/way.ts).
+    expect(play.files[1].otherName).toBeNull();
   });
 });
