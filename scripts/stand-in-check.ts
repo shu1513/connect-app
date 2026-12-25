@@ -104,7 +104,7 @@ async function main() {
   const I = await import("../src/lib/safety/identity");
   const A = await import("../src/legal/accept");
   const { currentVersion } = await import("../src/legal/versions");
-  const { IDENTITY_WORDS } = await import("../src/lib/safety/identity-words");
+  const { ID_CHECK_REFUSALS, ID_CHECK_TERMS } = await import("../src/lib/safety/identity-words");
   const { stripeIdentityUrl } = await import("../src/lib/safety/stand-in-words");
   type CallRow = typeof schema.calls.$inferSelect;
   type Person = { id: string; name: string; email: string };
@@ -776,10 +776,10 @@ async function main() {
 
       // The box above the button (decision 23).
       const page = (await send("/identity", { jar: tomJar })).text;
-      check("the identity page has the unticked box with its sentence, above the button", /<input type="checkbox"[^>]*name="own"/.test(page) && !/<input type="checkbox"[^>]*checked[^>]*name="own"/.test(page) && words(page).includes(IDENTITY_WORDS.own));
+      check("the identity page has the unticked box with its sentence, above the button", /<input type="checkbox"[^>]*name="own"/.test(page) && !/<input type="checkbox"[^>]*checked[^>]*name="own"/.test(page) && words(page).includes(ID_CHECK_TERMS.own));
       check("and no longer says that Connect never sees the photos", !words(page).includes("We never see or keep the photos") && words(page).includes("our team may look at your ID picture at Stripe"));
       const unticked = await press("/identity", ['name="own"'], {}, tomJar);
-      check("without the tick no check is started, and nothing is written down", noticeOf(unticked.to) === IDENTITY_WORDS.ownNeeded && (await checksOf(tom.id)).length === 0 && (await db.select().from(schema.agreementAcceptances).where(eq(schema.agreementAcceptances.userId, tom.id))).length === 0, noticeOf(unticked.to));
+      check("without the tick no check is started, and nothing is written down", noticeOf(unticked.to) === ID_CHECK_REFUSALS.ownNeeded && (await checksOf(tom.id)).length === 0 && (await db.select().from(schema.agreementAcceptances).where(eq(schema.agreementAcceptances.userId, tom.id))).length === 0, noticeOf(unticked.to));
       const ticked = await press("/identity", ['name="own"'], { own: "on" }, tomJar);
       const [started] = await checksOf(tom.id);
       check("with it, the check starts at Stripe, and its own line holds the version of the notice that has the sentence", ticked.status === 303 && /^https:\/\/verify\.stripe\.com\//.test(ticked.to) && started?.status === "started" && started.noticeVersion === noticeNow, `${ticked.status} ${ticked.to.slice(0, 40)}`);

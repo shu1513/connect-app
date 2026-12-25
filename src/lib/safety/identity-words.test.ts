@@ -1,0 +1,296 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+
+// Only the kinds of refusal are tried here: everything that asks the database or Stripe is covered by the check scripts.
+vi.mock("@/db", async () => ({ db: {}, schema: await import("@/db/schema") }));
+vi.mock("server-only", () => ({}));
+
+import { AgreementError, STALE_AGREEMENTS } from "@/legal/accept";
+import { AGREEMENT_REFUSALS } from "@/legal/refusal-words";
+import { APP_NAME } from "@/lib/home/app-name";
+import { BOOKING_WORDS } from "@/lib/home/booking-words";
+import { FRAME_WORDS } from "@/lib/home/frame-words";
+import { ID_CHECK_WORDS } from "@/lib/home/id-check-words";
+import { isRefusal, Refusal } from "@/lib/home/refusal";
+import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
+import { sentencesOf, translated } from "@/lib/home/translated";
+import { faultsOfEnglish } from "@/lib/home/translation-rules";
+import { AREAS } from "@/words/areas";
+import { refusalAreas, refusalSaid, saidIn } from "@/words/said";
+import { IdentityError } from "./identity";
+import { idCheckTitle, idNeededSaid } from "./identity-said";
+import {
+  agreeSaid,
+  HOST_ID_WORDS,
+  hostIdNeededWords,
+  ID_CHECK_EMAILS,
+  ID_CHECK_REFUSALS,
+  ID_CHECK_TERMS,
+  idNeededLineOf,
+  idNeededWith,
+  noTriesSaid,
+  noticeTitleSaid,
+  refusalWords,
+  startButton,
+  triesSaid,
+} from "./identity-words";
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+const leaves = (value: unknown): unknown[] => (value !== null && typeof value === "object" ? Object.values(value).flatMap(leaves) : [value]);
+
+describe("the identity check's areas (plans/171, part 3, piece 3g)", () => {
+  it("are four areas of sentences only, each sentence sound", () => {
+    expect(AREAS["id-check"]).toBe(ID_CHECK_WORDS);
+    expect(AREAS["id-check-terms"]).toBe(ID_CHECK_TERMS);
+    expect(AREAS["id-check-refusals"]).toBe(ID_CHECK_REFUSALS);
+    expect(AREAS["agreement-refusals"]).toBe(AGREEMENT_REFUSALS);
+    for (const area of [ID_CHECK_WORDS, ID_CHECK_TERMS, ID_CHECK_REFUSALS, AGREEMENT_REFUSALS]) {
+      expect(leaves(area).filter((leaf) => typeof leaf !== "string")).toEqual([]);
+      expect(sentencesOf(area).flatMap((one) => faultsOfEnglish(one.english).map((fault) => `${one.name}: ${fault}`))).toEqual([]);
+    }
+  });
+
+  it('a sentence stands once: "Confirm who I am", "My account" and "Continue" are other areas\' words', () => {
+    const mine = [ID_CHECK_WORDS, ID_CHECK_TERMS, ID_CHECK_REFUSALS, AGREEMENT_REFUSALS].flatMap((area) => sentencesOf(area).map((one) => one.english));
+    expect(new Set(mine).size).toBe(mine.length);
+    for (const elsewhere of [BOOKING_WORDS.confirmId.button, FRAME_WORDS.account, SIGN_IN_WORDS.goOn]) expect(mine).not.toContain(elsewhere);
+    expect([BOOKING_WORDS.confirmId.button, FRAME_WORDS.account, SIGN_IN_WORDS.goOn]).toEqual(["Confirm who I am", "My account", "Continue"]);
+    expect(idCheckTitle("en")).toBe("Confirm who I am");
+  });
+
+  it("what a person agrees to is an area of its own, of exactly these four sentences, word for word", () => {
+    expect(ID_CHECK_TERMS).toEqual({
+      agree: "By pressing the button you confirm that you have read this notice, and you agree that Stripe, for {app}, compares a picture of your face with your identity document as it describes.",
+      own: "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me.",
+      start: "I agree, continue to Stripe",
+      startAgain: "I agree, start a new check at Stripe",
+    });
+    expect(agreeSaid(ID_CHECK_TERMS, "en")).toBe(`By pressing the button you confirm that you have read this notice, and you agree that Stripe, for ${APP_NAME}, compares a picture of your face with your identity document as it describes.`);
+    expect([startButton(ID_CHECK_TERMS, false), startButton(ID_CHECK_TERMS, true)]).toEqual(["I agree, continue to Stripe", "I agree, start a new check at Stripe"]);
+    // None of them stands in an area a round of translating takes without the lawyer.
+    const agreed = Object.values(ID_CHECK_TERMS) as string[];
+    expect(sentencesOf(ID_CHECK_WORDS).filter((one) => agreed.includes(one.english))).toEqual([]);
+  });
+});
+
+describe('the page "Confirm who I am" reads in English as it always did', () => {
+  it("the page's own sentences", () => {
+    expect(ID_CHECK_WORDS.passed).toBe("Done. Your identity is confirmed.");
+    expect(ID_CHECK_WORDS.what).toBe("Stripe checks your photo ID and a selfie to confirm that you are 18 or older.");
+    expect(ID_CHECK_WORDS.pending).toBe("Your last check is still being looked at. This usually takes a minute or two.");
+    // The website wrote the second sentence after the first by hand.
+    expect(ID_CHECK_WORDS.pendingReload).toBe(`${ID_CHECK_WORDS.pending} Reload this page to see the result.`);
+    expect(noTriesSaid(ID_CHECK_WORDS, "en")).toBe("You have used all 3 tries. Please write to us.");
+    expect([3, 2, 1].map((left) => triesSaid(ID_CHECK_WORDS, left, "en"))).toEqual(["3 of 3 tries left", "2 of 3 tries left", "1 of 3 tries left"]);
+    expect(ID_CHECK_WORDS.noticeOpen).toBe("open it on its own page");
+    expect(ID_CHECK_WORDS.small).toBe("Hosts you ask for a call can see that your ID is confirmed. They never see your ID, your photos or the name on it.");
+    expect(ID_CHECK_WORDS.notStarted).toBe("The check could not be started. Please try again.");
+    expect([ID_CHECK_WORDS.backWhere, ID_CHECK_WORDS.goOnWhere]).toEqual(["Back to where I was", "Continue where I was"]);
+  });
+
+  it("the notice keeps its own name, a legal document's; only \"draft\" is said around it", () => {
+    expect(noticeTitleSaid(ID_CHECK_WORDS, "Identity Check Notice", false, "en")).toBe("Identity Check Notice");
+    expect(noticeTitleSaid(ID_CHECK_WORDS, "Identity Check Notice", true, "en")).toBe("Identity Check Notice (draft, not in force yet)");
+  });
+
+  it("a check refused for its ID: each kind has its own sentence, and none names an account", () => {
+    expect(refusalWords(ID_CHECK_WORDS, "same_id", "en")).toBe(
+      `This ID is already linked to another ${APP_NAME} account. One person can have one account. We have sent an email to that account's address, so you can find it. If you cannot use that account, write to us.`,
+    );
+    expect(refusalWords(ID_CHECK_WORDS, "same_id_gone", "en")).toBe(`This ID cannot be used for a new ${APP_NAME} account. If you think this is a mistake, write to us.`);
+    expect(refusalWords(ID_CHECK_WORDS, "unreadable", "en")).toBe(
+      "We could not read the number on this ID. Please try again, or use another ID (a passport, a driving licence or an ID card). This did not use up one of your tries.",
+    );
+    expect(refusalWords(ID_CHECK_WORDS, null, "en")).toBeNull();
+    expect(ID_CHECK_WORDS.sameIdGone).not.toContain("email");
+  });
+
+  it("back from Stripe's pages, on the website and for someone who came from the phone app", () => {
+    expect([ID_CHECK_WORDS.backPassed, ID_CHECK_WORDS.backPending, ID_CHECK_WORDS.backNotThrough, ID_CHECK_WORDS.backNotRead]).toEqual([
+      "Thank you. Your identity is confirmed.",
+      "Thank you. Stripe is still checking; this usually takes a minute or two. Reload this page in a moment.",
+      "The check did not go through. You can try again.",
+      "We could not read the result from Stripe just now. Please reload this page in a minute.",
+    ]);
+    expect(ID_CHECK_WORDS.done).toEqual({
+      tab: "Back to {app}",
+      title: "Thank you",
+      words: "Return to the {app} app to see where your check stands. You can close this page.",
+      button: "Return to the {app} app",
+    });
+  });
+
+  it("what the phone apps say by themselves on their screen", () => {
+    expect(ID_CHECK_WORDS.app).toEqual({ tickFirst: "Please tick the box first.", notOpened: "The page for the check could not be opened on this phone. Please try again." });
+  });
+
+  it("the emails stay as they were, outside every area (part 5)", () => {
+    expect(ID_CHECK_EMAILS.holderSubject).toBe(`Someone tried to use your ID for another ${APP_NAME} account`);
+    expect(ID_CHECK_EMAILS.holderEmail).toBe(
+      `Someone tried to use the ID on your ${APP_NAME} account to confirm a new account. That check was refused: one ID can be linked to one account only.\n\nIf it was you: one person can have one account, and this is yours. Sign in with this email address.\n\nIf it was not you, write to us.`,
+    );
+    expect(ID_CHECK_EMAILS.holderEmail).not.toMatch(/@|name/i);
+    expect([HOST_ID_WORDS.inEmail, HOST_ID_WORDS.inEmailPending, HOST_ID_WORDS.inEmailNoTries]).toEqual([
+      "Before you can accept it, confirm who you are with a photo of your ID and a selfie. It takes a few minutes:",
+      "Before you can accept it, your ID check has to be finished. See where it stands:",
+      "Before you can accept it, you need to confirm who you are, and you have used all 3 tries of the ID check. Please write to us.",
+    ]);
+    const handedOut = Object.values(AREAS).flatMap((area) => sentencesOf(area).map((one) => one.english));
+    for (const email of Object.values(ID_CHECK_EMAILS)) expect(handedOut).not.toContain(email);
+  });
+});
+
+describe("the line a host reads until she has passed (plans/82)", () => {
+  it("reads in English as it always did, for each place she stands", () => {
+    expect(hostIdNeededWords("to_do", HOST_ID_WORDS.toAccept)).toEqual({ line: "Confirm who you are to accept this request.", button: "Confirm who I am" });
+    expect(hostIdNeededWords("to_do", HOST_ID_WORDS.toUse)).toEqual({ line: "Confirm who you are to use this.", button: "Confirm who I am" });
+    for (const line of [HOST_ID_WORDS.toAccept, HOST_ID_WORDS.toUse]) {
+      expect(hostIdNeededWords("pending", line)).toEqual({ line: "Your ID check is not finished yet.", button: "See where my check stands" });
+      expect(hostIdNeededWords("no_tries", line)).toEqual({ line: "You have used all 3 tries of the ID check. Please write to us.", button: null });
+      expect(hostIdNeededWords("passed", line)).toBeNull();
+    }
+  });
+
+  it("asked by a sentence's name or by its English, in English it is the same answer", () => {
+    expect([idNeededLineOf("toAccept"), idNeededLineOf(HOST_ID_WORDS.toAccept), idNeededLineOf("toUse"), idNeededLineOf(HOST_ID_WORDS.toUse)]).toEqual(["toAccept", "toAccept", "toUse", "toUse"]);
+    for (const stand of ["passed", "pending", "no_tries", "to_do"] as const) {
+      expect(idNeededSaid(stand, "toAccept", "en")).toEqual(hostIdNeededWords(stand, HOST_ID_WORDS.toAccept));
+      expect(idNeededSaid(stand, "toUse", "en")).toEqual(hostIdNeededWords(stand, HOST_ID_WORDS.toUse));
+    }
+  });
+
+  it("the names the code had before are the areas' own entries, not copies", () => {
+    expect(HOST_ID_WORDS.toAccept).toBe(ID_CHECK_WORDS.needed.toAccept);
+    expect(HOST_ID_WORDS.toUse).toBe(ID_CHECK_WORDS.needed.toUse);
+    expect(HOST_ID_WORDS.button).toBe(BOOKING_WORDS.confirmId.button);
+    expect([HOST_ID_WORDS.refusedAccept, HOST_ID_WORDS.refusedNow, HOST_ID_WORDS.refusedMembership, HOST_ID_WORDS.refusedKeep]).toEqual([
+      ID_CHECK_REFUSALS.beforeAccept,
+      ID_CHECK_REFUSALS.beforeNow,
+      ID_CHECK_REFUSALS.beforeMembership,
+      ID_CHECK_REFUSALS.beforeKeep,
+    ]);
+  });
+});
+
+describe("what the server refuses with", () => {
+  it("reads in English as it always did", () => {
+    expect(ID_CHECK_REFUSALS).toEqual({
+      ownNeeded: "Please tick the box first: this check must be your own, with your own ID.",
+      passedAlready: "You have already passed the identity check.",
+      noTriesLeft: "You have used all your tries. Please write to us.",
+      noStripePage: "Stripe did not return a page to go to. Please try again.",
+      beforeAccept: "Confirm who you are before you accept a request.",
+      beforeNow: "Confirm who you are before you switch on Available now.",
+      beforeMembership: "Confirm who you are before you offer a membership.",
+      beforeKeep: "Confirm who you are before you keep or propose a time for someone.",
+    });
+    expect(AGREEMENT_REFUSALS).toEqual({ changed: "These documents have changed since this page was opened. Please read them again." });
+    expect(STALE_AGREEMENTS).toBe(AGREEMENT_REFUSALS.changed);
+  });
+
+  it("each is thrown as a refusal that knows its sentence, with the English message it always had", () => {
+    for (const sentence of Object.values(ID_CHECK_REFUSALS)) {
+      const error = new IdentityError(sentence);
+      expect(error).toBeInstanceOf(Refusal);
+      expect(error.message).toBe(sentence);
+      expect(isRefusal(error, sentence)).toBe(true);
+      expect(refusalSaid(error, "en")).toBe(sentence);
+    }
+    const stale = new AgreementError(STALE_AGREEMENTS);
+    expect(stale).toBeInstanceOf(Refusal);
+    expect(stale).toBeInstanceOf(Error);
+    expect(stale).not.toBeInstanceOf(IdentityError);
+    expect(stale.message).toBe("These documents have changed since this page was opened. Please read them again.");
+    expect(isRefusal(stale, AGREEMENT_REFUSALS.changed)).toBe(true);
+    // A refusal thrown under a name from before piece 3g is the same refusal.
+    expect(isRefusal(new Refusal(HOST_ID_WORDS.refusedKeep), ID_CHECK_REFUSALS.beforeKeep)).toBe(true);
+  });
+
+  it("both areas are looked in for a refusal's sentence, and no refusal stands in two such areas", () => {
+    expect(refusalAreas()).toEqual(expect.arrayContaining(["id-check-refusals", "agreement-refusals"]));
+    const all = refusalAreas().flatMap((area) => sentencesOf(AREAS[area]).map((one) => one.english));
+    for (const sentence of [...Object.values(ID_CHECK_REFUSALS), ...Object.values(AGREEMENT_REFUSALS)]) expect(all.filter((one) => one === sentence), sentence).toHaveLength(1);
+    // Found there for a reader of another language (English until the founder says "translate").
+    const german = saidIn(["id-check-refusals", "agreement-refusals"], "de");
+    expect(german.get(ID_CHECK_REFUSALS.ownNeeded)).toBeTruthy();
+    expect(german.get(AGREEMENT_REFUSALS.changed)).toBeTruthy();
+  });
+});
+
+describe("another language orders a sentence its own way", () => {
+  // Made-up translations, only to show that each sentence is filled whole. No translation file is read.
+  const german = translated(ID_CHECK_WORDS, {
+    tries: [ID_CHECK_WORDS.tries, "Von {tries, plural, one {# Versuch} other {# Versuchen}} noch {left} übrig"],
+    noTries: [ID_CHECK_WORDS.noTries, "Schreib uns bitte: {tries, plural, one {dein # Versuch ist} other {alle # Versuche sind}} verbraucht."],
+    noticeDraft: [ID_CHECK_WORDS.noticeDraft, "Entwurf, noch nicht in Kraft: {notice}"],
+    sameIdGone: [ID_CHECK_WORDS.sameIdGone, "Für ein neues Konto bei {app} kann dieser Ausweis nicht verwendet werden."],
+    "needed.toUse": [ID_CHECK_WORDS.needed.toUse, "Um das zu nutzen, bestätige, wer du bist."],
+    "needed.noTries": [ID_CHECK_WORDS.needed.noTries, "Die Ausweisprüfung: {tries, plural, one {# Versuch} other {alle # Versuche}} verbraucht. Schreib uns bitte."],
+    "needed.buttonPending": [ID_CHECK_WORDS.needed.buttonPending, "Stand meiner Prüfung"],
+  });
+  const terms = translated(ID_CHECK_TERMS, { agree: [ID_CHECK_TERMS.agree, "Für {app} vergleicht Stripe dein Gesicht mit deinem Ausweis, wie dieser Hinweis es beschreibt. Mit dem Knopf stimmst du zu."] });
+
+  it("the page's sentences", () => {
+    expect(triesSaid(german, 2, "de")).toBe("Von 3 Versuchen noch 2 übrig");
+    expect(noTriesSaid(german, "de")).toBe("Schreib uns bitte: alle 3 Versuche sind verbraucht.");
+    // The notice's name stays the document's own, wherever the language puts it.
+    expect(noticeTitleSaid(german, "Identity Check Notice", true, "de")).toBe("Entwurf, noch nicht in Kraft: Identity Check Notice");
+    expect(noticeTitleSaid(german, "Identity Check Notice", false, "de")).toBe("Identity Check Notice");
+    expect(refusalWords(german, "same_id_gone", "de")).toBe(`Für ein neues Konto bei ${APP_NAME} kann dieser Ausweis nicht verwendet werden.`);
+    expect(agreeSaid(terms, "de")).toBe(`Für ${APP_NAME} vergleicht Stripe dein Gesicht mit deinem Ausweis, wie dieser Hinweis es beschreibt. Mit dem Knopf stimmst du zu.`);
+    // A sentence with no translation yet stays the English one.
+    expect(refusalWords(german, "same_id", "de")).toBe(refusalWords(ID_CHECK_WORDS, "same_id", "en"));
+    expect(german.passed).toBe(ID_CHECK_WORDS.passed);
+    expect(startButton(terms, false)).toBe(ID_CHECK_TERMS.start);
+  });
+
+  it("the host's line, with the way to the check in the same language", () => {
+    const said = { needed: german.needed, button: "Bestätigen, wer ich bin" };
+    expect(idNeededWith(said, "to_do", "toUse", "de")).toEqual({ line: "Um das zu nutzen, bestätige, wer du bist.", button: "Bestätigen, wer ich bin" });
+    expect(idNeededWith(said, "to_do", "toAccept", "de")).toEqual({ line: ID_CHECK_WORDS.needed.toAccept, button: "Bestätigen, wer ich bin" });
+    expect(idNeededWith(said, "pending", "toUse", "de")).toEqual({ line: ID_CHECK_WORDS.needed.pending, button: "Stand meiner Prüfung" });
+    expect(idNeededWith(said, "no_tries", "toAccept", "de")).toEqual({ line: "Die Ausweisprüfung: alle 3 Versuche verbraucht. Schreib uns bitte.", button: null });
+    expect(idNeededWith(said, "passed", "toUse", "de")).toBeNull();
+  });
+});
+
+describe("the pages, the door and the app's screen say nothing by themselves", () => {
+  const FILES = [
+    "../../app/identity/page.tsx",
+    "../../app/identity/actions.ts",
+    "../../app/identity/return/page.tsx",
+    "../../app/identity/done/page.tsx",
+    "../../components/host-id-needed.tsx",
+    "../app-door/identity.ts",
+    "../../app/api/app/identity/route.ts",
+    "../../app/api/app/identity/start/route.ts",
+    "../../../mobile/src/app/identity.tsx",
+    "../../../mobile/src/requests/id-needed.tsx",
+  ];
+  // Every sentence without a blank, and the beginning of each one with: none is typed into a page.
+  const typed = [ID_CHECK_WORDS, ID_CHECK_TERMS, ID_CHECK_REFUSALS, AGREEMENT_REFUSALS].flatMap((area) => sentencesOf(area).map((one) => one.english.split("{")[0])).filter((start) => start.length >= 12);
+
+  it("no sentence of the check is written in them, between quotes or as the words of a part", () => {
+    for (const file of FILES) {
+      const code = read(file);
+      for (const start of typed) {
+        expect(code, `${file}: "${start}"`).not.toContain(`"${start}`);
+        expect(code, `${file}: "${start}"`).not.toContain(`\`${start}`);
+        expect(code, `${file}: "${start}"`).not.toContain(`>${start}`);
+      }
+      // (The pages' own comments name the page: "Confirm who I am". As a title or a label it is not typed.)
+      for (const label of ['"Thank you"', 'label="Continue"', 'title: "Confirm who I am"', 'label="Confirm who I am"', '"My account"', ">Thank you<", "Continue where I was\n", "Reload this page"]) expect(code, `${file}: ${label}`).not.toContain(label);
+    }
+  });
+
+  it("each asks for the reader's language: a page the page's, a door address the asker's, the app its own", () => {
+    for (const page of ["../../app/identity/page.tsx", "../../app/identity/actions.ts", "../../app/identity/return/page.tsx", "../../app/identity/done/page.tsx", "../../components/host-id-needed.tsx"]) expect(read(page), page).toContain("await viewerLanguage()");
+    expect(read("../../app/api/app/identity/route.ts")).toContain("identityFor(asked.person!, asked.language)");
+    const start = read("../../app/api/app/identity/start/route.ts");
+    expect(start).toContain('refuseWith("not_valid", error, asked.language)');
+    expect(start).toContain('words(asked.language, "id-check").notStarted');
+    const screen = read("../../../mobile/src/app/identity.tsx");
+    expect(screen).toContain('useWords("id-check").app');
+    expect(screen).toContain('useWords("sign-in").goOn');
+  });
+});
