@@ -193,9 +193,13 @@ export function blockWords(block: Span, said: GridSaid = GRID_ENGLISH): string {
   return say(said.words.span, timesIn(said, inside(said, "span"), block), said.language);
 }
 
-/** "9:00 AM – 12:00 PM": what a block of the calendar shows. */
+/**
+ * "9:00 AM – 12:00 PM": what a block of the calendar shows. A label drawn alone, with no word in it: its hours
+ * follow the reader at once. (A translation of "{from} – {to}" may be the same letters as the English, so whether
+ * it "still waits" cannot be told from it.)
+ */
 export function rangeWords(block: Span, said: GridSaid = GRID_ENGLISH): string {
-  return say(said.words.range, timesIn(said, inside(said, "range"), block), said.language);
+  return say(said.words.range, timesIn(said, said.language, block), said.language);
 }
 
 /** One stretch in the list of a day's hours: "9:00 AM to 12:00 PM", and "… (members only)" for one only members can book. */
@@ -211,7 +215,8 @@ export function listedWords(block: Span & { membersOnly: boolean }, said: GridSa
 export function dateLineWords(day: string, hours: readonly Span[], list: Pick<ListSentences, "start" | "middle">, said: GridSaid = GRID_ENGLISH): string {
   if (hours.length === 0) return say(said.words.dateClosed, { day: dayIn(said, inside(said, "dateClosed"), day) }, said.language);
   const listed = listSaid({ two: said.words.hoursTwo, start: list.start, middle: list.middle, end: said.words.hoursEnd }, hours.map((block) => blockWords(block, said)), said.language);
-  return say(said.words.dateHours, { day: dayIn(said, inside(said, "dateHours"), day), hours: listed }, said.language);
+  // "{day}: {hours}" has no word of its own either: the day is written in the language its stretches are written in.
+  return say(said.words.dateHours, { day: dayIn(said, inside(said, "span"), day), hours: listed }, said.language);
 }
 
 /**
