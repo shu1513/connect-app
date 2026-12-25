@@ -42,6 +42,7 @@ import { PROPOSE_FORM_WORDS } from "../../../src/lib/home/propose-draft";
 import { LENGTH_WORDS } from "../../../src/lib/home/length-words";
 import { HOURS_WORDS } from "../../../src/lib/home/hours-words";
 import { HOURS_GRID_WORDS } from "../../../src/lib/home/hours-grid-words";
+import { KEPT_TIME_WORDS } from "../../../src/lib/home/kept-time-words";
 
 /** The areas the app says itself, by the name of their translation file. */
 export const APP_AREAS = {
@@ -105,6 +106,8 @@ export const APP_AREAS = {
   hours: HOURS_WORDS,
   /** The calendar a host paints her hours on, and the people who wait for a time in an hour (piece 3m): the same. What only the website says about members (the area "hours-grid-web") is not carried here. */
   "hours-grid": HOURS_GRID_WORDS,
+  /** "A time for one person" on the screen of her hours (piece 3n): the same. The server sends most of it with the screen; the app says from here what it says by itself (who the time is for, the line under the calendar, the question before a kept time is removed). What keeping a time is refused with is the server's to say (the area "kept-time-refusals"), and is not carried here. */
+  "kept-time": KEPT_TIME_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 

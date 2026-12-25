@@ -1,86 +1,101 @@
 /**
- * The sentences about a time a host keeps for one person (plans/56-a-time-for-one-person.md): the
- * section on her calendar page, what she is told when a time cannot be kept, and the two messages
- * to the person. The booking page's own sentences for a kept time are with the rest of that page's,
- * in book-words.ts; the box on her page is with her page's, in src/lib/home/host-words.ts.
+ * The sentences about a time a host keeps for one person (plans/56-a-time-for-one-person.md).
+ *
+ * What the HOST reads is said in her language since plans/171, part 3, piece 3n: the part of her page "Available
+ * hours" and of the apps' screen is the area "kept-time" (src/lib/home/kept-time-words.ts), and what keeping,
+ * removing or proposing a time is refused with is the area "kept-time-refusals" (./kept-refusals.ts). What the
+ * person the time is kept for reads on the host's page and the booking page was moved by part 2 (the areas
+ * "host-page" and "booking").
+ *
+ * What stays here:
+ *
+ * - The messages to the person (a message under "Messages" and an email with the same words), in English until
+ *   part 5: they are written once, into another person's messages, by a step that does not know who reads.
+ * - The same sentences in English under their old names, built on the two areas. Other screens that are not
+ *   moved yet still read them from here ("Propose another time": src/lib/booking/proposals.ts,
+ *   src/lib/app-door/requests.ts, src/app/api/app/bookings/[id]/[step]/route.ts), and so do the check scripts
+ *   that hold this English to the letter (scripts/kept-time-check.ts and its neighbours). A refusal thrown from
+ *   one of these entries is the very sentence of the area, so it is said in the reader's language all the same.
  */
+import { cardLineSaid, KEPT_TIME_WORDS, keptLineSaid, personLineSaid, startSaid } from "@/lib/home/kept-time-words";
+import { say } from "@/lib/home/say";
+import { KEPT_TIME_REFUSALS, lengthGoneSaid } from "./kept-refusals";
 import { KEPT, lengthWords, PROPOSAL_HOURS } from "./rules";
 
-export const KEPT_WORDS = {
-  // --- The host's calendar page
-  title: "A time for one person",
-  words:
-    // (Five sentences until 18 December 2026; the founder: only what she must know, short.)
-    "Keep a time for a past customer. They can book it without waiting for your answer.",
-  noPeople: "There is nobody you can keep a time for right now.",
-  person: "For",
-  /** One person to choose; `lastCall` is the day of their last call, in her calendar's time zone. It tells two people with one name apart. */
-  personLine: (name: string, lastCall: string) => `${name} (last call ${lastCall})`,
-  /** The first line of the list of people: nobody is chosen until she chooses (plans/97-keep-a-time-on-a-calendar.md). */
-  choose: "Choose a person",
-  /** The card of the person chosen: how often the two have talked, and when last (in her calendar's time zone). */
-  cardLine: (calls: number, lastCall: string) => `${calls} ${calls === 1 ? "call" : "calls"} with you · last call ${lastCall}`,
-  noCard: "Nothing can be shown about this person right now.",
-  /** The press never reached the server, or its answer never came. */
-  notSent: "That could not be sent. Check your connection, look at the list of times you are keeping, and try again if it is not there.",
-  /** Over the calendar she chooses the time on. */
-  gridHow: "Press a time on the calendar to put the call there. With a mouse you can drag it to another time or day. Or type the day and time under the calendar.",
-  /** The same in the phone apps, where a drag scrolls the screen. */
-  gridHowPhone: "Tap a time on the calendar to put the call there, or choose the day and time under the calendar.",
-  // ("You are taken" read oddly: the founder, 15 December 2026.)
-  keyTaken: "Busy",
-  keyShut: "Too soon, or too far ahead",
-  keyBlock: "The time I am choosing",
-  /** On the calendar of "Propose another time" (plans/102): the times of requests that still wait for her answer. */
-  keyAsked: "Asked for, not answered yet",
-  /** What is chosen, in words, under the calendar. */
-  chosen: (day: string, clock: string, length: string) => `${day}, ${clock}, for ${length}.`,
-  start: (timeZone: string) => `Start (${timeZone.replace(/_/g, " ")})`,
-  length: "Length",
-  keep: "Keep this time",
-  listTitle: "Times I am keeping",
-  /** One line of that list; `when` is in her calendar's time zone. */
-  line: (when: string, minutes: number, name: string) => `${when}, ${lengthWords(minutes)}, for ${name}`,
-  remove: "Remove",
-  kept: "That time is now kept, and the person was told.",
-  removed: "That time is no longer kept.",
+const EN = "en";
 
-  // --- Why a time cannot be kept, or removed
-  notYourself: "You cannot keep a time for yourself.",
-  notThisPerson: "You can keep a time only for someone who has been your customer in a call, and only while the two of you can still book with each other.",
-  noStart: "Enter the day and time the call starts.",
-  cannotBeBooked: "You cannot be booked right now, so a time cannot be kept. Check that your page is approved and not hidden, that you have weekly hours, and that your payout account is ready if you charge for calls.",
-  notALength: "Choose one of the call lengths you offer.",
+export const KEPT_WORDS = {
+  // --- The host's calendar page: the area "kept-time", in English.
+  title: KEPT_TIME_WORDS.title,
+  words: KEPT_TIME_WORDS.words,
+  noPeople: KEPT_TIME_WORDS.noPeople,
+  person: KEPT_TIME_WORDS.person,
+  /** One person to choose; `lastCall` is the day of their last call, in her calendar's time zone. It tells two people with one name apart. */
+  personLine: (name: string, lastCall: string) => personLineSaid(KEPT_TIME_WORDS, name, lastCall, EN),
+  choose: KEPT_TIME_WORDS.choose,
+  /** The card of the person chosen: how often the two have talked, and when last (in her calendar's time zone). */
+  cardLine: (calls: number, lastCall: string) => cardLineSaid(KEPT_TIME_WORDS, calls, lastCall, EN),
+  noCard: KEPT_TIME_WORDS.noCard,
+  notSent: KEPT_TIME_WORDS.notSent,
+  gridHow: KEPT_TIME_WORDS.gridHow,
+  gridHowPhone: KEPT_TIME_WORDS.gridHowPhone,
+  keyTaken: KEPT_TIME_WORDS.keyTaken,
+  keyShut: KEPT_TIME_WORDS.keyShut,
+  keyBlock: KEPT_TIME_WORDS.keyBlock,
+  keyAsked: KEPT_TIME_WORDS.keyAsked,
+  start: (timeZone: string) => startSaid(KEPT_TIME_WORDS, timeZone.replace(/_/g, " "), EN),
+  // ("Length" and "Remove" are said from the areas that first wrote them: "host-page" and "cards".)
+  keep: KEPT_TIME_WORDS.keep,
+  listTitle: KEPT_TIME_WORDS.listTitle,
+  /** One line of that list; `when` is in her calendar's time zone. */
+  line: (when: string, minutes: number, name: string) => keptLineSaid(KEPT_TIME_WORDS, when, lengthWords(minutes), name, EN),
+  kept: KEPT_TIME_WORDS.kept,
+  removed: KEPT_TIME_WORDS.removed,
+
+  // --- Why a time cannot be kept, or removed: the area "kept-time-refusals", in English.
+  notYourself: KEPT_TIME_REFUSALS.notYourself,
+  notThisPerson: KEPT_TIME_REFUSALS.notThisPerson,
+  noStart: KEPT_TIME_REFUSALS.noStart,
+  cannotBeBooked: KEPT_TIME_REFUSALS.cannotBeBooked,
+  notALength: KEPT_TIME_REFUSALS.notALength,
   /** (plans/101-booking-on-short-notice.md, rule 6: the same 10 minutes for a paid and a free call.) */
-  tooSoon: (minutes: number) => `That is too soon for the time to be booked. A time you keep must start at least ${minutes} minutes from now.`,
-  tooFar: `A time can be kept up to ${KEPT.daysAhead} days ahead.`,
-  taken: "You are already taken at that time: by a call, your break after one, a request of your own, or another time you are keeping.",
-  tooMany: `You are already keeping ${KEPT.perHost} times. Remove one first.`,
-  tooManyForOne: (name: string) => `You are already keeping ${KEPT.perPerson} times for ${name}. Remove one first.`,
-  notThere: "That kept time can no longer be removed: it was booked or removed already, or its start has passed.",
+  tooSoon: (minutes: number) => say(KEPT_TIME_REFUSALS.tooSoon, { minutes }, EN),
+  tooFar: say(KEPT_TIME_REFUSALS.tooFar, { days: KEPT.daysAhead }, EN),
+  taken: KEPT_TIME_REFUSALS.taken,
+  tooMany: say(KEPT_TIME_REFUSALS.tooMany, { most: KEPT.perHost }, EN),
+  tooManyForOne: (name: string) => say(KEPT_TIME_REFUSALS.tooManyForOne, { most: KEPT.perPerson, name }, EN),
+  notThere: KEPT_TIME_REFUSALS.notThere,
 
   // --- The messages to the person (a message under "Messages" and an email with the same words). `when` is in the person's own time zone.
+  // plans/171, part 5.
   keptSubject: (hostName: string) => `${hostName} has kept a time for you`,
+  // plans/171, part 5.
   keptText: (hostName: string, when: string, minutes: number) =>
     `${hostName} has kept a time for a call with you: ${when}, for ${lengthWords(minutes)}.\n\nNobody else can ask ${hostName} for this time. When you book it, the call is fixed at once, without waiting for an answer, at ${hostName}'s usual price. Open the link to see the details and book it.`,
+  // plans/171, part 5.
   removedSubject: (hostName: string) => `${hostName} is no longer keeping a time for you`,
+  // plans/171, part 5.
   removedText: (hostName: string, when: string, minutes: number) => `${hostName} is no longer keeping ${when} (${lengthWords(minutes)}) for you. Nothing was booked.`,
 
   // --- "Propose another time" on a waiting request (plans/69-home-page-in-order.md, decision 4): a kept time that
-  // expires, made from the request, which ends in the same step. Why one cannot be proposed, and the one message.
-  proposeNotWaiting: "This request is no longer waiting for an answer. Nothing was proposed, and no time is kept.",
-  proposeNotNow: "A request for a call right now cannot be given another time. Accept or decline it.",
-  proposeSameStart: "That is the time they asked for. Accept the request.",
-  proposeNotActive: "Your host profile is not active, so you cannot propose a time.",
-  proposeNoLonger: "A time can no longer be proposed for this request.",
-  proposeLengthGone: (minutes: number) => `You no longer offer calls of ${lengthWords(minutes)}, so a time cannot be proposed for this request.`,
+  // expires, made from the request, which ends in the same step. The one message to the person.
   /** `oldWhen`, `when` and `until` are in the person's own time zone. */
+  // plans/171, part 5.
   proposedSubject: (hostName: string) => `${hostName} has proposed another time`,
   // `cardStays`: the old request's card is one the person keeps in their account (plans/121-saved-cards.md), so nothing is said to be removed.
+  // plans/171, part 5.
   proposedText: (hostName: string, oldWhen: string, when: string, minutes: number, until: string, cardStays = false) =>
     `${hostName} cannot do ${oldWhen}, and has kept another time for you instead: ${when}, for ${lengthWords(minutes)}. It is kept for you until ${until}.\n\nYour request for ${oldWhen} has ended. Nothing was held or charged for it${cardStays ? "" : ", and any card details saved for it are removed"}. When you book the new time, the call is fixed at once, without waiting for an answer, at ${hostName}'s usual price. Open the link to see the details and book it. If the new time does not suit you, you can ask ${hostName} for a different one.`,
+
+  // --- "Propose another time": why one cannot be proposed (the area "kept-time-refusals"), and what she is told before she proposes (the area "kept-time").
+  proposeNotWaiting: KEPT_TIME_REFUSALS.proposeNotWaiting,
+  proposeNotNow: KEPT_TIME_REFUSALS.proposeNotNow,
+  proposeSameStart: KEPT_TIME_REFUSALS.proposeSameStart,
+  proposeNotActive: KEPT_TIME_REFUSALS.proposeNotActive,
+  proposeNoLonger: KEPT_TIME_REFUSALS.proposeNoLonger,
+  proposeLengthGone: (minutes: number) => lengthGoneSaid(minutes, EN),
   /** Said to the host in the small form, before she proposes. */
-  proposeHint: `Their request for this time ends at once, and they are told. The time you choose is kept for them for up to ${PROPOSAL_HOURS} hours: if they book it, the call is fixed without another step from you.`,
+  proposeHint: say(KEPT_TIME_WORDS.proposeHint, { hours: PROPOSAL_HOURS }, EN),
 
   // (The box on the host's page, for the person a time is kept for, is said in the reader's language since plans/171,
   // piece 2e: its four sentences are `HOST_WORDS.keptTitle`, `keptWords`, `keptBook` and `keptUntil`, src/lib/home/host-words.ts.)

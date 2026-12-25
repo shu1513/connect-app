@@ -28,7 +28,7 @@ import { words } from "@/words/areas";
  *
  * Her hours, her time off and her choices are answered in the asker's language (plans/171, part 3, piece 3l), and
  * so is every refusal that knows its sentence, with a day or a length in it written her way (`refusedFor`). The
- * steps of a time kept for one person still answer in English: their own piece hands them the language.
+ * steps of "A time for one person" and the step for her members answer in the asker's language too (piece 3n).
  */
 export async function POST(request: Request, context: { params: Promise<{ step: string }> }) {
   const asked = await appRequest(request, "active");
@@ -44,9 +44,9 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
     if (step === "choices") return done(await saveChoicesFor(me, sent, asked.language));
     if (step === "off") return done(await addOffFor(me, sent, new Date(), asked.language));
     if (step === "off-remove") return done(await removeOffFor(me, sent, asked.language));
-    if (step === "kept") return done(await keepTimeFor(me, sent, new Date()));
-    if (step === "kept-remove") return done(await removeKeptFor(me, sent, new Date()));
-    if (step === "kept-about") return answer((await keepCardForApp(me, sent, new Date())) satisfies AppKeepCard);
+    if (step === "kept") return done(await keepTimeFor(me, sent, new Date(), asked.language));
+    if (step === "kept-remove") return done(await removeKeptFor(me, sent, new Date(), asked.language));
+    if (step === "kept-about") return answer((await keepCardForApp(me, sent, new Date(), asked.language)) satisfies AppKeepCard);
     if (step === "set") return answer((await saveSetFor(me, switchesForApps(asked.switches).memberships, sent, new Date(), asked.language)) satisfies AppCalendarDone);
     return answer((await changeHoursFor(me, switchesForApps(asked.switches).memberships, sent, new Date(), asked.language)) satisfies AppCalendarDone);
   } catch (error) {

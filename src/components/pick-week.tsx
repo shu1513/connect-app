@@ -2,7 +2,7 @@
 
 import { type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { KeepWeek } from "@/lib/booking/kept-times";
-import { KEPT_WORDS } from "@/lib/booking/kept-words";
+import type { KeepHints } from "@/lib/home/kept-time-words";
 import { useDateLocale, usePageLanguage } from "@/components/page-language";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, minuteOfDay, segmentsOf } from "@/lib/home/calendar";
 import { clockTimeSaid } from "@/lib/home/day-names";
@@ -32,18 +32,18 @@ const clockOf = (moment: string, timeZone: string): KeepStart => ({ day: dayOf(n
  * What stands in the way of a call of so many minutes from this start ("2026-12-10T15:00", on the clock of her
  * calendar's time zone), in the server's own sentence, or null: too soon, too far ahead, or touching something she is
  * taken for (her break after the call included). A hint from what the page was sent: the server decides.
+ * `hints`: those three sentences as the page says them to its reader (plans/171, part 3, piece 3n).
  */
-export function hintOf(week: KeepWeek, start: string, minutes: number, timeZone: string): string | null {
+export function hintOf(week: KeepWeek, start: string, minutes: number, timeZone: string, hints: KeepHints): string | null {
   const begun = startOfField(start);
   if (!begun) return null;
   const earliest = clockOf(week.earliest, timeZone);
   const latest = clockOf(week.latest, timeZone);
-  // plans/171, part 3, piece 3n: the three hints and the words of this calendar (how it is used, its key) are a kept time's own sentences, moved with it.
-  if (week.lead && isBefore(begun, earliest)) return KEPT_WORDS.tooSoon(week.lead.minutes);
-  if (isBefore(latest, begun)) return KEPT_WORDS.tooFar;
+  if (week.lead && hints.tooSoon && isBefore(begun, earliest)) return hints.tooSoon;
+  if (isBefore(latest, begun)) return hints.tooFar;
   // By the clock: asked for its own day and the next, whatever days are in view.
   const taken = week.taken.map((one) => ({ startsAt: new Date(one.startsAt), endsAt: new Date(one.endsAt) }));
-  return touchesTaken(begun, minutes + week.breakMinutes, segmentsOf(taken, [begun.day, addDays(begun.day, 1)], timeZone)) ? KEPT_WORDS.taken : null;
+  return touchesTaken(begun, minutes + week.breakMinutes, segmentsOf(taken, [begun.day, addDays(begun.day, 1)], timeZone)) ? hints.taken : null;
 }
 
 /**
@@ -72,6 +72,7 @@ export function PickWeek({
   asked,
   opensOn,
   hours = 9,
+  said,
 }: {
   /** Her calendar's time zone, and today's date in it. */
   timeZone: string;
@@ -88,6 +89,8 @@ export function PickWeek({
   opensOn?: string;
   /** How many hours the window shows at most before it scrolls. */
   hours?: number;
+  /** The kept time's own words, as the page says them to its reader: the line over the calendar, the key, and the three hints. */
+  said: { how: string; keys: { taken: string; shut: string; asked: string; block: string }; hints: KeepHints };
 }) {
   // Dates and clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.
   const locale = useDateLocale();
@@ -152,7 +155,7 @@ export function PickWeek({
   // A week starts where the page's language starts it (plans/171, piece 2a): in English, and where the browser speaks the page's language, on the browser's own first day.
   const days = drawn ? daysInView(first, columns, weekStartFor(language, navigator.language, weekInfoOf(navigator.language))) : [];
 
-  const hint = hintOf(week, start, minutes, timeZone);
+  const hint = hintOf(week, start, minutes, timeZone, said.hints);
 
   // ---- Putting and dragging the block. Everything is found from where the pointer is: the day by the column under it, the minute by how far down that column.
   /** The day's column under the pointer. `near`: for a drag that has left the days, the nearest one; a press or a tap must land on a day itself (not on the hours beside them). */
@@ -223,7 +226,7 @@ export function PickWeek({
 
   return (
     <div className="mt-5" aria-hidden data-keep-days={days.join(",")} data-keep-columns={columns}>
-      <p className="text-[#57534e]">{KEPT_WORDS.gridHow}</p>
+      <p className="text-[#57534e]">{said.how}</p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p className="font-semibold">{months}</p>
         <div className="flex items-center gap-2">
@@ -301,10 +304,10 @@ export function PickWeek({
         </div>
       </div>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#57534e]">
-        <Key look="bg-[#a8a29e]" words={KEPT_WORDS.keyTaken} />
-        <Key look="bg-[#d6d3d1]" words={KEPT_WORDS.keyShut} />
-        {asked && <Key look="border border-dashed border-[#c2410c]" words={KEPT_WORDS.keyAsked} />}
-        <Key look="bg-[#c2410c]" words={KEPT_WORDS.keyBlock} />
+        <Key look="bg-[#a8a29e]" words={said.keys.taken} />
+        <Key look="bg-[#d6d3d1]" words={said.keys.shut} />
+        {asked && <Key look="border border-dashed border-[#c2410c]" words={said.keys.asked} />}
+        <Key look="bg-[#c2410c]" words={said.keys.block} />
       </p>
     </div>
   );

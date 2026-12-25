@@ -3443,8 +3443,13 @@ export type AppCalendarCut = {
     words: string;
     notes: string[];
     keep: string;
-    /** Offering less time, where that can be offered: the smaller times, and the one the list starts on. */
-    less: { label: string; tail: string; choices: AppNumberChoice[]; start: number } | null;
+    /**
+     * Offering less time, where that can be offered: the smaller times, and the one the list starts on. `label` and
+     * `tail` are the two halves of one sentence, before and after the list of times; either may be empty in a language
+     * that puts the time first or last (plans/171, part 3, piece 3n). `named`: what a screen reader calls the list;
+     * missing from an older server.
+     */
+    less: { label: string; tail: string; named?: string; choices: AppNumberChoice[]; start: number } | null;
     pause: string;
     suggested: "keep" | "pause";
   }>;

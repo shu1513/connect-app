@@ -4,14 +4,13 @@ import { Fragment } from "react";
 import { TimeZoneSelect } from "@/components/time-zone-select";
 import { CallLengthsField } from "@/components/call-lengths-field";
 import { HoursGrid } from "@/components/hours-grid";
-import { KeepTime } from "@/components/keep-time";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { calendarOf, dayInZone, hasHours, hoursAndTimeOff, inZone, mayKeepMemberHours } from "@/lib/booking/calendar";
+import { calendarOf, hasHours, hoursAndTimeOff, inZone, mayKeepMemberHours } from "@/lib/booking/calendar";
 import { ownDaysOf } from "@/lib/booking/own-days";
 import { todayIn } from "@/lib/booking/slots";
 import { addDays } from "@/lib/home/calendar";
-import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, lengthWords, NOTICE_CHOICES_MINUTES, readLengths, SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
+import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, NOTICE_CHOICES_MINUTES, readLengths, SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
 import { offLineSaid, ownLineParts } from "@/lib/home/hours-words";
 import type { Language } from "@/lib/home/languages";
 import { lengthSaid, noticeSaid } from "@/lib/home/length-words";
@@ -19,11 +18,11 @@ import { weeksSaid } from "@/lib/home/time-words";
 import { viewerLanguage } from "@/lib/language";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
 import { keepWeekFor, keptTimesOfHost, peopleToKeepFor } from "@/lib/booking/kept-times";
-import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { timeZones } from "@/lib/time-zones";
-import { addOff, removeKeptAction, removeOff, saveChoices } from "./actions";
+import { addOff, removeOff, saveChoices } from "./actions";
+import { KeptPart } from "./kept-part";
 import { SitePage } from "@/components/site-page";
 import { waitNumbersOf } from "@/lib/waits/numbers";
 import { words } from "@/words/areas";
@@ -167,44 +166,8 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
         </form>
       </section>
 
-      <section className="mt-10" data-kept-times>
-        <h2 className="text-lg font-semibold">{KEPT_WORDS.title}</h2>
-        <p className="mt-1 text-sm opacity-70">{KEPT_WORDS.words}</p>
-        {keepFor.length === 0 ? (
-          <p className="mt-3 text-sm">{KEPT_WORDS.noPeople}</p>
-        ) : (
-          // The person's card, and a calendar for the time (plans/97). What it sends is held to every rule of plans/56 by the step it always was.
-          <KeepTime
-            owner={user.id}
-            // The date of the last call stands beside the name, so two people with one name can be told apart (plans/75-easier-to-use.md, choice U). Who is chosen is the value, never the words.
-            people={keepFor.map((person) => ({ id: person.userId, words: KEPT_WORDS.personLine(person.name, dayInZone(calendar.timeZone, person.lastCallAt)) }))}
-            timeZone={calendar.timeZone}
-            today={today}
-            startLabel={KEPT_WORDS.start(calendar.timeZone)}
-            lengths={lengths.map((minutes) => ({ minutes, words: lengthWords(minutes) }))}
-            firstLength={firstLength(lengths)}
-            week={keepWeek}
-          />
-        )}
-        {keptTimes.length > 0 && (
-          <>
-            <h3 className="mt-5 text-sm font-semibold">{KEPT_WORDS.listTitle}</h3>
-            <ul className="mt-2 space-y-1 text-sm">
-              {keptTimes.map((kept) => (
-                <li key={kept.id} className="flex flex-wrap items-center gap-3">
-                  <span>{KEPT_WORDS.line(inZone(calendar.timeZone, kept.startsAt), kept.lengthMinutes, kept.name)}</span>
-                  <form action={removeKeptAction}>
-                    <input type="hidden" name="id" value={kept.id} />
-                    <button type="submit" className="underline underline-offset-2">
-                      {KEPT_WORDS.remove}
-                    </button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
+      {/* "A time for one person" (plans/56, plans/97): a part of its own, which says its sentences in the reader's language (plans/171, part 3, piece 3n). */}
+      <KeptPart owner={user.id} timeZone={calendar.timeZone} today={today} lengths={lengths} firstLength={firstLength(lengths)} keepFor={keepFor} keptTimes={keptTimes} keepWeek={keepWeek} />
 
       <section className="mt-10">
         <h2 className="text-lg font-semibold">{said.choicesTitle}</h2>

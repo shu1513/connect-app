@@ -4,17 +4,16 @@ import { type FormEvent, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { type KeepAnswer, keepCardAction, keepTimeAction, keepTimeNow } from "@/app/host/calendar/actions";
 import type { KeepCard, KeepWeek } from "@/lib/booking/kept-times";
-import { KEPT_WORDS } from "@/lib/booking/kept-words";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
-import { clockWords, dayLong, HOURS_GRID } from "@/lib/home/hours-draft";
+import { HOURS_GRID } from "@/lib/home/hours-draft";
 import { startOfField } from "@/lib/home/keep-draft";
+import { chosenSaid, type KeepSaid } from "@/lib/home/kept-time-words";
 import { AboutCustomer } from "./about-customer";
 import { CustomerAccounts } from "./customer-accounts";
 import { HostPhoto } from "./host-photo";
+import { usePageLanguage } from "./page-language";
 import { hintOf, PickWeek } from "./pick-week";
 import { Rating } from "./rating";
-import { ENGLISH } from "@/lib/home/languages";
-import { SMALL_WORDS } from "@/lib/home/small-words";
 
 const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
 
@@ -38,6 +37,9 @@ const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
  * decides when she presses "Keep this time". The calendar is drawn for the eye and is hidden from a screen reader;
  * the typed field and the line under the calendar say the same. Before the page's script runs there is no calendar
  * and no card, only the fields.
+ *
+ * It runs in the browser, which holds no translations: the page that draws it hands it its words in the reader's
+ * language (`texts`; plans/171, part 3, piece 3n).
  */
 export function KeepTime({
   owner,
@@ -48,6 +50,7 @@ export function KeepTime({
   lengths,
   firstLength,
   week,
+  texts,
 }: {
   /** Whose page this is. It goes with the question for a card: a tab left open while someone else signed in in this browser is shown no card. */
   owner: string;
@@ -60,7 +63,11 @@ export function KeepTime({
   lengths: Array<{ minutes: number; words: string }>;
   firstLength: number | null;
   week: KeepWeek;
+  /** The form's own words, the word "Length", the three hints of the calendar, and the small words of a person's average, as the page says them to its reader. */
+  texts: KeepSaid;
 }) {
+  const language = usePageLanguage();
+  const words = texts.words;
   const [picked, setPerson] = useState("");
   // Someone who is no longer on the list (a block, a pause or a closed account, seen when the page was drawn again) is no longer chosen, and their card goes with them.
   const person = people.some((one) => one.id === picked) ? picked : "";
@@ -82,7 +89,7 @@ export function KeepTime({
       } catch (error) {
         // A host paused meanwhile is sent to the page that says so: that is the router's to carry out, not a failure to say here.
         unstable_rethrow(error);
-        answer = { refused: KEPT_WORDS.notSent };
+        answer = { refused: words.notSent };
       }
       setSaid(answer);
       // Kept: the fields start empty again. Refused: what she chose stays.
@@ -116,16 +123,18 @@ export function KeepTime({
 
   const begun = startOfField(start);
   const minutes = length > 0 ? length : HOURS_GRID.stepMinutes;
-  const hint = hintOf(week, start, minutes, timeZone);
+  const hint = hintOf(week, start, minutes, timeZone, texts.hints);
+  // The day and the time of the line under the calendar are written the way of this browser's own language, where that is the page's.
+  const own = typeof navigator === "undefined" ? null : navigator.language;
   const about = card && card.of === person ? card : null;
 
   return (
     <form action={keepTimeAction} onSubmit={send} className="mt-4 text-sm" data-keep-time>
       <label className="block max-w-full">
-        {KEPT_WORDS.person}
+        {words.person}
         {/* Never wider than the screen: a long name with its date would push the list past the edge of a phone. */}
         <select name="person" required value={person} className={`${field} block max-w-full`} onChange={(event) => choose(event.target.value)}>
-          <option value="">{KEPT_WORDS.choose}</option>
+          <option value="">{words.choose}</option>
           {people.map((one) => (
             // The date of the last call stands beside the name, so two people with one name can be told apart (plans/75-easier-to-use.md, choice U). Who is chosen is the value, never the words.
             <option key={one.id} value={one.id}>
@@ -145,8 +154,8 @@ export function KeepTime({
                 <CustomerAccounts accounts={about.card.accounts} />
                 <p className="opacity-80">{about.card.line}</p>
                 <p>
-                  {/* plans/171, part 2: this screen is moved by a later piece. */}
-                  <Rating shown={about.card.rating} newText={WAITING_WORDS.newCustomer} words={SMALL_WORDS} language={ENGLISH} />
+                  {/* plans/171, part 3: a host's screen, moved later. ("Rating: New" and "ID confirmed" are the words of "Requests for calls", another piece's: src/lib/booking/waiting-words.ts.) */}
+                  <Rating shown={about.card.rating} newText={WAITING_WORDS.newCustomer} words={texts.small} language={language} />
                   {about.card.idConfirmed && <span className="text-green-700"> · {WAITING_WORDS.idConfirmed}</span>}
                 </p>
               </div>
@@ -155,11 +164,11 @@ export function KeepTime({
           </div>
         ) : (
           <p className="mt-3 opacity-80" data-keep-card="">
-            {KEPT_WORDS.noCard}
+            {words.noCard}
           </p>
         ))}
 
-      <PickWeek timeZone={timeZone} today={today} week={week} minutes={minutes} start={start} onStart={startChosen} />
+      <PickWeek timeZone={timeZone} today={today} week={week} minutes={minutes} start={start} onStart={startChosen} said={{ how: words.gridHow, keys: { taken: words.keyTaken, shut: words.keyShut, asked: words.keyAsked, block: words.keyBlock }, hints: texts.hints }} />
 
       <div className="mt-4 flex flex-wrap items-end gap-2">
         <label>
@@ -167,7 +176,7 @@ export function KeepTime({
           <input name="start" type="datetime-local" required value={start} className={`${field} block`} onChange={(event) => startChosen(event.target.value)} />
         </label>
         <label>
-          {KEPT_WORDS.length}
+          {texts.length}
           <select name="length" value={length} className={`${field} block`} onChange={(event) => (setSaid(null), setLength(Number(event.target.value)))}>
             {lengths.map((one) => (
               <option key={one.minutes} value={one.minutes}>
@@ -177,7 +186,7 @@ export function KeepTime({
           </select>
         </label>
         <button type="submit" disabled={sending} className="rounded border border-neutral-500 px-3 py-1.5 text-sm">
-          {KEPT_WORDS.keep}
+          {words.keep}
         </button>
       </div>
       {/* The server's answer, where she is looking: by the button. */}
@@ -188,7 +197,7 @@ export function KeepTime({
       )}
       {/* What is chosen, in words, and what stands in its way: said aloud too, since the calendar is for the eye. */}
       <p className={`mt-2 ${hint ? "font-semibold text-[#b91c1c]" : "text-[#57534e]"}`} role="status" data-keep-said={hint ? "hint" : begun ? "chosen" : ""}>
-        {begun ? `${KEPT_WORDS.chosen(dayLong(begun.day), clockWords(begun.minute), lengths.find((one) => one.minutes === length)?.words ?? "")}${hint ? ` ${hint}` : ""}` : ""}
+        {begun ? chosenSaid(words, begun, lengths.find((one) => one.minutes === length)?.words ?? "", hint, language, own) : ""}
       </p>
     </form>
   );

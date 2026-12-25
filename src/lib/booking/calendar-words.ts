@@ -13,7 +13,7 @@ import { HOURS_WORDS, zoneLineSaid } from "@/lib/home/hours-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { ZONE_WORDS } from "@/lib/home/zone-list";
-import { timeWords } from "@/lib/membership/rules";
+import { CUT_ENGLISH, cutChangeSaid, cutInvitationsSaid, cutLeavingSaid, cutMemberSaid, cutMoreOffersSaid, cutNeededSaid, cutOpenOfferSaid, cutOwedSaid, cutSetChangeSaid, FEWER_HOURS_REFUSALS, FEWER_HOURS_TERMS, FEWER_HOURS_WORDS, lessHalves } from "./fewer-hours-words";
 import { HOURS_REFUSALS } from "./hours-refusals";
 import { HOURS_TERMS } from "./hours-terms";
 import { LENGTHS_MOST, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES } from "./rules";
@@ -117,46 +117,40 @@ export const zoneWords = (timeZone: string) => zoneLineSaid(HOURS_WORDS, ZONE_WO
 /** One stretch of her week in English, inside the sentences of the step for a cut in hours below. (The list of her hours says it in the reader's language: `hoursLineSaid`, src/lib/home/hours-words.ts.) */
 export const hoursLine = (hours: { weekday: number; startMinute: number; endMinute: number }) => `${DAYS[hours.weekday - 1]}, ${clockWords(hours.startMinute)} to ${clockWords(hours.endMinute)}`;
 
-const people = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-/** The step for a cut in hours: what happens to her members. */
+/**
+ * The step for a cut in hours: what happens to her members. Its sentences are said in the reader's language since
+ * plans/171, part 3, piece 3n: they stand in ./fewer-hours-words.ts (the areas "fewer-hours", "fewer-hours-terms"
+ * and "fewer-hours-refusals"), and `cutAnswer` (./cut-answer.ts) fills them for whoever reads. What follows is the
+ * same in English under the old names, built on those sentences, for the check scripts that hold the step's
+ * English to the letter (scripts/app-calendar-check.ts) and for this file's own test.
+ */
 export const CUT_WORDS = {
-  title: "Fewer hours: what happens to my members",
-  heading: "Choose for each member",
-  allFit: "Everyone still fits. You can keep them all.",
-  notAllFit: 'Your newest members start on "Pause". Change it as you like. The members you keep must fit in your new hours.',
-  /** Said in place of the choices when every member still fits (the step is there only for an invitation or an offer that is taken back). */
-  nothingForMembers: "All your members still fit. Nothing changes for them.",
-  noMembers: "No member would get a next month, so there is nothing to choose.",
-  keep: "Keep",
-  less: "Offer less time:",
-  lessTail: "a month, at their price",
-  pauseNow: "Pause now",
-  pauseLater: "Pause after this month",
-  openPayment: "Their next payment is still open. Pausing cancels it and pauses them at once.",
-  after: [
-    "Pause: they are told by email and keep the month they paid for. They can resume when there is room.",
-    'Offer less time: they get an email to accept or say "No thanks". With "No thanks" or no answer, they are paused when their month ends. You cannot undo a "No thanks".',
-    "You can undo a pause or cancel an unanswered offer in your member list, while their month runs and there is room.",
-  ],
-  save: "Save the new hours and these choices",
-  savePlain: "Save the new hours",
-  cancel: "Do not change anything",
-  notShorter: 'This change does not make your week shorter, so there is nothing to choose for your members. Nothing was changed. You can make it on "Available hours".',
+  title: FEWER_HOURS_WORDS.title,
+  heading: FEWER_HOURS_WORDS.heading,
+  allFit: FEWER_HOURS_WORDS.allFit,
+  notAllFit: FEWER_HOURS_WORDS.notAllFit,
+  nothingForMembers: FEWER_HOURS_WORDS.nothingForMembers,
+  noMembers: FEWER_HOURS_WORDS.noMembers,
+  keep: FEWER_HOURS_WORDS.keep,
+  less: lessHalves(FEWER_HOURS_TERMS.lessTime).label,
+  lessTail: lessHalves(FEWER_HOURS_TERMS.lessTime).tail,
+  pauseNow: FEWER_HOURS_WORDS.pauseNow,
+  pauseLater: FEWER_HOURS_WORDS.pauseLater,
+  openPayment: FEWER_HOURS_TERMS.openPayment,
+  after: FEWER_HOURS_TERMS.after,
+  save: FEWER_HOURS_WORDS.save,
+  savePlain: FEWER_HOURS_WORDS.savePlain,
+  cancel: FEWER_HOURS_WORDS.cancel,
+  notShorter: FEWER_HOURS_REFUSALS.notShorter,
 } as const;
 
-export const cutChange = (removed: { weekday: number; startMinute: number; endMinute: number }, add: { weekday: number; from: string; to: string; membersOnly?: boolean } | undefined) =>
-  `The change: ${hoursLine(removed)}${add ? ` becomes ${DAYS[add.weekday - 1] ?? "?"}, ${typedClockWords(add.from)} to ${typedClockWords(add.to, true)}${add.membersOnly ? " (members only)" : ""}.` : " is removed."}`;
-/** The same line for a whole set saved in one step (plans/94): each stretch of her usual week that goes, and each that comes. A stretch she changed is one of each. */
-export const cutSetChange = (removed: Array<{ weekday: number; startMinute: number; endMinute: number }>, added: Array<{ weekday: number; startMinute: number; endMinute: number }>) =>
-  `The change to your usual week: ${[...removed.map((hours) => `${hoursLine(hours)} is removed`), ...added.map((hours) => `${hoursLine(hours)} is added`)].join("; ")}.`;
-export const cutNeeded = (needed: number, hoursAfter: number) => `Your members need ${timeWords(needed)} a month. Your new hours give ${timeWords(hoursAfter)}.`;
-export const cutOwed = (owed: number) =>
-  `Months already paid for do not change: this month you still owe ${timeWords(owed)}.`;
-export const cutInvitations = (count: number, names: string) =>
-  `${people(count, "open invitation no longer fits and", "open invitations no longer fit and")} would be taken back${names ? `: ${names}` : ""}. They would be told.`;
-/** Offers of more time that no longer fit (plans/133). Nothing else about those members changes. "Would be": nothing is cancelled until she saves (the founder, 15 December 2026). */
-export const cutMoreOffers = (count: number, names: string) => `${people(count, "offer of more time no longer fits and", "offers of more time no longer fit and")} would be cancelled${names ? `: ${names}` : ""}.`;
-export const cutLeaving = (count: number) => `${people(count, "member is already leaving and needs", "members are already leaving and need")} no choice.`;
-export const cutMember = (name: string, minutes: number) => `${name}: ${timeWords(minutes)} a month`;
-export const cutOpenOffer = (minutes: number) => `Has an open offer of ${timeWords(minutes)} a month. "Keep" leaves it open. "Pause" cancels it.`;
+export const cutChange = (removed: { weekday: number; startMinute: number; endMinute: number }, add: { weekday: number; from: string; to: string; membersOnly?: boolean } | undefined) => cutChangeSaid(CUT_ENGLISH, removed, add);
+export const cutSetChange = (removed: Array<{ weekday: number; startMinute: number; endMinute: number }>, added: Array<{ weekday: number; startMinute: number; endMinute: number }>) => cutSetChangeSaid(CUT_ENGLISH, removed, added);
+export const cutNeeded = (needed: number, hoursAfter: number) => cutNeededSaid(CUT_ENGLISH, needed, hoursAfter);
+export const cutOwed = (owed: number) => cutOwedSaid(CUT_ENGLISH, owed);
+/** `names`: the people's names, already joined ("Ben, Ann"), or empty. */
+export const cutInvitations = (count: number, names: string) => cutInvitationsSaid(CUT_ENGLISH, count, names ? [names] : []);
+export const cutMoreOffers = (count: number, names: string) => cutMoreOffersSaid(CUT_ENGLISH, count, names ? [names] : []);
+export const cutLeaving = (count: number) => cutLeavingSaid(CUT_ENGLISH, count);
+export const cutMember = (name: string, minutes: number) => cutMemberSaid(CUT_ENGLISH, name, minutes);
+export const cutOpenOffer = (minutes: number) => cutOpenOfferSaid(CUT_ENGLISH, minutes);

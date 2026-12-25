@@ -19,8 +19,11 @@ import { identityState, verifiedAmong } from "@/lib/safety/identity";
 import { HOST_ID_WORDS } from "@/lib/safety/identity-words";
 import { mayActWith, mayStillAct } from "@/lib/safety/may-act";
 import { endForProposal, keptOpenAt, keptTimeToBook, lockCalendars, offerOf, openKeptTimesOf, takenAsHost, type Offer } from "./bookings";
-import { CalendarError, dayInZone, momentIn } from "./calendar";
+import { CalendarError, momentIn } from "./calendar";
 import { whenFor } from "./emails";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { KEPT_TIME_REFUSALS, lengthGoneOf } from "./kept-refusals";
+import { keptCardSaid } from "./kept-said";
 import { KEPT_WORDS } from "./kept-words";
 import { cardStaysInAccount, isUuid, KEPT, KEPT_LEAD_MINUTES, keptBookableUntil, keptStartBookable, proposalExpiresAt, touches } from "./rules";
 import { WAITING_WORDS } from "./waiting-words";
@@ -68,8 +71,10 @@ export type KeepCard = {
  * Only for someone on her list (`peopleToKeepFor`: her customer in a call that happened, an open account, no block,
  * neither paused). And, as beside a request, whether the two may still act with each other is asked once more,
  * last: a block or a closed account written down while the pieces were read gives no card at all.
+ *
+ * `language`: the host's, for the card's one line (plans/171, part 3, piece 3n); English when left out.
  */
-export async function keepCardFor(hostId: string, customerId: string, timeZone: string, now: Date): Promise<KeepCard | null> {
+export async function keepCardFor(hostId: string, customerId: string, timeZone: string, now: Date, language: Language = ENGLISH): Promise<KeepCard | null> {
   const person = (await peopleToKeepFor(hostId, now)).find((one) => one.userId === customerId);
   if (!person) return null;
   const [ratings, confirmed, notes, photos, accounts] = await Promise.all([averagesFor([customerId], "customer", now), verifiedAmong([customerId]), hostNotesAbout(hostId, [customerId]), photosForHost(hostId, [customerId]), accountsForHost(hostId, [customerId])]);
@@ -78,7 +83,7 @@ export async function keepCardFor(hostId: string, customerId: string, timeZone: 
     name: person.name,
     photoId: photos.get(customerId) ?? null,
     accounts: accounts.get(customerId) ?? [],
-    line: KEPT_WORDS.cardLine(person.calls, dayInZone(timeZone, person.lastCallAt)),
+    line: keptCardSaid(language, timeZone, person),
     rating: ratings.get(customerId) ?? null,
     idConfirmed: confirmed.has(customerId),
     note: notes.get(customerId) ?? null,
@@ -124,22 +129,24 @@ export async function keepWeekFor(hostId: string, now: Date, known?: Offer | nul
  * writing. Her weekly hours and her time off do not limit it: she chose the time herself.
  *
  * `startsAt` is an exact moment; a page reads what the host typed in her calendar's time zone
- * first (`momentIn`). A refusal is a CalendarError, with a sentence for the host.
+ * first (`momentIn`). A refusal is a CalendarError, with a sentence for the host: one of the area
+ * "kept-time-refusals" (./kept-refusals.ts), which whoever catches it says in her language (plans/171, part 3,
+ * piece 3n).
  */
 export async function keepTime(input: { hostId: string; customerId: string; startsAt: Date | null; lengthMinutes: number; now: Date }): Promise<KeptTime> {
   const { hostId, customerId, startsAt, lengthMinutes, now } = input;
-  if (customerId === hostId) throw new CalendarError(KEPT_WORDS.notYourself);
+  if (customerId === hostId) throw new CalendarError(KEPT_TIME_REFUSALS.notYourself);
   const person = (await peopleToKeepFor(hostId, now)).find((one) => one.userId === customerId);
-  if (!person) throw new CalendarError(KEPT_WORDS.notThisPerson);
-  if (!startsAt || Number.isNaN(startsAt.getTime())) throw new CalendarError(KEPT_WORDS.noStart);
+  if (!person) throw new CalendarError(KEPT_TIME_REFUSALS.notThisPerson);
+  if (!startsAt || Number.isNaN(startsAt.getTime())) throw new CalendarError(KEPT_TIME_REFUSALS.noStart);
 
   return db.transaction(async (tx) => {
     await lockCalendars(tx, [hostId, customerId]);
     // Asked again now that the locks are held: a block between the two may have come a moment ago.
-    if (!(await mayStillAct(hostId, customerId, tx))) throw new CalendarError(KEPT_WORDS.notThisPerson);
+    if (!(await mayStillAct(hostId, customerId, tx))) throw new CalendarError(KEPT_TIME_REFUSALS.notThisPerson);
     const offer = await offerOf(hostId, tx);
-    if (!offer || !offer.canTakePaid) throw new CalendarError(KEPT_WORDS.cannotBeBooked);
-    if (!offer.lengths.includes(lengthMinutes)) throw new CalendarError(KEPT_WORDS.notALength);
+    if (!offer || !offer.canTakePaid) throw new CalendarError(KEPT_TIME_REFUSALS.cannotBeBooked);
+    if (!offer.lengths.includes(lengthMinutes)) throw new CalendarError(KEPT_TIME_REFUSALS.notALength);
     return keepInStep(tx, { offer, customerId, startsAt, lengthMinutes, now });
   });
 }
@@ -164,24 +171,27 @@ export async function proposeTime(input: { hostId: string; bookingId: string; st
         .from(schema.bookings)
         .where(and(eq(schema.bookings.id, input.bookingId), eq(schema.bookings.hostId, hostId)))
     : [];
-  if (!seen) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
-  if (!startsAt || Number.isNaN(startsAt.getTime())) throw new CalendarError(KEPT_WORDS.noStart);
+  if (!seen) throw new CalendarError(KEPT_TIME_REFUSALS.proposeNotWaiting);
+  if (!startsAt || Number.isNaN(startsAt.getTime())) throw new CalendarError(KEPT_TIME_REFUSALS.noStart);
 
   return db.transaction(async (tx) => {
     await lockCalendars(tx, [hostId, seen.customerId]);
     const [request] = await tx.select().from(schema.bookings).where(eq(schema.bookings.id, seen.id)).for("update");
     // Answered, taken back or run out a moment before (also when the helper has not yet written the last down).
-    if (request.stage !== "waiting" || !request.respondBy || request.respondBy <= now) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
-    if (request.source === "now") throw new CalendarError(KEPT_WORDS.proposeNotNow);
-    if (startsAt.getTime() === request.startsAt.getTime()) throw new CalendarError(KEPT_WORDS.proposeSameStart);
+    if (request.stage !== "waiting" || !request.respondBy || request.respondBy <= now) throw new CalendarError(KEPT_TIME_REFUSALS.proposeNotWaiting);
+    if (request.source === "now") throw new CalendarError(KEPT_TIME_REFUSALS.proposeNotNow);
+    if (startsAt.getTime() === request.startsAt.getTime()) throw new CalendarError(KEPT_TIME_REFUSALS.proposeSameStart);
     // Only a host whose account is not paused, as for Accept; and only while the two may act with each other.
     const [me] = await tx.select({ pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, hostId));
-    if (!me || me.pausedAt || me.closedAt) throw new CalendarError(KEPT_WORDS.proposeNotActive);
-    if (!(await mayStillAct(hostId, request.customerId, tx))) throw new CalendarError(KEPT_WORDS.proposeNoLonger);
+    if (!me || me.pausedAt || me.closedAt) throw new CalendarError(KEPT_TIME_REFUSALS.proposeNotActive);
+    if (!(await mayStillAct(hostId, request.customerId, tx))) throw new CalendarError(KEPT_TIME_REFUSALS.proposeNoLonger);
     const offer = await offerOf(hostId, tx);
-    if (!offer || !offer.canTakePaid) throw new CalendarError(KEPT_WORDS.cannotBeBooked);
+    if (!offer || !offer.canTakePaid) throw new CalendarError(KEPT_TIME_REFUSALS.cannotBeBooked);
     // The length is the one that was asked for. One she no longer offers could not be booked.
-    if (!offer.lengths.includes(request.lengthMinutes)) throw new CalendarError(KEPT_WORDS.proposeLengthGone(request.lengthMinutes));
+    if (!offer.lengths.includes(request.lengthMinutes)) {
+      const gone = lengthGoneOf(request.lengthMinutes);
+      throw new CalendarError(gone.sentence, gone.values);
+    }
     return keepInStep(tx, { offer, customerId: request.customerId, startsAt, lengthMinutes: request.lengthMinutes, now, inPlaceOf: request });
   });
 }
@@ -194,6 +204,7 @@ export async function proposeTime(input: { hostId: string; bookingId: string; st
  */
 export async function proposeAsTyped(input: { hostId: string; bookingId: string; start: string; zone: string; now: Date }): Promise<KeptTime> {
   const [calendar] = await db.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, input.hostId));
+  // plans/171, part 3: a host's screen, moved later. ("Requests for calls": its words are another piece's, src/lib/booking/waiting-words.ts.)
   if (calendar && calendar.timeZone !== input.zone) throw new CalendarError(WAITING_WORDS.proposeZoneChanged);
   return proposeTime({ bookingId: input.bookingId, hostId: input.hostId, startsAt: calendar ? momentIn(calendar.timeZone, input.start) : null, now: input.now });
 }
@@ -209,31 +220,33 @@ async function keepInStep(tx: Tx, input: { offer: Offer; customerId: string; sta
   const hostId = offer.hostId;
   // The person books a kept or proposed time with no second yes from her: only a host who has passed the identity
   // check keeps one (plans/82-id-check-before-the-first-call.md).
+  // plans/171, part 3: a host's screen, moved later. (The ID check's words are another piece's, src/lib/safety/identity-words.ts.)
   if (!(await identityState(hostId, tx)).passed) throw new CalendarError(HOST_ID_WORDS.refusedKeep);
   // Far enough ahead that it can still be booked (the same rule the booking itself is held to), and not too far.
-  if (!keptStartBookable({ startsAt, now })) throw new CalendarError(KEPT_WORDS.tooSoon(KEPT_LEAD_MINUTES));
+  if (!keptStartBookable({ startsAt, now })) throw new CalendarError(KEPT_TIME_REFUSALS.tooSoon, { minutes: KEPT_LEAD_MINUTES });
   // It expires, so it never blocks her slot for long; and never later than it can still be booked by the clock. A
   // proposal that would have no time left at all is refused here, before the request it stands in place of is ended.
   const expiresAt = inPlaceOf ? proposalExpiresAt({ startsAt, now }) : null;
-  if (expiresAt && expiresAt <= now) throw new CalendarError(KEPT_WORDS.tooSoon(KEPT_LEAD_MINUTES));
-  if (startsAt.getTime() > now.getTime() + KEPT.daysAhead * DAY) throw new CalendarError(KEPT_WORDS.tooFar);
+  if (expiresAt && expiresAt <= now) throw new CalendarError(KEPT_TIME_REFUSALS.tooSoon, { minutes: KEPT_LEAD_MINUTES });
+  if (startsAt.getTime() > now.getTime() + KEPT.daysAhead * DAY) throw new CalendarError(KEPT_TIME_REFUSALS.tooFar, { days: KEPT.daysAhead });
   // She is not taken then: nothing on her list of taken times (her other kept times are on it) touches the call and the break after it.
   const until = new Date(startsAt.getTime() + (lengthMinutes + offer.breakMinutes) * 60_000);
-  if ((await takenAsHost(tx, hostId, now)).some((taken) => touches(taken, startsAt, until))) throw new CalendarError(KEPT_WORDS.taken);
+  if ((await takenAsHost(tx, hostId, now)).some((taken) => touches(taken, startsAt, until))) throw new CalendarError(KEPT_TIME_REFUSALS.taken);
   const [to] = await tx.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, customerId));
   // (A start someone chose out of times she proposed is held for the half hour of its card step: not one of "her" kept times.)
   const open = (await openKeptTimesOf(tx, hostId, now)).filter((kept) => kept.proposalId === null);
-  if (open.length >= KEPT.perHost) throw new CalendarError(KEPT_WORDS.tooMany);
-  if (open.filter((kept) => kept.customerId === customerId).length >= KEPT.perPerson) throw new CalendarError(KEPT_WORDS.tooManyForOne(to.name));
+  if (open.length >= KEPT.perHost) throw new CalendarError(KEPT_TIME_REFUSALS.tooMany, { most: KEPT.perHost });
+  if (open.filter((kept) => kept.customerId === customerId).length >= KEPT.perPerson) throw new CalendarError(KEPT_TIME_REFUSALS.tooManyForOne, { most: KEPT.perPerson, name: to.name });
 
   // A proposal: the request for the old time ends in this same step, or nothing is kept.
-  if (inPlaceOf && !(await endForProposal(tx, { bookingId: inPlaceOf.id, hostId, now }))) throw new CalendarError(KEPT_WORDS.proposeNotWaiting);
+  if (inPlaceOf && !(await endForProposal(tx, { bookingId: inPlaceOf.id, hostId, now }))) throw new CalendarError(KEPT_TIME_REFUSALS.proposeNotWaiting);
   const [kept] = await tx.insert(schema.keptTimes).values({ hostId, customerId, startsAt, lengthMinutes, expiresAt }).returning();
   // Not sent once the time can no longer be booked (for a proposal: once it has expired): an email that arrived then would offer nothing.
   const worthUntil = expiresAt ?? keptBookableUntil({ startsAt });
   const told = await tell(tx, {
     to,
     key: `kept-time:${kept.id}:kept`,
+    // plans/171, part 5. (The message and its email are written in English, into the other person's messages.)
     subject: inPlaceOf ? KEPT_WORDS.proposedSubject(offer.displayName) : KEPT_WORDS.keptSubject(offer.displayName),
     text: inPlaceOf
       ? KEPT_WORDS.proposedText(offer.displayName, whenFor(to, inPlaceOf.startsAt), whenFor(to, startsAt), lengthMinutes, whenFor(to, worthUntil), cardStaysInAccount(inPlaceOf.cardConsentVersion))
@@ -265,7 +278,7 @@ export async function removeKeptTime(input: { hostId: string; keptTimeId: string
         .from(schema.keptTimes)
         .where(and(eq(schema.keptTimes.id, input.keptTimeId), eq(schema.keptTimes.hostId, hostId)))
     : [];
-  if (!seen) throw new CalendarError(KEPT_WORDS.notThere);
+  if (!seen) throw new CalendarError(KEPT_TIME_REFUSALS.notThere);
   await db.transaction(async (tx) => {
     // The locks the booking of it holds: a kept time is either booked or removed, never both.
     await lockCalendars(tx, [hostId, seen.customerId]);
@@ -274,7 +287,7 @@ export async function removeKeptTime(input: { hostId: string; keptTimeId: string
       .set({ endedAt: now, endedHow: "removed" })
       .where(and(eq(schema.keptTimes.id, seen.id), keptOpenAt(now)))
       .returning();
-    if (!removed) throw new CalendarError(KEPT_WORDS.notThere);
+    if (!removed) throw new CalendarError(KEPT_TIME_REFUSALS.notThere);
     if (!(await mayStillAct(hostId, removed.customerId, tx))) return;
     const [to] = await tx.select({ id: schema.user.id, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, removed.customerId));
     const [host] = await tx.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
@@ -282,6 +295,7 @@ export async function removeKeptTime(input: { hostId: string; keptTimeId: string
     const told = await tell(tx, {
       to,
       key: `kept-time:${removed.id}:removed`,
+      // plans/171, part 5.
       subject: KEPT_WORDS.removedSubject(host.displayName),
       text: KEPT_WORDS.removedText(host.displayName, whenFor(to, removed.startsAt), removed.lengthMinutes),
       path: `/h/${host.handle}`,

@@ -87,6 +87,9 @@ import { HOURS_TERMS } from "@/lib/booking/hours-terms";
 import { HOURS_REFUSALS } from "@/lib/booking/hours-refusals";
 import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
 import { HOURS_GRID_WEB_WORDS } from "@/lib/booking/hours-grid-web-words";
+import { KEPT_TIME_WORDS } from "@/lib/home/kept-time-words";
+import { KEPT_TIME_REFUSALS } from "@/lib/booking/kept-refusals";
+import { FEWER_HOURS_REFUSALS, FEWER_HOURS_TERMS, FEWER_HOURS_WORDS } from "@/lib/booking/fewer-hours-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -237,6 +240,16 @@ export const AREAS = {
   "hours-grid": HOURS_GRID_WORDS,
   /** What only the website's calendar of hours says about members: what "Members only" hours are booked with, and a label of the step for her members (piece 3m). The phone apps do not carry it. */
   "hours-grid-web": HOURS_GRID_WEB_WORDS,
+  /** "A time for one person": a time a host keeps for one past customer, as she reads it on "Available hours" (piece 3n): choosing the person, the day and the time, the list of the times she keeps, and what she is told before she proposes another time. The phone apps say it too. */
+  "kept-time": KEPT_TIME_WORDS,
+  /** What the server refuses with when a host keeps a time, removes one, or proposes another time in place of a request (piece 3n). Three of them are also the hints under the calendar. Only the server says it. */
+  "kept-time-refusals": KEPT_TIME_REFUSALS,
+  /** "Fewer hours: what happens to my members": the step that interrupts a save of fewer hours (piece 3n): its frame, what changes in her hours, the choices' names. Only the server says it; the apps are sent it only while memberships are fully on for them. */
+  "fewer-hours": FEWER_HOURS_WORDS,
+  /** What a choice of that step does to a member, to an invitation or an offer, and to what she still owes: she goes ahead on it by pressing the step's button (piece 3n). An area of its own, so that a round of translating can leave it out. Only the server says it. */
+  "fewer-hours-terms": FEWER_HOURS_TERMS,
+  /** What a look at that step is refused with (piece 3n). Only the server says it. */
+  "fewer-hours-refusals": FEWER_HOURS_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

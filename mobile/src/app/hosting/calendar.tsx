@@ -163,6 +163,8 @@ export default function HostCalendarScreen() {
   /** What she painted on the calendar of hours and has not saved, with the name of the saved hours it was painted on: once the server holds other hours, it is gone. */
   const [held, setHeld] = useState<{ stamp: string; draft: Draft; changed: boolean } | null>(null);
   const [off, setOff] = useState({ from: "", to: "" });
+  /** What the part "A time for one person" says by itself, around what the server sends (plans/171, part 3, piece 3n): the area "kept-time", and two small words of the app's own (`app`). */
+  const keptSaid = useWords("kept-time");
   /** A time kept for one person: who (the server's choice, as it came), when, and how long (null: the length the server starts with). */
   const [keeping, setKeeping] = useState<{ person: string | null; start: string; length: number | null }>({ person: null, start: "", length: null });
   /** The card of the person chosen there (plans/97): whose it is, and what the server said (null: nothing may be shown). Only the card of the person chosen now is ever drawn. */
@@ -409,6 +411,8 @@ export default function HostCalendarScreen() {
   // The card of the person chosen now, and the length chosen now (null: the one the server starts with).
   // Someone who is no longer on the list she was sent (a block, a closed account) is no longer chosen: not shown, not sent, and no card.
   const keptPerson = page.kept.people.some((one) => one.key === keeping.person) ? keeping.person : null;
+  /** That person's line of the list, for "For: …"; undefined while nobody is chosen. */
+  const keptFor = page.kept.people.find((one) => one.key === keptPerson)?.name;
   // (No card either where the server sends no calendar for this part: an older one.)
   const shownCard = card !== null && card.of === keptPerson && page.kept.week !== undefined ? card : null;
   const keptLength = keeping.length;
@@ -499,10 +503,8 @@ export default function HostCalendarScreen() {
           <Words>{page.kept.none}</Words>
         ) : (
           <>
-            <Words>
-              {page.kept.labels.person}: {page.kept.people.find((one) => one.key === keptPerson)?.name ?? "not chosen yet"}
-            </Words>
-            {off_ ? null : <TextLink label={open === "kept:person" ? "Close the list" : `Choose (${page.kept.labels.person.toLowerCase()})`} onPress={() => toggle("kept:person")} />}
+            <Words>{keptFor === undefined ? keptSaid.forNobody : say(keptSaid.forPerson, { person: keptFor }, language)}</Words>
+            {off_ ? null : <TextLink label={open === "kept:person" ? app.closeList : keptSaid.choosePerson} onPress={() => toggle("kept:person")} />}
             {open === "kept:person" ? page.kept.people.map((one) => <Tick key={one.key} label={one.name} checked={one.key === keptPerson} onChange={() => void choosePerson(one.key, page.kept.week !== undefined)} />) : null}
             {/* Who it is for, as she may know them (plans/97): what stands beside a request of theirs, and her own note. */}
             {shownCard ? (
@@ -543,11 +545,11 @@ export default function HostCalendarScreen() {
             <Words>{one.words}</Words>
             {off_ ? null : (
               <TextLink
-                label={`${page.kept.labels.remove} (${one.words})`}
+                label={say(keptSaid.removeOne, { time: one.words }, language)}
                 onPress={() =>
                   // Asked first: removing cannot be taken back, and the person is told.
-                  askAt(page.kept.labels.remove, `${one.words}\n\nThis time will no longer be kept, and the person is told.`, [
-                    { text: "Not now", style: "cancel" },
+                  askAt(page.kept.labels.remove, `${one.words}\n\n${keptSaid.removeSure}`, [
+                    { text: app.notNow, style: "cancel" },
                     { text: page.kept.labels.remove, style: "destructive", onPress: () => void step(`kept:${one.id}`, "kept-remove", { id: one.id }) },
                   ])
                 }
