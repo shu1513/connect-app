@@ -756,7 +756,7 @@ async function main() {
       };
       check("nobody signed in, and a browser, get nothing", refusal((await read()).reply) === "not_signed_in" && refusal(await asBrowser("/api/app/identity", { jar: fresh.jar })) === "not_the_app" && refusal(await asBrowser("/api/app/identity/start", { jar: fresh.jar, body: {} })) === "not_the_app");
       const before = await read(fresh.jar);
-      check("someone who never did it: what it is, the button, the tries", before.body?.passed === false && before.body.pending === false && before.body.title === "Confirm who I am" && before.body.words.length === 1 && before.body.words[0] === "Stripe checks your photo ID and a selfie to confirm that you are 18 or older." && before.body.button === "Confirm my ID" && before.body.tries === "3 of 3 tries left", JSON.stringify(before.body).slice(0, 200));
+      check("someone who never did it: what it is and the button, and no count of tries before one is used", before.body?.passed === false && before.body.pending === false && before.body.title === "Confirm who I am" && before.body.words.length === 1 && before.body.words[0] === "Stripe checks your photo ID and a selfie to confirm that you are 18 or older." && before.body.button === "Confirm my ID" && before.body.tries === null, JSON.stringify(before.body).slice(0, 200));
       // The Identity Check Notice in effect (plans/46-agreements-live.md, decision 9). Since plans/176, part 4, the app
       // shows one small line with a link to it (`agreeLine`); the notice in full and the old box's sentence are still
       // sent, for a copy of the app from before then, which shows its button only with them.
@@ -852,7 +852,7 @@ async function main() {
         const blurry = await newPerson("idblurry");
         await db.insert(schema.identityChecks).values({ userId: blurry.id, stripeSessionId: `vs_check_${RUN}_blurry`, status: "unreadable", checkedAt: now });
         const unread = await read(blurry.jar);
-        check("a check whose ID number could not be read: it says so, and no try is used", unread.body?.passed === false && unread.body.refused === "We could not read the number on this ID. Please try again, or use another ID (a passport, a driving licence or an ID card). This did not use up one of your tries." && unread.body.tries === "3 of 3 tries left" && unread.body.button !== null);
+        check("a check whose ID number could not be read: it says so, and no try is used", unread.body?.passed === false && unread.body.refused === "We could not read the number on this ID. Please try again, or use another ID (a passport, a driving licence or an ID card). This did not use up one of your tries." && unread.body.tries === null && unread.body.button !== null);
         check("someone with nothing refused gets no such sentence", before.body?.refused === null && passed.body?.refused === null);
       }
       // A paused account (an "under 18" result pauses it) is told so, and is offered no check.

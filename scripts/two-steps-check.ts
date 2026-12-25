@@ -245,6 +245,7 @@ async function main() {
     const idPage = await send("/identity", { jar: sam.jar });
     const idSaid = words(idPage.text);
     check("it has its sentence, the button \"Confirm my ID\" and the small line", idSaid.includes("Stripe checks your photo ID and a selfie to confirm that you are 18 or older.") && />Confirm my ID</.test(idPage.text) && AGREE.test(idSaid) && idPage.text.includes(`/identity-notice?version=${noticeNow}`), idPage.status);
+    check("someone who comes for the first time reads no count of tries", !idSaid.includes("tries left") && !idPage.text.includes("data-id-tries"));
     check("no notice in a box, and no box to tick", !/<input type="checkbox"/.test(idPage.text) && !idPage.text.includes("data-identity-notice") && !idSaid.includes("I am doing this check myself") && !idSaid.includes("I agree, continue to Stripe"));
 
     // ----------------------------------------------------------------------
@@ -252,6 +253,7 @@ async function main() {
     const pressed = await press("/host", ['data-accept-setup="both"'], maya.jar);
     const [checkRow] = await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, maya.id));
     check("the press leads to Stripe's own page for the ID check", pressed.status === 303 && /^https:\/\/verify\.stripe\.com\//.test(pressed.to), `${pressed.status} ${pressed.to.slice(0, 60)}`);
+    check("once a try is used, her page says how many are left", words((await send("/identity", { jar: maya.jar })).text).includes("2 of 3 tries left"));
     check("the check is written down with the version of the notice she agreed to", checkRow?.status === "started" && checkRow.noticeVersion === noticeNow, checkRow);
     check("and her agreement to the notice is written down, once", (await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, maya.id), eq(schema.agreementAcceptances.document, "identity-check-notice")))).length === 1);
     const back = (checkId: string, jar: Jar) => send(`/identity/return?next=${encodeURIComponent("/host")}&then=payouts&check=${encodeURIComponent(checkId)}`, { jar });

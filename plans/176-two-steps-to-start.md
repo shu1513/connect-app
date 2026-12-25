@@ -148,7 +148,7 @@ date of birth); Stripe does not let one fill in the other.
 - **The page "Confirm who I am" stays, short.** It is still needed by a customer who is asked to confirm his ID
   before a booking, and for a result that is not a plain yes (why it was refused, how many tries are left, "Stripe
   is still checking"). It shows its title, the sentence "Stripe checks your photo ID and a selfie to confirm that
-  you are 18 or older.", the button with the small line, and the tries left. The foot line ("Hosts you ask for a
+  you are 18 or older.", the button with the small line, and the tries left (only once a try is used; the founder, 25 December 2026: not "3 of 3 tries left" the first time). The foot line ("Hosts you ask for a
   call can see that your ID is confirmed…") stays.
 - **The agreements say three things that stop being true, and are corrected.** The Identity Check Notice says it
   "is shown to you right before an identity check, on the page with the button", that it "is shown again" before

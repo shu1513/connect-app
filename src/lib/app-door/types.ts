@@ -1439,7 +1439,7 @@ export type AppIdentity = {
   own: string | null;
   /** The label of the button that starts a check; null when none can be started. */
   button: string | null;
-  /** "2 of 3 tries left"; null when it does not matter. */
+  /** "2 of 3 tries left"; null when it does not matter, and before a first try is used. */
   tries: string | null;
   /** The notice the button agrees to; null when no check can be started. */
   notice: AppIdentityNotice | null;

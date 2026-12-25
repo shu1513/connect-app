@@ -27,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * hosts who only take people who have passed it; anyone may also do it by choice.
  *
  * A short page (plans/176-two-steps-to-start.md, part 4; the founder, 25 December 2026): its title, one sentence,
- * the button with one small line under it, and the tries left. The Identity Check Notice is a link in that line,
+ * the button with one small line under it, and the tries left once one is used. The Identity Check Notice is a link in that line,
  * no longer shown in full, and no box is ticked: pressing the button is the agreement. A host reaches Stripe's
  * check straight from her Hosting page or from a request; this page is still where a customer starts the check,
  * and where a result that is not a plain yes is said (why it was refused, how many tries are left, "Stripe is
@@ -100,9 +100,12 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
                 {startButton(terms, state.pending)}
               </button>
-              <span className="ms-3 text-sm opacity-70">
-                {triesSaid(said, state.triesLeft, language)}
-              </span>
+              {/* Only once a try is used: someone who comes for the first time reads no count. */}
+              {state.triesLeft < IDENTITY_TRIES && (
+                <span className="ms-3 text-sm opacity-70" data-id-tries={state.triesLeft}>
+                  {triesSaid(said, state.triesLeft, language)}
+                </span>
+              )}
               <p className="mt-1 text-xs opacity-70" data-id-agree={agreement.version}>
                 <Marked
                   sentence={agreement.line}

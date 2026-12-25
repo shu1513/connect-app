@@ -59,7 +59,8 @@ export async function identityFor(person: { id: string }, language: Language): P
     refused: state.passed ? null : refusal,
     own: canStart ? terms.own : null,
     button: canStart ? startButton(terms, state.pending) : null,
-    tries: canStart ? triesSaid(said, state.triesLeft, language) : null,
+    // (Only once a try is used: someone who comes for the first time reads no count.)
+    tries: canStart && state.triesLeft < IDENTITY_TRIES ? triesSaid(said, state.triesLeft, language) : null,
     notice: current
       ? {
           name: "identity-check-notice",
