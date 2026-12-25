@@ -11,7 +11,7 @@ import { usePathname, useSearchParams } from "next/navigation";
  * Not on a page that was opened with a one-time key in its address (the new-password page, "unsubscribe"): the
  * key would be copied into another address. Such a page is one step, and keeps the language it has.
  */
-export function LanguageLink({ label }: { label: string }) {
+export function LanguageLink({ label, className = "underline-offset-2 hover:underline" }: { label: string; /** The look of the link, where a foot draws its links its own way (the visitor's front page). */ className?: string }) {
   const path = usePathname();
   const asked = useSearchParams();
   // (And nobody is sent back to the page "Language" from itself.)
@@ -20,7 +20,7 @@ export function LanguageLink({ label }: { label: string }) {
   const after = asked.toString();
   const here = after ? `${path}?${after}` : path;
   return (
-    <Link href={`/language?next=${encodeURIComponent(here)}`} className="underline-offset-2 hover:underline" data-language-link>
+    <Link href={`/language?next=${encodeURIComponent(here)}`} className={className} data-language-link>
       {label}
     </Link>
   );

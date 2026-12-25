@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { AppState, useWindowDimensions } from "react-native";
 import { badgeWords, isPlace, messagesOn } from "@/lib/conversation-rules";
 import { forgetHomeWord, sayOnHome } from "@/lib/home-word";
+import { useWords, wordsNow } from "@/lib/language";
 import { askMessagesCount, forgetMessagesCount, useMessagesCount } from "@/lib/messages-count";
 import { useOpening, useStart } from "@/lib/opening";
 import { useColors } from "@/ui/theme";
@@ -30,9 +31,10 @@ import { useColors } from "@/ui/theme";
  * (plans/75-easier-to-use.md, part 4), as an iPhone always does. At the phone's largest text sizes
  * it shows the icons without the names, which would be cut ("Mess…"); a screen reader still says
  * each name. (An iPhone does not enlarge these names.)
+ *
+ * The names are said in the language in effect (plans/171-the-app-in-your-language/02-a-customers-way.md, piece
+ * 2b): "Home" and "Messages" are the website's top bar's own words, the others the apps' own.
  */
-/** Said on the home screen when the "Messages" place is taken away while the app is open. */
-const MESSAGES_OFF = "Messages are not available in the app right now.";
 /** From this text size on (the phone's setting; 1 is the ordinary size), the names under the icons no longer fit. */
 const LARGE_TEXT = 1.3;
 
@@ -44,6 +46,8 @@ export default function Places() {
   const badge = badgeWords(useMessagesCount());
   const path = usePathname();
   const atPlace = isPlace(path);
+  const words = useWords("app");
+  const frame = useWords("frame");
 
   useEffect(() => {
     if (!on) {
@@ -74,31 +78,31 @@ export default function Places() {
   // "Messages" was there and is taken away while the app is open: the person is sent home, and home says why, once.
   const wasOn = useRef(on);
   useEffect(() => {
-    if (wasOn.current && !on) sayOnHome(MESSAGES_OFF);
+    if (wasOn.current && !on) sayOnHome(wordsNow("app").messagesOff);
     wasOn.current = on;
   }, [on]);
 
   return (
     <NativeTabs labelVisibilityMode={fontScale > LARGE_TEXT ? "unlabeled" : "labeled"} backgroundColor={colors.surface} indicatorColor={colors.notice} iconColor={{ default: colors.soft, selected: colors.accent }} labelStyle={{ default: { color: colors.soft }, selected: { color: colors.accent } }}>
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{frame.home}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name="home-outline" />} />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="search">
-        <NativeTabs.Trigger.Label>Search</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{words.placeSearch}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name="search-outline" />} />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="calls">
-        <NativeTabs.Trigger.Label>Calls</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{words.placeCalls}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name="videocam-outline" />} />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="messages" hidden={!on}>
-        <NativeTabs.Trigger.Label>Messages</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{frame.messages}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name="chatbubble-outline" />} />
         <NativeTabs.Trigger.Badge hidden={badge === null}>{badge ?? undefined}</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="account">
-        <NativeTabs.Trigger.Label>Account</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{words.account}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name="person-outline" />} />
       </NativeTabs.Trigger>
     </NativeTabs>

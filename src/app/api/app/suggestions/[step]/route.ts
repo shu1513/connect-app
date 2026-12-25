@@ -1,5 +1,6 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { hideSuggestion, makeSuggestions, markOpened, markSeen } from "@/lib/suggestions/suggestions";
+import { words } from "@/words/areas";
 
 /**
  * The four small steps of "Suggested hosts" for the phone app
@@ -10,7 +11,8 @@ import { hideSuggestion, makeSuggestions, markOpened, markSeen } from "@/lib/sug
  *   POST /api/app/suggestions/opened  { day, place }    the person opened this host's page from the row
  *   POST /api/app/suggestions/hide    { handle }        never suggest this host again
  *
- * Each can only touch the person's own lines, whatever the app sends.
+ * Each can only touch the person's own lines, whatever the app sends. A refusal is said in the asker's language
+ * (plans/171, part 2, piece 2b).
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/app/suggestions/[step]">) {
   const asked = await appRequest(request, "member");
@@ -27,25 +29,25 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/suggest
     return answer({ done: true });
   }
   if (step === "seen") {
-    if (typeof given.day !== "string" || !Array.isArray(given.places)) return refuse("not_valid");
+    if (typeof given.day !== "string" || !Array.isArray(given.places)) return refuse("not_valid", undefined, undefined, asked.language);
     await markSeen(person.id, given.day.slice(0, 10), given.places.slice(0, 12).filter((place): place is number => typeof place === "number"), now);
     return answer({ done: true });
   }
   if (step === "opened") {
-    if (typeof given.day !== "string" || typeof given.place !== "number") return refuse("not_valid");
+    if (typeof given.day !== "string" || typeof given.place !== "number") return refuse("not_valid", undefined, undefined, asked.language);
     await markOpened(person.id, given.day.slice(0, 10), given.place, now);
     return answer({ done: true });
   }
   if (step === "hide") {
-    if (typeof given.handle !== "string" || !given.handle) return refuse("not_valid");
+    if (typeof given.handle !== "string" || !given.handle) return refuse("not_valid", undefined, undefined, asked.language);
     try {
       await hideSuggestion(person.id, given.handle.slice(0, 100), now);
     } catch (error) {
       // As on the website: said plainly, and nothing was changed.
       console.error("[suggestions] could not hide a suggestion", error);
-      return refuse("not_valid", "Something went wrong. Nothing was changed. Please try again.");
+      return refuse("not_valid", words(asked.language, "suggested").notHidden, undefined, asked.language);
     }
     return answer({ done: true });
   }
-  return refuse("not_found");
+  return refuse("not_found", undefined, undefined, asked.language);
 }

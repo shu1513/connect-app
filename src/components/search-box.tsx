@@ -13,13 +13,15 @@ const PAUSE_MS = 200;
  * The search box. While someone types, a few matching hosts drop down under it; picking one opens
  * their page. Pressing Enter or "Search" still runs the full search as before. Without the page's
  * script it is the plain form (plans/67-search-as-you-type.md).
+ *
+ * `said`: the box's words in the reader's language, handed over by the page (plans/171, part 2, piece 2b): this
+ * part runs in the browser, which holds no translations.
  */
 export function SearchBox({
   typed = "",
   min,
   max,
-  label = "Name, handle, or social media name",
-  placeholder = "Search creator by name or @handle",
+  said,
   className = "mt-6",
   inputClassName = "",
   describedBy,
@@ -27,8 +29,8 @@ export function SearchBox({
   typed?: string;
   min: number;
   max: number;
-  label?: string;
-  placeholder?: string;
+  /** What a screen reader says for the box, the grey words in it, and the button's word. */
+  said: { label: string; placeholder: string; button: string };
   /** Where the box sits on its page. */
   className?: string;
   /** Extra look for the box and its button (a focus ring, say). */
@@ -103,7 +105,7 @@ export function SearchBox({
     <div className={`relative ${className}`}>
       <form action="/search" method="get" className={warm.searchPill} onSubmit={() => setOpen(false)}>
         <label className="min-w-0 flex-1">
-          <span className="sr-only">{label}</span>
+          <span className="sr-only">{said.label}</span>
           <input
             name="q"
             type="search"
@@ -124,13 +126,13 @@ export function SearchBox({
             aria-controls={listId}
             aria-autocomplete="list"
             aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
-            placeholder={placeholder}
+            placeholder={said.placeholder}
             aria-describedby={describedBy}
             className={`${warm.searchInput} w-full ${inputClassName}`}
           />
         </label>
         <button type="submit" className={`${warm.button} ${inputClassName}`}>
-          Search
+          {said.button}
         </button>
       </form>
       {shown && (
