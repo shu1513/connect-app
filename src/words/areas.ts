@@ -183,6 +183,7 @@ import { CALENDAR_ENTRY_WORDS } from "@/lib/calendar/entry-words";
 import { SHARE_WORDS } from "@/lib/share-link";
 import { REFUND_EMAIL, REFUND_EMAIL_TERMS } from "@/lib/refunds/email-sentences";
 import { PAYOUT_EMAIL, PAYOUT_EMAIL_TERMS } from "@/lib/payments/payout-email-words";
+import { TIMES_EMAIL, TIMES_EMAIL_TERMS } from "@/lib/booking/times-email-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -589,6 +590,10 @@ export const AREAS = {
   "payout-email": PAYOUT_EMAIL,
   /** What those emails tell a host about her money: why the app sent her earnings by itself and after how many days, what was sent, what was not and what is still being checked, the collection charge, when the app tries again, what Stripe pays her bank and in which money, what she must put right at Stripe after her bank sent a payment back, and what her price is now and for which requests (piece 5h). She relies on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
   "payout-email-terms": PAYOUT_EMAIL_TERMS,
+  /** What the app writes to a person about a time a host keeps for them, about times that were proposed, and about a call that moved: a message under "Messages" and its email (part 5, piece 5c). "Maya has kept a time for you", "Everything else stays the same." and a call's length are other areas' sentences. Written in the language of the person who receives it. Only the server says it. */
+  "times-email": TIMES_EMAIL,
+  /** What those messages tell a person about money, a deadline or a rule: nobody else can ask for a kept time and what booking it costs, until when a proposed time is kept and until when one can be chosen, what became of the old request and its card, and the card hold of a call that moved (piece 5c). An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "times-email-terms": TIMES_EMAIL_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

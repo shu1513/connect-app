@@ -19,6 +19,7 @@ import type { Booking, Call, Payment, TimeProposal } from "@/db/schema";
 import { lockMonthsOfCall } from "@/lib/membership/locks";
 import { monthIsFrozen } from "@/lib/membership/calls";
 import { tell } from "@/lib/messages/messages";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { formatMoney } from "@/lib/payments/access";
 import { letGoForMovePlan, type ReleaseParams } from "@/lib/payments/actions";
@@ -27,15 +28,16 @@ import { completeMoneyOperation, lockPayment, OutcomeUnknownError, startMoneyOpe
 import { ownPaymentOf } from "@/lib/payments/own";
 import { holdServesMove, payOpensAt } from "@/lib/payments/rules";
 import { mayStillAct } from "@/lib/safety/may-act";
+import { otherPersonNamed } from "@/lib/calendar/ics";
 import { calendarFileFor } from "@/lib/calendar/way";
 import { busyOf, endRequestsInTheWay, isOverlap, lockCalendars, offerOf, slotInput, takenAsHost, type Offer } from "./bookings";
 import { CalendarError, momentIn } from "./calendar";
-import { whenFor, zoneFor } from "./emails";
+import { zoneFor } from "./emails";
 import { earliestProposedStart, mayProposeForCall, PROPOSAL, proposalAnswerBy, startsInside, type Stretch, tidyStretches } from "./proposal-rules";
 import { PROPOSAL_REFUSALS as REFUSED } from "./proposal-refusals";
-import { MOVE_WORDS, PROPOSAL_WORDS } from "./proposal-words";
 import { isUuid, PASSED_OVER, payByAtYes, takenUntil, touches } from "./rules";
 import { memberStarts, openStarts } from "./slots";
+import { namelessOther, timesEmailFor } from "./times-email";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Reader = Pick<typeof db, "select">;
@@ -183,19 +185,15 @@ export async function proposeForCall(input: { personId: string; callId: string; 
     if ((await moveStarts(tx, proposal, now)).length === 0) throw role === "host" ? new CalendarError(REFUSED.nothingToChoose) : host ? new CalendarError(REFUSED.hostTaken, { host: host.displayName }) : new CalendarError(REFUSED.hostTakenNameless);
 
     const toId = role === "host" ? call.customerId : call.hostId;
-    const [to] = await tx.select({ id: schema.user.id, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, toId));
+    const [to] = await tx.select({ id: schema.user.id, email: schema.user.email, timeZone: schema.user.timeZone, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, toId));
     const [customer] = await tx.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, call.customerId));
     const key = `proposal:${proposal.id}:sent`;
-    const told = await tell(tx, {
-      to,
-      key,
-      // Who proposes, as the reader knows them: the host by the name on her page, the customer by his account's name.
-      // plans/171, part 5.
-      subject: PROPOSAL_WORDS.sentSubject(role === "host" ? (host?.displayName ?? "Your host") : (customer?.name ?? "Your customer"), lengthMinutes),
-      text: MOVE_WORDS.sentText(whenFor(to, expiresAt), whenFor(to, call.startsAt)),
-      path: `/proposals/${proposal.id}`,
-      emailExpiresAt: expiresAt,
-    });
+    // The message and its email: in the language and the time zone of the one who chooses, never of the one who
+    // proposes (plans/171, part 5, piece 5c). Who proposes is named as the reader knows them: the host by the name
+    // on her page, the customer by his account's name; where it cannot be read, "Your host" or "Your customer".
+    const language = await receiverLanguages(tx).of(to);
+    const written = timesEmailFor(to, language).sentForCall({ from: role === "host" ? host?.displayName : customer?.name, role, minutes: lengthMinutes, until: expiresAt, callStartsAt: call.startsAt });
+    const told = await tell(tx, { to, key, subject: written.subject, text: written.text, path: `/proposals/${proposal.id}`, emailExpiresAt: expiresAt, language });
     if (told) await queueConnectWrote(tx, { to: toId, key, cause: "proposed", aboutId: proposal.id, expiresAt });
     return proposal;
   });
@@ -358,26 +356,35 @@ export async function chooseMovedTime(input: { proposalId: string; personId: str
 /** Both people are told once that the call moved, with the old and the new time (rule 12). */
 async function tellMoved(tx: Tx, input: { proposal: TimeProposal; booking: Booking; call: Call; from: Date; to: Date; holdLetGo: boolean; amount: string | null; now: Date }): Promise<void> {
   const { proposal, call } = input;
-  const people = await tx.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, call.hostId));
-  people.push(...(await tx.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, call.customerId))));
+  // (Each person's language is read beside their time zone: the message is written in it, and so is the calendar entry.)
+  const people = await tx.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, call.hostId));
+  people.push(...(await tx.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, call.customerId))));
   const [host] = await tx.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, call.hostId));
   const customer = people.find((one) => one.id === call.customerId);
+  // One look-up for both: the two may read different languages, and each is told in their own (plans/171, part 5, piece 5c).
+  const languages = receiverLanguages(tx);
   for (const to of people) {
-    // plans/171, part 5. (The message and the email: what they call a person without a name stays as it is.)
-    const other = to.id === call.hostId ? (customer?.name ?? "your customer") : (host?.displayName ?? "your host");
     const role = to.id === call.hostId ? "host" : "customer";
+    // The other person of the call, as this one knows them. Where the name cannot be read the message says "your
+    // customer" or "your host", in the language of the sentence it stands in.
+    const otherIs = role === "host" ? "customer" : "host";
+    const otherName = role === "host" ? customer?.name : host?.displayName;
+    const language = await languages.of(to);
+    // Only the customer reads about the card, and only when the old hold is let go.
+    const written = timesEmailFor(to, language).moved({ other: otherName ?? namelessOther(otherIs, language), movedTo: input.to, movedFrom: input.from, heldAmount: to.id === call.customerId && input.holdLetGo ? input.amount : null });
     const key = `proposal:${proposal.id}:moved:${role}`;
     const told = await tell(tx, {
       to,
       key,
-      subject: MOVE_WORDS.movedSubject(other, whenFor(to, input.to)),
-      // Only the customer reads about the card, and only when the old hold is let go.
-      text: MOVE_WORDS.movedText(whenFor(to, input.from), to.id === call.customerId && input.holdLetGo ? input.amount : null),
+      subject: written.subject,
+      text: written.text,
       path: `/calls/${call.id}`,
       emailExpiresAt: input.to,
       // The email carries an invitation for the new time, under the call's own number and with a count one higher,
-      // so the person's calendar moves the entry it has (plans/145, part 1). The words are as they were.
-      calendarFile: await calendarFileFor(tx, { booking: input.booking, to, role, otherName: other, kind: "invitation" }),
+      // so the person's calendar moves the entry it has (plans/145, part 1). The entry names the other person as it
+      // always did (the calendar's own words for a missing name).
+      calendarFile: await calendarFileFor(tx, { booking: input.booking, to, role, otherName: otherName ?? otherPersonNamed(null, otherIs), kind: "invitation" }),
+      language,
     });
     if (told) await queueConnectWrote(tx, { to: to.id, key, cause: "call_moved", aboutId: proposal.id, expiresAt: input.to });
   }
@@ -399,14 +406,17 @@ export async function closeUnansweredMoves(now: Date): Promise<void> {
         // Nothing is said about a call that no longer stands, or between two people who may no longer act with each other.
         if (!call || call.cancelledAt || call.safetyEndedAt || call.startsAt <= now || !(await mayStillAct(ended.hostId, ended.customerId, tx))) return;
         const senderId = ended.proposedBy === "host" ? ended.hostId : ended.customerId;
-        const [to] = await tx.select({ id: schema.user.id, email: schema.user.email, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, senderId));
+        const [to] = await tx.select({ id: schema.user.id, email: schema.user.email, timeZone: schema.user.timeZone, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, senderId));
         const [customer] = await tx.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, ended.customerId));
         const [host] = await tx.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, ended.hostId));
         if (!to || !customer || !host) return;
         const other = senderId === ended.hostId ? customer.name : host.displayName;
         const key = `proposal:${ended.id}:ran_out`;
-        // plans/171, part 5.
-        const told = await tell(tx, { to, key, subject: MOVE_WORDS.ranOutSubject(other), text: MOVE_WORDS.ranOutText(other, whenFor(to, call.startsAt)), path: `/calls/${call.id}`, emailExpiresAt: call.startsAt });
+        // Written in the language of the one who proposed (plans/171, part 5, piece 5c). The helper has no reader of
+        // its own, and the receiver's row is read inside this step, so the look-up is made with the step.
+        const language = await receiverLanguages(tx).of(to);
+        const written = timesEmailFor(to, language).ranOut({ other, callStartsAt: call.startsAt });
+        const told = await tell(tx, { to, key, subject: written.subject, text: written.text, path: `/calls/${call.id}`, emailExpiresAt: call.startsAt, language });
         if (told) await queueConnectWrote(tx, { to: senderId, key, cause: "proposal_ran_out", aboutId: ended.id, expiresAt: call.startsAt });
       });
     } catch (error) {

@@ -64,14 +64,14 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
     }),
   );
   const proposals = new Map(found.filter((one) => one !== null));
+  const language = await viewerLanguage();
   // A host's own words with a "no", with proposed times or with an invitation (plans/155): under the message, as hers.
-  const hostNotes = await hostNotesFor(user.id, messages);
+  const hostNotes = await hostNotesFor(user.id, messages, language);
   const notice = asked ? readNotice(`/messages#proposal-${asked}`, query) : null;
   // Nothing is written while the page is drawn. The messages count as read once the person's own browser says it has
   // shown them (shown.tsx); until their next page, the top bar and the "New" marks still show what was new on this visit.
   // Asked for whenever anything of theirs is unread, also when none of it is on this page (older than the page shows).
   const anyNew = messages.length > 0 && (await unreadCount(user.id)) > 0;
-  const language = await viewerLanguage();
   const said = words(language, "messages");
   // "Report" under a host's own words: the word stands once, under a host's video (the area "videos").
   const report = words(language, "videos").report;

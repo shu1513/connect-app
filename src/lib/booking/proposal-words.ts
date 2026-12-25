@@ -7,9 +7,11 @@ import { CARDS_WORDS } from "@/lib/home/cards-words";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { HOME_CALENDAR_WORDS } from "@/lib/home/home-calendar-words";
 import { aroundWhen, HOME_WORDS } from "@/lib/home/home-words";
+import { HOST_WORDS } from "@/lib/home/host-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { INVITE_PAGE_WORDS } from "@/lib/home/invite-words";
 import { PROPOSE_FORM_WORDS, type ProposeFormWords } from "@/lib/home/propose-draft";
+import { LENGTH_WORDS } from "@/lib/home/length-words";
 import { say, type BlanksOf, type Values } from "@/lib/home/say";
 import { TIME_WORDS, type TimeWords } from "@/lib/home/time-words";
 import { ZONE_WORDS, zoneName, zoneSaid } from "@/lib/home/zone-list";
@@ -17,6 +19,7 @@ import { INVITE_REFUSALS } from "./invite-refusals";
 import { PROPOSAL_REFUSALS, type ProposalRefusals } from "./proposal-refusals";
 import { INVITE, PROPOSAL } from "./proposal-rules";
 import { REQUEST_REFUSALS } from "./request-refusals";
+import { TIMES_EMAIL, TIMES_EMAIL_TERMS, timesEmailIn, type TimesEmailSet } from "./times-email-words";
 
 /**
  * "Propose another time" on a waiting request, and the page of one proposal, as sentences
@@ -29,8 +32,9 @@ import { REQUEST_REFUSALS } from "./request-refusals";
  *
  * Not here, because each stands once: "Close" (the area "home-calendar"), "Remove" (the area "cards"), "Open" (the
  * area "home"), the line of one marked time (the area "propose-form", src/lib/home/propose-draft.ts), what a step is
- * refused with (the area "proposal-refusals", ./proposal-refusals.ts), and the messages, which are part 5
- * (`PROPOSAL_WORDS` below).
+ * refused with (the area "proposal-refusals", ./proposal-refusals.ts), and the messages the app writes to a person
+ * about a proposal, which are written in the RECEIVER's language (the areas "times-email" and "times-email-terms",
+ * ./times-email-words.ts; plans/171, part 5, piece 5c).
  */
 export const PROPOSAL_PAGE_WORDS = {
   // --- The host's form on a waiting request
@@ -229,6 +233,15 @@ export const ENGLISH_PROPOSAL: ProposalSaid = {
 };
 
 /**
+ * The messages about a kept time, proposed times and a moved call, in English (the areas "times-email" and
+ * "times-email-terms", ./times-email-words.ts, with the sentences that stand in another area): what the old names
+ * below and in ./kept-words.ts are built on. The server writes a message from the RECEIVER's words (./times-email.ts).
+ */
+export const ENGLISH_TIMES_EMAIL: TimesEmailSet = { language: ENGLISH, words: TIMES_EMAIL, terms: TIMES_EMAIL_TERMS, hostPage: HOST_WORDS, lengths: LENGTH_WORDS, moveTerms: MOVE_TERMS_WORDS };
+/** The same, as the functions that fill a sentence: a moment is handed in as it is written. */
+export const ENGLISH_TIMES_MESSAGES = timesEmailIn(ENGLISH_TIMES_EMAIL);
+
+/**
  * What stands before and after the moment of a sentence with "<when></when>", with the sentence's blanks filled:
  * the phone apps are sent the two and write the moment between them, on the phone's own clock. Cut first and filled
  * after, so that a name that holds a mark stays the letters it is.
@@ -321,6 +334,7 @@ export function endedSaid(said: ProposalSaid, about: About, how: "none" | "taken
 const P = PROPOSAL_PAGE_WORDS;
 const M = MOVE_CALL_WORDS;
 const R = PROPOSAL_REFUSALS;
+const E = ENGLISH_TIMES_MESSAGES;
 const english = <T extends string>(sentence: T, values: BlanksOf<T>): string => say(sentence, values, ENGLISH);
 /** What English writes before the moment of such a sentence: the form the screens of other pieces still glue a time onto. */
 const untilMoment = (sentence: string, values: Values = {}): string => aroundMoment(sentence, values, ENGLISH).before;
@@ -328,8 +342,9 @@ const untilMoment = (sentence: string, values: Values = {}): string => aroundMom
 /**
  * The same words in English, in the form they had before these screens could be said in a language: a function
  * that fills one. For the screens of other pieces that are not moved yet (her list of requests and its form: piece
- * 3o; a call's page and a request's steps: piece 3k), for the check scripts, and for the messages. A moved screen
- * reads `proposalSaid(language)`. Never listed as an area: it holds functions.
+ * 3o; a call's page and a request's steps: piece 3k) and for the check scripts. A moved screen reads
+ * `proposalSaid(language)`, and a message is written from the receiver's words (./times-email.ts). Never listed as
+ * an area: it holds functions.
  */
 export const PROPOSAL_WORDS = {
   // --- The host's form on a waiting request
@@ -356,10 +371,9 @@ export const PROPOSAL_WORDS = {
   nothingToChoose: R.nothingToChoose,
 
   // --- The message to the person: one line and the day to choose by. The calendar is behind the message's link.
-  // `until` is in the person's own time zone.
-  // plans/171, part 5.
-  sentSubject: (hostName: string, minutes: number) => `${hostName} proposes another time for your ${minutes}-minute call`,
-  sentText: (until: string) => `Choose by ${until}.`,
+  // `until` is in the person's own time zone. (The areas "times-email" and "times-email-terms", in English.)
+  sentSubject: (hostName: string, minutes: number) => E.sentSubject(hostName, minutes),
+  sentText: (until: string) => E.chooseBy(until),
 
   // --- The page of one proposal
   chooseTitle: (hostName: string, minutes: number) => english(P.chooseTitle, { host: hostName, minutes }),
@@ -393,12 +407,11 @@ export const PROPOSAL_WORDS = {
   takenBackDone: P.takenBackDone,
   notOpen: R.notOpen,
 
-  // --- The messages after an answer without a time
-  // plans/171, part 5.
-  noneSubject: (other: string) => `${other}: none of the proposed times work`,
-  noneText: (other: string) => `${other} answered that none of the times you proposed work. Nothing was booked.`,
-  takenBackSubject: (other: string) => `${other} took back the proposed times`,
-  takenBackText: (other: string) => `${other} took back the times proposed for your call. Nothing was booked. You can ask for another time on their page.`,
+  // --- The messages after an answer without a time (the area "times-email", in English)
+  noneSubject: E.noneSubject,
+  noneText: E.noneText,
+  takenBackSubject: E.takenBackSubject,
+  takenBackText: E.takenBackText,
 } as const;
 
 /** The same for a call that is already booked: `MOVE_CALL_WORDS`, `MOVE_TERMS_WORDS` and the refusals, in English, in their old form. */
@@ -465,17 +478,15 @@ export const MOVE_WORDS = {
   noneDone: M.noneDone,
   takenBackDone: M.takenBackDone,
 
-  // --- The messages. Every moment is written in the reader's own time zone.
-  // plans/171, part 5.
-  sentText: (until: string, now: string) => `Choose by ${until}. Until you choose, the call stays at ${now}.`,
-  movedSubject: (other: string, when: string) => `Your call with ${other} moved to ${when}`,
+  // --- The messages (the areas "times-email" and "times-email-terms", in English). Every moment is written in the reader's own time zone.
+  sentText: (until: string, now: string) => E.chooseByCall(until, now),
+  movedSubject: (other: string, when: string) => E.movedSubject(other, when),
   /** `heldAmount`: for the customer, when the card hold of the old time is let go. */
-  movedText: (was: string, heldAmount: string | null) =>
-    `It was at ${was}. Everything else stays the same.${heldAmount ? ` Your bank may show the earlier ${heldAmount} as pending for a few days. It will not be charged. ${heldAmount} is held again 2 days before the new time.` : ""}`,
-  noneText: (other: string) => `${other} answered that none of the times you proposed work. Your call stays as it is.`,
-  takenBackText: (other: string) => `${other} took back the times proposed for your call. Your call stays as it is.`,
-  ranOutSubject: (other: string) => `${other} did not choose another time`,
-  ranOutText: (other: string, when: string) => `${other} did not choose one of the times you proposed. Your call stays at ${when}.`,
+  movedText: (was: string, heldAmount: string | null) => E.movedText(was, heldAmount),
+  noneText: E.noneCallText,
+  takenBackText: E.takenBackCallText,
+  ranOutSubject: E.ranOutSubject,
+  ranOutText: (other: string, when: string) => E.ranOutText(other, when),
 } as const;
 
 /**
@@ -484,8 +495,9 @@ export const MOVE_WORDS = {
  * plans/171, part 3, piece 3o), which every moved screen reads in the reader's language, and what inviting is
  * refused with is the area "invite-refusals" (./invite-refusals.ts).
  *
- * Here: the same in English, in the form they had before, for the check scripts and for the message's one line.
- * Never listed as an area: it holds functions.
+ * Here: the same in English, in the form they had before, for the check scripts. The message's one line is the
+ * area "times-email" (./times-email-words.ts), written in the receiver's language. Never listed as an area: it
+ * holds functions.
  */
 export const INVITE_WORDS = {
   /** On the host's requests page, over the people she can invite. */
@@ -497,8 +509,7 @@ export const INVITE_WORDS = {
   notInvitable: INVITE_REFUSALS.notInvitable,
   tooMany: say(INVITE_REFUSALS.tooMany, { most: INVITE.openAtMost }, ENGLISH),
   // --- To the person: the message's one line, the page's title, and the row on the home page
-  // plans/171, part 5.
-  sentSubject: (hostName: string, minutes: number) => `${hostName} invites you to a ${minutes}-minute call`,
+  sentSubject: E.inviteSubject,
   chooseTitle: (hostName: string, minutes: number) => say(INVITE_PAGE_WORDS.chooseTitle, { host: hostName, minutes }, ENGLISH),
   homeLine: INVITE_PAGE_WORDS.homeLine,
   homeButton: MOVE_CALL_WORDS.theirsChoose,

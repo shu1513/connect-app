@@ -6,7 +6,8 @@
  *
  * NOT here: what keeping or removing a time is refused with (the area "kept-time-refusals",
  * src/lib/booking/kept-refusals.ts: only the server says those); the messages and emails to the person the time
- * is kept for (src/lib/booking/kept-words.ts, English until part 5); and what that person reads on the host's
+ * is kept for (the areas "times-email" and "times-email-terms", src/lib/booking/times-email-words.ts, written in
+ * that person's language); and what that person reads on the host's
  * page and the booking page, which part 2 moved (the areas "host-page" and "booking"). "Remove", "Length" and
  * "Busy" (the grey of the calendar's key) are said from where they were first written (the areas "cards",
  * "host-page" and "hours-grid"), and in the apps "Close the list", "Not now" (the area "app") and "The three days

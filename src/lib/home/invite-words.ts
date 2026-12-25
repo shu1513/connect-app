@@ -14,7 +14,8 @@
  *
  * Not here, because each stands once: "Choose a time" (the area "move-call"), "Close" (the area "home-calendar"),
  * "Stay" (the area "propose-form"), "Leave" (the area "room"). What inviting is refused with is the server's to say
- * (the area "invite-refusals"). The line of the message that tells the person is part 5.
+ * (the area "invite-refusals"). The line of the message that tells the person is written in that person's language
+ * by the server (the area "times-email", src/lib/booking/times-email-words.ts).
  *
  * In this folder, importing only from it, because the phone app reads it too (mobile/metro.config.js).
  */

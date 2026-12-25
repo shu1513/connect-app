@@ -5,8 +5,8 @@
  * from the message, whose words stay Creator Blvd's own. Each comes with the id of the request it belongs to: the
  * small "Report" beside it opens that request's report form, and the report copies the note.
  *
- * On a proposal's own page the line is said in the reader's language (plans/171, part 3, piece 3o; the area
- * "host-requests"). Her words themselves are shown as she wrote them.
+ * The line is said in the reader's language, on a proposal's own page (plans/171, part 3, piece 3o) and under a
+ * message from the app (part 5, piece 5c): the area "host-requests". Her words themselves are shown as she wrote them.
  */
 import "server-only";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
@@ -14,16 +14,21 @@ import { db, schema } from "@/db";
 import { hostWroteSaid } from "@/lib/home/host-requests-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { words } from "@/words/areas";
-import { HOST_NOTE_WORDS } from "./host-note";
 import { proposalOfMessage } from "./proposals";
 
 export type ShownHostNote = { words: string; bookingId: string };
 
 const DECLINED = /^declined:([0-9a-f-]{36}):customer$/;
 
-/** By message id: the host's note under that message, for the messages of this person that have one. */
-// plans/171, part 5. (Under a message from the app, which is English until then.)
-export async function hostNotesFor(customerId: string, messages: Array<{ id: string; key: string | null }>): Promise<Map<string, ShownHostNote>> {
+/**
+ * By message id: the host's note under that message, for the messages of this person that have one.
+ *
+ * `language`: the reader's, who is looking at their own messages (a page hands `viewerLanguage()`, the door for the
+ * phone apps `asked.language`); English when left out. The line "Maya wrote: …" is drawn now, for the one looking;
+ * the message above it was written once, when it was sent, and stays as written.
+ */
+export async function hostNotesFor(customerId: string, messages: Array<{ id: string; key: string | null }>, language: Language = ENGLISH): Promise<Map<string, ShownHostNote>> {
+  const wrote = (hostName: string, note: string) => hostWroteSaid(words(language, "host-requests"), hostName, note, language);
   const declined = new Map<string, string>();
   const proposed = new Map<string, string>();
   for (const message of messages) {
@@ -39,7 +44,7 @@ export async function hostNotesFor(customerId: string, messages: Array<{ id: str
       .from(schema.bookings)
       .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.bookings.hostId))
       .where(and(inArray(schema.bookings.id, [...declined.keys()]), eq(schema.bookings.customerId, customerId), isNotNull(schema.bookings.hostNote)));
-    for (const row of rows) if (row.note) shown.set(declined.get(row.id)!, { words: HOST_NOTE_WORDS.wrote(row.hostName, row.note), bookingId: row.id });
+    for (const row of rows) if (row.note) shown.set(declined.get(row.id)!, { words: wrote(row.hostName, row.note), bookingId: row.id });
   }
   if (proposed.size > 0) {
     const rows = await db
@@ -47,7 +52,7 @@ export async function hostNotesFor(customerId: string, messages: Array<{ id: str
       .from(schema.timeProposals)
       .innerJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.timeProposals.hostId))
       .where(and(inArray(schema.timeProposals.id, [...proposed.keys()]), eq(schema.timeProposals.customerId, customerId), isNotNull(schema.timeProposals.note)));
-    for (const row of rows) if (row.note && row.bookingId) shown.set(proposed.get(row.id)!, { words: HOST_NOTE_WORDS.wrote(row.hostName, row.note), bookingId: row.bookingId });
+    for (const row of rows) if (row.note && row.bookingId) shown.set(proposed.get(row.id)!, { words: wrote(row.hostName, row.note), bookingId: row.bookingId });
   }
   return shown;
 }

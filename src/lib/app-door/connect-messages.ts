@@ -35,7 +35,7 @@ export async function connectMessagesFor(person: { id: string }, language: Langu
   const said = words(language, "messages");
   const messages = await appMessagesOf(person.id);
   // A host's own words with a "no", with proposed times or with an invitation (plans/155): under the message, as hers.
-  const notes = await hostNotesFor(person.id, messages);
+  const notes = await hostNotesFor(person.id, messages, language);
   return {
     title: fromAppSaid(said, language),
     none: messages.length === 0 ? said.noMessages : null,
