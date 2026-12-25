@@ -16,21 +16,24 @@ import { PartialRefund } from "./partial-refund";
 const field = "mt-1 block w-full rounded border border-neutral-400 bg-transparent px-3 py-1.5";
 const button = "rounded bg-blue-600 px-4 py-2 font-medium text-white";
 
+/** What a screen reader hears for the two "✕" of the connection record, in the reader's language: "Back" (the area "app") and "Close" (the area "home-calendar"). */
+type Said = { back: string; close: string };
+
 /** A sentence given in parts, as the browser draws it: a moment is written in the viewer's own time zone. */
 function Parts({ parts, seconds = false }: { parts: Part[]; seconds?: boolean }) {
   return <>{parts.map((part, at) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={at} iso={part.time} seconds={seconds} /> : <strong key={at}>{part.bold}</strong>))}</>;
 }
 
 /** A call's connection record: one table with a row for each person (the trusted record, plans/173), and under it when each was connected. What it is and is not is behind the small "i" beside its title. Its words are the ones the phone app is sent (src/lib/call-page/refund-words.ts). */
-function QualityRecord({ record, back }: { record: RecordWords; /** While the customer is still asking: where the box's "×" leads, back to the two reasons (the founder, 24 December 2026: after "Connection issue" "you can't go back"). */ back?: string }) {
+function QualityRecord({ record, back, said }: { record: RecordWords; /** While the customer is still asking: where the box's "×" leads, back to the two reasons (the founder, 24 December 2026: after "Connection issue" "you can't go back"). */ back?: string; said: Said }) {
   return (
     <div className="mt-3 rounded border border-neutral-400/60 p-3" data-quality-record>
       {/* (Positioned: the little box of the "i" hangs under this row and greys out nothing.) */}
       <div className="relative flex items-center gap-1">
         <p className="font-medium">{record.title}</p>
-        <AboutPop label={record.about.label} lines={record.about.lines} />
+        <AboutPop label={record.about.label} lines={record.about.lines} close={said.close} />
         {back && (
-          <Link href={back} aria-label="Back" className="-my-3 -mr-2 ml-auto inline-flex size-11 shrink-0 items-center justify-center text-base text-[#57534e]" data-refund-back>
+          <Link href={back} aria-label={said.back} className="-my-3 -mr-2 ml-auto inline-flex size-11 shrink-0 items-center justify-center text-base text-[#57534e]" data-refund-back>
             ✕
           </Link>
         )}
@@ -108,7 +111,7 @@ function Choices({ charges, chosen }: { charges: Array<{ paymentId: string; lege
  *
  * What is shown to whom, and every sentence of it, is read in one place
  * (src/lib/call-page/refund.ts), from which the phone app is answered too. Only
- * the founder's own lines are written here: the app has none of them.
+ * the founder's own lines are written here: the app has none of them. They stay English: only she reads them.
  */
 export function RefundRequest(props: {
   call: Call;
@@ -125,6 +128,7 @@ export function RefundRequest(props: {
   opened?: boolean;
   /** For staff only: the mark "kept for a case" on this request, if it is on (plans/81, rule 2). */
   kept?: Kept | null;
+  said: Said;
 }) {
   const { call, role, refund, view } = props;
   const page = `/calls/${call.id}/results`;
@@ -161,7 +165,7 @@ export function RefundRequest(props: {
         <p className="mt-1 opacity-80">
           <Parts parts={words.intro} />
         </p>
-        {record && <QualityRecord record={record.words} back={`${page}?refund=1#refund`} />}
+        {record && <QualityRecord record={record.words} back={`${page}?refund=1#refund`} said={props.said} />}
         <form action={askRefundAction} className="mt-3 max-w-xl">
             <input type="hidden" name="callId" value={call.id} />
             <input type="hidden" name="reason" value={chosen.reason} />
@@ -221,7 +225,7 @@ export function RefundRequest(props: {
         </p>
       )}
 
-      {record && <QualityRecord record={record} />}
+      {record && <QualityRecord record={record} said={props.said} />}
       {recordGone && <p className="mt-3 opacity-70">{recordGone}</p>}
 
       {(answer || after || decline) && (

@@ -2,6 +2,7 @@
  * The stages a payment moves through, and the timing rules around holds,
  * cancelling and reviews. Plain functions: no Stripe, no database.
  */
+import { REFUND_REFUSALS } from "@/lib/refunds/refusal-words";
 
 // ---------------------------------------------------------------------------
 // Stages. Three small, separate tracks, because one payment can be charged,
@@ -332,8 +333,10 @@ export function heldBack(input: {
  * the step that refuses, and by the phone app in the place where the form to give back would otherwise be.
  */
 export const COLLECTED_WORDS = {
-  card: "The host has already been paid for this call. A refund now has to go through support.",
-  member: "The host has already been paid for this call. Giving time back now has to go through support.",
+  // The two sentences stand among what a refund is refused with (the area "refund-refusals", plans/171, part 4,
+  // piece 4f), so that whoever catches the refusal can say it in the reader's language.
+  card: REFUND_REFUSALS.collectedCard,
+  member: REFUND_REFUSALS.collectedMember,
 } as const;
 
 // ---------------------------------------------------------------------------

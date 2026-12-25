@@ -15,9 +15,10 @@ import { myRating, ratingViewOf } from "@/lib/ratings/ratings";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { mayReportStandIn } from "@/lib/safety/stand-in";
-import { answeredByItself, AUTO_WORDS } from "@/lib/quality-member/words";
+import { answeredByItself, autoAfterEnd } from "@/lib/quality-member/words";
 import { END_WORDS, endedBySaid, endMoneyFor, endMoneySaid, endRateSaid, reportIsNotMoneyFor } from "./end-words";
 import { endSaid } from "./ended-said";
+import { refundSaid } from "./refund-said";
 import { APP_NAME } from "@/lib/home/app-name";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
@@ -98,8 +99,8 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
       // (A refund request the app answered by itself, plans/77: the call is not charged, whoever ended it.)
       const [request] = await db.select({ status: schema.refundRequests.status, decidedAs: schema.refundRequests.decidedAs, decidedBy: schema.refundRequests.decidedBy }).from(schema.refundRequests).where(eq(schema.refundRequests.callId, call.id));
       const byItself = answeredByItself(request);
-      // plans/171, part 4: the refund request, moved later (`AUTO_WORDS`).
-      const money = byItself ? AUTO_WORDS.afterEnd : endMoneySaid(said, role, endMoneyFor(call), names);
+      // (In the reader's language, as the rest of this screen: the area "refund-terms", plans/171, part 4, piece 4f.)
+      const money = byItself ? autoAfterEnd(refundSaid(language)) : endMoneySaid(said, role, endMoneyFor(call), names);
       // While the call's own money is still to be taken, when that happens; once it is settled, where to read it.
       // (Every charge of the call counts: its own, and each stretch of added time the host accepted.)
       const settled = !(await ordinaryPayments(db, call.id)).some((payment) => payment.status === "held" || payment.status === "awaiting_payment");

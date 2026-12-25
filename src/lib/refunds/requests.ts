@@ -32,6 +32,9 @@ import { queueAnswerEmail, queueAutoAnswer, queueClosedEmail, queueRequestEmail,
 import { CALL_NOT_FOUND, checkedAnswer, RequestError, typedCents, type Choice, type GivenAnswer } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 import { refundRowsInOrder, type RefundRow } from "@/lib/home/refund-row";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { words } from "@/words/areas";
+import { REFUND_REFUSALS } from "./refusal-words";
 import { refundStatusWord } from "./status-words";
 
 const REMOVED = "(Removed: the texts of a refund request are kept for one year, or longer while a case about it is open.)";
@@ -95,7 +98,7 @@ async function refundedSince(reader: Reader, callId: string, askedAt: Date): Pro
 
 /** A request counts as answered once the host answered or declined, the founder closed it, or a refund started after it went through. */
 /** Said while a refund of the call has no outcome yet: it may still become the answer. */
-export const REFUND_ON_ITS_WAY = "A refund for this call is on its way. Look again in a minute.";
+export const REFUND_ON_ITS_WAY = REFUND_REFUSALS.onItsWay;
 
 /**
  * A refund of this call was started after the request and has no outcome yet. It is not an answer yet, and it may
@@ -174,15 +177,16 @@ async function openCharges(reader: Reader, callId: string): Promise<Payment[]> {
  * The short status of the refund request of each of these calls, for "Past calls" (status-words.ts): only the calls
  * that have a request are in the answer. The caller hands in calls of the person who is looking, and both people of
  * a call read the same words. A page of calls at a time: one question when none of them has a request, four otherwise.
+ * `language`: the reader's, in which the words are said (the area "refund"); English without.
  */
-export async function refundStatusOf(callIds: string[]): Promise<Map<string, string>> {
-  const words = new Map<string, string>();
-  if (callIds.length === 0) return words;
+export async function refundStatusOf(callIds: string[], language: Language = ENGLISH): Promise<Map<string, string>> {
+  const said = new Map<string, string>();
+  if (callIds.length === 0) return said;
   const requests = await db
     .select({ id: schema.refundRequests.id, callId: schema.refundRequests.callId, status: schema.refundRequests.status, askedAt: schema.refundRequests.askedAt })
     .from(schema.refundRequests)
     .where(inArray(schema.refundRequests.callId, callIds));
-  if (requests.length === 0) return words;
+  if (requests.length === 0) return said;
   const [answers, payments] = await Promise.all([
     db.select({ requestId: schema.refundRequestAnswers.requestId, choice: schema.refundRequestAnswers.choice }).from(schema.refundRequestAnswers).where(inArray(schema.refundRequestAnswers.requestId, requests.map((r) => r.id))),
     db
@@ -191,22 +195,26 @@ export async function refundStatusOf(callIds: string[]): Promise<Map<string, str
       .where(inArray(schema.payments.callId, requests.map((r) => r.callId))),
   ]);
   const given = payments.length > 0 ? await db.select({ paymentId: schema.refunds.paymentId, createdAt: schema.refunds.createdAt }).from(schema.refunds).where(and(inArray(schema.refunds.paymentId, payments.map((p) => p.id)), eq(schema.refunds.status, "done"))) : [];
+  const { status } = words(language, "refund");
   for (const request of requests) {
     const own = payments.filter((p) => p.callId === request.callId);
     const ids = new Set(own.map((p) => p.id));
-    const word = refundStatusWord({
-      status: request.status,
-      answers: answers.filter((a) => a.requestId === request.id).map((a) => a.choice),
-      // The rule of `isAnswered`: a refund started after the request.
-      refundedSince: given.some((refund) => ids.has(refund.paymentId) && refund.createdAt.getTime() > request.askedAt.getTime()),
-      leftCents: own.filter((p) => p.status === "charged").reduce((sum, p) => sum + (p.chargedCents ?? 0) - p.refundedCents, 0),
-      stillHeld: own.some((p) => p.status === "held"),
-      // The rule of `moneyAtStake`.
-      atStake: own.some((p) => p.status === "held" || p.status === "charged"),
-    });
-    if (word) words.set(request.callId, word);
+    const word = refundStatusWord(
+      {
+        status: request.status,
+        answers: answers.filter((a) => a.requestId === request.id).map((a) => a.choice),
+        // The rule of `isAnswered`: a refund started after the request.
+        refundedSince: given.some((refund) => ids.has(refund.paymentId) && refund.createdAt.getTime() > request.askedAt.getTime()),
+        leftCents: own.filter((p) => p.status === "charged").reduce((sum, p) => sum + (p.chargedCents ?? 0) - p.refundedCents, 0),
+        stillHeld: own.some((p) => p.status === "held"),
+        // The rule of `moneyAtStake`.
+        atStake: own.some((p) => p.status === "held" || p.status === "charged"),
+      },
+      status,
+    );
+    if (word) said.set(request.callId, word);
   }
-  return words;
+  return said;
 }
 
 /**
@@ -308,9 +316,9 @@ const clean = (text: string | null | undefined, max: number) => (text ?? "").rep
  * ("sent"). Never both.
  */
 export async function askForRefund(input: { callId: string; customerId: string; reason: string; note: string; seen: string | null; now?: Date }): Promise<"sent" | "changed" | "answered"> {
-  if (input.reason !== "connection" && input.reason !== "other") throw new RequestError("Choose a reason.");
+  if (input.reason !== "connection" && input.reason !== "other") throw new RequestError(REFUND_REFUSALS.chooseReason);
   const note = clean(input.note, NOTE_MAX);
-  if (input.reason === "other" && note.length === 0) throw new RequestError("Please write a sentence about what went wrong.");
+  if (input.reason === "other" && note.length === 0) throw new RequestError(REFUND_REFUSALS.writeSentence);
 
   const outcome = await db.transaction(async (tx): Promise<"sent" | "changed" | "answered"> => {
     // A member's call: its months first, in the order every step that settles a call uses. So a bank inquiry
@@ -324,7 +332,7 @@ export async function askForRefund(input: { callId: string; customerId: string; 
     const payments = await tx.select({ id: schema.payments.id }).from(schema.payments).where(eq(schema.payments.callId, call.id)).orderBy(asc(schema.payments.id));
     for (const { id } of payments) await lockPayment(tx, id);
     const now = input.now ?? new Date();
-    if (!(await askBy(call, now, tx))) throw new RequestError("A refund can no longer be asked for on this call.");
+    if (!(await askBy(call, now, tx))) throw new RequestError(REFUND_REFUSALS.tooLate);
 
     // Worked out once more at the moment of sending: a late message from the video service can still change it.
     const record = await loadSummary(call, tx);
@@ -386,10 +394,10 @@ async function lockedForDeciding(tx: Tx, input: { callId: string; by: string; as
   const payments = await tx.select({ id: schema.payments.id }).from(schema.payments).where(eq(schema.payments.callId, call.id)).orderBy(asc(schema.payments.id));
   for (const { id } of payments) await lockPayment(tx, id);
   const [request] = await tx.select().from(schema.refundRequests).where(eq(schema.refundRequests.callId, call.id)).for("update");
-  if (!request) throw new RequestError("There is no refund request on this call.");
+  if (!request) throw new RequestError(REFUND_REFUSALS.noRequest);
   // The first answer stands. A later one cannot replace it or send a second email. A refund that went
   // through is an answer too (and with the payments locked, none can complete while this is decided).
-  if (await isAnswered(request, tx)) throw new RequestError("This request has already been answered.");
+  if (await isAnswered(request, tx)) throw new RequestError(REFUND_REFUSALS.alreadyAnswered);
   return { call, request };
 }
 
@@ -411,14 +419,11 @@ export async function answerRequest(input: { callId: string; by: string; as: "ho
     const [waiting] = call.payAfter || (await memberPartOf(tx, call.id)) !== null
       ? await tx.select({ id: schema.payments.id }).from(schema.payments).where(and(eq(schema.payments.callId, call.id), eq(schema.payments.status, "awaiting_payment"), isNull(schema.payments.unpaidAt))).limit(1)
       : [];
-    if (waiting) throw new RequestError("The charge for this call is still being worked out. Please answer in a few minutes.");
+    if (waiting) throw new RequestError(REFUND_REFUSALS.stillWorkedOut);
     const open = await openCharges(tx, call.id);
     if (open.length === 0) {
-      throw new RequestError(
-        (await anyOnHold(tx, call.id))
-          ? `The charge for this call is being decided right now (its record is under review at ${APP_NAME}, or the money is just being taken), so it cannot be answered here at the moment.`
-          : "The money for this call has already been taken, so it can no longer be lowered. You can still give a refund, or say no.",
-      );
+      if (await anyOnHold(tx, call.id)) throw new RequestError(REFUND_REFUSALS.beingDecided, { app: APP_NAME });
+      throw new RequestError(REFUND_REFUSALS.alreadyTaken);
     }
 
     const lines: AnswerLine[] = [];
@@ -427,6 +432,7 @@ export async function answerRequest(input: { callId: string; by: string; as: "ho
       // What the record gives for this charge right now, as her screen showed it: a partial refund is taken off that.
       const { choice, maxCents } = checkedAnswer(payment, input.answers, await recordCentsOf(call, payment, input.now ?? new Date(), tx));
       await tx.insert(schema.refundRequestAnswers).values({ requestId: request.id, paymentId: payment.id, choice, maxCents });
+      // plans/171, part 5. (These labels go into the email with the answer.)
       lines.push({ label: partChargeLabel(payment, memberPartId) ?? (payment.extensionId ? `The time added during the call (${index + 1})` : "The call itself"), choice, maxCents });
     }
     await tx
@@ -444,8 +450,8 @@ export async function declineRequest(input: { callId: string; by: string; as: "h
   const message = clean(input.message, MESSAGE_MAX) || null;
   await db.transaction(async (tx) => {
     const { call, request } = await lockedForDeciding(tx, input);
-    if ((await openCharges(tx, call.id)).length > 0) throw new RequestError("The money for this call has not been taken yet. Answer for each charge instead.");
-    if (await anyOnHold(tx, call.id)) throw new RequestError("The charge for this call is still being decided, so there is nothing to say no to yet.");
+    if ((await openCharges(tx, call.id)).length > 0) throw new RequestError(REFUND_REFUSALS.notTakenYet);
+    if (await anyOnHold(tx, call.id)) throw new RequestError(REFUND_REFUSALS.nothingToDecline);
     if (await refundOnItsWay(call.id, request.askedAt, tx)) throw new RequestError(REFUND_ON_ITS_WAY);
     await tx
       .update(schema.refundRequests)

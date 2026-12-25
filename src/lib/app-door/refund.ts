@@ -7,13 +7,18 @@
  * The answer is built field by field. No account id travels. Always read as "not the founder":
  * nobody decides in a host's place through the app, and nothing here closes a request. Words a
  * person at Connect typed are not sent: a fixed sentence says where to read them.
+ *
+ * Every sentence is said in the asker's language, which each address hands in (plans/171, part 4, piece 4f).
  */
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { gatherRefund } from "@/lib/call-page/refund";
-import { REFUND_WORDS, refundLineWords, type RecordWords } from "@/lib/call-page/refund-words";
+import { refundSaid } from "@/lib/call-page/refund-said";
+import { notConfirmed, refundLineWords, sureAnswerLine, sureDecline, type RecordWords } from "@/lib/call-page/refund-words";
 import { gatherResults } from "@/lib/call-page/results";
+import { receiptSaid } from "@/lib/call-page/receipt-said";
 import { receiptWords } from "@/lib/call-page/results-words";
+import type { Language } from "@/lib/home/languages";
 import { checkedAnswer, MESSAGE_MAX, NOTE_MAX, type GivenAnswer } from "@/lib/refunds/requests";
 import type { AppRefund, AppRefundLook, AppRefundRecord, AppRefundStep } from "./types";
 
@@ -22,16 +27,17 @@ type Question = NonNullable<AppRefundStep["ask"]>;
 const recordFor = (record: RecordWords): AppRefundRecord => ({ title: record.title, about: record.about, unknown: record.unknown, source: record.source, gradesTitle: record.gradesTitle, columns: record.columns, rows: record.rows, connections: record.connections });
 
 /** The shared reading of one call for one of its two people; null for anyone else, whether or not the call exists. */
-async function read(person: { id: string }, callId: string, now: Date, asking: string | null = null) {
+async function read(person: { id: string }, callId: string, now: Date, language: Language, asking: string | null = null) {
   // Never as the founder: the founder's view of a call that is not her own stays on the website.
   const results = await gatherResults(person.id, callId, now, { founder: false });
   if (!results || results.role === "admin") return null;
-  return { results, role: results.role, refund: await gatherRefund(results, now, { founder: false, asking, app: true }) };
+  return { results, role: results.role, refund: await gatherRefund(results, now, { founder: false, asking, app: true, language }) };
 }
 
 /** What a call's results say about a refund, for one of its two people. It only reads. */
-export async function refundFor(person: { id: string }, callId: string, now: Date): Promise<AppRefund | null> {
-  const found = await read(person, callId, now);
+export async function refundFor(person: { id: string }, callId: string, now: Date, language: Language): Promise<AppRefund | null> {
+  const found = await read(person, callId, now, language);
+  const said = refundSaid(language);
   if (!found) return null;
   const { results, role, refund } = found;
   const { ask, request } = refund;
@@ -39,7 +45,8 @@ export async function refundFor(person: { id: string }, callId: string, now: Dat
   const decline = request?.words.decline ?? null;
   const after = request?.words.after ?? null;
   // Each payment as its receipt is headed, with the lines of what was given back. (The fee and the host's share are not asked for here.)
-  const receipts = results.receipts.map((receipt) => ({ ...receipt, words: receiptWords({ ...receipt, role, memberCall: results.payment?.kind === "member_call", billing: results.call.billing, split: { feeCents: 0, hostShareCents: 0 } }) }));
+  const receiptSentences = receiptSaid(language);
+  const receipts = results.receipts.map((receipt) => ({ ...receipt, words: receiptWords({ ...receipt, role, memberCall: results.payment?.kind === "member_call", billing: results.call.billing, split: { feeCents: 0, hostShareCents: 0 } }, receiptSentences) }));
 
   return {
     id: results.call.id,
@@ -95,12 +102,12 @@ export async function refundFor(person: { id: string }, callId: string, now: Dat
     givenBack: receipts.flatMap((receipt) =>
       receipt.refunds.flatMap((one) => {
         const line = receipt.words.refunds.find((written) => written.id === one.id);
-        return line && one.reason ? [refundLineWords(line.words, one, true)] : [];
+        return line && one.reason ? [refundLineWords(line.words, one, true, said)] : [];
       }),
     ),
-    notConfirmed: REFUND_WORDS.notConfirmed(true),
-    refundNotKnown: REFUND_WORDS.refundNotKnown,
-    lookAgain: REFUND_WORDS.lookAgain,
+    notConfirmed: notConfirmed(true, said),
+    refundNotKnown: said.refund.refundNotKnown,
+    lookAgain: said.refund.lookAgain,
   };
 }
 
@@ -109,8 +116,8 @@ export async function refundFor(person: { id: string }, callId: string, now: Dat
  * the connection, with the mark of exactly this record. Null for anyone else, and once a request
  * exists or the time to ask is over. It only reads.
  */
-export async function refundRecordFor(person: { id: string }, callId: string, now: Date): Promise<AppRefundLook | null> {
-  const found = await read(person, callId, now, "connection");
+export async function refundRecordFor(person: { id: string }, callId: string, now: Date, language: Language): Promise<AppRefundLook | null> {
+  const found = await read(person, callId, now, language, "connection");
   const ask = found?.refund.ask;
   if (!ask?.record) return null;
   return { record: recordFor(ask.record.words), seen: ask.record.seen };
@@ -122,24 +129,26 @@ export async function refundRecordFor(person: { id: string }, callId: string, no
  * when the request is no longer waiting for this kind of answer. For an answer that could not be
  * saved it throws the refusal the saving itself would give (`checkedAnswer`). It only reads.
  */
-export async function answerQuestion(person: { id: string }, callId: string, answers: GivenAnswer[], now: Date): Promise<Question | "not_found" | "no_longer"> {
-  const found = await read(person, callId, now);
+export async function answerQuestion(person: { id: string }, callId: string, answers: GivenAnswer[], now: Date, language: Language): Promise<Question | "not_found" | "no_longer"> {
+  const found = await read(person, callId, now, language);
+  const said = refundSaid(language);
   if (!found || found.role !== "host") return "not_found";
   const form = found.refund.request?.words.answer;
   const open = found.results.request?.open ?? [];
   if (!form || open.length === 0) return "no_longer";
   const lines = open.map((payment) => {
     const { choice, maxCents } = checkedAnswer(payment, answers, found.results.toBeCharged.get(payment.id) ?? null);
-    return REFUND_WORDS.sureAnswerLine(form.charges.find((one) => one.paymentId === payment.id)?.label ?? "", choice, maxCents, found.results.toBeCharged.get(payment.id) ?? null);
+    return sureAnswerLine(form.charges.find((one) => one.paymentId === payment.id)?.label ?? "", choice, maxCents, found.results.toBeCharged.get(payment.id) ?? null, said);
   });
-  return { title: REFUND_WORDS.sureAnswerTitle, words: `${lines.join("\n")}\n\n${form.small}`, yes: form.send, no: REFUND_WORDS.sureNo };
+  return { title: said.terms.sureAnswerTitle, words: `${lines.join("\n")}\n\n${form.small}`, yes: form.send, no: said.refund.sureNo };
 }
 
 /** The same for "no refund", after the money was taken. */
-export async function declineQuestion(person: { id: string }, callId: string, now: Date): Promise<Question | "not_found" | "no_longer"> {
-  const found = await read(person, callId, now);
+export async function declineQuestion(person: { id: string }, callId: string, now: Date, language: Language): Promise<Question | "not_found" | "no_longer"> {
+  const found = await read(person, callId, now, language);
+  const said = refundSaid(language);
   if (!found || found.role !== "host") return "not_found";
   const form = found.refund.request?.words.decline;
   if (!form) return "no_longer";
-  return { title: REFUND_WORDS.sureDeclineTitle, words: REFUND_WORDS.sureDecline(found.refund.names.customer), yes: form.button, no: REFUND_WORDS.sureNo };
+  return { title: said.terms.sureDeclineTitle, words: sureDecline(found.refund.names.customer, said), yes: form.button, no: said.refund.sureNo };
 }

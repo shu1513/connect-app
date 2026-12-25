@@ -147,7 +147,12 @@ async function main() {
   const { createPaymentForCall, startHold, syncHold } = await import("../src/lib/payments/hold");
   const { settleOrdinaryCharges } = await import("../src/lib/payments/take");
   const { COLLECTED_WORDS } = await import("../src/lib/payments/rules");
-  const { REFUND_WORDS } = await import("../src/lib/call-page/refund-words");
+  // The sentences of a refund stand in two words objects since plans/171, part 4 (piece 4f): what a step answers
+  // with, and what it refuses with. Read here under the one name this script always used.
+  const { REFUND_WORDS: refundWords } = await import("../src/lib/home/refund-words");
+  const { REFUND_REFUSALS } = await import("../src/lib/refunds/refusal-words");
+  const { reasonElsewhere } = await import("../src/lib/call-page/refund-words");
+  const REFUND_WORDS = { ...refundWords, noLongerSo: REFUND_REFUSALS.noLongerSo, reasonElsewhere: reasonElsewhere() };
   const J = await import("../src/lib/membership/join");
   const C = await import("../src/lib/membership/charge");
   const MB = await import("../src/lib/membership/book");

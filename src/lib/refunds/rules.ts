@@ -6,7 +6,9 @@
 import type { Payment } from "@/db/schema";
 import { ENDED_REFUSALS } from "@/lib/call-page/ended-refusals";
 import { Refusal } from "@/lib/home/refusal";
+import { say } from "@/lib/home/say";
 import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
+import { REFUND_REFUSALS, type RefundRefusals } from "./refusal-words";
 
 /**
  * Refused for a reason a person can read. Nothing was changed.
@@ -14,7 +16,8 @@ import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
  * A refusal that can know its sentence (plans/171-the-app-in-your-language/04-everything-else.md, piece 4a; part
  * 2, rule 3): one made from an entry of a words object in an area ending "-refusals" and the values of its blanks
  * is said in the reader's language by whoever catches it (`refusalSaid`, src/words/said.ts; `refuseWith` at the
- * phone apps' door). One made from a finished text, as most still are, is shown as it is, in English.
+ * phone apps' door). A refund's own are the area "refund-refusals" (./refusal-words.ts, piece 4f). One made from a
+ * finished text (the founder's own lines) is shown as it is, in English.
  */
 export class RequestError<T extends string = string> extends Refusal<T> {}
 
@@ -41,19 +44,26 @@ export type GivenAnswer = {
 };
 
 /** A partial refund while the call's record is not final: it could not be taken off an amount that is not known yet. */
-export const PARTIAL_NOT_YET = "The amount for this call is not final yet. A partial refund can be given in a few minutes.";
+export const PARTIAL_NOT_YET = REFUND_REFUSALS.partialNotYet;
 /** The record gives another amount than her screen showed. */
-export const AMOUNT_CHANGED = "The amount for this call changed while you were looking. Nothing was saved. Look again.";
+export const AMOUNT_CHANGED = REFUND_REFUSALS.amountChanged;
 
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 /** The most a partial refund of this charge can be: what is left to charge must be 50 cents or more (no card takes less). */
 export const partialMostCents = (fullCents: number): number => fullCents - MIN_CHARGE_CENTS;
 
-/** The red line under a partial refund that is too large; also what the step itself refuses with. */
-export const partialTooMuch = (mostCents: number): string =>
-  mostCents >= 1 ? `A partial refund can be ${dollars(mostCents)} at most. For more, choose "Full refund".` : 'This charge is too small for a partial refund. Choose "Full refund" or "No refund".';
+/**
+ * The red line under a partial refund that is too large, in the reader's language (`said`: the area
+ * "refund-refusals" in it; English when nothing is handed in). The step itself refuses with the same sentence
+ * (`partialTooMuchRefusal`): it stands once.
+ */
+export const partialTooMuch = (mostCents: number, said: Pick<RefundRefusals, "partialAtMost" | "partialTooSmall"> = REFUND_REFUSALS, language: string = "en"): string =>
+  mostCents >= 1 ? say(said.partialAtMost, { amount: dollars(mostCents) }, language) : said.partialTooSmall;
 
+/** The same as the refusal a step throws: it knows its sentence, so whoever catches it says it in the reader's language. */
+export const partialTooMuchRefusal = (mostCents: number): RequestError =>
+  mostCents >= 1 ? new RequestError(REFUND_REFUSALS.partialAtMost, { amount: dollars(mostCents) }) : new RequestError(REFUND_REFUSALS.partialTooSmall);
 
 /**
  * A phone whose region writes "12,50" has a comma key on its number pad and no dot key. So a comma followed by one
@@ -81,7 +91,7 @@ export function typedCents(typed: unknown): number | null {
  */
 export function checkedAnswer(payment: Pick<Payment, "id" | "kind" | "bookedCents">, answers: GivenAnswer[], recordCents: number | null): { choice: Choice; maxCents: number | null } {
   const given = answers.find((a) => a.paymentId === payment.id);
-  if (!given || !["full", "less", "nothing"].includes(given.choice)) throw new RequestError("Choose an answer for each charge.");
+  if (!given || !["full", "less", "nothing"].includes(given.choice)) throw new RequestError(REFUND_REFUSALS.chooseEach);
   const choice = given.choice as Choice;
   let maxCents: number | null = null;
   if (choice === "less") {
@@ -93,8 +103,8 @@ export function checkedAnswer(payment: Pick<Payment, "id" | "kind" | "bookedCent
     if (typeof given.mostCents === "number" && given.mostCents !== partialMostCents(fullCents)) throw new RequestError(AMOUNT_CHANGED);
     const refundCents = given.refundCents ?? NaN;
     // An amount is never rounded.
-    if (!Number.isInteger(refundCents) || refundCents < 1) throw new RequestError("Type how much to refund.");
-    if (refundCents > partialMostCents(fullCents)) throw new RequestError(partialTooMuch(partialMostCents(fullCents)));
+    if (!Number.isInteger(refundCents) || refundCents < 1) throw new RequestError(REFUND_REFUSALS.typeAmount);
+    if (refundCents > partialMostCents(fullCents)) throw partialTooMuchRefusal(partialMostCents(fullCents));
     maxCents = fullCents - refundCents;
   }
   return { choice, maxCents };

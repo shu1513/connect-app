@@ -23,6 +23,7 @@ import { canMovePayment, COLLECTED_WORDS, decisionDeadline, readyToCollectAt } f
 import { stripe, stripeErrorMessage } from "./stripe";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { REFUND_REFUSALS } from "@/lib/refunds/refusal-words";
 
 export type FrozenTotals = { hostSeconds: number; customerSeconds: number; togetherSeconds: number };
 /**
@@ -565,7 +566,7 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
         .where(and(eq(schema.refunds.paymentId, payment.id), eq(schema.refunds.status, "in_progress")));
       const available = payment.chargedCents - payment.refundedCents - pending.total;
       if (!Number.isInteger(input.amountCents) || input.amountCents < 1) throw new MoneyError("Enter an amount to refund.");
-      if (input.amountCents > available) throw new MoneyError("That is more than what is left to refund.");
+      if (input.amountCents > available) throw new MoneyError(REFUND_REFUSALS.moreThanLeftRefund);
       const [seen] = await tx.select({ id: schema.refunds.id }).from(schema.refunds).where(eq(schema.refunds.id, refundId));
       if (seen) throw new MoneyError("This refund request did not go through. Reload the page to try again.");
       await tx.insert(schema.refunds).values({

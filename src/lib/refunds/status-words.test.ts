@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { refundStatusWord, type RefundStatusFacts } from "./status-words";
+import { REFUND_STATUS, refundStatusWord, type RefundStatusFacts } from "./status-words";
 
 const facts = (over: Partial<RefundStatusFacts> = {}): RefundStatusFacts => ({ status: "asked", answers: [], refundedSince: false, leftCents: 0, stillHeld: false, atStake: true, ...over });
 
@@ -40,5 +40,12 @@ describe('a refund request\'s status in "Past calls"', () => {
   it("nothing is said where nothing was charged in the end and nobody answered", () => {
     expect(refundStatusWord(facts({ atStake: false }))).toBeNull();
     expect(refundStatusWord(facts({ status: "answered", answers: [] }))).toBeNull();
+  });
+
+  it("said in the words it is handed: another language's, where there are any (plans/171, part 4, piece 4f)", () => {
+    const german = { ...REFUND_STATUS, none: "Keine Rückerstattung", asked: "Rückerstattung erbeten" };
+    expect(refundStatusWord(facts({ status: "declined" }), german)).toBe("Keine Rückerstattung");
+    expect(refundStatusWord(facts(), german)).toBe("Rückerstattung erbeten");
+    expect(refundStatusWord(facts({ status: "closed" }), german)).toBe("Refund request closed");
   });
 });

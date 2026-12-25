@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { answeredByItself, autoFacts, autoNotice, readAutoAnswer, spanWords, whenWords, type AutoAnswer } from "./words";
 import { APP_NAME } from "@/lib/home/app-name";
+import { REFUND_TERMS } from "@/lib/home/refund-words";
+import { translated } from "@/lib/home/translated";
+import { ENGLISH_REFUND, type RefundSaid } from "@/lib/refunds/said";
 
 const saved: AutoAnswer = {
   record: { togetherSeconds: 300, knownSeconds: 295, badSeconds: 120, periods: [{ from: 120, until: 240 }], hostGrades: ["poor"], customerGrades: ["good"] },
@@ -92,5 +95,56 @@ describe("the words of an answer the app gave by itself", () => {
     expect(readAutoAnswer(JSON.stringify({ ...saved, endedNow: { by: "somebody", afterSeconds: 3 } }))).toBeNull();
     expect(readAutoAnswer(JSON.stringify({ ...saved, record: { ...saved.record, hostGrades: [12] } }))).toBeNull();
     expect(readAutoAnswer(JSON.stringify({ ...saved, record: { ...saved.record, customerGrades: ["poor"] } }))).toBeNull();
+  });
+
+  it("a counted thing has its own form for one, and a record with no times says none", () => {
+    const short = { ...saved, bookedSeconds: 60, endedNow: { by: "customer" as const, afterSeconds: 61 } };
+    expect(autoNotice({ role: "customer", names, saved: short, membership: true, writeTo: "x" })[3]).toBe("You ended the call before the booked 1 minute was over. No membership time is used for the rest either.");
+    expect(autoNotice({ role: "host", names, saved: short, membership: false, writeTo: "x" })[3]).toBe("Maria ended the call after 1 minute and 1 second. It was booked for 1 minute.");
+    const untimed = { ...saved, endedNow: null, record: { ...saved.record, periods: [] } };
+    expect(autoNotice({ role: "customer", names, saved: untimed, membership: false, writeTo: "x" })[2]).toBe("The record: you were in the call together for 5 minutes. For 2 minutes of that Tom's connection was poor while yours was good.");
+    expect(autoNotice({ role: "host", names, saved: untimed, membership: false, writeTo: "x" })[2]).toBe("The record: you were in the call together for 5 minutes. For 2 minutes of that your connection was poor while Maria's was good.");
+  });
+
+  it("in another language each sentence is whole, in its own order, and what stands inside it follows it (a made-up translation)", () => {
+    const made = {
+      "auto.evidenceHostWhen": [REFUND_TERMS.auto.evidenceHostWhen, "Die Aufzeichnung: {when} war Ihre Verbindung {hostGrades}, während die von {customer} {otherGrades} war ({bad} von {together})."],
+      "auto.fromTo": [REFUND_TERMS.auto.fromTo, "von Minute {from} bis Minute {until}"],
+      "auto.poor": [REFUND_TERMS.auto.poor, "schlecht"],
+      "auto.good": [REFUND_TERMS.auto.good, "gut"],
+      "auto.testConnection": [REFUND_TERMS.auto.testConnection, "Auf der Seite „{page}“ können Sie Ihre Verbindung prüfen."],
+    } as const;
+    const german: RefundSaid = { ...ENGLISH_REFUND, language: "de", terms: translated(REFUND_TERMS, made), testConnection: "Meine Verbindung testen" };
+    const lines = autoNotice({ role: "host", names, saved, membership: false, writeTo: "help@example.test", said: german });
+    expect(lines[2]).toBe("Die Aufzeichnung: von Minute 2 bis Minute 4 war Ihre Verbindung schlecht, während die von Maria gut war (2 minutes von 5 minutes).");
+    expect(lines[6]).toBe("Auf der Seite „Meine Verbindung testen“ können Sie Ihre Verbindung prüfen.");
+    // A sentence that still waits is English through and through, also where a word inside it has a translation.
+    expect(lines[1]).toBe("Reason: your connection was bad for a large part of the call.");
+    expect(autoNotice({ role: "customer", names, saved, membership: false, writeTo: "help@example.test", said: german })[2]).toBe(
+      "The record: you were in the call together for 5 minutes. For 2 minutes of that, from minute 2 to minute 4, Tom's connection was poor while yours was good.",
+    );
+  });
+
+  it("a page's name and a stand-in for a missing name follow the sentence they stand in (a made-up partial translation)", () => {
+    // The Hosting page's own words are translated ("Test my connection"); the sentence that names the page is "refund-terms" and still waits.
+    const labelsOnly: RefundSaid = { ...ENGLISH_REFUND, language: "de", testConnection: "Meine Verbindung testen", theHost: "die Gastgeberin", theCustomer: "der Kunde" };
+    const toHost = autoNotice({ role: "host", names, saved, membership: false, writeTo: "help@example.test", said: labelsOnly });
+    // Never 'You can test your connection before your next call on the page "Meine Verbindung testen".'
+    expect(toHost[6]).toBe('You can test your connection before your next call on the page "Test my connection".');
+    // Both names are missing: each sentence takes the stand-in of its own language.
+    const nobody = { host: { said: "die Gastgeberin", english: "the host" }, customer: { said: "der Kunde", english: "the customer" } };
+    const made = { "auto.evidenceHostWhen": [REFUND_TERMS.auto.evidenceHostWhen, "Die Aufzeichnung: {when} war Ihre Verbindung {hostGrades}, während die von {customer} {otherGrades} war ({bad} von {together})."], "auto.reasonCustomer": [REFUND_TERMS.auto.reasonCustomer, "Grund: Die Verbindung von {host} war lange schlecht."] } as const;
+    const some: RefundSaid = { ...labelsOnly, terms: translated(REFUND_TERMS, made) };
+    const hers = autoNotice({ role: "host", names: nobody, saved: { ...saved, endedNow: { by: "customer", afterSeconds: 300 } }, membership: false, writeTo: "help@example.test", said: some });
+    expect(hers[0]).toBe(`the customer asked for a refund because of the connection, and ${APP_NAME}'s app has decided by itself, from the video service's record, that this call is not charged.`);
+    expect(hers[2]).toBe("Die Aufzeichnung: from minute 2 to minute 4 war Ihre Verbindung poor, während die von der Kunde good war (2 minutes von 5 minutes).");
+    expect(hers[3]).toBe("the customer ended the call after 5 minutes. It was booked for 30 minutes.");
+    const his = autoNotice({ role: "customer", names: nobody, saved: { ...saved, endedNow: { by: "customer", afterSeconds: 300 } }, membership: false, writeTo: "help@example.test", said: some });
+    expect(his[1]).toBe("Grund: Die Verbindung von die Gastgeberin war lange schlecht.");
+    expect(his[2]).toBe("The record: you were in the call together for 5 minutes. For 2 minutes of that, from minute 2 to minute 4, the host's connection was poor while yours was good.");
+    expect(his[3]).toBe("You ended the call before the booked 30 minutes were over. Because of the host's connection you are not charged for the rest either.");
+    // In English a stand-in handed over this way reads as it always did.
+    const english = { host: { said: "the host", english: "the host" }, customer: { said: "the customer", english: "the customer" } };
+    for (const role of ["host", "customer"] as const) expect(autoNotice({ role, names: english, saved, membership: false, writeTo: "x" })).toEqual(autoNotice({ role, names: { host: "the host", customer: "the customer" }, saved, membership: false, writeTo: "x" }));
   });
 });

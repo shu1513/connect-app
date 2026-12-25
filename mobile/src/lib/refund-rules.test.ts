@@ -1,4 +1,4 @@
-import { isRefund, isRefundAsked, isRefundLook, isRefundStep, partialOver } from "./refund-rules";
+import { isRefund, isRefundAsked, isRefundLook, isRefundStep, partialOver, refundRowBy, refundRowCall } from "./refund-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const PAYMENT = "2c0b7a52-9a55-4c0e-8f1f-3a3d5f6b7c81";
@@ -178,5 +178,33 @@ describe("the red line under a partial refund", () => {
 
   it("a charge too small for any partial refund: every amount is too much", () => {
     expect(partialOver("0.10", -10)).toBe(true);
+  });
+});
+
+describe('the row "Sam asked for a refund" on a host\'s home screen (plans/171, part 4, piece 4f)', () => {
+  const day = (iso: string) => `day(${iso.slice(0, 10)})`;
+  const time = (iso: string) => `time(${iso.slice(0, 16)})`;
+  const row = { callAt: "2026-12-24T17:00:00.000Z", call: " call", answerBy: { words: "Answer by ", at: "2026-12-25T19:02:00.000Z" } };
+
+  it("from a server that sends only the halves: the day and then the word, the words and then the time, as before", () => {
+    expect(refundRowCall(row, day)).toBe("day(2026-12-24) call");
+    expect(refundRowBy(row, time)).toBe("Answer by time(2026-12-25T19:02)");
+    expect(refundRowBy({ answerBy: null }, time)).toBe("");
+  });
+
+  it("the server's whole sentence is drawn, with the day and the time where the reader's language puts them", () => {
+    const whole = { ...row, callSaid: ["Gespräch vom ", { time: row.callAt }], answerBy: { ...row.answerBy, said: ["Bis ", { time: row.answerBy.at }, " antworten"] } };
+    expect(refundRowCall(whole, day)).toBe("Gespräch vom day(2026-12-24)");
+    expect(refundRowBy(whole, time)).toBe("Bis time(2026-12-25T19:02) antworten");
+    // In English the two read as the halves always did.
+    const english = { ...row, callSaid: [{ time: row.callAt }, " call"], answerBy: { ...row.answerBy, said: ["Answer by ", { time: row.answerBy.at }] } };
+    expect(refundRowCall(english, day)).toBe(refundRowCall(row, day));
+    expect(refundRowBy(english, time)).toBe(refundRowBy(row, time));
+  });
+
+  it("a sentence that is not whole is not drawn: the halves are", () => {
+    expect(refundRowCall({ ...row, callSaid: [] }, day)).toBe("day(2026-12-24) call");
+    expect(refundRowCall({ ...row, callSaid: [{ time: "one day" }] as never }, day)).toBe("day(2026-12-24) call");
+    expect(refundRowBy({ answerBy: { ...row.answerBy, said: "soon" as never } }, time)).toBe("Answer by time(2026-12-25T19:02)");
   });
 });

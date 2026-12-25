@@ -4,6 +4,10 @@
  * with which a host gives money back. One set for the website's results page and for the phone
  * app, which is sent them. Plain words and plain logic: nothing here reads anything.
  *
+ * The sentences themselves stand in three areas (plans/171-the-app-in-your-language/04-everything-else.md, piece
+ * 4f): "refund" and "refund-terms" (src/lib/home/refund-words.ts) and "refund-refusals"
+ * (src/lib/refunds/refusal-words.ts). The functions here pick and fill them, each whole.
+ *
  * A sentence that names an exact moment is given in parts: the website writes a moment in the
  * browser's time zone, the phone in its own.
  *
@@ -17,76 +21,103 @@
 import type { Payment } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
 import { formatDuration } from "@/lib/format";
+import { aloneSaid, insideSaid, sentenceLanguage, type Inside } from "@/lib/home/day-names";
+import { say, type BlanksOf, type Values } from "@/lib/home/say";
+import { sentenceParts } from "@/lib/home/sentence-parts";
 import { formatMoney } from "@/lib/payments/access";
 import { partialMostCents, partialTooMuch } from "@/lib/refunds/rules";
-import { COLLECTED_WORDS } from "@/lib/payments/rules";
-import { AUTO_WORDS, autoFacts, autoNotice, readAutoAnswer } from "@/lib/quality-member/words";
-import { ENDED_WORDS, shownGrades, type GradeTimes, type PersonQuality, type QualitySummary } from "@/lib/quality/summary";
+import { ENGLISH_REFUND, type RefundSaid } from "@/lib/refunds/said";
+import { autoFacts, autoNotice, readAutoAnswer } from "@/lib/quality-member/words";
+import { shownGrades, type GradeTimes, type PersonQuality, type QualitySummary } from "@/lib/quality/summary";
 import { paidCents } from "./results-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
-export type Names = { host: string; customer: string };
+/** The two people of the call by name. A name that is missing is its stand-in ("the host", "the customer"), in the reader's words and in English: each sentence takes the one of its own language. */
+export type Names = { host: Inside; customer: Inside };
 type Role = "host" | "customer" | "admin";
 type AnswerChoice = "full" | "less" | "nothing";
 
-/** One charge's answer, as it is read back, in the words she chose it with (the founder, 24 December 2026: "Full refund", "Partial refund", "No refund"). */
-const answerLine = (choice: string, maxCents: number | null) => (choice === "nothing" ? "full refund" : choice === "less" ? `partial refund: no more than ${formatMoney(maxCents ?? 0)} is charged` : "no refund");
+/** Says a label, or the stand-in for a missing name, as the sentence it is put into has it (`insideSaid`). */
+type Put = (thing: Inside) => string;
 
-export const REFUND_WORDS = {
-  /** The two reasons a customer can give, as they are read back with a request. */
-  reasons: { connection: "Connection issue.", other: "Something else." } as Record<string, string>,
+/**
+ * One sentence of the reader's words with its blanks filled. `values` is handed `put` for what stands INSIDE the
+ * sentence and is itself a sentence of the words (a charge's label, "the customer" for a missing name): it is said
+ * in the reader's words once THIS sentence is translated, and in English while it waits, so that a label that is
+ * translated never enters a sentence that still waits ("Das Gespräch selbst: no refund").
+ */
+function saidWith<T extends string>(said: RefundSaid, pick: (words: RefundSaid) => T, values: (put: Put) => BlanksOf<T>): string {
+  const sentence = pick(said);
+  const english = pick(ENGLISH_REFUND);
+  return say(sentence, values((thing) => insideSaid(thing, sentence, english, said.language)), said.language);
+}
 
-  /** What the customer is told after sending a request. */
-  sent: "Your request was sent. The host has been told and decides. You will get an email with the answer.",
-  /** The app answered it in the same moment (plans/77-bad-connection-refund.md). */
-  answeredAtOnce: "Your request was answered at once. What was decided, and why, is written below. You will get it by email too.",
-  /** The record is no longer the one the customer was shown: nothing was sent. */
-  recordChanged:
-    "The connection record changed while you were looking at it (a late message from the video service). Nothing was sent. Here it is as it stands now: please look again and send your request if you still want to.",
-  /** What the host is told after her answer. */
-  answerSaved: "Your answer was saved and the customer has been told. The payment below shows the amount once it has been applied.",
-  declineSaved: "Your answer was saved and the customer has been told.",
-  /** It cannot be told what became of a step on a request. The website's page is loaded again; the phone app reads the request again. */
-  notConfirmed: (app: boolean) => `We could not confirm what happened. ${app ? "Look again" : "Reload this page"} to see where the request stands before trying again.`,
-  /** A refund was asked for and what came of it cannot be told just now. Never said as a refusal, and never as "refunded". */
-  refundNotKnown: "The refund was asked for, and what came of it could not be confirmed just now. Look at the payment before you try again: it may have gone through.",
+/** The same for a sentence handed over in parts, with its moments. */
+function partsWith(said: RefundSaid, pick: (words: RefundSaid) => string, values: (put: Put) => Values, moments: Readonly<Record<string, string>>): Part[] {
+  const sentence = pick(said);
+  const english = pick(ENGLISH_REFUND);
+  return sentenceParts(sentence, values((thing) => insideSaid(thing, sentence, english, said.language)), moments, said.language);
+}
 
-  answerLine,
-  /** A request about the connection whose saved record is older than a year. */
-  recordGone: "The connection record saved with this request is no longer kept.",
+/**
+ * Every function below takes `said`: the words of a refund in the reader's language (./refund-said.ts reads them
+ * for the server). Handed none, it says English: for unit tests, logs, and the emails of part 5.
+ */
 
-  // ---- Only the phone app says these.
-  /**
-   * In the place of words a person at Connect typed (the reason of a refund, a message with a decision): those are
-   * not sent to the apps. (No email is named: only the customer is sent one, and a host reads this sentence too.)
-   */
-  reasonElsewhere: `The reason is on the ${APP_NAME} website, on this call's results page.`,
-  lookAgain: "Look again",
-  /** The screen is no longer what the server would show: nothing was done. */
-  noLongerSo: "This is no longer as the screen showed it. Nothing was changed. Look again.",
-  /**
-   * The app asks once more before an answer about money is sent, with the amount, because none of them can be
-   * taken back. Before the money is taken the question is about what to charge; after, about what to give back.
-   */
-  sureNo: "Not yet",
-  sureAnswerTitle: "Send this answer?",
-  /** One charge of the answer about to be sent: which charge, and what was chosen for it (for "in full", what the record gives now). */
-  sureAnswerLine: (label: string, choice: AnswerChoice, maxCents: number | null, recordCents: number | null) =>
-    `${label}: ${choice === "full" ? `no refund${recordCents !== null ? ` (${formatMoney(recordCents)} is charged)` : ""}` : choice === "less" && recordCents !== null && maxCents !== null && recordCents > maxCents ? `partial refund of ${formatMoney(recordCents - maxCents)} (${formatMoney(maxCents)} is charged)` : answerLine(choice, maxCents)}.`,
-  /** One payment of the answer about to be sent AFTER the money was taken: what is given back of it. */
-  sureAfterLine: (label: string, choice: AnswerChoice, cents: number) => `${label}: ${choice === "full" ? "no refund" : `${choice === "less" ? "partial" : "full"} refund of ${formatMoney(cents)}`}`,
-  sureDeclineTitle: "No refund?",
-  sureDecline: (customer: string) => `${customer} is told that there is no refund. An answer cannot be changed afterwards.`,
-  /** The button that gives back: time to a member, money to a customer who paid by card. */
-  giveBackButton: (member: boolean) => (member ? "Give back" : "Refund"),
-  sureGiveBackTitle: (member: boolean) => (member ? "Give back?" : "Refund?"),
-  sureGiveBack: (cents: number, member: boolean) => (member ? `Give ${formatMoney(cents)} back to the member? It cannot be taken back afterwards.` : `Refund ${formatMoney(cents)} to the customer? A refund cannot be taken back afterwards.`),
-} as const;
+/** It cannot be told what became of a step on a request. The phone app reads the request again; the website's page is loaded again. */
+export const notConfirmed = (app: boolean, said: RefundSaid = ENGLISH_REFUND): string => (app ? said.refund.notConfirmedApp : said.refund.notConfirmedPage);
+
+/** In the place of words a person at the app typed, which are not sent to the phone apps. */
+export const reasonElsewhere = (said: RefundSaid = ENGLISH_REFUND): string => say(said.refund.reasonElsewhere, { app: APP_NAME }, said.language);
+
+/** One charge's answer, as it is read back, in the words she chose it with (the founder, 24 December 2026: "Full refund", "Partial refund", "No refund"). `charge`: its place on a call with more than one. */
+export function answerLine(choice: string, maxCents: number | null, charge: number | null = null, said: RefundSaid = ENGLISH_REFUND): string {
+  const { refund, language } = said;
+  const amount = formatMoney(maxCents ?? 0);
+  if (charge === null) return choice === "nothing" ? refund.lineFull : choice === "less" ? say(refund.linePartial, { amount }, language) : refund.lineNone;
+  return choice === "nothing" ? say(refund.chargeFull, { n: charge }, language) : choice === "less" ? say(refund.chargePartial, { n: charge, amount }, language) : say(refund.chargeNone, { n: charge }, language);
+}
+
+/**
+ * The phone app asks once more before an answer about money is sent, with the amount, because none of them can be
+ * taken back. Before the money is taken the question is about what to charge; after, about what to give back.
+ *
+ * One charge of the answer about to be sent: which charge, and what was chosen for it (for "in full", what the record gives now).
+ * `label`: what the charge is for, said in the language of the sentence it is put into.
+ */
+export function sureAnswerLine(label: Inside, choice: AnswerChoice, maxCents: number | null, recordCents: number | null, said: RefundSaid = ENGLISH_REFUND): string {
+  if (choice === "full") return recordCents !== null ? saidWith(said, (w) => w.terms.sureNoneCharged, (put) => ({ label: put(label), amount: formatMoney(recordCents) })) : saidWith(said, (w) => w.terms.sureNone, (put) => ({ label: put(label) }));
+  if (choice === "nothing") return saidWith(said, (w) => w.terms.sureFull, (put) => ({ label: put(label) }));
+  return recordCents !== null && maxCents !== null && recordCents > maxCents
+    ? saidWith(said, (w) => w.terms.surePartialOf, (put) => ({ label: put(label), refund: formatMoney(recordCents - maxCents), charged: formatMoney(maxCents) }))
+    : saidWith(said, (w) => w.terms.surePartialMost, (put) => ({ label: put(label), amount: formatMoney(maxCents ?? 0) }));
+}
+
+/** One payment of the answer about to be sent AFTER the money was taken: what is given back of it. */
+export function sureAfterLine(label: Inside, choice: AnswerChoice, cents: number, said: RefundSaid = ENGLISH_REFUND): string {
+  return choice === "full" ? saidWith(said, (w) => w.terms.afterNone, (put) => ({ label: put(label) })) : saidWith(said, (w) => (choice === "less" ? w.terms.afterPartial : w.terms.afterFull), (put) => ({ label: put(label), amount: formatMoney(cents) }));
+}
+
+/** The question before "no refund", after the money was taken. */
+export const sureDecline = (customer: Inside, said: RefundSaid = ENGLISH_REFUND): string => saidWith(said, (w) => w.terms.sureDecline, (put) => ({ customer: put(customer) }));
+
+/** The button that gives back: time to a member, money to a customer who paid by card. */
+export const giveBackButton = (member: boolean, said: RefundSaid = ENGLISH_REFUND): string => (member ? said.refund.giveBack : said.refund.refund);
+export const sureGiveBackTitle = (member: boolean, said: RefundSaid = ENGLISH_REFUND): string => (member ? said.terms.sureGiveBackTitle : said.terms.sureRefundTitle);
+export const sureGiveBack = (cents: number, member: boolean, said: RefundSaid = ENGLISH_REFUND): string =>
+  member ? say(said.terms.sureGiveBack, { amount: formatMoney(cents) }, said.language) : say(said.terms.sureRefund, { amount: formatMoney(cents) }, said.language);
+
+/**
+ * What a charge is for: "The call itself", or the minutes that were added during it. It only ever stands inside a
+ * sentence (a legend, a question asked once more), so whoever puts it there hands it over in the reader's words and
+ * in English (`Inside`): `{ said: chargeLabel(minutes, said), english: chargeLabel(minutes) }`.
+ */
+export const chargeLabel = (addedMinutes: number | null, said: RefundSaid = ENGLISH_REFUND): string => (addedMinutes === null ? said.refund.chargeCall : say(said.refund.chargeAdded, { minutes: addedMinutes }, said.language));
 
 /** A refund's line on a receipt with the message that went with it. The phone app is sent only the lines that have a message, and never words a person at Connect typed. */
-export function refundLineWords(line: string, refund: { reason: string | null; decidedAs: string }, app = false): string {
+export function refundLineWords(line: string, refund: { reason: string | null; decidedAs: string }, app = false, said: RefundSaid = ENGLISH_REFUND): string {
   if (!refund.reason) return line;
-  return app && refund.decidedAs === "admin" ? `${line}. ${REFUND_WORDS.reasonElsewhere}` : `${line}. Message: "${refund.reason}"`;
+  return app && refund.decidedAs === "admin" ? say(said.refund.lineThen, { line, then: reasonElsewhere(said) }, said.language) : say(said.refund.lineMessage, { line, message: refund.reason }, said.language);
 }
 
 // ---------------------------------------------------------------------------
@@ -119,37 +150,38 @@ const gradeCells = (times: GradeTimes) => [times.excellent, times.good, times.po
  * report anything. What the record is and is not stands behind its "i" (the founder, 23 December 2026:
  * "remove or tuck away").
  */
-export function recordWords(summary: QualitySummary, names: Names): RecordWords {
+export function recordWords(summary: QualitySummary, names: Names, said: RefundSaid = ENGLISH_REFUND): RecordWords {
   const grades = shownGrades(summary);
-  const connected = (name: string, quality: PersonQuality): Part[][] =>
+  const { record } = said.refund;
+  const connected = (name: Inside, quality: PersonQuality): Part[][] =>
     quality.connections.length === 0
-      ? [[`${name}: the video service recorded no connection inside the call's time.`]]
+      ? [[saidWith(said, (w) => w.refund.record.noConnection, (put) => ({ name: put(name) }))]]
       : quality.connections.map((c) => [
-          `${name}: connected from `,
-          { time: c.from },
-          ...(c.until ? [" until ", { time: c.until }, "."] : [". The video service sent no message that this connection ended."]),
-          ...(c.ended ? [` ${ENDED_WORDS[c.ended]}`] : []),
+          ...(c.until ? partsWith(said, (w) => w.refund.record.connectedUntil, (put) => ({ name: put(name) }), { from: c.from, until: c.until }) : partsWith(said, (w) => w.refund.record.connectedOpen, (put) => ({ name: put(name) }), { from: c.from })),
+          // Why it ended: a sentence of its own, after the one above.
+          ...(c.ended ? [` ${record.ended[c.ended]}`] : []),
         ]);
   return {
-    title: "Call connection",
+    title: record.title,
     about: {
-      label: "About this record",
+      label: record.aboutLabel,
       lines: [
-        grades?.from === "devices" ? "Approximate times, as each person's own device reported them." : "Approximate times, as the video service reported them.",
-        "A missing report does not show that a connection worked.",
+        grades?.from === "devices" ? record.aboutDevices : record.aboutService,
+        record.aboutMissing,
         // (The founder, 24 December 2026, in place of "Nothing here shows whose fault a problem was, or what was said or seen on the call." The words are the Privacy Policy's own: "cannot see or hear calls".)
-        "This is only a connection check. We cannot see or hear your call.",
+        record.aboutOnly,
       ],
     },
-    unknown: grades ? null : "No connection reports; quality unknown.",
-    source: grades?.from === "devices" ? "Reported by the two devices." : null,
-    gradesTitle: "Connection quality",
-    columns: ["Excellent", "Good", "Poor", "Lost", "Unknown"],
+    unknown: grades ? null : record.unknown,
+    source: grades?.from === "devices" ? record.sourceDevices : null,
+    gradesTitle: record.gradesTitle,
+    columns: [record.excellent, record.good, record.poor, record.lost, record.notKnown],
     rows: grades
       ? [
           // (The names alone, the founder, 24 December 2026: no "(host)" and "(customer)" beside them. The host's row is the first.)
-          { label: names.host, cells: gradeCells(grades.host) },
-          { label: names.customer, cells: gradeCells(grades.customer) },
+          // (Drawn alone, so a stand-in for a missing name is the reader's.)
+          { label: aloneSaid(names.host), cells: gradeCells(grades.host) },
+          { label: aloneSaid(names.customer), cells: gradeCells(grades.customer) },
         ]
       : [],
     connections: [...connected(names.host, summary.host), ...connected(names.customer, summary.customer)],
@@ -173,18 +205,18 @@ export type AskWords = {
  * The customer's way to ask, while they still can: until when, who decides, and the two reasons.
  * `appMayAnswer`: the hidden member's switch is "on" (plans/77), so "the host decides" alone would not be true.
  */
-export function askWords(names: Names, until: Date, appMayAnswer = false): AskWords {
-  // (The founder's sentence, 24 December 2026. Before: "the app checks "Call connection": if it clearly shows ... you can get a refund without Maya's approval.")
-  const byItself = appMayAnswer ? ` For a connection issue, if "Call connection" clearly shows that ${names.host}'s connection was bad, you get an automatic refund.` : "";
+export function askWords(names: Names, until: Date, appMayAnswer = false, said: RefundSaid = ENGLISH_REFUND): AskWords {
+  const { refund } = said;
   return {
-    title: "Ask for a refund",
-    intro: [`If something went wrong on this call, you can ask ${names.host} for a refund until `, { time: until.toISOString() }, `. ${names.host} decides.${byItself}`],
+    title: refund.ask,
+    // (The founder's sentence about the app's own answer, 24 December 2026. Before: "the app checks "Call connection": if it clearly shows ... you can get a refund without Maya's approval.")
+    intro: partsWith(said, (w) => (appMayAnswer ? w.terms.askIntroAuto : w.terms.askIntro), (put) => ({ host: put(names.host) }), { until: until.toISOString() }),
     reasons: [
-      { reason: "connection", label: "Connection issue", noteLabel: "What went wrong? (optional, one or two sentences)" },
-      { reason: "other", label: "Something else", noteLabel: "What went wrong? (one or two sentences)" },
+      { reason: "connection", label: refund.reasonConnection, noteLabel: refund.noteOptional },
+      { reason: "other", label: refund.reasonOther, noteLabel: refund.noteNeeded },
     ],
-    send: "Ask for a refund",
-    no: "Do not ask",
+    send: refund.ask,
+    no: refund.askNo,
   };
 }
 
@@ -208,11 +240,11 @@ export type RequestInput = {
    * AFTER the money was taken, for the call's host: each payment she can still give back of, with what is paid of it.
    * `member`: paid from a membership, so what goes back is the member's time.
    */
-  afterCharges?: Array<{ paymentId: string; label: string; paidCents: number; member: boolean }>;
+  afterCharges?: Array<{ paymentId: string; label: Inside; paidCents: number; member: boolean }>;
   /** Answered by a refund: nothing of the call stays paid, and nothing can still be taken. */
   givenBackAll?: boolean;
-  /** For each charge an answer can still change: its label and what the record gives now. */
-  charges: Array<{ paymentId: string; label: string; recordCents: number | null; /** The price of this charge: what it comes to in full while the record is not final. */ bookedCents: number }>;
+  /** For each charge an answer can still change: its label (in the reader's words and in English: each sentence it is put into takes the one of its own language) and what the record gives now. */
+  charges: Array<{ paymentId: string; label: Inside; recordCents: number | null; /** The price of this charge: what it comes to in full while the record is not final. */ bookedCents: number }>;
   /** When the call began: the request is named by its call ("for the Dec 24, 10:45 AM call"). */
   callAt: Date;
   /** The call was booked with a membership: its money is membership time set aside in the member's month, never a hold on a card. */
@@ -225,6 +257,8 @@ export type RequestInput = {
   app?: boolean;
   /** Where a person writes to have somebody at Connect look at a decision the app took by itself. */
   writeTo?: string;
+  /** The words of a refund in the reader's language; English without. */
+  said?: RefundSaid;
 };
 
 export type RequestWords = {
@@ -250,7 +284,7 @@ export type RequestWords = {
      * refund she types how much goes back; `lessMostCents` is the most that can be, and `lessOver` the red line that
      * appears when she types more (no line about 50 cents before that: the founder, 24 December 2026).
      */
-    charges: Array<{ paymentId: string; /** "The call itself", or the minutes added. */ label: string; legend: string; full: string; less: string; lessField: string; lessHint: string; nothing: string; lessMostCents: number; lessOver: string }>;
+    charges: Array<{ paymentId: string; /** "The call itself", or the minutes added: for the question asked once more, never drawn alone. */ label: Inside; legend: string; full: string; less: string; lessField: string; lessHint: string; nothing: string; lessMostCents: number; lessOver: string }>;
     messageLabel: string;
     send: string;
     small: string;
@@ -262,7 +296,7 @@ export type RequestWords = {
    */
   after: {
     intro: string;
-    charges: Array<{ paymentId: string; label: string; legend: string; full: string; less: string; lessField: string; lessHint: string; nothing: string; fullCents: number; lessMostCents: number; lessOver: string }>;
+    charges: Array<{ paymentId: string; label: Inside; legend: string; full: string; less: string; lessField: string; lessHint: string; nothing: string; fullCents: number; lessMostCents: number; lessOver: string }>;
     messageLabel: string;
     send: string;
     small: string;
@@ -277,86 +311,91 @@ export type RequestWords = {
 /** Everything a refund request says to one person: where it stands and, for whoever decides, the answer that is still possible. */
 export function requestWords(input: RequestInput): RequestWords {
   const { role, names, request } = input;
+  const said = input.said ?? ENGLISH_REFUND;
+  const { refund, terms, language } = said;
+  const app = APP_NAME;
   const host = names.host;
   const decidedBy = request.decidedAs === "admin" ? APP_NAME : host;
   // To the host who answered herself: "You answered", not her own name (plans/61-walk-findings.md).
-  const answeredBy = role === "host" && request.decidedAs !== "admin" ? "You" : decidedBy;
-  const when: Part = { time: (request.decidedAt ?? request.askedAt).toISOString() };
+  const byHerself = role === "host" && request.decidedAs !== "admin";
+  const when = { when: (request.decidedAt ?? request.askedAt).toISOString() };
   const waiting = request.status === "asked" && !input.answered;
   // The app answered by itself (plans/77-bad-connection-refund.md): what was decided, the reason and the record, in
   // place of the line for each charge. The founder, who is neither of the two, reads the facts with nobody addressed.
   const byItself = request.status === "answered" ? readAutoAnswer(request.autoRecord) : null;
   const open = waiting && !input.nothingAtStake && !input.beingDecided;
   // Said to the host only: the founder, answering in her place, collects nothing.
-  const collectAfter = role === "host" ? "You can collect this call's money once you have answered." : "";
+  const collectAfter = role === "host" ? terms.collectAfter : "";
+  const by = input.answerBy ? { by: input.answerBy.toISOString() } : null;
 
   const standing = (): RequestWords["standing"] => {
     if (request.status !== "asked") return null;
     // In the words of the answer itself, as "Past calls" says it (Astra, 24 December 2026: "It is listed in the payment below" told nobody what was answered).
-    if (input.answered) return { strong: true, words: [input.givenBackAll ? "Answered: full refund." : "Answered: partial refund."] };
-    if (input.nothingAtStake) return { strong: true, words: ["Nothing was charged for this call, so there is nothing to refund. The payment below says why."] };
-    if (input.beingDecided) {
-      return {
-        strong: false,
-        words: [
-          input.fromMembership
-            ? `What this call uses from the membership is still being decided (its record is being looked at by ${APP_NAME}). Nothing has been used yet, and there is nothing to answer here until that is done.`
-            : `The charge for this call is still being decided (its record is being looked at by ${APP_NAME}, or the money is just being taken). Nothing has been taken from the card yet, and there is nothing to answer here until that is done.`,
-        ],
-      };
-    }
+    if (input.answered) return { strong: true, words: [input.givenBackAll ? refund.answeredFull : refund.answeredPartial] };
+    if (input.nothingAtStake) return { strong: true, words: [refund.nothingCharged] };
+    if (input.beingDecided) return { strong: false, words: [say(input.fromMembership ? refund.decidingMember : refund.decidingCard, { app }, language)] };
     if (role !== "customer") return null;
-    const then: Part[] = input.monthFrozen
-      ? [` This month's membership payment is frozen because of a dispute at your bank. While it is frozen, nothing of that month moves, whatever the answer. An answer is carried out only if the dispute is decided in ${APP_NAME}'s favour.`]
-      : input.answerBy
-        ? input.fromMembership
-          ? [" Nothing of your membership time is used for this call before ", { time: input.answerBy.toISOString() }, ` unless ${host} answers sooner. If there is no answer by then, the time is used in full; ${host} can still give time back afterwards.`]
-          : [" Nothing is taken from your card before ", { time: input.answerBy.toISOString() }, ` unless ${host} answers sooner. If there is no answer by then, the charge is taken in full; ${host} can still refund you afterwards.`]
-        : [input.fromMembership ? ` The membership time for this call has been used; ${host} can still give time back.` : " The money for this call has been taken; a refund is still possible."];
-    return { strong: false, words: [`Waiting for ${host}'s answer.`, ...then] };
+    if (input.monthFrozen) return { strong: false, words: [saidWith(said, (w) => w.terms.waitingFrozen, (put) => ({ host: put(host), app }))] };
+    if (by) return { strong: false, words: partsWith(said, (w) => (input.fromMembership ? w.terms.waitingMemberBy : w.terms.waitingCardBy), (put) => ({ host: put(host) }), by) };
+    return { strong: false, words: [saidWith(said, (w) => (input.fromMembership ? w.terms.waitingMemberTaken : w.terms.waitingCardTaken), (put) => ({ host: put(host) }))] };
   };
 
-  const answerIntro = (): Part[] => [
-    ...(input.monthFrozen
-      ? [`This month's membership payment is frozen because of a dispute at the member's bank. While it is frozen, nothing of that month moves. You can answer now; your answer is carried out only if the dispute is decided in ${APP_NAME}'s favour.`]
+  const answerIntro = (): Part[] => {
+    const until: Part[] = input.monthFrozen
+      ? [say(terms.answerFrozen, { app }, language)]
       : input.fromMembership
-        ? [
-            "Nothing has been used from the member's membership for this call yet.",
-            ...(input.answerBy ? [" If you answer before ", { time: input.answerBy.toISOString() }, ", what you refund goes back to the member. After that the full amount is used, and you can still give time back."] : []),
-          ]
-        : [
-            // (The founder, 23 December 2026: the sentence before was "confusing verbiage". Nothing about the card fee: Connect carries it.)
-            // (24 December 2026: the choices are "Full refund", "Partial refund", "No refund", so nothing here says that the
-            // card "has not been charged yet" or "what to charge": only until when.)
-            ...(input.answerBy ? ["Answer by ", { time: input.answerBy.toISOString() }, "."] : []),
-          ]),
-    ...(collectAfter ? [` ${collectAfter}`] : []),
-  ];
+        ? by
+          ? sentenceParts(terms.answerMemberBy, {}, by, language)
+          : [terms.answerMember]
+        : // (The founder, 23 December 2026: the sentence before was "confusing verbiage". Nothing about the card fee: Connect carries it.)
+          // (24 December 2026: the choices are "Full refund", "Partial refund", "No refund", so nothing here says that the
+          // card "has not been charged yet" or "what to charge": only until when.)
+          by
+          ? sentenceParts(terms.answerBy, {}, by, language)
+          : [];
+    // One sentence after another.
+    return collectAfter ? (until.length > 0 ? [...until, ` ${collectAfter}`] : [collectAfter]) : until;
+  };
+
+  // The reason as it is read back, in the language its sentence is said in; a reason this file does not know is shown as it was saved.
+  const asked = role === "customer" ? refund.askedYou : refund.askedName;
+  const askedEnglish = role === "customer" ? ENGLISH_REFUND.refund.askedYou : ENGLISH_REFUND.refund.askedName;
+  const reasons = (sentenceLanguage(asked, askedEnglish, language) === language ? refund : ENGLISH_REFUND.refund).reasonsRead;
+  const reason = request.reason === "connection" || request.reason === "other" ? reasons[request.reason] : request.reason;
+  /** The three choices for one charge, in the words of "Past calls". */
+  const choices = { full: refund.status.none, less: refund.partialLabel, lessField: refund.partialField, lessHint: refund.dollars, nothing: refund.status.full };
+  const messageLabel = saidWith(said, (w) => w.refund.messageTo, (put) => ({ customer: put(names.customer) }));
 
   return {
-    title: "Refund request",
+    title: refund.title,
     // Named by its call, not by when it was asked (the founder, 24 December 2026): "for the Dec 24, 10:45 AM PST call".
-    asked: [`${role === "customer" ? "You" : names.customer} asked for a refund for the `, { time: input.callAt.toISOString() }, ` call. Reason: ${REFUND_WORDS.reasons[request.reason] ?? request.reason}`],
-    note: request.note ? `"${request.note}"` : null,
+    asked: sentenceParts(asked, { customer: insideSaid(names.customer, asked, askedEnglish, language), reason }, { call: input.callAt.toISOString() }, language),
+    note: request.note ? say(refund.quoted, { text: request.note }, language) : null,
     decided:
       byItself
         ? {
-            head: [AUTO_WORDS.head, when, ":"],
-            lines: role === "admin" ? [autoFacts(byItself)] : autoNotice({ role, names, saved: byItself, membership: input.fromMembership, writeTo: input.writeTo ?? APP_NAME }),
-            small: 'The payment below shows it. While it still says "held", the answer is being applied.',
+            head: sentenceParts(terms.auto.head, { app }, when, language),
+            lines: role === "admin" ? [autoFacts(byItself)] : autoNotice({ role, names, saved: byItself, membership: input.fromMembership, writeTo: input.writeTo ?? APP_NAME, said }),
+            small: refund.smallAuto,
           }
         : request.status === "answered"
         ? {
-            head: [`${answeredBy} answered on `, when, ":"],
-            lines: input.answers.map((a, index) => `${input.answers.length > 1 ? `Charge ${index + 1}: ` : ""}${REFUND_WORDS.answerLine(a.choice, a.maxCents)}`),
-            small: 'The exact amounts are in the payment below. While it still says "held", the answer is being applied.',
+            head: byHerself ? sentenceParts(refund.answeredYou, {}, when, language) : partsWith(said, (w) => w.refund.answeredName, (put) => ({ name: put(decidedBy) }), when),
+            lines: input.answers.map((a, index) => answerLine(a.choice, a.maxCents, input.answers.length > 1 ? index + 1 : null, said)),
+            small: refund.smallAnswered,
           }
         : request.status === "declined"
-          ? { head: [`${answeredBy} answered on `, when, ": no refund."], lines: [], small: null }
+          ? { head: byHerself ? sentenceParts(refund.declinedYou, {}, when, language) : partsWith(said, (w) => w.refund.declinedName, (put) => ({ name: put(decidedBy) }), when), lines: [], small: null }
           : request.status === "closed"
-            ? { head: [`${APP_NAME} closed this request on `, when, "."], lines: [], small: null }
+            ? { head: sentenceParts(refund.closed, { app }, when, language), lines: [], small: null }
             : null,
-    message: !request.message ? null : input.app && request.decidedAs === "admin" ? REFUND_WORDS.reasonElsewhere : `${answeredBy === "You" ? "My message" : `Message from ${decidedBy}`}: "${request.message}"`,
+    message: !request.message
+      ? null
+      : input.app && request.decidedAs === "admin"
+        ? reasonElsewhere(said)
+        : byHerself
+          ? say(refund.myMessage, { message: request.message }, language)
+          : saidWith(said, (w) => w.refund.messageFrom, (put) => ({ name: put(decidedBy), message: request.message ?? "" })),
     standing: standing(),
     answer:
       open && input.deciding && input.charges.length > 0
@@ -365,18 +404,14 @@ export function requestWords(input: RequestInput): RequestWords {
             charges: input.charges.map((charge) => ({
               paymentId: charge.paymentId,
               label: charge.label,
-              legend: `${charge.label}${charge.recordCents !== null ? `: ${formatMoney(charge.recordCents)} by the call's record` : " (the record is not final yet)"}`,
-              full: "No refund",
-              less: "Partial refund:",
-              lessField: "Partial refund, in US dollars",
-              lessHint: "US dollars",
-              nothing: "Full refund",
+              legend: charge.recordCents !== null ? saidWith(said, (w) => w.refund.legendRecord, (put) => ({ label: put(charge.label), amount: formatMoney(charge.recordCents ?? 0) })) : saidWith(said, (w) => w.refund.legendNotFinal, (put) => ({ label: put(charge.label) })),
+              ...choices,
               lessMostCents: partialMostCents(charge.recordCents ?? charge.bookedCents),
-              lessOver: partialTooMuch(partialMostCents(charge.recordCents ?? charge.bookedCents)),
+              lessOver: partialTooMuch(partialMostCents(charge.recordCents ?? charge.bookedCents), said.refusals, language),
             })),
-            messageLabel: `Message to ${names.customer} (optional)`,
-            send: "Send answer",
-            small: "An answer cannot be changed afterwards.",
+            messageLabel,
+            send: refund.send,
+            small: terms.answerSmall,
           }
         : null,
     after:
@@ -386,29 +421,26 @@ export function requestWords(input: RequestInput): RequestWords {
             charges: (input.afterCharges ?? []).map((charge) => ({
               paymentId: charge.paymentId,
               label: charge.label,
-              legend: `${charge.label}: ${formatMoney(charge.paidCents)} ${charge.member ? "of membership time used" : "charged"}`,
-              full: "No refund",
-              less: "Partial refund:",
-              lessField: "Partial refund, in US dollars",
-              lessHint: "US dollars",
-              nothing: "Full refund",
+              legend: saidWith(said, (w) => (charge.member ? w.refund.legendMemberUsed : w.refund.legendCharged), (put) => ({ label: put(charge.label), amount: formatMoney(charge.paidCents) })),
+              ...choices,
               fullCents: charge.paidCents,
               // (All of it is "Full refund". Nothing has to be left over here: the money was taken already.)
               lessMostCents: charge.paidCents - 1,
-              lessOver: partialTooMuch(charge.paidCents - 1),
+              lessOver: partialTooMuch(charge.paidCents - 1, said.refusals, language),
             })),
-            messageLabel: `Message to ${names.customer} (optional)`,
-            send: "Send answer",
-            small: "A refund cannot be taken back afterwards.",
+            messageLabel,
+            send: refund.send,
+            small: terms.afterSmall,
           }
         : null,
     decline:
       open && input.deciding && input.charges.length === 0
         ? {
             // (Where no payment has a form to give back with, none is pointed to: the founder in her place, or a host who has collected.)
-            intro: `The money for this call has been taken.${(input.afterCharges ?? []).length > 0 ? ` To answer, give a refund with the form ${input.app ? "below" : "in the payment below"} (all or part), or say no here.` : ""}${collectAfter ? ` ${collectAfter}` : ""}`,
-            messageLabel: `Message to ${names.customer} (optional)`,
-            button: "No refund",
+            // One sentence after another.
+            intro: [refund.declineTaken, ...((input.afterCharges ?? []).length > 0 ? [input.app ? refund.declineFormBelow : refund.declineFormInPayment] : []), ...(collectAfter ? [collectAfter] : [])].join(" "),
+            messageLabel,
+            button: refund.status.none,
           }
         : null,
   };
@@ -432,29 +464,31 @@ export type GiveBackWords = {
 };
 
 /** What the call's host can still do with one payment once its money was taken. Nobody else is offered anything. */
-export function giveBackWords(input: { payment: Payment; role: Role; /** The customer's name, for "Message to Sam". */ customer?: string; monthFrozen: boolean; /** The call's month was charged in the host's name, and she has collected it. */ monthCollected?: boolean }): GiveBackWords {
+export function giveBackWords(input: { payment: Payment; role: Role; /** The customer's name, for "Message to Sam". */ customer?: Inside; monthFrozen: boolean; /** The call's month was charged in the host's name, and she has collected it. */ monthCollected?: boolean; /** The words of a refund in the reader's language; English without. */ said?: RefundSaid }): GiveBackWords {
   const { payment } = input;
+  const said = input.said ?? ENGLISH_REFUND;
+  const { refund, terms, language } = said;
   const paid = paidCents(payment);
   const hers = input.role === "host" && payment.status === "charged" && paid > 0;
   const collected = payment.transferStatus === "sent" || input.monthCollected === true;
   // Paid from a membership: money set aside in the member's month, never a hold or a charge on a card.
   const fromMembership = payment.kind === "member_call";
+  const more = payment.refundedCents > 0;
   return {
     form:
       hers && !collected && !payment.disputeOpen && !input.monthFrozen
         ? {
             // Folded to one line: open, the form read like something she still had to do (the founder, 24 December 2026: "I do not understand these").
-            open: `${REFUND_WORDS.giveBackButton(fromMembership)}${payment.refundedCents > 0 ? " more" : ""}`,
-            label: `${fromMembership ? "Give back to the member" : "Refund to the customer"} (US dollars, up to ${formatMoney(paid)})`,
-            messageLabel: `Message to ${input.customer ?? "the customer"} (optional)`,
-            button: REFUND_WORDS.giveBackButton(fromMembership),
-            hint: fromMembership
-              ? "This call was paid from the member's membership. What you give back is membership time again while they can still book from that month; after that, its money is paid back to their card. You can give back until your share is sent to you, and our fee is returned in the same proportion."
-              : "You can refund until your share is sent to you. Our fee is returned in the same proportion, so a full refund gives the customer everything back.",
+            open: fromMembership ? (more ? refund.giveBackMore : refund.giveBack) : more ? refund.refundMore : refund.refund,
+            label: say(fromMembership ? refund.giveBackLabel : refund.refundLabel, { amount: formatMoney(paid) }, language),
+            messageLabel: saidWith(said, (w) => w.refund.messageTo, (put) => ({ customer: put(input.customer ?? { said: said.theCustomer, english: ENGLISH_REFUND.theCustomer }) })),
+            button: giveBackButton(fromMembership, said),
+            hint: fromMembership ? terms.giveBackHint : terms.refundHint,
             maxCents: paid,
             fromMembership,
           }
         : null,
-    collected: hers && collected ? (fromMembership ? COLLECTED_WORDS.member : COLLECTED_WORDS.card) : null,
+    // The sentence the step itself refuses with: it stands once, among the refusals.
+    collected: hers && collected ? (fromMembership ? said.refusals.collectedMember : said.refusals.collectedCard) : null,
   };
 }

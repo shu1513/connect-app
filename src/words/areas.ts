@@ -134,6 +134,8 @@ import { TEXT_POST_WORDS } from "@/lib/home/text-post-words";
 import { APP_PIECES_WORDS } from "@/lib/home/app-pieces-words";
 import { POST_REFUSALS } from "@/lib/posts/post-refusals";
 import { CONNECTION_REFUSALS } from "@/lib/connection/refusal-words";
+import { REFUND_TERMS, REFUND_WORDS } from "@/lib/home/refund-words";
+import { REFUND_REFUSALS } from "@/lib/refunds/refusal-words";
 import { CONNECTION_TERMS, CONNECTION_WORDS } from "@/lib/connection/words";
 import { MEMBERSHIP_REFUSALS } from "@/lib/membership/refusal-words";
 import { MEMBERSHIP_TERMS } from "@/lib/membership/terms-words";
@@ -443,6 +445,12 @@ export const AREAS = {
   "owed-terms": OWED_TERMS,
   /** What "I think this is wrong" is refused with (piece 4h). Only the server says it. */
   "owed-refusals": OWED_REFUSALS,
+  /** A refund after a call: the customer's way to ask, where a request stands, the host's three answers ("Full refund", "Partial refund", "No refund"), "Call connection", the form with which a host gives back, the request's short status in "Past calls", and the row "Sam asked for a refund" on a host's home page (part 4, piece 4f). Only the server says it; the apps draw what they are sent. */
+  refund: REFUND_WORDS,
+  /** What a person relies on about a refund: who decides and until when, what happens to the money while a request waits, the questions asked once more before an answer that cannot be changed, and the app's own answer with its reason, its evidence and where the evidence comes from (piece 4f). An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "refund-terms": REFUND_TERMS,
+  /** What the server refuses a step of a refund with: asking, a host's answer, "no refund", giving back (piece 4f). A few are also drawn before anything is sent. Only the server says it. */
+  "refund-refusals": REFUND_REFUSALS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

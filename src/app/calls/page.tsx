@@ -59,8 +59,7 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
   };
   // A refund request's short status, for both people of the call (the founder, 24 December 2026): "Refund requested"
   // while it waits, then "Full refund", "Partial refund" or "No refund". A cancelled call keeps "Cancelled".
-  // (The refund's words are still English: the refund box is moved by a later part of plans/171.)
-  const refundOf = await refundStatusOf(calls.map((call) => call.id));
+  const refundOf = await refundStatusOf(calls.map((call) => call.id), language);
   const statusOf = (call: (typeof calls)[number]) => (call.cancelledAt ? W.statusCancelled : (refundOf.get(call.id) ?? null));
   const anyStatus = calls.some((call) => statusOf(call) !== null);
   const anyMoney = calls.some((call) => moneyOf(call) !== "");

@@ -87,7 +87,7 @@ const made: ReceiptSaid = {
     total: "Gesamt",
     refundedLabel: "Erstattet",
     refundByHostSent: "Die Gastgeberin hat {amount} erstattet: gesendet",
-    closed: { ...RECEIPT_WORDS.closed, cancelled: "Der Anruf wurde abgesagt." },
+    closed: { ...RECEIPT_WORDS.closed, cancelled: "Der Anruf wurde abgesagt.", answeredByApp: "Die Anfrage auf Erstattung hat {app} beantwortet: es wird nichts berechnet." },
   } as unknown as ReceiptSaid["receipt"],
   // What only a host reads: turned round too, the figure after its percentage and the country before the rate.
   host: {
@@ -202,6 +202,8 @@ describe("the words of a receipt (plans/171, piece 2o)", () => {
         moreTimeNotAccepted: "The request for more time was not accepted, so nothing was charged for it.",
         moved: "The call moved to another time.",
         afterReview: "Released after a review. Nothing was charged.",
+        answeredByHost: "Nothing is charged: the host answered the refund request.",
+        answeredByApp: "Nothing is charged: {app} answered the refund request.",
       },
     });
   });
@@ -215,7 +217,12 @@ describe("the words of a receipt (plans/171, piece 2o)", () => {
 
   it("a stored reason of a closed payment is one that the code writes down, to the letter", () => {
     const written = ["src/lib/payments/cancel.ts", "src/lib/payments/hold.ts", "src/lib/payments/jobs.ts", "src/lib/payments/pay-after.ts", "src/lib/payments/actions.ts", "src/lib/extend/extend.ts", "src/app/admin/actions.ts"].map((file) => readFileSync(join(process.cwd(), file), "utf8")).join("\n");
-    for (const [name, sentence] of Object.entries(RECEIPT_WORDS.closed)) expect(written.includes(`note: ${JSON.stringify(sentence)}`) || written.includes(`, ${JSON.stringify(sentence)}, tx`) || written.includes(`?? ${JSON.stringify(sentence)}`), name).toBe(true);
+    const { answeredByHost, answeredByApp, ...plain } = RECEIPT_WORDS.closed;
+    for (const [name, sentence] of Object.entries(plain)) expect(written.includes(`note: ${JSON.stringify(sentence)}`) || written.includes(`, ${JSON.stringify(sentence)}, tx`) || written.includes(`?? ${JSON.stringify(sentence)}`), name).toBe(true);
+    // The two about an answered refund request are written down as one line with the name of who answered put in.
+    const take = readFileSync(join(process.cwd(), "src/lib/payments/take.ts"), "utf8");
+    expect(take).toContain('`Nothing is charged: ${lowered.by === "admin" ? APP_NAME : "the host"} answered the refund request.`');
+    expect([answeredByHost, answeredByApp]).toEqual(["Nothing is charged: the host answered the refund request.", "Nothing is charged: {app} answered the refund request."]);
   });
 });
 
@@ -263,7 +270,7 @@ describe("a receipt in English, sentence by sentence (plans/171, piece 2o)", () 
   });
 
   it("why nothing was charged: each stored reason is said as it was stored", () => {
-    for (const reason of [...Object.values(RECEIPT_WORDS.closed), "Nothing is charged: the host answered the refund request."]) expect(receiptWords(input({}, { status: "closed_uncharged", chargedCents: null, reviewReason: reason })).closedNote).toBe(reason);
+    for (const reason of [...Object.values(RECEIPT_WORDS.closed).filter((one) => !one.includes("{app}")), `Nothing is charged: ${APP_NAME} answered the refund request.`]) expect(receiptWords(input({}, { status: "closed_uncharged", chargedCents: null, reviewReason: reason })).closedNote).toBe(reason);
   });
 });
 
@@ -287,7 +294,11 @@ describe("a receipt in another language (plans/171, piece 2o)", () => {
   it("a stored reason it knows is said in that language; any other is shown as it was stored", () => {
     const closed = (reviewReason: string) => receiptWords(input({}, { status: "closed_uncharged", chargedCents: null, reviewReason }), made).closedNote;
     expect(closed("The call was cancelled.")).toBe("Der Anruf wurde abgesagt.");
+    // An answered refund request (part 4): the app's own answer is said in that language, with the app's name where
+    // that language puts it; the host's has no translation here, and reads as it was stored.
+    expect(closed(`Nothing is charged: ${APP_NAME} answered the refund request.`)).toBe(`Die Anfrage auf Erstattung hat ${APP_NAME} beantwortet: es wird nichts berechnet.`);
     expect(closed("Nothing is charged: the host answered the refund request.")).toBe("Nothing is charged: the host answered the refund request.");
+    expect(closed("A reason no sentence knows.")).toBe("A reason no sentence knows.");
   });
 
   it("what only a host reads follows the words handed too (part 3, piece 3k): the fee, her share, her payout", () => {

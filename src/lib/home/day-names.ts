@@ -153,14 +153,16 @@ export function monthSaid(month: number, form: "short" | "long", language: Langu
  *   "weekdayShortYear"  "Sat, Dec 12, 2026"     (a note with a date)
  *   "short"             "Dec 28"                (a reminder, a last call in this year)
  *   "shortYear"         "Dec 28, 2025"          (the same in another year; the date line of a note)
+ *   "long"              "November 18"           (the day of a call, in the sentences before a tip is paid)
  */
-export type DayForm = "weekdayLong" | "weekdayShort" | "weekdayShortYear" | "short" | "shortYear";
+export type DayForm = "weekdayLong" | "weekdayShort" | "weekdayShortYear" | "short" | "shortYear" | "long";
 const DAY_FORMS: Record<DayForm, Intl.DateTimeFormatOptions> = {
   weekdayLong: { weekday: "long", month: "long", day: "numeric" },
   weekdayShort: { weekday: "short", month: "short", day: "numeric" },
   weekdayShortYear: { weekday: "short", month: "short", day: "numeric", year: "numeric" },
   short: { month: "short", day: "numeric" },
   shortYear: { month: "short", day: "numeric", year: "numeric" },
+  long: { month: "long", day: "numeric" },
 };
 
 /**
@@ -197,3 +199,25 @@ export function plainDaySaid(day: string, form: DayForm, language: Language, own
 export function sentenceLanguage(said: string, english: string, language: Language): Language {
   return language === ENGLISH || said.includes(markedEnglish(english)) ? ENGLISH : language;
 }
+
+/**
+ * Words that are put INSIDE a sentence and are sentences of the words themselves: a label ("The call itself"), the
+ * stand-in for a name that is missing ("the customer"), the name of a page ("Test my connection"). Handed over as
+ * the reader's words have them AND in English, because which of the two is read depends on the sentence around
+ * them. A plain text is the same in both: a person's name.
+ */
+export type Inside = string | { said: string; english: string };
+
+/**
+ * What is put inside this sentence: the reader's words once the sentence is translated, the English ones while it
+ * still waits in English, so that a sentence is never half one language and half another ("Das Gespräch selbst:
+ * no refund"). The enclosing sentence is chosen first: a round of translating may do the labels and hold back the
+ * sentences a person relies on. `said` and `english`: the enclosing sentence, as for `sentenceLanguage`.
+ */
+export function insideSaid(thing: Inside, said: string, english: string, language: Language): string {
+  if (typeof thing === "string") return thing;
+  return sentenceLanguage(said, english, language) === language ? thing.said : thing.english;
+}
+
+/** The same words drawn ALONE (a row's label): the reader's, as they are. */
+export const aloneSaid = (thing: Inside): string => (typeof thing === "string" ? thing : thing.said);

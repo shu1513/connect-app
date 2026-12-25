@@ -28,8 +28,10 @@ import { firstLines } from "@/lib/projects/rules";
 import { conversationsOn } from "@/lib/safety/switches";
 import { WriteTo } from "@/components/write-to";
 import { gatherRefund } from "@/lib/call-page/refund";
+import { refundSaid } from "@/lib/call-page/refund-said";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { refundLineWords, type GiveBackWords } from "@/lib/call-page/refund-words";
+import type { RefundSaid } from "@/lib/refunds/said";
 import { gatherResults, type ResultsReceipt } from "@/lib/call-page/results";
 import { byHandSaid, cancelledParts, emailWhenOnlineSaid, emailWhenOnlineSmallSaid, endedNowByOf, endedNowParts, endedOldParts, followingSaid, nextBookedParts, recordForTwoSaid } from "@/lib/call-page/after-call";
 import { END_WORDS, endMoneyFor, endMoneySaid } from "@/lib/call-page/end-words";
@@ -107,7 +109,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const { call, payment, role, receipts, attendance, addedMinutes, request, nameOf, otherName, hostProfile, openPage, follow, rating, notes, invite, oldStop, endedBy, endMoney } = results;
   // The stars, "My next call with …", the follow box and how the call ended are said in the reader's language
   // (plans/171, piece 2n). The founder's own view of someone else's call stays English, and so does what is named
-  // where it stands: "Report" and "Block", the refund request and her invitation to her membership (part 4),
+  // where it stands: "Report" and "Block" and her invitation to her membership (part 4),
   // the thank-you box (piece 2p), and the top of the page, the money line, the receipts and the record (piece 2o).
   const said = afterCallSaid(language);
   const W = said.after;
@@ -121,7 +123,9 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   // phone app (src/lib/call-page/refund.ts).
   // This call's own note, when it has one: she hosted it, both were in it, and it has ended (plans/164, rule 12).
   const ownNote = notes?.calls.find((one) => one.hosted && one.callId === call.id) ?? null;
-  const refund = await gatherRefund(results, now, { founder, asking: typeof query.ask === "string" ? query.ask : null });
+  // In the reader's language (plans/171, part 4, piece 4f). The founder's view of someone else's call stays English, as her own lines in the box do.
+  const refundWords = refundSaid(role === "admin" ? "en" : language);
+  const refund = await gatherRefund(results, now, { founder, asking: typeof query.ask === "string" ? query.ask : null, language: refundWords.language });
   const { result, events } = attendance;
   // A call that was paid for afterwards, whose card payment did not go through: the customer pays it on the call's page (plans/85, decision 8).
   const owes = role === "customer" && call.payAfter ? (await owedPaymentOf(call.id))?.status === "awaiting_payment" : false;
@@ -406,7 +410,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
 
       {/* Asking for a refund, or the request and its answer. The way to ask is behind the three dots, and the box is
           drawn once it was pressed there (`?refund=1`); where the dots are not drawn, it is one closed line here. */}
-      <RefundRequest call={call} role={role} founder={founder} refund={refund} view={request} asking={typeof query.ask === "string" ? query.ask : null} tucked={role !== "admin" && !inFront} opened={query.refund === "1"} kept={founder && request ? await keptFor("request", request.request.id) : null} />
+      <RefundRequest call={call} role={role} founder={founder} refund={refund} view={request} asking={typeof query.ask === "string" ? query.ask : null} tucked={role !== "admin" && !inFront} opened={query.refund === "1"} kept={founder && request ? await keptFor("request", request.request.id) : null} said={{ back: words(refundWords.language, "app").back, close: words(refundWords.language, "home-calendar").close }} />
       {/* The one line about the money: under the refund box and right over "Details", which holds what it is worked out from
           (the founder, 23 December 2026: over a refund request it was "completely out of place"). */}
       {money && !money.quiet && (
@@ -429,7 +433,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         )}
 
         {receipts.map((receipt) => (
-          <Receipt key={receipt.payment.id} {...receipt} role={role} said={receiptSentences} callId={call.id} billing={call.billing} memberCall={payment?.kind === "member_call"} giveBack={refund.request?.words.after?.charges.some((charge) => charge.paymentId === receipt.payment.id) ? null : (refund.giveBack.get(receipt.payment.id)?.form ?? null)} />
+          <Receipt key={receipt.payment.id} {...receipt} role={role} said={receiptSentences} refundSaid={refundWords} callId={call.id} billing={call.billing} memberCall={payment?.kind === "member_call"} giveBack={refund.request?.words.after?.charges.some((charge) => charge.paymentId === receipt.payment.id) ? null : (refund.giveBack.get(receipt.payment.id)?.form ?? null)} />
         ))}
 
       {/* For the two people, only what they need (the founder, 21 December 2026): a record that is not final or needs
@@ -522,7 +526,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
  * and so are the words of the form that gives money back (`giveBack`, src/lib/call-page/refund-words.ts).
  */
 function Receipt(
-  props: ResultsReceipt & { role: "host" | "customer" | "admin"; /** The receipt's sentences in the reader's language. */ said: ReceiptSaid; callId: string; /** The call was booked with a membership. */ memberCall: boolean; billing: string; /** For the call's host, while she can still give back of this payment. */ giveBack: GiveBackWords["form"] },
+  props: ResultsReceipt & { role: "host" | "customer" | "admin"; /** The receipt's sentences in the reader's language. */ said: ReceiptSaid; /** A refund's words in it: for the message beside a refund's line. */ refundSaid: RefundSaid; callId: string; /** The call was booked with a membership. */ memberCall: boolean; billing: string; /** For the call's host, while she can still give back of this payment. */ giveBack: GiveBackWords["form"] },
 ) {
   const { payment, giveBack } = props;
   const words = receiptWords({ ...props, split: currentSplit(payment) }, props.said);
@@ -559,7 +563,7 @@ function Receipt(
           {words.refunds.map((line) => {
             // With the message that went with it (the host's, or Connect's).
             const refund = props.refunds.find((one) => one.id === line.id);
-            return <li key={line.id}>{refund ? refundLineWords(line.words, refund) : line.words}</li>;
+            return <li key={line.id}>{refund ? refundLineWords(line.words, refund, false, props.refundSaid) : line.words}</li>;
           })}
         </ul>
       )}

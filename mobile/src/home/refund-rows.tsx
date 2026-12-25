@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppRefundRow } from "../../../src/lib/app-door/types";
 import { localTime, shortDay } from "@/lib/home-rules";
+import { refundRowBy, refundRowCall } from "@/lib/refund-rules";
 import { shape, type, useColors } from "@/ui/theme";
 
 /**
@@ -10,7 +11,8 @@ import { shape, type, useColors } from "@/ui/theme";
  * you". White, like "4 people are waiting for a time with you": orange is for booking requests; a small orange "!"
  * stands before it (the founder: this one waits for her). Under it, small,
  * "Answer by Dec 25, 11:02 AM" while that time is still to come; the row itself stays for as long as she can still
- * refund or say no. The server says the words and the moments; the phone writes the moments in its own time zone.
+ * refund or say no. The server says the words and the moments; the phone writes the moments in its own time zone,
+ * where the sentence of the reader's language puts them (`refundRowCall`, `refundRowBy`).
  * An older server sends no rows.
  */
 export function RefundRows({ rows, onOpen }: { rows: AppRefundRow[] | undefined; onOpen: (callId: string) => void }) {
@@ -19,8 +21,8 @@ export function RefundRows({ rows, onOpen }: { rows: AppRefundRow[] | undefined;
   return (
     <>
       {rows.map((row) => {
-        const call = `${shortDay(row.callAt)}${row.call}`;
-        const by = row.answerBy ? `${row.answerBy.words}${localTime(row.answerBy.at)}` : "";
+        const call = refundRowCall(row, shortDay);
+        const by = refundRowBy(row, localTime);
         return (
           <Pressable
             key={row.callId}

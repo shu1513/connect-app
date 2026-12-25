@@ -5,7 +5,8 @@ import { withNotice } from "@/lib/notice";
 import { callForParticipant } from "@/lib/payments/access";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { answerAfterCharge } from "@/lib/call-page/answer-after";
-import { REFUND_WORDS } from "@/lib/call-page/refund-words";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { REFUND_REFUSALS } from "@/lib/refunds/refusal-words";
 import { callSaid } from "@/lib/call-page/call-said";
 import { cancelledWords } from "@/lib/call-page/words";
 import { viewerLanguage } from "@/lib/language";
@@ -127,6 +128,9 @@ export async function refundAction(formData: FormData) {
       amount: formData.get("amount"),
       reason: String(formData.get("reason") ?? ""),
       requestId: String(formData.get("requestId") ?? ""),
+      // Said in the reader's language (plans/171, part 4, piece 4f). The founder, refunding a call that is not her
+      // own, reads English, as everything only she reads.
+      language: admin && access?.role !== "host" ? ENGLISH : await viewerLanguage(),
     });
     notice = done.words;
     if (done.decidedAs === "admin" && done.recorded !== null) {
@@ -146,10 +150,11 @@ export async function refundAction(formData: FormData) {
 // Refund requests
 // ---------------------------------------------------------------------------
 
-function requestProblem(error: unknown): string {
-  if (error instanceof RequestError) return error.message;
+/** Why a step on a refund request did nothing, in the reader's language (plans/171, part 4, piece 4f): a refusal knows which sentence it is. */
+function requestProblem(error: unknown, language: Language): string {
+  if (error instanceof RequestError) return refusalSaid(error, language);
   console.error("[refunds] action failed", error);
-  return REFUND_WORDS.notConfirmed(false);
+  return words(language, "refund").notConfirmedPage;
 }
 
 /** The customer asks for a refund. Who they are comes from the login; the call, the reason and their sentence from the form. */
@@ -157,6 +162,8 @@ export async function askRefundAction(formData: FormData) {
   const user = await requireUser();
   const callId = String(formData.get("callId") ?? "");
   const page = `/calls/${callId}/results`;
+  const language = await viewerLanguage();
+  const said = words(language, "refund");
   let to = page;
   let notice: string;
   try {
@@ -170,10 +177,10 @@ export async function askRefundAction(formData: FormData) {
     if (outcome === "changed") {
       // What is sent is what was seen: the record is shown again as it now stands.
       to = `${page}?ask=connection`;
-      notice = REFUND_WORDS.recordChanged;
-    } else notice = outcome === "answered" ? REFUND_WORDS.answeredAtOnce : REFUND_WORDS.sent;
+      notice = said.recordChanged;
+    } else notice = outcome === "answered" ? said.answeredAtOnce : said.sent;
   } catch (error) {
-    notice = requestProblem(error);
+    notice = requestProblem(error, language);
   }
   redirect(`${withNotice(to, notice)}#refund`);
 }
@@ -190,9 +197,11 @@ async function decider(callId: string): Promise<{ userId: string; as: "host" | "
 export async function answerRequestAction(formData: FormData) {
   const callId = String(formData.get("callId") ?? "");
   const who = await decider(callId);
+  // The founder, answering in the host's place, reads English, as everything only she reads.
+  const language = who?.as === "admin" ? ENGLISH : await viewerLanguage();
   let notice: string;
   try {
-    if (!who) throw new RequestError("Only the host of this call can answer.");
+    if (!who) throw new RequestError(REFUND_REFUSALS.onlyHostAnswers);
     const answers = [...formData.keys()]
       .filter((key) => key.startsWith("choice:"))
       .map((key) => {
@@ -203,9 +212,9 @@ export async function answerRequestAction(formData: FormData) {
       });
     if (who.as === "admin") await recordAdminAction({ adminId: who.userId, action: "refund request answered in the host's place", targetId: callId });
     await answerRequest({ callId, by: who.userId, as: who.as, answers, message: String(formData.get("message") ?? "") });
-    notice = REFUND_WORDS.answerSaved;
+    notice = words(language, "refund").answerSaved;
   } catch (error) {
-    notice = requestProblem(error);
+    notice = requestProblem(error, language);
   }
   redirect(`${withNotice(`/calls/${callId}/results`, notice)}#refund`);
 }
@@ -217,6 +226,7 @@ export async function answerRequestAction(formData: FormData) {
 export async function answerAfterAction(formData: FormData) {
   const user = await requireUser();
   const callId = String(formData.get("callId") ?? "");
+  const language = await viewerLanguage();
   let notice: string;
   try {
     const answers = [...formData.keys()]
@@ -226,9 +236,9 @@ export async function answerAfterAction(formData: FormData) {
         const most = formData.get(`most:${paymentId}`);
         return { paymentId, choice: String(formData.get(key)), refundCents: typedCents(formData.get(`refund:${paymentId}`)), requestId: String(formData.get(`request:${paymentId}`) ?? ""), mostCents: typeof most === "string" && /^-?\d+$/.test(most) ? Number(most) : null };
       });
-    notice = (await answerAfterCharge({ callId, userId: user.id, answers, message: String(formData.get("message") ?? "") })).words;
+    notice = (await answerAfterCharge({ callId, userId: user.id, answers, message: String(formData.get("message") ?? ""), language })).words;
   } catch (error) {
-    notice = requestProblem(error);
+    notice = requestProblem(error, language);
   }
   redirect(`${withNotice(`/calls/${callId}/results`, notice)}#refund`);
 }
@@ -237,14 +247,16 @@ export async function answerAfterAction(formData: FormData) {
 export async function declineRequestAction(formData: FormData) {
   const callId = String(formData.get("callId") ?? "");
   const who = await decider(callId);
+  // The founder, answering in the host's place, reads English, as everything only she reads.
+  const language = who?.as === "admin" ? ENGLISH : await viewerLanguage();
   let notice: string;
   try {
-    if (!who) throw new RequestError("Only the host of this call can answer.");
+    if (!who) throw new RequestError(REFUND_REFUSALS.onlyHostAnswers);
     if (who.as === "admin") await recordAdminAction({ adminId: who.userId, action: "refund request declined in the host's place", targetId: callId });
     await declineRequest({ callId, by: who.userId, as: who.as, message: String(formData.get("message") ?? "") });
-    notice = REFUND_WORDS.declineSaved;
+    notice = words(language, "refund").declineSaved;
   } catch (error) {
-    notice = requestProblem(error);
+    notice = requestProblem(error, language);
   }
   redirect(`${withNotice(`/calls/${callId}/results`, notice)}#refund`);
 }
@@ -260,7 +272,8 @@ export async function closeRequestAction(formData: FormData) {
     await closeRequest({ callId, adminId: who.userId });
     notice = "The request was closed and the customer has been told.";
   } catch (error) {
-    notice = requestProblem(error);
+    // Only the founder closes a request: English, as everything only she reads.
+    notice = requestProblem(error, ENGLISH);
   }
   redirect(`${withNotice(`/calls/${callId}/results`, notice)}#refund`);
 }
