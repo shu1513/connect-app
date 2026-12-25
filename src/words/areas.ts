@@ -85,6 +85,8 @@ import { PROPOSE_FORM_WORDS } from "@/lib/home/propose-draft";
 import { HOURS_WORDS } from "@/lib/home/hours-words";
 import { HOURS_TERMS } from "@/lib/booking/hours-terms";
 import { HOURS_REFUSALS } from "@/lib/booking/hours-refusals";
+import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
+import { HOURS_GRID_WEB_WORDS } from "@/lib/booking/hours-grid-web-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -231,6 +233,10 @@ export const AREAS = {
   "hours-terms": HOURS_TERMS,
   /** What the server refuses with when a host saves her hours, her time off or her choices (piece 3l). Only the server says it. */
   "hours-refusals": HOURS_REFUSALS,
+  /** The calendar a host paints her available hours on: its blocks and boxes, what a screen reader hears of a block, her hours as plain lines, the people who wait for a time in an hour, and the row about them on her home page (piece 3m). The phone apps say it too. */
+  "hours-grid": HOURS_GRID_WORDS,
+  /** What only the website's calendar of hours says about members: what "Members only" hours are booked with, and a label of the step for her members (piece 3m). The phone apps do not carry it. */
+  "hours-grid-web": HOURS_GRID_WEB_WORDS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

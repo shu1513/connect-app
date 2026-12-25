@@ -3,12 +3,13 @@
 import { type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { KeepWeek } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
-import { useDateLocale } from "@/components/page-language";
+import { useDateLocale, usePageLanguage } from "@/components/page-language";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, minuteOfDay, segmentsOf } from "@/lib/home/calendar";
-import { clockWords, HOURS_GRID } from "@/lib/home/hours-draft";
+import { clockTimeSaid } from "@/lib/home/day-names";
+import { HOURS_GRID } from "@/lib/home/hours-draft";
 import { fieldOfStart, isBefore, type KeepStart, startAt, startOfField, partsOf, startPressed, touchesTaken } from "@/lib/home/keep-draft";
 import { dayOf } from "@/lib/home/rules";
-import { weekStart } from "./week-start";
+import { weekInfoOf, weekStartFor } from "@/lib/home/week-start";
 
 /** Wide enough for seven days side by side. Narrower, three. (As the calendar of her hours.) */
 const WIDE = "(min-width: 720px)";
@@ -37,6 +38,7 @@ export function hintOf(week: KeepWeek, start: string, minutes: number, timeZone:
   if (!begun) return null;
   const earliest = clockOf(week.earliest, timeZone);
   const latest = clockOf(week.latest, timeZone);
+  // plans/171, part 3, piece 3n: the three hints and the words of this calendar (how it is used, its key) are a kept time's own sentences, moved with it.
   if (week.lead && isBefore(begun, earliest)) return KEPT_WORDS.tooSoon(week.lead.minutes);
   if (isBefore(latest, begun)) return KEPT_WORDS.tooFar;
   // By the clock: asked for its own day and the next, whatever days are in view.
@@ -89,6 +91,7 @@ export function PickWeek({
 }) {
   // Dates and clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.
   const locale = useDateLocale();
+  const language = usePageLanguage();
   const wide = useSyncExternalStore(
     watchWidth,
     () => window.matchMedia(WIDE).matches,
@@ -146,7 +149,8 @@ export function PickWeek({
   const soonest = earliest.day > today ? earliest.day : today;
   const wanted = shown ?? (opens && opens.day > soonest && opens.day <= latest.day ? opens.day : soonest);
   const first = columns === 3 && wanted < today ? today : wanted;
-  const days = drawn ? daysInView(first, columns, weekStart()) : [];
+  // A week starts where the page's language starts it (plans/171, piece 2a): in English, and where the browser speaks the page's language, on the browser's own first day.
+  const days = drawn ? daysInView(first, columns, weekStartFor(language, navigator.language, weekInfoOf(navigator.language))) : [];
 
   const hint = hintOf(week, start, minutes, timeZone);
 
@@ -284,7 +288,7 @@ export function PickWeek({
                         style={place(part)}
                         data-keep-block={`${part.from}-${part.to}`}
                       >
-                        {clockWords(begun.minute)}
+                        {clockTimeSaid(begun.minute, language, navigator.language)}
                       </div>
                     ) : (
                       // What runs past midnight, in the next day: drawn, not held. A press there puts the call there, as on any empty time.

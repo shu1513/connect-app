@@ -8,30 +8,27 @@ import {
   type Block,
   type BlockRef,
   blocksOn,
-  blockWords,
   clockField,
-  clockWords,
   closeDate,
-  dayLong,
   type Draft,
   edgeDragged,
-  everyWords,
-  GRID_WORDS,
   isChanged,
   lastOwnDay,
   minutesOfField,
-  onlyWords,
   ownOn,
   type SavedHours,
   startDraft,
   tappedBlock,
-  weekdayName,
   weekdayOfDay,
 } from "../../../src/lib/home/hours-draft";
+import { weekdaySaid } from "../../../src/lib/home/day-names";
+import { blockSaid, busySaid, dayHeadSaid, everyWords, type GridSaid, gridZoneWords, listedWords, lockedSaid, onlyWords, rangeWords } from "../../../src/lib/home/hours-grid-words";
 import { dayOf } from "../../../src/lib/home/rules";
 import { markOf } from "../../../src/lib/home/wait-hours";
-import { bookableDays, type DayPart, dayToShowFor, earliestStart, SPOT_WORDS, spotKey, spotWords, standsIn, stillTaken, waitSpots } from "../../../src/lib/home/wait-spots";
+import { bookableDays, type DayPart, dayToShowFor, earliestStart, spotKey, spotWords, standsIn, stillTaken, waitSpots } from "../../../src/lib/home/wait-spots";
 import { CalendarBox } from "@/home/calendar-box";
+import { ownTagNow } from "@/lib/date-locale";
+import { useDateLocale, useLanguage, useWords } from "@/lib/language";
 import { Button, Notice, TextLink, Tick, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { WhenField } from "@/ui/when";
@@ -61,8 +58,9 @@ const GRID_TEXT = 1.3;
 const refKey = (ref: BlockRef) => (ref.kind === "usual" ? `usual:${ref.key}` : `date:${ref.day}:${ref.index}`);
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plainDay = (day: string) => new Date(`${day}T12:00:00Z`);
-const dayName = (day: string) => plainDay(day).toLocaleDateString(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" });
-const monthsOf = (days: string[]) => [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
+/** (`locale`: how the language in effect writes a date, `useDateLocale`: the phone's own way in English and in the phone's own language.) */
+const dayName = (day: string, locale: string | undefined) => plainDay(day).toLocaleDateString(locale, { weekday: "short", day: "numeric", timeZone: "UTC" });
+const monthsOf = (days: string[], locale: string | undefined) => [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
 
 /** The box of one block, while it is open: what its fields hold. `ref` null is a block that does not exist yet. */
 type BoxState = { day: string; ref: BlockRef | null; from: string; to: string; membersOnly: boolean; scope: "usual" | "date"; weekdays: number[]; pickDay: boolean; problem: string | null; locked: boolean };
@@ -126,6 +124,11 @@ function Edge({ top, onHold, onMove, onDone }: { top: number; onHold: (held: boo
  * The people who wait (plans/162-waiting-on-her-hours.md, part 2): the numbers of the most wanted hours she can still
  * open stand out and can be tapped, which opens the box for that hour on that date only; every other number has a
  * thin edge and takes no touch. What she is taken for is grey. The rule is the website's (`src/lib/home/wait-spots.ts`).
+ *
+ * What it says is the area "hours-grid", in the language in effect (plans/171, part 3, piece 3m), with the few
+ * sentences other areas already have ("Today", the arrows and "Close" of the home calendar, "Cancel" and "Show the
+ * whole day" of the small week, "Remove" of the saved cards, "Saving…"); its days and hours are written in that
+ * language too.
  */
 export function HoursGrid({
   grid,
@@ -175,6 +178,17 @@ export function HoursGrid({
   ahead?: number;
 }) {
   const colors = useColors();
+  const language = useLanguage();
+  const locale = useDateLocale();
+  const words = useWords("hours-grid");
+  const time = useWords("time");
+  const zones = useWords("zones");
+  const calendarWords = useWords("home-calendar");
+  const notifyWords = useWords("notify");
+  const savingWords = useWords("sign-in").saving;
+  const removeWords = useWords("cards").remove;
+  /** What the sentences with a day or an hour in them are filled with (src/lib/home/hours-grid-words.ts). */
+  const said: GridSaid = { words, time, language, own: ownTagNow() };
   const [shown, setShown] = useState(grid.today);
   const [box, setBox] = useState<BoxState | null>(null);
   /** New hours start as hers for members only: she came for that, and the server offers the choice. */
@@ -274,7 +288,7 @@ export function HoursGrid({
   })();
   const change = (block: Block | null) => {
     if (!box || disabled) return;
-    const result = applyChange(saved, draft, { day: box.day, ref: box.ref, block, scope: box.scope, ...(box.ref === null && box.scope === "usual" ? { weekdays: box.weekdays } : {}) });
+    const result = applyChange(saved, draft, { day: box.day, ref: box.ref, block, scope: box.scope, ...(box.ref === null && box.scope === "usual" ? { weekdays: box.weekdays } : {}) }, said);
     if ("problem" in result) return inBox({ problem: result.problem });
     onDraft(result.draft);
     closeBoxes();
@@ -283,7 +297,7 @@ export function HoursGrid({
     if (!box) return;
     const startMinute = minutesOfField(box.from);
     const endMinute = minutesOfField(box.to, true);
-    if (startMinute === null || endMinute === null) return inBox({ problem: GRID_WORDS.bothTimes });
+    if (startMinute === null || endMinute === null) return inBox({ problem: words.bothTimes });
     change({ startMinute, endMinute, membersOnly: box.membersOnly });
   };
   /** An edge let go: a touch that did not move opens the block (a quarter of an hour is all edge under a finger); one that moved opens it with its new times. */
@@ -321,27 +335,27 @@ export function HoursGrid({
         ) : null
       ) : (
         <>
-          <Words soft>{GRID_WORDS.zone(timeZone)}</Words>
-          <Words soft>{GRID_WORDS.howPhone}</Words>
+          <Words soft>{gridZoneWords(timeZone, zones, said)}</Words>
+          <Words soft>{words.howPhone}</Words>
         </>
       )}
       {membersNow ? (
         <View accessibilityLiveRegion="polite" style={[styles.membersNow, { backgroundColor: MEMBERS.ownFill }]}>
-          <Text style={[styles.small, styles.bold, { color: MEMBERS.ink }]}>{GRID_WORDS.membersNow}</Text>
+          <Text style={[styles.small, styles.bold, { color: MEMBERS.ink }]}>{words.membersNow}</Text>
         </View>
       ) : null}
       <View style={styles.top}>
         <Text accessibilityLiveRegion="polite" style={[styles.months, { color: colors.text }]}>
-          {monthsOf(days)}
+          {monthsOf(days, locale)}
         </Text>
         <View style={styles.moves}>
-          <Pressable accessibilityRole="button" accessibilityLabel="The three days before" accessibilityState={{ disabled: firstDay <= today }} disabled={firstDay <= today} style={[round, firstDay <= today ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, -1))}>
+          <Pressable accessibilityRole="button" accessibilityLabel={calendarWords.threeBefore} accessibilityState={{ disabled: firstDay <= today }} disabled={firstDay <= today} style={[round, firstDay <= today ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, -1))}>
             <Text style={[styles.arrow, { color: colors.text }]}>‹</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={GRID_WORDS.today} style={[styles.todayButton, { borderColor: colors.edge }]} onPress={() => setShown(today)}>
-            <Text style={[styles.small, { color: colors.text }]}>{GRID_WORDS.today}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={calendarWords.today} style={[styles.todayButton, { borderColor: colors.edge }]} onPress={() => setShown(today)}>
+            <Text style={[styles.small, { color: colors.text }]}>{calendarWords.today}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="The three days after" accessibilityState={{ disabled: addDays(firstDay, 3) > last }} disabled={addDays(firstDay, 3) > last} style={[round, addDays(firstDay, 3) > last ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, 1))}>
+          <Pressable accessibilityRole="button" accessibilityLabel={calendarWords.threeAfter} accessibilityState={{ disabled: addDays(firstDay, 3) > last }} disabled={addDays(firstDay, 3) > last} style={[round, addDays(firstDay, 3) > last ? styles.faint : null]} onPress={() => setShown(dayToMoveTo(firstDay, 3, 1))}>
             <Text style={[styles.arrow, { color: colors.text }]}>›</Text>
           </Pressable>
         </View>
@@ -357,7 +371,7 @@ export function HoursGrid({
               <Pressable
                 key={one}
                 accessibilityRole="button"
-                accessibilityLabel={`${dayLong(one)}${own ? (blocks.length === 0 ? `, ${GRID_WORDS.closed.toLowerCase()}` : `, ${GRID_WORDS.onlyMark.toLowerCase()}`) : ""}`}
+                accessibilityLabel={dayHeadSaid(one, own ? (blocks.length === 0 ? "closed" : "own") : null, said)}
                 disabled={disabled}
                 onPress={() => {
                   setBox(null);
@@ -366,10 +380,10 @@ export function HoursGrid({
                 style={[styles.head, { borderBottomColor: colors.edge }]}
               >
                 <Text numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.headWords, { color: one === today ? colors.accentDeep : colors.soft }, one === today ? styles.bold : null]}>
-                  {dayName(one)}
+                  {dayName(one, locale)}
                 </Text>
                 <Text numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.headMark, { color: colors.soft }]}>
-                  {own ? (blocks.length === 0 ? GRID_WORDS.closedShort : GRID_WORDS.ownShort) : " "}
+                  {own ? (blocks.length === 0 ? words.closedShort : words.ownShort) : " "}
                 </Text>
               </Pressable>
             );
@@ -380,7 +394,7 @@ export function HoursGrid({
             {Array.from({ length: toHour - fromHour }, (_, index) =>
               index === 0 ? null : (
                 <Text key={index} numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.hour, { top: index * HOUR - 8, color: colors.soft }]}>
-                  {new Date(Date.UTC(2020, 0, 1, fromHour + index)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" })}
+                  {new Date(Date.UTC(2020, 0, 1, fromHour + index)).toLocaleTimeString(locale, { hour: "numeric", timeZone: "UTC" })}
                 </Text>
               ),
             )}
@@ -403,7 +417,7 @@ export function HoursGrid({
                 ))}
                 {own && blocks.length === 0 ? (
                   <Text pointerEvents="none" maxFontSizeMultiplier={GRID_TEXT} style={[styles.closed, { color: colors.soft }]}>
-                    {GRID_WORDS.closed}
+                    {words.closed}
                   </Text>
                 ) : null}
                 {blocks.map((block) => {
@@ -419,15 +433,15 @@ export function HoursGrid({
                     <View key={key} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`${dayLong(one)}, ${blockWords(at)}, ${own ? GRID_WORDS.onlyMark.toLowerCase() : everyWords(weekdayOfDay(one)).toLowerCase()}${members ? `, ${GRID_WORDS.membersOnly.toLowerCase()}` : ""}`}
+                        accessibilityLabel={blockSaid(one, at, { own, members }, weekdayOfDay(one), said)}
                         disabled={disabled}
                         onPress={() => openBox(one, block.ref, block)}
                         style={[styles.block, where, own ? { backgroundColor: members ? MEMBERS.ownFill : OWN.fill, borderWidth: 1, borderStyle: "dashed", borderColor: members ? MEMBERS.line : OWN.line } : { backgroundColor: members ? MEMBERS.fill : USUAL.fill }, pulled || open ? styles.lifted : null]}
                       >
                         <Text allowFontScaling={false} style={[styles.blockWords, { color: members ? MEMBERS.ink : USUAL.ink }]}>
-                          {clockWords(at.startMinute)} – {clockWords(at.endMinute)}
-                          {own ? `\n${GRID_WORDS.onlyMark}` : ""}
-                          {members ? `\n${GRID_WORDS.membersMark}` : ""}
+                          {rangeWords(at, said)}
+                          {own ? `\n${words.onlyMark}` : ""}
+                          {members ? `\n${words.membersMark}` : ""}
                         </Text>
                       </Pressable>
                       {disabled || fixed ? null : (
@@ -443,7 +457,7 @@ export function HoursGrid({
                 {ghost ? (
                   <View pointerEvents="none" style={[styles.block, styles.ghost, place(ghost), box?.membersOnly ? { borderColor: MEMBERS.line, backgroundColor: "rgba(191,219,254,0.6)" } : { borderColor: OWN.line }]}>
                     <Text allowFontScaling={false} style={[styles.blockWords, { color: box?.membersOnly ? MEMBERS.ink : USUAL.ink }]}>
-                      {clockWords(ghost.startMinute)} – {clockWords(ghost.endMinute)}
+                      {rangeWords(ghost, said)}
                     </Text>
                   </View>
                 ) : null}
@@ -454,7 +468,7 @@ export function HoursGrid({
                   .map((part) => ({ part, drawn: inSight(part) }))
                   .filter(({ drawn }) => drawn.to > drawn.from)
                   .map(({ part, drawn }, index) => (
-                    <View key={`taken-${index}`} pointerEvents="none" accessible accessibilityLabel={`${dayLong(one)}, ${SPOT_WORDS.taken}, ${blockWords({ startMinute: part.from, endMinute: part.to })}`} style={[styles.taken, place({ startMinute: drawn.from, endMinute: drawn.to })]} />
+                    <View key={`taken-${index}`} pointerEvents="none" accessible accessibilityLabel={busySaid({ startMinute: part.from, endMinute: part.to }, said, one)} style={[styles.taken, place({ startMinute: drawn.from, endMinute: drawn.to })]} />
                   ))}
                 {/* How many people asked to be told when a time opens in this hour (plans/149, part 3; plans/162, part 2): a
                     small number in the hour's lower corner, as on the website. A number that stands out (filled) is an hour
@@ -468,7 +482,7 @@ export function HoursGrid({
                       <Pressable
                         key={`waiting-${hour}`}
                         accessibilityRole="button"
-                        accessibilityLabel={spotWords(one, hour, people, "add")}
+                        accessibilityLabel={spotWords(one, hour, people, "add", said)}
                         hitSlop={{ top: 5, left: 10, right: 2, bottom: 0 }}
                         onPress={pressSpot(one, hour)}
                         style={[styles.spot, { top: (hour - fromHour + 1) * HOUR - 37, backgroundColor: colors.text }]}
@@ -482,7 +496,7 @@ export function HoursGrid({
                         key={`waiting-${hour}`}
                         pointerEvents="none"
                         accessible
-                        accessibilityLabel={spotWords(one, hour, people, standsIn(hour, { blocks, taken: takenParts.filter((part) => part.day === one), off: offParts.filter((part) => part.day === one) }))}
+                        accessibilityLabel={spotWords(one, hour, people, standsIn(hour, { blocks, taken: takenParts.filter((part) => part.day === one), off: offParts.filter((part) => part.day === one) }), said)}
                         style={[styles.waiting, { top: (hour - fromHour + 1) * HOUR - 19, borderColor: colors.text, backgroundColor: colors.page }]}
                       >
                         <Text allowFontScaling={false} style={[styles.waitingWords, { color: colors.text }]}>
@@ -497,7 +511,7 @@ export function HoursGrid({
                   .map((part, index) => (
                     <View key={index} pointerEvents="none" style={[styles.off, place({ startMinute: part.from, endMinute: part.to }), { backgroundColor: OFF.fill }]}>
                       <Text allowFontScaling={false} numberOfLines={1} style={[styles.blockWords, { color: OFF.ink }]}>
-                        {GRID_WORDS.timeOff}
+                        {words.timeOff}
                       </Text>
                     </View>
                   ))}
@@ -506,87 +520,86 @@ export function HoursGrid({
           })}
         </View>
       </View>
-      <TextLink label={whole ? GRID_WORDS.fewerHours : GRID_WORDS.wholeDay} onPress={() => setWhole(!whole)} />
+      <TextLink label={whole ? notifyWords.fewerHours : notifyWords.wholeDay} onPress={() => setWhole(!whole)} />
 
       <View style={styles.keys}>
-        <Key fill={USUAL.fill} words={GRID_WORDS.keyUsual} />
-        <Key fill={OWN.fill} line={OWN.line} words={GRID_WORDS.keyOwn} />
-        {tick || every.some((block) => block.membersOnly) ? <Key fill={MEMBERS.fill} words={GRID_WORDS.membersOnly} /> : null}
-        {offParts.length > 0 ? <Key fill={OFF.fill} words={GRID_WORDS.timeOff} /> : null}
-        {taken.length > 0 ? <Key fill={TAKEN} words={SPOT_WORDS.keyTaken} /> : null}
-        {Object.keys(grid.waiting ?? {}).length > 0 ? <Key fill={colors.text} words={SPOT_WORDS.key} round /> : null}
+        <Key fill={USUAL.fill} words={words.keyUsual} />
+        <Key fill={OWN.fill} line={OWN.line} words={words.onlyMark} />
+        {tick || every.some((block) => block.membersOnly) ? <Key fill={MEMBERS.fill} words={words.membersOnly} /> : null}
+        {offParts.length > 0 ? <Key fill={OFF.fill} words={words.timeOff} /> : null}
+        {taken.length > 0 ? <Key fill={TAKEN} words={words.busy} /> : null}
+        {Object.keys(grid.waiting ?? {}).length > 0 ? <Key fill={colors.text} words={words.keyWaiting} round /> : null}
       </View>
 
-      <Button label={GRID_WORDS.add} kind="plain" disabled={disabled} onPress={() => openBox(firstDay, null, { startMinute: 540, endMinute: 600, membersOnly: membersNow }, true)} />
+      <Button label={words.add} kind="plain" disabled={disabled} onPress={() => openBox(firstDay, null, { startMinute: 540, endMinute: 600, membersOnly: membersNow }, true)} />
       {changed ? (
         <>
           {/* (No sentence about what is not saved: the two buttons say it, plans/162. On the screen "Invite Sam" there is no Save here: its own button saves, plans/163.) */}
-          {invite ? null : <Button label={saving ? GRID_WORDS.saving : GRID_WORDS.save} busy={saving} disabled={disabled} onPress={onSave} />}
-          <Button label={GRID_WORDS.undo} kind="plain" disabled={disabled} onPress={() => onDraft(startDraft(saved))} />
+          {invite ? null : <Button label={saving ? savingWords : words.save} busy={saving} disabled={disabled} onPress={onSave} />}
+          <Button label={notifyWords.cancel} kind="plain" disabled={disabled} onPress={() => onDraft(startDraft(saved))} />
         </>
       ) : null}
 
       <CalendarBox
         open={box !== null || dayBox !== null}
-        title={box ? (box.ref ? GRID_WORDS.changeTitle : GRID_WORDS.newTitle) : dayBox ? dayLong(dayBox) : ""}
-        // plans/171, part 3: a host's screen, moved later. (The box is the home calendar's too, which names its X in the language in effect.)
-        close="Close"
+        title={box ? (box.ref ? words.changeTitle : words.newTitle) : dayBox ? dayHeadSaid(dayBox, null, said) : ""}
+        // (The box is the home calendar's too: its X is named by that calendar's own word.)
+        close={calendarWords.close}
         onClose={closeBoxes}
         // "Done" stays in view: with seven weekdays the box is taller than a phone's screen, and she would have to find out that it scrolls.
         foot={
           box && !box.locked ? (
             <>
               {box.problem ? <Notice>{box.problem}</Notice> : null}
-              <Button label={GRID_WORDS.done} onPress={done} />
-              {box.ref ? <Button label={GRID_WORDS.remove} kind="plain" onPress={() => change(null)} /> : null}
+              <Button label={words.done} onPress={done} />
+              {box.ref ? <Button label={removeWords} kind="plain" onPress={() => change(null)} /> : null}
             </>
           ) : undefined
         }
       >
         {box?.locked ? (
           <>
-            <Words>
-              {dayLong(box.day)}, {boxTimes ? blockWords(boxTimes) : ""} ({GRID_WORDS.membersOnly.toLowerCase()})
-            </Words>
+            {/* (Its times are always there: the box of such a block has no field to empty.) */}
+            <Words>{boxTimes ? lockedSaid(box.day, boxTimes, said) : dayHeadSaid(box.day, null, said)}</Words>
             <Words soft>{grid.membersLocked}</Words>
           </>
         ) : box ? (
           <>
             {box.pickDay ? (
               <>
-                <Words>{GRID_WORDS.day}</Words>
+                <Words>{words.day}</Words>
                 {days.map((one) => (
-                  <Tick key={one} label={dayLong(one)} checked={box.day === one} onChange={() => inBox({ day: one, scope: fixedScope(one, null) ?? "usual", weekdays: [weekdayOfDay(one)] })} />
+                  <Tick key={one} label={dayHeadSaid(one, null, said)} checked={box.day === one} onChange={() => inBox({ day: one, scope: fixedScope(one, null) ?? "usual", weekdays: [weekdayOfDay(one)] })} />
                 ))}
               </>
             ) : (
-              <Words>{dayLong(box.day)}</Words>
+              <Words>{dayHeadSaid(box.day, null, said)}</Words>
             )}
-            <WhenField label={GRID_WORDS.from} kind="clock" value={box.from} onChange={(from) => inBox({ from })} />
-            <WhenField label={GRID_WORDS.to} kind="clock" value={box.to} onChange={(to) => inBox({ to })} />
-            <Words soft>{GRID_WORDS.midnight}</Words>
+            <WhenField label={words.from} kind="clock" value={box.from} onChange={(from) => inBox({ from })} />
+            <WhenField label={words.to} kind="clock" value={box.to} onChange={(to) => inBox({ to })} />
+            <Words soft>{words.midnight}</Words>
             {boxFixed === null ? (
               <>
-                <Words>{GRID_WORDS.repeat}</Words>
-                <Tick radio label={box.ref ? everyWords(weekdayOfDay(box.day)) : GRID_WORDS.everyWeek} checked={box.scope === "usual"} onChange={() => inBox({ scope: "usual" })} />
+                <Words>{words.repeat}</Words>
+                <Tick radio label={box.ref ? everyWords(weekdayOfDay(box.day), said) : words.everyWeek} checked={box.scope === "usual"} onChange={() => inBox({ scope: "usual" })} />
                 {/* A new block for every week: the same hours on several days in one go, a tick for each day (plans/75-easier-to-use.md, Part 5a). */}
                 {box.ref === null && box.scope === "usual" ? (
                   <View style={styles.weekdays}>
                     {[1, 2, 3, 4, 5, 6, 7].map((weekday) => (
-                      <Tick key={weekday} label={weekdayName(weekday)} checked={box.weekdays.includes(weekday)} onChange={(on) => inBox({ weekdays: on ? [...box.weekdays.filter((one) => one !== weekday), weekday] : box.weekdays.filter((one) => one !== weekday) })} />
+                      <Tick key={weekday} label={weekdaySaid(weekday, "long", language)} checked={box.weekdays.includes(weekday)} onChange={(on) => inBox({ weekdays: on ? [...box.weekdays.filter((one) => one !== weekday), weekday] : box.weekdays.filter((one) => one !== weekday) })} />
                     ))}
                   </View>
                 ) : null}
-                <Tick radio label={onlyWords(box.day)} checked={box.scope === "date"} onChange={() => inBox({ scope: "date" })} />
+                <Tick radio label={onlyWords(box.day, said)} checked={box.scope === "date"} onChange={() => inBox({ scope: "date" })} />
               </>
             ) : (
-              <Words soft>{boxFixed === "date" ? GRID_WORDS.ownNote : GRID_WORDS.farNote}</Words>
+              <Words soft>{boxFixed === "date" ? words.ownNote : words.farNote}</Words>
             )}
             {/* Who can book these hours: one of two (the founder, 14 December 2026). What "Members only" means is said once it is chosen. */}
             {tick ? (
               <>
-                <Words>{GRID_WORDS.whoTitle}</Words>
-                <Tick radio label={GRID_WORDS.everyone} checked={!box.membersOnly} onChange={() => inBox({ membersOnly: false })} />
+                <Words>{words.whoTitle}</Words>
+                <Tick radio label={words.everyone} checked={!box.membersOnly} onChange={() => inBox({ membersOnly: false })} />
                 <Tick radio label={tick.label} checked={box.membersOnly} onChange={() => inBox({ membersOnly: true })} />
                 {/* (Only for every week: hours for one date do not count toward the room she has for members.) */}
                 {box.membersOnly && box.scope === "usual" ? <Words soft>{tick.hint}</Words> : null}
@@ -595,17 +608,14 @@ export function HoursGrid({
           </>
         ) : dayBox && dayShown ? (
           <>
-            <Words>{dayShown.own ? (dayShown.blocks.length === 0 ? GRID_WORDS.isClosed : GRID_WORDS.hasOwn) : GRID_WORDS.followsUsual}</Words>
+            <Words>{dayShown.own ? (dayShown.blocks.length === 0 ? words.isClosed : words.hasOwn) : words.followsUsual}</Words>
             {dayShown.blocks.map((block) => (
-              <Words key={refKey(block.ref)}>
-                • {blockWords(block)}
-                {block.membersOnly ? ` (${GRID_WORDS.membersOnly.toLowerCase()})` : ""}
-              </Words>
+              <Words key={refKey(block.ref)}>• {listedWords(block, said)}</Words>
             ))}
-            <Button label={GRID_WORDS.add} kind="plain" onPress={() => openBox(dayBox, null, { startMinute: 540, endMinute: 600, membersOnly: membersNow })} />
+            <Button label={words.add} kind="plain" onPress={() => openBox(dayBox, null, { startMinute: 540, endMinute: 600, membersOnly: membersNow })} />
             {dayShown.own && !noUsual ? (
               <Button
-                label={GRID_WORDS.backToUsual}
+                label={words.backToUsual}
                 kind="plain"
                 onPress={() => {
                   onDraft(backToUsual(saved, draft, dayBox));
@@ -615,7 +625,7 @@ export function HoursGrid({
             ) : null}
             {dayBox <= last && dayShown.blocks.length > 0 && !noClose ? (
               <Button
-                label={GRID_WORDS.closeDate}
+                label={words.closeDate}
                 kind="plain"
                 onPress={() => {
                   onDraft(closeDate(saved, draft, dayBox));

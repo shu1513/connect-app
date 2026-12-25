@@ -7,7 +7,8 @@
  * Monday 1 AM is 1, Tuesday midnight is 24, and so on up to Sunday 11 PM, which is 167.
  */
 import { hourSaid, weekdaySaid } from "./day-names";
-import type { Language } from "./languages";
+import { HOURS_GRID_WORDS, waitingRowParts } from "./hours-grid-words";
+import { ENGLISH, type Language } from "./languages";
 
 export const WAIT_HOURS = {
   /** The hours of a week. */
@@ -247,9 +248,14 @@ export const WAIT_WORDS = {
   // (The row "… is available now" on a customer's home page, and its "×": the area "home", plans/171, piece 2c.)
   /**
    * For the host: on her home page, the way to her hours, where the numbers stand (plans/162: the number is people).
-   * "… for a time with you" since 24 December 2026 (the founder's choice among three; before: "… for an opening").
+   * The sentence itself is one of the area "hours-grid" since plans/171, part 3, piece 3m (`waitingRow`,
+   * ./hours-grid-words.ts): one whole sentence with the count marked for bold, and `waitingRowParts` cuts it for a
+   * reader's language.
+   *
+   * plans/171, part 3: her home page and the door for the apps still ask here, for English (piece 3r moves her
+   * Home). These two say that sentence in English, whole and by its bold beginning, as they always did.
    */
-  waiting: (people: number) => `${WAIT_WORDS.waitingPeople(people)} ${people === 1 ? "is" : "are"} waiting for a time with you`,
+  waiting: (people: number): string => waitingRowParts(HOURS_GRID_WORDS, people, ENGLISH).map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "")).join(""),
   /** How that sentence begins: the part the row draws in bold. */
-  waitingPeople: (people: number): string => (people === 1 ? "1 person" : `${people} people`),
+  waitingPeople: (people: number): string => waitingRowParts(HOURS_GRID_WORDS, people, ENGLISH).flatMap((part) => (typeof part !== "string" && "bold" in part ? [part.bold] : []))[0] ?? "",
 } as const;

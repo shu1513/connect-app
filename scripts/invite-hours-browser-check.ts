@@ -111,7 +111,8 @@ async function main() {
   const { removeTestsOf } = await import("../src/lib/connection/tests");
   const { INVITE_HOURS_WORDS } = await import("../src/lib/home/invite-hours");
   const { CONTACTS_WORDS } = await import("../src/lib/people/people-words");
-  const { GRID_WORDS } = await import("../src/lib/home/hours-draft");
+  // (The calendar's own sentences are the area "hours-grid" since plans/171, part 3, piece 3m.)
+  const { HOURS_GRID_WORDS: GRID_WORDS } = await import("../src/lib/home/hours-grid-words");
   const { setSwitches } = await import("../src/lib/safety/switches");
   // The switches' row exactly as it is found (or no row at all): that is what is put back.
   const [switchesBefore] = await db.select().from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));

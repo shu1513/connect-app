@@ -235,7 +235,9 @@ async function main() {
     const { CALENDAR_WORDS } = await import("../src/lib/booking/calendar-words");
     const { todayIn } = await import("../src/lib/booking/slots");
     const { addDays } = await import("../src/lib/home/calendar");
-    const { dayLong, GRID_WORDS, weekdayName, weekdayOfDay } = await import("../src/lib/home/hours-draft");
+    const { dayLong, weekdayName, weekdayOfDay } = await import("../src/lib/home/hours-draft");
+    // (The calendar's own sentences are the area "hours-grid" since plans/171, part 3, piece 3m.)
+    const { HOURS_GRID_WORDS: GRID_WORDS, busySaid } = await import("../src/lib/home/hours-grid-words");
     const today = todayIn(ZONE, new Date());
     // For this part the browser's clock is one whose date is another date than New York's right now (of these two, 25 hours apart, one always is): "today" on the page can then only be her calendar's.
     const farZone = ["Pacific/Kiritimati", "Pacific/Pago_Pago"].find((zone) => todayIn(zone, new Date()) !== today) ?? BROWSER_ZONE;
@@ -384,7 +386,7 @@ async function main() {
     // The people who wait, on this calendar (plans/162-waiting-on-her-hours.md).
     console.log("\nThe people who wait: the numbers on her hours");
     {
-      const { SPOT_WORDS, spotWords } = await import("../src/lib/home/wait-spots");
+      const { spotWords } = await import("../src/lib/home/wait-spots");
       const { markOf, WAIT_WORDS } = await import("../src/lib/home/wait-hours");
       const tomorrow = addDays(today, 1);
       const wanted = weekdayOfDay(tomorrow);
@@ -445,11 +447,11 @@ async function main() {
         check("the fourth person's hours on another day are plain numbers too", elsewhere?.kind === "plain" && (await spotOf(otherDay, "14:1"))?.kind === "plain", JSON.stringify(elsewhere));
         await picture("waiting-calendar.png", "[data-hours-days]");
         const key = await wordsOf("[data-hours-key]");
-        check('the key names the grey ("Busy") and the numbers ("Waiting")', key.includes(SPOT_WORDS.keyTaken) && key.includes(SPOT_WORDS.key), key);
+        check('the key names the grey ("Busy") and the numbers ("Waiting")', key.includes(GRID_WORDS.busy) && key.includes(GRID_WORDS.keyWaiting), key);
 
         // The grey over her open hours: it says what it is, the block's words under it can still be read, and a press goes through to the block.
         const grey = await inPage<{ said: string; blend: string } | null>(`(() => { const one = document.querySelector('[data-hours-column="${tomorrow}"] [data-hours-taken="1080-1115"]'); return one ? { said: one.textContent.replace(/\\s+/g, " ").trim(), blend: getComputedStyle(one).mixBlendMode } : null; })()`);
-        check('a taken time inside her open hours is grey that only darkens what is under it, and is read out as "Busy" with its times', grey?.blend === "multiply" && grey.said === `${SPOT_WORDS.taken}, 6:00 PM to 6:35 PM`, JSON.stringify(grey));
+        check('a taken time inside her open hours is grey that only darkens what is under it, and is read out as "Busy" with its times', grey?.blend === "multiply" && grey.said === busySaid({ startMinute: 18 * 60, endMinute: 18 * 60 + 35 }) && grey.said === "Busy, 6:00 PM to 6:35 PM", JSON.stringify(grey));
         await pressAt(`[data-hours-column="${tomorrow}"] [data-hours-taken="1080-1115"]`);
         check("a press on the grey opens the block under it", (await there('[data-hours-box="change"]')) && (await valueOf('[data-hours-box] input[name="from"]')) === "17:00" && (await valueOf('[data-hours-box] input[name="to"]')) === "20:00", `${await valueOf('[data-hours-box] input[name="from"]')} to ${await valueOf('[data-hours-box] input[name="to"]')}`);
         await press("[data-calendar-close]");

@@ -2,7 +2,6 @@ import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppProposeTimes } from "../../../src/lib/app-door/types";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, segmentsOf } from "../../../src/lib/home/calendar";
-import { GRID_WORDS } from "../../../src/lib/home/hours-draft";
 import { ENGLISH } from "../../../src/lib/home/languages";
 import { canMarkDay, cutToLimits, fieldsOf, type Marked, markedLineSaid, markLimits, tappedMark, withMarked } from "../../../src/lib/home/propose-draft";
 import { dayOf } from "../../../src/lib/home/rules";
@@ -69,6 +68,8 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend,
   const time = useWords("time");
   // (The two arrows are named as on the home page's calendar, which shows three days too.)
   const calendar = useWords("home-calendar");
+  // ("Show the whole day" and "Show fewer hours" are said once, by the calendar of "Notify me".)
+  const notify = useWords("notify");
   const zones = useWords("zones");
   const { timeZone, today, minutes, words } = times;
   const limits = useMemo(() => markLimits(times.earliest, times.latest, timeZone, minutes), [times.earliest, times.latest, timeZone, minutes]);
@@ -224,8 +225,7 @@ export function MarkTimes({ times, busy, disabled, refused = null, note, onSend,
         </View>
       </View>
 
-      {/* plans/171, part 3: a host's screen, moved later. (The words of the hours calendar: piece 3m.) */}
-      <TextLink label={whole ? GRID_WORDS.fewerHours : GRID_WORDS.wholeDay} onPress={() => setWhole(!whole)} />
+      <TextLink label={whole ? notify.fewerHours : notify.wholeDay} onPress={() => setWhole(!whole)} />
       <View style={styles.list}>
         {marked.length === 0 ? <Words soft>{words.noExtra}</Words> : null}
         {marked.map((one) => (

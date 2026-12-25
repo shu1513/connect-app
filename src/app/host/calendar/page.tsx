@@ -27,6 +27,7 @@ import { addOff, removeKeptAction, removeOff, saveChoices } from "./actions";
 import { SitePage } from "@/components/site-page";
 import { waitNumbersOf } from "@/lib/waits/numbers";
 import { words } from "@/words/areas";
+import { hoursGridSaid } from "@/lib/hours-grid-said";
 
 /** The name of the browser's tab, in the reader's language. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -92,6 +93,8 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
       {/* Her hours, set on a calendar she paints on (plans/94): the old "Add hours" form and the list of weekly hours are both this. */}
       {!anyHours && <p className="mt-4 text-sm">{said.noHours}</p>}
       <HoursGrid
+        // What the calendar says, in the reader's language (plans/171, part 3, piece 3m).
+        said={await hoursGridSaid(calendar.timeZone)}
         owner={user.id}
         timeZone={calendar.timeZone}
         today={today}
