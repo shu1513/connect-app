@@ -187,8 +187,8 @@ function hoursOpenToEveryone(): SQL | undefined {
  * host, but for getting paid. Asked at the moment her payout account becomes ready (plans/175), to know whether
  * "Your available hours are now live" is true of her.
  */
-export async function findableWithOpenHours(userId: string): Promise<boolean> {
-  const rows = await db
+export async function findableWithOpenHours(userId: string, reader: Pick<typeof db, "select"> = db): Promise<boolean> {
+  const rows = await reader
     .select({ userId: hostId })
     .from(schema.hostProfiles)
     .innerJoin(schema.user, eq(schema.user.id, hostId))

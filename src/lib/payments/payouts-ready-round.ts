@@ -15,6 +15,7 @@ import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { errorSummary, queueEmail } from "@/lib/email";
 import { findableWithOpenHours } from "@/lib/profiles/search";
+import { switches } from "@/lib/safety/switches";
 import { refreshPayoutsReady, type ReadyStep } from "./hosts";
 import { PAYOUT_CHECK, payoutCheckDue, payoutsReadyKey, payoutsReadyWords, readPayoutsReadyKey } from "./payouts-ready-rules";
 
@@ -28,7 +29,7 @@ function appUrl(): string {
  */
 export async function refreshWaitingPayouts(now: Date, only?: { hostIds: string[] }): Promise<{ asked: number; ready: number }> {
   const waiting = await db
-    .select({ userId: schema.hostSettings.userId, setupAt: schema.hostSettings.payoutSetupAt, checkedAt: schema.hostSettings.payoutsCheckedAt })
+    .select({ userId: schema.hostSettings.userId, accountId: schema.hostSettings.stripeAccountId, setupAt: schema.hostSettings.payoutSetupAt, checkedAt: schema.hostSettings.payoutsCheckedAt })
     .from(schema.hostSettings)
     .innerJoin(schema.user, eq(schema.user.id, schema.hostSettings.userId))
     .where(and(isNotNull(schema.hostSettings.stripeAccountId), eq(schema.hostSettings.payoutsReady, false), isNull(schema.user.closedAt), only ? inArray(schema.hostSettings.userId, only.hostIds) : undefined));
@@ -43,11 +44,12 @@ export async function refreshWaitingPayouts(now: Date, only?: { hostIds: string[
     } catch (error) {
       // Stripe could not be asked. What was known about her stays; only the moment is written (by the clock, as a
       // look that worked writes it), so that she goes to the back of the line and one account that keeps failing
-      // never holds up the others.
+      // never holds up the others. Only while that account is still hers: after a change of country her new
+      // account has not been asked about yet.
       await db
         .update(schema.hostSettings)
         .set({ payoutsCheckedAt: new Date() })
-        .where(eq(schema.hostSettings.userId, host.userId))
+        .where(and(eq(schema.hostSettings.userId, host.userId), eq(schema.hostSettings.stripeAccountId, host.accountId ?? "")))
         .catch(() => undefined);
       console.error(`[payouts ready] Stripe could not be asked about host ${host.userId}; she is asked again later: ${errorSummary(error)}`);
     }
@@ -57,13 +59,15 @@ export async function refreshWaitingPayouts(now: Date, only?: { hostIds: string[
 
 /** Writes her one email, in the database step that marks her account as first found ready. */
 async function writePayoutsReadyEmail(tx: ReadyStep, userId: string, accountId: string): Promise<void> {
-  const [host] = await db
+  // Everything is read inside the step itself: it holds her settings, and must not wait for a second connection.
+  const [host] = await tx
     .select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, handle: schema.hostProfiles.handle })
     .from(schema.user)
     .leftJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.user.id))
     .where(eq(schema.user.id, userId));
   if (!host || host.closedAt) return;
-  const hoursLive = host.handle !== null && (await findableWithOpenHours(userId));
+  // Her hours are not live while the founder's switch "No new requests for calls" is on: nobody can ask her then.
+  const hoursLive = host.handle !== null && !(await switches(tx)).requestsOff && (await findableWithOpenHours(userId, tx));
   const words = payoutsReadyWords({ name: host.name, hoursLive, pageLink: `${appUrl()}/h/${host.handle}`, hostingLink: `${appUrl()}/host` });
   await queueEmail(tx, { to: host.email, subject: words.subject, text: words.text, key: payoutsReadyKey(accountId) });
 }

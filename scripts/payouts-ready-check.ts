@@ -149,6 +149,23 @@ async function main() {
     await round(new Date(), [hana.id]);
     const plain = await emailsTo(hana.email);
     check("one email, without the sentence about her hours, leading to her Hosting page", plain.length === 1 && plain[0].body.startsWith("Hi Hana,\n\nYour payout account is ready.\n\n") && plain[0].body.endsWith("/host"), plain[0]?.body);
+
+    console.log("\n8. With the founder's switch \"No new requests for calls\" on, her hours are not called live");
+    const [before] = await db.select({ requestsOff: schema.siteSwitches.requestsOff }).from(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
+    await db.delete(schema.emailOutbox).where(eq(schema.emailOutbox.to, hana.email));
+    await db.insert(schema.weeklyHours).values({ hostId: hana.id, weekday: 4, startMinute: 14 * 60, endMinute: 16 * 60 });
+    await db.update(schema.hostSettings).set({ payoutsReady: false, payoutsCheckedAt: null, payoutsReadyFirstAt: null }).where(eq(schema.hostSettings.userId, hana.id));
+    await db.insert(schema.siteSwitches).values({ id: 1, requestsOff: true }).onConflictDoUpdate({ target: schema.siteSwitches.id, set: { requestsOff: true } });
+    try {
+      await round(new Date(), [hana.id]);
+    } finally {
+      // The switch goes back to what it was (this database is one made for checking).
+      if (before) await db.update(schema.siteSwitches).set({ requestsOff: before.requestsOff }).where(eq(schema.siteSwitches.id, 1));
+      else await db.delete(schema.siteSwitches).where(eq(schema.siteSwitches.id, 1));
+    }
+    const switched = await emailsTo(hana.email);
+    check("she has hours, but the email says only that her account is ready", switched.length === 1 && switched[0].body.startsWith("Hi Hana,\n\nYour payout account is ready.\n\n") && switched[0].body.endsWith("/host"), switched[0]?.body);
+
   } finally {
     await db.delete(schema.emailOutbox).where(inArray(schema.emailOutbox.to, people.map((one) => one.email)));
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));

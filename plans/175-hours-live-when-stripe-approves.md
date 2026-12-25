@@ -92,3 +92,12 @@ question for the lawyer (docs/for-the-lawyer.md, section 122).
   she opens it, as before. A notification would need a new kind in both apps. It needs: the founder's yes.
 - **Two helpers at once.** Both would ask Stripe about the same hosts; the answers are the same and the email is
   still written once. No lock was added.
+- **A look of hers that crosses the helper's, in the same second** (Astra's point on the code). Maya's Hosting page
+  asks Stripe a moment before its yes; the helper asks a moment after, writes "ready" and her email; then her page's
+  older "not ready" is written over it. Her email is held back, and no second one is written. The helper finds her
+  ready again within five minutes, so her hours are live; she only misses the email. Left as it is: it takes two
+  looks within the same second at the very moment Stripe decides, and guarding it would put a new condition on
+  writing down a "not ready", which matters more than one email.
+- **A money step that finds the account ready first** (Astra's point on the code). The steps that move money ask
+  Stripe too, and would mark the account without an email. Left as it is: such a step runs only for a host who has
+  earnings, members or a project, and she has those only after her account was found ready once.

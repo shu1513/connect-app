@@ -318,7 +318,7 @@ export async function finishMove(userId: string): Promise<MoveOutcome> {
     // A payment in her name that carries no account (there should be none: payments/place.ts) gets the one she leaves.
     if (payWayOf(move.fromCountry) === "host" && settings.accountId) await fillOwnAccount(tx, userId, move.fromCountry, settings.accountId);
     await tx.update(schema.hostProfiles).set({ country: move.toCountry, usConfirmedAt: now, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
-    await tx.update(schema.hostSettings).set({ stripeAccountId: accountId, payoutsReady: true, payoutsCheckedAt: now, payoutsReadyFirstAt: now, updatedAt: now }).where(eq(schema.hostSettings.userId, userId));
+    await tx.update(schema.hostSettings).set({ stripeAccountId: accountId, payoutsReady: true, payoutsCheckedAt: now, payoutSetupAt: now, payoutsReadyFirstAt: now, updatedAt: now }).where(eq(schema.hostSettings.userId, userId));
     await tx.update(moves).set({ outcome: "switched", endedAt: now }).where(eq(moves.id, move.id));
     await tx.insert(schema.hostCountryChanges).values({ userId, fromCountry: move.fromCountry, toCountry: move.toCountry, fromAccountId: settings.accountId, fromAccountKept: settings.accountId !== null });
     if (projectsBack) await startAgainFor(tx, userId, now);
