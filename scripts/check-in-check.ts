@@ -233,7 +233,9 @@ async function main() {
     await moveTo(today);
 
     console.log("\n3. Nobody else's pages");
-    const lacks = (text: string) => !text.includes("Check in with") && !text.includes("data-check-in=") && !text.includes("data-check-in-due") && !text.includes('data-check-in-bell="set"') && !text.includes("Reminder:");
+    // (Since plans/171, piece 3s, every Home page carries the calendar's sentences for the browser, among them the
+    // empty form "Reminder: {mark}, {day}": a blank is no reminder, a filled one would be.)
+    const lacks = (text: string) => !text.includes("Check in with") && !text.includes("data-check-in=") && !text.includes("data-check-in-due") && !text.includes('data-check-in-bell="set"') && !/Reminder: (?!\{)/.test(text);
     const samPages = await Promise.all(["/", "/contacts", "/calls"].map((path) => page(path, sam)));
     check("Sam, whom two hosts have a reminder about: none of his pages contains a word of one", samPages.every((one) => one.status === 200 && lacks(one.text)), samPages.map((one) => one.status));
     const naming = (word: string) => filesUnder("src").filter((file) => readFileSync(file, "utf8").includes(word)).sort();

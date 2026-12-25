@@ -533,15 +533,18 @@ async function main() {
           busy?.orders?.most?.label === "Most requests" && busy.orders.most.posts[0]?.words === `Video 3 of ${RUN}` && busy.orders.most.posts[0].requests === "2 requests · 1 from a new person" && busy.orders.most.posts.length === busy.orders.newest.posts.length && busy.home?.posts.length === 1 && busy.home.posts[0].words === `Video 3 of ${RUN}` && busy.posts[0]?.words === `Video 1 of ${RUN}` && busy.orders.newest.posts[0]?.words === `Video 1 of ${RUN}` && busy.posts.find((post) => post.words === `Video 3 of ${RUN}`)?.line === resultLine({ views: 0, opens: 0, requests: 2, newRequests: 1 }) && busy.requests.total === "1 request" && busy.followers.line === read?.followers.line,
           JSON.stringify([busy?.orders?.most?.posts[0], busy?.home]),
         );
+        // (Since plans/171, piece 3u, an amount with its word is also sent as one whole sentence, for a language that
+        // puts the word first: `said`, `earnedSaid`, `talkedSaid`. The halves an older app reads are compared as before.)
+        const older = (value: unknown) => JSON.stringify(value, (key, kept) => (["said", "earnedSaid", "talkedSaid"].includes(key) ? undefined : kept));
         check(
           "part 6, the line over the graph: \"30 minutes\" + \"talked\" and \"$56.76\" + \"earned\", and the app's own reader takes it",
-          isInsights(busy) && JSON.stringify(busy.graph?.totals) === JSON.stringify([{ amount: "30 minutes", word: "talked" }, { amount: "$56.76", word: "earned" }]),
+          isInsights(busy) && older(busy.graph?.totals) === JSON.stringify([{ amount: "30 minutes", word: "talked" }, { amount: "$56.76", word: "earned" }]) && JSON.stringify(busy.graph?.totals?.[0]?.said) === JSON.stringify([{ bold: "30 minutes" }, " talked"]),
           JSON.stringify(busy?.graph?.totals),
         );
         check(
           "part 7, \"People I talked with\": the one who paid, with \"$56.76\", \"30 minutes\" and \"1 call\"; no \"Member\", no way to a screen about him yet, and nothing to show more of",
           isInsights(busy) &&
-            JSON.stringify(busy.customers) ===
+            older(busy.customers) ===
               JSON.stringify({
                 title: "People I talked with",
                 orders: { earned: "Most earned", time: "Most time talked" },
@@ -576,7 +579,7 @@ async function main() {
           const withMember = (await insightsOf(anna)).json as AppInsights | null;
           check(
             "with memberships on for the apps: \"1 member\" and \"$40.00 a month\" after the two, and the \"i\" says what a month counts",
-            isInsights(withMember) && JSON.stringify(withMember.graph?.totals?.slice(2)) === JSON.stringify([{ amount: "1", word: "member" }, { amount: "$40.00", word: "a month" }]) && withMember.graph?.about?.lines.length === 3 && withMember.graph.about.lines[0] === "Talked: 30 minutes in your calls, members' calls included." && withMember.graph.about.lines[2] === "A month: your member pays $40.00 each month, before fees.",
+            isInsights(withMember) && older(withMember.graph?.totals?.slice(2)) === JSON.stringify([{ amount: "1", word: "member" }, { amount: "$40.00", word: "a month" }]) && withMember.graph?.about?.lines.length === 3 && withMember.graph.about.lines[0] === "Talked: 30 minutes in your calls, members' calls included." && withMember.graph.about.lines[2] === "A month: your member pays $40.00 each month, before fees.",
             JSON.stringify([withMember?.graph?.totals, withMember?.graph?.about]),
           );
           await setSwitches({ appMemberships: "off" });

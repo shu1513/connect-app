@@ -308,8 +308,8 @@ export default async function HomePage(props: PageProps<"/">) {
   return (
     // Up to 896 pixels wide on a computer (plans/75-easier-to-use.md, choice N): seven days of the calendar side by side need the room.
     <SitePage home className={`mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 sm:py-12 ${twoColumns ? "xl:max-w-[1248px]" : ""}`}>
-      {/* Her reminders' words, said once for the parts of this page that run in the browser: the box "Reminder" on her calendar (plans/171, part 3, piece 3r). */}
-      <ReminderSaidHere said={remindSaid}>
+      {/* Her reminders' words, said once for the parts of this page that run in the browser: the box "Reminder" on her calendar (plans/171, part 3, piece 3r). Only a host's page carries them: a customer's page holds no word of a reminder. */}
+      <RemindersSaid said={ownProfile ? remindSaid : null}>
       {/*
         Who is available, which room is open, a call that has become urgent and a follow that comes by itself after
         a call all appear without a reload: the page asks the server again every minute while it is in front (and
@@ -934,7 +934,12 @@ export default async function HomePage(props: PageProps<"/">) {
         <HomeFeed key={`${suggested?.day ?? ""}:${suggested?.made ?? ""}`} first={feed.cards} rest={feed.rest} hosts={feed.hosts.map((host) => host.id)} videoHosts={feed.hosts.filter((host) => host.videos).map((host) => host.id)} suggestedHosts={feed.hosts.filter((host) => host.suggested).map((host) => host.id)} availableNow={availableNow} more={moreFeedAction} said={homeFeedSaid(language)} />
       </div>
       </div>
-      </ReminderSaidHere>
+      </RemindersSaid>
     </SitePage>
   );
+}
+
+/** A host's reminder words around her page; nothing around the page of someone who is not a host. */
+function RemindersSaid({ said, children }: { said: ReturnType<typeof reminderSaidIn> | null; children: React.ReactNode }) {
+  return said ? <ReminderSaidHere said={said}>{children}</ReminderSaidHere> : <>{children}</>;
 }
