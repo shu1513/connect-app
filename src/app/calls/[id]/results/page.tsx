@@ -36,7 +36,6 @@ import { receiptSaid } from "@/lib/call-page/receipt-said";
 import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS, type ReceiptSaid } from "@/lib/call-page/results-words";
 import { callTitle } from "@/lib/call-page/words";
 import { hasBlocked } from "@/lib/follows/follows";
-import { viewerLanguage } from "@/lib/language";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
 import { CONTACTS_WORDS } from "@/lib/people/people-words";
@@ -114,7 +113,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   // see it. Asked of its own function, which reads everything itself. Only read: showing the box writes nothing.
   const tips = await tipAfterCall({ viewerId: user.id, role, call, now });
   // The tip's words in the reader's language (plans/171, piece 2p): an area only the website reads.
-  const tipWords = tipSaid(await viewerLanguage());
+  const tipWords = tipSaid(language);
   const who = (identity: string | null) =>
     identity === call.hostId
       ? `${nameOf.get(identity) ?? "Host"} (host)`
