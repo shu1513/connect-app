@@ -52,16 +52,26 @@ describe("the app's own sentences in a language", () => {
     expect(same).toEqual(["Hosting"]);
   });
 
+  it("an area that is not translated yet is said in English in every language (plans/171, part 2)", () => {
+    expect(wordsIn("de", "small").justNow).toBe("just now");
+    expect(wordsIn("de", "zones").names.losAngeles).toBe("Pacific Time (Los Angeles)");
+    // A counted sentence that stands in for a translation counts the English way.
+    expect(wordsIn("fr", "small").minutesAgo).toBe("{minutes, plural:en, one {# minute} other {# minutes}} ago");
+  });
+
   it("a language the app carries nothing for, or an unknown one, is English", () => {
     expect(wordsIn("bg", "app")).toEqual(APP_WORDS);
     expect(wordsIn("nothing", "sign-in")).toEqual(SIGN_IN_WORDS);
   });
 
-  it("since the first round of translating, the app carries all its areas in each of the 24 languages", () => {
+  it("since the first round of translating, the app carries all its areas of that round in each of the 24 languages", () => {
     const others = LANGUAGES.map((language) => language.code).filter((code) => code !== "en");
     expect(Object.keys(BUNDLED).sort()).toEqual([...others].sort());
+    // The areas that part 2 moved wait for the founder's "translate": they have no file yet, in any language. The
+    // round that translates one takes it off this list: until then the check below fails, which is the reminder.
+    const waiting: string[] = ["small", "zones"];
     for (const code of others) {
-      expect(Object.keys(BUNDLED[code]).sort()).toEqual([...areas].sort());
+      expect(Object.keys(BUNDLED[code]).sort()).toEqual(areas.filter((area) => !waiting.includes(area)).sort());
       expect(wordsIn(code, "app").back).not.toBe(APP_WORDS.back);
       expect(wordsIn(code, "sign-in").signIn).not.toBe(SIGN_IN_WORDS.signIn);
     }

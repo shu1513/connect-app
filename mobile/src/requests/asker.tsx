@@ -3,6 +3,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppAnswer } from "../../../src/lib/app-door/types";
 import { plainWords } from "@/lib/book-rules";
 import { localTime, ratingWords } from "@/lib/home-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { shownAccounts } from "@/lib/shown-accounts";
 import { Photo } from "@/ui/photo";
 import { type, useColors } from "@/ui/theme";
@@ -16,7 +17,10 @@ import { type, useColors } from "@/ui/theme";
  */
 export function Asker({ name, photoId, accounts, rating, ratingWords: none, idConfirmed, line }: { name: string; photoId: string | null; /** The accounts they connected, as the server sent them (see `Accounts`). */ accounts?: unknown; rating: { average: number; count: number } | null; ratingWords: string | null; idConfirmed: boolean; line?: string }) {
   const colors = useColors();
-  const rated = rating || none ? ratingWords(rating, none ?? "") : null;
+  // The small words many screens say alike (the countdown, "ago", a person's average), in the language in effect (plans/171, piece 2a).
+  const small = useWords("small");
+  const language = useLanguage();
+  const rated = rating || none ? ratingWords(small, rating, none ?? "", language) : null;
   return (
     <View style={styles.row}>
       <Photo photoId={photoId} name={name} small />

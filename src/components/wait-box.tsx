@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { saveWaitAction, stopWaitAction } from "@/app/h/[handle]/wait-actions";
 import { marksInZone, sameMarks, WAIT_WORDS, weekdaysFrom } from "@/lib/home/wait-hours";
-import { zoneName } from "@/lib/home/zone-list";
+import { ZONE_WORDS, zoneName } from "@/lib/home/zone-list";
 import { browserZone, useViewZone } from "./view-zone";
 import { WaitWeek } from "./wait-week";
 import { warm } from "./warm-ui";
@@ -88,7 +88,8 @@ export function WaitBox({ handle, hostId, name, length, saved, back, signIn }: {
       <input type="hidden" name="marks" value={JSON.stringify(edit.touched ? [...marks].sort((a, b) => a - b) : edit.marks)} />
       <h3 className="font-semibold">{WAIT_WORDS.title(name)}</h3>
       <p className="text-xs opacity-70" data-wait-zone>
-        Time zone: {zoneName(here, browserZone())}
+        {/* plans/171, part 2: this screen is moved by a later piece. */}
+        Time zone: {zoneName(ZONE_WORDS, here, browserZone())}
       </p>
       {/* Drawn anew for another time zone: a drag that was going on is over, and the marks stand where that clock puts them. */}
       <WaitWeek key={here} label={WAIT_WORDS.title(name)} days={days} marks={marks} onChange={change} />

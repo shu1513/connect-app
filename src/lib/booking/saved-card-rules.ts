@@ -2,6 +2,8 @@
  * The rules of a saved card that need no database (plans/121-saved-cards.md): how a card is named, when it has
  * expired, and how many a person can keep. Read by the website and, through the app door, by the phone apps.
  */
+import type { Language } from "@/lib/home/languages";
+import { cardSaid, type SMALL_WORDS } from "@/lib/home/small-words";
 
 /** How many cards one account keeps (decision 4). A card typed after that is used for its call only. */
 export const MAX_SAVED_CARDS = 5;
@@ -28,9 +30,12 @@ const BRANDS: Record<string, string> = {
   unionpay: "UnionPay",
 };
 
-/** "Visa ending 4242"; a brand Stripe names in a way this list does not know is a "Card". */
-export function cardLabel(card: { brand: string; last4: string }): string {
-  return `${BRANDS[card.brand] ?? "Card"} ending ${card.last4}`;
+/**
+ * "Visa ending 4242"; a brand Stripe names in a way this list does not know is a "Card". In the reader's language
+ * (`words` is the area "small" as said to them); the brand's own name stays as it is.
+ */
+export function cardLabel(words: typeof SMALL_WORDS, card: { brand: string; last4: string }, language: Language): string {
+  return cardSaid(words, BRANDS[card.brand], card.last4, language);
 }
 
 /** "08/29". */
@@ -46,13 +51,13 @@ export function cardExpired(card: { expMonth: number; expYear: number }, now: Da
 }
 
 /** The list as a page shows it, in the order given (the card used first on top). */
-export function cardsShown(cards: Array<{ id: string; brand: string; last4: string; expMonth: number; expYear: number }>, now: Date): CardShown[] {
+export function cardsShown(words: typeof SMALL_WORDS, cards: Array<{ id: string; brand: string; last4: string; expMonth: number; expYear: number }>, now: Date, language: Language): CardShown[] {
   let firstGiven = false;
   return cards.map((card) => {
     const expired = cardExpired(card, now);
     const first = !expired && !firstGiven;
     if (first) firstGiven = true;
-    return { id: card.id, label: cardLabel(card), expires: cardExpires(card), expired, first };
+    return { id: card.id, label: cardLabel(words, card, language), expires: cardExpires(card), expired, first };
   });
 }
 

@@ -35,6 +35,7 @@ import type { WeekDay } from "@/lib/follows/week-rules";
 import { asksByTime, CALENDAR, type KeptBlock, type OwnAsk, parseDay, viewRange } from "@/lib/home/calendar";
 import { checkInToday } from "@/lib/home/check-in";
 import type { FollowUp } from "@/lib/home/follow-up";
+import { ENGLISH } from "@/lib/home/languages";
 import type { NotLately } from "@/lib/home/not-lately";
 import { customerDetailsFor } from "@/lib/home/customer-details";
 import { earnedAllTime } from "@/lib/home/earned-all-time";
@@ -54,6 +55,7 @@ import { picturesOf } from "@/lib/projects/pictures";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { SUGGESTIONS_ON } from "@/lib/suggestions/rules";
 import { todaysSuggestions } from "@/lib/suggestions/suggestions";
+import { words } from "@/words/areas";
 
 /**
  * How one of a person's own requests stands, in words, for the website's calendar and the phone app alike. A request
@@ -238,7 +240,9 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   const hostNameOf = new Map(hostProfiles.map((p) => [p.userId, p.displayName]));
   const paymentsOf = paymentsByCall(payments);
   // A host is only ever named by the name on her page, never by her account name.
-  const otherOf = (call: (typeof every)[number]) => (call.hostId === user.id ? nameOf.get(call.customerId) : hostNameOf.get(call.hostId)) ?? "Unknown";
+  // plans/171, part 2: this screen is moved by a later piece.
+  const language = ENGLISH;
+  const otherOf = (call: (typeof every)[number]) => (call.hostId === user.id ? nameOf.get(call.customerId) : hostNameOf.get(call.hostId)) ?? words(language, "small").unknown;
 
   // "Hosts I follow": the first few in the list's own order (available now first). The rest are behind "See all".
   const shownHosts = followed.slice(0, HOME.hostsShown);
@@ -270,7 +274,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     if (photoId) rowPhotos.set(id, photoId);
   }
   // Each call as the page draws it, through the one function that describes a call for every list (list-calls.ts).
-  const context = { userId: user.id, drawn, paymentsOf, photos, aboutOf, otherOf };
+  const context = { userId: user.id, drawn, paymentsOf, photos, aboutOf, otherOf, language };
   const listed: ListedCall[] = every.map((call) => listedCall(call, context));
   // The times people have asked this person for and that wait for her answer (plans/43, decision 10): for each time
   // only how many asked. Who they are, and what they wrote, is in the list of requests above the calendar.

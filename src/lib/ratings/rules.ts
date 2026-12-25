@@ -2,6 +2,8 @@
  * The rating rules that are plain logic: which calls can be rated and when,
  * and what an average may show. No database.
  */
+import type { Language } from "@/lib/home/languages";
+import { averageSaid, type SMALL_WORDS } from "@/lib/home/small-words";
 
 const DAY = 24 * 3_600_000;
 
@@ -134,9 +136,9 @@ export function shownAverage(ratings: CountedRating[]): ShownAverage | null {
   return { average: Math.round((sum / count) * 10) / 10, count };
 }
 
-/** "4.8 from 21 ratings", or "New". */
-export function averageText(shown: ShownAverage | null): string {
-  return shown ? `${shown.average.toFixed(1)} from ${shown.count} ratings` : "New";
+/** "4.8 from 21 ratings", or "New", in the reader's language (`words` is the area "small" as said to them). */
+export function averageText(words: typeof SMALL_WORDS, shown: ShownAverage | null, language: Language): string {
+  return averageSaid(words, shown, language);
 }
 
 /** True for a whole number of stars from 1 to 5. */

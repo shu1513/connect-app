@@ -22,6 +22,7 @@ import { and, eq, gt, like, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Payment } from "@/db/schema";
 import { isDefiniteRefusal, stripeErrorMessage } from "./stripe";
+import { Refusal } from "@/lib/home/refusal";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 /**
@@ -31,7 +32,7 @@ export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type OperationKind = "capture" | "release" | "refund" | "transfer" | "hold" | "take_back";
 
 /** An action was refused for a reason a person can read. Nothing was changed. */
-export class MoneyError extends Error {}
+export class MoneyError<T extends string = string> extends Refusal<T> {}
 
 /**
  * The same, for one reason that whoever asked may want to tell from every other: the call's two people may not act
@@ -39,7 +40,7 @@ export class MoneyError extends Error {}
  * Stripe, and no card was tried: it says nothing about the card. For everyone who only shows the sentence it is a
  * MoneyError like any other; the helper that owns the one try with a saved card gives that try back on it.
  */
-export class MayNotActError extends MoneyError {}
+export class MayNotActError<T extends string = string> extends MoneyError<T> {}
 
 /**
  * The call was moved to another time between the look that started a try with the saved card and the try itself

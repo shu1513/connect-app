@@ -8,19 +8,21 @@
  */
 import { Temporal } from "@js-temporal/polyfill";
 import { todayIn } from "@/lib/booking/slots";
+import { weekdaySaid } from "@/lib/home/day-names";
+import type { Language } from "@/lib/home/languages";
 
 export type WeekDay = { day: string; letter: string; name: string; open: boolean };
 
-const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
-const NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-/** The seven days from today in this time zone, each open or not; null when none of them is open. */
-export function weekOf(starts: Date[], timeZone: string, now: Date): WeekDay[] | null {
+/**
+ * The seven days from today in this time zone, each open or not; null when none of them is open. Each day's
+ * letter and short name are written as the reader's language writes them (src/lib/home/day-names.ts).
+ */
+export function weekOf(starts: Date[], timeZone: string, now: Date, language: Language): WeekDay[] | null {
   const open = new Set(starts.map((start) => todayIn(timeZone, start)));
   const today = Temporal.PlainDate.from(todayIn(timeZone, now));
   const days = [0, 1, 2, 3, 4, 5, 6].map((ahead) => {
     const date = today.add({ days: ahead });
-    return { day: date.toString(), letter: LETTERS[date.dayOfWeek - 1], name: NAMES[date.dayOfWeek - 1], open: open.has(date.toString()) };
+    return { day: date.toString(), letter: weekdaySaid(date.dayOfWeek, "letter", language), name: weekdaySaid(date.dayOfWeek, "short", language), open: open.has(date.toString()) };
   });
   return days.some((day) => day.open) ? days : null;
 }

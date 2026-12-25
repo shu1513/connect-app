@@ -6,6 +6,8 @@ import { LocalTime } from "@/components/local-time";
 import { ProposeBox } from "@/components/propose-box";
 import { ProposeTimes } from "@/components/propose-times";
 import { Rating } from "@/components/rating";
+import { ENGLISH } from "@/lib/home/languages";
+import { SMALL_WORDS } from "@/lib/home/small-words";
 import { db, schema } from "@/db";
 import { offerOf } from "@/lib/booking/bookings";
 import { keepWeekFor } from "@/lib/booking/kept-times";
@@ -60,7 +62,8 @@ export async function EarlierRequests({ hostId, inviteId }: { hostId: string; in
                     {them.known && (
                       <>
                         {" "}
-                        · <Rating shown={them.rating} newText={WAITING_WORDS.newCustomer} />
+                        {/* plans/171, part 2: this screen is moved by a later piece. */}
+                        · <Rating shown={them.rating} newText={WAITING_WORDS.newCustomer} words={SMALL_WORDS} language={ENGLISH} />
                       </>
                     )}
                   </p>

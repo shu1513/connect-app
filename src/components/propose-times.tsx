@@ -13,7 +13,7 @@ import { addDays, CALENDAR, daysInView, dayToMoveTo, minuteOfDay, segmentsOf } f
 import { clockWords, dayLong, HOURS_GRID, snapped } from "@/lib/home/hours-draft";
 import { canMarkDay, cutToLimits, fieldsOf, type Marked, markLimits, tappedMark, withMarked } from "@/lib/home/propose-draft";
 import { dayOf } from "@/lib/home/rules";
-import { zoneName } from "@/lib/home/zone-list";
+import { ZONE_WORDS, zoneName } from "@/lib/home/zone-list";
 import { weekStart } from "./week-start";
 
 const WIDE = "(min-width: 720px)";
@@ -242,7 +242,8 @@ export function ProposeTimes({
               <span className="font-semibold">{months}</span>
               {/* The clock the calendar runs on, by its plain name ("Pacific Time (Los Angeles)"). */}
               <span className="block text-sm text-[#57534e]" data-mark-zone-name>
-                {zoneName(timeZone, timeZone)}
+                {/* plans/171, part 2: this screen is moved by a later piece. */}
+                {zoneName(ZONE_WORDS, timeZone, timeZone)}
               </span>
             </p>
             <div className="flex items-center gap-2">

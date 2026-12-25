@@ -2,6 +2,7 @@ import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/d
 import { useState } from "react";
 import { Platform, View } from "react-native";
 import { clockDate, clockOf, clockRead, dayRead, dayWithClock, stampDate, stampOf, stampWords } from "@/lib/calendar-rules";
+import { useLanguage } from "@/lib/language";
 import { Button, Words } from "./pieces";
 
 /**
@@ -21,7 +22,9 @@ export function WhenField({ label, kind, value, onChange, disabled = false }: { 
   const [draft, setDraft] = useState<Date | null>(null);
   // When the form is emptied (its step was done), wheels that are still open are closed with it.
   const [seen, setSeen] = useState(value);
-  const shown = kind === "clock" ? clockRead(value) : kind === "day" ? dayRead(value) : stampWords(value);
+  // What is chosen, written as the language in effect writes a day and a time (plans/171, part 2, rule 7).
+  const language = useLanguage();
+  const shown = kind === "clock" ? clockRead(value, language) : kind === "day" ? dayRead(value, language) : stampWords(value, language);
   // (A day alone is kept as noon of that day while it is being chosen, and written back without the time.)
   const start = () => (kind === "clock" ? clockDate(value) : stampDate(kind === "day" && value ? `${value}T12:00` : value));
   const written = (chosen: Date) => (kind === "clock" ? clockOf(chosen) : kind === "day" ? stampOf(chosen).slice(0, 10) : stampOf(chosen));

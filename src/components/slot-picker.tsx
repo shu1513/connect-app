@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { useDateLocale } from "@/components/page-language";
 import { ViewZone, browserZone, chooseZone, useViewZone } from "@/components/view-zone";
 import { warm } from "@/components/warm-ui";
 import { weekStartFrom } from "@/lib/home/calendar";
 import { type Shown, foldedAfterPress, monthAfter, monthBefore, openDays, opensEarlier, opensLater, partHeadingWords, showMonth, timesInParts, weeksOf, whatToShow } from "@/lib/home/month";
 import { dayOf } from "@/lib/home/rules";
-import { zoneChoices, zoneName } from "@/lib/home/zone-list";
+import { ZONE_WORDS, zoneChoices, zoneName } from "@/lib/home/zone-list";
 
 
 /** The first day of the week in the browser's language (0 Sunday, 1 Monday, …); Sunday when the browser cannot say. The home page calendar's rule. */
@@ -28,12 +29,11 @@ const plain = (day: string) => new Date(`${day}T12:00:00Z`);
  * The numbers in the calendar are the Gregorian calendar's. So are the names of its days and months, also where the
  * browser's language would count by another calendar (Persian, for one): the day pressed is the day named.
  */
-const named = (day: string, parts: Intl.DateTimeFormatOptions) => plain(day).toLocaleDateString(undefined, { ...parts, calendar: "gregory", timeZone: "UTC" });
-const dayName = (day: string) => named(day, { weekday: "long", month: "long", day: "numeric" });
+const namedIn = (locale: string | undefined) => (day: string, parts: Intl.DateTimeFormatOptions) => plain(day).toLocaleDateString(locale, { ...parts, calendar: "gregory", timeZone: "UTC" });
 /** A time of day in the zone the days are grouped by. With `which`, also which clock ("EDT"). */
-const timeName = (iso: string, timeZone: string, which = false) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZone, ...(which ? { timeZoneName: "short" as const } : {}) });
+const timeNameIn = (locale: string | undefined) => (iso: string, timeZone: string, which = false) => new Date(iso).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone, ...(which ? { timeZoneName: "short" as const } : {}) });
 /** 15 November 2026 is a Sunday: the short name of a day of the week (0 Sunday … 6 Saturday). */
-const weekdayName = (weekday: number) => plain(`2026-11-${15 + weekday}`).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" });
+const weekdayNameIn = (locale: string | undefined) => (weekday: number) => plain(`2026-11-${15 + weekday}`).toLocaleDateString(locale, { weekday: "short", timeZone: "UTC" });
 
 /**
  * The open times as a month calendar (plans/70-open-times-calendar.md): the days with open times
@@ -51,6 +51,12 @@ const weekdayName = (weekday: number) => plain(`2026-11-${15 + weekday}`).toLoca
  */
 export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, zoneChoice = false }: { starts: string[]; hrefBase: string; /** The words of the button that goes on with the chosen time: "Reserve". */ goOn: string; /** Times to mark (for example, times for members only), with the words that say what the mark means. */ marked?: string[]; markedLabel?: string; /** Asking right here (plans/122-book-on-the-calendar.md): a press on a time puts it into the page's address (`hrefBase` + the start), and the server's box for the time in the address (`node`, for `start`) stands under the times. Without it, a button leads on to `hrefBase` + the start. */ box?: { start: string | null; node: React.ReactNode }; /** A host's own page: the line that names the time zone is a list, and the visitor can pick another zone to look at the times in. */ zoneChoice?: boolean }) {
   const zone = useViewZone(zoneChoice);
+  // Dates and clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.
+  const locale = useDateLocale();
+  const named = namedIn(locale);
+  const dayName = (day: string) => named(day, { weekday: "long", month: "long", day: "numeric" });
+  const timeName = timeNameIn(locale);
+  const weekdayName = weekdayNameIn(locale);
   const today = zone ? dayOf(new Date(), zone) : null;
   const open = useMemo(() => (zone ? openDays(starts, zone) : []), [starts, zone]);
   const [last, setLast] = useState<Shown | null>(null);
@@ -132,7 +138,9 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
   const isMarked = new Set(marked ?? []);
   // The short list is built around the browser's own zone, which is always on it (by its city where no line stands for it).
   const own = browserZone();
-  const zones = zoneChoices(own);
+  // plans/171, part 2: this screen is moved by a later piece.
+  const zoneWords = ZONE_WORDS;
+  const zones = zoneChoices(zoneWords, own);
   const offered = [...(zones.first ? [zones.first.zone] : []), ...zones.groups.flatMap((group) => group.choices.map((choice) => choice.zone))];
   const monthName = named(`${shown.month}-15`, { month: "long", year: "numeric" });
   const firstWeekday = weekStart();
@@ -184,7 +192,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
             Time zone:{" "}
             <select value={zone} onChange={(event) => chooseZone(event.target.value)} className="max-w-full cursor-pointer bg-transparent underline underline-offset-2 [field-sizing:content]" data-zone-choice>
               {/* The zone shown always has a line: also one picked before the device's own zone changed, mid-visit. */}
-              {offered.includes(zone) ? null : <option value={zone}>{zoneName(zone, own)}</option>}
+              {offered.includes(zone) ? null : <option value={zone}>{zoneName(zoneWords, zone, own)}</option>}
               {zones.first ? <option value={zones.first.zone}>{zones.first.name}</option> : null}
               {zones.groups.map((group) => (
                 <optgroup key={group.title} label={group.title}>
@@ -198,7 +206,7 @@ export function SlotPicker({ starts, hrefBase, goOn, marked, markedLabel, box, z
             </select>
           </label>
         ) : (
-          `Time zone: ${zoneName(zone, own)}`
+          `Time zone: ${zoneName(zoneWords, zone, own)}`
         )}
         {isMarked.size > 0 && markedLabel ? `. ★ ${markedLabel}` : ""}
       </p>

@@ -14,6 +14,7 @@ import { canBeAsked, MORE_TIME_WORDS, priceWords, shownFor, type Shown } from "@
 import { JOINING_EVENT } from "@/components/connection-test";
 import { formatDuration } from "@/lib/format";
 import { LocalTime } from "@/components/local-time";
+import { useDateLocale } from "@/components/page-language";
 import { justStarted, stillFromRing, takeStraightIn } from "@/lib/call-page/straight-in";
 import { FACE_WORDS, faceCheckPage } from "@/lib/safety/face-words";
 import { EndCallSure } from "./end-call-sure";
@@ -81,9 +82,9 @@ const CLOCK_LOOK_MS = 6_000;
 /** A call that is paid for afterwards is asked about all through the call, this often: its end and the reason for it can change at any time. */
 const SLOW_POLL_MS = 15_000;
 
-/** A time of day as this browser writes it: "1:58 PM". */
-function timeOfDay(at: number | string): string {
-  return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(at));
+/** A time of day as this browser writes it, "1:58 PM", or as the page's language does where the browser speaks another (plans/171, part 2, rule 7). */
+function timeOfDay(at: number | string, locale: string | undefined): string {
+  return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(new Date(at));
 }
 
 /**
@@ -218,6 +219,8 @@ const Lobby = memo(function Lobby(props: { userName: string; joining: boolean; o
 });
 
 export function CallRoom(props: Props) {
+  // Clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.
+  const locale = useDateLocale();
   const startsAt = Date.parse(props.startsAt);
   const opensAt = Date.parse(props.opensAt);
   // The call's end as far as this screen knows. It only ever moves later (when time is added).
@@ -634,10 +637,10 @@ export function CallRoom(props: Props) {
     ? null
     : lastMinute
       ? about?.ends
-        ? PAY_AFTER_ROOM_WORDS.countdownReason({ why: about.ends.why, role: props.role, other: props.otherName, nextAt: about.ends.nextAt ? timeOfDay(about.ends.nextAt) : null })
+        ? PAY_AFTER_ROOM_WORDS.countdownReason({ why: about.ends.why, role: props.role, other: props.otherName, nextAt: about.ends.nextAt ? timeOfDay(about.ends.nextAt, locale) : null })
         : null
-      : ((about?.ends ? PAY_AFTER_ROOM_WORDS.endsAt({ why: about.ends.why, role: props.role, other: props.otherName, at: timeOfDay(endsAt), nextAt: about.ends.nextAt ? timeOfDay(about.ends.nextAt) : null }) : null) ??
-        (about?.ahead ? PAY_AFTER_ROOM_WORDS.endsAt({ why: about.ahead.why, role: props.role, other: props.otherName, at: timeOfDay(about.ahead.at), nextAt: timeOfDay(about.ahead.nextAt) }) : null) ??
+      : ((about?.ends ? PAY_AFTER_ROOM_WORDS.endsAt({ why: about.ends.why, role: props.role, other: props.otherName, at: timeOfDay(endsAt, locale), nextAt: about.ends.nextAt ? timeOfDay(about.ends.nextAt, locale) : null }) : null) ??
+        (about?.ahead ? PAY_AFTER_ROOM_WORDS.endsAt({ why: about.ahead.why, role: props.role, other: props.otherName, at: timeOfDay(about.ahead.at, locale), nextAt: timeOfDay(about.ahead.nextAt, locale) }) : null) ??
         PAY_AFTER_ROOM_WORDS.goesOn(props.role, props.payAfter.per15, props.payAfter.perMinute));
   const clockTime = (quiet: boolean) => (
     <p

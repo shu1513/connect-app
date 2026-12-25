@@ -6,6 +6,7 @@ import { marksInZone, sameMarks, WAIT_WORDS, weekdaysFrom } from "../../../src/l
 import { zoneName } from "../../../src/lib/home/zone-list";
 import { ask } from "@/lib/api";
 import { weekStartOf } from "@/lib/host-rules";
+import { useWords } from "@/lib/language";
 import { Button, Notice, QuietLink, TextLink, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { WaitWeek } from "./wait-week";
@@ -24,6 +25,8 @@ import { WaitWeek } from "./wait-week";
  */
 export function WaitBox({ handle, name, wait, zone, phoneZone, onSignUp, onDone, onHold }: { handle: string; name: string; wait: NonNullable<AppHostPage["wait"]>; zone: string; phoneZone: string; onSignUp: (() => void) | null; onDone: (words: string | null) => void; onHold: (held: boolean) => void }) {
   const colors = useColors();
+  // The names of the time zones in the language in effect (plans/171, piece 2a).
+  const zoneWords = useWords("zones");
   const firstWeekday = weekStartOf(useCalendars()[0]?.firstWeekday);
   // The marks with the clock they were made on, and whether he has touched them since the small week opened.
   const [edit, setEdit] = useState<{ id: string | null; marks: number[]; zone: string; at: number; touched: boolean } | null>(null);
@@ -80,7 +83,7 @@ export function WaitBox({ handle, name, wait, zone, phoneZone, onSignUp, onDone,
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
         {WAIT_WORDS.title(name)}
       </Text>
-      <Text style={[styles.zone, { color: colors.soft }]}>Time zone: {zoneName(zone, phoneZone)}</Text>
+      <Text style={[styles.zone, { color: colors.soft }]}>Time zone: {zoneName(zoneWords, zone, phoneZone)}</Text>
       {/* Drawn anew for another time zone: a pull that was going on is over, and the marks stand where that clock puts them. */}
       <WaitWeek key={zone} days={days} marks={marks} onChange={change} onHold={onHold} />
       {problem ? <Notice>{problem}</Notice> : null}

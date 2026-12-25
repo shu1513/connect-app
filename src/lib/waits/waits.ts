@@ -34,12 +34,13 @@ import { identityState } from "@/lib/safety/identity";
 import { mayStillAct } from "@/lib/safety/may-act";
 import { switches } from "@/lib/safety/switches";
 import { calendarEnd, insideMarks, lookAt, markedNow, markedUntil, NO_ADDRESS_YET, nowKey, nowNotSent, readWaitKey, WAIT, waitEmailsAddress, waitKey, waitMessage } from "./rules";
+import { Refusal } from "@/lib/home/refusal";
 
 const MINUTE = 60_000;
 const waits = schema.timeWaits;
 
 /** A refusal the person is shown as it is. */
-export class WaitError extends Error {}
+export class WaitError<T extends string = string> extends Refusal<T> {}
 
 /** A time that is open for one waiting person. `membersOnly`: only a member could book it. */
 type OpenTime = { start: number; membersOnly: boolean };

@@ -10,6 +10,8 @@ import { and, desc, eq, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db, schema } from "@/db";
 import type { SavedCard } from "@/db/schema";
+import { ENGLISH } from "@/lib/home/languages";
+import { SMALL_WORDS } from "@/lib/home/small-words";
 import { lockCard } from "@/lib/membership/cards";
 import type { Tx } from "@/lib/payments/operations";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
@@ -74,7 +76,8 @@ async function freshCardsOf(userId: string, now: Date): Promise<SavedCard[]> {
 
 /** The person's cards as a page shows them, the one used first on top. */
 export async function savedCardsOf(userId: string, now: Date): Promise<CardShown[]> {
-  return cardsShown(await freshCardsOf(userId, now), now);
+  // plans/171, part 2: this screen is moved by a later piece.
+  return cardsShown(SMALL_WORDS, await freshCardsOf(userId, now), now, ENGLISH);
 }
 
 /**
@@ -84,7 +87,8 @@ export async function savedCardsOf(userId: string, now: Date): Promise<CardShown
  */
 export async function savedCardsForNow(userId: string, now: Date): Promise<{ cards: CardShown[]; notForNow: string[] }> {
   const fresh = await freshCardsOf(userId, now);
-  return { cards: cardsShown(fresh, now), notForNow: fresh.filter((card) => !cardAllowedForPayAfter(card.funding)).map((card) => card.id) };
+  // plans/171, part 2: this screen is moved by a later piece.
+  return { cards: cardsShown(SMALL_WORDS, fresh, now, ENGLISH), notForNow: fresh.filter((card) => !cardAllowedForPayAfter(card.funding)).map((card) => card.id) };
 }
 
 /**

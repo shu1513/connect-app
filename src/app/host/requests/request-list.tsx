@@ -9,6 +9,8 @@ import { LocalTime } from "@/components/local-time";
 import { ProposeBox } from "@/components/propose-box";
 import { ProposeTimes } from "@/components/propose-times";
 import { Rating } from "@/components/rating";
+import { ENGLISH } from "@/lib/home/languages";
+import { SMALL_WORDS } from "@/lib/home/small-words";
 import { SlotStrip } from "@/components/slot-strip";
 import { db, schema } from "@/db";
 import { openKeptTimesOf, requestsWithTimeTaken } from "@/lib/booking/bookings";
@@ -180,7 +182,8 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                     {them.known && (
                       <>
                         {" "}
-                        · <Rating shown={them.rating} newText={WAITING_WORDS.newCustomer} />
+                        {/* plans/171, part 2: this screen is moved by a later piece. */}
+                        · <Rating shown={them.rating} newText={WAITING_WORDS.newCustomer} words={SMALL_WORDS} language={ENGLISH} />
                       </>
                     )}
                     {them.idConfirmed && <span className="text-green-700"> · {WAITING_WORDS.idConfirmed}</span>}

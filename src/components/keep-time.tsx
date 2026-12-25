@@ -13,6 +13,8 @@ import { CustomerAccounts } from "./customer-accounts";
 import { HostPhoto } from "./host-photo";
 import { hintOf, PickWeek } from "./pick-week";
 import { Rating } from "./rating";
+import { ENGLISH } from "@/lib/home/languages";
+import { SMALL_WORDS } from "@/lib/home/small-words";
 
 const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
 
@@ -143,7 +145,8 @@ export function KeepTime({
                 <CustomerAccounts accounts={about.card.accounts} />
                 <p className="opacity-80">{about.card.line}</p>
                 <p>
-                  <Rating shown={about.card.rating} newText={WAITING_WORDS.newCustomer} />
+                  {/* plans/171, part 2: this screen is moved by a later piece. */}
+                  <Rating shown={about.card.rating} newText={WAITING_WORDS.newCustomer} words={SMALL_WORDS} language={ENGLISH} />
                   {about.card.idConfirmed && <span className="text-green-700"> · {WAITING_WORDS.idConfirmed}</span>}
                 </p>
               </div>

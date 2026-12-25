@@ -12,8 +12,10 @@ import { APP_WORDS } from "../../../src/lib/home/app-words";
 import { FRAME_WORDS } from "../../../src/lib/home/frame-words";
 import { WAY_WORDS } from "../../../src/lib/home/on-the-way";
 import { SIGN_IN_WORDS } from "../../../src/lib/home/sign-in-words";
+import { SMALL_WORDS } from "../../../src/lib/home/small-words";
 import { translated, type Translations } from "../../../src/lib/home/translated";
 import { WELCOME_WORDS } from "../../../src/lib/home/welcome-words";
+import { ZONE_WORDS } from "../../../src/lib/home/zone-list";
 import { BUNDLED } from "./bundled-words";
 
 /** The areas the app says itself, by the name of their translation file. */
@@ -23,18 +25,29 @@ export const APP_AREAS = {
   frame: FRAME_WORDS,
   "on-the-way": WAY_WORDS,
   "sign-in": SIGN_IN_WORDS,
+  /** The countdown, "ago", a person's average (plans/171, piece 2a): no translation yet, so nothing of it is bundled. */
+  small: SMALL_WORDS,
   welcome: WELCOME_WORDS,
+  /** The names of the time zones, and the words of the list they are chosen from (piece 2a): the same. */
+  zones: ZONE_WORDS,
 } as const;
 export type AppArea = keyof typeof APP_AREAS;
 
 const made = new Map<string, unknown>();
+
+/**
+ * A test build started with EXPO_PUBLIC_WORDS_MARKED=1 writes each of the app's own sentences that has no
+ * translation between two marks, "‹Home›", as the test server does (src/lib/words.ts; plans/171, part 2, rule
+ * 6). Never in a build for the stores.
+ */
+const WAITING_MARKED = __DEV__ && process.env.EXPO_PUBLIC_WORDS_MARKED === "1";
 
 /** An area's sentences in a language: English where the app carries no translation that is up to date. */
 export function wordsIn<Area extends AppArea>(language: string, area: Area): (typeof APP_AREAS)[Area] {
   const english = APP_AREAS[area];
   if (language === "en") return english;
   const key = `${language}/${area}`;
-  if (!made.has(key)) made.set(key, translated(english, pairsOf(BUNDLED[language]?.[area])));
+  if (!made.has(key)) made.set(key, translated(english, pairsOf(BUNDLED[language]?.[area]), WAITING_MARKED));
   return made.get(key) as (typeof APP_AREAS)[Area];
 }
 

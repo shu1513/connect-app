@@ -28,6 +28,8 @@ import { HostPhoto } from "@/components/host-photo";
 import { WeTalkedLines } from "@/components/we-talked";
 import { photosTogether } from "@/lib/home/we-talked";
 import { Rating } from "@/components/rating";
+import { ENGLISH } from "@/lib/home/languages";
+import { SMALL_WORDS } from "@/lib/home/small-words";
 import { gatherHostPage, hostPageAddress, hostProfileFor, ordinaryOffer, siteAddress } from "@/lib/profiles/host-page";
 import { canBeAsked, factsText, foundFacts, foundLine, foundTitle } from "@/lib/profiles/found-words";
 import { todayIn } from "@/lib/booking/slots";
@@ -252,7 +254,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           {/* A host nobody has rated yet has no line here (the founder, 15 December 2026). */}
           {rating && (
             <p className="text-sm">
-              <Rating shown={rating} />
+              {/* plans/171, part 2: this screen is moved by a later piece. */}
+              <Rating shown={rating} words={SMALL_WORDS} language={ENGLISH} />
             </p>
           )}
           {/* "We talked 7 times · Since March" and "Last time Dec 2", for someone who has talked with her (rule 20). */}

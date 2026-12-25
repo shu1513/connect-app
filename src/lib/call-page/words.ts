@@ -9,6 +9,8 @@
 import type { Part } from "@/lib/booking/book-words";
 import { END_NOW_RULE } from "@/lib/booking/rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import { ENGLISH, type Language } from "@/lib/home/languages";
+import { cardSaid, SMALL_WORDS } from "@/lib/home/small-words";
 
 /** The host's cancelling rule for this call, as the customer reads it before paying. */
 export function cancelRuleSentence(freeCancelMinutes: number, bookedPrice: string): string {
@@ -76,9 +78,12 @@ export const CARD_KEPT_RULE = "The card you enter here is kept for this call onl
 /** The names of the card brands as Stripe gives them, as a person knows them. Any other brand is simply a "Card". */
 const CARD_BRANDS: Record<string, string> = { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "UnionPay" };
 
-/** "Visa ending 4242": all that is ever shown of a saved card (plans/65-approve-with-the-saved-card.md). */
-export function cardName(brand: string, last4: string): string {
-  return `${CARD_BRANDS[brand] ?? "Card"} ending ${last4}`;
+/**
+ * "Visa ending 4242": all that is ever shown of a saved card (plans/65-approve-with-the-saved-card.md). In the
+ * reader's language (`words` is the area "small" as said to them); the brand's own name stays as it is.
+ */
+export function cardName(words: typeof SMALL_WORDS, brand: string, last4: string, language: Language): string {
+  return cardSaid(words, CARD_BRANDS[brand], last4, language);
 }
 
 /**
@@ -88,7 +93,8 @@ export function cardName(brand: string, last4: string): string {
  */
 export function approveWords(card: { brand: string; last4: string }): { words: string; button: string; otherCard: string; notApproved: string; givenUp: string } {
   return {
-    words: CALL_WORDS.approveWhat(cardName(card.brand, card.last4)),
+    // plans/171, part 2: this screen is moved by a later piece.
+    words: CALL_WORDS.approveWhat(cardName(SMALL_WORDS, card.brand, card.last4, ENGLISH)),
     button: CALL_WORDS.approveButton,
     otherCard: CALL_WORDS.approveOtherCard,
     notApproved: CALL_WORDS.approveNotApproved,
@@ -119,9 +125,12 @@ export function cancelWords(input: { member: boolean; outcome: "free" | "late_ch
   return input.outcome === "free" ? "Cancelling now is free. Nothing is charged." : `Cancelling now is past the free period: the full ${input.bookedPrice} is charged. The host may choose to refund you.`;
 }
 
-/** "Wednesday, January 14": a day in one person's own time zone, for a sentence that is sent as plain words. */
-export function dayWords(moment: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone, weekday: "long", month: "long", day: "numeric" }).format(moment);
+/**
+ * "Wednesday, January 14": a day in one person's own time zone, for a sentence that is sent as plain words. English
+ * is the American way, as before; another language writes the day its own way (plans/171, part 2, rule 7).
+ */
+export function dayWords(moment: Date, timeZone: string, language: Language): string {
+  return new Intl.DateTimeFormat(language === ENGLISH ? "en-US" : language, { timeZone, weekday: "long", month: "long", day: "numeric" }).format(moment);
 }
 
 /**

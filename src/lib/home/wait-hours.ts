@@ -1,11 +1,13 @@
 /**
  * The hours of the week a person marks for "Tell me when a time opens"
- * (plans/149-tell-me-when-a-time-opens.md), as plain numbers. Imports nothing, so the phone apps
- * build the same small week from this file as the website does.
+ * (plans/149-tell-me-when-a-time-opens.md), as plain numbers. Imports nothing outside this folder, so the
+ * phone apps build the same small week from this file as the website does.
  *
  * A mark is one whole hour of one weekday, on the person's own clock: Monday midnight is 0,
  * Monday 1 AM is 1, Tuesday midnight is 24, and so on up to Sunday 11 PM, which is 167.
  */
+import { hourSaid, weekdaySaid } from "./day-names";
+import type { Language } from "./languages";
 
 export const WAIT_HOURS = {
   /** The hours of a week. */
@@ -213,19 +215,19 @@ export function sameMarks(one: Iterable<number>, other: Iterable<number>): boole
  * narrow on a phone, so the two never stand on one line; a block of one hour has room for its beginning only, and
  * the hour it sits in says the rest. (A block that ends at midnight ends at "12 AM".)
  */
-export const blockTimes = (block: WaitBlock): string[] => (block.to - block.from === 1 ? [hourName(block.from)] : [hourName(block.from), hourName(block.to % 24)]);
+export const blockTimes = (block: WaitBlock, language: Language): string[] => (block.to - block.from === 1 ? [hourName(block.from, language)] : [hourName(block.from, language), hourName(block.to % 24, language)]);
 
-/** "12 AM", "1 AM", … "11 PM": an hour of the day as the small week names its rows. */
-export function hourName(hour: number): string {
-  const twelve = hour % 12 === 0 ? 12 : hour % 12;
-  return `${twelve} ${hour < 12 ? "AM" : "PM"}`;
+/**
+ * "12 AM", "1 AM", … "11 PM": an hour of the day as the small week names its rows, in the reader's language
+ * (another language writes it its own way, "14 Uhr": ./day-names.ts).
+ */
+export function hourName(hour: number, language: Language): string {
+  return hourSaid(hour, language);
 }
 
-const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const DAY_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-/** The short and the whole name of a weekday (1 Monday to 7 Sunday). */
-export const dayShort = (weekday: number): string => DAY_NAMES[weekday - 1] ?? "";
-export const dayWhole = (weekday: number): string => DAY_LONG[weekday - 1] ?? "";
+/** The short and the whole name of a weekday (1 Monday to 7 Sunday), in the reader's language. */
+export const dayShort = (weekday: number, language: Language): string => weekdaySaid(weekday, "short", language);
+export const dayWhole = (weekday: number, language: Language): string => weekdaySaid(weekday, "long", language);
 
 /** The weekdays in the order a week is drawn, from the first day of the week the device uses (0 Sunday, 1 Monday, …). */
 export function weekdaysFrom(weekStart: number): number[] {

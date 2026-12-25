@@ -2,6 +2,8 @@ import { hideSuggestionAction } from "@/app/suggestions/actions";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { Rating } from "@/components/rating";
+import { ENGLISH } from "@/lib/home/languages";
+import { SMALL_WORDS } from "@/lib/home/small-words";
 import { SeenSuggestions, SuggestedLink } from "@/components/suggestions-watch";
 import { warm } from "@/components/warm-ui";
 import { formatMoney } from "@/lib/payments/access";
@@ -33,7 +35,8 @@ function Card({ day, host }: { day: string; host: SuggestedHost }) {
           {/* A host nobody has rated yet has only her price here (the founder, 15 December 2026). */}
           {host.rating && (
             <>
-              <Rating shown={host.rating} /> ·{" "}
+              {/* plans/171, part 2: this screen is moved by a later piece. */}
+              <Rating shown={host.rating} words={SMALL_WORDS} language={ENGLISH} /> ·{" "}
             </>
           )}
           {host.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(host.pricePer15Cents)} per 15 minutes`}

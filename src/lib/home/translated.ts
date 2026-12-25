@@ -42,13 +42,25 @@ export function markedEnglish(sentence: string): string {
   return sentence.includes("plural") ? sentence.replace(/(\{\s*[^{},]+,\s*plural)(\s*,)/g, "$1:en$2") : sentence;
 }
 
-function copyOf(english: unknown, translations: Translations, path: readonly (string | number)[]): unknown {
+/**
+ * An English sentence that stands in for a translation, written between two marks: "‹Home›"
+ * (plans/171-the-app-in-your-language/02-a-customers-way.md, rule 6). Only a test server and a test
+ * build ask for this. On a screen read in another language, every sentence then shows what it is:
+ * translated, waiting for a translation (between the marks), or still written in the page itself
+ * (plain English, which is what a piece of the plan has not moved yet).
+ */
+export function shownWaiting(sentence: string): string {
+  return `‹${sentence}›`;
+}
+
+function copyOf(english: unknown, translations: Translations, path: readonly (string | number)[], waitingMarked: boolean): unknown {
   if (typeof english === "string") {
     const kept = translations[nameOf(path)];
-    return kept && kept[0] === english ? kept[1] : markedEnglish(english);
+    if (kept && kept[0] === english) return kept[1];
+    return waitingMarked ? shownWaiting(markedEnglish(english)) : markedEnglish(english);
   }
-  if (Array.isArray(english)) return english.map((item, place) => copyOf(item, translations, [...path, place]));
-  if (english !== null && typeof english === "object") return Object.fromEntries(Object.entries(english).map(([key, value]) => [key, copyOf(value, translations, [...path, key])]));
+  if (Array.isArray(english)) return english.map((item, place) => copyOf(item, translations, [...path, place], waitingMarked));
+  if (english !== null && typeof english === "object") return Object.fromEntries(Object.entries(english).map(([key, value]) => [key, copyOf(value, translations, [...path, key], waitingMarked)]));
   return english;
 }
 
@@ -58,9 +70,11 @@ function copyOf(english: unknown, translations: Translations, path: readonly (st
  *
  * It is handed back under the English object's own type. That is on purpose: a translation has
  * the same blanks as its English sentence, so `say` can go on checking them from the English text.
+ *
+ * `waitingMarked`: for a test server or a test build only, see `shownWaiting`.
  */
-export function translated<T>(english: T, translations: Translations): T {
-  return copyOf(english, translations, []) as T;
+export function translated<T>(english: T, translations: Translations, waitingMarked = false): T {
+  return copyOf(english, translations, [], waitingMarked) as T;
 }
 
 /** What a round of translating has to write for one language: the sentences with no translation, and those whose English has changed since. */

@@ -6,6 +6,7 @@ import { ask } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
 import { requestGroupsOf } from "@/lib/book-rules";
 import { dateOnly, localTime, ratingWords } from "@/lib/home-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { seeAllWords } from "@/lib/people-rules";
 import { RequestGroup, useRequestList } from "@/requests/list";
@@ -143,6 +144,9 @@ export function HostsYouFollow({ followed }: { followed: AppHome["followed"] }) 
  */
 function SuggestedCard({ host, first, again, onSeen, onOpen, onHide }: { host: AppSuggestedHost; first: boolean; again: number; onSeen: (place: number) => void; onOpen: (host: AppSuggestedHost) => void; onHide: (host: AppSuggestedHost) => void }) {
   const colors = useColors();
+  // The small words many screens say alike (the countdown, "ago", a person's average), in the language in effect (plans/171, piece 2a).
+  const small = useWords("small");
+  const language = useLanguage();
   const view = usePageView();
   const box = useRef<ComponentRef<typeof View>>(null);
   /** For which round of telling this card has already spoken; -1: not yet. */
@@ -170,7 +174,7 @@ function SuggestedCard({ host, first, again, onSeen, onOpen, onHide }: { host: A
           </Text>
         </Pressable>
         <Text style={[styles.small, { color: colors.text }]}>
-          {host.rating ? `${ratingWords(host.rating, "")} · ` : ""}
+          {host.rating ? `${ratingWords(small, host.rating, "", language)} · ` : ""}
           {host.price}
         </Text>
         {host.languages.length > 0 ? <Text style={[styles.small, { color: colors.soft }]}>Languages: {host.languages.join(", ")}</Text> : null}

@@ -9,7 +9,10 @@
  */
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppLatestNote, AppKeptBlock, AppOwnAsk, AppReminder, AppReminderPeople } from "../../../src/lib/app-door/types";
 import { CALENDAR, daysInView, hostedTotal, hoursToDraw, inLanes, parseDay, segmentsOf, type HostedTotal } from "../../../src/lib/home/calendar";
+import type { Language } from "../../../src/lib/home/languages";
 import { agoWords, dayOf } from "../../../src/lib/home/rules";
+import { averageSaid, type SMALL_WORDS } from "../../../src/lib/home/small-words";
+import { dateLocaleNow } from "./date-locale";
 import { isHeading } from "./host-rules";
 import { isDisputeId, isUuid } from "./phone-notice-rules";
 import { isFeed, isWriteBox } from "./post-rules";
@@ -269,7 +272,7 @@ export function placeOf(piece: { from: number; to: number }, hours: { from: numb
  * (`timeZone` only for the tests: the phone's own otherwise.)
  */
 export function clockAlone(iso: string, timeZone?: string, locale?: string): string {
-  return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone })
+  return new Intl.DateTimeFormat(locale ?? dateLocaleNow(), { hour: "numeric", minute: "2-digit", timeZone })
     .formatToParts(new Date(iso))
     .filter((part) => part.type !== "dayPeriod")
     .map((part) => part.value)
@@ -286,13 +289,17 @@ export function phoneZone(): string {
   }
 }
 
-/** A moment as the website writes one: "Nov 20, 5:00 PM PST", in the phone's own zone and language. With `seconds`, to the second, for a call's record. */
+/**
+ * A moment as the website writes one: "Nov 20, 5:00 PM PST", in the phone's own zone. With `seconds`, to the second,
+ * for a call's record. Written the phone's own way while the app speaks English or the phone's own language, and in
+ * the language in effect otherwise (date-locale.ts), like every date and clock time below.
+ */
 export function localTime(iso: string, options: { seconds?: boolean; /** Another zone than the phone's own (a visitor picked it on a host's page). */ zone?: string } = {}): string {
   const moment = new Date(iso);
   // The day and the time are written apart and joined with a comma. Asked for both at once, an iPhone puts "at"
   // between them ("Dec 1 at 6:55 PM"), which reads badly after "opens at" (plans/61-walk-findings.md).
-  const day = moment.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: options.zone });
-  const time = moment.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", ...(options.seconds ? { second: "2-digit" as const } : {}), timeZoneName: "short", timeZone: options.zone });
+  const day = moment.toLocaleDateString(dateLocaleNow(), { month: "short", day: "numeric", timeZone: options.zone });
+  const time = moment.toLocaleTimeString(dateLocaleNow(), { hour: "numeric", minute: "2-digit", ...(options.seconds ? { second: "2-digit" as const } : {}), timeZoneName: "short", timeZone: options.zone });
   return `${day}, ${time}`;
 }
 /**
@@ -303,45 +310,45 @@ export function localSpan(iso: string, minutes: number | null | undefined): stri
   if (typeof minutes !== "number" || !(minutes > 0)) return localTime(iso);
   const start = new Date(iso);
   const end = new Date(start.getTime() + minutes * 60_000);
-  const day = start.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const day = start.toLocaleDateString(dateLocaleNow(), { month: "short", day: "numeric" });
   // On the night the clocks change, the start and the end carry different zone names: then each has its own.
-  const zoneOf = (moment: Date) => new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(moment).find((part) => part.type === "timeZoneName")?.value;
-  const from = start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", ...(zoneOf(start) === zoneOf(end) ? {} : { timeZoneName: "short" as const }) });
-  const to = end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  const zoneOf = (moment: Date) => new Intl.DateTimeFormat(dateLocaleNow(), { timeZoneName: "short" }).formatToParts(moment).find((part) => part.type === "timeZoneName")?.value;
+  const from = start.toLocaleTimeString(dateLocaleNow(), { hour: "numeric", minute: "2-digit", ...(zoneOf(start) === zoneOf(end) ? {} : { timeZoneName: "short" as const }) });
+  const to = end.toLocaleTimeString(dateLocaleNow(), { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
   return `${day}, ${from} – ${to}`;
 }
 /** Only the time of day: "5:00 PM PST". */
 export function timeOnly(iso: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  return new Date(iso).toLocaleTimeString(dateLocaleNow(), { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 }
 /** Only the day, with its year: "Nov 12, 2026". */
 /** Only the day, without its year: beside a call of the last days ("Dec 24 call"). */
 export function shortDay(iso: string, zone?: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: zone });
+  return new Date(iso).toLocaleDateString(dateLocaleNow(), { month: "short", day: "numeric", timeZone: zone });
 }
 
 export function dateOnly(iso: string, zone?: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: zone });
+  return new Date(iso).toLocaleDateString(dateLocaleNow(), { year: "numeric", month: "short", day: "numeric", timeZone: zone });
 }
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plainDay = (day: string) => new Date(`${day}T12:00:00Z`);
 /** A day's name: "Fri 20", or "Friday, November 20" when long. */
 export function dayName(day: string, long = false): string {
-  return plainDay(day).toLocaleDateString(undefined, { weekday: long ? "long" : "short", day: "numeric", ...(long ? { month: "long" } : {}), timeZone: "UTC" });
+  return plainDay(day).toLocaleDateString(dateLocaleNow(), { weekday: long ? "long" : "short", day: "numeric", ...(long ? { month: "long" } : {}), timeZone: "UTC" });
 }
 /** The month, or the two months, the days in view lie in: "November 2026". */
 export function monthsOf(days: string[]): string {
-  return [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
+  return [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(dateLocaleNow(), { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
 }
 /** The first and the last of the days in view, "Nov 29 – Dec 5, 2026": the heading over days that hold nothing, which have no day names of their own (plans/75-easier-to-use.md, part 4). */
 export function datesOf(days: string[]): string {
   const last = days[days.length - 1];
-  return `${plainDay(days[0]).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })} – ${plainDay(last).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
+  return `${plainDay(days[0]).toLocaleDateString(dateLocaleNow(), { month: "short", day: "numeric", timeZone: "UTC" })} – ${plainDay(last).toLocaleDateString(dateLocaleNow(), { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
 }
 export const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] ?? name;
-/** A person's average, written out as the website writes it: "★ 4.8 from 21 ratings". */
-export function ratingWords(rating: { average: number; count: number } | null, newText: string): string {
-  return rating ? `★ ${rating.average.toFixed(1)} from ${rating.count} ratings` : newText;
+/** A person's average, written out as the website writes it: "★ 4.8 from 21 ratings". `words` is the area "small" in the language in effect. */
+export function ratingWords(words: typeof SMALL_WORDS, rating: { average: number; count: number } | null, newText: string, language: Language): string {
+  return rating ? `★ ${averageSaid(words, rating, language)}` : newText;
 }
 /** How long, as a running clock: "4:32", or "1:04:32". */
 export function clockWords(totalSeconds: number): string {
@@ -358,10 +365,10 @@ export function clockWords(totalSeconds: number): string {
  * start: the phone's count alone is not believed for it. In between it says that the call starts
  * now, and the screen asks the server again.
  */
-export function startLine(startsAt: number, serverNow: number, now: number): string {
+export function startLine(words: typeof SMALL_WORDS, startsAt: number, serverNow: number, now: number, language: Language): string {
   const untilStart = (startsAt - now) / 1000;
   if (untilStart > 0) return `The call starts in ${clockWords(untilStart)}.`;
-  return serverNow >= startsAt ? `The booked start was ${agoWords(-untilStart)}.` : "The call starts now.";
+  return serverNow >= startsAt ? `The booked start was ${agoWords(words, -untilStart, language)}.` : "The call starts now.";
 }
 
 // The website's own words for a countdown, for "how long ago", and for the calls before: read as they are.

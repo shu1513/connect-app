@@ -266,13 +266,18 @@ describe("times are taken as the hands stand, whatever zone the phone is in", ()
   });
 
   it("is written out for a person to read", () => {
-    expect(stampWords("2026-12-24T09:00")).toBe("Thu, Dec 24, 2026, 9:00 AM");
-    expect([clockRead("00:00"), clockRead("12:05"), clockRead("15:00"), clockRead("")]).toEqual(["12:00 AM", "12:05 PM", "3:00 PM", ""]);
-    expect(stampWords("")).toBe("");
+    expect(stampWords("2026-12-24T09:00", "en")).toBe("Thu, Dec 24, 2026, 9:00 AM");
+    expect([clockRead("00:00", "en"), clockRead("12:05", "en"), clockRead("15:00", "en"), clockRead("", "en")]).toEqual(["12:00 AM", "12:05 PM", "3:00 PM", ""]);
+    expect(stampWords("", "en")).toBe("");
     // A day alone, for a note with a date: its words, and nothing for what is no day.
-    expect(dayRead("2026-12-12")).toBe("Sat, Dec 12, 2026");
-    expect(dayRead("2026-12-12T09:00")).toBe("");
-    expect(dayRead("")).toBe("");
+    expect(dayRead("2026-12-12", "en")).toBe("Sat, Dec 12, 2026");
+    expect(dayRead("2026-12-12T09:00", "en")).toBe("");
+    expect(dayRead("", "en")).toBe("");
+    // Another language writes the day and the time its own way (plans/171, part 2, rule 7).
+    expect(clockRead("15:00", "de")).toBe("15:00");
+    expect(dayRead("2026-12-12", "de")).toBe(new Intl.DateTimeFormat("de", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(new Date("2026-12-12T12:00:00Z")));
+    expect(stampWords("2026-12-24T09:00", "de")).toBe(`${dayRead("2026-12-24", "de")}, ${clockRead("09:00", "de")}`);
+    expect(stampWords("2026-12-24T09:00", "de")).toContain("Dez");
   });
 });
 

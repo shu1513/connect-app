@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SMALL_WORDS } from "./small-words";
 import { agoWords, callsBeforeWords, countdownWords, dayAfter, dayOf, nextCall, notHeldWords, notOver, urgent } from "./rules";
 
 const at = (iso: string) => new Date(iso);
@@ -73,44 +74,44 @@ describe("the next call", () => {
 
 describe("what the countdown says", () => {
   it("counts whole days from two days on", () => {
-    expect(countdownWords(3 * 86_400 + 5 * 3600)).toEqual({ text: "in 3 days", everySecond: false });
-    expect(countdownWords(2 * 86_400)).toEqual({ text: "in 2 days", everySecond: false });
+    expect(countdownWords(SMALL_WORDS, 3 * 86_400 + 5 * 3600, "en")).toEqual({ text: "in 3 days", everySecond: false });
+    expect(countdownWords(SMALL_WORDS, 2 * 86_400, "en")).toEqual({ text: "in 2 days", everySecond: false });
   });
   it("adds the hours to one day", () => {
-    expect(countdownWords(2 * 86_400 - 1)).toEqual({ text: "in 1 day 23 hours", everySecond: false });
-    expect(countdownWords(86_400 + 3600)).toEqual({ text: "in 1 day 1 hour", everySecond: false });
-    expect(countdownWords(86_400)).toEqual({ text: "in 1 day", everySecond: false });
+    expect(countdownWords(SMALL_WORDS, 2 * 86_400 - 1, "en")).toEqual({ text: "in 1 day 23 hours", everySecond: false });
+    expect(countdownWords(SMALL_WORDS, 86_400 + 3600, "en")).toEqual({ text: "in 1 day 1 hour", everySecond: false });
+    expect(countdownWords(SMALL_WORDS, 86_400, "en")).toEqual({ text: "in 1 day", everySecond: false });
   });
   it("says hours and minutes under a day", () => {
-    expect(countdownWords(86_400 - 1)).toEqual({ text: "in 23 hours 59 minutes", everySecond: false });
-    expect(countdownWords(5 * 3600 + 12 * 60 + 40)).toEqual({ text: "in 5 hours 12 minutes", everySecond: false });
-    expect(countdownWords(3600 + 60)).toEqual({ text: "in 1 hour 1 minute", everySecond: false });
-    expect(countdownWords(3600)).toEqual({ text: "in 1 hour", everySecond: false });
+    expect(countdownWords(SMALL_WORDS, 86_400 - 1, "en")).toEqual({ text: "in 23 hours 59 minutes", everySecond: false });
+    expect(countdownWords(SMALL_WORDS, 5 * 3600 + 12 * 60 + 40, "en")).toEqual({ text: "in 5 hours 12 minutes", everySecond: false });
+    expect(countdownWords(SMALL_WORDS, 3600 + 60, "en")).toEqual({ text: "in 1 hour 1 minute", everySecond: false });
+    expect(countdownWords(SMALL_WORDS, 3600, "en")).toEqual({ text: "in 1 hour", everySecond: false });
   });
   it("shows minutes and seconds in the last hour, and moves every second", () => {
-    expect(countdownWords(3599)).toEqual({ text: "59:59", everySecond: true });
-    expect(countdownWords(754)).toEqual({ text: "12:34", everySecond: true });
-    expect(countdownWords(60)).toEqual({ text: "1:00", everySecond: true });
-    expect(countdownWords(9.9)).toEqual({ text: "0:09", everySecond: true });
-    expect(countdownWords(1)).toEqual({ text: "0:01", everySecond: true });
+    expect(countdownWords(SMALL_WORDS, 3599, "en")).toEqual({ text: "59:59", everySecond: true });
+    expect(countdownWords(SMALL_WORDS, 754, "en")).toEqual({ text: "12:34", everySecond: true });
+    expect(countdownWords(SMALL_WORDS, 60, "en")).toEqual({ text: "1:00", everySecond: true });
+    expect(countdownWords(SMALL_WORDS, 9.9, "en")).toEqual({ text: "0:09", everySecond: true });
+    expect(countdownWords(SMALL_WORDS, 1, "en")).toEqual({ text: "0:01", everySecond: true });
   });
   it("says nothing at zero and after: the server has the word then", () => {
-    expect(countdownWords(0.9)).toBeNull();
-    expect(countdownWords(0)).toBeNull();
-    expect(countdownWords(-30)).toBeNull();
+    expect(countdownWords(SMALL_WORDS, 0.9, "en")).toBeNull();
+    expect(countdownWords(SMALL_WORDS, 0, "en")).toBeNull();
+    expect(countdownWords(SMALL_WORDS, -30, "en")).toBeNull();
   });
 });
 
 describe("how long ago the booked start was", () => {
   it("is 'just now' in the first minute", () => {
-    expect(agoWords(0)).toBe("just now");
-    expect(agoWords(59)).toBe("just now");
+    expect(agoWords(SMALL_WORDS, 0, "en")).toBe("just now");
+    expect(agoWords(SMALL_WORDS, 59, "en")).toBe("just now");
   });
   it("counts minutes, then hours and minutes", () => {
-    expect(agoWords(60)).toBe("1 minute ago");
-    expect(agoWords(59 * 60 + 59)).toBe("59 minutes ago");
-    expect(agoWords(3600)).toBe("1 hour ago");
-    expect(agoWords(359 * 60)).toBe("5 hours 59 minutes ago");
+    expect(agoWords(SMALL_WORDS, 60, "en")).toBe("1 minute ago");
+    expect(agoWords(SMALL_WORDS, 59 * 60 + 59, "en")).toBe("59 minutes ago");
+    expect(agoWords(SMALL_WORDS, 3600, "en")).toBe("1 hour ago");
+    expect(agoWords(SMALL_WORDS, 359 * 60, "en")).toBe("5 hours 59 minutes ago");
   });
 });
 

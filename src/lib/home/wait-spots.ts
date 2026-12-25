@@ -12,6 +12,7 @@ import { addDays, minuteOfDay } from "./calendar";
 import { dayLong, HOURS_GRID, weekdayOfDay } from "./hours-draft";
 import { dayOf } from "./rules";
 import { hourName, markOf } from "./wait-hours";
+import { ENGLISH } from "./languages";
 
 /** A stretch inside one calendar day, in minutes of that day on her clock (as `segmentsOf` gives them). */
 export type DayPart = { day: string; from: number; to: number };
@@ -132,5 +133,6 @@ export function dayToShowFor(day: string, columns: 3 | 7, today: string): string
  */
 export function spotWords(day: string, hour: number, people: number, stands: Stands | "add"): string {
   const more = stands === "add" ? SPOT_WORDS.add : stands === "taken" ? SPOT_WORDS.taken : stands === "off" ? SPOT_WORDS.off : stands === "open" ? SPOT_WORDS.open : null;
-  return `${dayLong(day)}, ${hourName(hour)} to ${hourName((hour + 1) % 24)}. ${SPOT_WORDS.people(people)}.${more ? ` ${more}.` : ""}`;
+  // plans/171, part 2: this screen is moved by a later piece.
+  return `${dayLong(day)}, ${hourName(hour, ENGLISH)} to ${hourName((hour + 1) % 24, ENGLISH)}. ${SPOT_WORDS.people(people)}.${more ? ` ${more}.` : ""}`;
 }

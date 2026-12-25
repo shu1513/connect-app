@@ -12,6 +12,8 @@ export const LENGTH_WORDS = {
   minutes: "{minutes, plural, one {# minute} other {# minutes}}",
   /** An hour or more with minutes left over: "1 hour 30 minutes". Both blanks are filled with the two above. */
   both: "{hours} {minutes}",
+  /** A notice of whole days: "1 day", "2 days". */
+  days: "{days, plural, one {# day} other {# days}}",
 } as const;
 
 export function lengthSaid(words: typeof LENGTH_WORDS, minutes: number, language: string): string {
@@ -20,4 +22,13 @@ export function lengthSaid(words: typeof LENGTH_WORDS, minutes: number, language
   if (hours === 0) return say(words.minutes, { minutes: rest }, language);
   if (rest === 0) return say(words.hours, { hours }, language);
   return say(words.both, { hours: say(words.hours, { hours }, language), minutes: say(words.minutes, { minutes: rest }, language) }, language);
+}
+
+/**
+ * A notice in words: "10 minutes", "1 hour", "4 hours", and in whole days where it is whole days: "1 day", "2 days".
+ * English says the same as `noticeWords` (src/lib/booking/rules.ts), which the pages that are not translated yet still use.
+ */
+export function noticeSaid(words: typeof LENGTH_WORDS, minutes: number, language: string): string {
+  if (minutes % 1440 !== 0) return lengthSaid(words, minutes, language);
+  return say(words.days, { days: minutes / 1440 }, language);
 }

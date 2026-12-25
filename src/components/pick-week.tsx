@@ -3,6 +3,7 @@
 import { type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { KeepWeek } from "@/lib/booking/kept-times";
 import { KEPT_WORDS } from "@/lib/booking/kept-words";
+import { useDateLocale } from "@/components/page-language";
 import { addDays, CALENDAR, daysInView, dayToMoveTo, minuteOfDay, segmentsOf } from "@/lib/home/calendar";
 import { clockWords, HOURS_GRID } from "@/lib/home/hours-draft";
 import { fieldOfStart, isBefore, type KeepStart, startAt, startOfField, partsOf, startPressed, touchesTaken } from "@/lib/home/keep-draft";
@@ -86,6 +87,8 @@ export function PickWeek({
   /** How many hours the window shows at most before it scrolls. */
   hours?: number;
 }) {
+  // Dates and clock times follow the language of the page (plans/171, part 2, rule 7): the browser's own way in English.
+  const locale = useDateLocale();
   const wide = useSyncExternalStore(
     watchWidth,
     () => window.matchMedia(WIDE).matches,
@@ -208,8 +211,8 @@ export function PickWeek({
   const blockParts = begun ? partsOf(begun, 0, minutes) : [];
   const restParts = begun ? partsOf(begun, minutes, minutes + week.breakMinutes) : [];
   const acrossDays = { gridTemplateColumns: `2.75rem repeat(${columns}, minmax(0, 1fr))` };
-  const months = [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
-  const dayName = (one: string) => plainDay(one).toLocaleDateString(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" });
+  const months = [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
+  const dayName = (one: string) => plainDay(one).toLocaleDateString(locale, { weekday: "short", day: "numeric", timeZone: "UTC" });
   const arrow = "inline-flex size-11 items-center justify-center rounded-full border border-[#d6d3d1] text-lg hover:bg-[#f5f5f4] disabled:opacity-40";
   // About `hours` hours, less on a low screen.
   const windowAtMost = `min(${hours * HOUR}px, max(${5 * HOUR}px, calc(100dvh - 20rem)))`;
@@ -243,7 +246,7 @@ export function PickWeek({
             <div className="relative" style={{ height: HEIGHT }}>
               {Array.from({ length: 24 }, (_, index) => (
                 <span key={index} className="absolute right-1.5 -translate-y-1/2 text-[11px] text-[#78716c]" style={{ top: index * HOUR }}>
-                  {index === 0 ? "" : new Date(Date.UTC(2020, 0, 1, index)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" })}
+                  {index === 0 ? "" : new Date(Date.UTC(2020, 0, 1, index)).toLocaleTimeString(locale, { hour: "numeric", timeZone: "UTC" })}
                 </span>
               ))}
             </div>

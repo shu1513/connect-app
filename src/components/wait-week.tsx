@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { usePageLanguage } from "@/components/page-language";
+import type { Language } from "@/lib/home/languages";
 import { blockPulled, blocksOf, blockTimes, dayShort, dayWhole, hourName, markOf, WAIT_WEEK, WAIT_WORDS, wholeDayNeeded, withBlockPulled, withoutBlock, withStretch, type WaitBlock } from "@/lib/home/wait-hours";
 
 /** How tall one hour is drawn, in pixels. */
@@ -11,7 +13,7 @@ const PRESS = 4;
 /** A block as it is drawn: its times one under the other, in the middle of a narrow column. Under a finger the words begin under the upper edge's grip; on the narrowest phones they are smaller, to fit. */
 const BLOCK = "pointer-events-none absolute inset-x-px overflow-hidden rounded-md pt-0.5 text-center text-[11px] font-semibold leading-[13px] tracking-tight whitespace-nowrap max-[389px]:text-[10px] max-[359px]:text-[9px] max-[359px]:tracking-tighter [@media(pointer:coarse)]:pt-2";
 // (Each line by its place, not by its words: a block from midnight to midnight says "12 AM" twice.)
-const lines = (block: WaitBlock) => blockTimes(block).map((time, index) => <span key={index} className="block">{time}</span>);
+const lines = (block: WaitBlock, language: Language) => blockTimes(block, language).map((time, index) => <span key={index} className="block">{time}</span>);
 
 /** What is being dragged, as it is drawn: a new stretch painted on empty time, or one edge of a block. */
 type Paint = { kind: "paint"; weekday: number; anchor: number; at: number };
@@ -40,6 +42,8 @@ type Live = { pointer: number; fromX: number; fromY: number; moved: boolean; beg
 export function WaitWeek({ label, days, marks, onChange }: { label: string; days: number[]; marks: Set<number>; onChange: (marks: number[]) => void }) {
   // Hours of his that lie early or late open the whole day, and it stays open until he asks for fewer hours: taking
   // such an hour away must not fold the week up under his pointer, or under the button a keyboard stands on.
+  // The names of the days and hours follow the page's language (plans/171, piece 2a).
+  const language = usePageLanguage();
   const [whole, setWhole] = useState(() => wholeDayNeeded(marks));
   const [drag, setDrag] = useState<Paint | Pull | null>(null);
   const live = useRef<Live | null>(null);
@@ -156,13 +160,13 @@ export function WaitWeek({ label, days, marks, onChange }: { label: string; days
         <span />
         {days.map((weekday) => (
           <span key={weekday} className="pb-1 text-center text-xs font-semibold">
-            {dayShort(weekday)}
+            {dayShort(weekday, language)}
           </span>
         ))}
         <div aria-hidden className="relative" style={{ height }}>
           {hours.map((hour, index) => (
             <span key={hour} className="absolute left-0 whitespace-nowrap text-xs leading-none opacity-70" style={{ top: index * ROW + 2 }}>
-              {hourName(hour)}
+              {hourName(hour, language)}
             </span>
           ))}
         </div>
@@ -176,13 +180,13 @@ export function WaitWeek({ label, days, marks, onChange }: { label: string; days
                 const at = pull && pull.block.from === block.from ? pull.pulled : block;
                 return (
                   <div key={block.from} aria-hidden data-wait-block={`${at.from}-${at.to}`} className={`${BLOCK} bg-[#2563eb] text-white`} style={{ top: place(at).top + 1, height: place(at).height - 1 }}>
-                    {lines(at)}
+                    {lines(at, language)}
                   </div>
                 );
               })}
               {ghost && (
                 <div aria-hidden data-wait-ghost className={`${BLOCK} border border-dashed border-[#2563eb] bg-[#dbeafe] text-[#1e3a8a]`} style={{ top: place(ghost).top + 1, height: place(ghost).height - 1 }}>
-                  {lines(ghost)}
+                  {lines(ghost, language)}
                 </div>
               )}
               {hours.map((hour, index) => {
@@ -192,7 +196,7 @@ export function WaitWeek({ label, days, marks, onChange }: { label: string; days
                     key={hour}
                     type="button"
                     aria-pressed={on}
-                    aria-label={`${dayWhole(weekday)} ${hourName(hour)}`}
+                    aria-label={`${dayWhole(weekday, language)} ${hourName(hour, language)}`}
                     data-mark={markOf(weekday, hour)}
                     onPointerDown={beginPaint(weekday, hour)}
                     onClick={pressed(weekday, hour)}

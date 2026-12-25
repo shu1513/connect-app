@@ -271,6 +271,7 @@ export async function followingFor(person: Asker, switches: AppSwitches, now: Da
             and: FOLLOWING_WORDS.and,
             anyTime: FOLLOWING_WORDS.anyTime,
             save: FOLLOWING_WORDS.save,
+            // plans/171, part 2: this screen is moved by a later piece. (Then: `hourNames(language)`.)
             hours: HOUR_NAMES.map(({ hour, label }) => ({ value: hour * 60, words: label })),
           }
         : null,

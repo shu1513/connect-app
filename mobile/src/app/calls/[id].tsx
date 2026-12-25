@@ -13,6 +13,7 @@ import { photosTogether } from "../../../../src/lib/home/we-talked";
 import { CustomerVideos } from "@/home/customer-videos";
 import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "@/home/we-talked";
 import { countdownWords, localTime, startLine } from "@/lib/home-rules";
+import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { moveOf } from "@/lib/proposal-rules";
 import { openCalendarFile, openOutside } from "@/lib/website";
@@ -517,6 +518,9 @@ function OneCall({ id }: { id: string }) {
  */
 function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: NonNullable<AppCallPage["room"]>; onDue: () => void; onEnter: () => void }) {
   const colors = useColors();
+  // The small words many screens say alike (the countdown, "ago", a person's average), in the language in effect (plans/171, piece 2a).
+  const small = useWords("small");
+  const language = useLanguage();
   const drawnAt = Date.parse(page.serverNow);
   const [passed, setPassed] = useState(0);
   useEffect(() => {
@@ -537,7 +541,7 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
     onDue();
   }, [due, onDue]);
 
-  const words = countdownWords((opensAt - now) / 1000);
+  const words = countdownWords(small, (opensAt - now) / 1000, language);
   return (
     <>
     {/* "$40.00 is held on your card. You are charged after the call.": gone at the booked start by this screen's own count, also when the server cannot be asked again (plans/63-three-small-decisions.md). */}
@@ -547,7 +551,7 @@ function Countdown({ page, room, onDue, onEnter }: { page: AppCallPage; room: No
         <>
           {/* A call now has no booked start: it started when she accepted (plans/151). */}
           <Heading>{page.noLength ? "The call has started" : "The room is open"}</Heading>
-          {page.noLength ? null : <Words soft>{startLine(startsAt, drawnAt, now)}</Words>}
+          {page.noLength ? null : <Words soft>{startLine(small, startsAt, drawnAt, now, language)}</Words>}
           {/* On to the call's own screen: the camera check, and then the room. Whether one may enter is the server's word there. */}
           <Button label={room.enter} onPress={onEnter} />
         </>

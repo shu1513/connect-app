@@ -4,6 +4,8 @@ import { AboutCustomer } from "@/components/about-customer";
 import { CustomerAccounts } from "@/components/customer-accounts";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
+import { ENGLISH } from "@/lib/home/languages";
+import { SMALL_WORDS } from "@/lib/home/small-words";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { dayInZone } from "@/lib/booking/calendar";
@@ -91,7 +93,8 @@ export default async function HostFollowersPage(props: PageProps<"/host/follower
                           )}
                         </p>
                         <p className="mt-1 text-[#57534e]">
-                          <Rating shown={card.asked.rating} newText={WAITING_WORDS.newCustomer} />
+                          {/* plans/171, part 2: this screen is moved by a later piece. */}
+                          <Rating shown={card.asked.rating} newText={WAITING_WORDS.newCustomer} words={SMALL_WORDS} language={ENGLISH} />
                           {card.asked.idConfirmed && <span className="text-green-700"> · {WAITING_WORDS.idConfirmed}</span>}
                           {card.asked.member && <span> · {FOLLOWERS_WORDS.member}</span>}
                         </p>

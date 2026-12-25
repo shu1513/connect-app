@@ -42,11 +42,12 @@ import { askWindow, canStillAccept, extensionPriceCents, MAX_REQUESTS_PER_CALL, 
 import { MORE_TIME_WORDS } from "./words";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { Refusal } from "@/lib/home/refusal";
 
 type Reader = Pick<typeof db, "select">;
 
 /** A problem the person can understand. Its message is safe to show them. */
-export class ExtendError extends Error {}
+export class ExtendError<T extends string = string> extends Refusal<T> {}
 
 const NO_LONGER = "Time can no longer be added to this call.";
 const NO_CARD = "Time cannot be added to this call by card, because your membership has no saved card any more. The call ends as booked.";

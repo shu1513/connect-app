@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { lengthWords } from "@/lib/booking/rules";
-import { LENGTH_WORDS, lengthSaid } from "./length-words";
+import { lengthWords, noticeWords } from "@/lib/booking/rules";
+import { LENGTH_WORDS, lengthSaid, noticeSaid } from "./length-words";
 import { translated } from "./translated";
 
 describe("a length of time in words", () => {
@@ -27,5 +27,14 @@ describe("a length of time in words", () => {
     expect(lengthSaid(LENGTH_WORDS, 0, "fr")).toBe("0 minute");
     expect(lengthSaid(french, 1, "fr")).toBe("1 minute");
     expect(lengthSaid(french, 90, "fr")).toBe("1 hour 30 minutes");
+  });
+
+  it("a notice says whole days as days, in English as the pages that are not moved yet say it (plans/171, piece 2a)", () => {
+    for (const minutes of [10, 60, 240, 1440, 1500, 2880, 4320, 10080]) expect(noticeSaid(LENGTH_WORDS, minutes, "en"), String(minutes)).toBe(noticeWords(minutes));
+    expect(noticeSaid(LENGTH_WORDS, 1440, "en")).toBe("1 day");
+    expect(noticeSaid(LENGTH_WORDS, 2880, "en")).toBe("2 days");
+    const german = translated(LENGTH_WORDS, { days: [LENGTH_WORDS.days, "{days, plural, one {# Tag} other {# Tage}}"] });
+    expect(noticeSaid(german, 1440, "de")).toBe("1 Tag");
+    expect(noticeSaid(german, 4320, "de")).toBe("3 Tage");
   });
 });

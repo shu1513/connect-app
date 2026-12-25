@@ -12,11 +12,13 @@
 import "server-only";
 import { errorSummary } from "@/lib/email";
 import { ENGLISH, tagsOf, type Language } from "@/lib/home/languages";
+import type { Refusal as Refused } from "@/lib/home/refusal";
 import { say } from "@/lib/home/say";
 import { languageOfAsker } from "@/lib/language-kept";
 import { switches, type Switches } from "@/lib/safety/switches";
 import { signedInFrom, type SignedIn } from "@/lib/session";
 import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
 import { comesTheAppsWay, isTooOld, LANGUAGE_HEADER, signInFrom, whyNot, type AppClient, type Who } from "./rules";
 import type { Refusal, RefusalCode } from "./types";
 import { APP_NAME } from "../home/app-name";
@@ -48,6 +50,15 @@ const NOT_KEPT = { "cache-control": "private, no-store" };
 export function refuse(code: RefusalCode, message?: string, page?: string, language: Language = ENGLISH): Response {
   const body: Refusal = { error: { code, message: message ?? say(words(language, "door")[code] as string, { app: APP_NAME }, language), ...(page ? { page } : {}) } };
   return Response.json(body, { status: STATUS[code], headers: NOT_KEPT });
+}
+
+/**
+ * A refusal for a refusal that was caught (plans/171, part 2, rule 3): it says its own sentence in the asker's
+ * language, with its own values. Only for a `Refusal` (the type's own name here is "Refused"): any other error is
+ * not for a person to read, and is thrown on.
+ */
+export function refuseWith(code: RefusalCode, error: Refused, language: Language, page?: string): Response {
+  return refuse(code, refusalSaid(error, language), page, language);
 }
 
 /** An answer of the door. */

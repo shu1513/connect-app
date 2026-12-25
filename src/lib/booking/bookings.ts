@@ -39,11 +39,12 @@ import { hasBlockFrom, ownDaysFor, stretchesFor, isOpenStart, openStarts, todayI
 import { APP_NAME } from "@/lib/home/app-name";
 import { endWaitInStep } from "@/lib/waits/end";
 import { countRequestInStep } from "@/lib/posts/result-request";
+import { Refusal } from "@/lib/home/refusal";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** A problem the person can understand. Its message is safe to show them. */
-export class BookingError extends Error {}
+export class BookingError<T extends string = string> extends Refusal<T> {}
 
 const DAY = 24 * 3_600_000;
 export const DECLINED_BY_HOST = "declined by the host";

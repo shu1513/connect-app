@@ -7,6 +7,7 @@ import type { AppBlocked, AppCallLive, AppConnectionPass, AppEnded, AppEndedScre
 import { isId } from "./book-rules";
 import { isRating } from "./results-rules";
 import { messagePlace } from "./conversation-rules";
+import { dateLocaleNow } from "./date-locale";
 import { clockWords } from "./home-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -212,9 +213,9 @@ export function payAfterLine(sent: unknown, when: (iso: string) => string): { li
   return { line, countdown: sent.countdown === null || sent.countdown === undefined ? null : clockSentence(sent.countdown, when) };
 }
 
-/** A moment as a time of day in the phone's own zone and language: "1:58 PM". */
+/** A moment as a time of day in the phone's own zone, written as the language in effect writes it (date-locale.ts): "1:58 PM". */
 export function timeOfDay(iso: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString(dateLocaleNow(), { hour: "numeric", minute: "2-digit" });
 }
 
 /** The end of a call that is paid for afterwards: whatever the server says, later or sooner (such a call's end moves both ways). */

@@ -61,7 +61,7 @@ import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength
 import { isCalendarZone, todayIn } from "@/lib/booking/slots";
 import { weekdayOfDay } from "@/lib/home/hours-draft";
 import { cutTouchesSomeone, hostMinutes } from "@/lib/membership/room";
-import { timeZones, zoneList } from "@/lib/time-zones";
+import { timeZones, ZONE_WORDS, zoneList } from "@/lib/time-zones";
 import { markFor } from "./mark";
 import { mayInApp } from "./rules";
 import type { AppCalendar, AppCalendarDone, AppKeepCard, AppMemberships } from "./types";
@@ -187,7 +187,8 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
     },
     choices: {
       title: CALENDAR_WORDS.choicesTitle,
-      zone: { label: CALENDAR_WORDS.zoneLabel, hint: "", saved: zone, zones: timeZones(), common: zoneList(zone) },
+      // plans/171, part 2: this screen is moved by a later piece.
+      zone: { label: CALENDAR_WORDS.zoneLabel, hint: "", saved: zone, zones: timeZones(), common: zoneList(ZONE_WORDS, zone) },
       lengths: {
         label: CALENDAR_WORDS.lengthsLabel,
         // Her one to three lengths, typed as minutes, with what the screen needs to show a price beside each as she

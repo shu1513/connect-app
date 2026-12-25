@@ -1,6 +1,9 @@
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
 import { calendarView, clockAlone, clockWords, datesOf, isHome, isReminderPeople, lengthOf, localSpan, localTime, placeOf, ratingWords, rowsInOrder, starsWords, startLine } from "./home-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
+import { SMALL_WORDS } from "../../../src/lib/home/small-words";
+import { translated } from "../../../src/lib/home/translated";
+import { dateLocaleFor, dateLocaleIs, dateLocaleNow } from "./date-locale";
 
 const call = (id: string, startsAt: string, minutes: number, more: Partial<AppCall> = {}): AppCall => ({
   id,
@@ -426,13 +429,13 @@ describe("small words", () => {
     const start = Date.parse("2026-11-30T17:07:00Z");
     const s = 1000;
     // Before the start, by the phone's count from the server's time: a countdown.
-    expect(startLine(start, start - 120 * s, start - 96 * s)).toBe("The call starts in 1:36.");
+    expect(startLine(SMALL_WORDS, start, start - 120 * s, start - 96 * s, "en")).toBe("The call starts in 1:36.");
     // The phone's count has reached the start, but the answer on the screen was made before it: never "was just now".
-    expect(startLine(start, start - 120 * s, start)).toBe("The call starts now.");
-    expect(startLine(start, start - 120 * s, start + 40 * s)).toBe("The call starts now.");
+    expect(startLine(SMALL_WORDS, start, start - 120 * s, start, "en")).toBe("The call starts now.");
+    expect(startLine(SMALL_WORDS, start, start - 120 * s, start + 40 * s, "en")).toBe("The call starts now.");
     // An answer the server made at or after the start: how long ago.
-    expect(startLine(start, start, start + 20 * s)).toBe("The booked start was just now.");
-    expect(startLine(start, start + 5 * s, start + 185 * s)).toBe("The booked start was 3 minutes ago.");
+    expect(startLine(SMALL_WORDS, start, start, start + 20 * s, "en")).toBe("The booked start was just now.");
+    expect(startLine(SMALL_WORDS, start, start + 5 * s, start + 185 * s, "en")).toBe("The booked start was 3 minutes ago.");
   });
 
   it("writes a block's time without \"AM\" or \"PM\", as the website's calendar does", () => {
@@ -447,9 +450,43 @@ describe("small words", () => {
     expect(starsWords(5)).toBe("5 stars");
   });
 
+  it("says the two in another language's own order, once that language has its sentences (plans/171, piece 2a)", () => {
+    // Made-up Japanese, where the number comes before "ago" in another place and the count stands first.
+    const japanese = translated(SMALL_WORDS, {
+      minutesAgo: [SMALL_WORDS.minutesAgo, "{minutes, plural, other {#分前}}"],
+      average: [SMALL_WORDS.average, "評価{count, plural, other {#件}}で{average}"],
+    });
+    const start = Date.parse("2026-11-30T17:07:00Z");
+    expect(startLine(japanese, start, start + 5000, start + 185_000, "ja")).toBe("The booked start was 3分前.");
+    expect(ratingWords(japanese, { average: 4.8, count: 21 }, "", "ja")).toBe("★ 評価21件で4.8");
+    // A sentence with no translation yet stays English, with English plurals.
+    expect(startLine(japanese, start, start + 5000, start + 3 * 3600_000 + 65_000, "ja")).toBe("The booked start was 3 hours 1 minute ago.");
+  });
+
+  it("writes dates the phone's own way in English and in the phone's own language, and names the language otherwise (plans/171, part 2, rule 7)", () => {
+    expect(dateLocaleFor("en", "ja-JP,en")).toBeUndefined();
+    expect(dateLocaleFor("de", "de-AT,en")).toBeUndefined();
+    expect(dateLocaleFor("de", "en-US,de")).toBe("de");
+    expect(dateLocaleFor("pt-BR", "en")).toBe("pt-BR");
+    expect(dateLocaleFor("ja", "")).toBe("ja");
+    // Until the language is said, and in English, the writers below are handed nothing: the phone's own way, as before.
+    expect(dateLocaleNow()).toBeUndefined();
+    const moment = "2026-12-08T22:00:00Z";
+    const english = [localTime(moment, { zone: "Europe/Berlin" }), clockAlone(moment, "Europe/Berlin")];
+    dateLocaleIs("en", "en-US");
+    expect([localTime(moment, { zone: "Europe/Berlin" }), clockAlone(moment, "Europe/Berlin")]).toEqual(english);
+    // German on an English phone: the month and the clock are German.
+    dateLocaleIs("de", "en-US");
+    expect(dateLocaleNow()).toBe("de");
+    expect(localTime(moment, { zone: "Europe/Berlin" })).toBe(`${new Date(moment).toLocaleDateString("de", { month: "short", day: "numeric", timeZone: "Europe/Berlin" })}, ${new Date(moment).toLocaleTimeString("de", { hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone: "Europe/Berlin" })}`);
+    expect(clockAlone(moment, "Europe/Berlin")).toBe("23:00");
+    dateLocaleIs("en", "en-US");
+    expect(dateLocaleNow()).toBeUndefined();
+  });
+
   it("writes an average as the website does", () => {
-    expect(ratingWords({ average: 4.8, count: 21 }, `New on ${APP_NAME}`)).toBe("★ 4.8 from 21 ratings");
-    expect(ratingWords(null, `New on ${APP_NAME}`)).toBe(`New on ${APP_NAME}`);
+    expect(ratingWords(SMALL_WORDS, { average: 4.8, count: 21 }, `New on ${APP_NAME}`, "en")).toBe("★ 4.8 from 21 ratings");
+    expect(ratingWords(SMALL_WORDS, null, `New on ${APP_NAME}`, "en")).toBe(`New on ${APP_NAME}`);
   });
 });
 

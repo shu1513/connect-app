@@ -10,6 +10,7 @@ import { getLocales } from "expo-localization";
 import * as SecureStore from "expo-secure-store";
 import { useSyncExternalStore } from "react";
 import { directionOf, type Language } from "../../../src/lib/home/languages";
+import { dateLocaleIs, dateLocaleNow } from "./date-locale";
 import { keptLanguage, phoneTags } from "./language-rules";
 import { wordsIn, type APP_AREAS, type AppArea } from "./words";
 
@@ -25,6 +26,8 @@ function readKept(): Language {
 }
 
 let now: Language = readKept();
+// Dates and clock times follow the language in effect (date-locale.ts).
+dateLocaleIs(now, phoneLanguages());
 const watching = new Set<() => void>();
 
 /** The language in effect, for code that is not a screen (what a step answers, a sentence kept for later). */
@@ -35,6 +38,8 @@ export const languageNow = (): Language => now;
  * of the server's sentences in the old language is then thrown away by the caller.
  */
 export function languageIs(language: Language): boolean {
+  // Also when the language stays: the phone's own language may have been changed while the app was open, and dates follow both.
+  dateLocaleIs(language, phoneLanguages());
   if (language === now) return false;
   now = language;
   // Kept for the next opening. If the phone cannot write it, the next opening starts in the old one for a moment.
@@ -63,6 +68,15 @@ export function useWords<Area extends AppArea>(area: Area): (typeof APP_AREAS)[A
 /** The same, for code that is not a screen. */
 export function wordsNow<Area extends AppArea>(area: Area): (typeof APP_AREAS)[Area] {
   return wordsIn(now, area);
+}
+
+/**
+ * How a date or a clock time is written, for a screen that writes one itself: the twin of the website's
+ * `useDateLocale` (plans/171, part 2, rule 7). The screen is drawn again when the language changes.
+ */
+export function useDateLocale(): string | undefined {
+  useLanguage();
+  return dateLocaleNow();
 }
 
 /** Whether the language in effect is written from right to left (Arabic). */

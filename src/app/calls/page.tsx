@@ -4,6 +4,7 @@ import { LocalTime } from "@/components/local-time";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { CALL_WORDS } from "@/lib/call-page/words";
+import { ENGLISH } from "@/lib/home/languages";
 import { listCalls, pastCallRows } from "@/lib/home/list-calls";
 import { refundStatusOf } from "@/lib/refunds/requests";
 import { ownRatingsOf } from "@/lib/ratings/ratings";
@@ -33,7 +34,8 @@ export default async function PastCallsPage(props: PageProps<"/calls">) {
 
   // Each call described in the one place that decides who is named how and what the money line says, for this
   // page, the home page and the phone app alike.
-  const rowOf = new Map((await listCalls(user.id, calls, now)).map((row) => [row.id, row]));
+  // plans/171, part 2: this screen is moved by a later piece.
+  const rowOf = new Map((await listCalls(user.id, calls, now, ENGLISH)).map((row) => [row.id, row]));
   const ratingOf = await ownRatingsOf(user.id, calls, now);
   const pageLink = (n: number) => (n === 1 ? "/calls" : `/calls?page=${n}`);
   const plainLink = "inline-flex min-h-11 items-center underline underline-offset-2";

@@ -5,6 +5,7 @@ import { CustomerVideos } from "@/components/customer-videos";
 import { CustomerAccounts } from "@/components/customer-accounts";
 import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
+import { useDateLocale } from "@/components/page-language";
 import { TwoPhotos } from "@/components/we-talked";
 import type { CustomerDetails } from "@/lib/home/rules";
 import { photosTogether } from "@/lib/home/we-talked";
@@ -71,11 +72,13 @@ export function CallPhoto({ call, big = false }: { call: Pick<ListedCall, "photo
  * told about the customer. In the row of a list, and in the box the calendar opens for a call (plans/93-calendar-pop-up.md).
  */
 export function CallWords({ call, timeOnly, page = false }: { call: ListedCall; timeOnly: boolean; /** In the box of one call: with the link to the page about the customer, and her latest note open (plans/164, rules 6 and 19). */ page?: boolean }) {
+  // The clock time follows the language of the page (plans/171, part 2, rule 7). Only the calendar draws this row, and the calendar runs in the browser.
+  const locale = useDateLocale();
   return (
     <div className="min-w-0 flex-1 text-sm">
       <p className="text-base font-bold">
         {timeOnly ? (
-          <time dateTime={call.startsAt}>{new Date(call.startsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}</time>
+          <time dateTime={call.startsAt}>{new Date(call.startsAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZoneName: "short" })}</time>
         ) : (
           <LocalTime iso={call.startsAt} />
         )}{" "}
