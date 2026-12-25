@@ -1,5 +1,5 @@
 /**
- * "Sam paid $420.00 in total" (plans/164-we-talked.md, rule 23): what one customer has paid one host, for the page
+ * "Sam supported me with $420.00 in total" (plans/164-we-talked.md, rule 23): what one customer has paid one host, for the page
  * about that person. The founder, 23 December 2026: "Show what he paid", "with tips and membership".
  *
  * What his card was really charged for her: his calls with her that a card paid for (added time and a late

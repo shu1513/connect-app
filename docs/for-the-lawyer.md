@@ -6855,6 +6855,9 @@ Questions:
    while tips are switched on for the apps. Is there any country hosts are in where showing a
    host such a sum about a customer needs a word in the agreements or the Privacy Policy?
    Each amount in it she could already see one by one (a call's earnings, a tip, a month).
+   Since 25 December 2026 the line reads "Sam supported me with $420.00 in total" (the founder:
+   "paid" sounded too commercial). The sum is the same. Most of it is the price of calls and
+   membership: can "supported" be read as calling that a gift?
 5. Left out of the plan: showing a host the posts of a customer's linked Instagram, TikTok or
    YouTube account. He agreed that his hosts see the account's name (section 82), not his posts.
    What would he have to be told, or agree to, first?

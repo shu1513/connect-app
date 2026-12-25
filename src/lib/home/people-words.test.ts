@@ -23,12 +23,12 @@ describe("a host's people in English, word for word (plans/171, part 3, piece 3t
 
   it("what he paid, his page, his calls and his videos name him as he is", () => {
     // One sentence, with the money as everywhere (plans/164, rule 23).
-    expect([paidSaid(W, "Sam", 42000, "en"), paidSaid(W, "Sam Rivera", 123456, "en")]).toEqual(["Sam paid $420.00 in total", "Sam Rivera paid $1,234.56 in total"]);
+    expect([paidSaid(W, "Sam", 42000, "en"), paidSaid(W, "Sam Rivera", 123456, "en")]).toEqual(["Sam supported me with $420.00 in total", "Sam Rivera supported me with $1,234.56 in total"]);
     expect(pageSaid(W, "Sam", "en")).toBe("Sam's page");
     expect(pastCallsSaid(W, 3, "en")).toBe("Past calls (3)");
     expect(videosTitleSaid(W, "Sam", "en")).toBe("Sam's newest videos");
     // A name that holds a blank or a mark stays the letters it is.
-    expect(paidSaid(W, "{amount}", 500, "en")).toBe("{amount} paid $5.00 in total");
+    expect(paidSaid(W, "{amount}", 500, "en")).toBe("{amount} supported me with $5.00 in total");
     expect(pageSaid(W, "<page>", "en")).toBe("<page>'s page");
   });
 

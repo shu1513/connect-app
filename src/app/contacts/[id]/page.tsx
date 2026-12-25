@@ -150,7 +150,7 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
         <Membership link={link} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} member={memberRows.get(contact.userId) ?? null} open={notice !== null} week={week} said={hostSaidIn(language)} people={said} />
         <div className="mt-4">
           <WeTalkedLines talked={{ times: contact.calls, firstAt: firstAt.toISOString(), lastAt: contact.lastCallAt.toISOString() }} name={together ? null : contact.name} said={words(language, "we-talked")} language={language} />
-          {/* "Sam paid $420.00 in total" (rule 23): only here, never beside a call. Nothing while nothing was paid. */}
+          {/* "Sam supported me with $420.00 in total" (rule 23): only here, never beside a call. Nothing while nothing was paid. */}
           {paidCents > 0 && (
             <p className="opacity-70" data-paid={paidCents}>
               {paidSaid(said, contact.name, paidCents, language)}

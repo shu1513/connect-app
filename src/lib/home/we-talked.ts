@@ -142,6 +142,6 @@ export function talkedLine(words: Pick<WeTalkedWords, "weTalked" | "namedTalked"
 /**
  * The address of the page about one person (plans/164, rule 16): only a host they were a customer of can open it.
  * Her notes about them stand open there. (The link to it beside a call, "Sam's page", a person's row on "People I
- * have talked to" and "Sam paid $420.00 in total" are sentences of the area "people": ./people-words.ts.)
+ * have talked to" and "Sam supported me with $420.00 in total" are sentences of the area "people": ./people-words.ts.)
  */
 export const personPage = (personId: string): string => `/contacts/${encodeURIComponent(personId)}`;

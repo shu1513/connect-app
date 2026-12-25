@@ -336,14 +336,14 @@ async function main() {
       const paidPage = await page(`/contacts/${sam.id}`, maria);
       check(
         "his page says what he paid her in all: the call less its refund, the tip, and the month less what went back or is owed back",
-        (await paidTo(maria.id, sam.id)) === 8300 && paidOn(paidPage.text) === "8300" && paidPage.text.includes(`${sam.name} paid $83.00 in total`),
+        (await paidTo(maria.id, sam.id)) === 8300 && paidOn(paidPage.text) === "8300" && paidPage.text.includes(`${sam.name} supported me with $83.00 in total`),
         `${await paidTo(maria.id, sam.id)} / ${paidOn(paidPage.text)}`,
       );
       check("a held payment, a gift to her project, a call he hosted and his call with another host are no part of it", (await paidTo(nora.id, sam.id)) === 4000 && (await paidTo(maria.id, tess.id)) === 0 && paidOn((await page(`/contacts/${tess.id}`, maria)).text) === null);
       const herOnHis = await page(`/contacts/${maria.id}`, sam);
       check("Sam, who hosted her once, reads on his page about her what SHE paid him: that one call", (await paidTo(sam.id, maria.id)) === 4000 && paidOn(herOnHis.text) === "4000", paidOn(herOnHis.text));
       const customerSees = [await page(`/calls/${older.id}/results`, sam), await page("/contacts", sam), await page("/", sam)];
-      check("it is on no page of the list, of a call or of the home page", !(await page("/contacts", maria)).text.includes("in total") && !(await page("/", maria)).text.includes("paid $") && customerSees.every((one) => !one.text.includes("data-paid")));
+      check("it is on no page of the list, of a call or of the home page", !(await page("/contacts", maria)).text.includes("in total") && !(await page("/", maria)).text.includes("supported me with") && customerSees.every((one) => !one.text.includes("data-paid")));
       // His bank takes the tip back for good.
       await db.insert(schema.disputes).values({ id: `dp_callnote${RUN}`, contributionPaymentId: tipPayment.id, hostId: maria.id, customerId: sam.id, amountCents: 500, reason: "general", stage: "chargeback", status: "lost", openedAt: takenAt, outcome: "lost", endedAt: now } as typeof schema.disputes.$inferInsert);
       check("a charge his bank took back for good is no longer counted", (await paidTo(maria.id, sam.id)) === 7800 && paidOn((await page(`/contacts/${sam.id}`, maria)).text) === "7800");
