@@ -182,6 +182,7 @@ import { PHONE_NOTICE_APP_WORDS } from "@/lib/home/phone-notice-app-words";
 import { CALENDAR_ENTRY_WORDS } from "@/lib/calendar/entry-words";
 import { SHARE_WORDS } from "@/lib/share-link";
 import { REFUND_EMAIL, REFUND_EMAIL_TERMS } from "@/lib/refunds/email-sentences";
+import { PAYOUT_EMAIL, PAYOUT_EMAIL_TERMS } from "@/lib/payments/payout-email-words";
 
 export const AREAS = {
   /** The account page, as the website and the phone apps both say it. */
@@ -584,6 +585,10 @@ export const AREAS = {
   "refund-email": REFUND_EMAIL,
   /** What an email about a refund tells a person about money, a deadline or their rights (piece 5e): until when a host can answer a request and what happens if she does not, what an answer does to the charge, where money or member time goes back to and when the bank shows it, and that no refund is given. An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
   "refund-email-terms": REFUND_EMAIL_TERMS,
+  /** The emails about money that goes to a host (part 5, piece 5h): the subjects and the sentences that state no rule, of "We sent you your earnings", "We could not send you your earnings", "You have $40.00 waiting", "A payment to your bank came back" with the bank's reason, "You can now receive payments", and the email about a price that came down with her top price. Written in the language of the host who receives the email. Only the server says it. */
+  "payout-email": PAYOUT_EMAIL,
+  /** What those emails tell a host about her money: why the app sent her earnings by itself and after how many days, what was sent, what was not and what is still being checked, the collection charge, when the app tries again, what Stripe pays her bank and in which money, what she must put right at Stripe after her bank sent a payment back, and what her price is now and for which requests (piece 5h). She relies on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  "payout-email-terms": PAYOUT_EMAIL_TERMS,
 } as const satisfies Record<string, unknown>;
 
 export type Area = keyof typeof AREAS;

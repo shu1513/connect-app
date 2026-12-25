@@ -23,8 +23,10 @@ import { SUPPORT_EMAIL } from "@/lib/terms";
 import { ownMoneyText } from "./own-money";
 import { payWayOf } from "./pay-way";
 import { payoutCameBackWords } from "./payout-came-back-words";
+import { emailOnlyText } from "./payout-email-in";
+import { payoutEmailSaid } from "./payout-email-said";
 import { stripe } from "./stripe";
-import { APP_NAME } from "@/lib/home/app-name";
+import { receiverLanguages } from "@/lib/receiver-language";
 
 /** What came of one message: a line was written, it was there already, or there was nothing to write. */
 export type CameBackOutcome = "written" | "known" | "not_ours" | "not_failed";
@@ -80,19 +82,22 @@ export async function payoutCameBack(accountId: string, payoutId: string, now: D
       .returning({ id: schema.payoutReturns.id });
     if (!line) return "known";
     const [host] = await tx
-      .select({ id: schema.user.id, email: schema.user.email, closedAt: schema.user.closedAt, removedAt: schema.user.wipeFinishedAt })
+      .select({ id: schema.user.id, email: schema.user.email, closedAt: schema.user.closedAt, removedAt: schema.user.wipeFinishedAt, language: schema.user.language })
       .from(schema.user)
       .where(eq(schema.user.id, settings.hostId));
     if (!host) return "written";
     const cannotSignIn = host.closedAt !== null;
-    const told = payoutCameBackWords({ amount: ownMoneyText({ amount: payout.amount, currency: payout.currency }), failureCode: payout.failure_code ?? null, cannotSignIn, earlier, supportEmail: SUPPORT_EMAIL });
+    // Written in HER language (plans/171, piece 5h): Stripe's news has no reader of its own.
+    const language = await receiverLanguages(tx).of(host);
+    const said = payoutEmailSaid(language);
+    const told = payoutCameBackWords({ amount: ownMoneyText({ amount: payout.amount, currency: payout.currency }), failureCode: payout.failure_code ?? null, cannotSignIn, earlier, supportEmail: SUPPORT_EMAIL }, said);
     const key = `payout-came-back:${line.id}`;
     if (cannotSignIn) {
       // By email only: she cannot read a message in the app. Once her details are removed (wiping.ts) the address on
       // her row is a made-up one that no email can reach, and nothing is written.
-      if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}` });
+      if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: emailOnlyText(told.text, said) });
     } else {
-      await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host" });
+      await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host", language });
     }
     return "written";
   });

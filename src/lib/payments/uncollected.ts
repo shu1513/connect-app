@@ -56,7 +56,6 @@ import { errorSummary, queueEmail } from "@/lib/email";
 import { RESERVED } from "@/lib/disputes/takeback-rules";
 import { tell } from "@/lib/messages/messages";
 import { HOME_COUNTRY } from "@/lib/profiles/countries";
-import { SUPPORT_EMAIL } from "@/lib/terms";
 import { formatMoney } from "./access";
 import {
   accountOfCollection,
@@ -83,7 +82,10 @@ import { MoneyError, type Tx } from "./operations";
 import { OWN_ACCOUNT_SEND_AFTER_DAYS, payWayOf, waitedLongEnough } from "./pay-way";
 import { connectWayAccountOf, countryOfAccount } from "./place";
 import { canCollectAgainAt } from "./rules";
+import { emailOnlyText } from "./payout-email-in";
+import { payoutEmailSaid } from "./payout-email-said";
 import { couldNotSendWords, uncollectedWords } from "./uncollected-words";
+import { receiverLanguages } from "@/lib/receiver-language";
 import { APP_NAME } from "@/lib/home/app-name";
 
 const DAY_MS = 24 * 3_600_000;
@@ -301,14 +303,16 @@ async function tellCouldNotSend(tryId: string, hostId: string, now: Date): Promi
     if (!tried || tried.outcome !== null) return;
     const [made] = await tx.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.id, tryId));
     if (made) return;
-    const [host] = await tx.select({ id: schema.user.id, email: schema.user.email, lastActiveAt: schema.user.hostLastActiveAt }).from(schema.user).where(eq(schema.user.id, hostId));
+    const [host] = await tx.select({ id: schema.user.id, email: schema.user.email, lastActiveAt: schema.user.hostLastActiveAt, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, hostId));
     // (The key below must carry the date of THIS silence: a host who signed in a moment ago is not told.)
     if (!host?.lastActiveAt || !silentLongEnough(host.lastActiveAt, now)) return;
     // (The account that money would have gone to: the one linked to her, or, for a host who has moved to one of the six countries, the one she left.)
     const account = await connectWayAccountOf(tx, hostId);
-    const told = couldNotSendWords({ amount: formatMoney(readyCents), reason: account ? "not_ready" : "no_account" });
+    // Written in HER language (plans/171, piece 5h): the helper has no reader of its own.
+    const language = await receiverLanguages(tx).of(host);
+    const told = couldNotSendWords({ amount: formatMoney(readyCents), reason: account ? "not_ready" : "no_account" }, payoutEmailSaid(language));
     // (Written once for this key: a second writing is left out by `tell` itself.)
-    await tell(tx, { to: host, key: `could-not-send:${hostId}:${host.lastActiveAt.getTime()}`, subject: told.subject, text: told.text, path: "/host" });
+    await tell(tx, { to: host, key: `could-not-send:${hostId}:${host.lastActiveAt.getTime()}`, subject: told.subject, text: told.text, path: "/host", language });
   });
 }
 
@@ -400,7 +404,15 @@ export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<
     const view = await viewOfCollection(collection, tx);
     // A share that only carries the charge has no cents "being checked", and is unanswered all the same.
     if (view.unanswered > 0 && now.getTime() - collection.acceptedAt.getTime() < TELL_ANYWAY_AFTER_MS) return false;
-    const [host] = await tx.select({ id: schema.user.id, email: schema.user.email, deletedAt: schema.user.deletedByOwnerAt, removedAt: schema.user.wipeFinishedAt }).from(schema.user).where(eq(schema.user.id, tried.hostId));
+    const [host] = await tx
+      .select({ id: schema.user.id, email: schema.user.email, deletedAt: schema.user.deletedByOwnerAt, removedAt: schema.user.wipeFinishedAt, language: schema.user.language })
+      .from(schema.user)
+      .where(eq(schema.user.id, tried.hostId));
+    // Written in HER language (plans/171, piece 5h): the helper has no reader of its own. A host who deleted her
+    // account keeps her language until the removal of her details begins: its first step clears the language
+    // (src/lib/profiles/wiping.ts), and from then on she is written to in English, like anyone with none kept.
+    const language = await receiverLanguages(tx).of(host);
+    const said = payoutEmailSaid(language);
     // Paid from her own Stripe account to her bank (plans/78): what was paid is said in her own money, and every
     // amount the books hold in US dollars is named as such ("US$18.72"), since her own money may be dollars too.
     // By the place this collection took, not by where she is today (plan 83, part 3, piece 3b).
@@ -408,23 +420,26 @@ export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<
     const sentTo = await accountOfCollection(tx, collection.id);
     const country = sentTo ? await countryOfAccount(tx, tried.hostId, sentTo.accountId) : null;
     const money = (cents: number) => (cents > 0 ? `${ownAccount ? "US" : ""}${formatMoney(cents)}` : null);
-    const told = uncollectedWords({
-      sent: view.paidOwn ?? money(view.sentCents),
-      charge: money(view.feeCents),
-      notSent: money(view.refusedCents),
-      checking: money(view.checkingCents),
-      checkingCharge: money(view.checkingFeeCents),
-      abroad: country !== null && country !== HOME_COUNTRY,
-      deleted: host.deletedAt !== null,
-      ownAccount,
-    });
+    const told = uncollectedWords(
+      {
+        sent: view.paidOwn ?? money(view.sentCents),
+        charge: money(view.feeCents),
+        notSent: money(view.refusedCents),
+        checking: money(view.checkingCents),
+        checkingCharge: money(view.checkingFeeCents),
+        abroad: country !== null && country !== HOME_COUNTRY,
+        deleted: host.deletedAt !== null,
+        ownAccount,
+      },
+      said,
+    );
     const key = `uncollected:${tried.id}:host:${host.id}`;
     if (host.deletedAt) {
       // Once her details are removed (part 19c, src/lib/profiles/wiping.ts) the address on her row is a made-up one
       // that no email can reach: from then on nothing is written here, and the try is still marked as told.
-      if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: `${told.text}\n\n—\n${APP_NAME} · questions: ${SUPPORT_EMAIL}` });
+      if (!host.removedAt) await queueEmail(tx, { to: host.email, key, subject: told.subject, text: emailOnlyText(told.text, said) });
     } else {
-      const written = await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host" });
+      const written = await tell(tx, { to: host, key, subject: told.subject, text: told.text, path: "/host", language });
       // Her phones too, unless the collection held nothing the apps may point to (plan 45, part 12, decision 2a).
       if (written && (await mayWriteAboutCollection(tx, collection.id))) await queueConnectWrote(tx, { to: host.id, key, cause: "collection", aboutId: collection.id });
     }

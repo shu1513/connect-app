@@ -13,7 +13,8 @@
  *   always asked for; the Hosting page's part "Getting paid" and the apps' door read them in the reader's
  *   language like the rest (./earnings-said.ts). The names of the two folds about the fee are the area
  *   "payouts"'s (src/lib/home/getting-paid-words.ts);
- * - the message and email to a host whose bank sent a payment back (part 5).
+ * - the message and email to a host whose bank sent a payment back, written in HER language from the areas
+ *   "payout-email" and "payout-email-terms" (./payout-email-words.ts).
  *
  * As before, nothing here is about money that the apps never name: the test of this file reads this very file
  * for those names and must find none, so nothing of that kind is written here, in a note either.
@@ -21,6 +22,11 @@
 import { EARNINGS_TERMS } from "./earnings-box-words";
 import { EARNINGS_IN_ENGLISH as ENGLISH_SAID, type CollectionFacts } from "./earnings-lines";
 import type { FeeWordsView } from "./fee-parts";
+import { PAYOUT_EMAIL_IN_ENGLISH, quotedIn, type PayoutEmailSaid } from "./payout-email-in";
+import { PAYOUT_EMAIL_TERMS } from "./payout-email-words";
+import type { Inside } from "@/lib/home/day-names";
+import { say } from "@/lib/home/say";
+import { SUPPORT_EMAIL } from "@/lib/terms";
 
 export { COLLECT_REFUSALS } from "./collect-refusals";
 export type { CollectionFacts } from "./earnings-lines";
@@ -67,19 +73,26 @@ export function onePlaceWords(ownAccountIn: string | null): string {
 /** "Not ready yet: $31.16". */
 export const waitingWords = (amount: string): string => ENGLISH_SAID.waiting(amount).map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "")).join("");
 
-// plans/171, part 5.
-/** The message and email to a host whose bank sent a payment back (plans/78, piece 3c). `amount` is in the host's own money. */
-export function cameBackWords(facts: { amount: string; deleted?: boolean; supportEmail?: string }): { subject: string; text: string } {
+/**
+ * The message and email to a host whose bank sent a payment back (plans/78, piece 3c). `amount` is in the host's own
+ * money. Written for the host who receives it: `said` is her words (./payout-email-in.ts), English when left out
+ * (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5h).
+ */
+export function cameBackWords(facts: { amount: string; deleted?: boolean; supportEmail?: string }, said: PayoutEmailSaid = PAYOUT_EMAIL_IN_ENGLISH): { subject: string; text: string } {
+  const { email, terms, language } = said;
+  const quoted = (thing: Inside, sentence: string, english: string) => quotedIn(said, thing, sentence, english);
   return {
-    subject: "A payment to your bank came back",
-    text:
-      `We had Stripe pay ${facts.amount} of your earnings to your bank. Your bank sent the payment back, so the money is in your Stripe account again. Nothing is lost.\n\n` +
+    subject: say(email.cameBackSubject, {}, language),
+    text: [
+      say(terms.ownCameBack, { amount: facts.amount }, language),
       // (A host who deleted the account has no host page any more.)
-      (facts.deleted
-        ? `This mostly happens when the bank details at Stripe are wrong or the bank account is closed. Please write to us at ${facts.supportEmail}, and we will help you put your bank details right.\n\n` +
-          `We try the payment again by ourselves, about once a day, until it goes through.`
-        : `This mostly happens when the bank details at Stripe are wrong or the bank account is closed. Please check them: on your host page, under "Getting paid", open Stripe's form and look at your bank account.\n\n` +
-          `You do not need to press "Collect earnings" again. We try the payment again by ourselves, about once a day, until it goes through.`),
+      ...(facts.deleted
+        ? [say(terms.ownWriteToUs, { supportEmail: facts.supportEmail ?? SUPPORT_EMAIL }, language), say(terms.ownTriedAgain, {}, language)]
+        : [
+            say(terms.ownCheckDetails, { gettingPaid: quoted(said.names.gettingPaid, terms.ownCheckDetails, PAYOUT_EMAIL_TERMS.ownCheckDetails) }, language),
+            say(terms.ownNoPress, { button: quoted(said.names.collect, terms.ownNoPress, PAYOUT_EMAIL_TERMS.ownNoPress) }, language),
+          ]),
+    ].join("\n\n"),
   };
 }
 

@@ -9,6 +9,8 @@ import { queueEmail } from "@/lib/email";
 import { profileDecisionEmail } from "./decision-email";
 import { topPriceEmail } from "./top-price-email";
 import { APP_NAME } from "@/lib/home/app-name";
+import { payoutEmailSaid } from "@/lib/payments/payout-email-said";
+import { receiverLanguages } from "@/lib/receiver-language";
 
 type Writer = Pick<typeof db, "insert" | "select">;
 
@@ -83,9 +85,11 @@ export async function queueProfileDecisionEmail(tx: Writer, input: { userId: str
  * (plans/48). Written in the same database step as the change, and each change is one event.
  */
 export async function queueTopPriceEmail(tx: Writer, input: { userId: string; topPricePer15Cents: number; priceWas: number }): Promise<boolean> {
-  const [host] = await tx.select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.userId));
+  const [host] = await tx.select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, input.userId));
   // A closed account is not written to. The answer says whether an email was written, so the founder is not told one went out when none did.
   if (!host || host.closedAt) return false;
-  const { subject, text } = topPriceEmail(host, { topPricePer15Cents: input.topPricePer15Cents, priceWas: input.priceWas }, appUrl());
+  // Written in the HOST's language, not the founder's who lowered the price (plans/171, piece 5h).
+  const language = await receiverLanguages(tx).of(host);
+  const { subject, text } = topPriceEmail(host, { topPricePer15Cents: input.topPricePer15Cents, priceWas: input.priceWas }, appUrl(), payoutEmailSaid(language));
   return queueEmail(tx, { to: host.email, subject, text, key: `top_price:${input.userId}:${randomUUID()}` });
 }
