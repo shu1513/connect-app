@@ -238,7 +238,8 @@ async function main() {
     check("the table is touched only by its own file, by the helper's job that tells her phone (part 2) and by the wipe of an account", JSON.stringify(naming("schema.checkIns").concat(naming("s.checkIns"))) === JSON.stringify(["src/lib/notifications/check-in-notices.ts", "src/lib/people/check-ins.ts", "src/lib/profiles/wiping.ts"]), naming("checkIns"));
     const linkers = naming("schema.checkInPeople").concat(naming("s.checkInPeople"));
     check("the people on a reminder are touched only by its own file and by the wipe of an account", JSON.stringify(linkers) === JSON.stringify(["src/lib/people/check-ins.ts", "src/lib/profiles/wiping.ts"]), linkers);
-    const readers = naming('from "@/lib/people/check-ins"');
+    // A unit test is no reader a person meets: the test of a host's refusals (plans/171, piece 3a) names the file too.
+    const readers = naming('from "@/lib/people/check-ins"').filter((file) => !file.endsWith(".test.ts"));
     check(
       "its file is read by the people page, its actions and the home page's gathering, for the apps by the people list, its steps, the helper's job and the look at her own notification (part 2), and by the row \"Haven't called lately\" (part 3): no admin page, no email",
       JSON.stringify(readers) === JSON.stringify(["src/app/api/app/contacts/[key]/[step]/route.ts", "src/app/api/app/reminders/[step]/route.ts", "src/app/contacts/[id]/page.tsx", "src/app/contacts/actions.ts", "src/lib/app-door/people.ts", "src/lib/home/gather.ts", "src/lib/notifications/check-in-notices.ts", "src/lib/notifications/phone-notices.ts", "src/lib/people/not-lately.ts"]),

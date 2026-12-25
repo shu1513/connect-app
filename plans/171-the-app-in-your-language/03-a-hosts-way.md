@@ -98,4 +98,66 @@ check scripts for each screen run on the private database `influencer_app_lang_c
 
 ## As built
 
-(Each piece adds its section here.)
+### Pieces 3a and 3b: the groundwork, "Become a host" and "Share my link" (one change, 24 December 2026)
+
+Built by two helpers side by side, joined by me. Nothing is translated; every language stays closed.
+
+**3a, what the others stand on.** No screen is finished by it. Three new groups, 18 sentences (the count
+guessed 45; day, hour and month names come from the device, so they need no sentences): `time` ("midnight",
+"2 more hours and 30 minutes", "8 weeks"), `lists` ("Sam, Priya and Leo"), `person` ("this customer", "The
+other person", "My notes with Sam"). The apps carry all three.
+
+- Seven more kinds of error are refusals that can know their sentence (`CalendarError`, `ProfileError`,
+  `NoteError`, `ReminderError`, `PayoutSetupError`, `IdentityError`, `MissedCallsError`); with
+  `BookingError` and `MoneyError` that is all a host's steps throw. None of their texts moved: each later
+  piece moves its own.
+- Writers for an hour ("6:30 PM", German "18:30"), a day, a month, a stretch of time and a list of names,
+  for the website and the apps. Tests hold each equal to today's hand-written English over every minute of a
+  day, every weekday and month, every day of four years, and lists of 0 to 8 names.
+- `sentenceLanguage`: a day or an hour put INTO a sentence is written in English as long as that sentence
+  still waits for its translation, so nobody reads "Montag, 09:00 to 17:00".
+- A note's day line: what is stored and compared stays as it is. `noteShown` writes the day the reader's
+  way where a note is only shown; never in the box she types in. Not wired into a screen yet (3k, 3t).
+
+**3b.** The public page "Become a host" (group `become`, 43 sentences, website only) and the button "Share
+my link" with its menu (group `share-link`, 13 sentences, the apps carry it). The page reads the visitor's
+language as the front page does, and has the front page's small "Language" link in its foot now (it had
+none, so a visitor who arrived there could not change language).
+
+**What stays English on these screens, on purpose.**
+
+- The card a chat app makes from the page's link and what a search engine reads.
+- The sentence copied with her link ("Book a one-on-one video call with me: …"): it is sent to other
+  people, so it is part 5's kind. It shows in the menu under "Copy link with a sentence" because that line
+  shows exactly what is copied.
+- The spoken descriptions of three of the page's four pictures: the pictures are photographs of English
+  screens ("2:00 PM", "Thursday"), and a description must say what the picture shows. Not built: pictures
+  of the screens in each language. That is its own piece of work (24 sets of pictures) and waits until the
+  founder asks for it.
+- Brand names (YouTube, Instagram, TikTok, X (Twitter), Facebook, Linktree, YouTube Studio).
+- "Share my link" on the apps' "Insights" screen: the door still sends an English copy; piece 3u switches
+  it to this group.
+
+**Decided here (my choices).**
+
+- Time-zone names. A host reads the key in a few places today ("America/Los Angeles"), where a customer on
+  her page reads "Pacific Time (Los Angeles)" (plan 148). English stays as it is; a reader of another
+  language gets the list's name. Making English the same in both places is a change of English and is the
+  founder's to ask for.
+- On "Become a host", percentages and country names follow the reader ("4,9 %", "Deutschland") even while
+  the sentence around them is still English. That only shows in the time between opening a language and
+  translating it, which the founder controls.
+- The tab's title and the button both read the front page's "Become a host" (a sentence stands once).
+
+**Seen, not changed** (each is in a later piece's file): the places where the door decides by a refusal's
+English text (`earnings-shown.ts`, `earnings.ts` in 3i; `more-time.ts`'s membership net; the refund step in
+part 4; moving a call in 3p).
+
+**Checked.** Website tests 3,422 of 3,422; app tests 645 of 645; types and lint clean on both sides;
+`scripts/words.ts waiting` runs (1,271 sentences wait per language). On the private database:
+`share-link-check`, `link-preview-check`, `check-in-check`, `language-check`, `app-home-check`. Looked at
+with the marks as a German reader: "Become a host" (every sentence marked, the countries in German), the
+share menu on the Hosting page, and the button on the Hosting screen of the iPhone and of the Android phone.
+
+**For the lawyer:** point 28 of section 116 (the page states fees and payout times to a future host before
+she applies).
