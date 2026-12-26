@@ -25051,4 +25051,12 @@ the row is whole at 375 and 320 dots, pressing it opens the call's page at the n
 "×" takes the other off while she stays on Home. Not checked on a phone: the apps' row and its two tellings were
 type-checked and linted, not run.
 
+**Astra's two checks** (of the build in the plan, then of the code) are in the plan, with what was taken and what was
+not. Its one real fault in the code is mended: a row arriving while her home page stayed open made every row count
+again. Against the plan's rule 4, and said to the founder: in the apps the row opens the call's screen at its top,
+not scrolled to the answer.
+
+**The second review was mine.** CodeRabbit answered "Review limit reached" on pull request 690 (the next one 46
+minutes away), so by the founder's rule I read the whole change line by line myself. Nothing more to change.
+
 **For the lawyer.** docs/for-the-lawyer.md, section 123.
