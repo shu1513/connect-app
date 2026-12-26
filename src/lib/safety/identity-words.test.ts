@@ -81,8 +81,8 @@ describe("the identity check's areas (plans/171, part 3, piece 3g)", () => {
 describe('the page "Confirm who I am" reads in English as it always did', () => {
   it("the page's own sentences", () => {
     expect(ID_CHECK_WORDS.passed).toBe("Done. Your identity is confirmed.");
-    expect(ID_CHECK_WORDS.what).toBe("To confirm who you are and that you are 18 or older, we use <stripe>Stripe</stripe>'s identity confirmation service.");
-    expect(whatPlain(ID_CHECK_WORDS)).toBe("To confirm who you are and that you are 18 or older, we use Stripe's identity confirmation service.");
+    expect(ID_CHECK_WORDS.what).toBe("To confirm who you are and that you are 18 or older, follow <stripe>Stripe</stripe>'s identity confirmation steps.");
+    expect(whatPlain(ID_CHECK_WORDS)).toBe("To confirm who you are and that you are 18 or older, follow Stripe's identity confirmation steps.");
     expect(STRIPE_ID_HELP).toBe("https://support.stripe.com/questions/stripe-identity-faq");
     expect(ID_CHECK_WORDS.pending).toBe("Your last check is still being looked at. This usually takes a minute or two.");
     // The website wrote the second sentence after the first by hand.

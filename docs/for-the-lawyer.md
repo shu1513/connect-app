@@ -8073,8 +8073,8 @@ recorded is unchanged: the version of the notice, the person and the moment, wri
 before Stripe is asked for anything. Stripe then shows its own consent screen, as before.
 
 The sentence over the button on "Confirm who I am" now reads (the founder, 25 December 2026):
-"To confirm who you are and that you are 18 or older, we use Stripe's identity confirmation
-service." (It no longer names the photo ID and the selfie; Stripe's own
+"To confirm who you are and that you are 18 or older, follow Stripe's identity confirmation
+steps." (It no longer names the photo ID and the selfie; Stripe's own
 screens and the Identity Check Notice do.) The word "Stripe" is a link to
 Stripe's own page for people who are asked to confirm their ID
 (https://support.stripe.com/questions/stripe-identity-faq). Before, the sentence was "Stripe

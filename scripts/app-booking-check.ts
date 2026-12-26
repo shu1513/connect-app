@@ -756,11 +756,11 @@ async function main() {
       };
       check("nobody signed in, and a browser, get nothing", refusal((await read()).reply) === "not_signed_in" && refusal(await asBrowser("/api/app/identity", { jar: fresh.jar })) === "not_the_app" && refusal(await asBrowser("/api/app/identity/start", { jar: fresh.jar, body: {} })) === "not_the_app");
       const before = await read(fresh.jar);
-      check("someone who never did it: what it is and the button, and no count of tries before one is used", before.body?.passed === false && before.body.pending === false && before.body.title === "Confirm who I am" && before.body.words.length === 1 && before.body.words[0] === "To confirm who you are and that you are 18 or older, we use Stripe's identity confirmation service." && before.body.button === "Verify who I am" && before.body.tries === null, JSON.stringify(before.body).slice(0, 200));
+      check("someone who never did it: what it is and the button, and no count of tries before one is used", before.body?.passed === false && before.body.pending === false && before.body.title === "Confirm who I am" && before.body.words.length === 1 && before.body.words[0] === "To confirm who you are and that you are 18 or older, follow Stripe's identity confirmation steps." && before.body.button === "Verify who I am" && before.body.tries === null, JSON.stringify(before.body).slice(0, 200));
       // The Identity Check Notice in effect (plans/46-agreements-live.md, decision 9). Since plans/176, part 4, the app
       // shows one small line with a link to it (`agreeLine`); the notice in full and the old box's sentence are still
       // sent, for a copy of the app from before then, which shows its button only with them.
-      check("the first sentence comes once more with the mark around \"Stripe\", for the link the app draws", before.body?.whatLine === "To confirm who you are and that you are 18 or older, we use <stripe>Stripe</stripe>'s identity confirmation service.");
+      check("the first sentence comes once more with the mark around \"Stripe\", for the link the app draws", before.body?.whatLine === "To confirm who you are and that you are 18 or older, follow <stripe>Stripe</stripe>'s identity confirmation steps.");
       check("under the button stands one small line, whose marked words are the link to the notice", before.body?.agreeLine === "By continuing you agree to the <notice>Identity Check Notice</notice>.");
       const { currentVersion, linkFor, textOf, versionHref } = await import("../src/legal/registry");
       const { parse } = await import("../src/legal/parse");

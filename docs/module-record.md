@@ -25091,8 +25091,8 @@ whole page can go". The plan: plans/176-two-steps-to-start.md.
   the tries left once a try is used (the founder on the picture of the phone's screen, 25 December 2026: not
   "3 of 3 tries left" the first time; website and apps; the same for the face check before a call, whose page
   the apps open too: `faceTriesShown`), its sentence in the founder's words of the same day (why first, and what
-  Stripe is here: "To confirm who you are and that you are 18 or older, we use Stripe's identity confirmation
-  service.", with "Stripe" a link to Stripe's own page about its ID
+  she does next: "To confirm who you are and that you are 18 or older, follow Stripe's identity confirmation
+  steps.", with "Stripe" a link to Stripe's own page about its ID
   check, `STRIPE_ID_HELP`; the app's answer carries it as `whatLine`, and the plain sentence for an older copy),
   its button "Verify who I am" (his words too; before: "Confirm my ID"; the button for both steps keeps its
   words, and so does "Confirm my ID" on the Account page, which leads to this page),

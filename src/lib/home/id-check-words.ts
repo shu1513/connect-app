@@ -27,11 +27,11 @@ export const ID_CHECK_WORDS = {
   // The page "Confirm who I am", on the website and (sent by the server) in the phone apps.
   passed: "Done. Your identity is confirmed.",
   /**
-   * Why, and whose service does it (the founder, 25 December 2026, in his words but for "you" in the place of his
+   * Why, and what she does next (the founder, 25 December 2026, in his words but for "you" in the place of his
    * "I": most people do not know what Stripe is, so the sentence says what it is here). The marked word opens Stripe's own page about its ID check
    * (`STRIPE_ID_HELP`).
    */
-  what: "To confirm who you are and that you are 18 or older, we use <stripe>Stripe</stripe>'s identity confirmation service.",
+  what: "To confirm who you are and that you are 18 or older, follow <stripe>Stripe</stripe>'s identity confirmation steps.",
   /** In the phone apps, which ask again by themselves. */
   pending: "Your last check is still being looked at. This usually takes a minute or two.",
   /** The same on the website, where the person has to look again. */

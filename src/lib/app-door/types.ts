@@ -1445,8 +1445,8 @@ export type AppIdentity = {
   /** What to say, paragraph by paragraph. */
   words: string[];
   /**
-   * The first of `words` once more, with marks: "… we use <stripe>Stripe</stripe>'s identity confirmation
-   * service." An app that knows it draws this in the place of `words[0]`, and the marked word opens
+   * The first of `words` once more, with marks: "… follow <stripe>Stripe</stripe>'s identity confirmation
+   * steps." An app that knows it draws this in the place of `words[0]`, and the marked word opens
    * Stripe's own page about its ID check, at the address the app itself holds (`STRIPE_ID_HELP`). Null once passed.
    */
   whatLine?: string | null;
