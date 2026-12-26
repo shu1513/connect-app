@@ -157,6 +157,8 @@ export const STAND_IN_WORDS = {
   money: { not_charged: "Not charged.", charged: "Charged as usual.", nothing_left: "Nothing was left to charge.", with_bank: "The customer's bank has disputed the charge and decides it.", by_hand: "The app could not finish this call's money. Finish it by hand." } satisfies Record<StandInMoney, string>,
   /** Staff's button on such a report once they have finished its money by hand: from then on the host can collect what is hers. */
   buttonFinished: "I finished the money",
+  /** The heading of staff's list of such reports. */
+  byHandHeading: "Money the app could not finish",
   /** The one email to staff when the app could not finish the money of a reported call by itself. */
   byHandSubject: (reference: number) => `Report R-${reference}: the app could not finish the call's money`,
   byHandText: (reference: number, link: string) => `The app could not finish the money of the call in report R-${reference} ("Someone else took my call") by itself: a refund failed, or a step got no answer in ${STAND_IN_GIVE_UP_DAYS} days. Please look at the call's payments and finish it by hand:\n\n${link}`,

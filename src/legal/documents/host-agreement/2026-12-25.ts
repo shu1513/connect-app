@@ -720,6 +720,8 @@ customer whatever you answered, where:
   where it had already been charged; if you were together for longer, the call is paid as any
   other. While the record of the call is not complete the money waits, and if it is still not
   complete 3 days after the call, money that waits is let go and you are not paid for it. If
+  the Service cannot finish giving the money back by itself, a person at Connect finishes it,
+  and your share of that call waits until then. If
   you think such a decision is wrong, write to [SUPPORT EMAIL] within 60 days of the call and a
   person will look at it;
 - your account is paused or closed, or you cannot be reached;

@@ -611,8 +611,9 @@ export const reports = pgTable(
     keptBy: text("kept_by").references(() => user.id),
     /**
      * Only for "Someone else took my call" (plans/179-someone-else-took-my-call-without-staff.md, part 1): when the
-     * app decided the money of the reported call, and how: not_charged, charged, nothing_left or with_bank (his bank
-     * has disputed the charge and decides it). Both empty until then: the call's record is not final yet, or a money
+     * app decided the money of the reported call, and how: not_charged, charged, nothing_left, with_bank (his bank
+     * has disputed the charge and decides it) or by_hand (the app could not finish it: staff do, and then write
+     * what stands). Both empty until then: the call's record is not final yet, or a money
      * step is still under way. Its own mark, because such a report can close before its call's record is final.
      */
     moneyDecidedAt: timestamp("money_decided_at", { withTimezone: true }),

@@ -63,6 +63,49 @@ async function closeUnheldParts(callId: string, reference: number): Promise<void
   }
 }
 
+/**
+ * For staff's "I finished the money" (reports.ts): whether a charge or a refund of the call is still on its way, and
+ * whether money of it is taken and not given back.
+ */
+export async function handStands(callId: string): Promise<{ moving: boolean; taken: boolean }> {
+  const { moving, taken } = await standsNow(callId, -1, []);
+  return { moving, taken };
+}
+
+/**
+ * Whether a refund of this call already tells the customer that his money comes back: every refund has an email
+ * of its own (refunds/emails.ts), so "you are not charged" is not emailed a second time beside it.
+ */
+export async function toldByRefund(reader: Pick<typeof db, "select">, callId: string): Promise<boolean> {
+  const [refund] = await reader
+    .select({ id: schema.refunds.id })
+    .from(schema.refunds)
+    .innerJoin(schema.payments, eq(schema.payments.id, schema.refunds.paymentId))
+    .where(and(eq(schema.payments.callId, callId), ne(schema.refunds.status, "failed")))
+    .limit(1);
+  return refund !== undefined;
+}
+
+/** The customer's one email about the money of his report, unless a refund's own email says it already. */
+export async function tellReporter(tx: Pick<typeof db, "select" | "insert">, report: Pick<Report, "id" | "reference" | "reporterId" | "contextId">, outcome: StandInMoney): Promise<void> {
+  const found = EMAIL_FOUND[outcome];
+  if (!found || (outcome === "not_charged" && (await toldByRefund(tx, report.contextId)))) return;
+  const [reporter] = await tx.select().from(schema.user).where(eq(schema.user.id, report.reporterId));
+  if (!reporter) return;
+  const said = safetyEmailSaid(await receiverLanguages(tx).of(reporter));
+  await queueEmail(tx, { to: reporter.email, ...reportMoneyEmail(said, { name: reporter.name, reference: report.reference, found }), key: `report-money:${report.id}` });
+}
+
+/** The reports whose money waits for staff ("by hand"), open or closed, for the list on staff's page. */
+export async function byHandReports(): Promise<Array<{ id: string; reference: number; hostName: string }>> {
+  return db
+    .select({ id: schema.reports.id, reference: schema.reports.reference, hostName: schema.user.name })
+    .from(schema.reports)
+    .innerJoin(schema.user, eq(schema.user.id, schema.reports.reportedId))
+    .where(and(eq(schema.reports.reason, STAND_IN), eq(schema.reports.context, "call"), eq(schema.reports.moneyOutcome, "by_hand")))
+    .orderBy(schema.reports.reference);
+}
+
 /** What stands on the call's payments right now, for `standInOutcome`. */
 async function standsNow(callId: string, reference: number, withBank: string[]): Promise<{ moving: boolean; marked: boolean; taken: boolean; toCharge: boolean }> {
   // (A payment the customer's bank decides is left as it is, and is not waited for.)
@@ -154,19 +197,12 @@ async function write(report: Report, outcome: StandInMoney, neverMet: boolean, t
       return (again?.outcome as StandInMoney | null) ?? outcome;
     }
     if (neverMet) await tx.update(schema.reports).set({ status: "closed", adminNote: STAND_IN_NEVER_TOGETHER, closedAt: now }).where(and(eq(schema.reports.id, report.id), eq(schema.reports.status, "open")));
-    const found = EMAIL_FOUND[outcome];
-    if (tell && found) {
-      const [reporter] = await tx.select().from(schema.user).where(eq(schema.user.id, report.reporterId));
-      if (reporter) {
-        const said = safetyEmailSaid(await receiverLanguages(tx).of(reporter));
-        await queueEmail(tx, { to: reporter.email, ...reportMoneyEmail(said, { name: reporter.name, reference: report.reference, found }), key: `report-money:${report.id}` });
-      }
-    }
+    if (tell) await tellReporter(tx, report, outcome);
     // The one case that needs a person: every admin is emailed once.
     if (outcome === "by_hand") {
       const admins = await tx.select({ id: schema.user.id, email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
       for (const admin of admins) {
-        await queueEmail(tx, { to: admin.email, subject: STAND_IN_WORDS.byHandSubject(report.reference), text: STAND_IN_WORDS.byHandText(report.reference, `${appUrl()}/admin/reports#R-${report.reference}`), key: `report-money-by-hand:${report.id}:${admin.id}` });
+        await queueEmail(tx, { to: admin.email, subject: STAND_IN_WORDS.byHandSubject(report.reference), text: STAND_IN_WORDS.byHandText(report.reference, `${appUrl()}/admin/reports#money-R-${report.reference}`), key: `report-money-by-hand:${report.id}:${admin.id}` });
       }
     }
     return outcome;

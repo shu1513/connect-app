@@ -23,7 +23,7 @@ import { decideMemberReview, memberDecisionDeadline, monthIsFrozen } from "@/lib
 import { giveTimeBack } from "@/lib/membership/give-back";
 import { lockMonthsOfCall } from "@/lib/membership/locks";
 import { refundPayment, releasePayment } from "@/lib/payments/actions";
-import { takesNoMoreRefunds } from "@/lib/payments/refund-tries";
+import { FAILED_BY_DISPUTE, takesNoMoreRefunds } from "@/lib/payments/refund-tries";
 import { lockPayment, MoneyError, WithBankError, type Tx } from "@/lib/payments/operations";
 import { decisionDeadline } from "@/lib/payments/rules";
 import { ordinaryPayments } from "@/lib/payments/take";
@@ -175,8 +175,10 @@ export async function giveCallBack(input: { callId: string; now: Date }): Promis
     }
     // Stripe can answer a refund with "failed" without refusing the request. Then nothing went back, and Stripe's
     // own guide says another way must be found: staff finish it by hand.
-    const [line] = await db.select({ status: schema.refunds.status }).from(schema.refunds).where(eq(schema.refunds.id, refund.requestId));
-    if (line?.status === "failed") throw new RefundFailedError("Stripe did not make the refund for this call. Nothing was given back.");
+    const [line] = await db.select({ status: schema.refunds.status, failure: schema.refunds.failure }).from(schema.refunds).where(eq(schema.refunds.id, refund.requestId));
+    // (He disputed the charge at his bank while the refund was on its way: the bank decides it, like any disputed charge.)
+    if (line?.status === "failed" && line.failure === FAILED_BY_DISPUTE) withBank.push(payment.id);
+    else if (line?.status === "failed") throw new RefundFailedError("Stripe did not make the refund for this call. Nothing was given back.");
   }
   return { withBank };
 }

@@ -443,7 +443,9 @@ The Service decides once the record of the call is complete, usually within minu
 you on the screen or by email. Until then the money for that call waits. If the record is still
 not complete 3 days after the call, or a day before your bank's hold would run out if that is
 sooner, what waits is let go and not charged; money that had already been taken then stays
-taken. For this decision the record of the call, as we received it, is what counts. If you
+taken. For this decision the record of the call, as we received it, is what counts. If the
+Service cannot finish giving the money back by itself (your bank rejects the refund, for
+example), a person at Connect finishes it. If you
 think the decision is wrong, write to [SUPPORT EMAIL] within 60 days of the call and a person
 will look at it (section 9.5).
 

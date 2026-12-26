@@ -688,7 +688,7 @@ const STAND_IN_MONEY_PAYMENT_TERMS: DocumentVersion = {
   addedOn: "2026-12-25",
   draft: true,
   summary:
-    "Section 8.6: a report that someone else took the host's call can be made for 24 hours after the call. The Service then decides the charge by itself, with no person taking part: together for 3 minutes or less, you are not charged; together for longer, the call is charged as usual. You can write to us if you think the decision is wrong.",
+    "Section 8.6: a report that someone else took the host's call can be made for 24 hours after the call. The Service then decides the charge by itself, from the complete record of the call, with no person taking part: together for 3 minutes or less, you are not charged; together for longer, the call is charged as usual. If the record never becomes complete, what waits is let go and money already taken stays taken. A person finishes a refund the Service cannot make by itself. You can write to us if you think the decision is wrong.",
 };
 const STAND_IN_MONEY_HOST_AGREEMENT: DocumentVersion = {
   version: "2026-12-25",
@@ -696,7 +696,7 @@ const STAND_IN_MONEY_HOST_AGREEMENT: DocumentVersion = {
   addedOn: "2026-12-25",
   draft: true,
   summary:
-    "Sections 7.4 and 8.3: when a customer reports that someone else took your call, the Service decides by itself, with no person taking part: if the two of you were in the call together for 3 minutes or less, the customer is not charged and you earn nothing from that call; together for longer, the call is paid as any other. You can write to us if you think the decision is wrong.",
+    "Sections 7.4 and 8.3: when a customer reports that someone else took your call, the Service decides by itself, from the complete record of the call, with no person taking part: if the two of you were in the call together for 3 minutes or less, the customer is not charged and you earn nothing from that call; together for longer, the call is paid as any other. A person finishes a refund the Service cannot make by itself, and your share of that call waits until then. You can write to us if you think the decision is wrong.",
 };
 /**
  * The second legal review, of 23 December 2026 (docs/legal/lawyer-review-2026-12-23/): every point of

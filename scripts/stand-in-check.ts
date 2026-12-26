@@ -426,12 +426,18 @@ async function main() {
       const handed = await decide(madeStuck.reference);
       await decide(madeStuck.reference);
       const toStaff = await emailsTo(admin.email, `Report R-${madeStuck.reference}: the app could not finish the call's money`);
-      check('a week after the call it stops: "by hand" is written, staff are emailed once with a link to the report, and the customer gets no email', handed === "by_hand" && (await reportOf(madeStuck.reference)).moneyOutcome === "by_hand" && toStaff.length === 1 && toStaff[0].includes(`/admin/reports#R-${madeStuck.reference}`) && (await moneyMail(fanE, madeStuck.reference)).length === 0, `${handed} ${toStaff.length}`);
+      check('a week after the call it stops: "by hand" is written, staff are emailed once with a link to the report, and the customer gets no email', handed === "by_hand" && (await reportOf(madeStuck.reference)).moneyOutcome === "by_hand" && toStaff.length === 1 && toStaff[0].includes(`/admin/reports#money-R-${madeStuck.reference}`) && (await moneyMail(fanE, madeStuck.reference)).length === 0, `${handed} ${toStaff.length}`);
       await db.delete(schema.moneyOperations).where(eq(schema.moneyOperations.id, never.id));
       // Staff say when they have finished it: what stands on the call's payments is written, once.
       const stuckId = (await reportOf(madeStuck.reference)).id;
+      // Staff close the report first ("I compared: it is her"): its money still waits for them, in a list of its own.
+      await R.comparedByEye({ reportId: stuckId, adminId: admin.id });
+      check("a report staff closed keeps its place in the list of money to finish, where staff's email points", (await SM.byHandReports()).some((row) => row.id === stuckId) && toStaff[0].includes(`/admin/reports#money-R-${madeStuck.reference}`));
+      const [again] = await db.insert(schema.moneyOperations).values({ paymentId: (await pay(stuck.id)).id, kind: "capture", label: `capture:standin-check:${randomUUID()}`, params: "{}" }).returning();
+      check('"I finished the money" is refused while a charge or a refund of the call is on its way', (await refusal(R.finishedByHand({ reportId: stuckId, adminId: admin.id }))) === "A charge or a refund of this call is still on its way. Try again when it is through.");
+      await db.delete(schema.moneyOperations).where(eq(schema.moneyOperations.id, again.id));
       await R.finishedByHand({ reportId: stuckId, adminId: admin.id });
-      check('"I finished the money" writes what stands on the payments (nothing is taken: not charged), and cannot be pressed twice or for a report the app decided', (await reportOf(madeStuck.reference)).moneyOutcome === "not_charged" && (await refusal(R.finishedByHand({ reportId: stuckId, adminId: admin.id }))) === "This report's money is not waiting for you." && (await refusal(R.finishedByHand({ reportId: randomUUID(), adminId: admin.id }))) === "Report not found.");
+      check('"I finished the money" writes what stands on the payments (nothing is taken: not charged), takes it off the list, emails the customer his one email, and cannot be pressed twice or for a report the app decided', (await reportOf(madeStuck.reference)).moneyOutcome === "not_charged" && !(await SM.byHandReports()).some((row) => row.id === stuckId) && (await moneyMail(fanE, madeStuck.reference)).some((body) => body.includes("You are not charged for this call.")) && (await refusal(R.finishedByHand({ reportId: stuckId, adminId: admin.id }))) === "This report's money is not waiting for you." && (await refusal(R.finishedByHand({ reportId: randomUUID(), adminId: admin.id }))) === "Report not found.", `${(await reportOf(madeStuck.reference)).moneyOutcome} ${(await moneyMail(fanE, madeStuck.reference)).length}`);
       await closePretend();
       await closePretend();
     }
@@ -509,6 +515,10 @@ async function main() {
       const [line] = await db.select().from(schema.refunds).where(eq(schema.refunds.paymentId, back.id));
       check("the refund is the app's own: nobody decided it, and its reason says what happened, not that anybody found anything", line?.decidedAs === "admin" && line.decidedBy === null && (line.reason ?? "").includes(STAND_IN_WORDS.refundSentence) && (line.reason ?? "").includes("the two were in it together for 3 minutes or less") && !/found/i.test(line.reason ?? ""), line?.reason ?? "");
       check("the report says so, and stays open", (await reportOf(made5.reference)).moneyOutcome === "not_charged" && (await reportOf(made5.reference)).status === "open");
+      // (The helper's round sends what the refund queued.)
+      await SM.runStandInMoney(new Date(), [(await reportOf(made5.reference)).id]);
+      const refundMails = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, fan.email), eq(schema.emailOutbox.dedupeKey, `refund:${line.id}`)));
+      check("he gets ONE email about the money: the refund's own, with what happened, and no second one about the report", refundMails.length === 1 && refundMails[0].body.includes(STAND_IN_WORDS.refundSentence) && (await moneyMail(fan, made5.reference)).length === 0, `${refundMails.length} ${(await moneyMail(fan, made5.reference)).length}`);
 
       // While the app has not decided, the host cannot collect a charge of the reported call (in our own record only).
       const hostW = await hostPerson("h5w");
@@ -865,6 +875,14 @@ async function main() {
         const decided9 = (await db.select().from(schema.reports).where(eq(schema.reports.id, filed.id)))[0];
         const mail9 = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, cory.email), eq(schema.emailOutbox.subject, `Your report R-${filed.reference}: the charge for the call`)));
         check('the closed report still gets its money decided: 30 minutes together, "charged as usual", the mark off, and one email', decided9.moneyOutcome === "charged" && decided9.status === "closed" && !(await pay(row.id)).needsReview && mail9.length === 1 && mail9[0].body.includes("This call is charged as usual."), `${decided9.moneyOutcome} ${mail9.length}`);
+        // Staff's page: a closed report whose money waits for staff stands in a list of its own, with the one button.
+        await db.update(schema.reports).set({ moneyOutcome: "by_hand" }).where(eq(schema.reports.id, filed.id));
+        const withList = (await send("/admin/reports", { jar: adminJar })).text;
+        const rowHtml = withList.slice(withList.indexOf(`id="money-R-${filed.reference}"`)).split("</li>")[0];
+        check('staff\'s page lists it under "Money the app could not finish", with the button "I finished the money", although the report is closed', words(withList).includes("Money the app could not finish (") && withList.includes(`id="money-R-${filed.reference}"`) && words(rowHtml).includes(STAND_IN_WORDS.buttonFinished) && !withList.includes(`id="R-${filed.reference}"`), words(rowHtml).slice(0, 200));
+        const finished = await press("/admin/reports", [`value="${filed.id}"`, STAND_IN_WORDS.buttonFinished], {}, adminJar);
+        const after9 = (await db.select().from(schema.reports).where(eq(schema.reports.id, filed.id)))[0];
+        check("pressing it writes what stands (the hold is still there, nothing is taken: not charged), and the list is gone", noticeOf(finished.to) === "Saved." && after9.moneyOutcome === "not_charged" && !(await send("/admin/reports", { jar: adminJar })).text.includes(`id="money-R-${filed.reference}"`), `${noticeOf(finished.to)} ${after9.moneyOutcome}`);
       } finally {
         // Only what this part made between the two test accounts is taken away again, so that they can go on being used.
         if (reportsHere.length > 0) await db.delete(schema.reports).where(inArray(schema.reports.id, reportsHere));

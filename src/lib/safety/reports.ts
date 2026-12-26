@@ -34,7 +34,7 @@ import { hideAtThreeReports, holdTextPost, openTextPost } from "@/lib/posts/text
 import { TEXT_POST_PLACE } from "@/lib/posts/text-rules";
 import { reallyPaidCall } from "./paid-call";
 import { holdMoneyForStandIn, standInRefusal, standInReporters } from "./stand-in";
-import { settleStandInMoney } from "./stand-in-money";
+import { handStands, settleStandInMoney, tellReporter } from "./stand-in-money";
 import { STAND_IN, STAND_IN_BY_EYE, STAND_IN_WORDS, type StandInMoney } from "./stand-in-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { Refusal } from "@/lib/home/refusal";
@@ -444,12 +444,16 @@ export async function finishedByHand(input: { reportId: string; adminId: string 
   const [report] = /^[0-9a-f-]{36}$/i.test(input.reportId) ? await db.select().from(schema.reports).where(eq(schema.reports.id, input.reportId)) : [];
   if (!report || report.reason !== STAND_IN || report.context !== "call") throw new ReportError("Report not found.");
   if (report.moneyOutcome !== "by_hand") throw new ReportError("This report's money is not waiting for you.");
+  // (A refund staff made a minute ago may still be on its way: what stands is only known once it is through.)
+  const { moving, taken } = await handStands(report.contextId);
+  if (moving) throw new ReportError("A charge or a refund of this call is still on its way. Try again when it is through.");
   await db.transaction(async (tx) => {
-    const payments = await tx.select({ charged: schema.payments.chargedCents, refunded: schema.payments.refundedCents, status: schema.payments.status }).from(schema.payments).where(and(eq(schema.payments.callId, report.contextId), isNotNull(schema.payments.callId)));
-    const stands: StandInMoney = payments.some((payment) => payment.status === "charged" && (payment.charged ?? 0) > payment.refunded) ? "charged" : "not_charged";
+    const stands: StandInMoney = taken ? "charged" : "not_charged";
     const [written] = await tx.update(schema.reports).set({ moneyOutcome: stands }).where(and(eq(schema.reports.id, report.id), eq(schema.reports.moneyOutcome, "by_hand"))).returning({ id: schema.reports.id });
     if (!written) throw new ReportError("This report's money is not waiting for you.");
     await recordAdminAction({ adminId: input.adminId, action: "report money finished by hand", targetUserId: report.reportedId, targetId: report.id, detail: STAND_IN_WORDS.money[stands] }, tx);
+    // The customer was told "we will email you": this is that email, unless a refund's own email said it already.
+    await tellReporter(tx, report, stands);
   });
 }
 

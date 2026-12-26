@@ -25507,7 +25507,7 @@ about a new version. The lawyer's section 126 has five new questions (8 to 12).
 **Tried for real.** On a private database (`influencer_app_p179_check`), a test website on this computer and
 Stripe's test area:
 
-- `scripts/stand-in-check.ts`, all 183 checks: real holds of $40.00 let go at Stripe for a call of 2 minutes 10
+- `scripts/stand-in-check.ts`, all 188 checks: real holds of $40.00 let go at Stripe for a call of 2 minutes 10
   seconds together, and taken in full for one of 30 minutes; a call already charged given back in full at Stripe;
   exactly 3 minutes not charged, and 3 minutes 1 second charged; four minutes together before the start charged, one
   minute not; a record that never adds up let go at the cut-off;
@@ -25519,6 +25519,11 @@ Stripe's test area:
 script. Nine points and all four script points were taken; the plan's section "Part 1 as built" lists them and the
 three that were not, with the reasons. The automatic security check on the commit found one more, the measure of
 the time together (above). There was no second round.
+
+**CodeRabbit** read pull request 698 in full: 5 points on lines and 4 wider ones, no money or privacy hole. Seven
+were taken (the plan lists them): above all, staff's button "I finished the money" now stands in a list of its own
+on the reports page, so it is still there after staff closed the report, and a customer whose money is refunded
+gets the refund's own email and not a second one about the report.
 
 **Not tried for real.** The helper program itself running for hours (its round was called directly). A refund that
 Stripe rejects or leaves unconfirmed, a charge disputed at a bank and a member's disputed month could not be made
