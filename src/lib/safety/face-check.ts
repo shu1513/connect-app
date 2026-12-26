@@ -42,7 +42,7 @@ import { SUPPORT_EMAIL } from "@/lib/terms";
 import { safetyEmailSaid } from "./email-said";
 import { amazonAndStripe, faceCheckConfigured, passMarks, type FaceServices } from "./face-services";
 import { identityResultsKeyConfigured } from "./identity";
-import { askForNewId, closeStandInsForPass, newIdMarks } from "./new-id";
+import { askForNewId, closeStandInsForPass, holdHostLine, newIdMarks } from "./new-id";
 import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS } from "./face-sentences";
 import { FACE_TRIES, FACE_WORDS, faceHostEmail, KEPT_OUT_BY_FACE_CHECK, mayDeclineFaceCheck, NO_CALL, type StaffNote } from "./face-words";
 import { holdOf, liftHoldIn } from "./hold";
@@ -188,25 +188,26 @@ async function tellStaff(writer: Writer, hostId: string, call: Pick<Call, "id" |
 /**
  * Asked right before a report "Someone else took my call" is saved (plans/179, part 2, "when it is found out"):
  * whether Stripe clearly no longer has the picture of this host's face. Then the report's own step asks her for a
- * new ID check, and her one email says so. Any doubt is "no": a look that cannot be made (no key, Stripe does not
+ * new ID check, and her one email says so. Answers the identity check whose picture is gone (the report's step
+ * asks nothing if a newer one has passed by then), or null. Any doubt is "no": a look that cannot be made (no key, Stripe does not
  * answer, the key may not read it) is left to the door of her next call, which finds it out as before.
  */
-export async function idPictureGone(hostId: string, services: Pick<FaceServices, "idPictureLost"> = amazonAndStripe): Promise<boolean> {
+export async function idPictureGone(hostId: string, services: Pick<FaceServices, "idPictureLost"> = amazonAndStripe): Promise<string | null> {
   try {
-    if ((await switches(db)).faceCheckOff) return false;
+    if ((await switches(db)).faceCheckOff) return null;
     // (The check script hands in its own Stripe; the real one needs its key.)
-    if (services === amazonAndStripe && !identityResultsKeyConfigured()) return false;
+    if (services === amazonAndStripe && !identityResultsKeyConfigured()) return null;
     const [check] = await db
-      .select({ stripeSessionId: schema.identityChecks.stripeSessionId })
+      .select({ id: schema.identityChecks.id, stripeSessionId: schema.identityChecks.stripeSessionId })
       .from(schema.identityChecks)
       .where(and(eq(schema.identityChecks.userId, hostId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)))
       .orderBy(desc(schema.identityChecks.createdAt))
       .limit(1);
     // (Only the check's record at Stripe is read here: the picture itself is not fetched for a report.)
-    return check ? await services.idPictureLost(check.stripeSessionId) : false;
+    return check && (await services.idPictureLost(check.stripeSessionId)) ? check.id : null;
   } catch (error) {
     console.error(`[face check] whether Stripe still has the ID picture of ${hostId} could not be looked up (${errorSummary(error)}); the door of the next call finds it out`);
-    return false;
+    return null;
   }
 }
 
@@ -373,7 +374,7 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
   // Stripe no longer has the picture of her face: she is asked to do the ID check again, which stands for this
   // check (plans/179, decision 8). Not a failed try, and nothing for staff to decide.
   if (outcome === "id_picture_gone") {
-    await db.transaction((tx) => askForNewId(tx, input.userId, input.now));
+    await db.transaction((tx) => askForNewId(tx, input.userId, input.now, comparedWith));
     throw new FaceCheckError(found.call ? FACE_CHECK_REFUSALS.newIdNeeded : FACE_CHECK_REFUSALS.holdNewIdNeeded);
   }
   // Stripe will not hand the picture out, or Amazon cannot read it: nothing can be compared by machine. That is
@@ -439,6 +440,9 @@ async function writeLine(input: { id: string; userId: string; call: Call | null;
     // twice), or another check of hers for this call may have finished.
     const written = await resultOf(input.id, userId, call?.id ?? NO_CALL, tx);
     if (written) return only(written);
+    // Her profile's line is held from here on (./new-id.ts): an ID check of hers that passes at this moment, or a
+    // report that closes, comes wholly before what is read below or wholly after this result is written.
+    await holdHostLine(tx as Changer, userId);
     const state = call ? await faceCheckState(userId, call.id, tx) : await holdCheckState(userId, tx);
     if (state.kind === "done") return only({ outcome: "passed" });
     if (state.kind !== "needed") throw whyNot(state, !call);

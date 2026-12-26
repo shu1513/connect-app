@@ -91,7 +91,7 @@ host passes, the host is asked before entering each call:
   host is asked to do the identity check of section 2 again before the next call, and
   everything this notice says about the identity check holds for that check too. A new check
   that the Service can tell shows the same ID stands for the face check and closes the report.
-  Where it cannot tell (another ID, or a first check from before the Service marked IDs), a
+  Where it cannot tell (another ID, or an earlier check from before the Service marked IDs), a
   member of our staff compares by eye first, as section 3 describes, and the host cannot enter
   calls until then.
 

@@ -346,7 +346,7 @@ describe("the English reads word for word as the code before the move wrote it",
     // The email to the host is written in her language from the area "safety-email-terms" (part 5, piece 5j); in English it is as before.
     expect(FACE_WORDS.hostSubject).toBe("A face check before your next call");
     expect(FACE_WORDS.newIdNeeded).toBe("Before you enter this call, please do the identity check again. A customer told us that someone else took one of your calls, and the picture from your first identity check is no longer there to compare with.");
-    expect(FACE_WORDS.byEyeWaits("help@example.test")).toBe("We could not tell by ourselves that your new identity check shows the same ID as your first one, so a person on our team compares the pictures. You cannot enter this call until they have. They have been told. You can also write to help@example.test.");
+    expect(FACE_WORDS.byEyeWaits("help@example.test")).toBe("We could not tell by ourselves that your new identity check shows the same ID as your earlier one, so a person on our team compares the pictures. You cannot enter this call until they have. They have been told. You can also write to help@example.test.");
     expect(FACE_WORDS.newIdButton).toBe("Do the identity check");
     expect(AREAS["safety-email-terms"].faceSubject).toBe(FACE_WORDS.hostSubject);
   });

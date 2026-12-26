@@ -80,7 +80,7 @@ export const FACE_CHECK_REFUSALS = {
   /** Stripe no longer has the picture of her face: she does the ID check again, which stands for the face check (plans/179, part 2). */
   newIdNeeded: "Before you enter this call, please do the identity check again. A customer told us that someone else took one of your calls, and the picture from your first identity check is no longer there to compare with.",
   /** Her new ID check showed another ID than her first, or her first is from before IDs were marked: a person compares, and she stays out until then. */
-  byEyeWaits: "We could not tell by ourselves that your new identity check shows the same ID as your first one, so a person on our team compares the pictures. You cannot enter this call until they have. They have been told. You can also write to {supportEmail}.",
+  byEyeWaits: "We could not tell by ourselves that your new identity check shows the same ID as your earlier one, so a person on our team compares the pictures. You cannot enter this call until they have. They have been told. You can also write to {supportEmail}.",
   // ---- A host on hold, on the page of the check she starts from her own pages (plans/179, part 3).
   holdNotNeeded: "No face check is needed.",
   holdDone: "Done. You can be booked again.",

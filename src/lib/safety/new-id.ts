@@ -16,7 +16,7 @@
  *
  * Nothing here reads the identity or the face-check code, so both can read this file.
  */
-import { and, eq, ne } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { queueEmail } from "@/lib/email";
 import { liftHoldIn } from "./hold";
@@ -41,14 +41,35 @@ export async function newIdMarks(reader: Reader, hostId: string): Promise<{ aske
 }
 
 /**
+ * Holds the host's profile line for the rest of a database step. Every step that decides something about her
+ * reports of this kind takes it FIRST, before it touches a report (a face check's result, an ID check's result,
+ * staff's "I compared: it is her", a report the call's record disproved): so two of them never run through each
+ * other, and never wait for each other in a ring.
+ */
+export async function holdHostLine(tx: Writer, hostId: string): Promise<void> {
+  await tx.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)).for("update");
+}
+
+/**
  * Stripe has no picture of her face any more: a new ID check is asked of her, from this moment. Asked once: a second
  * finding moves nothing. Only while such a report is open: an answer from Stripe that comes in after the last one
- * closed asks nothing of her. Called inside a database step, so her profile's line is held while this is decided:
- * the steps that close a report write that line after the report, and so come wholly before this or wholly after.
+ * closed asks nothing of her. Called inside a database step, so her profile's line is held while this is decided
+ * (`holdHostLine`): the steps that close a report come wholly before this or wholly after.
+ *
+ * `checked`: the identity check whose picture Stripe was asked about (null: she had none). Stripe was asked outside
+ * this step, and that takes a moment: if a newer check of hers passed meanwhile, the finding is about an old
+ * picture and nothing is asked.
  */
-export async function askForNewId(tx: Writer, hostId: string, now: Date): Promise<void> {
+export async function askForNewId(tx: Writer, hostId: string, now: Date, checked: string | null): Promise<void> {
   const [profile] = await tx.select({ askedAt: schema.hostProfiles.newIdAskedAt, byEyeAt: schema.hostProfiles.newIdByEyeAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)).for("update");
   if (!profile || profile.askedAt || profile.byEyeAt) return;
+  const [newest] = await tx
+    .select({ id: schema.identityChecks.id })
+    .from(schema.identityChecks)
+    .where(and(eq(schema.identityChecks.userId, hostId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)))
+    .orderBy(desc(schema.identityChecks.createdAt))
+    .limit(1);
+  if ((newest?.id ?? null) !== checked) return;
   const [open] = await tx.select({ id: schema.reports.id }).from(schema.reports).where(openStandIn(hostId)).limit(1);
   if (!open) return;
   await tx.update(schema.hostProfiles).set({ newIdAskedAt: now }).where(eq(schema.hostProfiles.userId, hostId));
@@ -73,7 +94,8 @@ export async function closeStandInsForPass(tx: Writer, hostId: string, check: "f
 /**
  * After a report of this kind closed some other way (the record shows the two never met; staff compared by eye):
  * with none open any more, a new ID check is no longer asked of the host. A new ID that waits for staff's eye
- * keeps waiting: nobody has compared it yet.
+ * keeps waiting: nobody has compared it yet. The caller holds her profile's line (`holdHostLine`), so two reports
+ * closed at the same moment cannot each take the other for still open.
  */
 export async function dropNewIdAskIfSettled(tx: Writer, hostId: string): Promise<void> {
   const [open] = await tx.select({ id: schema.reports.id }).from(schema.reports).where(openStandIn(hostId)).limit(1);
