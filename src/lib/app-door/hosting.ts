@@ -157,7 +157,9 @@ export async function hostingFor(
           steps: six.map((step, at) => ({ key: step.key, done: step.done, words: step.text, line: `${at + 1}. ${step.text}`, note: step.key === "payouts" ? say(said.payoutsLastKnown, { app: APP_NAME }, language) : (step.note ?? null), where: step.done ? null : (WHERE[step.key] ?? null) })),
           onWebsite: say(said.onWebsite, { app: APP_NAME }, language),
           two: {
-            intro: said.startIntro,
+            // No sentence above the two steps any more (the founder, 25 December 2026). Sent empty, not left out: a copy
+            // of the app from between plans/176 and that day takes the answer only with a text here.
+            intro: "",
             steps: steps.map((step) => ({ key: step.key, done: step.done, line: startLine(step.said), note: step.note ?? null, missing: (step.missing ?? []).map((what) => MISSING_SCREEN[what]) })),
             // Her page's address, to share, once step 1 is done and her page is showing: people can already ask her.
             link: steps[0].done ? pageShared : null,

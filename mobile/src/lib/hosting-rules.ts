@@ -73,9 +73,10 @@ function isMove(value: unknown): boolean {
 }
 
 /** Whether the server's answer for the Hosting screens is whole. Anything else is treated as not reached. */
-/** "Getting started" in two steps (plans/176-two-steps-to-start.md): the line above them, the steps, her page's address or none, and what stands under step 2. */
+/** "Getting started" in two steps (plans/176-two-steps-to-start.md): the steps, her page's address or none, and what stands under step 2. */
 function isTwoSteps(two: unknown): boolean {
-  if (!isThing(two) || !isText(two.intro) || !isTextOrNull(two.link) || !Array.isArray(two.steps)) return false;
+  // (`intro`, a sentence above the two, is no longer drawn: the founder, 25 December 2026. The server still sends it, empty.)
+  if (!isThing(two) || !(two.intro === undefined || isText(two.intro)) || !isTextOrNull(two.link) || !Array.isArray(two.steps)) return false;
   const screens = ["profile", "accounts", "calendar"];
   if (!two.steps.every((step) => isThing(step) && (step.key === "page" || step.key === "accept") && typeof step.done === "boolean" && isText(step.line) && isTextOrNull(step.note) && Array.isArray(step.missing) && step.missing.every((what) => screens.includes(what as string)))) return false;
   return isIdNeeded(two.idNeeded) && (two.accept === null || isAcceptSetup(two.accept));

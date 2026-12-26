@@ -9,8 +9,8 @@ const noteOf = (facts: Partial<StartFacts>) => gettingStarted({ ...nobody, ...fa
 
 describe("the words of the Hosting page, as the website and the app both say them", () => {
   it("the sentences the website's page has always shown, to the letter", () => {
-    // plans/176-two-steps-to-start.md: people can ask her before step 2, which she needs to accept.
-    expect(HOSTING_WORDS.startIntro).toBe("You need step 2 to accept a call.");
+    // (No sentence above the two steps of "Getting started" any more: the founder, 25 December 2026.)
+    expect(Object.keys(HOSTING_WORDS)).not.toContain("startIntro");
     expect(HOSTING_WORDS.sellerQuestion).toBe("Do you offer calls as a business, or as a private person?");
     expect(HOSTING_WORDS.sellerBusiness).toBe("As a business (it is part of your work or trade, or you do it regularly to earn money)");
     // (Her profile's form, where her page stands, the cancelling rule and "Who can ask me for a call": ./host-profile-words.test.ts, plans/171, piece 3d.)
@@ -61,8 +61,8 @@ describe("the words of the Hosting page, as the website and the app both say the
     // Before her profile there is nowhere to go for her accounts or her hours.
     expect(steps[0]).toEqual({ key: "page", done: false, text: "Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.", missing: ["profile"] });
     // She has no price yet, and will have one (no price of zero can be set): the line names both.
-    expect(steps[1]).toEqual({ key: "accept", done: false, text: "Confirm who you are and set up payouts.", open: { identity: true, payouts: true } });
-    expect(gettingStarted({ ...nobody, status: "pending", paid: true })[1]).toEqual({ key: "accept", done: false, text: "Confirm who you are and set up payouts.", open: { identity: true, payouts: true } });
+    expect(steps[1]).toEqual({ key: "accept", done: false, text: "Confirm who you are and set up how you get paid with Stripe.", open: { identity: true, payouts: true } });
+    expect(gettingStarted({ ...nobody, status: "pending", paid: true })[1]).toEqual({ key: "accept", done: false, text: "Confirm who you are and set up how you get paid with Stripe.", open: { identity: true, payouts: true } });
     // A host whose price is zero (a few old test hosts have one): the ID check alone.
     expect(gettingStarted({ ...nobody, status: "pending" })[1]).toEqual({ key: "accept", done: false, text: "Confirm who you are.", open: { identity: true, payouts: false } });
   });

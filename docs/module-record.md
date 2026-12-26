@@ -25293,6 +25293,57 @@ heading of that part on the website and in the apps, still under its old name `j
 other pages lead to still there, the page no wider than the window; and the rest of that script (her hours, the
 people who wait, a time set aside) as before. All checks passed. A picture of the page was looked at by eye.
 
+**CodeRabbit** was at its limit ("Review limit reached", pull request 696), so by the founder's rule the change was
+read line by line by me, Fable, who wrote it, after Astra (gpt-6.3-astra, effort medium, on commit c1f7bdbe) had
+found nothing. Nothing to change was found.
+
+## "Getting started" without its sentence, and a green dot for a done step (25 December 2026)
+
+The founder, shown the box: "\"You need step 2 to accept a call.\" is awkward here. it is as if you don't need step 1.
+maybe we don't need that sentence at all. we can have that green dot checked for the steps that are completed. and
+if both steps are completed, maybe we don't need to show those steps again."
+
+**What changed.**
+
+- The sentence above the two steps is gone, on the website (`src/app/host/page.tsx`) and in the phone apps
+  (`mobile/src/app/hosting/index.tsx`), and out of the area "hosting" (`startIntro`).
+- A done step shows a green dot with a white tick; a step still to do keeps its ring, now of the same size. In the
+  apps the tick is green (the colour `good`).
+- Nothing to build for his third point: the box already goes away once both steps are done and her page is showing
+  (`startShown`).
+- For the apps the server still sends `two.intro`, as an empty text: a copy of the app built between plan 176 and
+  this change takes the answer only with a text there. The app no longer asks for it.
+
+**Tried for real,** against this branch's own website and a private database (a name ending in "_check"):
+`scripts/two-steps-check.ts` (with Stripe's test area; it now also looks for the green dot on a done step and for
+the sentence being gone), `scripts/app-hosting-check.ts`, and `scripts/journey-check.ts` from a copy with this
+website's port. All checks passed. A picture of the box with step 1 done was looked at by eye. The phone apps' own
+tests, lint and type check passed; the screen was not walked on a phone.
+
+**Astra** (gpt-6.3-astra, effort medium, on commit 9d1f66e2) found one small point, taken: the type of what the apps
+are sent still said the empty text must be there, while the app accepts an answer without it; the type now says it
+may be left out. It found nothing else: no page or script still reads the sentence, an older copy of the app takes
+the empty text and draws no empty line, and the new marks are sound for a screen reader.
+
+**The same day, two more points of the founder on the same box, in the same pull request (697).**
+
+- "there are 2 share my links. shouldn't we only have 1?" While "Getting started" shows her link under step 1, the
+  line "Your page is public: …" with its own "Share my link" is not drawn under "My host profile" (website:
+  `linkInStart` in `src/app/host/page.tsx`; apps: `mobile/src/app/hosting/index.tsx`). Once the box is gone, the
+  line under her profile is her one link again, as before.
+- Step 2 reads "Confirm who you are and set up how you get paid with Stripe." (his words; before, the same day: "…and
+  set up payouts with Stripe"). The line for a host with no price, "Confirm who you are.", is as it was.
+
+**Tried for real** again after these two: `two-steps-check` (two new checks: no second link while the box shows
+one; the link under her profile once the box is gone), `app-hosting-check` and `journey-check` (from a copy with
+this website's port). All checks passed, and a picture was looked at by eye.
+
+**Astra** (gpt-6.3-astra, effort medium, on commit 8b21be13) went through every state of a host for the one link
+(not a host yet, pending, hidden, public, paused, declined, suspended, step 1 open, both steps done), on the website
+and in the apps, and found nothing. **CodeRabbit** was at its limit again ("Review limit reached", pull request 697),
+so by the founder's rule the whole change was read line by line by me, Fable, who wrote it. Nothing to change was
+found. Known and left: a copy of the app from before this change still draws both buttons until it is built anew.
+
 ## Plan 178, part 1: the admin search box, and one page per person (25 December 2026)
 
 The founder: "build it carefully part by part with the build flow." This is the first of four parts of
