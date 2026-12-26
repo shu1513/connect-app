@@ -9,7 +9,7 @@ import * as z from "zod";
 import { acceptGeneralAgreements } from "@/legal/accept";
 import { ACCOUNT_WORDS, tidiedName } from "./account/account-words";
 import { shownFrom } from "./app-door/shown";
-import { APP_ORIGIN, asFromTheApp, isSwitchedOffLoginPath, leadsToTheWebsite, outsideLoginProblem } from "./auth-rules";
+import { APP_ORIGIN, VISITOR_ADDRESS, asFromTheApp, isSwitchedOffLoginPath, leadsToTheWebsite, outsideLoginProblem } from "./auth-rules";
 import { sendEmailInBackground } from "./email";
 import { FACEBOOK, facebookAddressTrusted, isFacebookSwitchOn, joinProblem, onlyFacebookOpens, withoutFacebookKeys } from "./facebook-sign-in";
 import { signInStands, signInWaysOf, signsInWithFacebook, stopFacebook } from "./facebook-sign-in-store";
@@ -219,6 +219,9 @@ export const auth = betterAuth({
     expiresIn: 30 * 24 * ONE_HOUR,
     updateAge: 24 * ONE_HOUR,
   },
+
+  // Which header carries a visitor's own internet address (the reasons stand at VISITOR_ADDRESS).
+  advanced: { ipAddress: VISITOR_ADDRESS },
 
   // Slows down repeated attempts, per network address. Kept in the database so it
   // works with more than one server. (Emails are also limited per address and kind, in email.ts.)

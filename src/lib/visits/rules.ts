@@ -78,14 +78,17 @@ export type AddressSettings = { ipAddressHeaders?: string[] | null; trustedProxi
  * one with several only once the hosting company's own machines are named in the settings, and then read from the
  * right. A long address (IPv6) is cut to its network part, which is what a home or a phone has to itself.
  *
+ * Both places that call this hand it the login tool's settings, which name the one header a visitor cannot write
+ * (VISITOR_ADDRESS in src/lib/auth-rules.ts). "x-forwarded-for" is read only when no settings are handed in.
+ *
  * A wrong address is worse than a missing one (it could fold many visitors into one), so a header that cannot be
  * believed gives null. The local address stands in only where there is no header at all, and never on the real site.
  *
- * Under Next the header is in fact never missing: Next writes it itself, with the address of whichever machine
- * connected to it (base-server.js). On the builder's computer that is the local address. On the real site it is
- * the hosting company's machine in front of the app, unless that machine sends the header. This function cannot
- * tell the two apart, so it is checked before the switch goes on for real visitors: a host's page opened from two
- * different networks must count two (the go-live line in docs/module-record.md).
+ * The settings' header is missing wherever Cloudflare is not in front: on the builder's computer, where the local
+ * address then stands in (under `next dev`; a built copy counts nothing), and on Render's private network, where
+ * nothing is counted. Still to be checked before
+ * the switch goes on for real visitors: a host's page opened from two different networks must count two (the
+ * go-live line in docs/module-record.md).
  *
  * The address is used for the scramble only. It is never written anywhere, also not to a log.
  */

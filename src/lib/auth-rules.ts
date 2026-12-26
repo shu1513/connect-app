@@ -22,6 +22,27 @@ export function isSwitchedOffLoginPath(path: string): boolean {
 }
 
 /**
+ * Where the login tool reads a visitor's internet address (`advanced.ipAddress` in src/lib/auth.ts), for its
+ * attempt limits and its sign-in records. The count of visits to a host's page reads the same setting
+ * (src/lib/visits/rules.ts).
+ *
+ * Only "cf-connecting-ip". Cloudflare stands in front of every website at Render and writes this header with
+ * the visitor's own address. A visitor cannot write it: Cloudflare refuses a request that arrives with one
+ * (its error 1000; tried on the real site on 25 December 2026, under both of its names).
+ *
+ * Not "x-forwarded-for", the login tool's own choice. Render adds the visitor's address to whatever the visitor
+ * sent, so it arrives with several addresses, and the first can be made up. The login tool believes a header of
+ * several only once the machines in front are named, and those are Cloudflare's and Render's, which change. A
+ * visitor whose header it does not believe is counted together with all others like them: the real site's log
+ * showed that happening (the login tool's warning about "a single shared per-path bucket").
+ *
+ * A request without the header is still counted, together with all others without it: on the real site that is
+ * only Render's private network, which nothing but our own parts can reach; on the builder's computer it is
+ * every request.
+ */
+export const VISITOR_ADDRESS = { ipAddressHeaders: ["cf-connecting-ip"] };
+
+/**
  * The phone app's own name, as the place its requests say they come from. The app has no web
  * address; this is what the login tool is told to trust for it (plans/45-phone-apps/01-the-door.md).
  */

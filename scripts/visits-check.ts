@@ -98,7 +98,7 @@ async function signal(handle: string, options: { address?: string; browser?: str
   const headers: Record<string, string> = {
     "content-type": "application/json",
     "user-agent": options.browser ?? ORDINARY,
-    "x-forwarded-for": options.address ?? ADDRESS,
+    "cf-connecting-ip": options.address ?? ADDRESS,
     origin: options.outside ? "https://elsewhere.example" : BASE,
     "sec-fetch-site": options.outside ? "cross-site" : "same-origin",
   };
@@ -114,7 +114,7 @@ async function signal(handle: string, options: { address?: string; browser?: str
  */
 function asApp(path: string, options: { body?: unknown; jar?: Jar; address?: string; phone?: string; asBrowser?: boolean } = {}): Promise<{ status: number; text: string; json: unknown }> {
   const payload = options.body !== undefined ? JSON.stringify(options.body) : undefined;
-  const headers: Record<string, string> = { "x-forwarded-for": options.address ?? ADDRESS };
+  const headers: Record<string, string> = { "cf-connecting-ip": options.address ?? ADDRESS };
   if (!options.asBrowser) headers[APP_HEADER] = options.phone ?? "android 1.0.0";
   if (options.jar?.size) headers[SIGN_IN_HEADER] = cookieOf(options.jar);
   if (payload !== undefined) {
@@ -563,7 +563,7 @@ async function main() {
       check("loading it again sends the signal again, and the number stays", again && (await visitsOf(jo.id)) === 1, `${await visitsOf(jo.id)} visits, ${tab.signals()} sent`);
 
       // As a preview robot does: the page is fetched and its scripts never run. With a robot's name, and with a person's.
-      const fetched = await Promise.all([ORDINARY, "facebookexternalhit/1.1"].map((name) => fetch(`${BASE}/h/${lee.handle}`, { headers: { "user-agent": name, "x-forwarded-for": "203.0.113.90" } }).then((reply) => reply.status)));
+      const fetched = await Promise.all([ORDINARY, "facebookexternalhit/1.1"].map((name) => fetch(`${BASE}/h/${lee.handle}`, { headers: { "user-agent": name, "cf-connecting-ip": "203.0.113.90" } }).then((reply) => reply.status)));
       await pause(1500);
       check("fetching a page without running its scripts counts nothing", fetched.join() === "200,200" && (await visitsOf(lee.id)) === 0, `${fetched.join()}; ${await visitsOf(lee.id)} visits`);
 

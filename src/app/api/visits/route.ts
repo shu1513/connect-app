@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       handle,
       viewerId: viewer?.id ?? null,
       from: "website",
-      // By the login tool's own rule and settings (the hosting company's machines are named there, once it is chosen).
+      // By the login tool's own rule and settings (the header a visitor cannot write is named there).
       address: visitorAddress(request.headers, (auth.options as BetterAuthOptions).advanced?.ipAddress),
       browser: request.headers.get("user-agent") ?? "",
     });
