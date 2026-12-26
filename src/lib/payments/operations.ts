@@ -41,6 +41,12 @@ export class MoneyError<T extends string = string> extends Refusal<T> {}
  * MoneyError like any other; the helper that owns the one try with a saved card gives that try back on it.
  */
 export class MayNotActError<T extends string = string> extends MoneyError<T> {}
+/**
+ * Nothing can be given back because the customer's bank has disputed the charge and decides it
+ * (plans/47-bank-disputes.md). Its own kind, so that a step that gives money back by itself can tell
+ * "the bank has it" from "try again later" (src/lib/safety/stand-in-money.ts).
+ */
+export class WithBankError<T extends string = string> extends MoneyError<T> {}
 
 /**
  * The call was moved to another time between the look that started a try with the saved card and the try itself

@@ -25271,3 +25271,64 @@ before anything else.
 request: Render's pages say so, and this computer has no Cloudflare in front. If it did not, nothing would be worse
 than today (one shared count, and the same warning in the log). **To do when it goes online:** "Manual Deploy" at
 Render, then one sign-in try, and the warning must not be in the website's log.
+
+## "Someone else took my call": the app decides the money (plan 179, part 1; 25 December 2026)
+
+**What it is.** When a customer reports that someone other than the host took his call, staff used to decide what
+he pays, with two buttons. Now the app decides by itself, from the call's record: if the two were in the call
+together for 3 minutes or less, he is not charged (a hold is let go, money already taken is given back in full, a
+member's minutes come back) and the host earns nothing for that call; if they were together for longer, the call is
+charged as usual. The 3 minutes are the founder's; "together, whoever ended the call" is the builder's choice, told
+to him. The plan is plans/179-someone-else-took-my-call-without-staff.md; its section "Part 1 as built" lists what
+was settled while building. Parts 2 (one face check) and 3 (the second report and a hold that cancels nothing) are
+not built yet: until then the face check is asked before every call, a second customer's report pauses the host's
+account as before, and staff close such a report with one button, "I compared: it is her".
+
+**How it works.**
+
+- The report can be made for 24 hours after the call's booked end. After that the form no longer offers the reason,
+  and the server refuses it: "This can be reported for 24 hours after the call."
+- At the report, the call's money is marked as before, so the helper does not take it. The app then looks at the
+  record. If it is final already, the money is decided in the same step and the thank-you says so ("You are not
+  charged for this call." or "This call is charged as usual."). If not, the thank-you says "We will email you whether
+  this call is charged.", the helper looks again about once a minute, and one email follows, "Your report R-12: the
+  charge for the call", with that one sentence.
+- "Final" is the money code's own test: the room is written down as closed and its last messages are in.
+- A report let in on a guess (the room's last messages were late) closes by itself when the finished record shows
+  the two never met: charged as usual, the reason written on the report, and it does not count against the host.
+- A record that never adds up: money that waits is let go at the cut-off that was there before (3 days after the
+  call, or a day before the bank's hold runs out). Money already taken stays taken.
+- A refund the app gives has nobody written as the one who decided it, and its reason says what happened: "The
+  customer reported that someone else took this call, and the two were in it together for 3 minutes or less."
+- Staff's review list no longer shows such a payment. The report's card shows the time together and what the app
+  decided, and has one button.
+- The report form's line is now the rule itself. The phone apps show it too: they get the form's sentences from the
+  website's server, so nothing in `mobile/` changed.
+
+**Where.** `src/lib/safety/stand-in-rules.ts` (the rule; `stand-in-rules.test.ts`), `stand-in-money.ts` (the step,
+and the helper's round `runStandInMoney`, called from `worker/closer.ts`), `stand-in.ts`, `stand-in-words.ts`,
+`stand-in-numbers.ts`, `reports.ts`, `report-sentences.ts`, `person-emails.ts`; the staff pages
+`src/app/admin/reports/` and `src/app/admin/page.tsx`. Database change `drizzle/0159_stand_in_money.sql`: two
+columns on a report (when its money was decided, and how), and a refund may have nobody as its decider. Reports
+that staff closed before this change get their money marked as decided by that change.
+
+**Agreements.** New drafts of 25 December 2026: Payment Terms, section 8.6, and Host Agreement, sections 7.4 and
+8.3. Both said "a person at Connect decides"; both now give the rule and say how to write in. Nobody is emailed
+about a new version. The lawyer's section 126 has four new questions (8 to 11).
+
+**Tried for real.** On a private database (`influencer_app_p179_check`), a test website on this computer and
+Stripe's test area:
+
+- `scripts/stand-in-check.ts`, all 171 checks: real holds of $40.00 let go at Stripe for a call of 2 minutes 10
+  seconds together, and taken in full for one of 30 minutes; a call already charged given back in full at Stripe;
+  exactly 3 minutes not charged, and 3 minutes 1 second charged; a record that never adds up let go at the cut-off;
+  a report after 24 hours refused; a member's call three ways; and what the form, the call's page and staff's
+  pages show, signed in as the test customer, host and admin.
+- `scripts/face-check-check.ts` (89 checks) and `scripts/app-room-check.ts` (86 checks) pass with the change.
+
+**Not tried for real.** The helper program itself running for hours (its round was called directly). A refund that
+Stripe leaves unconfirmed for a while, and a charge disputed at a bank, are covered by unit tests only. The real
+face check has still never run with real keys: Amazon's and Stripe's answers about a face are pretended in the
+check scripts, as before.
+
+**To do when it goes online.** "Manual Deploy" at Render; the database change runs by itself with it.

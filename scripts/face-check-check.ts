@@ -578,8 +578,8 @@ async function main() {
       Object.assign(process.env, PRETENDED);
       await retire(quietCall.id);
 
-      // Staff close the report: it was the host.
-      await R.hostTookCall({ reportId: report.id, adminId: admin.id });
+      // Staff close the report: compared by eye, it was the host (plans/179, decision 10).
+      await R.comparedByEye({ reportId: report.id, adminId: admin.id });
       check("once staff have closed the report she is no longer asked", (await F.faceCheckState(mia.id, call.id)).kind === "not_needed" && gotPass(await enterWeb(call.id, mia)) && words((await asBrowser(faceCheckPage(call.id), { jar: mia.web })).text).includes(FACE_WORDS.notNeeded));
     }
 

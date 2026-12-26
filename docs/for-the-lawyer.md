@@ -8158,7 +8158,7 @@ record of staff actions, which exists today, becomes readable in full.
    someone else took the call (section on stand-in hosts), under the Identity Check Notice the
    host agreed to, or must that stay with the founder?
 
-## 126. "Someone else took my call", decided by the app and not by staff (new, plan 179, 25 December 2026; asked for by the founder; a plan only, nothing is built)
+## 126. "Someone else took my call", decided by the app and not by staff (new, plan 179, 25 December 2026; asked for by the founder; part 1, the money, is built; the face check and the second report are still a plan)
 
 **What we plan.** Today, when a customer reports that someone other than the host took his call,
 staff decide whether he is charged, staff close the report, and a second such report from
@@ -8202,3 +8202,25 @@ memberships (section 34). The plan lets the app decide instead:
    of her calls until she has done it?
 7. A report is possible for only 24 hours after the call. Is that limit acceptable for a
    consumer, given that he can still write to support later?
+
+**What is built so far (part 1, the money; 25 December 2026).** The app now decides the money as
+described above. New drafts of the Payment Terms (section 8.6) and of the Host Agreement
+(sections 7.4 and 8.3), both of 25 December 2026, say so; before, both said that a person at
+Connect decides. Until the rest is built, a second customer's report still pauses the host's
+account as section 34 describes, the face check is still asked before every call, and staff can
+close such a report after comparing the pictures by eye. More questions from the build:
+
+8. Both drafts say: "write to [SUPPORT EMAIL] within 60 days of the call and a person will look
+   at it". Is that the right promise for a decision made with no person, for a customer and for
+   a host, and is 60 days the right time?
+9. If the record of the call is still not complete 3 days after the call (or a day before the
+   bank's hold would run out), money that waits is let go and not charged, and money that had
+   already been taken stays taken. The customer and the host can write in. Is that fair to both?
+10. A customer can report from the call's room before the booked start (the room opens five
+    minutes early). His report blocks the host, and the block cancels that call, which then
+    costs what a cancellation at that moment costs (section 6 of the Payment Terms), not the
+    3-minute rule. Section 8.6 does not say this in so many words. Must it?
+11. The host is told nothing about such a report, and so nothing about its money: a call of 3
+    minutes or less simply earns her nothing. The customer is told the outcome in one sentence,
+    on the screen or by email. For a decision made with no person that costs a host her pay for
+    a call, must she be told each time, and with what reasons?

@@ -609,12 +609,22 @@ export const reports = pgTable(
      */
     keptSince: timestamp("kept_since", { withTimezone: true }),
     keptBy: text("kept_by").references(() => user.id),
+    /**
+     * Only for "Someone else took my call" (plans/179-someone-else-took-my-call-without-staff.md, part 1): when the
+     * app decided the money of the reported call, and how: not_charged, charged, nothing_left or with_bank (his bank
+     * has disputed the charge and decides it). Both empty until then: the call's record is not final yet, or a money
+     * step is still under way. Its own mark, because such a report can close before its call's record is final.
+     */
+    moneyDecidedAt: timestamp("money_decided_at", { withTimezone: true }),
+    moneyOutcome: text("money_outcome"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("reports_status_idx").on(t.status, t.urgent),
     index("reports_reported_idx").on(t.reportedId),
     check("reports_kept_shape", sql`(${t.keptSince} is null) = (${t.keptBy} is null)`),
+    check("reports_money_shape", sql`(${t.moneyDecidedAt} is null) = (${t.moneyOutcome} is null)`),
+    check("reports_money_outcome", sql`${t.moneyOutcome} in ('not_charged', 'charged', 'nothing_left', 'with_bank')`),
   ],
 );
 
@@ -2036,10 +2046,9 @@ export const refunds = pgTable(
       .notNull()
       .references(() => payments.id),
     amountCents: integer("amount_cents").notNull(),
-    decidedBy: text("decided_by")
-      .notNull()
-      .references(() => user.id),
-    /** host or admin. */
+    /** Who decided it. Empty when the app decided it by itself, by a rule (plans/179, part 1: a reported call the two were in together for 3 minutes or less). */
+    decidedBy: text("decided_by").references(() => user.id),
+    /** host or admin. (What the app decides by itself is written as admin, with nobody in `decidedBy`.) */
     decidedAs: text("decided_as").notNull(),
     reason: text("reason"),
     /** in_progress, done or failed. */

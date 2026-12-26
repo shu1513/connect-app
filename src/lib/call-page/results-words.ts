@@ -33,7 +33,7 @@ import { feeParts } from "@/lib/payments/fee-parts";
 import { ENGLISH_MEMBER_TIME, twoSaid, wentWhere, type MemberTimeSaid } from "@/lib/membership/time-words";
 import { feeTermsOnCard, homeCardCountryName } from "@/lib/payments/pay-way";
 import { REPORT_TERMS } from "@/lib/safety/report-sentences";
-import { STAND_IN_WORDS, standInReferenceOf, standInSavedPairs, standInWaitingSaid, type StandInSaid } from "@/lib/safety/stand-in-words";
+import { STAND_IN_SAVED_BLANKS, STAND_IN_WORDS, standInReferenceOf, standInSavedPairs, standInWaitingSaid, type StandInSaid } from "@/lib/safety/stand-in-words";
 import {
   bookedParts,
   byHandSaid,
@@ -559,7 +559,7 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
   // The reason a closed payment keeps is English in the database: the sentences the receipt knows are said in the
   // reader's language, and so is the note of a hold let go after a report "Someone else took my call" (the area
   // "report-terms", piece 4g); any other is shown as it was stored (a member's, a refund's: part 4 of the plan).
-  const closedSaid = saidAgain([[RECEIPT_WORDS.closed, W.closed], ...standInSavedPairs(said)], { app: APP_NAME }, language);
+  const closedSaid = saidAgain([[RECEIPT_WORDS.closed, W.closed], ...standInSavedPairs(said)], STAND_IN_SAVED_BLANKS, language);
 
   return {
     title: part

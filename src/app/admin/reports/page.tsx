@@ -6,7 +6,6 @@ import { ENGLISH, LANGUAGES } from "@/lib/home/languages";
 import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
 import { formatDuration } from "@/lib/format";
-import { formatMoney } from "@/lib/payments/access";
 import { readNotice } from "@/lib/notice";
 import { photoStates } from "@/lib/profiles/photo";
 import { loadServerRecord } from "@/lib/quality-member/save";
@@ -19,7 +18,7 @@ import { openReports, reportByNumber, REPORT_REASONS } from "@/lib/safety/report
 import { KeptForCase } from "@/components/kept-for-case";
 import { keptAmong, keptFor, keptRecords } from "@/lib/kept-for-case";
 import { standInCard, standInCompare, standInRecord } from "@/lib/safety/stand-in";
-import { STAND_IN, STAND_IN_WORDS } from "@/lib/safety/stand-in-words";
+import { STAND_IN, STAND_IN_WORDS, type StandInMoney } from "@/lib/safety/stand-in-words";
 import { switches } from "@/lib/safety/switches";
 import { RULES } from "@/lib/terms";
 import { requireAdmin } from "@/lib/session";
@@ -27,7 +26,7 @@ import { decideProfileAction, closeAccountAction } from "../people/actions";
 import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { FACE_TRIES } from "@/lib/safety/face-words";
 import { postResultsSwitchAction, accountDeletionAction, openLanguagesAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, removeIntroVideoAction, postsSwitchAction, letPostAgainAction, textPostsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction,
-  timeWaitsSwitchAction, standInDecisionAction, switchesAction, warnAction } from "./actions";
+  timeWaitsSwitchAction, comparedByEyeAction, switchesAction, warnAction } from "./actions";
 import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { failingSources } from "@/lib/posts/jobs";
 import { isPostNetwork, POST_NETWORKS, postAddress, POSTS } from "@/lib/posts/rules";
@@ -455,23 +454,9 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 {standIn && (
                   <p className="mt-1 font-medium" data-stand-in>
                     In the call together, in its booked time: {formatDuration(standIn.togetherSeconds)}
-                    {!standIn.final ? " so far (the call's record is not final yet)" : !standIn.addsUp ? " (the call's record does not add up: read it)" : ""}.{" "}
-                    {standIn.decideBy ? (
-                      <>
-                        The customer&apos;s money waits for your decision until <LocalTime iso={standIn.decideBy.toISOString()} />. After that it is let go and nothing{" "}
-                        {standIn.takenCents > 0 ? "more " : ""}is charged.
-                      </>
-                    ) : standIn.letGoOn ? (
-                      <>
-                        The money was let go on <LocalTime iso={standIn.letGoOn.toISOString()} />. Your decision now only closes the report.
-                      </>
-                    ) : standIn.takenCents > 0 || standIn.notAsked ? null : (
-                      "No money waits for this call."
-                    )}
-                    {standIn.notAsked && " This call is paid for after the call, and part of it is not charged yet: the customer's bank is not asked for it, and nothing is owed, until you decide."}
-                    {/* Said whatever else is true: money that was taken has no cut-off, also when another hold of the call still waits. */}
-                    {standIn.takenCents > 0 && ` ${formatMoney(standIn.takenCents)} was already taken. It stays taken until you decide: "${STAND_IN_WORDS.buttonConfirmed}" gives all of it back.`}{" "}
-                    A report of the host about this customer changes nothing here.
+                    {!standIn.final ? " so far (the call's record is not final yet)" : !standIn.addsUp ? " (the call's record does not add up)" : ""}.{" "}
+                    {/* The app decides the charge by the call's record (plans/179, part 1): nothing here is staff's to decide. */}
+                    <span data-stand-in-money>{report.moneyOutcome ? STAND_IN_WORDS.money[report.moneyOutcome as StandInMoney] : "The charge is not decided yet."}</span>
                   </p>
                 )}
                 {withPicture.has(report.id) && (
@@ -617,30 +602,13 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                   )}
                 </div>
                 {report.reason === STAND_IN ? (
-                  // One of two decisions closes this report, so its money is never left hanging: there is no plain "Close".
-                  <div className="mt-3" data-stand-in-decision>
-                    <p className="opacity-70">
-                      Your decision closes the report, and the customer is emailed what you found. &quot;{STAND_IN_WORDS.buttonConfirmed}&quot;: the customer is not charged, the host is
-                      paid nothing, and money already taken is given back in full. &quot;{STAND_IN_WORDS.buttonNotConfirmed}&quot;: the call is charged as usual. Pausing or suspending the
-                      host stays your own step, above.
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <form action={standInDecisionAction}>
-                        <input type="hidden" name="reportId" value={report.id} />
-                        <input type="hidden" name="found" value="someone_else" />
-                        <button type="submit" className="rounded bg-blue-600 px-3 py-1.5 font-medium text-white">
-                          {STAND_IN_WORDS.buttonConfirmed}
-                        </button>
-                      </form>
-                      <form action={standInDecisionAction}>
-                        <input type="hidden" name="reportId" value={report.id} />
-                        <input type="hidden" name="found" value="the_host" />
-                        <button type="submit" className={button}>
-                          {STAND_IN_WORDS.buttonNotConfirmed}
-                        </button>
-                      </form>
-                    </div>
-                  </div>
+                  // The app closes this report by itself. Staff's one button is for a host who was compared by eye (plans/179, decision 10).
+                  <form action={comparedByEyeAction} className="mt-3" data-stand-in-decision>
+                    <input type="hidden" name="reportId" value={report.id} />
+                    <button type="submit" className={button}>
+                      {STAND_IN_WORDS.buttonByEye}
+                    </button>
+                  </form>
                 ) : (
                   <form action={closeReportAction} className="mt-3 flex flex-wrap items-end gap-2">
                     <input type="hidden" name="reportId" value={report.id} />

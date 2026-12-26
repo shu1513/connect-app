@@ -15,7 +15,7 @@ import { ENGLISH_SAFETY_EMAIL, SAFETY_EMAIL, SAFETY_EMAIL_TERMS } from "./email-
 import { FACE_WORDS, faceHostEmail } from "./face-words";
 import { ID_CHECK_EMAILS, idHolderEmail } from "./identity-words";
 import { PAUSED_ACCOUNT_TERMS } from "./paused-words";
-import { ENGLISH_SAFETY_SAID, isRuleKey, pausedEmail, reportClosedEmail, warningEmail, type SafetyEmailSaid } from "./person-emails";
+import { ENGLISH_SAFETY_SAID, isRuleKey, pausedEmail, reportClosedEmail, reportMoneyEmail, warningEmail, type SafetyEmailSaid } from "./person-emails";
 
 const SUPPORT = "help@connect.example";
 const E = ENGLISH_SAFETY_SAID;
@@ -79,15 +79,20 @@ describe("the two areas", () => {
 });
 
 describe("a report that staff have looked at, to the person who made it", () => {
-  it("English, to the letter: closed with a note, and each decision on \"Someone else took my call\"", () => {
+  it("English, to the letter: closed with a note, and what became of the money of a call reported with \"Someone else took my call\"", () => {
     expect(reportClosedEmail(E, { name: "Sam", reference: 1042 })).toEqual({
       subject: "Your report R-1042 has been looked at",
       text: "Hi Sam,\n\nThank you for your report R-1042. We have looked at it and taken the action we thought right. For privacy we cannot say what that was.\n\nIf anything else happens, please report it again.",
     });
-    const second = (found: "notCharged" | "charged" | "nothingLeft") => reportClosedEmail(E, { name: "Sam", reference: 7, found }).text.split("\n\n")[1];
-    expect(second("notCharged")).toBe("Thank you for your report R-7. We looked into it. You are not charged for this call. If it was already charged, the money is on its way back to you.");
-    expect(second("charged")).toBe("Thank you for your report R-7. We looked into it. This call is charged as usual.");
-    expect(second("nothingLeft")).toBe("Thank you for your report R-7. We looked into it. Nothing is charged for this call.");
+    // The app decided it, by the call's record (plans/179): nobody "looked into it", and nothing follows the one sentence.
+    expect(reportMoneyEmail(E, { name: "Sam", reference: 7, found: "notCharged" })).toEqual({
+      subject: "Your report R-7: the charge for the call",
+      text: "Hi Sam,\n\nThank you for your report R-7. You are not charged for this call. If it was already charged, the money is on its way back to you.",
+    });
+    const second = (found: "notCharged" | "charged" | "nothingLeft") => reportMoneyEmail(E, { name: "Sam", reference: 7, found }).text.split("\n\n")[1];
+    expect(second("charged")).toBe("Thank you for your report R-7. This call is charged as usual.");
+    expect(second("nothingLeft")).toBe("Thank you for your report R-7. Nothing is charged for this call.");
+    for (const found of ["notCharged", "charged", "nothingLeft"] as const) expect(reportMoneyEmail(E, { name: "Sam", reference: 7, found }).text).not.toMatch(/looked/i);
   });
 
   it("a German reporter, whoever closed it: their words, the number where the translator put it; a sentence that waits stays English", () => {
@@ -95,8 +100,8 @@ describe("a report that staff have looked at, to the person who made it", () => 
       subject: "Geprüft: deine Meldung R-1042",
       text: "Hallo Hana,\n\nWir haben getan, was wir für richtig hielten. Danke für deine Meldung R-1042.\n\nMelde es bitte wieder, wenn noch etwas geschieht.",
     });
-    expect(reportClosedEmail(GERMAN, { name: "Hana", reference: 7, found: "notCharged" }).text).toContain("\n\nFür diesen Anruf zahlst du nichts. Danke für deine Meldung R-7.\n\n");
-    expect(reportClosedEmail(GERMAN, { name: "Hana", reference: 7, found: "charged" }).text).toContain("\n\nThank you for your report R-7. We looked into it. This call is charged as usual.\n\n");
+    expect(reportMoneyEmail(GERMAN, { name: "Hana", reference: 7, found: "notCharged" }).text).toBe("Hallo Hana,\n\nFür diesen Anruf zahlst du nichts. Danke für deine Meldung R-7.");
+    expect(reportMoneyEmail(GERMAN, { name: "Hana", reference: 7, found: "charged" }).text).toBe("Hallo Hana,\n\nThank you for your report R-7. This call is charged as usual.");
   });
 });
 

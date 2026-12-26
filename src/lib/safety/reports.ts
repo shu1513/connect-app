@@ -27,14 +27,15 @@ import { block } from "./blocks";
 import { safetyEmailSaid } from "./email-said";
 import { tellHostOfFaceChecks } from "./face-check";
 import { keepMessages, type KeptSummary, keptSummaries, MessageGoneError, reportableMessage } from "./kept-messages";
-import { isRuleKey, pausedEmail, reportClosedEmail, warningEmail, type PauseWhy, type ReportFound } from "./person-emails";
+import { isRuleKey, pausedEmail, reportClosedEmail, warningEmail, type PauseWhy } from "./person-emails";
 import { isAboutAPost, type ReportBlock, type ReportedBack, REPORT_TEXT_MAX } from "./report-words";
 import { openPost } from "@/lib/posts/views";
 import { hideAtThreeReports, holdTextPost, openTextPost } from "@/lib/posts/text";
 import { TEXT_POST_PLACE } from "@/lib/posts/text-rules";
 import { reallyPaidCall } from "./paid-call";
-import { chargeAsUsual, giveCallBack, holdMoneyForStandIn, standInRefusal, standInReporters } from "./stand-in";
-import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_NOT_CONFIRMED } from "./stand-in-words";
+import { holdMoneyForStandIn, standInRefusal, standInReporters } from "./stand-in";
+import { settleStandInMoney } from "./stand-in-money";
+import { STAND_IN, STAND_IN_BY_EYE, type StandInMoney } from "./stand-in-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { Refusal } from "@/lib/home/refusal";
 import { BOOKING_REFUSALS } from "@/lib/booking/refusal-words";
@@ -181,8 +182,11 @@ export type ReportOutcome = {
   reportedId: string;
   block: ReportBlock;
   callsNotCancelled: number;
-  /** For a report "Someone else took my call": whether money of the call now waits for staff, and whether some was taken already. Null for every other report. */
-  standIn: { waits: boolean; taken: boolean } | null;
+  /**
+   * For a report "Someone else took my call": what the app decided about the call's money right away, or "later"
+   * while the call's record is not final yet (the customer is then emailed it). Null for every other report.
+   */
+  standIn: StandInMoney | "later" | null;
 };
 
 /**
@@ -197,8 +201,9 @@ export type ReportOutcome = {
  * No report touches money, whoever made it and whoever ended the call: a report is about safety
  * (plans/57-a-report-is-not-about-money.md). With one exception, made on purpose: "Someone else
  * took my call" (plans/62-stand-in-hosts.md, part 1). In the report's own step it marks the call's
- * money that is on hold for review, so nothing is charged while staff look; and a second such
- * report about a host, from a different customer, pauses her at once.
+ * money that is on hold for review, so nothing is charged until the app has decided it by the
+ * call's record (plans/179, part 1: stand-in-money.ts); and a second such report about a host,
+ * from a different customer, pauses her at once.
  */
 export async function createReport(input: { reporterId: string; context: string; contextId: string; reason: string; text: string; now: Date }): Promise<ReportOutcome> {
   const reason = REPORT_REASONS.find((r) => r.key === input.reason);
@@ -214,7 +219,6 @@ export async function createReport(input: { reporterId: string; context: string;
   const [profile] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, reportedId));
   const full = { ...snapshot, profile: profile ? { displayName: profile.displayName, handle: profile.handle, about: profile.about } : null };
 
-  let money: ReportOutcome["standIn"] = null;
   const report = await db.transaction(async (tx) => {
     // One reporter at a time, so many reports sent at the same moment cannot slip past the daily limit together.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`reports:${input.reporterId}`}))`);
@@ -250,7 +254,7 @@ export async function createReport(input: { reporterId: string; context: string;
     // The third different person's report hides a text post until the founder has looked.
     if (textPostId) await hideAtThreeReports(tx, textPostId, input.now);
     // The money of that call waits: what is on hold is marked for review, with a sentence that names this report.
-    if (callId) money = await holdMoneyForStandIn(tx, callId, row.reference);
+    if (callId) await holdMoneyForStandIn(tx, callId, row.reference);
     // And the host is told, in general words, that a face check is asked before her calls from now on (part 4, decision 33).
     if (callId) await tellHostOfFaceChecks(tx, reportedId, row.id);
     // "Someone under 18" about a post: its pictures are kept away from the everyday checkers while the report is open.
@@ -275,6 +279,15 @@ export async function createReport(input: { reporterId: string; context: string;
     return row;
   });
   if (isAboutAPost(input.context)) return { reference: report.reference, reportedId, block: "none", callsNotCancelled: 0, standIn: null };
+  // The money of the reported call is decided at once where its record is final already; the thank-you then says
+  // it, so no email does. Otherwise the helper decides it on a later round and the customer is emailed. The report
+  // is saved whatever becomes of this try.
+  const money: ReportOutcome["standIn"] = standIn
+    ? await settleStandInMoney(report.id, input.now, { tell: false }).catch((error) => {
+        console.error(`[safety] deciding the money of report R-${report.reference} right away ran into an error (${errorSummary(error)}); the helper tries again`);
+        return "later" as const;
+      })
+    : null;
   // A second customer with such a report pauses the host at once (decision 8). The report is saved whatever
   // becomes of this: staff were emailed in its own step, and the next such report counts again.
   if (standIn) await pauseForStandIns(reportedId).catch((error) => console.error(`[safety] counting the reports that someone else took a call, after R-${report.reference}, ran into an error (${errorSummary(error)})`));
@@ -369,12 +382,13 @@ export async function openReports() {
 }
 
 /**
- * Closes a report with staff's note and tells the reporter. `found`: what the reporter is told was found, by its
- * name, in place of "we cannot say what the action was" (only the two decisions on "Someone else took my call" say it).
+ * Closes a report with staff's note and tells the reporter.
  *
- * The email is written in the REPORTER's language, not staff's (plans/171, part 5).
+ * The email is written in the REPORTER's language, not staff's (plans/171, part 5). A report "Someone else took
+ * my call" sends none here: its reporter's one email is the one about the call's money (stand-in-money.ts), and
+ * staff close it only with `comparedByEye`.
  */
-export async function closeReport(input: { reportId: string; adminId: string; note: string; found?: ReportFound }): Promise<void> {
+export async function closeReport(input: { reportId: string; adminId: string; note: string; byEye?: true }): Promise<void> {
   await db.transaction(async (tx) => {
     // A report for "someone under 18" about a post: the post's lock first, so that two such reports closed at the
     // same moment, or one closed while another is made, cannot both go by what was true before.
@@ -392,47 +406,29 @@ export async function closeReport(input: { reportId: string; adminId: string; no
       .where(and(eq(schema.reports.id, input.reportId), eq(schema.reports.status, "open")))
       .returning();
     if (!report) throw new ReportError("That report is already closed.");
-    // "Someone else took my call" is only ever closed by one of its two decisions, so its money is never left
-    // hanging (plans/62-stand-in-hosts.md, part 1, decision 5). Thrown inside the step: nothing is closed.
-    if (report.reason === STAND_IN && input.found === undefined) throw new ReportError("This report is closed with one of its two decisions, not with a note.");
+    // "Someone else took my call" is never closed with a note of staff's own: the app closes it, or staff's one
+    // button for a host who was compared by eye does (plans/179, decision 10). Thrown inside the step: nothing is closed.
+    if (report.reason === STAND_IN && !input.byEye) throw new ReportError('This report is closed with "I compared: it is her", not with a note.');
     if (marksPictures) await liftSuspectedByReport(tx, report.contextId, new Date());
-    const [reporter] = await tx.select().from(schema.user).where(eq(schema.user.id, report.reporterId));
+    const [reporter] = report.reason === STAND_IN ? [] : await tx.select().from(schema.user).where(eq(schema.user.id, report.reporterId));
     if (reporter) {
       const said = safetyEmailSaid(await receiverLanguages(tx).of(reporter));
-      await queueEmail(tx, { to: reporter.email, ...reportClosedEmail(said, { name: reporter.name, reference: report.reference, found: input.found }), key: `report-closed:${report.id}` });
+      await queueEmail(tx, { to: reporter.email, ...reportClosedEmail(said, { name: reporter.name, reference: report.reference }), key: `report-closed:${report.id}` });
     }
     await recordAdminAction({ adminId: input.adminId, action: "report closed", targetUserId: report.reportedId, targetId: report.id, detail: input.note }, tx);
   });
 }
 
 /**
- * Staff's two decisions on a report "Someone else took my call" (plans/62-stand-in-hosts.md, part 1, decision 5).
- * Each settles the money first and then closes the report, with a fixed note and an email that tells the
- * customer what was found. If the money cannot be settled right now, the report stays open and the button is
- * pressed again: every step of the money passes over what is already done.
- *
- * "Someone else took this call": every hold of the call is let go and money already taken is given back in full.
- * Nothing else follows by itself (decision 7): Pause and Suspend stay staff's own buttons. The closed report
- * still counts toward the pause at a second such report.
+ * Staff's one button on a report "Someone else took my call" (plans/179-someone-else-took-my-call-without-staff.md,
+ * decision 10): "I compared: it is her", for a host who said no to the face check and was compared by eye. It
+ * closes the report with that reason. The money is not staff's: the app decides it by the call's record
+ * (stand-in-money.ts), whether the report is open or closed.
  */
-export async function someoneElseTookCall(input: { reportId: string; adminId: string }): Promise<void> {
-  const report = await openStandIn(input.reportId);
-  await giveCallBack({ callId: report.contextId, adminId: input.adminId, now: new Date() });
-  await closeReport({ ...input, note: STAND_IN_CONFIRMED, found: "notCharged" });
-}
-
-/** "The host took this call": the review mark of this report comes off, and the helper takes the money as for every call. */
-export async function hostTookCall(input: { reportId: string; adminId: string }): Promise<void> {
-  const report = await openStandIn(input.reportId);
-  const { charged } = await chargeAsUsual(report.contextId, report.reference);
-  await closeReport({ ...input, note: STAND_IN_NOT_CONFIRMED, found: charged ? "charged" : "nothingLeft" });
-}
-
-async function openStandIn(reportId: string) {
-  const [report] = /^[0-9a-f-]{36}$/i.test(reportId) ? await db.select().from(schema.reports).where(eq(schema.reports.id, reportId)) : [];
+export async function comparedByEye(input: { reportId: string; adminId: string }): Promise<void> {
+  const [report] = /^[0-9a-f-]{36}$/i.test(input.reportId) ? await db.select().from(schema.reports).where(eq(schema.reports.id, input.reportId)) : [];
   if (!report || report.reason !== STAND_IN) throw new ReportError("Report not found.");
-  if (report.status !== "open") throw new ReportError("That report is already closed.");
-  return report;
+  await closeReport({ ...input, note: STAND_IN_BY_EYE, byEye: true });
 }
 
 /** A reminder of the rules, by email: in the language of the person it is for, with the admin's own note as typed. */

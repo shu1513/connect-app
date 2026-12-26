@@ -1,7 +1,9 @@
 # Plan 179: "Someone else took my call", decided by the app and not by staff
 
-**A plan only. Nothing here is built.** It changes plans/62-stand-in-hosts.md (parts 1 and 4), which is built and
-stays as it is until this plan is built.
+**Part 1 (the money) is built, 25 December 2026. Parts 2 and 3 are not built yet.** It changes
+plans/62-stand-in-hosts.md (parts 1 and 4). Until parts 2 and 3 are built, the face check is still asked before
+every call, a second customer's report still pauses the host's account the old way, and staff close such a report
+with one button, "I compared: it is her". The section "Part 1 as built" below says what was settled while building.
 
 **The founder, 25 December 2026**, after reading how such a report is handled today:
 
@@ -285,6 +287,36 @@ the code of each part afterwards.
 needs (a "pinned" ID check in point 7, a separate worker in point 3), the simpler form above is
 built: a refusal while the comparing waits, and one more round in the helper that exists.
 
+## Part 1 as built (25 December 2026)
+
+What the plan said is built as it stands. These points were settled while building, all of them mine:
+
+1. *A report from the call's room before its booked start.* The room opens five minutes early, so Sam can report
+   from it before the call has begun. His report blocks Maya, and a block cancels a call that has not started. Such a
+   call costs what cancelling costs (plans/143), decided at once: the 3-minute rule is for a call that took place.
+2. *A call with no price* has no money to decide. The thank-you says "Nothing is charged for this call." and no
+   email follows.
+3. *A charge Sam has disputed at his bank* is not given back by the app: the bank decides it. The report says "with
+   his bank", and no email is sent.
+4. *A record that becomes final only after the cut-off.* Money that nobody decided by the cut-off is let go, as
+   today, also when the record later shows more than 3 minutes together. Sam is then told "Nothing is charged for
+   this call."
+5. *The Host Agreement gets a new version too* (sections 7.4 and 8.3), not only the Payment Terms (section 8.6):
+   both said "a person at Connect decides".
+6. *Both texts say how to disagree:* write to support within 60 days of the call, and a person looks at it. This
+   follows decision 5 (staff keep their refund page for a case somebody writes in about).
+7. *The email about the money* has the subject "Your report R-12: the charge for the call" and one sentence. It is
+   sent only when the thank-you could not say it already.
+8. *Staff's review list* no longer shows a payment that waits for such a report: there is nothing for staff to
+   decide. The report's card shows what the app decided.
+9. *How often the helper looks:* about once a minute, and again until nothing of the call is in between (a refund
+   Stripe has not confirmed, say). A step that fails is tried again on the next round.
+
+Where: `src/lib/safety/stand-in-rules.ts` (the rule, with its tests), `stand-in-money.ts` (the step and the helper's
+round), `stand-in.ts`, `reports.ts`, `worker/closer.ts`; `drizzle/0159_stand_in_money.sql`;
+`src/legal/documents/payment-terms/2026-12-25.ts`, `host-agreement/2026-12-25.ts`. The phone apps needed no change
+of their own: they show the sentences the website's server sends them.
+
 ## What this cannot stop, said plainly
 
 - **A customer who lies gets up to 3 minutes free,** with any host, each time. Today he can get a whole call free.
@@ -297,7 +329,11 @@ built: a refusal while the comparing waits, and one more round in the helper tha
 
 ## What is not built, and why (kept up to date)
 
-- **All of it:** this is a plan. The founder has not said "build".
+- **Parts 2 and 3:** the one face check, and the second report with a hold that cancels nothing. They are built
+  next, each in a pull request of its own (E above).
+- **No notice to the host about the money of one call.** She is told nothing about the report itself (as today), so
+  she is not told that a call of 3 minutes or less earned her nothing because of one. She sees the call without
+  earnings. Whether she must be told is question 11 of the lawyer's section 126.
 - **Left out on purpose, from Astra's reading:** a second, surprise face check at one of her following four calls
   (it bothers honest hosts more than it stops a creator who cooperates with her manager); five face checks after a
   hold (the founder: "that is too much"; it is one); "2 minutes or 20% of the

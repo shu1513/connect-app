@@ -1,0 +1,53 @@
+/**
+ * The rule that decides the money of a call reported with "Someone else took my call"
+ * (plans/179-someone-else-took-my-call-without-staff.md, part 1). Plain data in, plain data out:
+ * no database, no clock.
+ *
+ * The founder's rule (25 December 2026): the app decides, not staff. In the call together for 3
+ * minutes or less, and the customer is not charged; longer, and the call is charged as usual.
+ */
+import { STAND_IN_MINUTES, STAND_IN_REPORT_HOURS, type StandInMoney } from "./stand-in-words";
+
+/**
+ * What the money step does now.
+ *   wait          the call's record is not final yet: nothing is decided, the money goes on waiting
+ *   never_met     the finished record shows the two were never in the room at the same moment: the report was let
+ *                 in on a guess (a connection with no end yet counts as lasting until now). Charged as usual, and
+ *                 the report closes by itself
+ *   give_back     together for 3 minutes or less: every hold is let go, what was taken is given back
+ *   as_usual      together for longer: the report's mark comes off, and the call is charged as every call. Also a
+ *                 call that was cancelled (he reported from its room before the booked start, and the block that
+ *                 follows a report cancelled it): what a cancelled call costs is the cancelling's own rule
+ *   cut_off       the record never became final, or does not add up, and the time for deciding is over: what
+ *                 waits is let go, what was taken stays taken (nothing is given back without a record that shows
+ *                 3 minutes or less)
+ */
+export type StandInStep = "wait" | "never_met" | "give_back" | "as_usual" | "cut_off";
+
+export function standInStep(record: { cancelled: boolean; final: boolean; addsUp: boolean; everTogether: boolean; togetherSeconds: number; pastCutOff: boolean }): StandInStep {
+  if (record.cancelled) return "as_usual";
+  if (!record.final || !record.addsUp) return record.pastCutOff ? "cut_off" : "wait";
+  if (!record.everTogether) return "never_met";
+  return record.togetherSeconds <= STAND_IN_MINUTES * 60 ? "give_back" : "as_usual";
+}
+
+/**
+ * What is written on the report once the step is done, by what stands on the call's payments then; "later" while
+ * something of the call is still in between, and the helper's next round looks again.
+ *   moving      a money step of the call has no answer from Stripe yet (a charge on its way, a refund in progress)
+ *   marked      a payment of the call still waits with this report's mark
+ *   taken       money of the call is taken and not given back
+ *   toCharge    a payment of the call is still to be charged by the helper, as for every call
+ *   withBank    the customer's bank has disputed a charge of the call, so it was not given back as well
+ */
+export function standInOutcome(step: Exclude<StandInStep, "wait">, stands: { moving: boolean; marked: boolean; taken: boolean; toCharge: boolean; withBank: boolean }): StandInMoney | "later" {
+  if (stands.moving || stands.marked) return "later";
+  if (step === "give_back") return stands.taken ? (stands.withBank ? "with_bank" : "later") : stands.toCharge ? "later" : "not_charged";
+  if (stands.taken || stands.toCharge) return "charged";
+  // Nothing is charged. At the cut-off that is what the rule gives; otherwise the call would have been charged as
+  // usual, and nothing of it was left.
+  return step === "cut_off" ? "not_charged" : "nothing_left";
+}
+
+/** Whether a report of this kind is still taken for a call: for a day after its booked end, with any time that was added (decision 3). */
+export const standInInTime = (callEndsAt: Date, now: Date): boolean => now.getTime() <= callEndsAt.getTime() + STAND_IN_REPORT_HOURS * 3_600_000;

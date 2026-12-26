@@ -41,25 +41,25 @@ type Email = { subject: string; text: string };
 /** A rule's title in one language's words, filled. */
 const titleIn = (rules: RuleTitles, rule: RuleKey, language: string): string => say(rules[rule] as string, { app: APP_NAME }, language);
 
-/** What staff found, where the reporter is told: only the two decisions on "Someone else took my call" say it. */
+/** What the app decided about the money of a call reported with "Someone else took my call", where the reporter is emailed it. */
 export type ReportFound = "notCharged" | "charged" | "nothingLeft";
 
-/**
- * The email to the person who made a report, when staff close it. `found`: what they are told was found, in place
- * of "we cannot say what the action was".
- */
-export function reportClosedEmail(said: SafetyEmailSaid, input: { name: string; reference: number; found?: ReportFound }): Email {
-  const { own, terms, frame, language } = said;
+/** The email to the person who made a report, when staff close it. */
+export function reportClosedEmail(said: SafetyEmailSaid, input: { name: string; reference: number }): Email {
+  const { own, frame, language } = said;
   const reference = String(input.reference);
-  const looked =
-    input.found === "notCharged"
-      ? say(terms.reportClosedNotCharged, { reference }, language)
-      : input.found === "charged"
-        ? say(terms.reportClosedCharged, { reference }, language)
-        : input.found === "nothingLeft"
-          ? say(terms.reportClosedNothingLeft, { reference }, language)
-          : say(own.reportClosed, { reference }, language);
-  return { subject: say(own.reportClosedSubject, { reference }, language), text: [frame.hi(input.name), "", looked, "", own.reportAgain].join("\n") };
+  return { subject: say(own.reportClosedSubject, { reference }, language), text: [frame.hi(input.name), "", say(own.reportClosed, { reference }, language), "", own.reportAgain].join("\n") };
+}
+
+/**
+ * The one email to the customer who reported "Someone else took my call": what became of the call's money, once the
+ * app has decided it (plans/179-someone-else-took-my-call-without-staff.md, part 1, decision 4).
+ */
+export function reportMoneyEmail(said: SafetyEmailSaid, input: { name: string; reference: number; found: ReportFound }): Email {
+  const { terms, frame, language } = said;
+  const reference = String(input.reference);
+  const found = input.found === "notCharged" ? terms.reportClosedNotCharged : input.found === "charged" ? terms.reportClosedCharged : terms.reportClosedNothingLeft;
+  return { subject: say(terms.reportMoneySubject, { reference }, language), text: [frame.hi(input.name), "", say(found, { reference }, language)].join("\n") };
 }
 
 /**
