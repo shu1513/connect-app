@@ -294,8 +294,10 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 </span>
                 <form action={finishedByHandAction}>
                   <input type="hidden" name="reportId" value={row.id} />
+                  {/* Staff say which it is; the step checks it against the call's payments (reports.ts). */}
+                  <input type="hidden" name="stands" value={row.taken ? "charged" : "not_charged"} />
                   <button type="submit" className="rounded border border-neutral-400 px-2 py-1">
-                    {STAND_IN_WORDS.buttonFinished}
+                    {row.taken ? STAND_IN_WORDS.buttonStands : STAND_IN_WORDS.buttonFinished}
                   </button>
                 </form>
               </li>
