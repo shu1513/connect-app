@@ -25085,6 +25085,12 @@ version shown, before Stripe is asked. Seven points. Taken:
   payout form. Walked again on the simulator after the fix.
 - After each sheet the app asks Stripe how the check and the account stand, so the screen read next is up to date.
 - A paused account gets no button under line 2 on the website (the press only led to the page about the pause).
+**Who reviewed.** Astra read the build (commit 179aaf48). CodeRabbit was asked twice on pull request 688 and
+answered both times that its review limit was reached (15, then 51 minutes), so the changes made after Astra's read
+(the phone's way back, the founder's words for the ID page and its button, the tries lines) were read line by line
+by me, Fable, who wrote them; the automatic security check of each commit also read them and found the one point
+named below.
+
 Not taken, with the reason: a press whose answer from Stripe was lost, tried again from ANOTHER page within a day,
 is refused by Stripe (same key, other return address). Putting the return address into the key was tried and taken
 out again: the automatic security check of the commit showed that presses sent at the same moment from several
