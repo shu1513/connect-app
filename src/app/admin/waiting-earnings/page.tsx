@@ -7,7 +7,7 @@ import { reasonInWords } from "@/lib/payments/payout-came-back-words";
 import { waitingEarningsList } from "@/lib/payments/waiting-earnings";
 import { ACCOUNT_WORDS } from "@/lib/payments/waiting-earnings-rules";
 import { hostCountryName } from "@/lib/profiles/countries";
-import { requireAdmin } from "@/lib/session";
+import { requireMaster } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Earnings that still wait" };
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
  * account with earnings still here. The oldest come first. The page only reads: the app pays nothing to any state.
  */
 export default async function WaitingEarningsPage() {
-  await requireAdmin();
+  await requireMaster();
   const lines = await waitingEarningsList(new Date());
   const cameBack = await payoutReturnsList(new Date());
   const total = lines.reduce((sum, line) => sum + line.waitingCents, 0);

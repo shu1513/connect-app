@@ -1,5 +1,7 @@
 "use server";
 
+import { OWN_REFUSAL } from "@/lib/admin/levels";
+import { isOwnPicture, isOwnProjectPost } from "@/lib/admin/own";
 import { inArray } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
@@ -9,7 +11,7 @@ import { lockAndReport, recordReportMade, removePictureAsFounder, setSuspected }
 import { hidePost, showPost } from "@/lib/projects/posts";
 import { ProjectError } from "@/lib/projects/rules";
 import { saveProjectsSwitch, saveTipsSwitch } from "@/lib/contributions/switch";
-import { requireAdmin } from "@/lib/session";
+import { requireAdmin, requireMaster } from "@/lib/session";
 import { APP_NAME } from "@/lib/home/app-name";
 
 function back(text: string, postId?: string): never {
@@ -41,6 +43,8 @@ export async function showPostAction(formData: FormData) {
   const postId = String(formData.get("postId") ?? "");
   let notice = "The post is shown again.";
   try {
+    // Nobody shows a post of their own again (plans/178-admin-for-a-support-team.md, part 3).
+    if (await isOwnProjectPost(admin.id, postId)) throw new ProjectError(OWN_REFUSAL);
     await showPost({ adminId: admin.id, postId, now: new Date() });
   } catch (error) {
     notice = problem(error);
@@ -55,7 +59,7 @@ function backToSettings(text: string): never {
 
 /** The projects switch: off, on for the hosts named by their handle, or on for everyone. The same form as the memberships switch. */
 export async function projectsSwitchAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const chosen = String(formData.get("projects") ?? "");
   const position = chosen === "named" || chosen === "everyone" ? chosen : "off";
   if (position !== "named") {
@@ -117,6 +121,7 @@ export async function liftPictureAction(formData: FormData) {
   const admin = await requireAdmin();
   let notice = "The picture is no longer held.";
   try {
+    if (await isOwnPicture(admin.id, pictureOf(formData))) throw new ProjectError(OWN_REFUSAL);
     await setSuspected({ adminId: admin.id, pictureId: pictureOf(formData), on: false, now: new Date() });
   } catch (error) {
     notice = problem(error);
@@ -143,7 +148,7 @@ export async function reportMadeAction(formData: FormData) {
  * up, and their holds let go) are saved together, or none is.
  */
 export async function tipsSwitchAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   // Read strictly: anything that is not "on" counts as off, the safe side, as for the other switches.
   const off = formData.get("tips") !== "on";
   await saveTipsSwitch({ adminId: admin.id, off });

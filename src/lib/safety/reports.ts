@@ -670,8 +670,9 @@ async function pause(input: {
 }
 
 /** The admins and their addresses, read inside a database step. */
+/** Who the app's own alerts go to: the masters, never a support person (plans/178-admin-for-a-support-team.md, part 3). */
 function adminsIn(reader: Pick<typeof db, "select">) {
-  return reader.select({ email: schema.user.email, id: schema.user.id }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
+  return reader.select({ email: schema.user.email, id: schema.user.id }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId)).where(eq(schema.admins.role, "master"));
 }
 
 /**

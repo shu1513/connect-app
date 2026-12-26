@@ -10,6 +10,34 @@ import { recordAdminAction } from "@/lib/safety/audit";
 
 /** What the record calls it. "Asked for": the line is written when the refund is begun, whatever Stripe makes of it. */
 export const REFUND_ACTION = "refund of a call asked for";
+export const CONTRIBUTION_REFUND_ACTION = "refund of a contribution or tip asked for";
+
+/**
+ * The same for a refund of a contribution or of a tip (records say "tip", screens "thank-you"), begun on "Projects"
+ * (part 3), read from the refund's own line, which is held while this runs: one line for one refund, only for a
+ * refund this member of staff decided, with the amount the refund itself says. The line is about the person who
+ * gave the money. True when a line was written.
+ */
+export async function recordContributionRefund(input: { adminId: string; refundId: string }): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`set local lock_timeout = '3s'`);
+    const [refund] = await tx.select().from(schema.contributionRefunds).where(eq(schema.contributionRefunds.id, input.refundId)).for("update");
+    // Only a refund this member of staff decided: a form that names somebody else's refund writes nothing.
+    if (!refund || refund.decidedBy !== "founder" || refund.deciderId !== input.adminId) return false;
+    const [written] = await tx
+      .select({ id: schema.adminActions.id })
+      .from(schema.adminActions)
+      .where(and(eq(schema.adminActions.action, CONTRIBUTION_REFUND_ACTION), eq(schema.adminActions.targetId, refund.id)));
+    if (written) return false;
+    const [gave] = await tx
+      .select({ contributorId: schema.contributions.contributorId })
+      .from(schema.contributionPayments)
+      .innerJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
+      .where(eq(schema.contributionPayments.id, refund.contributionPaymentId));
+    await recordAdminAction({ adminId: input.adminId, action: CONTRIBUTION_REFUND_ACTION, targetUserId: gave?.contributorId ?? null, targetId: refund.id, detail: formatMoney(refund.amountCents) }, tx);
+    return true;
+  });
+}
 
 /**
  * One line for one refund, read from the refund's own line: only a refund that is there, and that this admin

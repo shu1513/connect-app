@@ -174,7 +174,7 @@ async function tellStaff(writer: Writer, hostId: string, call: Pick<Call, "id" |
   const name = profile ? `${profile.displayName} (@${profile.handle})` : (host?.name ?? "A host");
   const references = (await openStandIns(hostId, writer)).map((reference) => `R-${reference}`).join(", ") || "now closed";
   const link = `${appUrl()}/admin/reports`;
-  const admins = await writer.select({ email: schema.user.email, id: schema.user.id }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
+  const admins = await writer.select({ email: schema.user.email, id: schema.user.id }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId)).where(eq(schema.admins.role, "master"));
   for (const admin of admins) {
     if (call) {
       const start = `${call.startsAt.toISOString().slice(0, 16).replace("T", " ")} UTC`;

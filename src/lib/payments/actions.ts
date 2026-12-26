@@ -7,6 +7,7 @@
  * The "apply…" functions record an outcome. They are also used by jobs.ts
  * when it finds out from Stripe what happened to an unfinished action.
  */
+import { supportRefundRefusal } from "@/lib/admin/levels";
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { schema } from "@/db";
@@ -429,6 +430,8 @@ export type RefundInput = {
   reason: string | null;
   /** The founder's refund after the host collected. Never set for a host's own refund. */
   afterCollection?: boolean;
+  /** Set when a support person decides it: the refund's own step then keeps their limit (src/lib/admin/levels.ts). */
+  bySupport?: boolean;
   /**
    * One ID per refund request, made when the form is shown. Sending the same
    * request again (a double click, a retry after a lost answer) cannot refund twice.
@@ -570,6 +573,9 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
       if (input.amountCents > available) throw new MoneyError(REFUND_REFUSALS.moreThanLeftRefund);
       const [seen] = await tx.select({ id: schema.refunds.id }).from(schema.refunds).where(eq(schema.refunds.id, refundId));
       if (seen) throw new MoneyError("This refund request did not go through. Reload the page to try again.");
+      // A support person's refund (plans/178-admin-for-a-support-team.md, part 3; src/lib/admin/levels.ts): never after the host has collected, and at most $100 of one payment, counting what was given back of it and what is on its way. Looked at here, with the payment held, so that two presses at once cannot pass it together.
+      const supportNo = input.bySupport ? supportRefundRefusal({ role: "support", collected, alreadyRefundedCents: payment.refundedCents + pending.total, amountCents: input.amountCents }) : null;
+      if (supportNo) throw new MoneyError(supportNo);
       await tx.insert(schema.refunds).values({
         id: refundId,
         paymentId: payment.id,

@@ -10,7 +10,7 @@ import { debtsForFounder } from "@/lib/disputes/takeback";
 import { toGiveBackCents } from "@/lib/disputes/takeback-rules";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
-import { requireAdmin } from "@/lib/session";
+import { requireMaster } from "@/lib/session";
 import { closeOwedAction } from "./actions";
 
 export const metadata: Metadata = { title: "Money hosts owe back" };
@@ -37,7 +37,7 @@ const STATE: Record<string, string> = {
  * founder closes each line with a note, and until then that person's details are kept.
  */
 export default async function DebtsPage(props: PageProps<"/admin/debts">) {
-  await requireAdmin();
+  await requireMaster();
   const notice = readNotice("/admin/debts", await props.searchParams);
   const byHand = await owedByHandForFounder();
   const owedLine = (item: OwedLine) => (

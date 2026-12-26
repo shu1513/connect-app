@@ -114,10 +114,10 @@ export const NEW_ID_STAFF = {
     `A report "Someone else took my call" about ${hostName} is open, and ${hostName} has passed the ID check again with another ID than the first one (a renewed passport, another document, or a first check from before IDs were marked). The app cannot tell whether it is the same person. The host cannot enter calls until you have compared by eye: the new ID picture at Stripe, the host's public accounts, and the reporter's picture if there is one. Then press "I compared: it is her" on the report:\n${link}`,
 };
 
-/** One email to every admin, once for each `what` (the check that passed, or the report that opened while it waits). */
+/** One email to every master (a support person gets none of the app's alerts: plans/178, part 3), once for each `what` (the check that passed, or the report that opened while it waits). */
 export async function tellStaffOfNewId(tx: Writer, hostId: string, what: string, appUrl: string): Promise<void> {
   const name = await nameOf(tx, hostId);
-  const admins = await tx.select({ id: schema.user.id, email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
+  const admins = await tx.select({ id: schema.user.id, email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId)).where(eq(schema.admins.role, "master"));
   for (const admin of admins) {
     await queueEmail(tx, { to: admin.email, subject: NEW_ID_STAFF.subject(name), text: NEW_ID_STAFF.text(name, `${appUrl}/admin/reports`), key: `new-id-by-eye:${what}:${admin.id}` });
   }

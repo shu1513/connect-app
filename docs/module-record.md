@@ -25859,3 +25859,83 @@ member's month running out and renewing while his host is on hold was not walked
 "Available now" ending after staff switch the face check back on.
 
 **To do when it goes online.** "Manual Deploy" at Render; the database change runs by itself with it.
+
+## Plan 178, part 3: the two levels "master" and "support", the page Team, the whole History (25 December 2026)
+
+The third of four parts of plans/178-admin-for-a-support-team.md. Before it, every admin could do everything, an
+admin was made only by hand in the database, and "History" was one list with no way to narrow it.
+
+**What there is now.**
+
+- **A level on every admin** (`admins.role`, migration `0162_admin_role.sql`): "master" or "support". Every admin
+  there was is a master. `requireAdmin()` (`src/lib/session.ts`) reads it from the database on every request and
+  hands it on; `requireMaster()` answers "not found" to a support person. The rules that need no database are in
+  `src/lib/admin/levels.ts`, with their tests.
+- **Master only**, on the server: every switch on "Settings" (the page too), "Team", "Money owed" with "Owed by
+  hand", every staff step on a take-back's and a bank dispute's page (the staff view of those pages too), "Run a
+  final collection", "Settled by hand", "I finished the money" on a report, moving an ID, setting an ID check aside,
+  a higher top price, and the earnings list with its download. A support person's pages draw none of these buttons
+  or links, and their menu has no line for "Money owed", "Settings" and "Team" (`menuFor` in
+  `src/lib/admin/menu.ts`; `AdminFrame` asks for the level). "To do" has no row for bank disputes for them.
+- **A support person's refund**: up to $100 of one payment, counting everything given back of it before and what is
+  on its way, and nothing once the host has collected (`supportRefundRefusal`). The refund's own step looks at it
+  while it holds the payment (`bySupport` on `refundPayment`, `giveTimeBack` and `refundContribution`). On "Refund a call" and for a contribution or thank-you on
+  "Projects". The form offers what is left of the $100; a collected payment has one line and no form.
+- **Nobody acts on themselves**, a master either (`isOwn`, `src/lib/admin/own.ts`): the list is in the handbook.
+  The steps only a master has are left out of it: with one master nobody else could do them.
+- **The app's alert emails go to masters only**, in the eight places that read "every admin" (the eighth,
+  `src/lib/safety/new-id.ts`, came in with main while this was built).
+- **"Team"** (`/admin/team`, `src/lib/admin/team.ts`): one line per admin; "Add a support person" by the email
+  address of an account that exists, is confirmed and is open; "Remove", which deletes the admin line and every
+  login of that person in one step. Never oneself, never a master. Both are written into the history.
+- **"History"** has two choices: the staff member, from everyone who ever did a step, and the person a step was done
+  to, typed as an email address and kept in the page's address as the account's number only
+  (`src/lib/admin/history-rules.ts`). A refund of a contribution or tip and each download of the earnings list are
+  written down now.
+- **The handbook** (`docs/admin-handbook.md`) has the two levels, "Team" and "History". The lawyer file's section 125
+  says what is built.
+
+**Checked with the real app.** `scripts/admin-levels-check.ts`, against a private database: every point passes.
+It logs in as the test admin, adds and removes a support person through the page, turns the test admin into a
+support person for a moment to read every page and to press forms a master's page drew, and turns them back. Not
+tried, because they need Stripe: a support person's refund of $100 or less going through, a refund of a contribution
+or tip with its line in the history, and the missing "To do" row for bank disputes.
+
+**The automatic security check** read the change twice and was right both times. A refund step looked at "is this
+my own call" and at the $100 only when the payment was found, so the two looks could be skipped (the refund itself
+would then have failed, but the order was wrong): a payment that is not found is refused first now. And the $100 was
+looked at before the payment was held, so two presses at once, or a refund still on its way, could pass it together:
+the look is inside the refund's own step now, for a call paid by card, a member's call, and a contribution or tip.
+
+**Astra** (`gpt-6.3-astra`, high effort, read only) read commit cd59008d and found the same two things and more.
+Taken: a number written without its hyphens was read by the database and not by my look "is this my own", so the
+rule could be walked around on a report, a request and a contribution's payment (such a number is refused now, and a
+refund request is never decided as staff by one of the call's two people, looked at with the call held); "Let it go"
+on one's own post, ending "kept for a case" on a report or request of one's own, and the reporter's picture of a
+report about oneself were still open; a contribution refund's history line was written apart from the refund (it is
+read from the refund's own line now, held, once, only for the member of staff who decided it, and a failure to write
+it no longer answers "nothing was changed"); three older history lines named no person, so the new choice "Done to"
+missed them (answering, declining and closing a refund request; paying allowed again after a lost dispute); and in
+the check: each fact of a Team line by itself, the switch compared before and after, a report about the test admin,
+no start unless the test admin is a master, and a last look that they are one again. Not taken, with the reason: the
+"own things" rule on the steps only a master has (with one master nobody else could do them; he can do all of it in
+the database, and each step is in the history); adding a support person and closing that account at the same moment
+(a closed account cannot log in); a warning when there is no master (one is never removed on a screen); hiding from a
+support person that a call or a month is disputed (they need it to answer the customer; the note in the plan said
+more than was built and is corrected); and fixtures for every alert writer (they all use the one filter).
+
+**Older checks** against the private database after the change: admin-people, waiting-earnings, refunds, safety,
+stand-in, tip, contribution, membership-journey, kept-for-case, face-check, report-picture, top-price, one-id,
+disputes, photo, project-journey, auto-pause, the browser walk, and the part 2 check pass. `project-check` read the
+source for "requireAdmin" in each Projects action and now accepts a master's login on the two switches. Not from
+this work: one point of `dispute-answers-check` counts lines in `src/lib/membership/join.ts`, which this change does
+not touch; `pay-back-by-hand-check` cannot be started with `tsx` (it imports a file marked "server-only");
+`dispute-takeback-check` and `quality-member-check` need a Stripe host and a secret the private database has not.
+
+**CodeRabbit** (pull request 703) did not review: it answered that its limit was reached (the next review in 45
+minutes). By the build flow I read the change myself instead, the part written after Astra's read above all. One
+thing found and fixed: in a card refund the support limit was looked at before the look for "the same press sent
+again", so a double press by a support person was answered with the limit's sentence and not with the usual one; the
+limit comes after that look now. The merge of main in between brought one more alert email (a host's new ID,
+`src/lib/safety/new-id.ts`), which goes to masters only too, and main took the numbers 0160 and 0161 for its own database changes
+while this was built, so the admin level is `0162_admin_role.sql`.

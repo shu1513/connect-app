@@ -8124,7 +8124,7 @@ row on the selfie no longer quotes the old button's name).
    said to him before he asks? His card is saved at that moment under the same words as for
    every request.
 
-## 125. Support staff in the admin site (new, plan 178, 25 December 2026; asked for by the founder; a plan only, nothing is built)
+## 125. Support staff in the admin site (new, plan 178, 25 December 2026; asked for by the founder; parts 1 to 3 are built, nobody but the founder has been added)
 
 **What we plan.** Today one person, the founder, can open the admin site. The plan lets him add
 support staff, with two levels: "master" (the founder, everything) and "support" (nearly
@@ -8139,6 +8139,16 @@ such look is written down, as today).
 write about a person ("Sam wrote on Dec 24 about a double charge; refunded"), each with who
 wrote it and when; the person never sees them, and staff cannot change or remove one. The
 record of staff actions, which exists today, becomes readable in full.
+
+**What is built (25 December 2026).** The two levels exist, and the founder can add a support
+person on a page "Team" by the email address of their account, and remove one, which logs them
+out everywhere at once. Nobody has been added: the founder is the only admin. A support person
+cannot change a site-wide switch, add staff, refund more than $100 of one payment or anything
+the host has collected, touch a bank dispute or money a host owes back, move an ID to another
+account, or download the yearly list of hosts' earnings. No member of staff can act on their
+own account, on a call they were in, or on a report they made or are named in. Every step staff
+take is written down with who took it, and the whole record can be read by staff member and by
+the person it was done to. The private notes are not built yet.
 
 **The questions.**
 

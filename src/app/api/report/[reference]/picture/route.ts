@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { isOwn } from "@/lib/admin/levels";
 import { withNotice } from "@/lib/notice";
 import { givePlace, takePlace } from "@/lib/projects/pictures";
 import { readOnePicture, REQUEST_MAX } from "@/lib/projects/upload-body";
@@ -96,7 +97,11 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/report/[ref
   const [admin] = person ? await db.select({ userId: schema.admins.userId }).from(schema.admins).where(eq(schema.admins.userId, person.id)) : [];
   // Also not for staff who still have terms to accept: staff's pages send them to accept first, and so must this (plans/91).
   if (!person || person.closed || !person.welcomed || !admin || !(await isAdminSession(person))) return NOT_FOUND();
-  const bytes = await reportPictureForStaff(referenceOf((await ctx.params).reference));
+  const reference = referenceOf((await ctx.params).reference);
+  // Not for a member of staff who made this report or is named in it (plans/178-admin-for-a-support-team.md, part 3).
+  const [report] = await db.select({ reporterId: schema.reports.reporterId, reportedId: schema.reports.reportedId }).from(schema.reports).where(eq(schema.reports.reference, reference));
+  if (!report || isOwn(person.id, report.reporterId, report.reportedId)) return NOT_FOUND();
+  const bytes = await reportPictureForStaff(reference);
   if (!bytes) return NOT_FOUND();
   return new Response(new Uint8Array(bytes), {
     headers: {

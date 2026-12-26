@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { db, schema } from "@/db";
 import { countsAsAdminLogin } from "./admin-gate";
+import { roleOf, type AdminRole } from "./admin/levels";
 import { auth } from "./auth";
 
 export { TERMS_VERSION } from "./terms";
@@ -141,12 +142,36 @@ export async function isAdminSession(person: SignedIn | null): Promise<boolean> 
  * yet is sent to do that; anyone else sees "not found", like for any page
  * that does not exist for them.
  */
-export async function requireAdmin(): Promise<CurrentUser> {
+export async function requireAdmin(): Promise<CurrentAdmin> {
   const person = await getSignedIn();
   if (!person || person.closed || !person.emailVerified) redirect("/login");
   if (!person.welcomed) redirect("/welcome");
   const [admin] = await db.select().from(schema.admins).where(eq(schema.admins.userId, person.id));
   if (!admin) notFound();
   if (!(await isAdminSession(person))) redirect("/admin/secure");
-  return { id: person.id, name: person.name, email: person.email, timeZone: person.timeZone, paused: person.paused };
+  return { id: person.id, name: person.name, email: person.email, timeZone: person.timeZone, paused: person.paused, role: roleOf(admin.role) };
 }
+
+/** An admin, with their level (plans/178-admin-for-a-support-team.md, part 3). Read from the database on every request. */
+export type CurrentAdmin = CurrentUser & { role: AdminRole };
+
+/**
+ * For the pages and steps that are a master's only (the plan's list "Master only"). A support person sees "not
+ * found", as everyone who is not an admin sees for every admin page: the page does not exist for them.
+ */
+export async function requireMaster(): Promise<CurrentAdmin> {
+  const admin = await requireAdmin();
+  if (admin.role !== "master") notFound();
+  return admin;
+}
+
+/**
+ * The level of the admin who is looking, for what a page draws (the menu, a button): null for anyone who is not an
+ * admin with a full admin login. Never the gate itself: every page and step asks `requireAdmin` or `requireMaster`.
+ */
+export const adminRoleNow = cache(async (): Promise<AdminRole | null> => {
+  const person = await getSignedIn();
+  if (!person || !(await isAdminSession(person))) return null;
+  const [admin] = await db.select({ role: schema.admins.role }).from(schema.admins).where(eq(schema.admins.userId, person.id));
+  return admin ? roleOf(admin.role) : null;
+});

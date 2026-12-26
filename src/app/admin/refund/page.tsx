@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { SUPPORT_REFUND_LIMIT_CENTS, supportRefundLeftCents } from "@/lib/admin/levels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
@@ -22,7 +23,9 @@ export const dynamic = "force-dynamic";
  * host owes what her share shrinks by: the page says so, with an estimate, before the button is pressed.
  */
 export default async function FounderRefundPage(props: PageProps<"/admin/refund">) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  // What only a master may do is not drawn for a support person (plans/178-admin-for-a-support-team.md, part 3).
+  const master = admin.role === "master";
   const query = await props.searchParams;
   // The result is addressed by the call's id or by the customer's account number, never by an email address.
   const call = typeof query.call === "string" ? query.call : "";
@@ -40,9 +43,11 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
     <AdminFrame>
       <h1 className="text-2xl font-semibold">Refund a call</h1>
       <p className="mt-2 text-sm">
-        <Link href="/admin/debts" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          Money hosts owe back
-        </Link>
+        {master && (
+          <Link href="/admin/debts" className="inline-flex min-h-11 items-center underline underline-offset-2">
+            Money hosts owe back
+          </Link>
+        )}
       </p>
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -65,6 +70,8 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
       <ul className="mt-6 space-y-6">
         {found.map((one) => {
           const estimate = refundEstimate(one.payment, undefined, one.reductionsCents, one.monthShare);
+          // The most this member of staff gives back of it: all that is left for a master, up to $100 of the payment for support.
+          const mine = master ? estimate.leftCents : Math.min(estimate.leftCents, supportRefundLeftCents(one.payment.refundedCents));
           return (
             <li key={one.payment.id} className="rounded border border-neutral-400 p-4 text-sm" data-refund-payment={one.payment.id} data-collected={one.collected ? "yes" : "no"}>
               <p className="font-medium">
@@ -90,6 +97,14 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
                 <p className="mt-2">A refund of this payment was recorded, and what came of it at Stripe is not confirmed yet.</p>
               ) : estimate.leftCents === 0 ? (
                 <p className="mt-2">All of it has been refunded.</p>
+              ) : !master && one.collected ? (
+                <p className="mt-2" data-master-refund="collected">
+                  The host has collected this share: a master refunds it.
+                </p>
+              ) : mine === 0 ? (
+                <p className="mt-2" data-master-refund="limit">
+                  {formatMoney(SUPPORT_REFUND_LIMIT_CENTS)} of this payment has been given back: a master refunds more.
+                </p>
               ) : (
                 <form action={refundAsFounderAction} className="mt-3 max-w-md space-y-3">
                   <input type="hidden" name="where" value={where} />
@@ -114,7 +129,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
                   )}
                   <label className="block">
                     Amount to give back, in dollars
-                    <input type="text" name="amount" inputMode="decimal" required pattern="\d{1,7}(\.\d{1,2})?" defaultValue={(estimate.leftCents / 100).toFixed(2)} className={box} />
+                    <input type="text" name="amount" inputMode="decimal" required pattern="\d{1,7}(\.\d{1,2})?" defaultValue={(mine / 100).toFixed(2)} className={box} />
                   </label>
                   <label className="block">
                     {`Why ${APP_NAME} decides this refund (the customer and the host both read it)`}

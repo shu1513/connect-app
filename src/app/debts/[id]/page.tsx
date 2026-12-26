@@ -14,7 +14,7 @@ import { ENGLISH } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
-import { getSignedIn, isAdminSession, requireUser } from "@/lib/session";
+import { adminRoleNow, getSignedIn, requireUser } from "@/lib/session";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { answerDebtAction, cancelDebtAction, countReversalAction, holdDebtAction, objectDebtAction, sendAgainDebtAction, settleDebtAction } from "./actions";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -27,7 +27,7 @@ export async function generateMetadata(props: PageProps<"/debts/[id]">): Promise
   const { id } = await props.params;
   const signed = await getSignedIn();
   let asFounder = false;
-  if (signed && (await isAdminSession(signed))) {
+  if (signed && (await adminRoleNow()) === "master") {
     // A founder who is also this take-back's host has the host's view, unless she asked for the founder's.
     const asked = (await props.searchParams).as === "founder";
     asFounder = asked || !DEBT_ID.test(id) || (await debtForPage(id, "host", signed))?.debt.hostId !== signed.id;
@@ -50,7 +50,8 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
   const { id } = await props.params;
   const user = await requireUser(`/debts/${id}`);
   if (!DEBT_ID.test(id)) notFound();
-  const founder = await isAdminSession(await getSignedIn());
+  // The founder's view is a master's (plans/178-admin-for-a-support-team.md, part 3): a support person has none here.
+  const founder = (await adminRoleNow()) === "master";
   const found = await debtForPage(id, "host", user);
   if (!found || (found.debt.hostId !== user.id && !founder)) notFound();
   const isHost = found.debt.hostId === user.id;

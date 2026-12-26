@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { supportRefundLeftCents } from "@/lib/admin/levels";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { DiaryPicture } from "@/components/diary-picture";
@@ -38,6 +39,8 @@ const reasonBox = "ml-2 w-56 rounded border border-neutral-400 bg-transparent px
  */
 export default async function AdminProjectsPage(props: PageProps<"/admin/projects">) {
   const admin = await requireAdmin();
+  // What only a master may do is not drawn for a support person (plans/178-admin-for-a-support-team.md, part 3).
+  const master = admin.role === "master";
   const query = await props.searchParams;
   const notice = readNotice("/admin/projects", query);
   const page = typeof query.page === "string" && /^[1-9]\d{0,3}$/.test(query.page) ? Number(query.page) : 1;
@@ -146,7 +149,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
           ) : (
             <ul className="mt-3 space-y-3 text-sm">
               {tipPayments.rows.map((row) => (
-                <ContributionRow key={row.payment.id} row={row} />
+                <ContributionRow master={master} key={row.payment.id} row={row} />
               ))}
             </ul>
           )}
@@ -271,7 +274,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
           ) : (
             <ul className="mt-3 space-y-3 text-sm">
               {projectPayments.rows.map((row) => (
-                <ContributionRow key={row.payment.id} row={row} />
+                <ContributionRow master={master} key={row.payment.id} row={row} />
               ))}
             </ul>
           )}
@@ -297,7 +300,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
       ) : (
         <ul className="mt-3 space-y-3 text-sm" data-contributions>
           {money.rows.map((row) => (
-            <ContributionRow key={row.payment.id} row={row} />
+            <ContributionRow master={master} key={row.payment.id} row={row} />
           ))}
         </ul>
       )}
@@ -495,7 +498,7 @@ function PictureCard({ picture, where, postId }: { picture: ProjectPicture; wher
  * let it go while it is only held, hold its share back or release it, and refund it once its
  * money was taken. Each needs a reason, which is kept.
  */
-function ContributionRow({ row }: { row: FounderRow }) {
+function ContributionRow({ row, master }: { row: FounderRow; master: boolean }) {
   const { payment, contribution, share } = row;
   const state = stateOf(payment);
   const sent = share?.transferStatus === "sent";
@@ -506,6 +509,8 @@ function ContributionRow({ row }: { row: FounderRow }) {
     share && share.chargedCents !== null && share.originalHostShareCents !== null
       ? formatMoney(Math.min(wasSent, Math.max(0, currentSplit(share).hostShareCents - splitAfterRefunds({ chargeCents: share.chargedCents, refundedCents: Math.min(share.chargedCents, share.refundedCents + row.refundableCents), originalHostShareCents: share.originalHostShareCents }).hostShareCents)))
       : formatMoney(0);
+  // The most this member of staff gives back of it: for support nothing once her share was sent, and up to $100 of one payment (levels.ts).
+  const mine = master ? row.refundableCents : sent ? 0 : Math.min(row.refundableCents, supportRefundLeftCents(payment.refundedCents + row.refundUnderWayCents));
   return (
     <li className="rounded border border-neutral-400 p-3" data-payment={state}>
       <p>
@@ -591,7 +596,7 @@ function ContributionRow({ row }: { row: FounderRow }) {
           </button>
         </form>
       )}
-      {state === "taken" && row.refundableCents > 0 && payment.dispute !== "open" && payment.dispute !== "lost" && (
+      {state === "taken" && mine > 0 && payment.dispute !== "open" && payment.dispute !== "lost" && (
         <form action={refundAsFounderAction} className="mt-2 flex flex-wrap items-end gap-2">
           <input type="hidden" name="payment" value={payment.id} />
           {/* Made when this page was drawn: the same press, sent twice, is one refund. */}
@@ -600,7 +605,7 @@ function ContributionRow({ row }: { row: FounderRow }) {
           <input type="hidden" name="sent" value={sent ? "yes" : "no"} />
           <label>
             Give back, in dollars
-            <input name="amount" type="text" inputMode="decimal" maxLength={12} defaultValue={(row.refundableCents / 100).toFixed(2)} className={`${reasonBox} w-28`} />
+            <input name="amount" type="text" inputMode="decimal" maxLength={12} defaultValue={(mine / 100).toFixed(2)} className={`${reasonBox} w-28`} />
           </label>
           <label>
             Reason

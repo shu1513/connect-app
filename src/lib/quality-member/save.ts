@@ -65,7 +65,7 @@ export async function saveMemberBatch(batch: { grades: IncomingGrade[]; faults: 
   });
   if (faults.length > 0) {
     await db.transaction(async (tx) => {
-      const admins = await tx.select({ id: schema.user.id, email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
+      const admins = await tx.select({ id: schema.user.id, email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId)).where(eq(schema.admins.role, "master"));
       for (const fault of faults) {
         const about = roleOf(byId.get(fault.callId)!, fault.identity);
         console.error(`[quality member] call ${fault.callId}, the ${about}'s stream: ${FAULT_WORDS[fault.what]}`);

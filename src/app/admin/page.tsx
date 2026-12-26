@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
  * (src/lib/admin/to-do.ts). The lists that stood here are on "Payments" and "Memberships".
  */
 export default async function AdminToDoPage() {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const [waiting, requests, reports, posts, bank, members, photos, kept] = await Promise.all([
     waitingPayments(),
     unansweredRequests(),
@@ -43,7 +43,8 @@ export default async function AdminToDoPage() {
     urgentReports: reports.filter(({ report }) => report.urgent).length,
     posts: posts.length,
     // Only the disputes a person has to answer: the app answers the others by itself.
-    disputes: bank.open.filter((dispute) => leftToStaff(dispute) !== null).length,
+    // (A bank dispute is a master's to answer, plans/178 part 3: a support person has no row for it.)
+    disputes: admin.role === "master" ? bank.open.filter((dispute) => leftToStaff(dispute) !== null).length : 0,
     memberships: members.withProblem.length + members.disputed.length + members.payBacks.length,
     // A photo that was removed and reported, with no report made yet.
     photos: photos.filter((photo) => photo.lockedAt && !photo.reportMadeAt).length,

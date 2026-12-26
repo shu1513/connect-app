@@ -4,8 +4,44 @@ For the people who work on the admin pages. Read it once; the pages themselves s
 buttons (plans/178-admin-for-a-support-team.md, part 2). The text here was on the pages until 25 December 2026.
 Where a number is given, the code is what counts: a number here can fall behind.
 
-The menu on every admin page: To do, People, Payments, Reports, Posts, Memberships, Projects, Emails, History,
-Money owed, Settings.
+The menu on every admin page: To do, People, Payments, Reports, Posts, Memberships, Projects, Emails, History, and
+for a master also Money owed, Settings, Team.
+
+## The two levels
+
+An admin is a **master** or a **support** person (plans/178-admin-for-a-support-team.md, part 3). A master may do
+everything. A support person may do everything but this list:
+
+1. Settings: every site-wide switch.
+2. Team: adding and removing a support person.
+3. A refund after the host has collected. It is paid from the company's money and makes the host owe.
+4. A refund of more than $100 of one payment, when the host has not collected. Everything that was given back of
+   that payment before counts, and what is on its way, whoever gave it back, so a larger refund cannot be made in
+   pieces. The same holds
+   for a contribution and for a thank-you.
+5. "Run a final collection" for a closed host.
+6. Money hosts owe back, "Owed by hand", and bank disputes: the pages and every button on them.
+7. "Settled by hand" on a membership, and the button that finishes the money of a report by hand ("I finished the
+   money").
+8. Moving an ID to another account, and setting an ID check aside.
+9. A higher top price for one host.
+10. The yearly earnings list and its download.
+
+A support person does not see these buttons, links and menu lines, and the pages are "not found" for them. When
+a support person meets one of these cases, they tell a master.
+
+**Nobody acts on themselves**, a master either. A member of staff cannot decide the charge of a call they were in,
+refund it, or answer its refund request as staff; cannot warn themselves, lift their own pause, decide on their own
+host page or let themselves take calls again; cannot close a report they made or one about them, or read what is
+kept with it; cannot cancel a membership they are in; cannot hold, release, let go or refund a contribution or
+thank-you they gave or got; cannot show their own post again, let it go, let themselves post again, or lift the
+hold on their own picture; and cannot end "kept for a case" on such a report or request, or open the reporter's
+picture of a report about them. The page answers "This is about your own account, or something you were part of: another member
+of staff does it." An admin's account cannot be paused or closed on these pages at all. The steps only a master has (the list above)
+are the master's on their own things too: with one master, nobody else could do them.
+
+**The app's alert emails** (a refund that does not add up, a bank dispute, a paused account that still has calls,
+a picture to report, and the like) go to masters only.
 
 ## To do
 
@@ -302,3 +338,25 @@ calls: the new Privacy Policy, Terms of Service, Host Agreement and Payment Term
 have answered (docs/for-the-lawyer.md, section 42), and the hidden member's program must be running. While the program
 does not run, or its secret (QUALITY_MEMBER_SECRET) is not set on the server, no new grades are saved, and a call
 without a clear record goes to the host. Grades that were saved before still count.
+
+## Team
+
+Only a master has this page. One line per admin: name, email address, level, whether the second login step is set
+up, and the last thing they did.
+
+**Add a support person.** Type the email address of their account. The account must exist already (the person
+signs up first, like anyone), have its email address confirmed, and be open. The person then logs in and is asked
+to set up the second login step (a 6-digit code from an app on their phone); before that, no admin page opens for
+them. Tell them yourself: the app sends no email about it.
+
+**Remove.** Takes the access away and logs the person out everywhere, at once. Their account stays an ordinary
+account. Adding them again undoes it; they set up the second step again.
+
+**A second master** is not made on a screen, and a master is not removed on one. It is a step by hand in the
+database: in the table `admins`, set `role` to `master` for that person's line.
+
+## History
+
+Every step staff took, newest first, 50 a page. Two choices narrow it: "Staff member" (everyone who ever did a
+step, also someone who has left the team), and "Done to", the email address of a person's account. Both can be
+used together.

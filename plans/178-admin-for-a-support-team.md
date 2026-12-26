@@ -247,6 +247,50 @@ review page for each. Taken: these three.)*
   removing a support person are all written down.
 - **Reading the kept messages of a report** stays as it is: any admin may, and each look is written down first.
 
+**Built on 25 December 2026.** What came out differently from the sketch above, and why:
+
+- **The level is read from the database on every click.** A change of level, or a removal, holds from the next page
+  the person opens.
+- **A master-only step that is sent anyway is answered "not found"**, as the page itself is. So a form that was
+  drawn while someone was a master and pressed after does nothing and says nothing.
+- **The $100 counts everything given back of that payment before, and what is on its way**, by staff or by the
+  host, so a larger refund cannot be made in pieces. The refund's own step looks at it while it holds the payment,
+  so two presses at the same moment cannot pass it together. *(Mine.)* The form offers a support person what is left of the $100, and no form at all
+  for a payment the host has collected: one line says a master refunds it.
+- **The same limit holds for a contribution and a thank-you** on "Projects": up to $100 of one payment, and nothing
+  once the host's share was sent. *(Mine: the plan named only calls.)*
+- **"I finished the money" on the money of a report** (plan 179) is a master's, like "Settled by hand": it writes down
+  that money moved outside the app. *(Mine.)*
+- **The list of bank disputes is not on a support person's pages**: no list on "Payments", no row on "To do", and
+  a dispute's page and a take-back's page are "not found" for them unless they are its host. That a call or a
+  membership's month is disputed is still said where the call or the month is listed: a support person needs it to
+  answer "why can't I get a refund".
+- **"Nobody acts on themselves" is the server's rule on these steps**: the charge of a call they were in, its refund
+  and its refund request; a warning, a lifted pause, a host page's decision and "take calls again" on their own
+  account; a report they made or are named in (closing it, reading what is kept); a membership they are in; a
+  contribution or thank-you they gave or got; their own post shown again, "post again", their own picture's hold
+  lifted, "Let it go" on their own post; ending "kept for a case" on such a report or request, and the reporter's
+  picture of such a report. Pausing and closing an admin's account were refused before. Steps that only take something away from
+  oneself (hiding one's own post, removing one's own photo) are not refused. The buttons are still drawn on a call
+  or report the member of staff was part of; the press is refused with one sentence.
+- **The steps only a master has are the master's on their own things too** (their own take-back, a dispute on a
+  payment of theirs, "Settled by hand", "I finished the money", moving an ID to themselves, their own top price).
+  *(Mine. Astra asked for the rule there as well. Left out: with one master nobody else could do them, the master
+  can do all of it in the database anyway, and each step is in the history. It needs: a second master.)*
+- **Team**: the account must exist, be confirmed and be open. "Remove" has no "I am sure": adding the person again
+  undoes it. It logs the person out everywhere. No email is sent for either step (plan 140: as few emails as
+  possible); the master tells the person.
+- **History's second choice is typed as an email address**, and the page's address then holds only the account's
+  number. The first choice lists everyone who ever did a step, so a removed support person's steps can still be
+  chosen.
+- **A refund of a contribution or thank-you, and each download of the earnings list, are written into the history**
+  now. Adding and removing a support person are too.
+- **Alert emails go to masters only** in all eight places that wrote to "every admin" (the eighth came with plan
+  179's second part, merged while this was built).
+- **Tried with the real app** (`scripts/admin-levels-check.ts`). Not tried, because they need Stripe: a support
+  person's refund of $100 or less going through, a refund of a contribution or thank-you with its line in the
+  history, and the missing "To do" row for bank disputes.
+
 ## Part 4: notes, a person's emails, help with logging in
 
 - **Notes.** A box on the person page: "Add a note". Each note is saved with who wrote it and when. Notes are only
@@ -305,6 +349,15 @@ Four changes, one per part, each with its own check.
   step, on purpose: a crash can then never leave money moved and nothing written. What came of it is on the payment
   itself. It needs: nothing, unless the history proves hard to read.
 - **Admin in the phone apps.** The website works in a phone's browser.
+- **An email to a person who is added to the team or removed from it.** Plan 140: as few emails as possible. The
+  master tells them. It needs: the founder's wish.
+- **Making or removing a master on a screen.** By hand in the database, on purpose (part 3).
+- **Adding a support person and closing that same account at the very same moment** (Astra) can leave a closed
+  account on "Team". A closed account cannot log in, so it opens nothing; "Remove" takes it off.
+- **A loud warning when there is no master to send an alert to** (Astra). A master is never removed on a screen, so
+  there is always one.
+- **Hiding the buttons on a call or report a member of staff was part of.** The server refuses the press; drawing
+  each list differently for each member of staff is more than a rare case needs.
 - **A faster look-up for names.** Search reads the whole list of people, which is quick for thousands. It needs: a
   special index in the database once there are very many.
 

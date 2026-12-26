@@ -22,7 +22,7 @@ import { ENGLISH } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
-import { getSignedIn, isAdminSession, requireUser } from "@/lib/session";
+import { adminRoleNow, getSignedIn, requireUser } from "@/lib/session";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { allowPayingAction, answerObjectionAction, cancelDebtAction, chooseAction, holdDebtAction, objectAction, sendAgainAction } from "./actions";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -33,7 +33,7 @@ import { words } from "@/words/areas";
 // that view, so nobody else's title depends on the dispute.
 export async function generateMetadata(props: PageProps<"/disputes/[id]">): Promise<Metadata> {
   const signed = await getSignedIn();
-  const asFounder = signed !== null && (await isAdminSession(signed)) && (await disputeForViewer((await props.params).id, signed, true))?.hostId !== signed.id;
+  const asFounder = signed !== null && (await adminRoleNow()) === "master" && (await disputeForViewer((await props.params).id, signed, true))?.hostId !== signed.id;
   return { title: words(asFounder ? ENGLISH : await viewerLanguage(), "dispute-titles").dispute };
 }
 
@@ -70,7 +70,8 @@ function AnswerLine({ dispute, asHost, reader, said }: { dispute: Dispute; asHos
 export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
   const { id } = await props.params;
   const user = await requireUser(`/disputes/${id}`);
-  const founder = await isAdminSession(await getSignedIn());
+  // The founder's view is a master's (plans/178-admin-for-a-support-team.md, part 3): a support person has none here.
+  const founder = (await adminRoleNow()) === "master";
   const dispute = await disputeForViewer(id, user, founder);
   if (!dispute) notFound();
   const asHost = dispute.hostId === user.id;

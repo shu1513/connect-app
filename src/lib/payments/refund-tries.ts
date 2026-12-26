@@ -212,7 +212,7 @@ export async function sayIfRefundNotInBooks(found: { operationId: string; refund
     const have = booked ? `another refund for this money, ${booked}` : "no refund for this money";
     console.error(`[payments] ${found.about}: Stripe has refund ${found.refund.id} (${shows}), made for the request "${action.label}", and the books have ${have}. Nothing was changed. Compare this payment's refunds at Stripe with the app's.`);
     await db.transaction(async (tx) => {
-      const admins = await tx.select({ id: schema.user.id, email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
+      const admins = await tx.select({ id: schema.user.id, email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId)).where(eq(schema.admins.role, "master"));
       for (const admin of admins) {
         await queueEmail(tx, {
           to: admin.email,

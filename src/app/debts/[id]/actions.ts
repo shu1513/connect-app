@@ -9,7 +9,7 @@ import { heldNotice } from "@/lib/disputes/takeback-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
-import { requireAdmin, requireUser } from "@/lib/session";
+import { requireMaster, requireUser } from "@/lib/session";
 import { APP_NAME } from "@/lib/home/app-name";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
@@ -54,7 +54,7 @@ export async function objectDebtAction(formData: FormData) {
 
 /** The founder enters an objection that came by email, with the day and time the email arrived, typed in the founder's own time zone. */
 export async function holdDebtAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const { id, page } = debtOf(formData, "/admin");
   let notice: string;
   try {
@@ -69,7 +69,7 @@ export async function holdDebtAction(formData: FormData) {
 
 /** The founder's answer to an objection: it is taken after all, and the host is sent the answer as written. */
 export async function answerDebtAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const { id, page } = debtOf(formData, "/admin");
   let notice: string;
   try {
@@ -83,7 +83,7 @@ export async function answerDebtAction(formData: FormData) {
 
 /** The founder calls a take-back off. Connect then carries the amount. */
 export async function cancelDebtAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const { id, page } = debtOf(formData, "/admin");
   let notice: string;
   try {
@@ -98,7 +98,7 @@ export async function cancelDebtAction(formData: FormData) {
 
 /** The founder sends the notice (or the answer) again when the first did not arrive. */
 export async function sendAgainDebtAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const { id, page } = debtOf(formData, "/admin");
   const again = await sendNoticeAgain({ debtId: id, adminId: admin.id });
   redirect(withNotice(page, again ? "Written again: a new message is on the host's Messages page and goes out by email. The days count from this one arriving." : "Nothing was sent: this take-back's email has nothing wrong with it, or the take-back is no longer waiting for it."));
@@ -106,7 +106,7 @@ export async function sendAgainDebtAction(formData: FormData) {
 
 /** The founder records that a take-back was settled with the host outside the app: what the host paid back, and how. */
 export async function settleDebtAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const { id, page } = debtOf(formData, "/admin");
   const typed = String(formData.get("repaid") ?? "").trim();
   let notice: string;
@@ -122,7 +122,7 @@ export async function settleDebtAction(formData: FormData) {
 
 /** The founder says what a reversal made by hand at Stripe was for: this take-back, or nothing to do with one. */
 export async function countReversalAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const { id, page } = debtOf(formData, "/admin");
   const reversalId = String(formData.get("reversal") ?? "");
   const what = String(formData.get("for") ?? "");

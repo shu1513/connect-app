@@ -9,7 +9,7 @@ import { NETWORK_NAMES } from "@/lib/posts/views";
 import { memberSecretSet, qualityMemberSwitch } from "@/lib/quality-member/switch";
 import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { switches } from "@/lib/safety/switches";
-import { requireAdmin } from "@/lib/session";
+import { requireMaster } from "@/lib/session";
 import { AdminFrame } from "../admin-frame";
 import { qualityMemberSwitchAction } from "../connection/actions";
 import { projectsSwitchAction, tipsSwitchAction } from "../projects/actions";
@@ -37,7 +37,7 @@ export const dynamic = "force-dynamic";
  * in docs/admin-handbook.md, not on the page.
  */
 export default async function AdminSettingsPage(props: PageProps<"/admin/settings">) {
-  await requireAdmin();
+  await requireMaster();
   const notice = readNotice("/admin/settings", await props.searchParams);
   const [current, position] = await Promise.all([switches(), qualityMemberSwitch()]);
   // The hosts named for memberships and for projects, shown by their handle.

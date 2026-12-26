@@ -17,9 +17,9 @@ export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const pictures = schema.projectPictures;
 
-/** Everyone who is an admin is told, once for each key. Written in the caller's own database step. */
+/** Every master is told, once for each key (a support person gets none of the app's alerts: plans/178, part 3). Written in the caller's own database step. */
 export async function tellFounders(tx: Tx, message: { subject: string; text: string; key: string }): Promise<void> {
-  const admins = await tx.select({ id: schema.user.id, email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
+  const admins = await tx.select({ id: schema.user.id, email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId)).where(eq(schema.admins.role, "master"));
   for (const admin of admins) await queueEmail(tx, { to: admin.email, subject: message.subject, text: message.text, key: `${message.key}:${admin.id}` });
 }
 
