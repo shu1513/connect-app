@@ -811,6 +811,14 @@
   color: white;
 }
 
+/* The two buttons of "Getting started" on the Hosting page are a little smaller than every other button (the
+   founder, 25 December 2026: "a bit too big"): 36 high where the rule above keeps 44. */
+.warm-page [data-getting-started] :is(button, a)[class~="rounded"] {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+
 /* Not a red (danger) button that also carries the grey border: it keeps its red. */
 .warm-page :is(button, a)[class~="border-neutral-500"]:not([class~="border-red-600"]) {
   border-color: #a8a29e;

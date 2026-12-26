@@ -58,6 +58,13 @@ here. it is as if you don't need step 1. maybe we don't need that sentence at al
 steps now, on the website and in the apps. A done step shows a green dot with a tick (his words: "we can have that
 green dot checked for the steps that are completed"); the box still goes away once both are done, as before.
 
+**The same evening: the button under step 2 is green, and both buttons a little smaller.** The founder first asked for a
+green "Share my link" and, seeing it: "share my link button a bit too big, maybe the other button too? actually the
+other button \"confirm my id and set up payouts could be green maybe, and share my link can be just white as before?"
+So: "Share my link" is white as before; the button under step 2 is a filled green button (in the apps too); on the
+website both buttons of the box are a little smaller (the size is my choice). The green dot with the white tick for a
+done step stays: asked again, he said "I want that".
+
 - Line 1 is ticked when her profile is sent, one account is proven and she has hours. While something is missing,
   the line carries a link for each missing thing, with the words the links have today ("My host profile", "My
   social media accounts", and the calendar's link).
