@@ -158,7 +158,7 @@ export default function HostingScreen() {
               {one.key === "page" && start.two!.link ? <Words soft>{start.two!.link}</Words> : null}
               {one.key === "page" && start.two!.link && profile?.shareUrl ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
               {one.key === "accept" && start.two!.idNeeded ? <IdNeeded needed={start.two!.idNeeded} /> : null}
-              {one.key === "accept" && start.two!.accept ? <AcceptSetup setup={start.two!.accept} disabled={Boolean(page.paused) || busy !== null} onDone={() => read()} /> : null}
+              {one.key === "accept" && start.two!.accept ? <AcceptSetup setup={start.two!.accept} good disabled={Boolean(page.paused) || busy !== null} onDone={() => read()} /> : null}
             </View>
           ))}
         </Card>

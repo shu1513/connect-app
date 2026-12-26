@@ -223,20 +223,21 @@ export function Card({ children, onLayout, tight = false }: { children: ReactNod
   );
 }
 
-type ButtonKind = "main" | "plain" | "danger";
+type ButtonKind = "main" | "plain" | "danger" | "good";
 
 /**
- * A button. "main" is the one thing to do on a screen; "plain" is everything else; "danger" is
+ * A button. "main" is the one thing to do on a screen; "plain" is everything else; "good" is the green of
+ * the button under step 2 of "Getting started" (the founder, 25 December 2026), as on the website; "danger" is
  * for what cannot be undone. While `busy` it cannot be pressed again and says so. `says` is what a screen reader
  * reads in place of the label, where two buttons on a screen carry the same word.
  */
 export function Button({ label, onPress, kind = "main", busy = false, disabled = false, says }: { label: string; onPress: () => void; kind?: ButtonKind; busy?: boolean; disabled?: boolean; says?: string }) {
   const colors = useColors();
   const off = busy || disabled;
-  const fill = kind === "main" ? colors.accent : colors.surface;
-  const pressedFill = kind === "main" ? colors.accentDeep : colors.notice;
-  const ink = kind === "main" ? colors.onAccent : kind === "danger" ? colors.danger : colors.text;
-  const edge = kind === "main" ? colors.accent : kind === "danger" ? colors.danger : colors.edge;
+  const fill = kind === "main" ? colors.accent : kind === "good" ? colors.good : colors.surface;
+  const pressedFill = kind === "main" ? colors.accentDeep : kind === "good" ? colors.goodDeep : colors.notice;
+  const ink = kind === "main" || kind === "good" ? colors.onAccent : kind === "danger" ? colors.danger : colors.text;
+  const edge = kind === "main" ? colors.accent : kind === "good" ? colors.good : kind === "danger" ? colors.danger : colors.edge;
   return (
     <Pressable
       accessibilityRole="button"

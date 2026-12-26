@@ -29,7 +29,7 @@ const SHEET_GONE_MS = 700;
  * is asked for anything. Only ever Stripe's own pages are opened, whatever an answer says, and nothing the sheet
  * shows is believed: `onDone` reads the screen again from the server.
  */
-export function AcceptSetup({ setup, main = true, disabled = false, onDone }: { setup: AppAcceptSetup; main?: boolean; disabled?: boolean; /** The screen reads again: how things stand may have changed at Stripe. */ onDone: () => unknown }) {
+export function AcceptSetup({ setup, main = true, good = false, disabled = false, onDone }: { setup: AppAcceptSetup; main?: boolean; /** Green, as in "Getting started" on the Hosting screen (the founder, 25 December 2026). */ good?: boolean; disabled?: boolean; /** The screen reads again: how things stand may have changed at Stripe. */ onDone: () => unknown }) {
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const notOpened = useWords("id-check").app.notOpened;
@@ -107,7 +107,7 @@ export function AcceptSetup({ setup, main = true, disabled = false, onDone }: { 
   return (
     <>
       {said ? <Notice>{said}</Notice> : null}
-      <Button label={setup.button} kind={main ? "main" : "plain"} busy={busy} disabled={disabled} onPress={() => void press()} />
+      <Button label={setup.button} kind={good ? "good" : main ? "main" : "plain"} busy={busy} disabled={disabled} onPress={() => void press()} />
       {agree ? <MarkedWords soft sentence={agree.line} links={{ notice: () => void openWebsite(agree.href) }} /> : null}
     </>
   );
