@@ -8123,3 +8123,37 @@ row on the selfie no longer quotes the old button's name).
    (his request then ends after 24 hours, and nothing was charged). Does anything have to be
    said to him before he asks? His card is saved at that moment under the same words as for
    every request.
+
+## 125. Support staff in the admin site (new, plan 178, 25 December 2026; asked for by the founder; a plan only, nothing is built)
+
+**What we plan.** Today one person, the founder, can open the admin site. The plan lets him add
+support staff, with two levels: "master" (the founder, everything) and "support" (nearly
+everything; not the site-wide switches, not adding staff, not the largest money steps). Anna, a
+support person, could then search for any person by name, email address or handle and open one
+page with that person's calls, payments, memberships, reports, the list of emails we wrote to
+them (subject and time, not the text), and what staff did to their account. She could pause or
+close an account, refund a call up to a limit, and read the messages kept with a report (each
+such look is written down, as today).
+
+**What we would keep for it.** For each admin, the level. A new list of private notes that staff
+write about a person ("Sam wrote on Dec 24 about a double charge; refunded"), each with who
+wrote it and when; the person never sees them, and staff cannot change or remove one. The
+record of staff actions, which exists today, becomes readable in full.
+
+**The questions.**
+
+1. Does the Privacy Policy have to say that support staff, and not only the founder, can see a
+   person's account, calls, payments and reports? If support staff are contractors, or work
+   from another country, what has to be in place (a contract, a mention in the policy)?
+2. The private notes are about a person. If Sam asks for a copy of his data, are the notes part
+   of it? How long may they be kept, and do they go when he deletes his account (the plan: with
+   the rest, unless something is kept for a case)?
+3. Should every look at a person's page be written down (who looked, at whom, when), or is the
+   record of actions, and of each reading of kept messages, enough?
+4. A photo that staff "remove and report" (a suspected picture of child abuse) is locked and
+   shown to nobody afterwards. Before that press, a support person sees it in the list of
+   photos, as the founder does today. Is that acceptable for staff, and does a staff member
+   need instruction or an agreement about it?
+5. May a support person open a host's identity check at Stripe when a customer reports that
+   someone else took the call (section on stand-in hosts), under the Identity Check Notice the
+   host agreed to, or must that stay with the founder?
