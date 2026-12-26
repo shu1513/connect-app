@@ -28,7 +28,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { currentSplit } from "@/lib/payments/actions";
-import { addLedgerEntry, lockPayment, MoneyError } from "@/lib/payments/operations";
+import { addLedgerEntry, lockPayment, MoneyError, WithBankError } from "@/lib/payments/operations";
 import { splitAfterRefunds } from "@/lib/payments/pricing";
 import { COLLECTED_WORDS } from "@/lib/payments/rules";
 import { queueTimeBackEmail } from "@/lib/refunds/emails";
@@ -44,7 +44,8 @@ const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function giveTimeBack(input: {
   paymentId: string;
   amountCents: number;
-  decidedBy: string;
+  /** Who decided it; null when the app decided it by itself, by a rule (plans/179, part 1). */
+  decidedBy: string | null;
   decidedAs: "host" | "admin";
   reason: string | null;
   requestId: string;
@@ -97,7 +98,7 @@ export async function giveTimeBack(input: {
       .innerJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
       .where(eq(schema.membershipMonths.id, payment.monthId));
     if (!row) throw new MoneyError("Month not found.");
-    if (isFrozen(row.month)) throw new MoneyError("The member's bank has disputed this month's charge, so nothing of it can be given back now.");
+    if (isFrozen(row.month)) throw new WithBankError("The member's bank has disputed this month's charge, so nothing of it can be given back now.");
     // A share that was written down for collecting can no longer come back, also while Stripe's answer is awaited.
     const [unfinished] = await tx.select({ id: schema.moneyOperations.id }).from(schema.moneyOperations).where(and(inArray(schema.moneyOperations.paymentId, own ? [payment.id, own.id] : [payment.id]), eq(schema.moneyOperations.status, "started"))).limit(1);
     if (unfinished) throw new MoneyError("The host's share of this call is being sent right now, so nothing can be given back at the moment.");

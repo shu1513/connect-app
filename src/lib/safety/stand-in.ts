@@ -1,12 +1,14 @@
 /**
- * The report "Someone else took my call" (plans/62-stand-in-hosts.md, part 1): who may make it,
- * how the customer's money waits because of it, what staff's two decisions do to that money, and
- * the count behind the pause at the second report. The report itself, its closing and the pause
- * are in reports.ts, which calls in here.
+ * The report "Someone else took my call" (plans/62-stand-in-hosts.md, part 1;
+ * plans/179-someone-else-took-my-call-without-staff.md): who may make it, how the customer's
+ * money waits because of it, the two things that can become of that money, and the count behind
+ * the pause at the second report. The report itself, its closing and the pause are in reports.ts,
+ * which calls in here. The app decides the money by itself, by the call's record
+ * (stand-in-money.ts, which calls the two money steps below).
  *
- * Nothing new is stored. A payment that waits carries the review mark that exists, with one fixed
- * sentence that names the report (stand-in-words.ts); the helper then leaves it alone, and lets
- * it go at the cut-off that exists if nobody decides (payments/jobs.ts, membership/calls.ts).
+ * A payment that waits carries the review mark that exists, with one fixed sentence that names
+ * the report (stand-in-words.ts); the helper then leaves it alone, and lets it go at the cut-off
+ * that exists if the record never becomes final (payments/jobs.ts, membership/calls.ts).
  */
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, gt, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
@@ -14,22 +16,23 @@ import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
 import { holdsIdentityNotice } from "@/legal/accept";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
-import { loadAttendance } from "@/lib/attendance/load";
-import { total } from "@/lib/attendance/calc";
-import { wereTogether } from "@/lib/attendance/together";
-import { decideMemberReview, memberDecisionDeadline } from "@/lib/membership/calls";
+import { loadAttendance, type LoadedAttendance } from "@/lib/attendance/load";
+import { secondsTogetherInRoom, wereTogether } from "@/lib/attendance/together";
+import { roomClosesAt, roomOpensAt } from "@/lib/calls";
+import { decideMemberReview, memberDecisionDeadline, monthIsFrozen } from "@/lib/membership/calls";
 import { giveTimeBack } from "@/lib/membership/give-back";
 import { lockMonthsOfCall } from "@/lib/membership/locks";
 import { refundPayment, releasePayment } from "@/lib/payments/actions";
-import { refundReason } from "@/lib/payments/founder-refund";
-import { lockPayment, MoneyError, type Tx } from "@/lib/payments/operations";
+import { FAILED_BY_DISPUTE, takesNoMoreRefunds } from "@/lib/payments/refund-tries";
+import { lockPayment, MoneyError, WithBankError, type Tx } from "@/lib/payments/operations";
 import { decisionDeadline } from "@/lib/payments/rules";
 import { ordinaryPayments } from "@/lib/payments/take";
 import { Refusal } from "@/lib/home/refusal";
 import { AUTO_PAUSE } from "./auto-pause-rules";
 import { REPORT_REFUSALS } from "./report-sentences";
 import { reallyPaidCall } from "./paid-call";
-import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_WORDS, standInReviewReason, stripeIdentityUrl } from "./stand-in-words";
+import { standInInTime } from "./stand-in-rules";
+import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_REPORT_HOURS, STAND_IN_WORDS, standInReviewReason, stripeIdentityUrl } from "./stand-in-words";
 
 type Reader = Pick<typeof db, "select">;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,15 +40,18 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
  * Why this person cannot choose the reason for this call, as a refusal that knows its sentence (the area
  * "report-refusals": whoever catches it says it in the reader's language); null when they can. Only the call's customer, once for each call, and only when the room's log shows him
- * and the host in the room at the same moment (decision 2; `wereTogether` says what counts).
+ * and the host in the room at the same moment (decision 2; `wereTogether` says what counts). And only for a day
+ * after the call's booked end (plans/179, decision 3): the money is decided with nobody looking, so a report weeks
+ * later must not take money back from a host.
  */
-export async function standInRefusal(reader: Reader, reporterId: string, call: Pick<Call, "id" | "hostId" | "customerId">, now: Date): Promise<Refusal | null> {
+export async function standInRefusal(reader: Reader, reporterId: string, call: Pick<Call, "id" | "hostId" | "customerId" | "endsAt">, now: Date): Promise<Refusal | null> {
   if (call.customerId !== reporterId) return new Refusal(REPORT_REFUSALS.standInNotForYou);
   const [earlier] = await reader
     .select({ reference: schema.reports.reference })
     .from(schema.reports)
     .where(and(eq(schema.reports.reporterId, reporterId), eq(schema.reports.reason, STAND_IN), eq(schema.reports.context, "call"), eq(schema.reports.contextId, call.id)));
   if (earlier) return new Refusal(REPORT_REFUSALS.standInAlready, { reference: String(earlier.reference) });
+  if (!standInInTime(call.endsAt, now)) return new Refusal(REPORT_REFUSALS.standInTooLate, { hours: STAND_IN_REPORT_HOURS });
   const events = await reader
     .select({ type: schema.attendanceEvents.type, identity: schema.attendanceEvents.participantIdentity, sessionId: schema.attendanceEvents.participantSessionId, at: schema.attendanceEvents.providerTime })
     .from(schema.attendanceEvents)
@@ -71,8 +77,8 @@ export async function mayReportStandIn(reporterId: string, callId: string, now: 
  * step uses (take.ts), so the report comes before the money is taken or after it, never in the
  * middle. A charge that is already on its way to Stripe is left alone and counts as taken.
  *
- * Says what the thank-you may promise: `waits`, money is on hold and now waits for staff;
- * `taken`, money was taken already, and stays taken until staff decide (decision 4).
+ * Says what it found: `waits`, money is on hold and now waits for the app's decision; `taken`, money was taken
+ * already, and stays taken until then.
  */
 export async function holdMoneyForStandIn(tx: Tx, callId: string, reference: number): Promise<{ waits: boolean; taken: boolean }> {
   let waits = false;
@@ -102,29 +108,45 @@ export async function holdMoneyForStandIn(tx: Tx, callId: string, reference: num
 }
 
 /**
- * Staff decided "Someone else took this call" (decision 5): every hold of the call is let go, as
- * the "Release" button of the review list does, and money already taken is given back in full,
- * with the calls the founder's refund page makes (which settle what a host then owes).
+ * The two were in the call together for 3 minutes or less (plans/179, decision 1): every hold of
+ * the call is let go, as the "Release" button of the review list does, and money already taken is
+ * given back in full, with the calls the founder's refund page makes (which settle what a host
+ * then owes). Nobody decided it: the refund is written with no person in "decided by".
  *
  * Each payment is its own step, and the whole can be run again: what is already let go or given
  * back is passed over. Throws what the money steps throw (`MoneyError`, `OutcomeUnknownError`)
- * when one of them cannot be done right now; the report then stays open, and staff press again.
+ * when one of them cannot be done right now; the helper's next round then tries again.
+ *
+ * `withBank`: the payments of the call that the customer's bank decides, because he disputed the
+ * charge (or the month of a member's call) there: each was left as it is, and is not given back as
+ * well (plans/47-bank-disputes.md).
+ *
+ * Throws `RefundFailedError` when Stripe took a refund and then said it failed, or refuses any
+ * further refund of the charge: trying again cannot help, and staff finish it by hand.
  */
-export async function giveCallBack(input: { callId: string; adminId: string; now: Date }): Promise<void> {
+export class RefundFailedError extends MoneyError {}
+
+export async function giveCallBack(input: { callId: string; now: Date }): Promise<{ withBank: string[] }> {
   const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, input.callId));
-  if (!call) return;
-  const reason = refundReason("mistake", STAND_IN_WORDS.refundSentence);
+  if (!call) return { withBank: [] };
+  const withBank: string[] = [];
+  // (The reason says what happened. It names no ground of the founder's refund page: the app found no mistake,
+  // fraud or broken rule, it applied the 3-minute rule to a report.)
+  const reason = STAND_IN_WORDS.refundSentence;
   for (const payment of await ordinaryPayments(db, call.id)) {
     const fromMembership = payment.kind === "member_call";
     if (payment.status === "held") {
       if (!fromMembership) await releasePayment({ paymentId: payment.id, note: STAND_IN_WORDS.letGo });
+      // A member's time whose month he has disputed at his bank: nothing of that month moves until the bank has
+      // decided (membership/calls.ts), so it is left as it is.
+      else if (payment.monthId && (await monthIsFrozen(payment.monthId))) withBank.push(payment.id);
       // (Past its cut-off the helper is about to give a member's time back by itself; there is nothing left to decide.)
       else if (input.now < memberDecisionDeadline(call)) await decideMemberReview({ paymentId: payment.id, amountCents: null, frozen: null, now: input.now });
       continue;
     }
     // A part that is paid for afterwards and was never held, also one the customer was told he owes: closed, so
     // that nothing is asked of his bank and nothing is owed. (While the bank's answer to a try is still out, this
-    // throws, and staff press again.)
+    // throws, and the next round tries again.)
     if (payment.status === "awaiting_payment" && payment.payAfter) {
       await releasePayment({ paymentId: payment.id, note: STAND_IN_WORDS.letGo });
       continue;
@@ -137,29 +159,39 @@ export async function giveCallBack(input: { callId: string; adminId: string; now
       .where(and(eq(schema.refunds.paymentId, payment.id), eq(schema.refunds.status, "in_progress")));
     const left = (payment.chargedCents ?? 0) - payment.refundedCents - pending.cents;
     if (left <= 0) continue;
-    const refund = { paymentId: payment.id, amountCents: left, decidedBy: input.adminId, decidedAs: "admin" as const, reason, afterCollection: true, requestId: randomUUID() };
-    if (fromMembership) {
-      await giveTimeBack({ ...refund, now: input.now });
+    const refund = { paymentId: payment.id, amountCents: left, decidedBy: null, decidedAs: "admin" as const, reason, afterCollection: true, requestId: randomUUID() };
+    try {
+      if (fromMembership) {
+        await giveTimeBack({ ...refund, now: input.now });
+        continue;
+      }
+      await refundPayment(refund);
+    } catch (error) {
+      // Stripe takes no further refund of a charge one of whose refunds failed at the customer's bank (refund-tries.ts).
+      if (error instanceof MoneyError && takesNoMoreRefunds(error.message)) throw new RefundFailedError(error.message);
+      if (!(error instanceof WithBankError)) throw error;
+      withBank.push(payment.id);
       continue;
     }
-    await refundPayment(refund);
-    // Stripe can answer a refund with "failed" without refusing the request. Then nothing went back: the report
-    // stays open, and the next press tries again.
-    const [line] = await db.select({ status: schema.refunds.status }).from(schema.refunds).where(eq(schema.refunds.id, refund.requestId));
-    if (line?.status === "failed") throw new MoneyError("Stripe did not make the refund for this call. Nothing was given back.");
+    // Stripe can answer a refund with "failed" without refusing the request. Then nothing went back, and Stripe's
+    // own guide says another way must be found: staff finish it by hand.
+    const [line] = await db.select({ status: schema.refunds.status, failure: schema.refunds.failure }).from(schema.refunds).where(eq(schema.refunds.id, refund.requestId));
+    // (He disputed the charge at his bank while the refund was on its way: the bank decides it, like any disputed charge.)
+    if (line?.status === "failed" && line.failure === FAILED_BY_DISPUTE) withBank.push(payment.id);
+    else if (line?.status === "failed") throw new RefundFailedError("Stripe did not make the refund for this call. Nothing was given back.");
   }
+  return { withBank };
 }
 
 /**
- * Staff decided "The host took this call" (decision 5): the review mark comes off the payments
- * that carry this report's sentence, and the helper takes the money as for every call. A payment
- * that was under review for another reason before the report goes back to that review, with its
- * own reason. Answers whether anything of the call is still charged or to be charged, for the
- * email to the reporter.
+ * The two were in the call together for more than 3 minutes (plans/179, decision 1): the review
+ * mark comes off the payments that carry this report's sentence, and the helper takes the money as
+ * for every call. A payment that was under review for another reason before the report goes back
+ * to that review, with its own reason. Answers whether anything of the call is still charged or
+ * to be charged.
  *
  * Never after the cut-off: a payment whose time for deciding has passed stays marked, and the
- * helper lets it go on its next round. Undecided by the cut-off means never charged (decision 6),
- * also when staff press a minute late.
+ * helper lets it go on its next round. Undecided by the cut-off means never charged.
  */
 export async function chargeAsUsual(callId: string, reference: number): Promise<{ charged: boolean }> {
   return db.transaction(async (tx) => {
@@ -171,8 +203,8 @@ export async function chargeAsUsual(callId: string, reference: number): Promise<
     for (const { id } of await ordinaryPayments(tx, callId)) {
       const payment = await lockPayment(tx, id);
       if (payment.status === "charged" && (payment.chargedCents ?? 0) > payment.refundedCents) charged = true;
-      // A part that is paid for afterwards and is not held: its mark comes off, whenever staff decide (nothing of
-      // it is held, so there is no cut-off), and the helper asks the bank as for every such call.
+      // A part that is paid for afterwards and is not held: its mark comes off (nothing of it is held, so no hold
+      // can run out), and the helper asks the bank as for every such call.
       if (payment.status === "awaiting_payment" && payment.payAfter) {
         if (payment.needsReview && payment.reviewReason?.startsWith(mark)) {
           const own = payment.reviewReason.slice(mark.length).trim();
@@ -223,36 +255,33 @@ export async function standInReporters(hostId: string, reader: Reader = db): Pro
 }
 
 /**
- * What staff's card adds for such a report (decision 11), worked out when the card is opened: at
- * the moment of the report the call's record is often not complete.
- *   togetherSeconds  how long the two were in the call together, in its booked time, as the record gives it now
- *   final / addsUp   whether that record is final, and whether it adds up (the call's own page shows it whole)
- *   decideBy         while money waits: the cut-off, after which it is let go and nothing is charged
- *   letGoOn          nothing waits and nothing was taken: when the money was let go
- *   takenCents       what was taken and not given back
- *   notAsked         a part of a call that is paid for afterwards waits, with nothing held at the customer's bank
+ * How long the two were in the call's room together, in seconds: from the room's opening (some
+ * minutes before the booked start) to its closing, by the counting rule. This one number decides
+ * the money of a reported call (stand-in-rules.ts) and stands on staff's card. It is not cut to
+ * the booked time: the question "who may report" (`mayReportStandIn`) is not either, and a
+ * customer who met the host only before the start, and then stayed away, must not get the call
+ * free whatever that time was.
  */
-export async function standInCard(callId: string, now: Date): Promise<{ togetherSeconds: number; final: boolean; addsUp: boolean; decideBy: Date | null; letGoOn: Date | null; takenCents: number; notAsked: boolean } | null> {
+export function togetherInRoom(call: Call, attendance: LoadedAttendance): number {
+  const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
+  return secondsTogetherInRoom(
+    { hostId: call.hostId, customerId: call.customerId, opens: seconds(roomOpensAt(call)), closes: seconds(roomClosesAt(call)) },
+    attendance.events.map((event) => ({ id: `${event.provider}:${event.providerEventId}`, type: event.type, identity: event.participantIdentity, sessionId: event.participantSessionId, time: seconds(event.providerTime) })),
+    attendance.final,
+  );
+}
+
+/**
+ * What staff's card adds for such a report, worked out when the card is opened: how long the two
+ * were in the call's room together, as the record gives it now, and whether that record is final
+ * (by the money code's own test, owed.ts) and adds up. What the app decided about the money
+ * stands on the report itself.
+ */
+export async function standInCard(callId: string, now: Date): Promise<{ togetherSeconds: number; final: boolean; addsUp: boolean } | null> {
   const [call] = UUID.test(callId) ? await db.select().from(schema.calls).where(eq(schema.calls.id, callId)) : [];
   if (!call) return null;
   const attendance = await loadAttendance(call, now);
-  const payments = await ordinaryPayments(db, call.id);
-  const waiting = payments.filter((payment) => payment.status === "held" && payment.needsReview);
-  const cutOffs = waiting.map((payment) => (payment.kind === "member_call" ? memberDecisionDeadline(call) : decisionDeadline({ callEndsAt: call.endsAt, holdExpiresAt: payment.holdExpiresAt ?? call.endsAt })).getTime());
-  const takenCents = payments.reduce((sum, payment) => sum + (payment.status === "charged" ? (payment.chargedCents ?? 0) - payment.refundedCents : 0), 0);
-  const letGo = payments.filter((payment) => payment.status === "closed_uncharged").map((payment) => payment.updatedAt.getTime());
-  // (A part that is paid for afterwards and still waits is something left: the decision still decides whether it is charged.)
-  const nothingLeft = takenCents === 0 && !payments.some((payment) => payment.status === "held" || (payment.status === "awaiting_payment" && payment.payAfter)) && letGo.length > 0;
-  return {
-    togetherSeconds: total(attendance.result.togetherIntervals),
-    final: attendance.final,
-    addsUp: attendance.result.status !== "needs_review",
-    decideBy: cutOffs.length > 0 ? new Date(Math.min(...cutOffs)) : null,
-    letGoOn: nothingLeft ? new Date(Math.max(...letGo)) : null,
-    takenCents,
-    // A part that is paid for afterwards waits for the decision with nothing held: the customer's bank is not asked.
-    notAsked: payments.some((payment) => payment.status === "awaiting_payment" && payment.payAfter && payment.needsReview),
-  };
+  return { togetherSeconds: togetherInRoom(call, attendance), final: attendance.final && call.closedAt !== null, addsUp: attendance.result.status !== "needs_review" };
 }
 
 /**

@@ -14,7 +14,7 @@ import { queueRefundEmail } from "@/lib/refunds/emails";
 import type { Payment } from "@/db/schema";
 import { keepTypedCardForCall } from "@/lib/membership/cards";
 import type Stripe from "stripe";
-import { addLedgerEntry, MoneyError, NotSentError, RECONCILE_AFTER_MS, runMoneyOperation, type OperationPlan, type Tx } from "./operations";
+import { addLedgerEntry, MoneyError, NotSentError, RECONCILE_AFTER_MS, runMoneyOperation, WithBankError, type OperationPlan, type Tx } from "./operations";
 import { cardPayment } from "./own";
 import { settleHostSideAfterRefund } from "./host-side";
 import { feeTermsOnCard, hostWayFeeCents } from "./pay-way";
@@ -423,7 +423,8 @@ type RefundResult = { status: string | null; failure?: string | null };
 export type RefundInput = {
   paymentId: string;
   amountCents: number;
-  decidedBy: string;
+  /** Who decided it; null when the app decided it by itself, by a rule (plans/179, part 1). */
+  decidedBy: string | null;
   decidedAs: "host" | "admin";
   reason: string | null;
   /** The founder's refund after the host collected. Never set for a host's own refund. */
@@ -559,7 +560,7 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
       }
       // (Never while the share is on its way to the host: a payment has one money action in flight at a time, so a
       // refund is not even begun while a sending is unanswered. scripts/owed-check.ts keeps watch over that.)
-      if (payment.disputeOpen) throw new MoneyError("The customer's bank has disputed this charge, so it cannot be refunded as well.");
+      if (payment.disputeOpen) throw new WithBankError("The customer's bank has disputed this charge, so it cannot be refunded as well.");
       const [pending] = await tx
         .select({ total: sql<number>`coalesce(sum(${schema.refunds.amountCents}), 0)::int` })
         .from(schema.refunds)

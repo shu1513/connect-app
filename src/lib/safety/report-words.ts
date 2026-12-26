@@ -18,6 +18,7 @@ import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
 import { VIDEO_WORDS } from "@/lib/posts/video-words";
 import { BLOCKING_WORDS } from "./block-sentences";
 import { REPORT_PAGE_WORDS, REPORT_REFUSALS, REPORT_TERMS, type ReportPageWords, type ReportTerms } from "./report-sentences";
+import { STAND_IN_MINUTES } from "./stand-in-numbers";
 
 export const REPORT_TEXT_MAX = 2000;
 
@@ -111,7 +112,7 @@ export function reportWhatSaid(said: ReportSaid, name: string): string {
 
 /** The one exception to "a report is about safety, not about money": for the customer who may report that someone else took the call. */
 export function noMoneyButSaid(said: ReportSaid): string {
-  return say(said.terms.noMoneyBut, { app: APP_NAME }, said.language);
+  return say(said.terms.noMoneyBut, { minutes: STAND_IN_MINUTES }, said.language);
 }
 
 /**

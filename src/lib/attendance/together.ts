@@ -13,7 +13,7 @@
  * Nothing is cut to the booked time either: the two may have met in the minutes before the start.
  * Plain data in, plain data out. Times are in one unit of the caller's choice (milliseconds).
  */
-import { JOINED, LEFT } from "./calc";
+import { calculateAttendance, JOINED, LEFT, total, type AttendanceInput } from "./calc";
 
 export type TogetherEvent = { type: string; identity: string | null; sessionId: string | null; time: number };
 
@@ -33,4 +33,16 @@ export function wereTogether(people: { hostId: string; customerId: string }, eve
   const hosts = periods.filter((period) => period.identity === people.hostId);
   const customers = periods.filter((period) => period.identity === people.customerId);
   return hosts.some((host) => customers.some((customer) => Math.max(host.start, customer.start) < Math.min(host.end, customer.end)));
+}
+
+/**
+ * How long the two were in the room together, in whole seconds, over the whole time the room was open: from its
+ * opening, some minutes before the booked start, to its closing. (plans/179, part 1: the money of a call reported
+ * with "Someone else took my call" hangs on it.) It is the same question as `wereTogether`, asked of the finished
+ * record: by the counting rule itself, which never guesses where an unfinished connection ends. Only the window
+ * differs from the charge's own count, which is cut to the booked time: a customer who met the host for four
+ * minutes before the start was with her for four minutes.
+ */
+export function secondsTogetherInRoom(room: { hostId: string; customerId: string; opens: number; closes: number }, events: AttendanceInput[], final: boolean): number {
+  return total(calculateAttendance({ hostId: room.hostId, customerId: room.customerId, start: room.opens, end: room.closes }, events, { final }).togetherIntervals);
 }

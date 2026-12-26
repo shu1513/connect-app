@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { reportNotice } from "@/lib/safety/report-words";
 import { END_WORDS, endCostFor, endMoneyFor, reportIsNotMoneyFor, type EndMoney } from "./end-words";
-import { APP_NAME } from "@/lib/home/app-name";
 
 const names = { host: "Maya", customer: "Sam" };
 
@@ -162,8 +161,8 @@ describe("a report is about safety, not about money (plans/57)", () => {
     expect(reportNotice({ ...base, block: "not_done" }, END_WORDS.thanksNoMoney("no")).needsReceipt).toBe(true);
     expect(reportNotice(base, END_WORDS.thanksNoMoney("no")).needsReceipt).toBe(false);
   });
-  it("the one exception (plan 62): where he may report that someone else took the call, the sentence says that this one report makes the money wait", () => {
-    expect(END_WORDS.reportNoMoneyBut).toBe(`A report does not change what this call is charged, with one exception: if you report that someone else took your call, you are not charged while ${APP_NAME} looks into it.`);
+  it("the one exception (plans 62 and 179): where he may report that someone else took the call, the sentence says the rule itself", () => {
+    expect(END_WORDS.reportNoMoneyBut).toBe(`A report does not change what this call is charged, with one exception: if you report that someone else took your call and you were in the call together for 3 minutes or less, you are not charged.`);
     // It starts as the plain sentence does, and promises no lower bill for any other report.
     expect(END_WORDS.reportNoMoneyBut.startsWith(END_WORDS.reportNoMoney.slice(0, -1))).toBe(true);
     expect(END_WORDS.reportNoMoneyBut).not.toMatch(/lower|only for the time|refund/i);
