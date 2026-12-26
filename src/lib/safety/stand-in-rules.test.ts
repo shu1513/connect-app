@@ -5,7 +5,7 @@ import { STAND_IN_MINUTES, STAND_IN_REPORT_HOURS } from "./stand-in-numbers";
 // plans/179-someone-else-took-my-call-without-staff.md, part 1. Maya is the host, Sam the customer.
 
 describe("what the app does with the money of a reported call, by the call's record", () => {
-  const record = { cancelled: false, final: true, addsUp: true, everTogether: true, togetherSeconds: 60, pastCutOff: false };
+  const record = { cancelled: false, final: true, addsUp: true, togetherSeconds: 60, pastCutOff: false };
 
   it("the founder's number is 3 minutes, and a report is taken for 24 hours", () => {
     expect([STAND_IN_MINUTES, STAND_IN_REPORT_HOURS]).toEqual([3, 24]);
@@ -15,7 +15,6 @@ describe("what the app does with the money of a reported call, by the call's rec
     expect(standInStep({ ...record, togetherSeconds: 1 })).toBe("give_back");
     expect(standInStep({ ...record, togetherSeconds: 180 })).toBe("give_back");
     // They met only in the minutes before the booked start: nothing of the booked time was spent together.
-    expect(standInStep({ ...record, togetherSeconds: 0 })).toBe("give_back");
   });
 
   it("together for longer: charged as usual", () => {
@@ -26,7 +25,7 @@ describe("what the app does with the money of a reported call, by the call's rec
   it("nothing is decided before the record is final, however short the call looks so far", () => {
     expect(standInStep({ ...record, final: false, togetherSeconds: 5 })).toBe("wait");
     expect(standInStep({ ...record, addsUp: false, togetherSeconds: 5 })).toBe("wait");
-    expect(standInStep({ ...record, final: false, everTogether: false })).toBe("wait");
+    expect(standInStep({ ...record, final: false, togetherSeconds: 0 })).toBe("wait");
   });
 
   it("a record that never becomes final, or does not add up, ends at the cut-off", () => {
@@ -39,11 +38,11 @@ describe("what the app does with the money of a reported call, by the call's rec
 
   it("a call that was cancelled (he reported from its room before the start, and his block cancelled it) costs what cancelling costs, at once", () => {
     expect(standInStep({ ...record, cancelled: true, final: false, addsUp: false, togetherSeconds: 0 })).toBe("as_usual");
-    expect(standInStep({ ...record, cancelled: true, everTogether: false })).toBe("as_usual");
+    expect(standInStep({ ...record, cancelled: true, togetherSeconds: 0 })).toBe("as_usual");
   });
 
   it("the finished record shows the two never met: the report was let in on a guess, and the call is charged as usual", () => {
-    expect(standInStep({ ...record, everTogether: false, togetherSeconds: 0 })).toBe("never_met");
+    expect(standInStep({ ...record, togetherSeconds: 0 })).toBe("never_met");
   });
 });
 

@@ -25294,6 +25294,10 @@ account as before, and staff close such a report with one button, "I compared: i
   this call is charged.", the helper looks again about once a minute, and one email follows, "Your report R-12: the
   charge for the call", with that one sentence.
 - "Final" is the money code's own test: the room is written down as closed and its last messages are in.
+- The time together is counted over the whole time the room was open, which begins five minutes before the booked
+  start: four minutes together before the start are four minutes. (The charge's own count is cut to the booked
+  time; with that count a customer who met the host before the start and then stayed away would have had the call
+  free. The automatic security check on the commit found this, and it was corrected before the pull request.)
 - A report let in on a guess (the room's last messages were late) closes by itself when the finished record shows
   the two never met: charged as usual, the reason written on the report, and it does not count against the host.
 - A record that never adds up: money that waits is let go at the cut-off that was there before (3 days after the
@@ -25319,9 +25323,10 @@ about a new version. The lawyer's section 126 has four new questions (8 to 11).
 **Tried for real.** On a private database (`influencer_app_p179_check`), a test website on this computer and
 Stripe's test area:
 
-- `scripts/stand-in-check.ts`, all 171 checks: real holds of $40.00 let go at Stripe for a call of 2 minutes 10
+- `scripts/stand-in-check.ts`, all 173 checks: real holds of $40.00 let go at Stripe for a call of 2 minutes 10
   seconds together, and taken in full for one of 30 minutes; a call already charged given back in full at Stripe;
-  exactly 3 minutes not charged, and 3 minutes 1 second charged; a record that never adds up let go at the cut-off;
+  exactly 3 minutes not charged, and 3 minutes 1 second charged; four minutes together before the start charged, one
+  minute not; a record that never adds up let go at the cut-off;
   a report after 24 hours refused; a member's call three ways; and what the form, the call's page and staff's
   pages show, signed in as the test customer, host and admin.
 - `scripts/face-check-check.ts` (89 checks) and `scripts/app-room-check.ts` (86 checks) pass with the change.

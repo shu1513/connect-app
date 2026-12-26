@@ -309,7 +309,11 @@ What the plan said is built as it stands. These points were settled while buildi
    sent only when the thank-you could not say it already.
 8. *Staff's review list* no longer shows a payment that waits for such a report: there is nothing for staff to
    decide. The report's card shows what the app decided.
-9. *How often the helper looks:* about once a minute, and again until nothing of the call is in between (a refund
+9. *The time together is counted from the moment the room opens,* five minutes before the booked start, to its
+   closing: one number for "may he report" and for the money. Counted in the booked time only, a customer who met
+   Maya for four minutes before the start and then stayed away would have had the whole call free. (Found by the
+   automatic security check on the commit.) The staff card shows the same number.
+10. *How often the helper looks:* about once a minute, and again until nothing of the call is in between (a refund
    Stripe has not confirmed, say). A step that fails is tried again on the next round.
 
 Where: `src/lib/safety/stand-in-rules.ts` (the rule, with its tests), `stand-in-money.ts` (the step and the helper's

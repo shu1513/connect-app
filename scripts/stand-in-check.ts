@@ -364,6 +364,23 @@ async function main() {
       check("exactly 3 minutes together, the record final: decided at once, and the thank-you says he is not charged", madeExact.standIn === "not_charged" && reportNotice(madeExact, STAND_IN_WORDS.thanks(madeExact.standIn)).notice === `${thanksPerson(madeExact.reference)} You are not charged for this call.` && (await pay(exact.id)).status === "closed_uncharged" && (await pay(exact.id)).reviewReason === STAND_IN_WORDS.letGo, `${madeExact.standIn} ${(await pay(exact.id)).status}`);
       check("3 minutes and 1 second: charged as usual, said at once, and the mark is off the money", madeOver.standIn === "charged" && STAND_IN_WORDS.thanks(madeOver.standIn) === "This call is charged as usual." && (await pay(over.id)).status === "held" && !(await pay(over.id)).needsReview, `${madeOver.standIn}`);
       check("what the thank-you said is not emailed as well", (await moneyMail(fanB, madeExact.reference)).length === 0 && (await moneyMail(fanB, madeOver.reference)).length === 0);
+
+      // The room opens five minutes before the start, and the time together is counted from then: a customer who
+      // met her before the start and then stayed away must not get the whole call free, whatever that time was.
+      const hostC = await hostPerson("h2c");
+      const fanC = await person("f2c");
+      const early = await pastCall(hostC, fanC);
+      const brief = await pastCall(hostC, fanC);
+      await pretendHeld(early);
+      await pretendHeld(brief);
+      // Four minutes together before the start; then he left, and she waited through the booked time.
+      await attend(early, [["host", -280, 1800], ["customer", -280, -40]]);
+      // One minute together before the start; then he left.
+      await attend(brief, [["host", -100, 1800], ["customer", -100, -40]]);
+      const madeEarly = await report(fanC, early.id);
+      const madeBrief = await report(fanC, brief.id);
+      check("four minutes together before the start, none after it: more than 3 minutes together, so the call is charged as usual (he did not come to the booked time)", madeEarly.standIn === "charged" && (await pay(early.id)).status === "held" && !(await pay(early.id)).needsReview && (await S.standInCard(early.id, new Date()))?.togetherSeconds === 240, `${madeEarly.standIn} ${(await S.standInCard(early.id, new Date()))?.togetherSeconds}`);
+      check("one minute together before the start, none after it: 3 minutes or less, so he is not charged", madeBrief.standIn === "not_charged" && (await pay(brief.id)).status === "closed_uncharged" && (await S.standInCard(brief.id, new Date()))?.togetherSeconds === 60, `${madeBrief.standIn}`);
       await closePretend();
     }
 
@@ -762,7 +779,7 @@ async function main() {
         const cardHtml = reportsPage.slice(reportsPage.indexOf(`id="R-${filed.reference}"`)).split("</li>")[0];
         const cardWords = words(cardHtml);
         check("staff's card: the reason, marked urgent", cardWords.includes("URGENT") && cardWords.includes(`R-${filed.reference}: Someone else took my call`), cardWords.slice(0, 160));
-        check("it adds how long the two were in the call together, and what the app decided about the charge (nothing yet)", cardWords.includes(`In the call together, in its booked time: ${formatDuration(1800)}. The charge is not decided yet.`), cardWords.slice(0, 400));
+        check("it adds how long the two were in the call together, and what the app decided about the charge (nothing yet)", cardWords.includes(`In the call together: ${formatDuration(1800)}. The charge is not decided yet.`), cardWords.slice(0, 400));
         check('it has one button, "I compared: it is her": no money buttons, no plain "Close this report", and no text that explains a decision', cardWords.includes(STAND_IN_WORDS.buttonByEye) && cardHtml.includes("data-stand-in-decision") && !cardHtml.includes('name="found"') && !cardWords.includes("Close this report") && !/Your decision|what you found|waits for your decision/.test(cardWords));
         check("Pause and Suspend stay staff's own buttons on the same card", cardWords.includes("Pause the account"));
         const pressed = await press("/admin/reports", [`value="${filed.id}"`, "data-stand-in-decision"], {}, adminJar);

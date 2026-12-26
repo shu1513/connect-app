@@ -526,12 +526,13 @@ describe("which version is in effect", () => {
     expect(rule).toContain("**The Service then decides the charge for that call by itself, from the record of the call. No person at Connect takes part:**");
     expect(rule).toContain("if the two of you were in the call together for **3 minutes or less**, you are not charged for that call: a hold is let go, money that had already been taken is given back in full, and a member's time comes back;");
     expect(rule).toContain("if you were together for longer, the call is charged as these terms would otherwise charge it, never more.");
+    expect(rule).toContain("The time together is counted from the moment the call's room opens, a few minutes before the booked start, so time you spent together before the start counts too.");
     expect(rule).toContain("what waits is let go and not charged; money that had already been taken then stays taken.");
     expect(rule).toContain("write to [SUPPORT EMAIL] within 60 days of the call and a person will look at it (section 9.5).");
     expect(rule).not.toContain("a person at Connect decides what is charged");
     const host = flatOf("host-agreement", "2026-12-25");
     expect(host).toContain("a customer has reported that someone else took that call, until the Service has decided what the call is charged (section 8.3);");
-    expect(host).toContain("The Service then decides by itself, from the record of the call, and no person at Connect takes part: if you and the customer were in the call together for 3 minutes or less, the customer is not charged and you earn nothing from that call, also where it had already been charged; if you were together for longer, the call is paid as any other.");
+    expect(host).toContain("The Service then decides by itself, from the record of the call, and no person at Connect takes part: if you and the customer were in the call together for 3 minutes or less (the minutes before the booked start count too), the customer is not charged and you earn nothing from that call, also where it had already been charged; if you were together for longer, the call is paid as any other.");
     expect(host).not.toContain("a person at Connect decides, and if we cannot tell");
     // The drafts before keep their words: a shown version is never edited.
     expect(flatOf("payment-terms", "2026-12-23")).toContain("a person at Connect decides what is charged");

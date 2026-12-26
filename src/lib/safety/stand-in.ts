@@ -16,9 +16,9 @@ import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
 import { holdsIdentityNotice } from "@/legal/accept";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
-import { loadAttendance } from "@/lib/attendance/load";
-import { total } from "@/lib/attendance/calc";
-import { wereTogether } from "@/lib/attendance/together";
+import { loadAttendance, type LoadedAttendance } from "@/lib/attendance/load";
+import { secondsTogetherInRoom, wereTogether } from "@/lib/attendance/together";
+import { roomClosesAt, roomOpensAt } from "@/lib/calls";
 import { decideMemberReview, memberDecisionDeadline } from "@/lib/membership/calls";
 import { giveTimeBack } from "@/lib/membership/give-back";
 import { lockMonthsOfCall } from "@/lib/membership/locks";
@@ -240,16 +240,33 @@ export async function standInReporters(hostId: string, reader: Reader = db): Pro
 }
 
 /**
+ * How long the two were in the call's room together, in seconds: from the room's opening (some
+ * minutes before the booked start) to its closing, by the counting rule. This one number decides
+ * the money of a reported call (stand-in-rules.ts) and stands on staff's card. It is not cut to
+ * the booked time: the question "who may report" (`mayReportStandIn`) is not either, and a
+ * customer who met the host only before the start, and then stayed away, must not get the call
+ * free whatever that time was.
+ */
+export function togetherInRoom(call: Call, attendance: LoadedAttendance): number {
+  const seconds = (date: Date) => Math.floor(date.getTime() / 1000);
+  return secondsTogetherInRoom(
+    { hostId: call.hostId, customerId: call.customerId, opens: seconds(roomOpensAt(call)), closes: seconds(roomClosesAt(call)) },
+    attendance.events.map((event) => ({ id: `${event.provider}:${event.providerEventId}`, type: event.type, identity: event.participantIdentity, sessionId: event.participantSessionId, time: seconds(event.providerTime) })),
+    attendance.final,
+  );
+}
+
+/**
  * What staff's card adds for such a report, worked out when the card is opened: how long the two
- * were in the call together, in its booked time, as the record gives it now, and whether that
- * record is final (by the money code's own test, owed.ts) and adds up. What the app decided about
- * the money stands on the report itself.
+ * were in the call's room together, as the record gives it now, and whether that record is final
+ * (by the money code's own test, owed.ts) and adds up. What the app decided about the money
+ * stands on the report itself.
  */
 export async function standInCard(callId: string, now: Date): Promise<{ togetherSeconds: number; final: boolean; addsUp: boolean } | null> {
   const [call] = UUID.test(callId) ? await db.select().from(schema.calls).where(eq(schema.calls.id, callId)) : [];
   if (!call) return null;
   const attendance = await loadAttendance(call, now);
-  return { togetherSeconds: total(attendance.result.togetherIntervals), final: attendance.final && call.closedAt !== null, addsUp: attendance.result.status !== "needs_review" };
+  return { togetherSeconds: togetherInRoom(call, attendance), final: attendance.final && call.closedAt !== null, addsUp: attendance.result.status !== "needs_review" };
 }
 
 /**

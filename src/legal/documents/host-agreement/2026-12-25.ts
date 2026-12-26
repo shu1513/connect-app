@@ -716,7 +716,7 @@ customer whatever you answered, where:
 - a customer reported that someone else took your call, which a customer can do for 24 hours
   after the call's booked end. The Service then decides by itself, from the record of the
   call, and no person at Connect takes part: if you and the customer were in the call together
-  for 3 minutes or less, the customer is not charged and you earn nothing from that call, also
+  for 3 minutes or less (the minutes before the booked start count too), the customer is not charged and you earn nothing from that call, also
   where it had already been charged; if you were together for longer, the call is paid as any
   other. While the record of the call is not complete the money waits, and if it is still not
   complete 3 days after the call, money that waits is let go and you are not paid for it. If

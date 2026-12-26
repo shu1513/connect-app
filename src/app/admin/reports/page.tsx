@@ -453,7 +453,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 )}
                 {standIn && (
                   <p className="mt-1 font-medium" data-stand-in>
-                    In the call together, in its booked time: {formatDuration(standIn.togetherSeconds)}
+                    In the call together: {formatDuration(standIn.togetherSeconds)}
                     {!standIn.final ? " so far (the call's record is not final yet)" : !standIn.addsUp ? " (the call's record does not add up)" : ""}.{" "}
                     {/* The app decides the charge by the call's record (plans/179, part 1): nothing here is staff's to decide. */}
                     <span data-stand-in-money>{report.moneyOutcome ? STAND_IN_WORDS.money[report.moneyOutcome as StandInMoney] : "The charge is not decided yet."}</span>

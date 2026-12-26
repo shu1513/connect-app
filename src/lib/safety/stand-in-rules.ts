@@ -24,10 +24,10 @@ import { STAND_IN_MINUTES, STAND_IN_REPORT_HOURS, type StandInMoney } from "./st
  */
 export type StandInStep = "wait" | "never_met" | "give_back" | "as_usual" | "cut_off";
 
-export function standInStep(record: { cancelled: boolean; final: boolean; addsUp: boolean; everTogether: boolean; togetherSeconds: number; pastCutOff: boolean }): StandInStep {
+export function standInStep(record: { cancelled: boolean; final: boolean; addsUp: boolean; /** In the room together, from its opening to its closing (not only in the booked time). */ togetherSeconds: number; pastCutOff: boolean }): StandInStep {
   if (record.cancelled) return "as_usual";
   if (!record.final || !record.addsUp) return record.pastCutOff ? "cut_off" : "wait";
-  if (!record.everTogether) return "never_met";
+  if (record.togetherSeconds <= 0) return "never_met";
   return record.togetherSeconds <= STAND_IN_MINUTES * 60 ? "give_back" : "as_usual";
 }
 

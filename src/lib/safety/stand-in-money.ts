@@ -13,8 +13,6 @@ import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
 import { errorSummary, queueEmail } from "@/lib/email";
 import { loadAttendance } from "@/lib/attendance/load";
-import { total } from "@/lib/attendance/calc";
-import { wereTogether } from "@/lib/attendance/together";
 import { releasePayment } from "@/lib/payments/actions";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { REVIEW_WINDOW_MS } from "@/lib/payments/rules";
@@ -22,7 +20,7 @@ import { ordinaryPayments } from "@/lib/payments/take";
 import { receiverLanguages } from "@/lib/receiver-language";
 import { safetyEmailSaid } from "./email-said";
 import { reportMoneyEmail, type ReportFound } from "./person-emails";
-import { chargeAsUsual, giveCallBack } from "./stand-in";
+import { chargeAsUsual, giveCallBack, togetherInRoom } from "./stand-in";
 import { standInOutcome, standInStep, type StandInStep } from "./stand-in-rules";
 import { STAND_IN, STAND_IN_NEVER_TOGETHER, STAND_IN_WORDS, standInReferenceOf, type StandInMoney } from "./stand-in-words";
 
@@ -37,13 +35,11 @@ const EMAIL_FOUND: Record<Exclude<StandInMoney, "with_bank">, ReportFound> = { n
  */
 async function stepFor(call: Call, now: Date): Promise<StandInStep> {
   const attendance = await loadAttendance(call, now);
-  const events = attendance.events.map((event) => ({ type: event.type, identity: event.participantIdentity, sessionId: event.participantSessionId, time: event.providerTime.getTime() }));
   return standInStep({
     cancelled: call.cancelledAt !== null,
     final: attendance.final && call.closedAt !== null,
     addsUp: attendance.result.status === "complete",
-    everTogether: wereTogether(call, events, now.getTime()),
-    togetherSeconds: total(attendance.result.togetherIntervals),
+    togetherSeconds: togetherInRoom(call, attendance),
     pastCutOff: now.getTime() >= call.endsAt.getTime() + REVIEW_WINDOW_MS,
   });
 }

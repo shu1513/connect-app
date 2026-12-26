@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { JOINED, LEFT } from "./calc";
-import { type TogetherEvent, wereTogether } from "./together";
+import { secondsTogetherInRoom, type TogetherEvent, wereTogether } from "./together";
 
 const HOST = "host-1";
 const FAN = "fan-1";
@@ -48,5 +48,29 @@ describe("were the host and the customer in the room at the same moment", () => 
     expect(wereTogether(people, events, 5000)).toBe(false);
     // A "disconnected" with no "connected" is no time in the room.
     expect(wereTogether(people, [left(HOST, "h", 500), joined(FAN, "f", 0), left(FAN, "f", 900)], 5000)).toBe(false);
+  });
+});
+
+describe("how long the two were in the room together, over the whole time it was open", () => {
+  // The call is booked from second 300 to second 2100; its room is open from second 0 to second 2400.
+  const room = { ...people, opens: 0, closes: 2400 };
+  const event = (type: string, identity: string, sessionId: string, time: number) => ({ id: `${sessionId}:${type}`, type, identity, sessionId, time });
+  const visit = (identity: string, sessionId: string, from: number, to: number) => [event(JOINED, identity, sessionId, from), event(LEFT, identity, sessionId, to)];
+
+  it("the minutes before the booked start count: four minutes together before it are four minutes", () => {
+    // He came when the room opened, talked with her for four minutes and left before the start. She waited through the call.
+    expect(secondsTogetherInRoom(room, [...visit(HOST, "h", 0, 2100), ...visit(FAN, "f", 0, 240)], true)).toBe(240);
+    // Together from a minute before the start to two minutes after it: three minutes, not two.
+    expect(secondsTogetherInRoom(room, [...visit(HOST, "h", 240, 420), ...visit(FAN, "f", 0, 2100)], true)).toBe(180);
+  });
+
+  it("nothing when they were never there at the same moment", () => {
+    expect(secondsTogetherInRoom(room, [...visit(HOST, "h", 0, 100), ...visit(FAN, "f", 100, 900)], true)).toBe(0);
+    expect(secondsTogetherInRoom(room, visit(FAN, "f", 0, 900), true)).toBe(0);
+  });
+
+  it("a connection of one person on two devices is not counted twice, and a connection with no end is not guessed", () => {
+    expect(secondsTogetherInRoom(room, [...visit(HOST, "h1", 300, 600), ...visit(HOST, "h2", 400, 700), ...visit(FAN, "f", 300, 2100)], true)).toBe(400);
+    expect(secondsTogetherInRoom(room, [event(JOINED, HOST, "h", 300), ...visit(FAN, "f", 300, 900)], true)).toBe(0);
   });
 });

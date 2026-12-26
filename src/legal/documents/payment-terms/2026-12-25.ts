@@ -436,6 +436,9 @@ Connect takes part:**
   it, never more. The same goes where the record shows that the two of you were never in the
   call at the same time.
 
+The time together is counted from the moment the call's room opens, a few minutes before the
+booked start, so time you spent together before the start counts too.
+
 The Service decides once the record of the call is complete, usually within minutes, and tells
 you on the screen or by email. Until then the money for that call waits. If the record is still
 not complete 3 days after the call, or a day before your bank's hold would run out if that is
