@@ -25085,11 +25085,16 @@ version shown, before Stripe is asked. Seven points. Taken:
   payout form. Walked again on the simulator after the fix.
 - After each sheet the app asks Stripe how the check and the account stand, so the screen read next is up to date.
 - A paused account gets no button under line 2 on the website (the press only led to the page about the pause).
-**Who reviewed.** Astra read the build (commit 179aaf48). CodeRabbit was asked twice on pull request 688 and
-answered both times that its review limit was reached (15, then 51 minutes), so the changes made after Astra's read
-(the phone's way back, the founder's words for the ID page and its button, the tries lines) were read line by line
-by me, Fable, who wrote them; the automatic security check of each commit also read them and found the one point
-named below.
+**Who reviewed.** Astra read the build (commit 179aaf48). CodeRabbit first answered twice that its review limit
+was reached, then reviewed commit 21b8403c after all: five minor points, none on money or safety. Taken: the app's
+Hosting check expected the button for both steps also where no Stripe key is set. Not taken, with the reason: on an
+iPhone whose browser sheet cannot open, the payout step is asked for too early and she lands on "Confirm who I am"
+(rare, nothing is lost, the page shows where she stands); three points about a host whose price is zero (the email
+about a new request, the approval email, both naming payouts she would not need): no host has a price of zero any
+more, the lowest price is $1; and the email "You can now receive payments." counting a request of a closed account
+whose clean-up failed (it would open an empty list, once). The words changed after that review (the founder's
+sentence and button for the ID page, the tries line of the face check) were read line by line by me, Fable, who
+wrote them; the automatic security check of each commit also read them and found the one point named below.
 
 Not taken, with the reason: a press whose answer from Stripe was lost, tried again from ANOTHER page within a day,
 is refused by Stripe (same key, other return address). Putting the return address into the key was tried and taken
