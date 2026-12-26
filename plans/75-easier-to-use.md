@@ -581,6 +581,10 @@ Fixes points 4.1, 4.2 and 4.4.
 - `src/app/host/page.tsx`: the row of jump links (choice T), and a name each section can be
   jumped to where it has none yet. Website only: in the apps, Hosting is already a short screen
   of buttons that each open a screen of their own, so there is nothing to jump over.
+
+  **Taken out again on 25 December 2026.** The founder, shown the page: "way too much stuff on there
+  don't you think?", and to the offer to remove the row "On this page:": "definitely that". The row of
+  jump links is gone; the sections keep their names, because links on other pages lead to them.
 - `src/lib/booking/kept-times.ts` (`peopleToKeepFor`): hands on the date of the last call,
   which it already has and drops today. `src/app/host/calendar/page.tsx` and
   `src/lib/app-door/calendar.ts` write it beside the name (choice U). The apps get the finished

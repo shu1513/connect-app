@@ -39,10 +39,9 @@ const MINE = ["project", "project-diary", "project-terms", "project-refusals"] a
 // "project-refusals" since plans/171, part 4, piece 4k (first half). English is what the pages said before, to the letter.
 describe("the sentences of a host's project pages", () => {
   it("her own page says what it always said", () => {
-    expect([W.title, W.back, W.jump, W.start, W.startButton, W.name, W.write, W.addToDiary, W.myPosts, W.end, W.earlierTitle]).toEqual([
+    expect([W.title, W.back, W.start, W.startButton, W.name, W.write, W.addToDiary, W.myPosts, W.end, W.earlierTitle]).toEqual([
       "My project",
       "← My project",
-      "Project",
       "Start a project",
       "Start the project",
       "Name",
@@ -330,7 +329,7 @@ describe("the sentences of a host's project pages", () => {
 
   it("the areas are these objects, and hold sentences only", () => {
     expect(MINE.map((area) => AREAS[area])).toEqual([W, D, T, R]);
-    expect(MINE.map((area) => sentencesOf(AREAS[area]).length)).toEqual([87, 24, 13, 30]);
+    expect(MINE.map((area) => sentencesOf(AREAS[area]).length)).toEqual([86, 24, 13, 30]);
     for (const area of MINE) {
       const walk = (value: unknown): void => {
         if (typeof value === "string") return;
@@ -400,7 +399,7 @@ describe("the sentences of a host's project pages", () => {
     expect(source("src/app/h/[handle]/page.tsx")).toContain('words(language, "project-diary")');
     expect(source("src/app/calls/[id]/results/page.tsx")).toContain('words(language, "project-diary").hostWorkingOn');
     const hosting = source("src/app/host/page.tsx");
-    for (const piece of ['words(language, "project").jump', 'moveNoteSaid(words(language, "project-terms"), countrySaid.six, language)', "startProblemSaid(cannotStart, language)", "said.hosting.running"]) expect(hosting, piece).toContain(piece);
+    for (const piece of ['moveNoteSaid(words(language, "project-terms"), countrySaid.six, language)', "startProblemSaid(cannotStart, language)", "said.hosting.running"]) expect(hosting, piece).toContain(piece);
     // No mark of this piece is left in its own files.
     for (const path of ["src/lib/projects/copy.ts", "src/lib/profiles/move.ts", "src/app/host/project/page.tsx", "src/app/h/[handle]/project/diary.tsx"]) expect(source(path), path).not.toMatch(/plans\/171, part 4\.?\s*$/m);
   });

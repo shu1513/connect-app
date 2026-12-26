@@ -150,7 +150,6 @@ describe("her intro video (the area \"intro\")", () => {
 
   it("the part on her Hosting page and on her own page, to the letter", () => {
     expect(INTRO_WORDS.title).toBe("My intro video");
-    expect(INTRO_WORDS.navigation).toBe("Intro video");
     expect(INTRO_WORDS.about).toBe("A short video of you at the top of your page. It starts by itself, without sound.");
     expect(INTRO_WORDS.linkLabel).toBe("Link to a YouTube video from my channel");
     expect(INTRO_WORDS.linkHint).toBe("It can be public or unlisted.");

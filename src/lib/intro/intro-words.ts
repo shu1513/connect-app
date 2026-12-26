@@ -18,8 +18,6 @@
  */
 export const INTRO_VIDEO_WORDS = {
   title: "My intro video",
-  /** The part's name among the links that jump to the parts of the Hosting page. */
-  navigation: "Intro video",
   about: "A short video of you at the top of your page. It starts by itself, without sound.",
   linkLabel: "Link to a YouTube video from my channel",
   linkHint: "It can be public or unlisted.",
