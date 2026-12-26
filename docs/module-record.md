@@ -25839,7 +25839,8 @@ Stripe's test area, with Amazon's and Stripe's answers about a face pretended:
 - `scripts/app-room-check.ts`, `scripts/app-hosting-check.ts` and `scripts/auto-pause-check.ts` pass with the
   change. `scripts/app-home-check.ts` passes but for one check that fails on main as well, and has nothing to do
   with this change (it expects the heading of a member's time although memberships are switched off for the
-  phone apps).
+  phone apps). Corrected afterwards, in a change of its own: the check follows the switch, and a new check asks
+  for the heading with the switch on and off; all 222 checks pass for real with memberships off and with them on.
 - **Looked at in a browser** on the test website, as a test host on hold: the box on her Home and Hosting pages
   with its button, and the page of the check with the notice and its box, at a computer's width and a phone's.
 
