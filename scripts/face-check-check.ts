@@ -721,7 +721,7 @@ async function main() {
       const signedIn = await asStaff("/api/auth/sign-in/email", staffJar, { email: "admin@test.local", password: passwordOf("admin@test.local") });
       await asStaff("/api/auth/two-factor/verify-totp", staffJar, { code: totpCode(adminSecret), trustDevice: false });
       if (signedIn.status !== 200) throw new Error(`Could not log in as the test admin: ${signedIn.status}`);
-      const staffPage = await asStaff("/admin/reports", staffJar);
+      const staffPage = await asStaff("/admin/settings", staffJar);
       check("staff's page has the switch, ticked, and says that the check is set up", staffPage.status === 200 && /name="faceCheck"[^>]*checked/.test(staffPage.text) && words(staffPage.text).includes("It is set up."), String(staffPage.status));
 
       // A setting is missing (in this script's own surroundings): that never opens the door.

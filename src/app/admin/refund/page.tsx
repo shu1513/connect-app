@@ -37,16 +37,10 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
   const box = "mt-1 block w-full rounded border border-neutral-400 p-2";
 
   return (
-    <AdminFrame className="mx-auto w-full max-w-3xl px-4 py-10">
-      <p className="text-sm">
-        <Link href="/admin" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Admin
-        </Link>
-      </p>
-      <h1 className="mt-4 text-2xl font-semibold">Refund a call</h1>
-      <p className="mt-2 text-sm opacity-80">
-        {`Also for a call whose host has already collected. Then the customer is paid back from ${APP_NAME}'s money, and the host owes what their share shrinks by; they are told, with the reason you give here.`}{" "}
-        <Link href="/admin/debts" className="underline underline-offset-2">
+    <AdminFrame>
+      <h1 className="text-2xl font-semibold">Refund a call</h1>
+      <p className="mt-2 text-sm">
+        <Link href="/admin/debts" className="inline-flex min-h-11 items-center underline underline-offset-2">
           Money hosts owe back
         </Link>
       </p>
@@ -85,15 +79,15 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
               </p>
               {one.memberCall && (
                 <p className="mt-1 opacity-80" data-member-call>
-                  Paid from a membership. What is given back is the call&apos;s time: before the host has collected it goes back into the membership (or to the member&apos;s card, if they can no longer book from that month); after she has collected, its money always goes back to the member&apos;s card.
+                  Paid from a membership
                 </p>
               )}
               {one.frozen ? (
                 <p className="mt-2">The customer&apos;s bank has a question or a dispute on this payment, so it cannot be refunded as well.</p>
               ) : one.refundUnderWay === "accepted" ? (
-                <p className="mt-2">A refund of this payment is on its way: Stripe has accepted it and has not confirmed it yet. Wait for it to finish before another.</p>
+                <p className="mt-2">A refund of this payment is on its way: Stripe has accepted it and has not confirmed it yet.</p>
               ) : one.refundUnderWay === "unanswered" ? (
-                <p className="mt-2">A refund of this payment was recorded, and what came of it at Stripe is not confirmed yet: it may have gone through, or it may not have reached Stripe. The app finds out by itself; mostly that takes a few minutes, at the longest a day. Do not refund it again before this page shows what happened.</p>
+                <p className="mt-2">A refund of this payment was recorded, and what came of it at Stripe is not confirmed yet.</p>
               ) : estimate.leftCents === 0 ? (
                 <p className="mt-2">All of it has been refunded.</p>
               ) : (
@@ -108,7 +102,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
                     <p className="rounded border border-neutral-400 p-2" data-refund-estimate>
                       <strong>The host has collected this share.</strong>{` The customer is paid back from ${APP_NAME}'s money.`}{" "}
                       {estimate.hostOwesCents > 0
-                        ? `If you refund all that is left, the host will owe about ${formatMoney(estimate.hostOwesCents)} (a part may come to less, and never more than is left of the ${formatMoney(estimate.sentCents)} that was sent to them). If the host then owes something, they are told, with your reason, and can object before anything is taken.`
+                        ? `If you refund all that is left, the host will owe about ${formatMoney(estimate.hostOwesCents)}.`
                         : estimate.sentCents <= 0
                           ? `Nothing was sent to the host for this share (the charge for collecting used it up), so the host will owe nothing: ${APP_NAME} carries this refund.`
                           : one.reductionsCents >= estimate.sentCents
@@ -116,7 +110,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
                             : "This refund takes nothing off the host's share, so the host will owe nothing for it."}
                     </p>
                   ) : (
-                    <p className="opacity-80">The host has not collected this share: the refund comes out of it and of our fee, and nobody owes anything.</p>
+                    <p className="opacity-80">The host has not collected this share.</p>
                   )}
                   <label className="block">
                     Amount to give back, in dollars

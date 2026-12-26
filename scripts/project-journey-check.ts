@@ -700,7 +700,7 @@ async function main() {
     const finnSummary = await page(finnTo, finn);
     const hoaDrawn = await page("/host/project", hoa);
     if (founderIn) {
-      const off = await press(admin, "/admin/projects", "Save projects switch", { projects: "off" });
+      const off = await press(admin, "/admin/settings", "Save projects switch", { projects: "off" });
       check("the founder switches projects off on the founder's page", off.found && noticeOf(off) === "Projects are off." && (await switches()).projects === "off", noticeOf(off));
     } else {
       await setSwitches({ projects: "off", projectsHosts: [] });
@@ -718,7 +718,7 @@ async function main() {
     check("the box after a call and the \"Contribute\" line are gone", noBox(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === null);
     check("her diary is \"not found\", for her customer and for a visitor who is not signed in, at both of its addresses", offDiary.status === 404 && !offDiary.words.includes("The first beds are built.") && (await page(`/h/${hoa.handle}/project`)).status === 404 && (await page(`/h/${hoa.handle}/project/${project2.id}`, finn)).status === 404, String(offDiary.status));
     if (founderIn) {
-      const on = await press(admin, "/admin/projects", "Save projects switch", { projects: "everyone" });
+      const on = await press(admin, "/admin/settings", "Save projects switch", { projects: "everyone" });
       check("switched on again, the box, the line and the diary are back, with what she wrote", on.found && boxShown(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === "contribute" && (await page(`/h/${hoa.handle}/project`, finn)).words.includes("The first beds are built."), noticeOf(on));
       await send("/api/auth/sign-out", { json: {}, jar: admin.jar });
     } else {

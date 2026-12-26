@@ -133,8 +133,9 @@ describe('what a refund is refused with (the area "refund-refusals"; plans/171, 
     const actions = readFileSync(join(process.cwd(), "src/app/calls/[id]/actions.ts"), "utf8");
     // Answering and declining: the notice and a refusal alike follow the one language.
     expect(actions.split('const language = who?.as === "admin" ? ENGLISH : await viewerLanguage();')).toHaveLength(3);
-    // Refunding with a payment's own form, on a call that is not her own.
-    expect(actions).toContain('language: admin && access?.role !== "host" ? ENGLISH : await viewerLanguage(),');
+    // A payment's own refund form is the host's only (plans/178, part 2): never with an admin's login, so in her language.
+    expect(actions).toContain("adminLogin: false,");
+    expect(actions).toContain("language: await viewerLanguage(),");
     expect(actions).toContain("notice = requestProblem(error, ENGLISH);");
   });
 

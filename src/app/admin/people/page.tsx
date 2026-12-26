@@ -17,7 +17,7 @@ import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
 import { identityState } from "@/lib/safety/identity";
 import { requireAdmin } from "@/lib/session";
 import { RULES } from "@/lib/terms";
-import { HIGHEST_TOP_PRICE_PER_15_CENTS, MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
+import { MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { closeAccountAction, decideProfileAction, identityAsideAction, idMoveAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction, takeAccountOffAction, takeCallsAgainAsAdminAction } from "./actions";
 import { AdminFrame } from "../admin-frame";
 import { peoplePage } from "@/lib/admin/people";
@@ -25,7 +25,7 @@ import { PEOPLE_PER_PAGE, PEOPLE_SHOW_WORDS, PEOPLE_SHOWS, personAddress, readPa
 import { standingWords } from "@/lib/admin/words";
 import { APP_NAME } from "@/lib/home/app-name";
 
-export const metadata: Metadata = { title: "Hosts and accounts" };
+export const metadata: Metadata = { title: "People" };
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "Not live yet",
@@ -127,13 +127,8 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
   const primary = "rounded bg-blue-600 px-3 py-1.5 font-medium text-white";
 
   return (
-    <AdminFrame className="mx-auto w-full max-w-4xl px-4 py-10">
-      <p className="text-sm">
-        <Link href="/admin" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Admin
-        </Link>
-      </p>
-      <h1 className="mt-4 text-2xl font-semibold">Admin: hosts and accounts</h1>
+    <AdminFrame>
+      <h1 className="text-2xl font-semibold">People</h1>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -226,13 +221,6 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       </p>
 
       <h2 className="mt-10 text-lg font-semibold">Host profiles ({profiles.length})</h2>
-      <p className="mt-1 text-sm opacity-70">
-        Nobody approves a host page. It goes live by itself once the host has connected one Instagram, YouTube or TikTok account by
-        signing in there. The identity check comes later: a host must pass it before she can accept a call, be
-        available now, offer a membership, or keep or propose a time. A page that is not live
-        yet says what is missing. &quot;Suspend&quot; and &quot;Approve&quot; are for the rare case: suspend a page that must be down, or must stay down (a page whose last
-        account you took off comes back by itself when such an account is confirmed again); approve a page that was suspended or declined.
-      </p>
       {profiles.length > 0 && (
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -363,12 +351,6 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       )}
 
       <h2 id="stand-in" className="mt-10 text-lg font-semibold">Confirmed accounts and identity checks ({proven.length})</h2>
-      <p className="mt-1 text-sm opacity-70">
-        For the rare case that a page is run by someone other than the person on its calls. &quot;Take this account off this profile&quot; deletes a confirmed account from a
-        page, with a photo taken from it, so that its real owner can confirm it; if the page is left with no automatically confirmed account, it is hidden, and it comes back by
-        itself when one is confirmed again: suspend the page above if it must stay down. Nothing moves to another host by itself. &quot;The ID check was done by someone else&quot; sets the passed check aside and suspends the page: its memberships and contributions end, its future
-        calls are cancelled at no charge, and the check can be taken again. Approve the page once the person customers see has passed it. The host is emailed each time.
-      </p>
       {proven.length === 0 ? (
         <p className="mt-3 text-sm opacity-70">No host has a confirmed account or a passed identity check.</p>
       ) : (
@@ -414,13 +396,6 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       )}
 
       <h2 id="one-id" className="mt-10 text-lg font-semibold">ID checks refused: the ID is linked to another account ({idRefused.length})</h2>
-      <p className="mt-1 text-sm opacity-70">
-        One ID can be linked to one account only. A check with an ID that another account already has is refused by the app itself, and nobody has to do anything: the person
-        uses their first account, or deletes it and opens the ID page here again. This list is for the rare wrong match, when someone writes to us: another person passed the check
-        with their ID, or a number was misread. &quot;Move it to them&quot; sets aside the other account&apos;s passed check for this ID, gives the ID to the refused person, and
-        passes their check. It suspends nothing. If the other account is a host who used someone else&apos;s ID, press &quot;The ID check was done by someone else&quot; on her line
-        above first.
-      </p>
       {idRefused.length === 0 ? (
         <p className="mt-3 text-sm opacity-70">No check is refused for its ID.</p>
       ) : (
@@ -453,11 +428,6 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       )}
 
       <h2 id="top-price" className="mt-10 text-lg font-semibold">A higher top price for one host ({raised.length})</h2>
-      <p className="mt-1 text-sm opacity-70">
-        Every host can charge up to {formatMoney(MAX_PRICE_PER_15_CENTS)} per 15 minutes. Here you can let one host charge more, up to{" "}
-        {formatMoney(HIGHEST_TOP_PRICE_PER_15_CENTS)}{`. Give this only to a host you have checked yourself: the whole price of a call is held on the customer's card, and ${APP_NAME} carries the loss when a customer's bank takes a payment back. To take it away again, choose the host and press "Put back to`}{" "}
-        {formatMoney(MAX_PRICE_PER_15_CENTS)}&quot;. If a host&apos;s price is above the new top price, it comes down to it at once and the host is told by email; requests and calls already made keep their price.
-      </p>
       {profiles.length === 0 ? (
         <p className="mt-2 text-sm opacity-70">There are no hosts yet.</p>
       ) : (
@@ -510,10 +480,6 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       {connectedByOthers.length > 0 && (
         <>
           <h3 className="mt-6 font-semibold">Accounts connected by people who do not host ({connectedByOthers.length})</h3>
-          <p className="mt-1 text-sm opacity-70">
-            Connected for the person&apos;s photo. Hosts they ask for a call and hosts they follow see the account&apos;s name; nobody else does. An account belongs to one person: take one off here when its real owner writes that they cannot connect
-            it. A photo taken from it goes with it, and the person is emailed (unless their account is closed).
-          </p>
           <ul className="mt-3 space-y-2" data-connected-by-others>
             {connectedByOthers.map((account) => (
               <li key={account.id} className="rounded border border-neutral-400 p-3 text-sm">
@@ -540,11 +506,6 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       )}
 
       <h2 id="photos" className="mt-10 text-lg font-semibold">Photos ({shownPhotos.length})</h2>
-      <p className="mt-1 text-sm opacity-70">
-        A photo is a picture the person uploaded, or the profile picture of their connected Instagram, TikTok or YouTube account, checked by an outside service before it was shown.
-        A customer&apos;s photo is seen only by hosts they have asked for a call and hosts they follow. &quot;Remove&quot; deletes it; the person can choose one again. &quot;Remove and report&quot; is for a photo
-        you suspect of showing child abuse: nobody sees it again, it is kept exactly as it is, and the person can choose no other.
-      </p>
       {shownPhotos.length === 0 ? (
         <p className="mt-2 text-sm opacity-70">Nobody has a photo.</p>
       ) : (
@@ -593,11 +554,9 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       )}
       {lockedPhotos.length > 0 && (
         <>
-          <h3 className="mt-6 font-semibold">Removed and reported ({lockedPhotos.length})</h3>
-          <p className="mt-1 text-sm opacity-70">
-            These photos are kept exactly as they were and shown by nothing in the app. Report each to the authorities the way your lawyer has told you to, then write
-            down here when you did.
-          </p>
+          <h3 id="photos-to-report" className="mt-6 scroll-mt-4 font-semibold">
+            Removed and reported ({lockedPhotos.length}, {lockedPhotos.filter((photo) => !photo.reportMadeAt).length} with no report yet)
+          </h3>
           <ul className="mt-3 space-y-3" data-locked-photos>
             {lockedPhotos.map((photo) => (
               <li key={photo.id} className="rounded border border-red-600 p-3 text-sm">
@@ -608,13 +567,13 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                 </p>
                 {photo.reportMadeAt ? (
                   <p className="mt-1">
-                    You made the report <LocalTime iso={photo.reportMadeAt.toISOString()} />.
+                    The report was made <LocalTime iso={photo.reportMadeAt.toISOString()} />.
                   </p>
                 ) : (
                   <form action={photoReportMadeAction} className="mt-2 flex flex-wrap items-end gap-3">
                     <input type="hidden" name="photoId" value={photo.id} />
                     <label>
-                      When you made the report ({admin.timeZone ?? "UTC"} time)
+                      When the report was made ({admin.timeZone ?? "UTC"} time)
                       <input name="madeAt" type="datetime-local" required className="mt-1 block rounded border border-neutral-400 bg-transparent px-2 py-1" />
                     </label>
                     <button type="submit" className={button}>
@@ -629,15 +588,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       )}
 
       <h2 className="mt-10 text-lg font-semibold">Close an account</h2>
-      <p className="mt-1 text-sm opacity-70">
-        For fakes, abuse, or when a person asks. The account is logged out everywhere and cannot log in, and its calls
-        that have not started are cancelled at no charge. Nothing is deleted but the host&apos;s photo, and you can open the account again below.
-      </p>
-      <p className="mt-1 text-sm opacity-70">
-        The person is emailed the reason you give. For a host in the United Kingdom or Europe, the Host Agreement (17.5) promises 30 days&apos; written
-        notice before a page is closed for good, unless the law requires it sooner, the host broke the agreement repeatedly, or the reason is illegal or
-        harmful content, fraud or a risk to someone&apos;s safety. Suspend first, and close after the notice, when none of those applies.
-      </p>
+      <p className="mt-1 text-sm opacity-80">UK or Europe host: 30 days&apos; notice first (Host Agreement 17.5)</p>
       <form action={closeAccountAction} className="mt-3 flex flex-wrap items-end gap-2 text-sm">
         <label>
           The account&apos;s email address
