@@ -195,7 +195,7 @@ async function main() {
     handle = `jrn_${RUN}`;
     {
       const start = await page("/host", host.jar);
-      check("the Hosting page opens with a \"Getting started\" list", start.status === 200 && start.words.includes("Getting started") && !start.words.includes("You need step 2") && start.words.includes("To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.") && start.words.includes("To do: 2. Confirm who you are and set up payouts."), `${start.status} ${start.words.slice(start.words.indexOf("Getting started"), start.words.indexOf("Getting started") + 400)}`);
+      check("the Hosting page opens with a \"Getting started\" list", start.status === 200 && start.words.includes("Getting started") && !start.words.includes("You need step 2") && start.words.includes("To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.") && start.words.includes("To do: 2. Confirm who you are and set up payouts with Stripe."), `${start.status} ${start.words.slice(start.words.indexOf("Getting started"), start.words.indexOf("Getting started") + 400)}`);
       await profiles.createHostProfile(host.id, { handle, displayName: `Jo Journey ${RUN}`, about: "Here to talk.", pricePer15Cents: 500, country: "US", languages: ["en"], ...consent });
       // Pretended: a host from before 19 November 2026, when a host could still set a price of zero. The first half of this journey is a call without payment.
       await db.update(schema.hostProfiles).set({ pricePer15Cents: 0 }).where(eq(schema.hostProfiles.userId, host.id));

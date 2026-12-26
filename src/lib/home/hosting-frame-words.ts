@@ -60,8 +60,8 @@ export const HOSTING_FRAME_WORDS = {
       },
     },
     accept: {
-      done: "<sr>Done:</sr> {n}. Confirm who you are and set up payouts.",
-      toDo: "<sr>To do:</sr> {n}. Confirm who you are and set up payouts.",
+      done: "<sr>Done:</sr> {n}. Confirm who you are and set up payouts with Stripe.",
+      toDo: "<sr>To do:</sr> {n}. Confirm who you are and set up payouts with Stripe.",
       // A host whose price is zero (none can be set today, a few old test hosts have one) needs no payout account.
       idOnlyDone: "<sr>Done:</sr> {n}. Confirm who you are.",
       idOnlyToDo: "<sr>To do:</sr> {n}. Confirm who you are.",
@@ -224,5 +224,5 @@ export function withoutStretches(sentence: string, marks: readonly string[]): st
     .trim();
 }
 
-/** A step's reading as the phone apps say it, after their tick or ring: "2. Confirm who you are and set up payouts." */
+/** A step's reading as the phone apps say it, after their tick or ring: "2. Confirm who you are and set up payouts with Stripe." */
 export const startLine = (said: string): string => withoutStretches(said, ["sr"]);

@@ -46,7 +46,7 @@ Stripe's form, and comes back to her Hosting page. Two trips.
 ### 1. "Getting started" has two lines
 
 1. **Set up your page:** your profile, your price, your hours, and one Instagram, TikTok or YouTube account.
-2. **Confirm who you are and set up payouts.**
+2. **Confirm who you are and set up payouts with Stripe.** ("with Stripe" is the founder's, 25 December 2026: "how about \"Confirm who you are and set up payouts with Stripe\"".)
 
 One line above the two: "You need step 2 to accept a call." It replaces "People can ask you for a call once these
 steps are done." and the line "You can do it now, so you can accept your first request right away." (The line does

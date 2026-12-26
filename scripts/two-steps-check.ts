@@ -205,7 +205,9 @@ async function main() {
     check("\"Getting started\" has no sentence above the two", said.includes("Getting started") && !said.includes("You need step 2"), hosting.status);
     check("step 1 is done, with the green dot, and reads as the plan writes it", stepOne.includes('data-start-done="yes"') && stepOne.includes("bg-green-700") && words(stepOne).includes("1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account."), words(stepOne));
     check("under it stands her link, with the \"Share\" button", partOf(hosting.text, "data-start-link", "</p>").includes(`/h/${handle}`) && /<button/.test(partOf(hosting.text, "data-start-link", "</p>")), partOf(hosting.text, "data-start-link", "</p>").slice(0, 300));
-    check("step 2 is to do, and reads as the plan writes it", stepTwo.includes('data-start-done="no"') && words(stepTwo).includes("2. Confirm who you are and set up payouts."), words(stepTwo));
+    // Her link stands once on the page (the founder, 25 December 2026: "there are 2 share my links. shouldn't we only have 1?").
+    check("and while it stands there, the line \"Your page is public: …\" with a second button is not under \"My host profile\"", !said.includes("Your page is public:"), said.slice(0, 200));
+    check("step 2 is to do, and reads as the plan writes it", stepTwo.includes('data-start-done="no"') && words(stepTwo).includes("2. Confirm who you are and set up payouts with Stripe."), words(stepTwo));
     check("under it stands the one button, \"Confirm my ID and set up payouts\"", stepTwo.includes('data-accept-setup="both"') && words(stepTwo).includes("Confirm my ID and set up payouts"));
     check("and one small line with the link to the Identity Check Notice in effect; nothing to tick", AGREE.test(words(stepTwo)) && stepTwo.includes(`/identity-notice?version=${noticeNow}`) && !/<input type="checkbox"/.test(stepTwo));
     check("the old six lines are gone", !said.includes("Fill in your profile.") && !said.includes("Your page goes live.") && !said.includes("People can ask you for a call once these steps are done."));
@@ -316,6 +318,7 @@ async function main() {
     console.log("\n7. Both steps are done: she accepts");
     const done = await send("/host", { jar: maya.jar });
     check("\"Getting started\" is gone from her Hosting page", done.status === 200 && !done.text.includes("data-getting-started"), done.status);
+    check("and her link, with its button, now stands under \"My host profile\"", words(done.text).includes("Your page is public:") && words(done.text).includes(`/h/${handle} Share my link`), words(done.text).slice(0, 300));
     const open = await send("/host/requests", { jar: maya.jar });
     check("her requests offer \"Accept\" and \"Propose another time\" again, and no button to set anything up", (open.text.match(/>Accept</g) ?? []).length === 2 && />Propose another time</.test(open.text) && !open.text.includes("data-accept-setup"), open.status);
     const inAppDone = await appAnswers(maya.jar);

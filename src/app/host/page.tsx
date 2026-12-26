@@ -262,6 +262,9 @@ export default async function HostPage(props: PageProps<"/host">) {
   // Her link with "Share", right under step 1 once that step is done and her page is showing (the founder, 25 December 2026).
   const pageShowing = profile?.status === "approved" && !profile.hidden && !user.paused;
   const shareSaid = pageShowing ? await shareLinkSaid() : null;
+  // Her link stands once (the founder, 25 December 2026: "there are 2 share my links. shouldn't we only have 1?"): while
+  // "Getting started" shows it under step 1, the line "Your page is public: …" under "My host profile" is not drawn.
+  const linkInStart = startOpen && Boolean(shareSaid) && steps.some((step) => step.key === "page" && step.done);
   const projectsOn = await projectsOnFor(user.id);
 
   return (
@@ -340,7 +343,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                   )}
                   {/* Only while something keeps her page from showing. */}
                   {step.note && <p className="opacity-80" data-start-note>{step.note}</p>}
-                  {/* Her link, to share: people can already ask her (plans/176, part 1). It also stands under her profile, as before. */}
+                  {/* Her link, to share: people can already ask her (plans/176, part 1). While it stands here, it does not stand under her profile. */}
                   {step.key === "page" && step.done && shareSaid && profile && (
                     <p className="mt-1" data-start-link>
                       <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
@@ -431,6 +434,8 @@ export default async function HostPage(props: PageProps<"/host">) {
           </>
         ) : (
           <>
+            {/* Not while "Getting started" shows her link: it stands once on the page. */}
+            {!(linkInStart && profile.status === "approved" && !profile.hidden) && (
             <p className="mt-2 text-sm">
               {profile.status === "pending" && mine.said.pending}
               {profile.status === "declined" && mine.said.declined}
@@ -452,6 +457,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                 </>
               )}
             </p>
+            )}
             {/* Above the profile's own form, not inside it: the change of country is a form of its own, so that Enter in a field of the profile saves the profile. */}
             <div className="mt-3 max-w-md space-y-3">
               {/* Never "@handle": the Connect handle must not look like a social media account (plans/62-stand-in-hosts.md, decision 28). */}
