@@ -19,7 +19,7 @@ import { MembershipError } from "@/lib/membership/rules";
 import { hostRefusalSaid, hostSaidIn } from "@/lib/membership/host-said";
 import { rateCall, RatingError } from "@/lib/ratings/ratings";
 import { giveMoneyBack } from "@/lib/refunds/give-back";
-import { answerRequest, askForRefund, closeRequest, declineRequest, RequestError, typedCents } from "@/lib/refunds/requests";
+import { answerRequest, askForRefund, closeRequest, customerOf, declineRequest, RequestError, typedCents } from "@/lib/refunds/requests";
 import { getSignedIn, isAdminSession, requireActiveUser, requireUser } from "@/lib/session";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -183,6 +183,8 @@ export async function askRefundAction(formData: FormData) {
 /** Who is deciding: the host of this very call, or the founder with a full admin login. */
 async function decider(callId: string): Promise<{ userId: string; as: "host" | "admin" } | null> {
   const user = await requireUser();
+  // A call's number written another way than usual is nobody's call here (the database would still read it).
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(callId)) return null;
   const access = await callForParticipant(callId, user.id);
   if (access?.role === "host") return { userId: user.id, as: "host" };
   // The call's customer never decides their own request, with an admin's login either (plans/178, part 3: nobody acts on themselves).
@@ -207,7 +209,7 @@ export async function answerRequestAction(formData: FormData) {
         // (`most`: the most a partial refund could be as the form showed it. An answer about another amount is not saved.)
         return { paymentId, choice: String(formData.get(key)), refundCents: typedCents(formData.get(`refund:${paymentId}`)), mostCents: typeof most === "string" && /^-?\d+$/.test(most) ? Number(most) : null };
       });
-    if (who.as === "admin") await recordAdminAction({ adminId: who.userId, action: "refund request answered in the host's place", targetId: callId });
+    if (who.as === "admin") await recordAdminAction({ adminId: who.userId, action: "refund request answered in the host's place", targetUserId: await customerOf(callId), targetId: callId });
     await answerRequest({ callId, by: who.userId, as: who.as, answers, message: String(formData.get("message") ?? "") });
     notice = words(language, "refund").answerSaved;
   } catch (error) {
@@ -249,7 +251,7 @@ export async function declineRequestAction(formData: FormData) {
   let notice: string;
   try {
     if (!who) throw new RequestError(REFUND_REFUSALS.onlyHostAnswers);
-    if (who.as === "admin") await recordAdminAction({ adminId: who.userId, action: "refund request declined in the host's place", targetId: callId });
+    if (who.as === "admin") await recordAdminAction({ adminId: who.userId, action: "refund request declined in the host's place", targetUserId: await customerOf(callId), targetId: callId });
     await declineRequest({ callId, by: who.userId, as: who.as, message: String(formData.get("message") ?? "") });
     notice = words(language, "refund").declineSaved;
   } catch (error) {
@@ -267,7 +269,7 @@ export async function closeRequestAction(formData: FormData) {
     if (who?.as !== "admin") throw new RequestError(`Only ${APP_NAME} can close a request.`);
     // Closing takes the customer's held money in full and has no way back, so the form has a box to tick (plans/178, part 2).
     if (formData.get("sure") !== "on") throw new RequestError("Tick the box to close this request. Nothing was changed.");
-    await recordAdminAction({ adminId: who.userId, action: "refund request closed", targetId: callId });
+    await recordAdminAction({ adminId: who.userId, action: "refund request closed", targetUserId: await customerOf(callId), targetId: callId });
     await closeRequest({ callId, adminId: who.userId });
     notice = "The request was closed and the customer has been told.";
   } catch (error) {

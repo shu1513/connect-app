@@ -16,7 +16,8 @@ everything. A support person may do everything but this list:
 2. Team: adding and removing a support person.
 3. A refund after the host has collected. It is paid from the company's money and makes the host owe.
 4. A refund of more than $100 of one payment, when the host has not collected. Everything that was given back of
-   that payment before counts, whoever gave it back, so a larger refund cannot be made in pieces. The same holds
+   that payment before counts, and what is on its way, whoever gave it back, so a larger refund cannot be made in
+   pieces. The same holds
    for a contribution and for a thank-you.
 5. "Run a final collection" for a closed host.
 6. Money hosts owe back, "Owed by hand", and bank disputes: the pages and every button on them.
@@ -33,9 +34,11 @@ a support person meets one of these cases, they tell a master.
 refund it, or answer its refund request as staff; cannot warn themselves, lift their own pause, decide on their own
 host page or let themselves take calls again; cannot close a report they made or one about them, or read what is
 kept with it; cannot cancel a membership they are in; cannot hold, release, let go or refund a contribution or
-thank-you they gave or got; and cannot show their own post again, let themselves post again, or lift the hold on
-their own picture. The page answers "This is about your own account, or something you were part of: another member
-of staff does it." An admin's account cannot be paused or closed on these pages at all.
+thank-you they gave or got; cannot show their own post again, let it go, let themselves post again, or lift the
+hold on their own picture; and cannot end "kept for a case" on such a report or request, or open the reporter's
+picture of a report about them. The page answers "This is about your own account, or something you were part of: another member
+of staff does it." An admin's account cannot be paused or closed on these pages at all. The steps only a master has (the list above)
+are the master's on their own things too: with one master, nobody else could do them.
 
 **The app's alert emails** (a refund that does not add up, a bank dispute, a paused account that still has calls,
 a picture to report, and the like) go to masters only.

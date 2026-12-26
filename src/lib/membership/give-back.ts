@@ -25,6 +25,7 @@
  * refunded by that much more, and her take-back is about the month's payment. Connect pays the
  * member alone; nothing moves in the host's Stripe account on that day.
  */
+import { supportRefundRefusal } from "@/lib/admin/levels";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { currentSplit } from "@/lib/payments/actions";
@@ -53,6 +54,8 @@ export async function giveTimeBack(input: {
   afterCollection?: boolean;
   /** What that page said when its form was drawn: whether the host had collected. If that has changed, nothing is given back. */
   shownCollected?: boolean;
+  /** Set when a support person decides it: this step then keeps their limit (src/lib/admin/levels.ts). */
+  bySupport?: boolean;
   now?: Date;
 }): Promise<"free" | "card"> {
   if (!IS_ID.test(input.requestId)) throw new MoneyError("This refund request is not valid. Reload the page and try again.");
@@ -88,6 +91,9 @@ export async function giveTimeBack(input: {
     const collected = own ? own.transferStatus === "sent" : payment.transferStatus === "sent";
     // A form that explained another outcome than this press would have gives nothing back.
     if (input.shownCollected !== undefined && input.shownCollected !== collected) throw new MoneyError(collected ? "The host has collected her share of this call since this page was drawn. Nothing was given back. Look at the form again: giving time back now makes her owe her share of it back." : "This page is out of date. Nothing was given back. Look at the form again.");
+    // A support person's refund (plans/178-admin-for-a-support-team.md, part 3; src/lib/admin/levels.ts): never after the host has collected, and at most $100 of one payment, counting what was given back of it and what is on its way. Looked at here, with the payment held, so that two presses at once cannot pass it together.
+    const supportNo = input.bySupport ? supportRefundRefusal({ role: "support", collected, alreadyRefundedCents: payment.refundedCents, amountCents: input.amountCents }) : null;
+    if (supportNo) throw new MoneyError(supportNo);
     if (collected) {
       if (!(input.afterCollection && input.decidedAs === "admin")) throw new MoneyError(COLLECTED_WORDS.member);
       if (!input.reason?.trim()) throw new MoneyError(`Say why ${APP_NAME} gives this time back in the host's place: the host is told the reason.`);

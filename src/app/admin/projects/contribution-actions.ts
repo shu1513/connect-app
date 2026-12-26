@@ -93,14 +93,18 @@ export async function refundAsFounderAction(formData: FormData) {
     const shown = formData.get("sent");
     if (shown !== "yes" && shown !== "no") throw new ContributionError("Please open the page again. Nothing was refunded.");
     const people = await contributionPaymentPeople(paymentOf(formData));
-    if (people && isOwn(admin.id, people.hostId, people.contributorId)) throw new ContributionError(OWN_REFUSAL);
+    // A payment that is not there is refused here, before the two rules below: neither is ever skipped.
+    if (!people) throw new ContributionError("That payment is not there. Nothing was refunded.");
+    if (isOwn(admin.id, people.hostId, people.contributorId)) throw new ContributionError(OWN_REFUSAL);
     // A support person's refund: up to $100 of one payment, and never after the host's share was sent (levels.ts).
-    const refusal = people ? supportRefundRefusal({ role: admin.role, collected: shown === "yes", alreadyRefundedCents: people.refundedCents, amountCents }) : null;
+    // This look answers early. The one that binds is in the refund's own step, with the payment held (`bySupport`).
+    const refusal = supportRefundRefusal({ role: admin.role, collected: shown === "yes", alreadyRefundedCents: people.refundedCents, amountCents });
     if (refusal) throw new ContributionError(refusal);
-    const refund = await refundContribution({ paymentId: paymentOf(formData), amountCents, by: "founder", deciderId: admin.id, reason, requestKey: request.toLowerCase(), shownSent: shown === "yes" });
+    const refund = await refundContribution({ paymentId: paymentOf(formData), amountCents, by: "founder", deciderId: admin.id, reason, requestKey: request.toLowerCase(), shownSent: shown === "yes", bySupport: admin.role === "support" });
     // Written into the record of staff steps (plans/178, part 3), once for one refund: the same press again gets
     // the line its first sending made, whatever has become of it, and writes nothing new.
-    await recordContributionRefund({ adminId: admin.id, refundId: refund.id, contributorId: people?.contributorId ?? null, amountCents: refund.amountCents });
+    // The answer to the press does not wait on it, and never says "nothing was changed" because of it.
+    await recordContributionRefund({ adminId: admin.id, refundId: refund.id }).catch((error) => console.error("[admin] a contribution's refund by staff was not written into the record of staff actions", error));
     notice =
       refund.status === "failed"
         ? `That refund of ${formatMoney(refund.amountCents)} failed at Stripe. Nothing is on its way, and it is not tried again: it is on the list "Owed by hand".`

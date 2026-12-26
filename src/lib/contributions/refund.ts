@@ -15,6 +15,7 @@
  * (plans/50-part-1-gifts-owed-back.md). Lines written before that plan carry `connectsOwn`: for
  * them the share is not touched, and the books record Connect's cost.
  */
+import { supportRefundRefusal } from "@/lib/admin/levels";
 import { and, eq, inArray, isNull, lte, notInArray, or, sql } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db, schema } from "@/db";
@@ -66,7 +67,7 @@ const frozen = (payment: { dispute: string }) => payment.dispute === "open" || p
  * changed, nothing is refunded (the form explained another outcome than the one the press would have).
  * Returns the line. The helper sends it (sendRefund).
  */
-export async function refundContribution(input: { paymentId: string; amountCents: number; by: "host" | "founder"; deciderId: string; reason: string; requestKey: string; shownSent?: boolean; now?: Date }): Promise<ContributionRefund> {
+export async function refundContribution(input: { paymentId: string; amountCents: number; by: "host" | "founder"; deciderId: string; reason: string; requestKey: string; shownSent?: boolean; bySupport?: boolean; now?: Date }): Promise<ContributionRefund> {
   if (!Number.isInteger(input.amountCents) || input.amountCents < 1) throw new ContributionError(NO.giveAmount);
   return db.transaction(async (tx) => {
     const [existing] = await tx.select().from(lines).where(eq(lines.sourceKey, `refund:${input.requestKey}`));
@@ -94,6 +95,9 @@ export async function refundContribution(input: { paymentId: string; amountCents
       .from(lines)
       // (A line whose refund failed after Stripe had confirmed it is over: it owes nothing any more.)
       .where(and(eq(lines.contributionPaymentId, payment.id), notInArray(lines.status, ["done", "failed"])));
+    // A support person's refund (plans/178-admin-for-a-support-team.md, part 3; src/lib/admin/levels.ts): never after the host has collected, and at most $100 of one payment, counting what was given back of it and what is on its way. Looked at here, with the payment held, so that two presses at once cannot pass it together.
+    const supportNo = input.bySupport ? supportRefundRefusal({ role: "support", collected: sent, alreadyRefundedCents: payment.refundedCents + owed, amountCents: input.amountCents }) : null;
+    if (supportNo) throw new ContributionError(supportNo);
     const left = (payment.takenCents ?? 0) - payment.refundedCents - owed;
     if (input.amountCents > left) throw left > 0 ? new ContributionError(NO.onlyLeft, { amount: moneyText(left) }) : new ContributionError(NO.allRefunded);
     const [failedBefore] = await tx.select({ id: lines.id }).from(lines).where(and(eq(lines.contributionPaymentId, payment.id), eq(lines.status, "failed"))).limit(1);

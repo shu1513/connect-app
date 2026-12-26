@@ -58,22 +58,25 @@ export async function refundAsFounderAction(formData: FormData) {
       .from(schema.payments)
       .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
       .where(eq(schema.payments.id, paymentId));
+    // A payment that is not there is refused here, before the two rules below: neither is ever skipped.
+    if (!found) throw new MoneyError("That payment is not there. Nothing was given back.");
     // Nobody refunds a call they were in (plans/178-admin-for-a-support-team.md, part 3).
-    if (found && isOwn(admin.id, found.hostId, found.customerId)) throw new MoneyError(OWN_REFUSAL);
+    if (isOwn(admin.id, found.hostId, found.customerId)) throw new MoneyError(OWN_REFUSAL);
     // The form says whether the host had collected when it was drawn: a press never has an outcome its form did not show.
     const shown = formData.get("collected");
     if (shown !== "yes" && shown !== "no") throw new MoneyError("That form is no longer valid. Reload the page and try again.");
     // A support person's refund: up to $100 of one payment, and never after the host has collected (levels.ts).
+    // This look answers early. The one that binds is in the refund's own step, with the payment held (`bySupport`).
     // (Collected as the form showed it or as it stands now: the refund's own step refuses a press whose form showed the other.)
-    const refusal = found ? supportRefundRefusal({ role: admin.role, collected: shown === "yes" || found.transferStatus === "sent", alreadyRefundedCents: found.refundedCents, amountCents }) : null;
+    const refusal = supportRefundRefusal({ role: admin.role, collected: shown === "yes" || found.transferStatus === "sent", alreadyRefundedCents: found.refundedCents, amountCents });
     if (refusal) throw new MoneyError(refusal);
-    if (found?.kind === "member_call") {
-      await giveTimeBack({ paymentId, amountCents, decidedBy: admin.id, decidedAs: "admin", reason, requestId, afterCollection: true, shownCollected: shown === "yes" });
+    if (found.kind === "member_call") {
+      await giveTimeBack({ paymentId, amountCents, decidedBy: admin.id, decidedAs: "admin", reason, requestId, afterCollection: true, shownCollected: shown === "yes", bySupport: admin.role === "support" });
     } else {
       // A call paid by card: the same, as the page works it out (founder-refund.ts). A form drawn before she collected
       // said "nobody owes anything"; once she has collected, the refund is paid from the platform's money and she owes.
-      const collected = found?.transferStatus === "sent";
-      if (found && collected !== (shown === "yes")) {
+      const collected = found.transferStatus === "sent";
+      if (collected !== (shown === "yes")) {
         throw new MoneyError(
           collected
             ? `The host has collected their share of this call since this page was drawn. Nothing was refunded. Look at the form again: a refund now is paid from ${APP_NAME}'s money, and the host owes what their share shrinks by.`
@@ -82,7 +85,7 @@ export async function refundAsFounderAction(formData: FormData) {
       }
       // (Handed on as the form showed it: if she collects between the look above and the refund's own step, that
       // step, which holds the payment, refuses a refund after collection that the form did not show.)
-      await refundPayment({ paymentId, amountCents, decidedBy: admin.id, decidedAs: "admin", reason, afterCollection: shown === "yes", requestId });
+      await refundPayment({ paymentId, amountCents, decidedBy: admin.id, decidedAs: "admin", reason, afterCollection: shown === "yes", requestId, bySupport: admin.role === "support" });
     }
   } catch (error) {
     if (error instanceof MoneyError) said = error.message;

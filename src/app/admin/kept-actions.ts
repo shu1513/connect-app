@@ -5,6 +5,8 @@
  * and on a refund request. Only a member of staff signed in with the second step gets past `requireAdmin`.
  * Where the answer is shown is worked out from the record itself, never from what the form sent.
  */
+import { isOwnReport, isOwnRefundRequest } from "@/lib/admin/own";
+import { OWN_REFUSAL } from "@/lib/admin/levels";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -55,6 +57,8 @@ export async function caseOverAction(formData: FormData) {
   const { kind, id } = recordFrom(formData);
   let notice = "The case is over: the usual time applies again. What is already past its time is removed within about an hour.";
   try {
+    // Nobody ends the keeping of a report they made or are named in, or of a request on a call they were in (plans/178, part 3).
+    if (kind === "report" ? await isOwnReport(admin.id, id) : await isOwnRefundRequest(admin.id, id)) throw new KeepError(OWN_REFUSAL);
     await caseIsOver({ kind, id, adminId: admin.id, since: new Date(String(formData.get("since") ?? "")) });
   } catch (error) {
     notice = problem(error);

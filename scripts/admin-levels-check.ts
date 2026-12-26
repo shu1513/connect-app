@@ -117,7 +117,8 @@ async function main() {
 
   const now = new Date();
   const people: string[] = [];
-  const made = { calls: [] as string[], payments: [] as string[] };
+  const made = { calls: [] as string[], payments: [] as string[], reports: [] as string[] };
+  const staff: Jar = new Map();
   /** This run's own lines in the record of staff actions: written after it began. */
   const sinceRun = () => gte(s.adminActions.createdAt, now);
   const stepsNamed = (action: string) => db.select().from(s.adminActions).where(and(sinceRun(), eq(s.adminActions.action, action)));
@@ -151,7 +152,7 @@ async function main() {
   const refundsOf = (paymentId: string) => db.select().from(s.refunds).where(eq(s.refunds.paymentId, paymentId));
 
   try {
-    check("the test admin is a master before this check begins", (await levelNow(admin.id)) === "master", String(await levelNow(admin.id)));
+    if ((await levelNow(admin.id)) !== "master") throw new Error("The test admin is not a master. Put that right first: this check turns them into a support person and back.");
     const hana = await person("hana");
     const cory = await person("cory");
     const ben = await person("ben");
@@ -168,9 +169,13 @@ async function main() {
     await db.update(s.user).set({ closedAt: now }).where(eq(s.user.id, gone.id));
     // Two calls the test admin was the customer of: one charged, one whose charge waits for a decision.
     const ownCharged = await callWithPayment(hana.id, admin.id, 33, 2000, charged(2000));
+    const [aboutAdmin] = await db
+      .insert(s.reports)
+      .values({ reporterId: cory.id, reportedId: admin.id, context: "call", contextId: ownCharged.callId, reason: "other", text: `LEVELCHECK${RUN} a report about the test admin` })
+      .returning({ id: s.reports.id, reference: s.reports.reference });
+    made.reports.push(aboutAdmin.id);
     const ownWaiting = await callWithPayment(hana.id, admin.id, 2, 2000, { needsReview: true, reviewReason: `LEVELCHECK${RUN} the record is incomplete.`, holdExpiresAt: new Date(now.getTime() + 96 * HOUR) });
 
-    const staff: Jar = new Map();
     const first = await send("/api/auth/sign-in/email", { body: { email: "admin@test.local", password: passwordOf("admin@test.local") }, jar: staff });
     const second = await send("/api/auth/two-factor/verify-totp", { body: { code: totpCode(adminSecret), trustDevice: false }, jar: staff });
     if (first.status !== 200 || second.status !== 200) throw new Error(`Could not log in as staff: ${first.status}, ${second.status}`);
@@ -190,7 +195,8 @@ async function main() {
     console.log('\n2. "Team"');
     const team = asMaster.get("/admin/team")!.text;
     const lineOf = (html: string, id: string) => html.match(new RegExp(`<li[^>]*data-team-line="${id}"[\\s\\S]*?</li>`))?.[0] ?? "";
-    check("the test admin has a line: name, email address, Master, second step set up", words(lineOf(team, admin.id)).includes(`${admin.name} , ${admin.email} · Master · Second step set up`.replace(" , ", ", ")) || words(lineOf(team, admin.id)).includes("Master · Second step set up"), words(lineOf(team, admin.id)).slice(0, 200));
+    const ownLine = words(lineOf(team, admin.id));
+    check("the test admin has a line: name, email address, Master, second step set up, the last thing they did", ownLine.includes(admin.name) && ownLine.includes(admin.email) && ownLine.includes("· Master ·") && ownLine.includes("Second step set up") && lineOf(team, admin.id).includes('data-second-step="yes"') && lineOf(team, admin.id).includes(`href="/admin/people/${admin.id}"`), ownLine.slice(0, 200));
     check('a master\'s line has no "Remove"', lineOf(team, admin.id) !== "" && !lineOf(team, admin.id).includes("<form"));
     const unknown = await send("/admin/team", { form: await formOf("/admin/team", ["data-team-add"], { email: `nobody-${RUN}@example.test` }, staff), jar: staff });
     check("an email address no account has adds nobody, and says so", noticeOf(unknown.to) === "No account has that email address. The person signs up first. Nobody was added.", `${unknown.status} ${unknown.to}`);
@@ -246,6 +252,7 @@ async function main() {
 
     console.log("\n4. A master-only step sent anyway is refused");
     const [topBefore] = await db.select().from(s.hostProfiles).where(eq(s.hostProfiles.userId, hana.id));
+    const switchesBefore = JSON.stringify(await (await import("../src/lib/safety/switches")).switches());
     const sent = {
       finalCollection: await send("/admin/payments", { form: kept.finalCollection, jar: staff }),
       topPrice: await send("/admin/people", { form: kept.topPrice, jar: staff }),
@@ -255,6 +262,7 @@ async function main() {
     check('each is answered "not found"', Object.values(sent).every((reply) => reply.status === 404), Object.entries(sent).map(([name, reply]) => `${name} ${reply.status} ${noticeOf(reply.to || "/")}`).join(", "));
     check("a switch's form was among them", kept.setting !== null);
     const [topAfter] = await db.select().from(s.hostProfiles).where(eq(s.hostProfiles.userId, hana.id));
+    check("the switches are as they were", JSON.stringify(await (await import("../src/lib/safety/switches")).switches()) === switchesBefore);
     check("nothing changed: no support person added, the host's top price as it was, nothing written down", (await levelNow(cory.id)) === null && JSON.stringify(topAfter) === JSON.stringify(topBefore) && (await stepsNamed("final collection for a closed account")).length === 0 && (await stepsNamed("earnings list downloaded")).length === 0);
 
     console.log("\n5. A support person's refund");
@@ -282,6 +290,13 @@ async function main() {
       const ownWarning = await send(`/admin/people/${hana.id}`, { form: await formOf(`/admin/people/${hana.id}`, ["Send warning"], { userId: admin.id }, staff), jar: staff });
       check(`a ${role} cannot warn themselves, with a changed form either`, noticeOf(ownWarning.to) === OWN_REFUSAL, `${ownWarning.status} ${noticeOf(ownWarning.to)}`);
     }
+    const closeOwn = (id: string) => formOf("/admin/reports", ["Close this report", `name="reportId" value="${aboutAdmin.id}"`], { reportId: id, note: `LEVELCHECK${RUN} a note` }, staff);
+    const closed = await send("/admin/reports", { form: await closeOwn(aboutAdmin.id), jar: staff });
+    const closedOtherwise = await send("/admin/reports", { form: await closeOwn(aboutAdmin.id.replace(/-/g, "").toUpperCase()), jar: staff });
+    const [reportNow] = await db.select().from(s.reports).where(eq(s.reports.id, aboutAdmin.id));
+    check("a member of staff cannot close a report about themselves, with its number written another way either", noticeOf(closed.to) === OWN_REFUSAL && noticeOf(closedOtherwise.to) === OWN_REFUSAL && reportNow.status === "open", `${noticeOf(closed.to)} | ${noticeOf(closedOtherwise.to)} | ${reportNow.status}`);
+    const picture = await send(`/api/report/${aboutAdmin.reference}/picture`, { jar: staff });
+    check("and the picture of that report is \"not found\" for them", picture.status === 404, String(picture.status));
     const warnings = (await stepsNamed("warning sent")).filter((step) => step.targetUserId === admin.id);
     check("no warning was written for the test admin", warnings.length === 0, String(warnings.length));
 
@@ -319,6 +334,8 @@ async function main() {
       await gone("team lines", () => db.delete(s.admins).where(inArray(s.admins.userId, people)));
       await gone("staff actions", () => db.delete(s.adminActions).where(inArray(s.adminActions.targetUserId, people)));
     }
+    if (made.reports.length) await gone("reports", () => db.delete(s.reports).where(inArray(s.reports.id, made.reports)));
+    await gone("this run's staff login", () => send("/api/auth/sign-out", { body: {}, jar: staff }));
     if (made.payments.length) await gone("refunds", () => db.delete(s.refunds).where(inArray(s.refunds.paymentId, made.payments)));
     if (made.payments.length) await gone("payments", () => db.delete(s.payments).where(inArray(s.payments.id, made.payments)));
     if (made.calls.length) await gone("calls", () => db.delete(s.calls).where(inArray(s.calls.id, made.calls)));
@@ -333,6 +350,8 @@ async function main() {
     }
   }
 
+  const levelAfter = await levelNow(admin.id).catch(() => null);
+  check("the test admin is a master again", levelAfter === "master", String(levelAfter));
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
   process.exit(failures === 0 ? 0 : 1);
 }

@@ -50,9 +50,9 @@ export async function allowPayingAgain(input: { disputeId: string; adminId: stri
       .update(schema.disputes)
       .set({ payingAllowedAt: now, payingAllowedBy: input.adminId })
       .where(and(eq(schema.disputes.id, input.disputeId), eq(schema.disputes.outcome, "lost"), eq(schema.disputes.answer, "proof"), isNull(schema.disputes.payingAllowedAt)))
-      .returning({ id: schema.disputes.id });
+      .returning({ id: schema.disputes.id, customerId: schema.disputes.customerId });
     if (changed.length === 0) return false;
-    await tx.insert(schema.adminActions).values({ adminId: input.adminId, action: "paying allowed again after a lost dispute", targetId: input.disputeId });
+    await tx.insert(schema.adminActions).values({ adminId: input.adminId, action: "paying allowed again after a lost dispute", targetUserId: changed[0].customerId, targetId: input.disputeId });
     return true;
   });
 }

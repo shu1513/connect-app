@@ -293,6 +293,7 @@ export async function showTextPostAgainAction(formData: FormData) {
 /** "Let it go" on a post she deleted while it was reported: it is deleted for good, and counts as no strike. */
 export async function letTextPostGoAction(formData: FormData) {
   const admin = await requireAdmin();
+  if (await isOwnTextPost(admin.id, String(formData.get("postId") ?? ""))) backToTextPosts(OWN_REFUSAL);
   const gone = await letTextPostGo({ postId: String(formData.get("postId") ?? ""), adminId: admin.id });
   backToTextPosts(gone ? "That post is deleted for good." : "That post is no longer there, or is not one she deleted. Nothing was changed.");
 }

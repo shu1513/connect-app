@@ -11,6 +11,7 @@
  * lock the taking of the money uses (src/lib/payments/take.ts). So whichever
  * was written down first, the answer or the automatic charge, is what happens.
  */
+import { isOwn, OWN_REFUSAL } from "@/lib/admin/levels";
 import { createHash } from "node:crypto";
 import { and, asc, eq, gt, inArray, isNull, like, lt, ne, or, sql } from "drizzle-orm";
 import { memberPartOf } from "@/lib/membership/part-call";
@@ -388,11 +389,19 @@ export async function askForRefund(input: { callId: string; customerId: string; 
 // Answering
 // ---------------------------------------------------------------------------
 
+/** The customer of a call, for the record of staff steps: the person a decision on their request was done to. */
+export async function customerOf(callId: string): Promise<string | null> {
+  const [call] = await db.select({ customerId: schema.calls.customerId }).from(schema.calls).where(eq(schema.calls.id, callId));
+  return call?.customerId ?? null;
+}
+
 /** The call and its request, both locked, for someone allowed to decide: the call's host, or the founder. */
 async function lockedForDeciding(tx: Tx, input: { callId: string; by: string; as: "host" | "admin" }): Promise<{ call: Call; request: RefundRequest }> {
   // Always in this order: the call, then its payments, then the request.
   const [call] = await tx.select().from(schema.calls).where(eq(schema.calls.id, input.callId)).for("update");
   if (!call || (input.as === "host" && call.hostId !== input.by)) throw new RequestError(CALL_NOT_FOUND);
+  // Nobody decides, as staff, the request of a call they were in (plans/178-admin-for-a-support-team.md, part 3).
+  if (input.as === "admin" && isOwn(input.by, call.hostId, call.customerId)) throw new RequestError(OWN_REFUSAL);
   const payments = await tx.select({ id: schema.payments.id }).from(schema.payments).where(eq(schema.payments.callId, call.id)).orderBy(asc(schema.payments.id));
   for (const { id } of payments) await lockPayment(tx, id);
   const [request] = await tx.select().from(schema.refundRequests).where(eq(schema.refundRequests.callId, call.id)).for("update");
