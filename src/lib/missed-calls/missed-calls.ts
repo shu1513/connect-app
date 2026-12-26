@@ -283,7 +283,8 @@ async function judge(callId: string, hostId: string, now: Date): Promise<"done" 
         .select({ endsAt: calls.endsAt })
         .from(calls)
         .innerJoin(schema.bookings, eq(schema.bookings.callId, calls.id))
-        .where(and(eq(calls.hostId, hostId), isNull(calls.missCheckedAt), isNull(calls.cancelledAt), lt(calls.startsAt, call.startsAt), inArray(schema.bookings.source, BOOKED_SOURCES)));
+        // (A cancelled call says nothing and is left out, but for the one that is judged: cancelled after her last failed face check.)
+        .where(and(eq(calls.hostId, hostId), isNull(calls.missCheckedAt), or(isNull(calls.cancelledAt), and(eq(calls.cancelledBy, "admin"), eq(schema.bookings.endedReason, KEPT_OUT_BY_FACE_CHECK))), lt(calls.startsAt, call.startsAt), inArray(schema.bookings.source, BOOKED_SOURCES)));
       // An earlier call that is still running, or ended within the day it can hold her calls back: this one waits
       // for it. (A call cancelled after her last failed face check is judged before its time: the call before it
       // may not be over.)

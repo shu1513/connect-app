@@ -20,7 +20,7 @@ import { ordinaryPayments } from "@/lib/payments/take";
 import { receiverLanguages } from "@/lib/receiver-language";
 import { safetyEmailSaid } from "./email-said";
 import { reportMoneyEmail, type ReportFound } from "./person-emails";
-import { dropNewIdAskIfSettled } from "./new-id";
+import { dropNewIdAskIfSettled, holdHostLine } from "./new-id";
 import { chargeAsUsual, giveCallBack, RefundFailedError, togetherInRoom } from "./stand-in";
 import { standInGivesUp, standInOutcome, standInStep, type StandInStep } from "./stand-in-rules";
 import { STAND_IN, STAND_IN_NEVER_TOGETHER, STAND_IN_REVIEW_START, STAND_IN_WORDS, standInReferenceOf, type StandInMoney } from "./stand-in-words";
@@ -188,6 +188,8 @@ export async function settleStandInMoney(reportId: string, now: Date, options: {
  */
 async function write(report: Report, outcome: StandInMoney, neverMet: boolean, tell: boolean, now: Date): Promise<StandInMoney> {
   return db.transaction(async (tx) => {
+    // (A report that closes here: the host's profile line first, the one order of every step that closes such a report. ./new-id.ts)
+    if (neverMet) await holdHostLine(tx, report.reportedId);
     const [written] = await tx
       .update(schema.reports)
       .set({ moneyDecidedAt: now, moneyOutcome: outcome })

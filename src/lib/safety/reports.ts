@@ -27,7 +27,7 @@ import { block } from "./blocks";
 import { safetyEmailSaid } from "./email-said";
 import { idPictureGone, tellHostOfFaceChecks } from "./face-check";
 import type { FaceServices } from "./face-services";
-import { askForNewId, clearNewIdMarks, newIdMarks, tellStaffOfNewId } from "./new-id";
+import { askForNewId, clearNewIdMarks, holdHostLine, newIdMarks, tellStaffOfNewId } from "./new-id";
 import { keepMessages, type KeptSummary, keptSummaries, MessageGoneError, reportableMessage } from "./kept-messages";
 import { isRuleKey, pausedEmail, reportClosedEmail, warningEmail, type PauseWhy } from "./person-emails";
 import { isAboutAPost, type ReportBlock, type ReportedBack, REPORT_TEXT_MAX } from "./report-words";
@@ -234,11 +234,11 @@ export async function createReport(input: { reporterId: string; context: string;
   // one email says so (plans/179, part 2).
   // Only for a report that is going to be taken: who may make it and the daily limit are asked here first, and again
   // in the report's step with the call held. A report that is refused never makes the app ask Stripe about a host.
-  let newId = false;
+  let goneCheck: string | null = null;
   if (standIn) {
     const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, input.contextId));
     const taken = call && !(await standInRefusal(db, input.reporterId, call, input.now)) && (await reportsToday(db, input.reporterId, input.now)) < REPORTS_PER_DAY;
-    if (taken) newId = await idPictureGone(reportedId, input.faceServices);
+    if (taken) goneCheck = await idPictureGone(reportedId, input.faceServices);
   }
 
   const report = await db.transaction(async (tx) => {
@@ -276,10 +276,11 @@ export async function createReport(input: { reporterId: string; context: string;
     if (callId) await holdMoneyForStandIn(tx, callId, row.reference);
     // And the host is told, in general words, that a face check is asked before her next call (part 4, decision 33;
     // plans/179, decision 11), or the ID check again where Stripe has no picture of her face any more.
-    if (callId && newId) await askForNewId(tx, reportedId, input.now);
-    // (Her email says what the door of her next call will say: also when the new ID check was asked of her before.)
+    // (Nothing is asked if a newer ID check of hers passed while Stripe was asked: ./new-id.ts.)
+    if (callId && goneCheck) await askForNewId(tx, reportedId, input.now, goneCheck);
+    // (Her email says what the door of her next call will say: whether a new ID check is asked of her now.)
     const marks = callId ? await newIdMarks(tx, reportedId) : null;
-    if (callId) await tellHostOfFaceChecks(tx, reportedId, row.id, newId || marks?.askedAt != null);
+    if (callId) await tellHostOfFaceChecks(tx, reportedId, row.id, marks?.askedAt != null);
     // Her new ID still waits for staff's eye (./new-id.ts): she cannot enter her calls until staff have compared, so
     // staff are told with this report.
     if (callId && marks?.byEyeAt) await tellStaffOfNewId(tx, reportedId, `report:${row.id}`, appUrl());
@@ -429,6 +430,9 @@ export async function closeReport(input: { reportId: string; adminId: string; no
     // either before that count or after the pause, never in between.
     const [about] = await tx.select({ reportedId: schema.reports.reportedId }).from(schema.reports).where(eq(schema.reports.id, input.reportId));
     if (about) await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, about.reportedId)).for("no key update");
+    // "Someone else took my call": the host's profile line before the report, the one order of every step that
+    // decides such a report (./new-id.ts).
+    if (about && found?.reason === STAND_IN) await holdHostLine(tx, about.reportedId);
     const [report] = await tx
       .update(schema.reports)
       .set({ status: "closed", adminNote: input.note, closedBy: input.adminId, closedAt: new Date() })

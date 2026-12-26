@@ -617,6 +617,10 @@ async function main() {
       const niaReport = await reportAbout(nia, "7a");
       const call = await newCall(nia.id, (await silentPerson("c7a")).id, 1);
       check("Stripe still had her picture when the report opened: she is asked for a face check, and her email says so", (await F.faceCheckState(nia.id, call.id)).kind === "needed" && (await marksOf(nia.id)).askedAt === null);
+      // Stripe is asked outside the step that asks her: a finding about a picture that is no longer her newest asks nothing.
+      const { askForNewId } = await import("../src/lib/safety/new-id");
+      await db.transaction((tx) => askForNewId(tx, nia.id, new Date(), randomUUID()));
+      check("a finding that Stripe lost a picture which is no longer her newest asks nothing of her", (await marksOf(nia.id)).askedAt === null);
       answer({ gone: true });
       const staffBefore = (await staffEmails("Face check cannot be made", call.id)).length;
       const told = await refused(oneCheck(nia, call.id));
@@ -787,7 +791,8 @@ async function main() {
     for (const one of reports) await quietly(db.delete(schema.emailOutbox).where(or(like(schema.emailOutbox.dedupeKey, `report:${one.id}:%`), like(schema.emailOutbox.dedupeKey, `report-closed:${one.id}`), like(schema.emailOutbox.dedupeKey, `face-check:told:${one.id}`))));
     for (const id of mine) await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `face-check:%:${id}:%`)));
     await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `facecheck-${RUN}-%`)));
-    await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.subject, `%Host ola ${RUN} did the ID check again%`)));
+    // (Staff's emails about a new ID go to the admins, not to this run's people: found by the run's mark in their subject.)
+    await quietly(db.delete(schema.emailOutbox).where(and(like(schema.emailOutbox.dedupeKey, "new-id-by-eye:%"), like(schema.emailOutbox.subject, `% ${RUN} did the ID check again%`))));
     await quietly(db.delete(schema.faceChecks).where(inArray(schema.faceChecks.userId, ids)));
     await quietly(db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids)));
     await quietly(db.delete(schema.idClaims).where(inArray(schema.idClaims.userId, ids)));

@@ -438,6 +438,22 @@ the check script; the two that need Stripe's real form or a real browser on Amaz
 **The automatic security check on the commit: 5 points,** four of them the same as Astra's and taken, the fifth
 (a new ID that waits for staff when no report is open) taken as far as it matters: staff are emailed when a
 report opens while it waits, and the report's card says so.
+**CodeRabbit's reading of pull request 701 (25 December 2026): 9 points, and 4 on the design.** Taken, 7. Three
+of them are one change: every step that decides such a report now holds the host's profile line FIRST and touches
+her reports after it (a face check's result, an ID check's result, staff's "I compared: it is her", a report the
+call's record disproved). So a face pass and a new ID that come in at the same moment happen one after the other,
+two reports that close at once cannot leave the ask for a new ID standing, and no two steps wait for each other in
+a ring. The others: Stripe's finding that a picture is gone asks nothing of her if a newer ID check passed while
+Stripe was asked; a call cancelled after her last failed face check holds a later miss back until it is judged
+itself, like any earlier booked call; the two notices say "an earlier passed check" where they said "your first
+check"; and the check script removes staff's emails of its run. Not taken, 2: a host in the EU or the UK who said
+no and was let into a call stays let in for THAT call if a new ID of hers then waits for staff (she was let in
+without any picture, staff look afterwards either way, and putting her out of a running call helps nobody); and a
+new ID check refused as "already linked to another account" that staff release later (Astra's point, not taken
+for the same reason: rare, and staff's own case). Of the 4 on the design, the first is the change above. Not
+taken: staff's press still counting when another member of staff set the new check aside in the same minutes (two
+people of staff deciding against each other; there is one admin today), and an old helper still running for a
+moment while a new version goes online (the website and the helper go online together).
 
 Where: `src/lib/safety/new-id.ts` (the marks, the closing, the new ID check's result), `face-check.ts`,
 `face-services.ts`, `identity.ts`, `reports.ts`, `stand-in.ts`, `stand-in-money.ts`, the words in

@@ -62,9 +62,9 @@ from your identity check is a different thing: it is kept by Stripe for the time
 - **Stripe no longer has the picture from your identity check:** no face check can be made.
   You are asked to do the identity check again before your next call, as the
   [Identity Check Notice](identity-check-notice.md) describes. If the Service can tell that it
-  shows the same ID as your first check, it stands for the face check and the report is closed.
-  If it cannot (you showed another ID, a renewed passport for example, or your first check was
-  made before the Service marked IDs), a person at Connect compares the pictures by eye first,
+  shows the same ID as an earlier passed check of yours, it stands for the face check and the
+  report is closed. If it cannot (you showed another ID, a renewed passport for example, or your
+  earlier check was made before the Service marked IDs), a person at Connect compares the pictures by eye first,
   and you cannot enter your calls until then.
 - **The check cannot be made for another reason** (for example because Stripe or AWS does not
   answer): you cannot enter the call until it can be made or our staff have looked. No try is

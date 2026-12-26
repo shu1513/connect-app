@@ -25620,7 +25620,7 @@ lawyer's section 126 has five new questions (13 to 17).
 **Tried for real.** On the private database (`influencer_app_p179_check`), a test website on this computer and
 Stripe's test area, with Amazon's and Stripe's answers about a face pretended:
 
-- `scripts/face-check-check.ts`, all 122 checks: a pass closes the report with its reason and she is not asked at
+- `scripts/face-check-check.ts`, all 123 checks: a pass closes the report with its reason and she is not asked at
   her next call; a new report asks her again; three failed tries cancel a call with a real hold of $40.00, which is
   let go at Stripe, and that booked call is then counted as missed by the missed-call round; the picture found gone
   at the door and at the report; her identity page showing the check again; the same ID closing the report; another
@@ -25628,7 +25628,8 @@ Stripe's test area, with Amazon's and Stripe's answers about a face pretended:
   Added after Astra's reading: a call Connect cancelled for another reason does not count as missed; three failed
   tries for one call stand after a pass for another; a check begun before she was asked closes nothing; a further
   check with another ID after the report closed waits for staff, who are emailed when the next report opens; and a
-  press from a page that did not show her new ID check is refused.
+  press from a page that did not show her new ID check is refused. Added after CodeRabbit's reading: a finding
+  that Stripe lost a picture which is no longer her newest asks nothing of her.
 - `scripts/stand-in-check.ts`, all 194 checks: among them that a report her own check closed still counts, so a
   second customer's report pauses her, that the ask for a new ID check ends when no such report is open, and that
   a report her pass had closed stops counting once the record shows the two never met.
@@ -25636,7 +25637,11 @@ Stripe's test area, with Amazon's and Stripe's answers about a face pretended:
 
 **Read by Astra and by the automatic security check** before the pull request: Astra said "not yet" with 14
 points, of which 11 were taken, and the security check raised 5, all taken (the plan's section "Part 2 as built"
-lists them and says why three were not taken).
+lists them and says why three were not taken). **Read by CodeRabbit** on pull request 701: 9 points and 4 on
+the design; 7 of the 9 were taken (one order for every step that decides such a report, a stale finding from
+Stripe, the order of missed calls, wording, the script's clean-up), and all checks were run again afterwards. The
+plan says which were not taken and why. What the one order prevents (two steps in the very same moment) was not
+tried for real: the scripts run one step after the other.
 
 **Not tried for real.** The face check's page reading itself anew after a refusal was not walked in a browser
 (Amazon's screen cannot run without real keys). The real face check has still never run with real keys. What Stripe answers for a check
