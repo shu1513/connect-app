@@ -467,26 +467,30 @@ Decisions 12 to 19 are built as they stand, with Astra's points 12 to 16 on the 
 no longer pauses Maya's account. It puts her **on hold**. These points were settled while building, all of them
 mine:
 
-1. *How the two customers are counted.* The reports are read in the order they were made. The first opens the
-   window; a report from a different customer counts as the second when it is made within 90 days of the first AND
-   Maya had at most 10 calls together with a customer between the two reported calls (the second reported call is
-   one of the ten). A report after the window opens a new one. The same customer twice is one. Only reports about
-   calls with a price count, a report the call's record disproved does not, and reports from before her last lift
-   do not.
+1. *How the two customers are counted.* Two reports from different customers count as two when they were made
+   within 90 days of each other AND Maya had at most 10 calls together with a customer from the earlier of the
+   two reported calls to the later one (the later call is one of the ten). Which of the two calls was reported
+   first changes nothing, and a customer's own earlier report never hides a later one of his (both Astra's). The
+   same customer twice is one. Only reports about calls with a price count, a report the call's record disproved
+   does not, and reports from before her last lift do not. A hold is placed only while such a report is open: if
+   her pass at the door of a call closed them all in the moment between the second report and the hold, she has
+   shown herself after both, and there is none.
 2. *What a hold stops.* Booking her, sending her a request, "Call now", "Available now" (it is switched off, and
    she cannot switch it on), becoming her member, and "Book again" after a call. She cannot accept a waiting
    request either: it waits, and runs out as usual if the hold lasts. A booked call cannot be moved to another
    time while she is on hold, by her or by the customer; it stays where it is. To other people her page says only
    that she is not taking calls.
 3. *What a hold never touches.* Her booked calls, her members and their months, monthly contributions, her
-   earnings and her payouts. Her account is not paused: she signs in, and as a customer of other hosts she is not
+   earnings and her payouts. A member can still stop his renewal and take the stop back ("Keep my membership"),
+   and offers of more or less time to a member work as on any day: only inviting, joining and resuming are
+   refused (Astra's point: the first build refused a member who wanted to keep his membership). Her account is not paused: she signs in, and as a customer of other hosts she is not
    affected. No sentence of the pause for missed calls ("your unused money comes back") is shown to her members,
    because nothing comes back: a member who opens her page finds no time to book until the hold ends.
 4. *The check from her own pages.* A box on her Home and Hosting pages, on the website and in both phone apps:
    "Customers told us that someone other than you took their calls. Nobody can book you until you pass a face
    check." with the button "Do the face check". The phone apps open the website's page for it, as they do for the
-   check at the door. **Three tries a day** (the number is mine): a fail cancels nothing, and after the third she
-   can try again the next day or write to us. Staff are not emailed about failed tries of this check: nothing is
+   check at the door. **Three tries in 24 hours** (the number is mine): a fail cancels nothing, and after the third
+   she can try again 24 hours later or write to us. Staff are not emailed about failed tries of this check: nothing is
    at stake for a customer.
 5. *A pass from her own pages lifts the hold and closes no report.* So the door of her next call still asks for
    the one face check (decision 15), and that pass closes the reports. If she has a call before she did the check
@@ -497,7 +501,9 @@ mine:
    the new picture. If it shows another ID, staff compare by eye, and their press lifts the hold and closes the
    reports.
 7. *A host in the EU or the UK who says no* on that page ("I do not agree: compare by eye"): staff are emailed
-   once a day, the hold stays, and their press "I compared: it is her" on a report lifts it.
+   once a day, the hold stays, and their press "I compared: it is her" on a report lifts it. That press now
+   closes every open report of this kind about her, not only the one whose button was pressed, so the door of her
+   next call asks nothing more.
 8. *A report the call's record disproves takes the hold back,* if fewer than two customers then still stand
    (Astra's point). The count's start is not moved by that.
 9. *This reason no longer counts for the general pause after several reports* (plans/52): such a report has its
@@ -506,7 +512,8 @@ mine:
 10. *While staff have the face check switched off* nobody can be asked for one, so a hold is not in effect and
     none is placed. A host with two reports from that time is put on hold only when the next report comes.
 11. *What she and staff are told.* She gets one email ("A face check before you can be booked again"), in general
-    words: never who, never how many. Each member of staff gets one email, "A host is on hold", which says that
+    words: never who, never how many. It takes the place of the email the second report would have sent her ("A
+    face check before your next call"), and while she is on hold a further report sends her none. Each member of staff gets one email, "A host is on hold", which says that
     there is nothing to decide. Her line on staff's People list and her own page there carry the mark "On hold".
     These two emails take the place of the two the old pause sent; no email is added.
 12. *A person whose joining as a member was begun before the hold and paid after it* becomes a member like her
@@ -517,6 +524,23 @@ mine:
     Service and the Privacy Policy had been online as drafts, so each has a new draft of 26 December (section 9.3a
     of the Terms; "Steps the Service takes by itself", sections 4.2, 4.3 and 7 of the Privacy Policy). They also
     say now what parts 1 and 2 built. Nobody is emailed about a new version.
+
+**Astra's reading of the code (26 December 2026): "not yet", 12 points.** Taken, 9: a pass that closed both
+reports just before the hold was placed (point 1 above); the window when the earlier call is reported last, and a
+customer's own earlier report hiding his later one (point 1); the moment of a lift by a new ID check is the moment
+it is written; a member keeping his membership while his host is on hold (point 3); "Available now" that was
+switched on while staff had the face check off ends at her next sign of life once the hold is in effect again;
+staff's press closes every open report (point 7); one email to her, not two (point 11); wording (the hold's own
+sentences where the door's said "this call", "24 hours" where the page said "today" and "tomorrow", staff's email
+naming the Settings page, the notices on a same-ID check during a hold, the Privacy Policy saying she CAN end the
+hold from her pages); and the script's check of plan 52's count, which passed for the wrong reason. Not taken, 3:
+a try begun during one hold and finished during the next one, minutes later (it is still her own face, checked
+live at that moment); pages that still show a button the server then refuses with a plain sentence ("Book a call
+with my membership" for her member, "Join" on an earlier invitation, her own "Invite"): a hold usually lasts
+minutes, a sentence about it on a member's page would tell her members that something is wrong with her, which
+is what the founder's rule guards against, and nothing can be got that way; and the agreements' summaries not
+repeating "only calls with a price" (no call is free, and the wider wording promises the host nothing less).
+Staff still get their usual "Urgent report" email with each such report beside the hold's one.
 
 Where: `src/lib/safety/hold.ts` (the hold), `stand-in-rules.ts` (the window), `stand-in.ts`, `reports.ts` (placing
 it), `face-check.ts` and `new-id.ts` (lifting it), `stand-in-money.ts` (taking it back), `auto-pause.ts`; the gates
@@ -546,6 +570,9 @@ in `src/lib/booking/bookings.ts`, `now.ts`, `now-slide.ts`, `emails.ts`, `src/li
   built"), and none is placed afterwards for the reports of that time until another report comes.
 - **A reminder to a host who stays on hold.** She gets the one email, and the box stays on her pages. (Fewer
   emails, plans/140.)
+- **Pages that hide every button a hold makes useless.** Her member still sees "Book a call with my membership"
+  and finds no time on her page; an invited person still sees "Join" and is told she is not taking calls; she
+  still sees "Invite" and is told the same (Astra's point, not taken: see "Part 3 as built").
 - **The phone apps' own face-check screen.** As at the door of a call, the apps open the website's page for the
   check: Amazon's check runs in a browser.
 - **A way for staff to clear a new ID that waits for their eye while no report is open.** The mark stays, because

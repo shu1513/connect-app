@@ -544,8 +544,8 @@ pictures stay with Stripe: we do not copy or keep them.
 
 **A face check before a call.** While such a report about a host is open, that host is asked
 for one face check, before the next call the host enters; until the host passes, the host is
-asked before each call. A host who has been put on hold after a second customer's report does
-one more face check, which the host starts from the host's own pages. Amazon Web Services checks, for us, that a live
+asked before each call. A host who has been put on hold after a second customer's report can
+end the hold with a face check that the host starts from the host's own pages. Amazon Web Services checks, for us, that a live
 person is in front of the camera, and compares a picture from that moment with the picture of
 the host's face from the identity check, which our server fetches from Stripe at that moment.
 The host is asked to agree first; the [Face Check Notice](face-check-notice.md) and the

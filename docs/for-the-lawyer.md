@@ -8276,7 +8276,7 @@ customer's report no longer pauses the host's account. The app puts her on hold 
 nobody can book her, send her a request, ask her for a call now or become her member, and
 "Available now" is off. Her booked calls, her members and their months, monthly contributions
 and her earnings are not touched, and her account is not paused. The hold ends by itself when
-she passes a face check, which she starts from her Home or Hosting page (three tries a day).
+she passes a face check, which she starts from her Home or Hosting page (three tries in 24 hours).
 That pass closes no report: she is asked once more at the door of her next call, and that
 pass closes the reports. She gets one email, in general words (never who reported, never how
 many), and each member of staff gets one that says there is nothing to decide. The second

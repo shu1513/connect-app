@@ -214,7 +214,8 @@ describe("the list of legal documents", () => {
       "If another customer tells us the same about you within your next 10 calls or within 90 days, whichever ends first, the Service puts you **on hold**",
       "The calls you have booked, your members and the monthly contributions to your project stay as they are.",
       "a pass ends the hold, and you can be booked again. It closes no report: you are asked once more, before the next call you enter",
-      "up to 3 times a day. Nothing is cancelled because of it, and you stay on hold.",
+      "up to 3 times in 24 hours. Nothing is cancelled because of it, and you stay on hold.",
+      "While you are on hold it closes no report: you are asked for the one face check before the next call you enter.",
     ]) expect(notice).toContain(part);
     expect(flat("identity-check-notice")).toContain("the Service puts the host on hold: nobody can book the host until the host passes a face check, which the host can start at any time from the host's own pages.");
     const host = flat("host-agreement");
@@ -228,6 +229,7 @@ describe("the list of legal documents", () => {
     const privacy = flat("privacy-policy");
     expect(privacy).toContain("the host is put on hold: nobody can book that host until the host passes a face check. The host's booked calls and memberships stay as they are.");
     expect(privacy).toContain("that host is asked for one face check, before the next call the host enters");
+    expect(privacy).toContain("can end the hold with a face check that the host starts from the host's own pages");
     expect(privacy).not.toContain("a host's account is paused when more than one customer has reported this");
     // The versions before keep their words: a shown version is never edited.
     expect(textOf("terms-of-service", "2026-12-23")!.replace(/\s+/g, " ")).toContain("pauses a host's account when two different customers have reported that someone else took");

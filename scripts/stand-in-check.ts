@@ -619,14 +619,18 @@ async function main() {
       await report(dan, (await seen(dan, { price: 0 })).id);
       check("a report from a call with no price does not count toward a hold", (await S.standInReporters(host.id)) === 1 && !(await paused()));
 
-      // The host reports the customer back, from the same call. And, to compare, the same with another reason.
-      await report(host, first.id, "other");
+      // Plan 52's count of complaints, before the host reports anyone back: a report for another reason is in it,
+      // a report "Someone else took my call" is not (it has the hold as its own rule).
       const other = await seen(cat, { charged: true });
       await report(cat, other.id, "other");
+      const before = (await countedReporters(new Date(), host.id)).get(host.id) ?? new Set<string>();
+      check("plan 52's count of complaints leaves such a report out altogether, and counts a report for any other reason", !before.has(ann.id) && before.has(cat.id), [...before].join());
+      // The host reports the customer back, from the same call. And, to compare, the same with another reason.
+      await report(host, first.id, "other");
       await report(host, other.id, "other");
       const counted = (await countedReporters(new Date(), host.id)).get(host.id) ?? new Set<string>();
       check("the host's report back cancels nothing here: the count is as it was", (await S.standInReporters(host.id)) === 1);
-      check("plan 52's count of complaints leaves such a report out altogether (it has the hold as its own rule), and a report for any other reason is left out when the host reported back", !counted.has(ann.id) && !counted.has(cat.id), [...counted].join());
+      check("a report for any other reason is left out of plan 52's count when the host reported back", !counted.has(ann.id) && !counted.has(cat.id), [...counted].join());
 
       // What she has before the hold: a booked call still to come, with its hold on a card.
       const booked = await B.createTestCall({ hostId: host.id, customerId: eve.id, startsAt: new Date(Date.now() + 3 * DAY), endsAt: new Date(Date.now() + 3 * DAY + 30 * MIN), pricePer15Cents: PRICE, freeCancelMinutes: 0 });
@@ -805,6 +809,21 @@ async function main() {
       await stripe().paymentIntents.confirm((await monthOf(started.monthId)).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
       await C.syncMonth(started.monthId, new Date());
       await C.takeMonth(started.monthId, new Date());
+      // On hold (part 3), nothing a member has is touched: he can stop his renewal and keep his membership after all,
+      // as on any day. Only what is NEW is refused: she cannot invite anyone.
+      {
+        const E = await import("../src/lib/membership/ending");
+        const membershipOf = async () => (await db.select().from(schema.memberships).where(eq(schema.memberships.id, invitation.membershipId)))[0];
+        await db.update(schema.hostProfiles).set({ onHoldAt: new Date() }).where(eq(schema.hostProfiles.userId, host.id));
+        await E.stopRenewal({ membershipId: invitation.membershipId, by: "member", actorId: fan.id, now: new Date() });
+        const stopped = await membershipOf();
+        const kept = await E.undoStop({ membershipId: invitation.membershipId, by: "member", actorId: fan.id, now: new Date() }).then(() => "kept", (error: Error) => error.message);
+        const after = await membershipOf();
+        check("while his host is on hold a member can still take back his stop and keep his membership", stopped.memberStoppedAt !== null && kept === "kept" && after.memberStoppedAt === null && after.status === "active", `${kept} ${after.status}`);
+        const invited = await J.invite({ hostId: host.id, customerId: (await person("g7")).id, now: new Date() }).then(() => "invited", (error: Error) => error.message);
+        check("and she cannot invite a new member while on hold", invited === "You are not taking calls at the moment, so nobody can become your member.", invited);
+        await db.update(schema.hostProfiles).set({ onHoldAt: null }).where(eq(schema.hostProfiles.userId, host.id));
+      }
       /** A member's call of 30 minutes ($15.00 of his month), moved some hours into the past, with the room's record. */
       const memberCall = async (nth: number, hoursAgo: number, visits: Array<["host" | "customer", number, number | null]>): Promise<CallRow> => {
         const view = await M.memberBookingView(fan.id, host.id, new Date());

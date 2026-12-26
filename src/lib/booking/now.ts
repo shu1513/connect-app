@@ -250,6 +250,12 @@ export async function stillHere(hostId: string, now: Date, place: string | null 
       const [cleared] = await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, availablePeriod: null, availablePlace: null, announceAt: null }).where(eq(schema.hostCalendars.userId, hostId)).returning();
       return { calendar: cleared, lapsed: true };
     }
+    // She is not taking calls: on hold (plans/179, part 3), with a period that began while staff had the face check
+    // switched off and the hold was not in effect. Switched on again, the period ends at her next sign of life.
+    if (await notTakingCalls(tx, hostId)) {
+      const [cleared] = await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, availablePeriod: null, availablePlace: null, announceAt: null }).where(eq(schema.hostCalendars.userId, hostId)).returning();
+      return { calendar: cleared, lapsed: true };
+    }
     // Something she is taken for starts within 10 minutes (plans/85-call-now-pay-after.md, decision 12): "available
     // now" is over, whichever place switched it on, and stays off until she slides it on again after it.
     const soon = await startsSoon(tx, hostId, now);

@@ -40,7 +40,7 @@ describe("where the sentences of a report, a block and the face check stand", ()
     // Nothing in an area is a function or a number.
     const count = (thing: unknown): number => (typeof thing === "string" ? 1 : thing !== null && typeof thing === "object" ? Object.values(thing).reduce((sum: number, one) => sum + count(one), 0) : Number.NaN);
     for (const area of mine) expect(count(AREAS[area]), area).toBe(sentencesOf(AREAS[area]).length);
-    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([28, 23, 12, 17, 8, 2, 2, 9, 9, 18, 4]);
+    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([28, 23, 12, 17, 8, 2, 2, 9, 9, 20, 4]);
     for (const area of mine) for (const one of sentencesOf(AREAS[area])) expect(one.english.trim(), `${area} ${one.name}`).not.toBe("");
   });
 
@@ -361,11 +361,15 @@ describe("the English reads word for word as the code before the move wrote it",
     expect(FACE_CHECK_TERMS.noHoldByEye).toBe("You do not have to agree. If you do not, a person on our team compares your pictures by eye instead, and you can be booked again once they have.");
     expect(FACE_CHECK_TERMS.compareByEye).toBe("I do not agree: compare by eye");
     expect([FACE_WORDS.holdNotNeeded, FACE_WORDS.holdDone]).toEqual(["No face check is needed.", "Done. You can be booked again."]);
-    expect(FACE_WORDS.holdNoTries("help@example.test")).toBe("The face check did not pass 3 times today. You can try again tomorrow, or write to help@example.test and a person will look at it.");
+    expect(FACE_WORDS.holdNoTries("help@example.test")).toBe("The face check did not pass 3 times. You can try again in 24 hours, or write to help@example.test and a person will look at it.");
+    expect(FACE_CHECK_REFUSALS.holdNotSetUp).toBe("The face check is not available right now. Our team has been told. You can also write to {supportEmail}.");
+    expect(FACE_CHECK_REFUSALS.holdNoIdPicture).toBe("The face check cannot be made: the picture from your identity check could not be used. Our team has been told and will look. You can also write to {supportEmail}.");
+    // No sentence of the check that belongs to no call speaks of "this call".
+    for (const name of ["holdNotNeeded", "holdDone", "holdNoTries", "holdSaidNo", "holdNewIdNeeded", "holdNotSetUp", "holdNoIdPicture"] as const) expect(FACE_CHECK_REFUSALS[name], name).not.toContain("call.");
     expect(FACE_WORDS.holdSaidNo("help@example.test")).toBe("A person on our team compares your pictures by eye. You can be booked again once they have. They have been told. You can also write to help@example.test.");
     expect(FACE_WORDS.holdNewIdNeeded).toBe("Please do the identity check again. Customers told us that someone other than you took their calls, and the picture from your first identity check is no longer there to compare with.");
-    // The count is for the day, and shown only once a try is used.
-    expect([3, 2, 1, 0].map((left) => holdTriesShown(ENGLISH_FACE, left))).toEqual([null, "2 of 3 tries left today", "1 of 3 tries left today", "0 of 3 tries left today"]);
+    // The count is for 24 hours, and shown only once a try is used.
+    expect([3, 2, 1, 0].map((left) => holdTriesShown(ENGLISH_FACE, left))).toEqual([null, "2 of 3 tries left for now", "1 of 3 tries left for now", "0 of 3 tries left for now"]);
     // Never who, and never how many: no sentence of hers has a number of customers or reports in it.
     for (const one of [FACE_WORDS.holdNotice, FACE_WORDS.whyHold, FACE_WORDS.holdNewIdNeeded, FACE_WORDS.holdText("Maya", "https://app.example.test", "help@example.test")]) expect(one).not.toMatch(/\b(two|second|2|reports?)\b/i);
     // Staff's own emails, English for good: nothing to decide.

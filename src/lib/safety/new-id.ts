@@ -149,7 +149,9 @@ export async function newIdPassedIn(tx: Writer, userId: string, checkId: string,
     if (!profile.askedAt || !own || own.createdAt <= profile.askedAt) return null;
     // On hold (plans/179, part 3; Astra's point 11): the new check stands for the check from her own pages. It
     // lifts the hold and closes nothing: the door of her next call asks for the one face check, with the new picture.
-    if (await liftHoldIn(tx, userId, now)) {
+    // (The moment of the lift is this one, not the moment the check was read at Stripe: a report made in between
+    // is from before the lift.)
+    if (await liftHoldIn(tx, userId, new Date())) {
       await tx.update(schema.hostProfiles).set({ newIdAskedAt: null }).where(eq(schema.hostProfiles.userId, userId));
       return "same";
     }

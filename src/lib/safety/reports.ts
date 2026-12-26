@@ -27,7 +27,7 @@ import { block } from "./blocks";
 import { safetyEmailSaid } from "./email-said";
 import { idPictureGone, tellHostOfFaceChecks } from "./face-check";
 import { FACE_WORDS, holdHostEmail } from "./face-words";
-import { liftHoldIn } from "./hold";
+import { holdOf, liftHoldIn } from "./hold";
 import { switches } from "./switches";
 import type { FaceServices } from "./face-services";
 import { askForNewId, clearNewIdMarks, holdHostLine, newIdMarks, tellStaffOfNewId } from "./new-id";
@@ -283,7 +283,8 @@ export async function createReport(input: { reporterId: string; context: string;
     if (callId && goneCheck) await askForNewId(tx, reportedId, input.now, goneCheck);
     // (Her email says what the door of her next call will say: whether a new ID check is asked of her now.)
     const marks = callId ? await newIdMarks(tx, reportedId) : null;
-    if (callId) await tellHostOfFaceChecks(tx, reportedId, row.id, marks?.askedAt != null);
+    // (Not while she is on hold: she has been told, and the box on her pages says what to do. Fewer emails, plans/140.)
+    if (callId && !(await holdOf(tx, reportedId))) await tellHostOfFaceChecks(tx, reportedId, row.id, marks?.askedAt != null);
     // Her new ID still waits for staff's eye (./new-id.ts): she cannot enter her calls until staff have compared, so
     // staff are told with this report.
     if (callId && marks?.byEyeAt) await tellStaffOfNewId(tx, reportedId, `report:${row.id}`, appUrl());
@@ -323,7 +324,7 @@ export async function createReport(input: { reporterId: string; context: string;
       : null;
   // A second customer with such a report pauses the host at once (decision 8). The report is saved whatever
   // becomes of this: staff were emailed in its own step, and the next such report counts again.
-  if (standIn) await holdForStandIns(reportedId, input.now).catch((error) => console.error(`[safety] counting the reports that someone else took a call, after R-${report.reference}, ran into an error (${errorSummary(error)})`));
+  if (standIn) await holdForStandIns(reportedId, report.id, input.now).catch((error) => console.error(`[safety] counting the reports that someone else took a call, after R-${report.reference}, ran into an error (${errorSummary(error)})`));
   // The report is saved. The block that follows can stumble by itself, and the reporter is then told what is
   // true, with the report's number, in place of "something went wrong" (which made people report twice).
   // Blocking saves the block first and cleans up afterwards, so after an error the block may well be there.
@@ -347,7 +348,7 @@ export async function createReport(input: { reporterId: string; context: string;
  * touched (./hold.ts). She is told in general words, never who or how many; staff get one email with nothing to
  * decide. Not while the face check is switched off: then nobody could lift it.
  */
-async function holdForStandIns(hostId: string, now: Date): Promise<void> {
+async function holdForStandIns(hostId: string, reportId: string, now: Date): Promise<void> {
   if ((await standInReporters(hostId)) < AUTO_PAUSE.standInReporters) return;
   const placed = await db.transaction(async (tx) => {
     // Under her calendar's lock, as the pause for missed calls is made: a booking, or a switch-on of "Available
@@ -356,12 +357,19 @@ async function holdForStandIns(hostId: string, now: Date): Promise<void> {
     const [profile] = await tx.select({ onHoldAt: schema.hostProfiles.onHoldAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)).for("update");
     if (!profile || profile.onHoldAt || (await switches(tx)).faceCheckOff) return false;
     if ((await standInReporters(hostId, tx)) < AUTO_PAUSE.standInReporters) return false;
+    // Only while such a report is open. If her pass at the door of a call closed them all between the report and
+    // this step, she has shown herself after both reports: no hold (and none she could not end).
+    const [open] = await tx.select({ id: schema.reports.id }).from(schema.reports).where(and(eq(schema.reports.reportedId, hostId), eq(schema.reports.reason, STAND_IN), eq(schema.reports.status, "open"))).limit(1);
+    if (!open) return false;
     const [host] = await tx.select({ name: schema.user.name, email: schema.user.email, language: schema.user.language, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, hostId));
     if (!host || host.closedAt) return false;
     await tx.update(schema.hostProfiles).set({ onHoldAt: now, updatedAt: now }).where(eq(schema.hostProfiles.userId, hostId));
     const key = `hold:${hostId}:${now.getTime()}`;
     const said = safetyEmailSaid(await receiverLanguages(tx).of(host));
     await queueEmail(tx, { to: host.email, ...holdHostEmail(said, { name: host.name, appUrl: appUrl(), supportEmail: SUPPORT_EMAIL }), key });
+    // One email for her, not two: the hold's email takes the place of the one this report wrote a moment ago
+    // ("A face check before your next call"), if that has not gone out yet.
+    await tx.delete(schema.emailOutbox).where(and(eq(schema.emailOutbox.dedupeKey, `face-check:told:${reportId}`), isNull(schema.emailOutbox.sentAt)));
     for (const admin of await adminsIn(tx)) await queueEmail(tx, { to: admin.email, subject: FACE_WORDS.holdStaffSubject(host.name), text: FACE_WORDS.holdStaffText(host, `${appUrl()}/admin/reports`), key: `${key}:${admin.id}` });
     return true;
   });
@@ -467,6 +475,12 @@ export async function closeReport(input: { reportId: string; adminId: string; no
       await clearNewIdMarks(tx, report.reportedId);
       // Staff compared by eye, "it is her": that lifts a hold too (plans/179, decision 18).
       await liftHoldIn(tx, report.reportedId, new Date());
+      // And it answers every open report of this kind about her, not only the one whose button was pressed: the
+      // door of her next call asks nothing more.
+      await tx
+        .update(schema.reports)
+        .set({ status: "closed", adminNote: input.note, closedBy: input.adminId, closedAt: new Date() })
+        .where(and(eq(schema.reports.reportedId, report.reportedId), eq(schema.reports.reason, STAND_IN), eq(schema.reports.status, "open")));
     }
     const [reporter] = report.reason === STAND_IN ? [] : await tx.select().from(schema.user).where(eq(schema.user.id, report.reporterId));
     if (reporter) {

@@ -295,7 +295,7 @@ export async function startFaceCheck(input: { userId: string; callId: string; ag
   // is told so; staff are told here too (she may have come to the page without pressing "Join" first).
   if (!faceCheckConfigured()) {
     await tellStaffNotSetUp(input.userId, found.call);
-    throw new FaceCheckError(FACE_CHECK_REFUSALS.notSetUp, { supportEmail: SUPPORT_EMAIL });
+    throw new FaceCheckError(found.call ? FACE_CHECK_REFUSALS.notSetUp : FACE_CHECK_REFUSALS.holdNotSetUp, { supportEmail: SUPPORT_EMAIL });
   }
   if (!found.agreed) {
     if (!input.agreed) throw new FaceCheckError(FACE_CHECK_REFUSALS.agreeNeeded);
@@ -338,7 +338,7 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
   if (!found.agreed) throw new FaceCheckError(FACE_CHECK_REFUSALS.agreeNeeded);
   // Asked again here, as at the start: no picture is fetched or compared while the check does not count as set up
   // (a setting taken away since this try began, or a server that does not have it).
-  if (!faceCheckConfigured()) throw new FaceCheckError(FACE_CHECK_REFUSALS.notSetUp, { supportEmail: SUPPORT_EMAIL });
+  if (!faceCheckConfigured()) throw new FaceCheckError(found.call ? FACE_CHECK_REFUSALS.notSetUp : FACE_CHECK_REFUSALS.holdNotSetUp, { supportEmail: SUPPORT_EMAIL });
 
   let outcome: "passed" | "failed" | "no_id_picture" | "id_picture_gone";
   /** The identity check whose picture was compared with: a pass counts only while it is still her newest passed one. */
@@ -381,7 +381,7 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
   // not a failed try, and it does not let her in either: staff are told, and she stays out until they have looked.
   if (outcome === "no_id_picture") {
     await tellStaff(db, input.userId, found.call, "no_id_picture");
-    throw new FaceCheckError(FACE_CHECK_REFUSALS.noIdPicture, { supportEmail: SUPPORT_EMAIL });
+    throw new FaceCheckError(found.call ? FACE_CHECK_REFUSALS.noIdPicture : FACE_CHECK_REFUSALS.holdNoIdPicture, { supportEmail: SUPPORT_EMAIL });
   }
   const { result, lastTryFailed } = await writeLine({ id: input.attempt, userId: input.userId, call: found.call, outcome, comparedWith });
   // Only the request that wrote the last failed line cancels: a try whose result is asked for again changes nothing.

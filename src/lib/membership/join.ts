@@ -76,7 +76,7 @@ export async function mustBeFreeToAgree(tx: Tx, customerId: string, opts: { forT
   if (stopped) throw opts.forTheHost ? new MembershipError(NO.renewalNotBack) : stoppedRefusal(stopped);
 }
 
-export async function mustBeOpen(tx: Tx, hostId: string, customerId: string, opts: { forTheHost?: boolean } = {}): Promise<MembershipOffer> {
+export async function mustBeOpen(tx: Tx, hostId: string, customerId: string, opts: { forTheHost?: boolean; /** Something new begins: an invitation, a joining, a resuming. A host on hold takes none (plans/179, part 3). */ begins?: boolean } = {}): Promise<MembershipOffer> {
   const people = await lockPeople(tx, [hostId, customerId]);
   const host = people.get(hostId);
   const customer = people.get(customerId);
@@ -91,8 +91,10 @@ export async function mustBeOpen(tx: Tx, hostId: string, customerId: string, opt
     throw new MembershipError(opts.forTheHost ? NO.hostNotReady : NOT_AVAILABLE);
   }
   // A host who is paused for missed calls takes no new member, and nobody resumes with her (plans/99-host-misses-calls.md, rule 10).
-  // The same for a host on hold (plans/179, part 3): no new member. Her members and their months stay as they are.
-  if (profile.callsPausedAt || (await holdCounts(tx, profile.onHoldAt))) throw new MembershipError(opts.forTheHost ? NO.youNotTakingCalls : NO.hostNotTakingCalls);
+  // A host on hold (plans/179, part 3) takes no new member either. But nothing her members have is touched: a
+  // member who keeps his membership, or an offer of more or less time, is not something new (the founder: a hold
+  // must cost her no member).
+  if (profile.callsPausedAt || (opts.begins && (await holdCounts(tx, profile.onHoldAt)))) throw new MembershipError(opts.forTheHost ? NO.youNotTakingCalls : NO.hostNotTakingCalls);
   const [offer] = await tx.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, hostId));
   if (!offer || !offer.on) throw new MembershipError(opts.forTheHost ? NO.switchOnFirst : NO.hostNotOffering);
   if (settings.verifiedOnly && !(await identityState(customerId, tx)).passed) {
@@ -144,7 +146,7 @@ export async function invite(input: { hostId: string; customerId: string; now: D
   if (hostId === customerId) throw new MembershipError(NO.inviteYourself);
   return db.transaction(async (tx) => {
     await lockCalendar(tx, hostId);
-    const offer = await mustBeOpen(tx, hostId, customerId, { forTheHost: true });
+    const offer = await mustBeOpen(tx, hostId, customerId, { forTheHost: true, begins: true });
     if (!(await hadACall(tx, hostId, customerId, now))) throw new MembershipError(NO.inviteAfterCall);
     const [live] = await tx.select().from(schema.memberships).where(and(eq(schema.memberships.hostId, hostId), eq(schema.memberships.customerId, customerId), ne(schema.memberships.status, "ended"))).for("update");
     if (live && live.status === "paused") throw new MembershipError(NO.pausedMember);
@@ -276,7 +278,7 @@ export async function join(input: { customerId: string; inviteId: string; reques
     const before = await alreadyAsked(tx, requestId, found.id);
     if (before) return before;
     if (input.wordingVersion !== MEMBERSHIP_WORDING_VERSION) throw new MembershipError(STALE_WORDING);
-    const offer = await mustBeOpen(tx, found.hostId, customerId);
+    const offer = await mustBeOpen(tx, found.hostId, customerId, { begins: true });
     await mustBeFreeToAgree(tx, customerId, { forApp: input.fromApp });
     const membership = await lockMembership(tx, found.id);
     const now = afterTheWait(input.now);
@@ -321,7 +323,7 @@ export async function resume(input: {
     const before = await alreadyAsked(tx, requestId, membershipId);
     if (before) return before;
     if (input.wordingVersion !== MEMBERSHIP_WORDING_VERSION) throw new MembershipError(STALE_WORDING);
-    const offer = await mustBeOpen(tx, found.hostId, customerId);
+    const offer = await mustBeOpen(tx, found.hostId, customerId, { begins: true });
     await mustBeFreeToAgree(tx, customerId, { forApp: input.fromApp });
     const membership = await lockMembership(tx, membershipId);
     const now = afterTheWait(input.now);

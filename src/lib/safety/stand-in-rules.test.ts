@@ -150,6 +150,21 @@ describe("the window after a first report: the host's next 10 calls or 90 days",
     expect(standInCount([late, early], [early.callStartsAt, late.callStartsAt])).toBe(2);
   });
 
+  it("twelve calls in one day, the first and the twelfth reported: outside the window, whichever is reported first", () => {
+    const hour = (n: number) => new Date(day(0).getTime() + n * 3_600_000);
+    const calls = Array.from({ length: 12 }, (_, n) => hour(n));
+    const sam = { reporterId: "sam", createdAt: day(1), callStartsAt: hour(0) };
+    const lena = { reporterId: "lena", createdAt: new Date(day(1).getTime() + 60_000), callStartsAt: hour(11) };
+    expect(standInCount([sam, lena], calls)).toBe(1);
+    expect(standInCount([{ ...lena, createdAt: day(1) }, { ...sam, createdAt: lena.createdAt }], calls)).toBe(1);
+  });
+
+  it("a customer's own earlier report does not hide his later one: Sam reports calls 1 and 10, Lena call 12", () => {
+    const calls = callsOn(...Array.from({ length: 12 }, (_, n) => n + 1));
+    expect(standInCount([report("sam", 1), report("sam", 10), report("lena", 12)], calls)).toBe(2);
+    expect(standInCount([report("sam", 1), report("lena", 12)], calls)).toBe(1);
+  });
+
   it("the numbers", () => {
     expect(STAND_IN_WINDOW).toEqual({ calls: 10, days: 90 });
   });

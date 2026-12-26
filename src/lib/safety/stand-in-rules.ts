@@ -71,31 +71,29 @@ export const STAND_IN_WINDOW = { calls: 10, days: 90 } as const;
 /** One report that counts: who made it, when, and when the call it is about was to start. */
 export type CountedReport = { reporterId: string; createdAt: Date; callStartsAt: Date };
 
-/** Whether `later` falls into the window that `first` opened. `calls`: the starts of the host's calls the two people were really in. */
+/**
+ * Whether two reports stand in one window: made within 90 days of each other, and with at most 10 of the host's
+ * calls after the earlier of the two reported calls, up to and with the later one (that one is one of "her next
+ * 10 calls"). `calls`: the starts of the host's calls the two people were really in. Which of the two calls was
+ * reported first changes nothing.
+ */
 function inWindow(first: CountedReport, later: CountedReport, calls: Date[]): boolean {
   if (later.createdAt.getTime() > first.createdAt.getTime() + STAND_IN_WINDOW.days * 86_400_000) return false;
-  // Her calls after the first report's call, up to and with the later report's own call: that one is one of "her
-  // next 10 calls". A later report about a call from before the first one's call is in the window.
-  const since = calls.filter((start) => start.getTime() > first.callStartsAt.getTime() && start.getTime() <= later.callStartsAt.getTime()).length;
-  return since <= STAND_IN_WINDOW.calls;
+  const [from, to] = [Math.min(first.callStartsAt.getTime(), later.callStartsAt.getTime()), Math.max(first.callStartsAt.getTime(), later.callStartsAt.getTime())];
+  return calls.filter((start) => start.getTime() > from && start.getTime() <= to).length <= STAND_IN_WINDOW.calls;
 }
 
 /**
- * How many different customers count toward a hold right now: 0, 1, or 2 (which puts the host on hold). The
- * reports are read in the order they were made. The first opens a window; a different customer inside it makes
- * two. A report after the window has ended opens a new one: the count is back at one. The same customer again
- * inside the window changes nothing.
+ * How many different customers count toward a hold right now: 0, 1, or 2 (which puts the host on hold). Two, when
+ * any two reports from DIFFERENT customers stand in one window. So a customer's own earlier report never hides a
+ * later one of his that is close to another customer's, and a report after the window starts a new count.
  */
 export function standInCount(reports: CountedReport[], calls: Date[]): 0 | 1 | 2 {
-  let first: CountedReport | null = null;
-  for (const report of [...reports].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
-    if (!first) {
-      first = report;
-      continue;
+  const inOrder = [...reports].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  for (let i = 0; i < inOrder.length; i++) {
+    for (let j = i + 1; j < inOrder.length; j++) {
+      if (inOrder[i].reporterId !== inOrder[j].reporterId && inWindow(inOrder[i], inOrder[j], calls)) return 2;
     }
-    const within = inWindow(first, report, calls);
-    if (within && report.reporterId !== first.reporterId) return 2;
-    if (!within) first = report;
   }
-  return first ? 1 : 0;
+  return inOrder.length > 0 ? 1 : 0;
 }

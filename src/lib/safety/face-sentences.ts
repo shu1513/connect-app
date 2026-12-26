@@ -30,7 +30,7 @@ export const FACE_CHECK_WORDS = {
   /** The box. Its button is "Do the face check" (the area "safety-app"). */
   holdNotice: "Customers told us that someone other than you took their calls. Nobody can book you until you pass a face check.",
   /** Beside the button of a check from her own pages: "2 of 3 tries left today". */
-  holdTries: "{left} of {tries, plural, one {# try} other {# tries}} left today",
+  holdTries: "{left} of {tries, plural, one {# try} other {# tries}} left for now",
 } as const;
 export type FaceCheckWords = typeof FACE_CHECK_WORDS;
 
@@ -84,7 +84,10 @@ export const FACE_CHECK_REFUSALS = {
   holdNotNeeded: "No face check is needed.",
   holdDone: "Done. You can be booked again.",
   /** After the last try of a day. */
-  holdNoTries: "The face check did not pass {tries, plural, one {# time} other {# times}} today. You can try again tomorrow, or write to {supportEmail} and a person will look at it.",
+  holdNoTries: "The face check did not pass {tries, plural, one {# time} other {# times}}. You can try again in 24 hours, or write to {supportEmail} and a person will look at it.",
+  /** The same two as at the door of a call, for the check that belongs to no call. */
+  holdNotSetUp: "The face check is not available right now. Our team has been told. You can also write to {supportEmail}.",
+  holdNoIdPicture: "The face check cannot be made: the picture from your identity check could not be used. Our team has been told and will look. You can also write to {supportEmail}.",
   /** She said no, where she may: a person compares, and the hold stays until then. */
   holdSaidNo: "A person on our team compares your pictures by eye. You can be booked again once they have. They have been told. You can also write to {supportEmail}.",
   holdNewIdNeeded: "Please do the identity check again. Customers told us that someone other than you took their calls, and the picture from your first identity check is no longer there to compare with.",

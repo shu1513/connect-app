@@ -69,10 +69,12 @@ from your identity check is a different thing: it is kept by Stripe for the time
 - **A check you start yourself while you are on hold (section 1):** a pass ends the hold, and
   you can be booked again. It closes no report: you are asked once more, before the next call
   you enter, and that pass closes the reports. If it does not pass, you can try again, up to 3
-  times a day. Nothing is cancelled because of it, and you stay on hold. If you do not agree to
+  times in 24 hours. Nothing is cancelled because of it, and you stay on hold. If you do not agree to
   the check (section 7), you stay on hold; where section 7 lets a member of our staff compare
   your pictures by eye instead, the hold ends when they have. An identity check that the
   Service asks of you again, as the next point says, ends the hold when it shows the same ID.
+  While you are on hold it closes no report: you are asked for the one face check before the
+  next call you enter.
 - **Stripe no longer has the picture from your identity check:** no face check can be made.
   You are asked to do the identity check again before your next call, as the
   [Identity Check Notice](identity-check-notice.md) describes. If the Service can tell that it

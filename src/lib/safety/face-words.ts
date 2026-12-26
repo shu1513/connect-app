@@ -242,9 +242,9 @@ const HOLD_STAFF_SAYS: Record<Exclude<StaffNote, "failed">, (hostName: string) =
   declined: (host) =>
     `${host} is on hold and did not agree to the face check by machine; the host is based in the EU or the UK, where a host may say no. Please compare by eye: the host's ID picture at Stripe, the customers' pictures, and the host's public videos. Then press "I compared: it is her" on a report: that lifts the hold.`,
   not_set_up: (host) =>
-    `${host} is on hold and wanted to do the face check that lifts it, but the face check is switched on and not set up (an Amazon setting or the restricted Stripe key is missing). Nobody can book the host until it is set up, or the face check is switched off on the reports page.`,
+    `${host} is on hold and wanted to do the face check that lifts it, but the face check is switched on and not set up (an Amazon setting or the restricted Stripe key is missing). Nobody can book the host until it is set up, or the face check is switched off on the Settings page.`,
   no_id_picture: (host) =>
-    `${host} is on hold and could not do the face check that lifts it: the picture from the host's identity check could not be fetched from Stripe or could not be read. Nobody can book the host until that works again, or the face check is switched off on the reports page.`,
+    `${host} is on hold and could not do the face check that lifts it: the picture from the host's identity check could not be fetched from Stripe or could not be read. Nobody can book the host until that works again, or the face check is switched off on the Settings page.`,
 };
 
 const STAFF_SAYS: Record<StaffNote, (hostName: string, callStart: string) => string> = {

@@ -732,6 +732,10 @@ async function main() {
       check("a second customer: she is on hold. Nobody can book her, and she cannot switch \"Available now\" on", (await H.isOnHold(db, hana.id)) && (await offerOf(hana.id)) === null && (await tryOn(hana.id)) === "You are not taking calls at the moment, so you cannot be available now.", await tryOn(hana.id));
       check("nothing she has is touched: her account is not paused, and her booked call stays", (await pausedAt(hana.id)) === null && (await callOf(booked.id)).cancelledAt === null);
       const told = await hostMails(hana.email);
+      // (One email for each report, never two: the first report's "A face check before your next call", and for the
+      // second the hold's own, which took the place of that report's.)
+      const allToHer = (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, hana.email))).map((mail) => mail.subject).filter((subject) => subject === FACE_WORDS.hostSubject || subject === FACE_WORDS.holdSubject);
+      check("the second report sends her the hold's email in place of a second \"A face check before your next call\"", allToHer.sort().join("|") === [FACE_WORDS.hostSubject, FACE_WORDS.holdSubject].sort().join("|"), allToHer.join("|"));
       check("she gets one email, in general words, with the way to the check", told.length === 1 && told[0].body.includes("someone other than you took their calls") && told[0].body.includes(HOLD_CHECK_PAGE) && !/\b(2|two|second)\b/i.test(told[0].body), told[0]?.body.slice(0, 300));
       const [home, hosting] = [await asBrowser("/", { jar: hana.web }), await asBrowser("/host", { jar: hana.web })];
       check("her Home and Hosting pages show the box, with the button to the face check", [home, hosting].every((page) => page.status === 200 && page.text.includes("data-on-hold") && words(page.text).includes(FACE_WORDS.holdNotice) && page.text.includes(`href="${HOLD_CHECK_PAGE}"`)), `${home.status} ${hosting.status}`);
@@ -749,7 +753,7 @@ async function main() {
       answer({ similarity: 10 });
       const fails = [await oneCheck(hana, NO_CALL), await oneCheck(hana, NO_CALL), await oneCheck(hana, NO_CALL)];
       answer({});
-      check("three failed tries: each is counted, and after the third no more can be started today", fails.map((one) => (one.outcome === "failed" ? one.triesLeft : one.outcome)).join() === "2,1,0" && (await F.holdCheckState(hana.id)).kind === "no_tries" && (await refused(F.startFaceCheck({ userId: hana.id, callId: NO_CALL, agreed: true, shown: noticeNow, now: new Date() }, pretended))) === FACE_WORDS.holdNoTries(SUPPORT_EMAIL));
+      check("three failed tries: each is counted, and after the third no more can be started for now", fails.map((one) => (one.outcome === "failed" ? one.triesLeft : one.outcome)).join() === "2,1,0" && (await F.holdCheckState(hana.id)).kind === "no_tries" && (await refused(F.startFaceCheck({ userId: hana.id, callId: NO_CALL, agreed: true, shown: noticeNow, now: new Date() }, pretended))) === FACE_WORDS.holdNoTries(SUPPORT_EMAIL));
       check("she stays on hold, her booked call still stays, and staff are not emailed about failed tries", (await H.isOnHold(db, hana.id)) && (await callOf(booked.id)).cancelledAt === null && (await holdStaffMails(hana.id, "%")).length === 0);
       check("her page says so", (await asBrowser(HOLD_CHECK_PAGE, { jar: hana.web })).text.includes('data-face-check="no-tries"'));
       // A day later (the three lines are moved back by 25 hours, and the hold with them, so that they still count as its own).
@@ -799,7 +803,7 @@ async function main() {
       check("she says no: one line \"by eye\" with no call, staff are emailed once, and the hold stays", (await holdLines(kat.id)).map((line) => line.outcome).join() === "by_eye" && (await holdStaffMails(kat.id, "declined")).length === adminCount && (await H.isOnHold(db, kat.id)) && (await F.holdCheckState(kat.id)).kind === "said_no");
       check("her page says that a person compares, and offers no check meanwhile", (await asBrowser(HOLD_CHECK_PAGE, { jar: kat.web })).text.includes('data-face-check="said-no"') && (await refused(F.startFaceCheck({ userId: kat.id, callId: NO_CALL, agreed: true, shown: noticeNow, now: new Date() }, pretended))) === FACE_WORDS.holdSaidNo(SUPPORT_EMAIL));
       await R.comparedByEye({ reportId: (await openReports(kat.id))[0].id, adminId: admin.id, seenNewId: "" });
-      check("staff's \"I compared: it is her\" lifts the hold", !(await H.isOnHold(db, kat.id)) && (await F.holdCheckState(kat.id)).kind === "not_needed");
+      check("staff's \"I compared: it is her\" lifts the hold, and closes both reports: the door of her next call asks nothing", !(await H.isOnHold(db, kat.id)) && (await F.holdCheckState(kat.id)).kind === "not_needed" && (await openReports(kat.id)).length === 0);
 
       // ---- On hold, and Stripe no longer has her ID picture: the ID check again lifts the hold and closes nothing.
       const lou = await newHost("lou", "US", `fcmark-${RUN}-lou`);
