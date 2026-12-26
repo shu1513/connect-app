@@ -281,13 +281,16 @@ export async function createReport(input: { reporterId: string; context: string;
   if (isAboutAPost(input.context)) return { reference: report.reference, reportedId, block: "none", callsNotCancelled: 0, standIn: null };
   // The money of the reported call is decided at once where its record is final already; the thank-you then says
   // it, so no email does. Otherwise the helper decides it on a later round and the customer is emailed. The report
-  // is saved whatever becomes of this try.
-  const money: ReportOutcome["standIn"] = standIn
-    ? await settleStandInMoney(report.id, input.now, { tell: false }).catch((error) => {
-        console.error(`[safety] deciding the money of report R-${report.reference} right away ran into an error (${errorSummary(error)}); the helper tries again`);
-        return "later" as const;
-      })
-    : null;
+  // is saved whatever becomes of this try. It is done AFTER the block below: the block ends a membership and cancels
+  // a call that has not started, and the money step must see both (time given back goes where it can still be
+  // used, and a cancelled call costs what cancelling costs).
+  const money = async (): Promise<ReportOutcome["standIn"]> =>
+    standIn
+      ? settleStandInMoney(report.id, input.now, { tell: false }).catch((error) => {
+          console.error(`[safety] deciding the money of report R-${report.reference} right away ran into an error (${errorSummary(error)}); the helper tries again`);
+          return "later" as const;
+        })
+      : null;
   // A second customer with such a report pauses the host at once (decision 8). The report is saved whatever
   // becomes of this: staff were emailed in its own step, and the next such report counts again.
   if (standIn) await pauseForStandIns(reportedId).catch((error) => console.error(`[safety] counting the reports that someone else took a call, after R-${report.reference}, ran into an error (${errorSummary(error)})`));
@@ -298,13 +301,13 @@ export async function createReport(input: { reporterId: string; context: string;
     // (A report's block cancels the calls still to come for free, whoever booked them: the report is saved by now,
     // and that is what `cancelsAsOwn` goes by, plans/143.)
     const { callsNotCancelled } = await block({ blockerId: input.reporterId, blockedId: reportedId, now: input.now });
-    return { reference: report.reference, reportedId, block: "done", callsNotCancelled, standIn: money };
+    return { reference: report.reference, reportedId, block: "done", callsNotCancelled, standIn: await money() };
   } catch (error) {
     console.error(`[safety] the block after report R-${report.reference} ran into an error (${errorSummary(error)})`);
     const stands = await hasBlocked(input.reporterId, reportedId).catch(() => null);
     // A block that stands after an error was saved before the step got to the calls still to come: whether those
     // were cancelled is not known, and is not called done.
-    return { reference: report.reference, reportedId, block: stands === null ? "unknown" : stands ? "done_unsure" : "not_done", callsNotCancelled: 0, standIn: money };
+    return { reference: report.reference, reportedId, block: stands === null ? "unknown" : stands ? "done_unsure" : "not_done", callsNotCancelled: 0, standIn: await money() };
   }
 }
 

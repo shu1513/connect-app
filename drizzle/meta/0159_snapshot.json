@@ -13710,7 +13710,7 @@
         },
         "reports_money_outcome": {
           "name": "reports_money_outcome",
-          "value": "\"reports\".\"money_outcome\" in ('not_charged', 'charged', 'nothing_left', 'with_bank')"
+          "value": "\"reports\".\"money_outcome\" in ('not_charged', 'charged', 'nothing_left', 'with_bank', 'by_hand')"
         }
       },
       "isRLSEnabled": false

@@ -624,7 +624,7 @@ export const reports = pgTable(
     index("reports_reported_idx").on(t.reportedId),
     check("reports_kept_shape", sql`(${t.keptSince} is null) = (${t.keptBy} is null)`),
     check("reports_money_shape", sql`(${t.moneyDecidedAt} is null) = (${t.moneyOutcome} is null)`),
-    check("reports_money_outcome", sql`${t.moneyOutcome} in ('not_charged', 'charged', 'nothing_left', 'with_bank')`),
+    check("reports_money_outcome", sql`${t.moneyOutcome} in ('not_charged', 'charged', 'nothing_left', 'with_bank', 'by_hand')`),
   ],
 );
 

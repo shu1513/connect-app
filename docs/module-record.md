@@ -25304,6 +25304,11 @@ account as before, and staff close such a report with one button, "I compared: i
   call, or a day before the bank's hold runs out). Money already taken stays taken.
 - A refund the app gives has nobody written as the one who decided it, and its reason says what happened: "The
   customer reported that someone else took this call, and the two were in it together for 3 minutes or less."
+- When the app cannot finish the money by itself (Stripe will not make a refund, or a step has no answer a week
+  after the call), the report says "by hand", every admin gets one email with a link, and the app stops trying.
+- The money step runs after the block that follows the report, so it sees a membership the block ended and a call
+  the block cancelled. The host cannot collect a charge of the reported call while its money is undecided.
+- The host gets no email. Once money was let go or given back, the call's page shows both people why.
 - Staff's review list no longer shows such a payment. The report's card shows the time together and what the app
   decided, and has one button.
 - The report form's line is now the rule itself. The phone apps show it too: they get the form's sentences from the
@@ -25313,17 +25318,18 @@ account as before, and staff close such a report with one button, "I compared: i
 and the helper's round `runStandInMoney`, called from `worker/closer.ts`), `stand-in.ts`, `stand-in-words.ts`,
 `stand-in-numbers.ts`, `reports.ts`, `report-sentences.ts`, `person-emails.ts`; the staff pages
 `src/app/admin/reports/` and `src/app/admin/page.tsx`. Database change `drizzle/0159_stand_in_money.sql`: two
-columns on a report (when its money was decided, and how), and a refund may have nobody as its decider. Reports
-that staff closed before this change get their money marked as decided by that change.
+columns on a report (when its money was decided, and how), and a refund may have nobody as its decider. Every
+report of this kind from before the change, open or closed, gets its money marked as decided by that change, so
+the app never gives a call back by itself for a report made under the old rules.
 
 **Agreements.** New drafts of 25 December 2026: Payment Terms, section 8.6, and Host Agreement, sections 7.4 and
 8.3. Both said "a person at Connect decides"; both now give the rule and say how to write in. Nobody is emailed
-about a new version. The lawyer's section 126 has four new questions (8 to 11).
+about a new version. The lawyer's section 126 has five new questions (8 to 12).
 
 **Tried for real.** On a private database (`influencer_app_p179_check`), a test website on this computer and
 Stripe's test area:
 
-- `scripts/stand-in-check.ts`, all 173 checks: real holds of $40.00 let go at Stripe for a call of 2 minutes 10
+- `scripts/stand-in-check.ts`, all 181 checks: real holds of $40.00 let go at Stripe for a call of 2 minutes 10
   seconds together, and taken in full for one of 30 minutes; a call already charged given back in full at Stripe;
   exactly 3 minutes not charged, and 3 minutes 1 second charged; four minutes together before the start charged, one
   minute not; a record that never adds up let go at the cut-off;
@@ -25331,8 +25337,15 @@ Stripe's test area:
   pages show, signed in as the test customer, host and admin.
 - `scripts/face-check-check.ts` (89 checks) and `scripts/app-room-check.ts` (86 checks) pass with the change.
 
+**Astra** (gpt-6.3-astra, effort high, on commit ee597c33) said "not yet", with 11 points and 4 on the check
+script. Nine points and all four script points were taken; the plan's section "Part 1 as built" lists them and the
+three that were not, with the reasons. The automatic security check on the commit found one more, the measure of
+the time together (above). There was no second round.
+
 **Not tried for real.** The helper program itself running for hours (its round was called directly). A refund that
-Stripe leaves unconfirmed for a while, and a charge disputed at a bank, are covered by unit tests only. The real
+Stripe rejects or leaves unconfirmed, a charge disputed at a bank and a member's disputed month could not be made
+to happen in Stripe's test area from a script: they are covered by unit tests of the rule and by reading the code.
+The database change's step for old reports was tried on a database that had none. The real
 face check has still never run with real keys: Amazon's and Stripe's answers about a face are pretended in the
 check scripts, as before.
 

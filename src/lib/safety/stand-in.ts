@@ -19,11 +19,11 @@ import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { loadAttendance, type LoadedAttendance } from "@/lib/attendance/load";
 import { secondsTogetherInRoom, wereTogether } from "@/lib/attendance/together";
 import { roomClosesAt, roomOpensAt } from "@/lib/calls";
-import { decideMemberReview, memberDecisionDeadline } from "@/lib/membership/calls";
+import { decideMemberReview, memberDecisionDeadline, monthIsFrozen } from "@/lib/membership/calls";
 import { giveTimeBack } from "@/lib/membership/give-back";
 import { lockMonthsOfCall } from "@/lib/membership/locks";
 import { refundPayment, releasePayment } from "@/lib/payments/actions";
-import { refundReason } from "@/lib/payments/founder-refund";
+import { takesNoMoreRefunds } from "@/lib/payments/refund-tries";
 import { lockPayment, MoneyError, WithBankError, type Tx } from "@/lib/payments/operations";
 import { decisionDeadline } from "@/lib/payments/rules";
 import { ordinaryPayments } from "@/lib/payments/take";
@@ -117,18 +117,29 @@ export async function holdMoneyForStandIn(tx: Tx, callId: string, reference: num
  * back is passed over. Throws what the money steps throw (`MoneyError`, `OutcomeUnknownError`)
  * when one of them cannot be done right now; the helper's next round then tries again.
  *
- * `withBank`: the customer's bank has disputed a charge of the call (or the month of a member's
- * call), so that one was not given back as well: the bank decides it (plans/47-bank-disputes.md).
+ * `withBank`: the payments of the call that the customer's bank decides, because he disputed the
+ * charge (or the month of a member's call) there: each was left as it is, and is not given back as
+ * well (plans/47-bank-disputes.md).
+ *
+ * Throws `RefundFailedError` when Stripe took a refund and then said it failed, or refuses any
+ * further refund of the charge: trying again cannot help, and staff finish it by hand.
  */
-export async function giveCallBack(input: { callId: string; now: Date }): Promise<{ withBank: boolean }> {
+export class RefundFailedError extends MoneyError {}
+
+export async function giveCallBack(input: { callId: string; now: Date }): Promise<{ withBank: string[] }> {
   const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, input.callId));
-  if (!call) return { withBank: false };
-  let withBank = false;
-  const reason = refundReason("mistake", STAND_IN_WORDS.refundSentence);
+  if (!call) return { withBank: [] };
+  const withBank: string[] = [];
+  // (The reason says what happened. It names no ground of the founder's refund page: the app found no mistake,
+  // fraud or broken rule, it applied the 3-minute rule to a report.)
+  const reason = STAND_IN_WORDS.refundSentence;
   for (const payment of await ordinaryPayments(db, call.id)) {
     const fromMembership = payment.kind === "member_call";
     if (payment.status === "held") {
       if (!fromMembership) await releasePayment({ paymentId: payment.id, note: STAND_IN_WORDS.letGo });
+      // A member's time whose month he has disputed at his bank: nothing of that month moves until the bank has
+      // decided (membership/calls.ts), so it is left as it is.
+      else if (payment.monthId && (await monthIsFrozen(payment.monthId))) withBank.push(payment.id);
       // (Past its cut-off the helper is about to give a member's time back by itself; there is nothing left to decide.)
       else if (input.now < memberDecisionDeadline(call)) await decideMemberReview({ paymentId: payment.id, amountCents: null, frozen: null, now: input.now });
       continue;
@@ -156,14 +167,16 @@ export async function giveCallBack(input: { callId: string; now: Date }): Promis
       }
       await refundPayment(refund);
     } catch (error) {
+      // Stripe takes no further refund of a charge one of whose refunds failed at the customer's bank (refund-tries.ts).
+      if (error instanceof MoneyError && takesNoMoreRefunds(error.message)) throw new RefundFailedError(error.message);
       if (!(error instanceof WithBankError)) throw error;
-      withBank = true;
+      withBank.push(payment.id);
       continue;
     }
-    // Stripe can answer a refund with "failed" without refusing the request. Then nothing went back: the money
-    // stays undecided, and the next round tries again, with a new refund.
+    // Stripe can answer a refund with "failed" without refusing the request. Then nothing went back, and Stripe's
+    // own guide says another way must be found: staff finish it by hand.
     const [line] = await db.select({ status: schema.refunds.status }).from(schema.refunds).where(eq(schema.refunds.id, refund.requestId));
-    if (line?.status === "failed") throw new MoneyError("Stripe did not make the refund for this call. Nothing was given back.");
+    if (line?.status === "failed") throw new RefundFailedError("Stripe did not make the refund for this call. Nothing was given back.");
   }
   return { withBank };
 }

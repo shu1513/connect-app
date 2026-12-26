@@ -8220,7 +8220,14 @@ close such a report after comparing the pictures by eye. More questions from the
     minutes early). His report blocks the host, and the block cancels that call, which then
     costs what a cancellation at that moment costs (section 6 of the Payment Terms), not the
     3-minute rule. Section 8.6 does not say this in so many words. Must it?
-11. The host is told nothing about such a report, and so nothing about its money: a call of 3
-    minutes or less simply earns her nothing. The customer is told the outcome in one sentence,
-    on the screen or by email. For a decision made with no person that costs a host her pay for
-    a call, must she be told each time, and with what reasons?
+11. The host gets no email about such a report or its money. Once the app has let the money go
+    or given it back, the call's own page shows her and the customer one sentence: "The
+    customer reported that someone else took this call, and the two were in it together for 3
+    minutes or less." The customer is told the outcome in one sentence, on the screen or by
+    email. For a decision made with no person that costs a host her pay for a call, is that
+    enough, or must she be told each time by email, and with what reasons? And may the page
+    tell her that the customer reported it?
+12. When the app cannot finish the money by itself (a refund the bank rejects, or a step with no
+    answer a week after the call), it stops and emails staff, who finish it by hand. The
+    customer hears nothing from the app in that week beyond "We will email you whether this
+    call is charged." Is a week acceptable?

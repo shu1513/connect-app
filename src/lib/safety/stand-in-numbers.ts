@@ -11,3 +11,9 @@
 export const STAND_IN_MINUTES = 3;
 /** For how long after a call's booked end the report can be made (decision 3). */
 export const STAND_IN_REPORT_HOURS = 24;
+
+/**
+ * How long the app goes on trying to finish the money of a reported call by itself, counted from the call's booked
+ * end. After that staff are emailed once, and finish it by hand (plans/179, part 1, from Astra's reading of the code).
+ */
+export const STAND_IN_GIVE_UP_DAYS = 7;

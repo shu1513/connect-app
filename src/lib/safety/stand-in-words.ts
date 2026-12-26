@@ -20,7 +20,7 @@ import { APP_NAME } from "@/lib/home/app-name";
 import { say } from "@/lib/home/say";
 import { REPORT_REFUSALS, REPORT_TERMS, type ReportTerms } from "./report-sentences";
 import { ENGLISH_REPORT, type ReportSaid } from "./report-words";
-import { STAND_IN_MINUTES, STAND_IN_REPORT_HOURS } from "./stand-in-numbers";
+import { STAND_IN_GIVE_UP_DAYS, STAND_IN_MINUTES, STAND_IN_REPORT_HOURS } from "./stand-in-numbers";
 
 /** The reason's key, as it is written on a report. */
 export const STAND_IN = "stand_in";
@@ -32,7 +32,7 @@ export { STAND_IN_MINUTES, STAND_IN_REPORT_HOURS };
  * charged; the call is charged as usual; it would have been charged as usual but nothing was left to charge; the
  * customer's bank has disputed the charge and decides it.
  */
-export type StandInMoney = "not_charged" | "charged" | "nothing_left" | "with_bank";
+export type StandInMoney = "not_charged" | "charged" | "nothing_left" | "with_bank" | "by_hand";
 
 /**
  * How the sentence below begins, up to the report's number. The sentence is kept in the database, in English, and
@@ -154,7 +154,10 @@ export const STAND_IN_WORDS = {
   /** Staff's one button, for a host who said no to the face check and was compared by eye (plans/179, decision 10). */
   buttonByEye: "I compared: it is her",
   /** Staff's card: what the app decided about the call's money. */
-  money: { not_charged: "Not charged.", charged: "Charged as usual.", nothing_left: "Nothing was left to charge.", with_bank: "The customer's bank has disputed the charge and decides it." } satisfies Record<StandInMoney, string>,
+  money: { not_charged: "Not charged.", charged: "Charged as usual.", nothing_left: "Nothing was left to charge.", with_bank: "The customer's bank has disputed the charge and decides it.", by_hand: "The app could not finish this call's money. Finish it by hand." } satisfies Record<StandInMoney, string>,
+  /** The one email to staff when the app could not finish the money of a reported call by itself. */
+  byHandSubject: (reference: number) => `Report R-${reference}: the app could not finish the call's money`,
+  byHandText: (reference: number, link: string) => `The app could not finish the money of the call in report R-${reference} ("Someone else took my call") by itself: a refund failed, or a step got no answer in ${STAND_IN_GIVE_UP_DAYS} days. Please look at the call's payments and finish it by hand:\n\n${link}`,
 } as const;
 
 /** Where one identity check is shown in Stripe's dashboard: in its test area unless Connect runs with a live key. */

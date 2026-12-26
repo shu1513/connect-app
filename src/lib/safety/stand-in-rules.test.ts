@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { standInInTime, standInOutcome, standInStep } from "./stand-in-rules";
+import { standInGivesUp, standInInTime, standInOutcome, standInStep } from "./stand-in-rules";
 import { STAND_IN_MINUTES, STAND_IN_REPORT_HOURS } from "./stand-in-numbers";
 
 // plans/179-someone-else-took-my-call-without-staff.md, part 1. Maya is the host, Sam the customer.
@@ -63,10 +63,21 @@ describe("what is written on the report once the step is done", () => {
     expect(standInOutcome("give_back", { ...nothing, toCharge: true })).toBe("later");
   });
 
-  it("a charge Sam's bank has disputed is not given back as well: the bank decides it", () => {
-    expect(standInOutcome("give_back", { ...nothing, taken: true, withBank: true })).toBe("with_bank");
-    // The bank's "no" to one charge says nothing while another is still on its way back.
-    expect(standInOutcome("give_back", { ...nothing, taken: true, withBank: true, moving: true })).toBe("later");
+  it("a charge Sam's bank has disputed is not given back as well: the bank decides it, once nothing else of the call is open", () => {
+    // ("taken" does not count the disputed payment itself.)
+    expect(standInOutcome("give_back", { ...nothing, withBank: true })).toBe("with_bank");
+    // The bank's "no" to one payment says nothing while another is still on its way back, still taken, or still to charge:
+    // a $30.00 card charge beside $10.00 of a disputed month is given back first.
+    expect(standInOutcome("give_back", { ...nothing, withBank: true, moving: true })).toBe("later");
+    expect(standInOutcome("give_back", { ...nothing, withBank: true, taken: true })).toBe("later");
+    expect(standInOutcome("give_back", { ...nothing, withBank: true, toCharge: true })).toBe("later");
+    expect(standInOutcome("give_back", { ...nothing, withBank: true, marked: true })).toBe("later");
+  });
+
+  it("the app stops trying by itself a week after the call's booked end", () => {
+    const end = new Date("2027-01-10T20:00:00Z");
+    expect(standInGivesUp(end, new Date("2027-01-17T19:59:59Z"))).toBe(false);
+    expect(standInGivesUp(end, new Date("2027-01-17T20:00:00Z"))).toBe(true);
   });
 
   it("longer than 3 minutes: charged as usual, or nothing was left to charge", () => {

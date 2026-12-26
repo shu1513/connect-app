@@ -313,8 +313,34 @@ What the plan said is built as it stands. These points were settled while buildi
    closing: one number for "may he report" and for the money. Counted in the booked time only, a customer who met
    Maya for four minutes before the start and then stayed away would have had the whole call free. (Found by the
    automatic security check on the commit.) The staff card shows the same number.
-10. *How often the helper looks:* about once a minute, and again until nothing of the call is in between (a refund
-   Stripe has not confirmed, say). A step that fails is tried again on the next round.
+10. *How often the helper looks:* about once a minute at the reports of the last three hours, and once an hour at
+    all that are still undecided, until nothing of the call is in between (a refund Stripe has not confirmed, say).
+11. *When the app cannot finish it:* a refund Stripe will not make, or a step that has no answer a week after the
+    call. The report then says "by hand", every admin gets one email with a link to the report, and the app stops
+    trying. The customer gets no email from the app for it; staff's own refund tells him.
+12. *The money step runs after the block that follows the report.* The block ends a membership and cancels a call
+    that has not started; the money step sees both.
+13. *The host cannot collect a charge of the reported call* while the app has not decided its money.
+14. *Reports from before this change keep the handling they were made under,* open ones too: the app never gives a
+    call back by itself for them.
+15. *The host and the money.* She gets no email about the report, and while it waits her call's page says only that
+    Connect is looking into the call. Once the app has let the money go or given it back, the call's page shows
+    both of them why: "The customer reported that someone else took this call, and the two were in it together for
+    3 minutes or less." (Plans/62 showed her staff's finding in the same place.)
+
+**Astra's reading of the code (commit ee597c33, 25 December 2026): 11 points and 4 on the check script.** Taken:
+a refund that fails for good no longer loops (11 above); an unheld part of a call paid for afterwards is closed
+past the cut-off whatever the record says by then; "with his bank" is written only when nothing else of the call
+is open, payment by payment; a charge cannot be collected while its report is undecided (13); a member's time in a
+month he disputed is left to the bank; old reports (14), and their outcome read from what stands on the payments;
+a free call let in on a guess still closes by itself; the app's refund no longer carries the ground "mistake, fraud
+or broken rule"; the money step after the block (12), so a member is not told he can book time in a membership his
+own report has just ended. On the script: the overlap and not either person's own time, only refunds that
+succeeded, a closed report decided by the helper, the hand-over to staff. Not taken: rewriting the report when a
+refund Stripe had confirmed fails weeks later (the step that exists for every refund of the app undoes it and
+marks it; the report's line stays); a check of where a member's given-back money lands (the membership's own
+checks cover it); hiding the reason from the host on the call's page (15 above). No second round: the points were
+edge cases of rare cases, and the answer to the rest is the hand-over to staff.
 
 Where: `src/lib/safety/stand-in-rules.ts` (the rule, with its tests), `stand-in-money.ts` (the step and the helper's
 round), `stand-in.ts`, `reports.ts`, `worker/closer.ts`; `drizzle/0159_stand_in_money.sql`;
@@ -335,9 +361,8 @@ of their own: they show the sentences the website's server sends them.
 
 - **Parts 2 and 3:** the one face check, and the second report with a hold that cancels nothing. They are built
   next, each in a pull request of its own (E above).
-- **No notice to the host about the money of one call.** She is told nothing about the report itself (as today), so
-  she is not told that a call of 3 minutes or less earned her nothing because of one. She sees the call without
-  earnings. Whether she must be told is question 11 of the lawyer's section 126.
+- **No email to the host about the money of one call.** The call's page shows her the reason once the app has let
+  the money go or given it back (point 15 above). Whether that is enough is question 11 of the lawyer's section 126.
 - **Left out on purpose, from Astra's reading:** a second, surprise face check at one of her following four calls
   (it bothers honest hosts more than it stops a creator who cooperates with her manager); five face checks after a
   hold (the founder: "that is too much"; it is one); "2 minutes or 20% of the

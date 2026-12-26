@@ -133,7 +133,7 @@ async function main() {
         await runPaymentJobs(now);
         // About once a minute: the money of a call a customer reported with "Someone else took my call" is decided
         // by the call's finished record, and the customer emailed it (plans/179-someone-else-took-my-call-without-staff.md, part 1).
-        if (passes % 12 === 0) await runStandInMoney(now).catch((error) => console.error("[safety] deciding the money of reported calls failed; will retry", error));
+        if (passes % 12 === 0) await runStandInMoney(now, undefined, passes % 720 !== 0).catch((error) => console.error("[safety] deciding the money of reported calls failed; will retry", error));
         // Memberships right after. A round in which the membership work failed is not a finished round
         // (so the health address notices), but it never holds up the booking work that follows.
         const membershipsDone = await runMembershipJobs(now).then(

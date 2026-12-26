@@ -6,6 +6,7 @@
  * The founder's rule (25 December 2026): the app decides, not staff. In the call together for 3
  * minutes or less, and the customer is not charged; longer, and the call is charged as usual.
  */
+import { STAND_IN_GIVE_UP_DAYS } from "./stand-in-numbers";
 import { STAND_IN_MINUTES, STAND_IN_REPORT_HOURS, type StandInMoney } from "./stand-in-words";
 
 /**
@@ -36,13 +37,14 @@ export function standInStep(record: { cancelled: boolean; final: boolean; addsUp
  * something of the call is still in between, and the helper's next round looks again.
  *   moving      a money step of the call has no answer from Stripe yet (a charge on its way, a refund in progress)
  *   marked      a payment of the call still waits with this report's mark
- *   taken       money of the call is taken and not given back
+ *   taken       money of the call is taken and not given back (not counting a payment the bank decides)
  *   toCharge    a payment of the call is still to be charged by the helper, as for every call
- *   withBank    the customer's bank has disputed a charge of the call, so it was not given back as well
+ *   withBank    the customer's bank has disputed a payment of the call (or the month of a member's call), so that
+ *               one was left as it is. "With his bank" is written only when nothing else of the call is open.
  */
 export function standInOutcome(step: Exclude<StandInStep, "wait">, stands: { moving: boolean; marked: boolean; taken: boolean; toCharge: boolean; withBank: boolean }): StandInMoney | "later" {
   if (stands.moving || stands.marked) return "later";
-  if (step === "give_back") return stands.taken ? (stands.withBank ? "with_bank" : "later") : stands.toCharge ? "later" : "not_charged";
+  if (step === "give_back") return stands.taken || stands.toCharge ? "later" : stands.withBank ? "with_bank" : "not_charged";
   if (stands.taken || stands.toCharge) return "charged";
   // Nothing is charged. At the cut-off that is what the rule gives; otherwise the call would have been charged as
   // usual, and nothing of it was left.
@@ -51,3 +53,10 @@ export function standInOutcome(step: Exclude<StandInStep, "wait">, stands: { mov
 
 /** Whether a report of this kind is still taken for a call: for a day after its booked end, with any time that was added (decision 3). */
 export const standInInTime = (callEndsAt: Date, now: Date): boolean => now.getTime() <= callEndsAt.getTime() + STAND_IN_REPORT_HOURS * 3_600_000;
+
+/**
+ * Whether the app stops trying to finish the money of a reported call by itself: a week after the call's booked
+ * end. What is still open then (a refund Stripe will not make, a step that never got its answer) is staff's to
+ * finish by hand, and they are emailed once.
+ */
+export const standInGivesUp = (callEndsAt: Date, now: Date): boolean => now.getTime() >= callEndsAt.getTime() + STAND_IN_GIVE_UP_DAYS * 86_400_000;
