@@ -20,6 +20,7 @@ import { ordinaryPayments } from "@/lib/payments/take";
 import { receiverLanguages } from "@/lib/receiver-language";
 import { safetyEmailSaid } from "./email-said";
 import { reportMoneyEmail, type ReportFound } from "./person-emails";
+import { dropNewIdAskIfSettled } from "./new-id";
 import { chargeAsUsual, giveCallBack, RefundFailedError, togetherInRoom } from "./stand-in";
 import { standInGivesUp, standInOutcome, standInStep, type StandInStep } from "./stand-in-rules";
 import { STAND_IN, STAND_IN_NEVER_TOGETHER, STAND_IN_REVIEW_START, STAND_IN_WORDS, standInReferenceOf, type StandInMoney } from "./stand-in-words";
@@ -197,7 +198,11 @@ async function write(report: Report, outcome: StandInMoney, neverMet: boolean, t
       const [again] = await tx.select({ outcome: schema.reports.moneyOutcome }).from(schema.reports).where(eq(schema.reports.id, report.id));
       return (again?.outcome as StandInMoney | null) ?? outcome;
     }
-    if (neverMet) await tx.update(schema.reports).set({ status: "closed", adminNote: STAND_IN_NEVER_TOGETHER, closedAt: now }).where(and(eq(schema.reports.id, report.id), eq(schema.reports.status, "open")));
+    if (neverMet) {
+      await tx.update(schema.reports).set({ status: "closed", adminNote: STAND_IN_NEVER_TOGETHER, closedAt: now }).where(and(eq(schema.reports.id, report.id), eq(schema.reports.status, "open")));
+      // (With no such report open any more, a new ID check is no longer asked of the host: ./new-id.ts.)
+      await dropNewIdAskIfSettled(tx, report.reportedId);
+    }
     if (tell) await tellReporter(tx, report, outcome);
     // The one case that needs a person: every admin is emailed once.
     if (outcome === "by_hand") {

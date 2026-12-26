@@ -1,9 +1,9 @@
 # Plan 179: "Someone else took my call", decided by the app and not by staff
 
-**Part 1 (the money) is built, 25 December 2026. Parts 2 and 3 are not built yet.** It changes
-plans/62-stand-in-hosts.md (parts 1 and 4). Until parts 2 and 3 are built, the face check is still asked before
-every call, a second customer's report still pauses the host's account the old way, and staff close such a report
-with one button, "I compared: it is her". The section "Part 1 as built" below says what was settled while building.
+**Parts 1 (the money) and 2 (the one face check) are built, 25 December 2026. Part 3 is not built yet.** It
+changes plans/62-stand-in-hosts.md (parts 1 and 4). Until part 3 is built, a second customer's report still pauses
+the host's account the old way. The sections "Part 1 as built" and "Part 2 as built" below say what was settled
+while building.
 
 **The founder, 25 December 2026**, after reading how such a report is handled today:
 
@@ -366,6 +366,59 @@ round), `stand-in.ts`, `reports.ts`, `worker/closer.ts`; `drizzle/0159_stand_in_
 `src/legal/documents/payment-terms/2026-12-25.ts`, `host-agreement/2026-12-25.ts`. The phone apps needed no change
 of their own: they show the sentences the website's server sends them.
 
+## Part 2 as built (25 December 2026)
+
+Decisions 6 to 11 are built as they stand, with A and B and Astra's points 7 to 11. These points were settled while
+building, all of them mine:
+
+1. *The reason on the report* reads "Maya Lee passed a face check before the call on 26 December 2026." (or "passed
+   a new ID check on …"). It names her by her page's name, gives the year, and says "the call" where the plan's
+   sentence said "her call": the app does not know how a host wants to be spoken of. The day is the day by UTC.
+2. *One pass closes every open report of this kind about her,* not only the oldest. Nobody is emailed when a report
+   closes this way: the customer's one email is the one about the money (part 1).
+3. *The report keeps a mark of how it closed* (`passed_check`: "face" or "id"). That is how such a report still
+   counts toward a second one (decision 9) although it is closed.
+4. *"Stripe has no picture" is only what Stripe clearly says* (Astra's point 9): Stripe marks the check as redacted
+   (its word for "personal data deleted"), the check has no picture of a face on it, or Stripe answers that the
+   check or the file does not exist. A key that may not read the picture, or Stripe not answering, is "the check
+   cannot be made just now": staff are told as before, and she is not sent to a new ID check.
+5. *When it is found out:* in one look right before the report is saved, or, when that look could not be made, at
+   her first try of the face check. From then one mark on her host profile says "a new ID check is asked for"
+   (`new_id_asked_at`). Her email then says "Please do the identity check again before your next call", the door of
+   a call says the same, and the face check's page shows one button, "Do the identity check", which leads to her
+   identity page and back.
+6. *Her identity page shows the check once more,* with three tries of its own, counted from the moment it was asked
+   for. Everywhere else she still counts as a host with a confirmed ID: she can be booked, and her page stays as it
+   is. Only entering a call waits.
+7. *The same ID* (the same mark, plans/86) closes the report with its reason. *Another ID,* or a first check from
+   before IDs were marked: the check passes as an ID check, staff get one email, and until staff press "I compared:
+   it is her" she cannot enter her calls and no face check is made with the new picture. After that press the new
+   picture is the one a face check compares with.
+8. *The ask ends with the report.* When no report of this kind about her is open any more (the record showed the
+   two never met, or staff compared by eye), a new ID check is no longer asked of her.
+9. *The call Connect cancels after her third failed try* (B, Astra's point 10): its reason is not a new column.
+   Connect cancelled it, and her three failed lines for that call are written down already; the missed-call rule
+   reads exactly that. A booked call of this kind counts as missed; a "call now" still counts neither way.
+10. *The words.* The door says: "Before you enter this call, please do a quick face check. A customer told us that
+    someone else took one of your calls. One check that passes is enough." The email's subject is "A face check
+    before your next call". All of it is English only, like every new sentence.
+11. *The agreements.* The Face Check Notice and the Identity Check Notice (section 3a) get new drafts, named for 26
+    December 2026 (the day by UTC), because their last drafts were on the live site. The Host Agreement's draft of
+    25 December (sections 2.7 and 17.2a), which was never on the live site, is corrected in place. The Privacy
+    Policy and the Terms of Service are not changed in this part: what they say ("asked for a face check before
+    calls while such a report is open") stays true, and both get a new version with part 3, where the pause
+    changes. Nobody is emailed about a new version.
+12. *The phone apps* needed no change of their own: they get the door's sentence and the page to open from the
+    website's server. Their button still reads "Do the face check" when what waits is the ID check; it opens the
+    website's page, which leads on.
+
+Where: `src/lib/safety/new-id.ts` (the marks, the closing, the new ID check's result), `face-check.ts`,
+`face-services.ts`, `identity.ts`, `reports.ts`, `stand-in.ts`, `stand-in-money.ts`, the words in
+`face-sentences.ts`, `face-words.ts`, `email-words.ts`, `stand-in-words.ts`; `src/lib/missed-calls/`;
+`src/app/face-check/page.tsx`, `src/app/identity/page.tsx`, `src/lib/app-door/identity.ts`;
+`drizzle/0160_stand_in_one_check.sql`; `src/legal/documents/face-check-notice/2026-12-26.ts`,
+`identity-check-notice/2026-12-26.ts`, `host-agreement/2026-12-25.ts`.
+
 ## What this cannot stop, said plainly
 
 - **A customer who lies gets up to 3 minutes free,** with any host, each time. Today he can get a whole call free.
@@ -378,8 +431,15 @@ of their own: they show the sentences the website's server sends them.
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 2 and 3:** the one face check, and the second report with a hold that cancels nothing. They are built
-  next, each in a pull request of its own (E above).
+- **Part 3:** the second report with a hold that cancels nothing. It is built next, in a pull request of its own
+  (E above). Until then a second customer's report pauses the host's account the old way, and a report her own
+  check closed counts for it.
+- **A new ID that waits for staff's eye, when its report closes another way first.** The mark stays, because nobody
+  has compared the new picture. If a later report comes, she cannot enter her calls until staff press "I compared:
+  it is her" on that report, and staff get the ordinary urgent email about the report, not a second one about the
+  ID. A rare case of a rare case; a line on staff's card would settle it if it ever happens.
+- **The Privacy Policy and the Terms of Service** say nothing yet about a report closing by itself or about doing
+  the ID check again. They get it with part 3 (point 11 of "Part 2 as built").
 - **No email to the host about the money of one call.** The call's page shows her the reason once the app has let
   the money go or given it back (point 15 above). Whether that is enough is question 11 of the lawyer's section 126.
 - **Left out on purpose, from Astra's reading:** a second, surprise face check at one of her following four calls

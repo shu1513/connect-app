@@ -211,10 +211,11 @@ suitable place to take calls. A good connection during a call is your part. You 
 on the site before a call.
 
 2.7 **Face check.** After a customer has told us that someone else took one of your calls, you
-are asked for a face check before you enter a call, as the
-[Face Check Notice](face-check-notice.md) says. A call you cannot enter because the check was
-not passed or not taken is treated as a call you did not come to: the customer is not charged
-and you are not paid.
+are asked for one face check before the next call you enter, as the
+[Face Check Notice](face-check-notice.md) says. A pass closes the report. If Stripe no longer
+has the picture from your identity check, you are asked to do the identity check again
+instead. A call you cannot enter because the check was not passed or not taken is treated as a
+call you did not come to: the customer is not charged and you are not paid.
 
 ## 3. You are self-employed
 
@@ -1304,7 +1305,8 @@ or member was in the call. A call you joined during its booked time, however lat
 starts the count again. A call that was cancelled, a call nobody came to and a "call now" do
 not count either way. A booked call that you did not enter because a face check was not
 passed or not taken (section 2.7) counts as missed if it was not cancelled and the customer
-was in it. That is a stop of your hosting for missed calls, as this section says; your account
+was in it. It also counts as missed if the Service cancelled it because you did not pass the
+face check in three tries. That is a stop of your hosting for missed calls, as this section says; your account
 is not paused because of a face check (the Face Check Notice). While your hosting is stopped
 nobody can book you or ask you for a call,
 requests waiting for your answer end, calls that have not started are cancelled at no charge to

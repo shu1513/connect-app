@@ -189,6 +189,23 @@ describe("the list of legal documents", () => {
     for (const part of ["measurements of your face are made", "**It is not kept.**", 'Amazon Web Services, Inc. ("AWS")', "as Connect's service provider", "To say no, leave the box unticked.", "you agree in writing"]) expect(text).toContain(part);
   });
 
+  // plans/179-someone-else-took-my-call-without-staff.md, part 2: one face check, a pass closes the report, and the ID check again when Stripe has no picture.
+  it("the drafts of 26 December ask for one face check before the next call, and say what a pass and a missing ID picture do", () => {
+    for (const name of ["face-check-notice", "identity-check-notice"] as const) expect(versionsOf(name).at(-1), name).toMatchObject({ version: "2026-12-26", addedOn: "2026-12-26", draft: true });
+    const notice = textOf("face-check-notice", "2026-12-26")!.replace(/\s+/g, " ");
+    for (const part of ["You are then asked for one face check, before the next call you enter.", "The Service closes the report by itself and writes down why", "A pass says nothing about the call that was reported", "A booked call counts as a call you missed", "You are asked to do the identity check again before your next call", "a person at Connect compares the pictures by eye first"]) expect(notice).toContain(part);
+    expect(notice).not.toContain("only until our staff have looked into that report");
+    const policy = textOf("identity-check-notice", "2026-12-26")!.replace(/\s+/g, " ");
+    for (const part of ["The host is asked for one face check, before the next call the host enters.", "A pass closes the report", "The host is asked to do the identity check of section 2 again before the next call"]) expect(policy).toContain(part);
+    expect(policy).not.toContain("Until our staff have closed the report");
+    // Everything else of the two stands as it stood.
+    expect(textOf("face-check-notice", "2026-12-26")!.split("## 7.")[1]).toBe(textOf("face-check-notice", "2026-12-03")!.split("## 7.")[1]);
+    expect(textOf("identity-check-notice", "2026-12-26")!.split("## 4.")[1]).toBe(textOf("identity-check-notice", "2026-12-23")!.split("## 4.")[1]);
+    // The Host Agreement's draft says the same.
+    const host = textOf("host-agreement", versionsOf("host-agreement").at(-1)!.version)!.replace(/\s+/g, " ");
+    for (const part of ["you are asked for one face check before the next call you enter", "A pass closes the report.", "It also counts as missed if the Service cancelled it because you did not pass the face check in three tries."]) expect(host).toContain(part);
+  });
+
   // And the Identity Check Notice, which is the public policy on face data, has the face check and the rule for destroying face data from its third draft on.
   it("the third draft of the Identity Check Notice has the face check and the rule for destroying face data, and keeps what the second said", () => {
     const text = textOf("identity-check-notice", "2026-12-01")!.replace(/\s+/g, " ");

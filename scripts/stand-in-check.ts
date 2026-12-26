@@ -295,6 +295,8 @@ async function main() {
       // Staff used to catch it. Now the finished record does (plans/179, Astra's reading, point 1).
       const [hostSession] = await attend(late, [["host", 0, null], ["customer", 200, 600]]);
       const through = await report(fan, late.id);
+      // (As if Stripe had no picture of her face any more: a new ID check is asked of her while this report is open. plans/179, part 2.)
+      await db.update(schema.hostProfiles).set({ newIdAskedAt: new Date() }).where(eq(schema.hostProfiles.userId, host.id));
       check("the host's \"disconnected\" is late: a customer who never met her is let through meanwhile, and the money waits", through.standIn === "later" && (await pay(late.id)).needsReview && (await pay(late.id)).reviewReason === standInReviewReason(through.reference), `${through.standIn}`);
       await db.insert(schema.attendanceEvents).values({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: late.id, type: "participant_left", roomSessionId: "RM_standin", participantIdentity: host.id, participantSessionId: hostSession, providerTime: new Date(late.startsAt.getTime() + 100_000), payload: "{}" });
       const card = await S.standInCard(late.id, new Date());
@@ -302,6 +304,8 @@ async function main() {
       const found = await decide(through.reference);
       const closed = await reportOf(through.reference);
       const unmarked = await pay(late.id);
+      check("another such report about her is still open, so the new ID check stays asked", (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id)))[0].newIdAskedAt !== null);
+      await db.update(schema.hostProfiles).set({ newIdAskedAt: null }).where(eq(schema.hostProfiles.userId, host.id));
       check("the app then closes the report by itself, with its reason, and nobody is named as the one who closed it", closed.status === "closed" && closed.adminNote === STAND_IN_NEVER_TOGETHER && closed.adminNote === "The call's record shows that the two were never in the call together." && closed.closedBy === null && closed.closedAt !== null, `${closed.status} ${closed.adminNote}`);
       check("the call is charged as usual: the report's mark comes off the money", found === "charged" && closed.moneyOutcome === "charged" && unmarked.status === "held" && !unmarked.needsReview && unmarked.reviewReason === null, `${found} ${unmarked.needsReview}`);
       check('the customer is emailed "This call is charged as usual."', (await moneyMail(fan, through.reference)).some((body) => body.includes(`Thank you for your report R-${through.reference}. This call is charged as usual.`)));
@@ -343,7 +347,7 @@ async function main() {
       check("staff's card: 2 minutes 10 seconds together so far, the record not final", cardBefore?.togetherSeconds === 130 && cardBefore.final === false, JSON.stringify(cardBefore));
       // (Part 4 of plan 62: while the face check is switched on she gets its one email, which names neither the customer nor the call.)
       const toHost = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, host.email));
-      check("the host is told nothing about the report itself: at most the one email that a face check is asked before her calls", toHost.every((mail) => mail.subject === "A face check before your calls" && !mail.body.includes(`R-${made2.reference}`) && !mail.body.includes(fan.name)) && toHost.length <= 1, String(toHost.length));
+      check("the host is told nothing about the report itself: at most the one email that a face check is asked before her next call", toHost.every((mail) => mail.subject === "A face check before your next call" && !mail.body.includes(`R-${made2.reference}`) && !mail.body.includes(fan.name)) && toHost.length <= 1, String(toHost.length));
       check('a plain "Close" is refused for this reason, also when the server is asked directly: the report stays open', (await refusal(R.closeReport({ reportId: (await reportOf(made2.reference)).id, adminId: admin.id, note: "Looked at." }))) === 'This report is closed with "I compared: it is her", not with a note.' && (await reportOf(made2.reference)).status === "open");
 
       await closedNow(call);
@@ -636,6 +640,24 @@ async function main() {
       check('"I compared: it is her" closes the report with that reason; the customer gets no email about it, and the call\'s money is not touched', byEye.status === "closed" && byEye.adminNote === STAND_IN_BY_EYE && byEye.closedBy === admin.id && byEye.moneyOutcome === "charged" && (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, ann.email), like(schema.emailOutbox.subject, `%R-${notHer.reference}%`)))).length === 0);
       await report(ben, (await callWith(hostC, ben)).id);
       check('a first report closed with "I compared: it is her", then a second customer: not paused', (await userOf(hostC.id)).pausedAt === null && (await S.standInReporters(hostC.id)) === 1);
+      // plans/179, decision 9: a report the host's own passed check closed still counts. A pass says nothing about the earlier call.
+      const hostD = await hostPerson("h6p");
+      const passedOne = await report(ann, (await callWith(hostD, ann)).id);
+      const { closeStandInsForPass } = await import("../src/lib/safety/new-id");
+      await db.transaction((tx) => closeStandInsForPass(tx, hostD.id, "face", new Date()));
+      const byPass = await reportOf(passedOne.reference);
+      check("a report closed by the host's own passed face check still counts, and its money is not touched", byPass.status === "closed" && byPass.passedCheck === "face" && byPass.closedBy === null && byPass.moneyOutcome === "charged" && (await S.standInReporters(hostD.id)) === 1 && (await userOf(hostD.id)).pausedAt === null, `${byPass.status} ${byPass.moneyOutcome}`);
+      const secondOne = await report(ben, (await callWith(hostD, ben)).id);
+      check("then a second customer: that makes two, and the host is paused", (await S.standInReporters(hostD.id)) === 2 && (await userOf(hostD.id)).pausedAt !== null);
+      // A new ID check that was asked of her is asked for as long as such a report is open, and no longer.
+      const { dropNewIdAskIfSettled } = await import("../src/lib/safety/new-id");
+      const askedOf = async () => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostD.id)))[0].newIdAskedAt;
+      await db.update(schema.hostProfiles).set({ newIdAskedAt: new Date() }).where(eq(schema.hostProfiles.userId, hostD.id));
+      await db.transaction((tx) => dropNewIdAskIfSettled(tx, hostD.id));
+      const whileOpen = await askedOf();
+      await db.update(schema.reports).set({ status: "closed", closedAt: new Date() }).where(eq(schema.reports.reference, secondOne.reference));
+      await db.transaction((tx) => dropNewIdAskIfSettled(tx, hostD.id));
+      check("a new ID check stays asked of her while such a report is open, and is no longer asked once none is", whileOpen !== null && (await askedOf()) === null);
       await closePretend();
     }
 

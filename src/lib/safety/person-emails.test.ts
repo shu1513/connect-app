@@ -196,9 +196,13 @@ describe("the face check before a host's calls", () => {
   it("English, to the letter, under the old names too", () => {
     const email = faceHostEmail(ENGLISH_SAFETY_EMAIL, { name: "Maya", appUrl: "https://app.example.test", supportEmail: SUPPORT });
     expect(email).toEqual({
-      subject: "A face check before your calls",
-      text: `Hi Maya,\n\nA customer told ${APP_NAME} that someone else took one of your calls. We are looking into it.\n\nUntil we have looked, you are asked for a quick face check before you enter each call you host. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept. Please come two minutes early.\n\nBefore the first check you are shown a short notice and asked whether you agree. The notice says what happens if you do not: https://app.example.test/face-check-notice\n\nIf you think this is a mistake, write to ${SUPPORT}.`,
+      subject: "A face check before your next call",
+      text: `Hi Maya,\n\nA customer told ${APP_NAME} that someone else took one of your calls.\n\nYou are asked for one quick face check before you enter your next call. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept. Please come two minutes early. Once it passes, you are not asked again.\n\nBefore the check you are shown a short notice and asked whether you agree. The notice says what happens if you do not: https://app.example.test/face-check-notice\n\nIf you think this is a mistake, write to ${SUPPORT}.`,
     });
+    // Stripe no longer has the picture of her face: the ID check again, in the place of the face check and its notice.
+    expect(faceHostEmail(ENGLISH_SAFETY_EMAIL, { name: "Maya", appUrl: "https://app.example.test", supportEmail: SUPPORT, newId: true }).text).toBe(
+      `Hi Maya,\n\nA customer told ${APP_NAME} that someone else took one of your calls.\n\nThe picture from your identity check is no longer there to compare with. Please do the identity check again before your next call: https://app.example.test/identity\n\nIf you think this is a mistake, write to ${SUPPORT}.`,
+    );
     expect([FACE_WORDS.hostSubject, FACE_WORDS.hostText("Maya", "https://app.example.test", SUPPORT)]).toEqual([email.subject, email.text]);
   });
 

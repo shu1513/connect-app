@@ -25534,3 +25534,70 @@ face check has still never run with real keys: Amazon's and Stripe's answers abo
 check scripts, as before.
 
 **To do when it goes online.** "Manual Deploy" at Render; the database change runs by itself with it.
+
+## "Someone else took my call": one face check (plan 179, part 2; 25 December 2026)
+
+**What it is.** Until now a host about whom such a report was open was asked for a face check before every call,
+until staff closed the report. Now she is asked once, before the next call she enters. If she passes, the app closes
+the report by itself and writes the reason on it: "Maya Lee passed a face check before the call on 26 December
+2026." If Stripe no longer has the picture of her face, she is asked to do the identity check again, which stands
+for the face check. Both are the founder's decisions (25 December 2026); the plan's section "Part 2 as built" lists
+what was settled while building. Part 3 (the second report and a hold that cancels nothing) is not built yet: a
+second customer's report still pauses the host's account as before.
+
+**How it works.**
+
+- A pass at the door of a call closes every open report of this kind about her. The report keeps a mark of how it
+  closed (a face check or an ID check), and it still counts if a second customer reports the same. The money of the
+  reported call is not touched. Nobody is emailed about the closing.
+- Until she passes she is asked before each call, with three tries for each call, as before. A host in the EU or
+  the UK may still say no, and staff then compare by eye.
+- A booked call that Connect cancels after her third failed try now counts as a missed call (plans/99). The rule
+  reads what is written down already: Connect cancelled the call, and her three failed tries for it.
+- "Stripe has no picture" is taken only from Stripe's clear answer: the check is marked as redacted, it has no
+  picture of a face, or Stripe says the check or the file does not exist. The app looks once when the report is
+  saved, and otherwise finds out at her first try. Any other refusal is "the check cannot be made just now", and
+  staff are told as before.
+- Then one mark on her host profile says that a new ID check is asked for. Her one email says "Please do the
+  identity check again before your next call", the door of a call says so, and the face check's page has one
+  button that leads to her identity page. That page shows the check again, with three tries of its own. Everywhere
+  else she still counts as a host with a confirmed ID.
+- A new check with the same ID closes the report ("Maya Lee passed a new ID check on …"). A new check with another
+  ID passes as an ID check, but the app cannot tell her from someone else with their own ID: staff get one email,
+  and until they press "I compared: it is her" she cannot enter her calls and no face check is made with the new
+  picture.
+- Her email when a report opens now says "before your next call"; its subject is "A face check before your next
+  call".
+- The phone apps changed nothing of their own: they show the sentence the website's server sends and open the
+  website's page.
+
+**Where.** `src/lib/safety/new-id.ts` (new), `face-check.ts`, `face-services.ts`, `identity.ts`, `reports.ts`,
+`stand-in.ts`, `stand-in-money.ts`, and the words beside them; `src/lib/missed-calls/rules.ts` and
+`missed-calls.ts`; `src/app/face-check/page.tsx`, `src/app/identity/page.tsx`, `src/lib/app-door/identity.ts`.
+Database change `drizzle/0160_stand_in_one_check.sql`: one column on a report (which check closed it) and two on a
+host's profile (a new ID check is asked for; her new ID waits for staff's eye).
+
+**Agreements.** New drafts named for 26 December 2026 (the day by UTC): the Face Check Notice (sections 1 and 6)
+and the Identity Check Notice (section 3a). Their last drafts were on the live site, so these are new files. The
+Host Agreement's draft of 25 December, which was never on the live site, is corrected in place (sections 2.7 and
+17.2a). The Privacy Policy and the Terms of Service follow with part 3. Nobody is emailed about a new version. The
+lawyer's section 126 has five new questions (13 to 17).
+
+**Tried for real.** On the private database (`influencer_app_p179_check`), a test website on this computer and
+Stripe's test area, with Amazon's and Stripe's answers about a face pretended:
+
+- `scripts/face-check-check.ts`, all 113 checks: a pass closes the report with its reason and she is not asked at
+  her next call; a new report asks her again; three failed tries cancel a call with a real hold of $40.00, which is
+  let go at Stripe, and that booked call is then counted as missed by the missed-call round; the picture found gone
+  at the door and at the report; her identity page showing the check again; the same ID closing the report; another
+  ID waiting for staff, and staff's button letting her in; and afterwards a face check that uses the new picture.
+- `scripts/stand-in-check.ts`, all 194 checks: among them that a report her own check closed still counts, so a
+  second customer's report pauses her, and that the ask for a new ID check ends when no such report is open.
+- `scripts/app-room-check.ts` passes with the change.
+
+**Not tried for real.** The real face check has still never run with real keys. What Stripe answers for a check
+whose picture it has deleted is taken from Stripe's own pages (a redacted check keeps placeholders and is marked
+"redacted"), not from a real deleted picture. A real second identity check at Stripe was not walked through: its
+result was written the way the app writes it when it reads Stripe's answer.
+
+**To do when it goes online.** "Manual Deploy" at Render; the database change runs by itself with it.

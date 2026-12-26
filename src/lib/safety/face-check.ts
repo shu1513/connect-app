@@ -1,10 +1,14 @@
 /**
- * The face check before a call (plans/62-stand-in-hosts.md, part 4): is one needed, start one,
- * finish one.
+ * The face check before a call (plans/62-stand-in-hosts.md, part 4;
+ * plans/179-someone-else-took-my-call-without-staff.md, part 2): is one needed, start one, finish one.
  *
- * Who is asked: only a host about whom a report "Someone else took my call" is open, before every
- * call she hosts, until staff close the report (decision 29). One pass counts for that one call,
- * also when her connection drops and she comes back. Nobody else is ever asked.
+ * Who is asked: only a host about whom a report "Someone else took my call" is open, ONCE, before
+ * the next call she enters. A pass closes the report by itself, with the reason written on it, so
+ * nothing asks her again. A pass counts for that call, also when her connection drops and she
+ * comes back. Until she passes she is asked before each call. Nobody else is ever asked.
+ *
+ * When Stripe no longer has the picture of her face, no face check can be made: she is asked to do
+ * the ID check again, which stands for it (./new-id.ts).
  *
  * What is written: one line for each check (who, which call, how it came out, when), and the
  * host's agreement to the Face Check Notice, like every other agreement. No picture, no
@@ -20,8 +24,9 @@
  *            is made for this call, she may enter, and staff were asked to compare by eye.
  *
  * Nothing else lets her in. While the check cannot be made (it is switched on but not set up,
- * Amazon or Stripe does not answer, or Stripe has no picture of her face), she stays out, no try
- * is counted, and staff are told. Staff's switch is the way to let hosts in during an outage.
+ * Amazon or Stripe does not answer, or Stripe will not hand out the picture of her face), she
+ * stays out, no try is counted, and staff are told. Staff's switch is the way to let hosts in
+ * during an outage.
  */
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
@@ -36,6 +41,8 @@ import { receiverLanguages } from "@/lib/receiver-language";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { safetyEmailSaid } from "./email-said";
 import { amazonAndStripe, faceCheckConfigured, passMarks, type FaceServices } from "./face-services";
+import { identityResultsKeyConfigured } from "./identity";
+import { askForNewId, closeStandInsForPass, newIdMarks } from "./new-id";
 import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS } from "./face-sentences";
 import { FACE_TRIES, FACE_WORDS, faceHostEmail, mayDeclineFaceCheck, type StaffNote } from "./face-words";
 import { STAND_IN } from "./stand-in-words";
@@ -55,6 +62,7 @@ export class FaceCheckError<T extends string = string> extends Refusal<T> {}
 
 type Reader = Pick<typeof db, "select">;
 type Writer = Pick<typeof db, "select" | "insert">;
+type Changer = Pick<typeof db, "select" | "insert" | "update">;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function appUrl(): string {
@@ -77,7 +85,14 @@ export type FaceState =
   | { kind: "done" }
   /** She failed for this call as often as is allowed. */
   | { kind: "no_tries" }
+  /** Stripe has no picture of her face any more: she does the ID check again first (plans/179, decision 8). */
+  | { kind: "new_id" }
+  /** Her new ID check showed another ID than her first: staff compare by eye first (./new-id.ts). */
+  | { kind: "by_eye_waits" }
   | { kind: "needed"; triesLeft: number };
+
+/** The states in which she is kept out of a call that has not got its pass. */
+const keptOut = (state: FaceState): boolean => state.kind === "needed" || state.kind === "new_id" || state.kind === "by_eye_waits";
 
 /** Where this host stands for this call. The caller knows that the call is hers to host. */
 export async function faceCheckState(hostId: string, callId: string, reader: Reader = db): Promise<FaceState> {
@@ -87,7 +102,11 @@ export async function faceCheckState(hostId: string, callId: string, reader: Rea
   const lines = await reader.select({ outcome: schema.faceChecks.outcome }).from(schema.faceChecks).where(and(eq(schema.faceChecks.userId, hostId), eq(schema.faceChecks.callId, callId)));
   if (lines.some((line) => line.outcome === "passed" || line.outcome === "by_eye")) return { kind: "done" };
   const failed = lines.filter((line) => line.outcome === "failed").length;
-  return failed >= FACE_TRIES ? { kind: "no_tries" } : { kind: "needed", triesLeft: FACE_TRIES - failed };
+  if (failed >= FACE_TRIES) return { kind: "no_tries" };
+  const marks = await newIdMarks(reader, hostId);
+  if (marks.byEyeAt) return { kind: "by_eye_waits" };
+  if (marks.askedAt) return { kind: "new_id" };
+  return { kind: "needed", triesLeft: FACE_TRIES - failed };
 }
 
 /**
@@ -97,13 +116,16 @@ export async function faceCheckState(hostId: string, callId: string, reader: Rea
  *
  * `sentence`: in English, for logs and the check script. `refusal`: the same as a refusal that knows its sentence
  * (the area "face-check-refusals"), which the door of a call says in the reader's language.
- * `canCheck`: a check can still be done for this call, so the call's screen shows the way to it. Not after
- * the last failed try: a button there would lead nowhere.
+ * `canCheck`: a check can still be done for this call, so the call's screen shows the way to it (for a host who
+ * must do the ID check again, the check's page leads there). Not after the last failed try, and not while staff
+ * compare by eye: a button there would lead nowhere.
  */
 export async function faceCheckAtEntry(hostId: string, call: Call): Promise<{ sentence: string; refusal: FaceCheckError; canCheck: boolean } | null> {
   const state = await faceCheckState(hostId, call.id);
   const kept = (refusal: FaceCheckError, canCheck: boolean) => ({ sentence: refusal.message, refusal, canCheck });
   if (state.kind === "no_tries") return kept(noTries(), false);
+  if (state.kind === "by_eye_waits") return kept(byEyeWaits(), false);
+  if (state.kind === "new_id") return kept(new FaceCheckError(FACE_CHECK_REFUSALS.newIdNeeded), true);
   if (state.kind !== "needed") return null;
   // Switched on but not set up: she is kept out all the same (a missing setting must never open the door), and
   // staff are told, once for each call, so that they set it up or switch the check off.
@@ -129,16 +151,41 @@ async function tellStaff(writer: Writer, hostId: string, call: Pick<Call, "id" |
 }
 
 /**
- * The one email to a host when a report "Someone else took my call" about her opens (decision 33), written in
- * the report's own step: from now on she is asked before each call. Not while the face check is switched off.
+ * Asked right before a report "Someone else took my call" is saved (plans/179, part 2, "when it is found out"):
+ * whether Stripe clearly no longer has the picture of this host's face. Then the report's own step asks her for a
+ * new ID check, and her one email says so. Any doubt is "no": a look that cannot be made (no key, Stripe does not
+ * answer, the key may not read it) is left to the door of her next call, which finds it out as before.
  */
-export async function tellHostOfFaceChecks(writer: Writer, hostId: string, reportId: string): Promise<void> {
+export async function idPictureGone(hostId: string, services: Pick<FaceServices, "idPicture"> = amazonAndStripe): Promise<boolean> {
+  try {
+    if ((await switches(db)).faceCheckOff) return false;
+    // (The check script hands in its own Stripe; the real one needs its key.)
+    if (services === amazonAndStripe && !identityResultsKeyConfigured()) return false;
+    const [check] = await db
+      .select({ stripeSessionId: schema.identityChecks.stripeSessionId })
+      .from(schema.identityChecks)
+      .where(and(eq(schema.identityChecks.userId, hostId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)))
+      .orderBy(desc(schema.identityChecks.createdAt))
+      .limit(1);
+    return check ? (await services.idPicture(check.stripeSessionId)) === "gone" : false;
+  } catch (error) {
+    console.error(`[face check] whether Stripe still has the ID picture of ${hostId} could not be looked up (${errorSummary(error)}); the door of the next call finds it out`);
+    return false;
+  }
+}
+
+/**
+ * The one email to a host when a report "Someone else took my call" about her opens (decision 33), written in
+ * the report's own step: she is asked once, before her next call. Not while the face check is switched off.
+ * `newId`: Stripe has no picture of her face any more, so the email asks for the ID check again instead.
+ */
+export async function tellHostOfFaceChecks(writer: Writer, hostId: string, reportId: string, newId = false): Promise<void> {
   if ((await switches(writer)).faceCheckOff) return;
   const [host] = await writer.select({ name: schema.user.name, email: schema.user.email, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, hostId));
   if (!host) return;
   // Written in HER language, not the reporter's (plans/171, part 5): asked through the report's own step.
   const said = safetyEmailSaid(await receiverLanguages(writer).of(host));
-  await queueEmail(writer, { to: host.email, ...faceHostEmail(said, { name: host.name, appUrl: appUrl(), supportEmail: SUPPORT_EMAIL }), key: `face-check:told:${reportId}` });
+  await queueEmail(writer, { to: host.email, ...faceHostEmail(said, { name: host.name, appUrl: appUrl(), supportEmail: SUPPORT_EMAIL, newId }), key: `face-check:told:${reportId}` });
 }
 
 /** Everything the check's page and its two addresses need to know about one call of this person, or null when it is not a call she hosts. */
@@ -148,13 +195,18 @@ export async function faceCheckFor(userId: string, callId: string, now: Date) {
   if (!call) return null;
   const room = roomState(call, now);
   const over = Boolean(call.cancelledAt || call.safetyEndedAt) || room === "closed";
-  const state = await faceCheckState(userId, call.id);
+  let state = await faceCheckState(userId, call.id);
+  // Her pass for this call closed the report, so nothing is asked any more: the page still says "Done".
+  if (state.kind === "not_needed") {
+    const [passed] = await db.select({ id: schema.faceChecks.id }).from(schema.faceChecks).where(and(eq(schema.faceChecks.userId, userId), eq(schema.faceChecks.callId, call.id), eq(schema.faceChecks.outcome, "passed"))).limit(1);
+    if (passed) state = { kind: "done" };
+  }
   const [profile] = await db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
   return {
     call,
     // A call that is over needs no check any more. What was decided for it stays said: "done", or "no tries left"
     // (the call that was cancelled because of them).
-    state: over && state.kind === "needed" ? ({ kind: "not_needed" } as FaceState) : state,
+    state: over && keptOut(state) ? ({ kind: "not_needed" } as FaceState) : state,
     /** A check is made only while the room is open, so a pass is never collected long before the call. */
     roomOpen: room === "open",
     agreed: await holdsFaceCheckNotice(userId, now),
@@ -165,9 +217,15 @@ export async function faceCheckFor(userId: string, callId: string, now: Date) {
 /** After the last failed try: the refusal with the number of tries and the support address. */
 const noTries = () => new FaceCheckError(FACE_CHECK_REFUSALS.noTries, { tries: FACE_TRIES, supportEmail: SUPPORT_EMAIL });
 
+/** While staff compare her new ID by eye: the refusal with the support address. */
+const byEyeWaits = () => new FaceCheckError(FACE_CHECK_REFUSALS.byEyeWaits, { supportEmail: SUPPORT_EMAIL });
+
 /** The refusal for a state in which no check can be started or finished. */
 function whyNot(state: FaceState): FaceCheckError {
-  return state.kind === "no_tries" ? noTries() : new FaceCheckError(state.kind === "done" ? FACE_CHECK_REFUSALS.done : FACE_CHECK_REFUSALS.notNeeded);
+  if (state.kind === "no_tries") return noTries();
+  if (state.kind === "by_eye_waits") return byEyeWaits();
+  if (state.kind === "new_id") return new FaceCheckError(FACE_CHECK_REFUSALS.newIdNeeded);
+  return new FaceCheckError(state.kind === "done" ? FACE_CHECK_REFUSALS.done : FACE_CHECK_REFUSALS.notNeeded);
 }
 
 /**
@@ -236,7 +294,7 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
   // (a setting taken away since this try began, or a server that does not have it).
   if (!faceCheckConfigured()) throw new FaceCheckError(FACE_CHECK_REFUSALS.notSetUp, { supportEmail: SUPPORT_EMAIL });
 
-  let outcome: "passed" | "failed" | "no_id_picture";
+  let outcome: "passed" | "failed" | "no_id_picture" | "id_picture_gone";
   try {
     const marks = passMarks();
     const live = await services.livenessResult(input.sessionId);
@@ -251,17 +309,27 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
         .where(and(eq(schema.identityChecks.userId, input.userId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)))
         .orderBy(desc(schema.identityChecks.createdAt))
         .limit(1);
-      const idPicture = check ? await services.idPicture(check.stripeSessionId) : null;
-      const alike = idPicture ? await services.similarity(live.picture, idPicture) : null;
-      outcome = alike === null ? "no_id_picture" : alike >= marks.match ? "passed" : "failed";
+      // (No passed check at all, because staff set hers aside: there is no picture either.)
+      const idPicture = check ? await services.idPicture(check.stripeSessionId) : "gone";
+      if (idPicture === "gone") outcome = "id_picture_gone";
+      else {
+        const alike = idPicture ? await services.similarity(live.picture, idPicture) : null;
+        outcome = alike === null ? "no_id_picture" : alike >= marks.match ? "passed" : "failed";
+      }
     }
   } catch (error) {
     // (Only the kind of error is written: never anything Amazon or Stripe sent.)
     console.error(`[face check] the check for call ${found.call.id} could not be made (${errorSummary(error)})`);
     throw new FaceCheckError(FACE_CHECK_REFUSALS.couldNot);
   }
-  // Stripe has no picture of her face, or none Amazon can read: nothing can be compared by machine. That is not
-  // a failed try, and it does not let her in either: staff are told, and she stays out until they have looked.
+  // Stripe no longer has the picture of her face: she is asked to do the ID check again, which stands for this
+  // check (plans/179, decision 8). Not a failed try, and nothing for staff to decide.
+  if (outcome === "id_picture_gone") {
+    await askForNewId(db, input.userId, input.now);
+    throw new FaceCheckError(FACE_CHECK_REFUSALS.newIdNeeded);
+  }
+  // Stripe will not hand the picture out, or Amazon cannot read it: nothing can be compared by machine. That is
+  // not a failed try, and it does not let her in either: staff are told, and she stays out until they have looked.
   if (outcome === "no_id_picture") {
     await tellStaff(db, input.userId, found.call, "no_id_picture");
     throw new FaceCheckError(FACE_CHECK_REFUSALS.noIdPicture, { supportEmail: SUPPORT_EMAIL });
@@ -316,6 +384,8 @@ async function writeLine(input: { id: string; userId: string; call: Call; outcom
     if (state.kind !== "needed") throw whyNot(state);
     await tx.insert(schema.faceChecks).values({ id: input.id, userId, callId: call.id, outcome });
     if (outcome === "by_eye") await tellStaff(tx, userId, call, "declined");
+    // A pass closes the report by itself, with the reason written on it (plans/179, decision 6): she is not asked again.
+    if (outcome === "passed") await closeStandInsForPass(tx as Changer, userId, "face", new Date());
     if (outcome !== "failed") return only({ outcome });
     const triesLeft = state.triesLeft - 1;
     if (triesLeft === 0) await tellStaff(tx, userId, call, "failed");

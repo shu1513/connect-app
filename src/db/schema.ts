@@ -364,20 +364,6 @@ export const appSignInAttempts = pgTable(
     /** When it was used up, by attaching or by a newer try. Used once. */
     usedAt: timestamp("used_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    /**
-     * A new ID check is asked of this host (plans/179, part 2, decision 8): a report "Someone else took my call"
-     * about her is open, and Stripe no longer has the picture of her face from her ID check, so no face check can be
-     * made. While set she can start an ID check again, with three tries counted from this moment, and cannot enter
-     * her calls. Emptied when a new check passes, and when no such report is open any more.
-     */
-    newIdAskedAt: timestamp("new_id_asked_at", { withTimezone: true }),
-    /**
-     * Her new ID check passed with ANOTHER ID than her first (a renewed passport, or a first check from before IDs
-     * were marked): the app cannot tell her from somebody else with their own ID (plans/86, decision 16), so staff
-     * compare by eye. Until they press "I compared: it is her", no face check is made with the new picture and she
-     * cannot enter her calls.
-     */
-    newIdByEyeAt: timestamp("new_id_by_eye_at", { withTimezone: true }),
   },
   (t) => [uniqueIndex("app_sign_in_attempts_state_uq").on(t.stateHash), uniqueIndex("app_sign_in_attempts_ticket_uq").on(t.ticketHash), index("app_sign_in_attempts_user_idx").on(t.userId)],
 );
@@ -494,6 +480,20 @@ export const hostProfiles = pgTable("host_profiles", {
    */
   textPostsStoppedAt: timestamp("text_posts_stopped_at", { withTimezone: true }),
   /** When the host said where they are based. (The name is from the time when that could only be the United States.) */
+  /**
+   * A new ID check is asked of this host (plans/179, part 2, decision 8): a report "Someone else took my call"
+   * about her is open, and Stripe no longer has the picture of her face from her ID check, so no face check can be
+   * made. While set she can start an ID check again, with three tries counted from this moment, and cannot enter
+   * her calls. Emptied when a new check passes, and when no such report is open any more.
+   */
+  newIdAskedAt: timestamp("new_id_asked_at", { withTimezone: true }),
+  /**
+   * Her new ID check passed with ANOTHER ID than her first (a renewed passport, or a first check from before IDs
+   * were marked): the app cannot tell her from somebody else with their own ID (plans/86, decision 16), so staff
+   * compare by eye. Until they press "I compared: it is her", no face check is made with the new picture and she
+   * cannot enter her calls.
+   */
+  newIdByEyeAt: timestamp("new_id_by_eye_at", { withTimezone: true }),
   usConfirmedAt: timestamp("us_confirmed_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

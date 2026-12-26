@@ -1,19 +1,23 @@
 /**
- * Testing tool: the automatic face check before a call (plans/62-stand-in-hosts.md, part 4), against
- * the local database, the running app and Stripe's test area. Amazon's and Stripe's answers about a
+ * Testing tool: the automatic face check before a call (plans/62-stand-in-hosts.md, part 4;
+ * plans/179-someone-else-took-my-call-without-staff.md, part 2), against the local database, the
+ * running app and Stripe's test area. Amazon's and Stripe's answers about a
  * face are PRETENDED: no picture exists anywhere in this script, and nothing is sent to Amazon.
  *
  * What it proves: nobody is asked without an open report "Someone else took my call"; a host with
- * one is asked before every call, on the website's address and on the phone app's, and a request
- * made directly to either is refused; without her tick no check is started and Amazon is not
- * asked; a pass lets her in for that one call only, and does not close the report; three fails
- * keep her out of that call, email staff once and pause nobody; a call that has not started is
- * then cancelled at no charge, its customer's real hold let go at once, and one that has started
- * is settled as for a host who did not come; a try is counted once however often its result is
+ * one is asked once, before her next call, on the website's address and on the phone app's, and a
+ * request made directly to either is refused; without her tick no check is started and Amazon is
+ * not asked; a pass lets her in and closes the report by itself, with the reason written on it, so
+ * she is not asked again, and the report still counts toward a second one; three fails keep her
+ * out of that call, email staff once and pause nobody; a call that has not started is then
+ * cancelled at no charge, its customer's real hold let go at once, and a booked one counts as a
+ * missed call; one that has started is settled as for a host who did not come; when Stripe no
+ * longer has the picture of her face she is asked to do the ID check again, the same ID closes the
+ * report, and another ID waits for staff's eye; a try is counted once however often its result is
  * asked for; a host in the EU or the UK may say no and enter, and staff are asked to compare by
  * eye; a host elsewhere may not; a pass made for one call is refused for another; nothing but the
  * one line is written; the switch turns it all off; and nothing else opens the door: not a
- * missing setting, not a missing ID picture, not Amazon or Stripe failing to answer.
+ * missing setting, not a picture Stripe will not hand out, not Amazon or Stripe failing to answer.
  *
  * Needs: the app running WITH pretended settings for the face check, so that its join check
  * counts it as set up (nothing this script asks of the app reaches Amazon or Stripe's ID pictures):
@@ -176,7 +180,7 @@ async function main() {
   const LIVE = new TextEncoder().encode(`pretended-live-picture-${RUN}`);
   const ID_PICTURE = new TextEncoder().encode(`pretended-id-picture-${RUN}`);
   const asked = { sessions: 0, results: 0, idPictures: [] as string[], compared: 0 };
-  const next = { reachable: true, stripeAnswers: true, finished: true, confidence: 99, hasIdPicture: true, similarity: 97 as number | null };
+  const next = { reachable: true, stripeAnswers: true, finished: true, confidence: 99, hasIdPicture: true, gone: false, similarity: 97 as number | null };
   const pretended: FaceServices = {
     async createSession() {
       if (!next.reachable) throw new Error("Amazon cannot be reached (pretended).");
@@ -191,7 +195,8 @@ async function main() {
     async idPicture(stripeSessionId) {
       asked.idPictures.push(stripeSessionId);
       if (!next.stripeAnswers) throw new Error("Stripe answered 503 for the picture (pretended).");
-      return next.hasIdPicture ? ID_PICTURE : null;
+      // "gone": Stripe clearly no longer has it. null: Stripe will not hand it out (a key that may not read it).
+      return next.gone ? "gone" : next.hasIdPicture ? ID_PICTURE : null;
     },
     async similarity(live, idPicture) {
       asked.compared++;
@@ -199,7 +204,9 @@ async function main() {
       return next.similarity;
     },
   };
-  const answer = (over: Partial<typeof next>) => Object.assign(next, { reachable: true, stripeAnswers: true, finished: true, confidence: 99, hasIdPicture: true, similarity: 97 }, over);
+  const answer = (over: Partial<typeof next>) => Object.assign(next, { reachable: true, stripeAnswers: true, finished: true, confidence: 99, hasIdPicture: true, gone: false, similarity: 97 }, over);
+  /** The look at Stripe when a report is saved: the same pretended answer, not counted among the pictures fetched for a check. */
+  const atReport: Pick<FaceServices, "idPicture"> = { idPicture: async () => (next.gone ? "gone" : ID_PICTURE) };
 
   // ---- People and calls -----------------------------------------------------------------------------------------
   /** Signs up through the website, confirms the email, finishes "18 and terms" (pretended), and signs in both ways: a browser's and the app's. */
@@ -223,12 +230,13 @@ async function main() {
   }
   type Person = Awaited<ReturnType<typeof newPerson>>;
   /** A host: a profile in a country, and a passed identity check whose Stripe number the pretended Stripe is asked for. */
-  async function newHost(name: string, country: string) {
+  async function newHost(name: string, country: string, idMark: string | null = null) {
     const host = await newPerson(name);
     const handle = `fc${RUN}${name}`;
     await db.insert(schema.hostProfiles).values({ userId: host.id, handle, handleKey: handle, displayName: `Host ${name} ${RUN}`, pricePer15Cents: 2000, status: "approved", usConfirmedAt: now, country });
     const stripeSessionId = `vs_face${RUN}${name}`;
-    await db.insert(schema.identityChecks).values({ userId: host.id, stripeSessionId, status: "verified", adult: true });
+    // (`idMark`: the mark of her ID, plans/86. A check from before IDs were marked has none.)
+    await db.insert(schema.identityChecks).values({ userId: host.id, stripeSessionId, status: "verified", adult: true, idMark });
     return { ...host, stripeSessionId };
   }
   /** Someone who never signs in: a customer in a call's record. */
@@ -258,12 +266,12 @@ async function main() {
     }
     await db.update(schema.calls).set({ closedAt: new Date(call.endsAt.getTime() + 5_000) }).where(eq(schema.calls.id, call.id));
   }
-  /** A customer reports that someone else took a call of this host: a past call the two were in together. The report stays open. */
-  async function reportAbout(host: { id: string }, tag: string) {
+  /** A customer reports that someone else took a call of this host: a past call the two were in together. The report stays open. `price`: what 15 minutes of that call cost (a report of a free call does not count toward a second one). */
+  async function reportAbout(host: { id: string }, tag: string, price = 0) {
     const fan = await silentPerson(`fan${tag}`);
-    const past = await newCall(host.id, fan.id, -120);
+    const past = await newCall(host.id, fan.id, -120, price);
     await attend(past, [["host", 0, 1800], ["customer", 0, 1800]]);
-    const sent = await R.createReport({ reporterId: fan.id, context: "call", contextId: past.id, reason: STAND_IN, text: "Check.", now: new Date() });
+    const sent = await R.createReport({ reporterId: fan.id, context: "call", contextId: past.id, reason: STAND_IN, text: "Check.", now: new Date(), faceServices: atReport });
     const [report] = await db.select().from(schema.reports).where(eq(schema.reports.reference, sent.reference));
     return report;
   }
@@ -315,11 +323,12 @@ async function main() {
     }
 
     // ------------------------------------------------------------------------------------------------------------
-    console.log("\n2. With an open report she is asked before every call; a direct request for an entry pass is refused");
-    const report = await reportAbout(mia, "1");
+    console.log("\n2. With an open report she is asked before her next call; a direct request for an entry pass is refused");
+    // (The report at hand changes below: her pass closes one, and the next part needs one that is open.)
+    let report = await reportAbout(mia, "1");
     {
       const told = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, mia.email), eq(schema.emailOutbox.subject, FACE_WORDS.hostSubject)));
-      check("when the report opens she gets one email: a face check before each call, come two minutes early; not who reported", told.length === 1 && told[0].body.includes(`A customer told ${APP_NAME} that someone else took one of your calls`) && told[0].body.includes("two minutes early") && !told[0].body.includes("fan1"), String(told.length));
+      check("when the report opens she gets one email: one face check before her next call, come two minutes early; not who reported, and not \"before each call\"", told.length === 1 && told[0].body.includes(`A customer told ${APP_NAME} that someone else took one of your calls`) && told[0].body.includes("one quick face check before you enter your next call") && told[0].body.includes("two minutes early") && !told[0].body.includes("each call") && !told[0].body.includes("fan1"), String(told.length));
       const state = await F.faceCheckState(mia.id, free.id);
       check(`a face check is needed for her call, with ${FACE_TRIES} tries`, state.kind === "needed" && state.triesLeft === FACE_TRIES, JSON.stringify(state));
       const web = await enterWeb(free.id, mia);
@@ -360,9 +369,10 @@ async function main() {
     }
 
     // ------------------------------------------------------------------------------------------------------------
-    console.log("\n4. A pass lets her in for that one call; nothing but the one line is written");
+    console.log("\n4. A pass lets her in and closes the report; nothing but the one line is written");
     {
       const counts = await rowCounts();
+      const [beforePass] = await db.select().from(schema.reports).where(eq(schema.reports.id, report.id));
       const started = await F.startFaceCheck({ userId: mia.id, callId: free.id, agreed: true, shown: noticeNow, now: new Date() }, pretended);
       const consent = await consentOf(mia.id);
       check("with the tick her agreement is written like the other agreements: the notice's version, the occasion, the moment", consent.length === 1 && consent[0].version === noticeNow && consent[0].occasion === "face_check", JSON.stringify(consent.map((c) => [c.version, c.occasion])));
@@ -395,13 +405,24 @@ async function main() {
       check("now she is handed an entry pass, both ways", gotPass(await enterWeb(free.id, mia)) && gotPass(await enterApp(free.id, mia)));
       check("and again when her connection drops and she comes back: the pass counts for the whole call", gotPass(await enterWeb(free.id, mia)));
       check("the page says she is done", words((await asBrowser(faceCheckPage(free.id), { jar: mia.web })).text).includes(FACE_WORDS.done));
-      check("a pass does not close the report", (await db.select().from(schema.reports).where(eq(schema.reports.id, report.id)))[0].status === "open");
+      // The pass closes the report by itself, with the reason written on it (plans/179, decision 6).
+      const [closed] = await db.select().from(schema.reports).where(eq(schema.reports.id, report.id));
+      const { passedFaceNote } = await import("../src/lib/safety/stand-in-words");
+      check("the pass closed the report by itself: the reason names her, the check and the day, and the report says which check did it", closed.status === "closed" && closed.closedAt !== null && closed.passedCheck === "face" && closed.adminNote === passedFaceNote(`Host mia ${RUN}`, closed.closedAt) && /^Host mia \w+ passed a face check before the call on \d{1,2} \w+ \d{4}\.$/.test(closed.adminNote ?? ""), `${closed.status} ${closed.adminNote}`);
+      check("nobody is emailed about that: not the customer who reported, and not staff", (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `report-closed:${report.id}%`))).length === 0);
+      check("the report's money is not touched by it, and no staff action is written", closed.moneyOutcome === beforePass.moneyOutcome && String(closed.moneyDecidedAt) === String(beforePass.moneyDecidedAt) && (await db.select().from(schema.adminActions).where(eq(schema.adminActions.targetUserId, mia.id))).length === 0);
 
-      // Her next call: asked again. (The first is moved out of the way first, so that entering asks nothing of the video service.)
+      // Her next call: not asked again. (The first is moved out of the way first, so that entering asks nothing of the video service.)
       await retire(free.id);
+      const notAsked = await newCall(mia.id, (await silentPerson("c2a")).id, 1);
+      check("for her next call she is not asked again: one pass was enough", (await F.faceCheckState(mia.id, notAsked.id)).kind === "not_needed" && gotPass(await enterWeb(notAsked.id, mia)) && gotPass(await enterApp(notAsked.id, mia)) && (await linesOf(mia.id, notAsked.id)).length === 0);
+      await retire(notAsked.id);
+
+      // Another customer reports her later: asked once more, before her next call.
+      report = await reportAbout(mia, "1b");
       const second = await newCall(mia.id, (await silentPerson("c2")).id, 1);
       const again = await enterApp(second.id, mia);
-      check("for her next call she is asked again: the pass was for that one call only", (await F.faceCheckState(mia.id, second.id)).kind === "needed" && (again.json as Refusal | null)?.error?.page === faceCheckPage(second.id));
+      check("a new report asks her again, before her next call", (await F.faceCheckState(mia.id, second.id)).kind === "needed" && (again.json as Refusal | null)?.error?.page === faceCheckPage(second.id));
       check("a session that was started for one call is refused for another", (await refused(F.finishFaceCheck({ userId: mia.id, callId: second.id, ...started, now: new Date() }, pretended))) === FACE_WORDS.notFinished && (await linesOf(mia.id, second.id)).length === 0);
       const agreedPage = await asBrowser(faceCheckPage(second.id), { jar: mia.web });
       check("she agreed to this version of the notice, so the box is not shown again", agreedPage.status === 200 && agreedPage.text.includes("data-face-check-notice") && !agreedPage.text.includes("data-face-check-agree"));
@@ -413,7 +434,10 @@ async function main() {
       const passedThen = await oneCheck(mia, second.id);
       const askedAgain = await F.finishFaceCheck({ userId: mia.id, callId: second.id, ...failedTry, now: new Date() }, pretended);
       check("a failed try asked for again after she has passed says how things stand now, and changes nothing: the call is not cancelled, and no line is added", failedOnce.outcome === "failed" && failedOnce.triesLeft === 2 && passedThen.outcome === "passed" && askedAgain.outcome === "passed" && (await callOf(second.id)).cancelledAt === null && (await linesOf(mia.id, second.id)).map((l) => l.outcome).join(",") === "failed,passed", JSON.stringify(askedAgain));
+      check("that pass closed the second report too", (await db.select().from(schema.reports).where(eq(schema.reports.id, report.id)))[0].passedCheck === "face");
       await retire(second.id);
+      // The parts below need a report that is open.
+      report = await reportAbout(mia, "1c");
     }
 
     // ------------------------------------------------------------------------------------------------------------
@@ -461,6 +485,18 @@ async function main() {
       check("her page says why: three tries, and that the customer is not charged", words((await asBrowser(faceCheckPage(paid.id), { jar: mia.web })).text).includes(FACE_WORDS.noTries(SUPPORT_EMAIL)));
       const [account] = await db.select().from(schema.user).where(eq(schema.user.id, mia.id));
       check("no automatic pause, and the report stays open", account.pausedAt === null && (await db.select().from(schema.reports).where(eq(schema.reports.id, report.id)))[0].status === "open");
+
+      // plans/179, part 2, B: that call was booked, so it counts as a missed call (plans/99). A call a customer cancelled still says nothing.
+      await db.insert(schema.bookings).values({ hostId: mia.id, customerId: paid.customerId, startsAt: paid.startsAt, endsAt: paid.endsAt, lengthMinutes: 30, breakMinutes: 0, pricePer15Cents: 2000, totalCents: 4000, freeCancelMinutes: 0, stage: "cancelled", requestKey: randomUUID(), requestedAt: now, decidedAt: now, callId: paid.id });
+      // (The helper writes this down once it has closed the room.)
+      await db.update(schema.calls).set({ closedAt: new Date() }).where(eq(schema.calls.id, paid.id));
+      const { runMissedCalls } = await import("../src/lib/missed-calls/missed-calls");
+      await runMissedCalls(new Date(), { hostIds: [mia.id] });
+      const [hostNow] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, mia.id));
+      const judged = await callOf(paid.id);
+      const byCustomer = await callOf(free.id);
+      check("the booked call Connect cancelled after her last failed try counts as a missed call: one in a row, and nothing is paused", judged.hostMissed === true && hostNow.missedInARow === 1 && hostNow.callsPausedAt === null, `${judged.hostMissed} ${hostNow.missedInARow} ${judged.missCheckedAt?.toISOString()}`);
+      check("a call the customer cancelled still says nothing about her", byCustomer.missCheckedAt !== null && byCustomer.hostMissed === null, `${byCustomer.hostMissed}`);
 
       // A call that has already started when she fails for the third time: it cannot be cancelled any more.
       const payer2 = await newPerson("payer2");
@@ -517,16 +553,95 @@ async function main() {
       check("a host in the United States cannot enter without it, also when the server is asked directly: nothing is written", (await refused(F.enterWithoutFaceCheck({ userId: mia.id, callId: usCall.id, now: new Date() }))) === FACE_WORDS.noElsewhere && (await linesOf(mia.id, usCall.id)).length === 0 && (await enterWeb(usCall.id, mia)).status === 403);
 
       // ----------------------------------------------------------------------------------------------------------
-      console.log("\n7. Stripe has no ID picture: the check cannot be made, and that does not let her in");
+      console.log("\n7. Stripe will not hand out the ID picture: the check cannot be made, and that does not let her in");
       answer({ hasIdPicture: false });
       const gone = await refused(oneCheck(mia, usCall.id));
       const noPicture = await staffEmails("Face check cannot be made", usCall.id);
       check("she is told that it cannot be made, no line is written and no try is counted", gone === FACE_WORDS.noIdPicture(SUPPORT_EMAIL) && (await linesOf(mia.id, usCall.id)).length === 0 && JSON.stringify(await F.faceCheckState(mia.id, usCall.id)) === JSON.stringify({ kind: "needed", triesLeft: FACE_TRIES }), gone);
-      check("she is still kept out, and staff are told why, once", (await enterWeb(usCall.id, mia)).status === 403 && noPicture.length === adminCount && noPicture[0].body.includes("could not be fetched from Stripe"), String(noPicture.length));
+      check("she is still kept out, and staff are told why, once; she is not sent to a new ID check", (await enterWeb(usCall.id, mia)).status === 403 && noPicture.length === adminCount && noPicture[0].body.includes("could not be fetched from Stripe") && (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, mia.id)))[0].newIdAskedAt === null, String(noPicture.length));
       answer({ similarity: null });
       check("a picture Amazon cannot read is the same: not a failed try, and no way in", (await refused(oneCheck(mia, usCall.id))) === FACE_WORDS.noIdPicture(SUPPORT_EMAIL) && (await linesOf(mia.id, usCall.id)).length === 0 && (await staffEmails("Face check cannot be made", usCall.id)).length === adminCount && (await enterWeb(usCall.id, mia)).status === 403);
       answer({});
       await retire(usCall.id);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------
+    console.log("\n7b. Stripe no longer has the ID picture: the ID check again, which stands for the face check");
+    {
+      // (This run's people have signed in many times: the attempt limit is emptied so that two more can.)
+      await db.delete(schema.rateLimit);
+      const I = await import("../src/lib/safety/identity");
+      const { passedIdNote } = await import("../src/lib/safety/stand-in-words");
+      const marksOf = async (hostId: string) => (await db.select({ askedAt: schema.hostProfiles.newIdAskedAt, byEyeAt: schema.hostProfiles.newIdByEyeAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)))[0];
+      const reportOf = async (id: string) => (await db.select().from(schema.reports).where(eq(schema.reports.id, id)))[0];
+      const idPage = (person: Person, next?: string) => asBrowser(next ? `/identity?next=${encodeURIComponent(next)}` : "/identity", { jar: person.web });
+      /** A new ID check that Stripe passed, with the mark of the ID it showed: the step the app runs when it reads the result. */
+      const passNewId = async (host: Person, tag: string, mark: string) => {
+        const [started] = await db.insert(schema.identityChecks).values({ userId: host.id, stripeSessionId: `vs_face${RUN}${tag}`, status: "started" }).returning();
+        return { saved: await I.saveAdultResult(host.id, started.id, { status: "verified", adult: true, verifiedName: host.name, checkedAt: new Date() }, mark), stripeSessionId: started.stripeSessionId, id: started.id };
+      };
+
+      // ---- Found out at the door of her next call; the new check shows the same ID.
+      const nia = await newHost("nia", "US", `fcmark-${RUN}-nia`);
+      const niaReport = await reportAbout(nia, "7a");
+      const call = await newCall(nia.id, (await silentPerson("c7a")).id, 1);
+      check("Stripe still had her picture when the report opened: she is asked for a face check, and her email says so", (await F.faceCheckState(nia.id, call.id)).kind === "needed" && (await marksOf(nia.id)).askedAt === null);
+      answer({ gone: true });
+      const staffBefore = (await staffEmails("Face check cannot be made", call.id)).length;
+      const told = await refused(oneCheck(nia, call.id));
+      check("at her check Stripe says the picture is gone: she is told to do the identity check again, no try is counted, and staff are not emailed", told === FACE_WORDS.newIdNeeded && (await linesOf(nia.id, call.id)).length === 0 && (await staffEmails("Face check cannot be made", call.id)).length === staffBefore && (await marksOf(nia.id)).askedAt !== null, told);
+      answer({});
+      const web = await enterWeb(call.id, nia);
+      const app = (await enterApp(call.id, nia)).json as Refusal | null;
+      check("she is kept out of the call, on both addresses, with the way to the check's page", JSON.stringify(await F.faceCheckState(nia.id, call.id)) === JSON.stringify({ kind: "new_id" }) && web.status === 403 && (web.json as { error?: string; why?: string } | null)?.error === FACE_WORDS.newIdNeeded && (web.json as { why?: string } | null)?.why === "face_check" && app?.error?.message === FACE_WORDS.newIdNeeded && app.error.page === faceCheckPage(call.id), `${web.status} ${web.text.slice(0, 100)}`);
+      const page = await asBrowser(faceCheckPage(call.id), { jar: nia.web });
+      check("the check's page says so and leads to the identity check, with the way back to this page; it shows no notice to tick", page.status === 200 && page.text.includes('data-face-check="new-id"') && words(page.text).includes(FACE_WORDS.newIdNeeded) && page.text.includes(`/identity?next=${encodeURIComponent(faceCheckPage(call.id))}`) && !page.text.includes("data-face-check-agree"), String(page.status));
+      check("no face check can be started meanwhile, and Amazon is not asked", (await refused(F.startFaceCheck({ userId: nia.id, callId: call.id, agreed: true, shown: noticeNow, now: new Date() }, pretended))) === FACE_WORDS.newIdNeeded);
+      const idBefore = await idPage(nia, faceCheckPage(call.id));
+      const pageState = await I.idPageState(nia.id);
+      check("her identity page shows the check again, with three tries of its own; everywhere else she still counts as a host with a confirmed ID", idBefore.status === 200 && idBefore.text.includes("data-id-what") && !idBefore.text.includes("data-id-tries") && pageState.passed === false && pageState.triesLeft === I.IDENTITY_TRIES && (await I.identityState(nia.id)).passed === true, `${idBefore.status} ${JSON.stringify(pageState)}`);
+      // A host nobody asked cannot start a second check.
+      const startRefused = await I.startNumberedCheck({ id: mia.id, email: mia.email }, () => `${BASE}/identity/return`, "check").then(() => "started", (error: Error) => error.message);
+      check("a host who passed and is not asked cannot start another ID check", startRefused === (await import("../src/lib/safety/identity-words")).ID_CHECK_REFUSALS.passedAlready, startRefused);
+      // A try that did not go through: one of HER three tries for this new check is used.
+      await db.insert(schema.identityChecks).values({ userId: nia.id, stripeSessionId: `vs_face${RUN}niafail`, status: "failed" });
+      check("a new check that fails uses one of its three tries; she is still asked", (await I.idPageState(nia.id)).triesLeft === I.IDENTITY_TRIES - 1 && (await F.faceCheckState(nia.id, call.id)).kind === "new_id");
+      const same = await passNewId(nia, "nianew", `fcmark-${RUN}-nia`);
+      const closed = await reportOf(niaReport.id);
+      check("the new check passes with the same ID: the report closes by itself, with its reason", same.saved === "passed" && closed.status === "closed" && closed.passedCheck === "id" && closed.adminNote === passedIdNote(`Host nia ${RUN}`, closed.closedAt!) && /passed a new ID check on \d{1,2} \w+ \d{4}\.$/.test(closed.adminNote ?? ""), `${same.saved} ${closed.status} ${closed.adminNote}`);
+      const after = await marksOf(nia.id);
+      check("nothing is asked of her any more: she enters, with no face check and no line, and her identity page says she passed", after.askedAt === null && after.byEyeAt === null && (await F.faceCheckState(nia.id, call.id)).kind === "not_needed" && gotPass(await enterWeb(call.id, nia)) && (await linesOf(nia.id, call.id)).length === 0 && (await I.idPageState(nia.id)).passed === true);
+      check("staff got no email about any of it", (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `new-id-by-eye:${same.id}:%`))).length === 0);
+      await retire(call.id);
+
+      // ---- Found out when the report is saved; the new check shows another ID.
+      const ola = await newHost("ola", "US", `fcmark-${RUN}-ola`);
+      answer({ gone: true });
+      const olaReport = await reportAbout(ola, "7b");
+      answer({});
+      const olaMail = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, ola.email), eq(schema.emailOutbox.subject, FACE_WORDS.hostSubject)));
+      check("Stripe has no picture when the report opens: she is asked at once, and her one email says to do the identity check again before her next call", (await marksOf(ola.id)).askedAt !== null && olaMail.length === 1 && olaMail[0].body.includes("Please do the identity check again before your next call") && olaMail[0].body.includes("/identity") && !olaMail[0].body.includes("face-check-notice"), `${olaMail.length}`);
+      const olaCall = await newCall(ola.id, (await silentPerson("c7b")).id, 1);
+      check("at her next call she is sent to the identity check", (await F.faceCheckState(ola.id, olaCall.id)).kind === "new_id" && (await enterWeb(olaCall.id, ola)).status === 403);
+      const picturesBefore = asked.idPictures.length;
+      const other = await passNewId(ola, "olanew", `fcmark-${RUN}-ola-renewed`);
+      const waits = await marksOf(ola.id);
+      const staffMail = await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `new-id-by-eye:${other.id}:%`));
+      check("the new check passes as an ID check, but with another ID: the report stays open, and staff get one email each to compare by eye", other.saved === "passed" && (await reportOf(olaReport.id)).status === "open" && waits.askedAt === null && waits.byEyeAt !== null && staffMail.length === adminCount && staffMail[0].subject.includes("did the ID check again with another ID"), `${other.saved} ${staffMail.length}`);
+      const olaWeb = await enterWeb(olaCall.id, ola);
+      const olaApp = (await enterApp(olaCall.id, ola)).json as Refusal | null;
+      check("until staff have compared she cannot enter, and is shown no button that leads nowhere", JSON.stringify(await F.faceCheckState(ola.id, olaCall.id)) === JSON.stringify({ kind: "by_eye_waits" }) && olaWeb.status === 403 && (olaWeb.json as { error?: string } | null)?.error === FACE_WORDS.byEyeWaits(SUPPORT_EMAIL) && (olaWeb.json as { why?: string } | null)?.why === undefined && olaApp?.error?.message === FACE_WORDS.byEyeWaits(SUPPORT_EMAIL) && olaApp.error.page === undefined && (await asBrowser(faceCheckPage(olaCall.id), { jar: ola.web })).text.includes('data-face-check="by-eye-waits"'), `${olaWeb.status} ${olaWeb.text.slice(0, 100)}`);
+      check("no face check is made with the new picture meanwhile: starting one is refused, and Stripe is not asked for it", (await refused(F.startFaceCheck({ userId: ola.id, callId: olaCall.id, agreed: true, shown: noticeNow, now: new Date() }, pretended))) === FACE_WORDS.byEyeWaits(SUPPORT_EMAIL) && asked.idPictures.length === picturesBefore);
+      await R.comparedByEye({ reportId: olaReport.id, adminId: admin.id });
+      const cleared = await marksOf(ola.id);
+      check("staff press \"I compared: it is her\": the report closes, and she enters", (await reportOf(olaReport.id)).status === "closed" && (await reportOf(olaReport.id)).passedCheck === null && cleared.askedAt === null && cleared.byEyeAt === null && gotPass(await enterWeb(olaCall.id, ola)));
+      await retire(olaCall.id);
+      // A later report: a face check again, and now with the picture of the new ID check.
+      await reportAbout(ola, "7c");
+      const olaNext = await newCall(ola.id, (await silentPerson("c7c")).id, 1);
+      const olaPass = await oneCheck(ola, olaNext.id);
+      check("from then on a face check compares with the picture of her new ID check", olaPass.outcome === "passed" && asked.idPictures[asked.idPictures.length - 1] === other.stripeSessionId, asked.idPictures[asked.idPictures.length - 1]);
+      await retire(olaNext.id);
     }
 
     // ------------------------------------------------------------------------------------------------------------
@@ -597,7 +712,7 @@ async function main() {
       }
       check(`neither pretended picture, nor one of Amazon's session numbers, is in any of the ${columns.length} columns that could hold one`, found === "", found);
       const all = await db.select().from(schema.faceChecks).where(inArray(schema.faceChecks.userId, made));
-      check("this run's lines: two passes, seven fails (three for each of two calls, and one before a pass), one by eye", all.map((l) => l.outcome).sort().join(",") === "by_eye,failed,failed,failed,failed,failed,failed,failed,passed,passed", all.map((l) => l.outcome).sort().join(","));
+      check("this run's lines: three passes, seven fails (three for each of two calls, and one before a pass), one by eye", all.map((l) => l.outcome).sort().join(",") === "by_eye,failed,failed,failed,failed,failed,failed,failed,passed,passed,passed", all.map((l) => l.outcome).sort().join(","));
       const notice = await asBrowser("/face-check-notice");
       const idNotice = await asBrowser("/identity-notice?version=2026-12-01");
       check("the Face Check Notice has its own page, a draft; the Identity Check Notice's next version has the face check and the rule for destroying face data", notice.status === 200 && notice.text.includes("Draft. Not in force yet.") && words(notice.text).includes("Amazon Web Services") && idNotice.status === 200 && words(idNotice.text).includes("The face check before a call") && words(idNotice.text).includes("Our rule for destroying face data"), `${notice.status} ${idNotice.status}`);
@@ -621,8 +736,10 @@ async function main() {
     for (const one of reports) await quietly(db.delete(schema.emailOutbox).where(or(like(schema.emailOutbox.dedupeKey, `report:${one.id}:%`), like(schema.emailOutbox.dedupeKey, `report-closed:${one.id}`), like(schema.emailOutbox.dedupeKey, `face-check:told:${one.id}`))));
     for (const id of mine) await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `face-check:%:${id}:%`)));
     await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `facecheck-${RUN}-%`)));
+    await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.subject, `%Host ola ${RUN} did the ID check again%`)));
     await quietly(db.delete(schema.faceChecks).where(inArray(schema.faceChecks.userId, ids)));
     await quietly(db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids)));
+    await quietly(db.delete(schema.idClaims).where(inArray(schema.idClaims.userId, ids)));
     await quietly(db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids)));
     await quietly(db.delete(schema.adminActions).where(inArray(schema.adminActions.targetUserId, ids)));
     await quietly(db.delete(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids))));
@@ -632,6 +749,7 @@ async function main() {
     await quietly(db.delete(schema.payoutFees).where(inArray(schema.payoutFees.paymentId, paymentIds)));
     await quietly(db.delete(schema.collectionItems).where(inArray(schema.collectionItems.paymentId, paymentIds)));
     await quietly(db.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, paymentIds)));
+    await quietly(db.delete(schema.bookings).where(inArray(schema.bookings.callId, mine)));
     await quietly(db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, mine)));
     await quietly(db.delete(schema.payments).where(inArray(schema.payments.id, paymentIds)));
     await quietly(db.delete(schema.calls).where(inArray(schema.calls.id, mine)));

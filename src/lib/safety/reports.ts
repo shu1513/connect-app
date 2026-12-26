@@ -25,7 +25,9 @@ import { recordAdminAction } from "./audit";
 import { AUTO_PAUSE, AUTO_PAUSE_WORDS, type PauseCause } from "./auto-pause-rules";
 import { block } from "./blocks";
 import { safetyEmailSaid } from "./email-said";
-import { tellHostOfFaceChecks } from "./face-check";
+import { idPictureGone, tellHostOfFaceChecks } from "./face-check";
+import type { FaceServices } from "./face-services";
+import { askForNewId, clearNewIdMarks } from "./new-id";
 import { keepMessages, type KeptSummary, keptSummaries, MessageGoneError, reportableMessage } from "./kept-messages";
 import { isRuleKey, pausedEmail, reportClosedEmail, warningEmail, type PauseWhy } from "./person-emails";
 import { isAboutAPost, type ReportBlock, type ReportedBack, REPORT_TEXT_MAX } from "./report-words";
@@ -205,7 +207,7 @@ export type ReportOutcome = {
  * call's record (plans/179, part 1: stand-in-money.ts); and a second such report about a host,
  * from a different customer, pauses her at once.
  */
-export async function createReport(input: { reporterId: string; context: string; contextId: string; reason: string; text: string; now: Date }): Promise<ReportOutcome> {
+export async function createReport(input: { reporterId: string; context: string; contextId: string; reason: string; text: string; now: Date; /** Only the check scripts: a pretended Stripe for the look at the host's ID picture. */ faceServices?: Pick<FaceServices, "idPicture"> }): Promise<ReportOutcome> {
   const reason = REPORT_REASONS.find((r) => r.key === input.reason);
   if (!reason) throw new ReportError(REFUND_REFUSALS.chooseReason);
   const text = input.text.replace(/\s+/g, " ").trim();
@@ -218,6 +220,10 @@ export async function createReport(input: { reporterId: string; context: string;
   if (reportedId === input.reporterId) throw new ReportError(REPORT_REFUSALS.self);
   const [profile] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, reportedId));
   const full = { ...snapshot, profile: profile ? { displayName: profile.displayName, handle: profile.handle, about: profile.about } : null };
+  // "Someone else took my call": looked up once, before the report's own step (it asks Stripe), whether Stripe still
+  // has the picture of the host's face. If it clearly has not, she is asked for a new ID check in that step, and her
+  // one email says so (plans/179, part 2).
+  const newId = standIn ? await idPictureGone(reportedId, input.faceServices) : false;
 
   const report = await db.transaction(async (tx) => {
     // One reporter at a time, so many reports sent at the same moment cannot slip past the daily limit together.
@@ -255,8 +261,10 @@ export async function createReport(input: { reporterId: string; context: string;
     if (textPostId) await hideAtThreeReports(tx, textPostId, input.now);
     // The money of that call waits: what is on hold is marked for review, with a sentence that names this report.
     if (callId) await holdMoneyForStandIn(tx, callId, row.reference);
-    // And the host is told, in general words, that a face check is asked before her calls from now on (part 4, decision 33).
-    if (callId) await tellHostOfFaceChecks(tx, reportedId, row.id);
+    // And the host is told, in general words, that a face check is asked before her next call (part 4, decision 33;
+    // plans/179, decision 11), or the ID check again where Stripe has no picture of her face any more.
+    if (callId && newId) await askForNewId(tx, reportedId, input.now);
+    if (callId) await tellHostOfFaceChecks(tx, reportedId, row.id, newId);
     // "Someone under 18" about a post: its pictures are kept away from the everyday checkers while the report is open.
     if (marksPictures) await markSuspectedByReport(tx, input.contextId, input.now);
     // A report made from a message: the stretch of the conversation that is kept with it, in this same step. If
@@ -432,6 +440,9 @@ export async function comparedByEye(input: { reportId: string; adminId: string }
   const [report] = /^[0-9a-f-]{36}$/i.test(input.reportId) ? await db.select().from(schema.reports).where(eq(schema.reports.id, input.reportId)) : [];
   if (!report || report.reason !== STAND_IN) throw new ReportError("Report not found.");
   await closeReport({ ...input, note: STAND_IN_BY_EYE, byEye: true });
+  // A new ID check that waited for staff's eye (./new-id.ts) has been looked at with it: from now on its picture is
+  // the one a face check compares with.
+  await clearNewIdMarks(db, report.reportedId);
 }
 
 /**

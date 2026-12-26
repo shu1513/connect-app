@@ -27,6 +27,7 @@
  * lying around in its surroundings for something else.
  */
 import { CompareFacesCommand, CreateFaceLivenessSessionCommand, GetFaceLivenessSessionResultsCommand, RekognitionClient } from "@aws-sdk/client-rekognition";
+import Stripe from "stripe";
 import { isDefiniteRefusal } from "@/lib/payments/stripe";
 import { identityResults, identityResultsKeyConfigured } from "./identity";
 
@@ -40,8 +41,14 @@ export type FaceServices = {
    * picture of the face from the video, or null when Amazon has none.
    */
   livenessResult(sessionId: string): Promise<{ finished: boolean; confidence: number; picture: Uint8Array | null }>;
-  /** Stripe: the picture of the face from this identity check, or null when Stripe clearly has none to give (deleted there, or the key may not read it). Throws when Stripe could not be asked or the picture could not be loaded: that is tried again. */
-  idPicture(stripeSessionId: string): Promise<Uint8Array | null>;
+  /**
+   * Stripe: the picture of the face from this identity check. "gone": Stripe clearly has none any more (the check or
+   * its picture was deleted there), so the host is asked for a new ID check (plans/179, part 2). Null: Stripe would
+   * not hand it over for another reason (this key may not read it), which says nothing about the picture: no check
+   * can be made just now, and staff are told. Throws when Stripe could not be asked or the picture could not be
+   * loaded: that is tried again.
+   */
+  idPicture(stripeSessionId: string): Promise<Uint8Array | "gone" | null>;
   /** Amazon: how alike the face in the live picture and the face in the ID picture are, 0 to 100. Null when the two cannot be compared at all (Amazon finds no face in one of them, or the ID picture is too large or not a picture Amazon reads): that is not a failed try. */
   similarity(live: Uint8Array, idPicture: Uint8Array): Promise<number | null>;
 };
@@ -101,22 +108,31 @@ export const amazonAndStripe: FaceServices = {
     const stripe = identityResults();
     try {
       const session = await stripe.identity.verificationSessions.retrieve(stripeSessionId, { expand: ["last_verification_report"] });
+      // Stripe has deleted this check's personal data, or is deleting it ("redacted", Stripe's own word): the
+      // picture is gone, whatever placeholders the check still shows.
+      if (session.redaction) return "gone";
       const report = session.last_verification_report;
-      const file = report && typeof report !== "string" ? report.selfie?.selfie : null;
-      if (!file) return null;
+      // (Not handed out in full: nothing is known about the picture.)
+      if (typeof report === "string") return null;
+      // The check has no report any more, or its report has no picture of a face: Stripe deleted it.
+      const file = report?.selfie?.selfie;
+      if (!file) return "gone";
       // A link to the file that works for half a minute, read at once. The picture is never written anywhere.
       const link = await stripe.fileLinks.create({ file, expires_at: Math.floor(Date.now() / 1000) + 30 });
       if (!link.url) throw new Error("Stripe gave no address for the picture.");
       const response = await fetch(link.url);
-      // Stripe refuses to hand the picture over (a "4xx" answer: this key may not load it, or no longer): as good
-      // as none, and staff are told. Anything else is "could not be loaded just now": tried again, never taken
-      // for "there is none".
+      // The file is no longer there.
+      if (response.status === 404 || response.status === 410) return "gone";
+      // Stripe refuses to hand the picture over (another "4xx" answer: this key may not load it): no check can be
+      // made, and staff are told. Anything else is "could not be loaded just now": tried again, never taken for
+      // "there is none".
       if (response.status >= 400 && response.status < 500) return null;
       if (!response.ok) throw new Error(`Stripe answered ${response.status} for the picture.`);
       return new Uint8Array(await response.arrayBuffer());
     } catch (error) {
-      // Stripe's clear "no" (the check or its picture is gone, or this key may not read it): there is no picture to
-      // compare with, and staff are told. Anything else (Stripe could not be reached) is not known, and is tried again.
+      // Stripe knows no such check or file any more: gone. Its other clear "no" (this key may not read it): no check
+      // can be made, and staff are told. Anything else (Stripe could not be reached) is not known, and is tried again.
+      if (error instanceof Stripe.errors.StripeInvalidRequestError && error.code === "resource_missing") return "gone";
       if (isDefiniteRefusal(error)) return null;
       throw error;
     }

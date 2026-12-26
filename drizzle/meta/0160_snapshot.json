@@ -1,5 +1,5 @@
 {
-  "id": "f9b30262-4ea0-4101-8cc6-5866a3d90622",
+  "id": "0ca0f6f2-06f6-4979-80c5-9673454d13d9",
   "prevId": "f3452376-d07d-4d10-9373-286817641900",
   "version": "7",
   "dialect": "postgresql",
@@ -562,18 +562,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "new_id_asked_at": {
-          "name": "new_id_asked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "new_id_by_eye_at": {
-          "name": "new_id_by_eye_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -7223,6 +7211,18 @@
         },
         "text_posts_stopped_at": {
           "name": "text_posts_stopped_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "new_id_asked_at": {
+          "name": "new_id_asked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "new_id_by_eye_at": {
+          "name": "new_id_by_eye_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

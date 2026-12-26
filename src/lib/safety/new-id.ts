@@ -1,0 +1,111 @@
+/**
+ * "Someone else took my call", what a host's own check does (plans/179-someone-else-took-my-call-without-staff.md,
+ * part 2): a face check she passes at the door of a call closes the report by itself, with the reason written on
+ * it; and when Stripe no longer has the picture of her face, a new ID check is asked of her and stands for the
+ * face check.
+ *
+ * A new ID check counts by itself only when it shows the SAME ID as an earlier passed check of hers (the same
+ * mark, plans/86-one-id-one-account.md). With another ID, or with an earlier check from before IDs were marked,
+ * the app cannot tell her from somebody else with their own ID: staff compare by eye, and until they have, no
+ * face check is made with the new picture and she cannot enter her calls.
+ *
+ * A pass says nothing about the earlier call (decision 9): it never changes that call's money, and the report
+ * still counts toward the second report (`passed_check` on the report says how it closed).
+ *
+ * Nothing here reads the identity or the face-check code, so both can read this file.
+ */
+import { and, eq, ne } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { queueEmail } from "@/lib/email";
+import { passedFaceNote, passedIdNote, STAND_IN } from "./stand-in-words";
+
+type Reader = Pick<typeof db, "select">;
+type Writer = Pick<typeof db, "select" | "insert" | "update">;
+
+const openStandIn = (hostId: string) => and(eq(schema.reports.reportedId, hostId), eq(schema.reports.reason, STAND_IN), eq(schema.reports.context, "call"), eq(schema.reports.status, "open"));
+
+async function nameOf(reader: Reader, hostId: string): Promise<string> {
+  const [profile] = await reader.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  if (profile) return profile.displayName;
+  const [person] = await reader.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, hostId));
+  return person?.name ?? "The host";
+}
+
+/** The two marks on a host's profile: a new ID check is asked of her; her new ID waits for staff's eye. */
+export async function newIdMarks(reader: Reader, hostId: string): Promise<{ askedAt: Date | null; byEyeAt: Date | null }> {
+  const [profile] = await reader.select({ askedAt: schema.hostProfiles.newIdAskedAt, byEyeAt: schema.hostProfiles.newIdByEyeAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  return { askedAt: profile?.askedAt ?? null, byEyeAt: profile?.byEyeAt ?? null };
+}
+
+/** Stripe has no picture of her face any more: a new ID check is asked of her, from this moment. Asked once: a second finding moves nothing. */
+export async function askForNewId(writer: Writer, hostId: string, now: Date): Promise<void> {
+  const { askedAt, byEyeAt } = await newIdMarks(writer, hostId);
+  if (askedAt || byEyeAt) return;
+  await writer.update(schema.hostProfiles).set({ newIdAskedAt: now }).where(eq(schema.hostProfiles.userId, hostId));
+}
+
+/**
+ * Closes every open report "Someone else took my call" about this host, with the reason written on it and the
+ * check that did it. Nobody is emailed: the customer's one email is the one about the money. With no such
+ * report open any more, a new ID check is no longer asked of her either. Returns how many were closed.
+ */
+export async function closeStandInsForPass(tx: Writer, hostId: string, check: "face" | "id", now: Date): Promise<number> {
+  const name = await nameOf(tx, hostId);
+  const closed = await tx
+    .update(schema.reports)
+    .set({ status: "closed", adminNote: check === "face" ? passedFaceNote(name, now) : passedIdNote(name, now), closedAt: now, passedCheck: check })
+    .where(openStandIn(hostId))
+    .returning({ id: schema.reports.id });
+  await tx.update(schema.hostProfiles).set({ newIdAskedAt: null }).where(eq(schema.hostProfiles.userId, hostId));
+  return closed.length;
+}
+
+/**
+ * After a report of this kind closed some other way (the record shows the two never met; staff compared by eye):
+ * with none open any more, a new ID check is no longer asked of the host. A new ID that waits for staff's eye
+ * keeps waiting: nobody has compared it yet.
+ */
+export async function dropNewIdAskIfSettled(tx: Writer, hostId: string): Promise<void> {
+  const [open] = await tx.select({ id: schema.reports.id }).from(schema.reports).where(openStandIn(hostId)).limit(1);
+  if (!open) await tx.update(schema.hostProfiles).set({ newIdAskedAt: null }).where(eq(schema.hostProfiles.userId, hostId));
+}
+
+/** Staff compared by eye, "it is her": both marks come off, and from then on her newest ID picture is the one a face check compares with. */
+export async function clearNewIdMarks(tx: Writer, hostId: string): Promise<void> {
+  await tx.update(schema.hostProfiles).set({ newIdAskedAt: null, newIdByEyeAt: null }).where(eq(schema.hostProfiles.userId, hostId));
+}
+
+/** The email to staff when a host's new ID check shows another ID. English for good: only staff read it. */
+export const NEW_ID_STAFF = {
+  subject: (hostName: string) => `Please compare by eye: ${hostName} did the ID check again with another ID`,
+  text: (hostName: string, link: string) =>
+    `${hostName} was asked to do the ID check again, because Stripe no longer has the picture from the first check and a report "Someone else took my call" is open. The new check passed, but with another ID than the first one (a renewed passport, another document, or a first check from before IDs were marked). The app cannot tell whether it is the same person. The host cannot enter calls until you have compared by eye: the new ID picture at Stripe, the host's public accounts, and the reporter's picture if there is one. Then press "I compared: it is her" on the report:\n${link}`,
+};
+
+/**
+ * Called in the step that writes "passed" for an ID check (identity.ts), with that step's own database step.
+ * Only where a new ID check was asked of this host:
+ *   - the same ID as an earlier passed check of hers: the reports close with their reason ("same");
+ *   - another ID, or no earlier mark to compare with: the new picture waits for staff's eye ("by_eye"), and every
+ *     admin is emailed once.
+ * Null when no new ID check was asked of her: an ordinary first check.
+ */
+export async function newIdPassedIn(tx: Writer, userId: string, checkId: string, mark: string | null, now: Date, appUrl: string): Promise<"same" | "by_eye" | null> {
+  const [profile] = await tx.select({ askedAt: schema.hostProfiles.newIdAskedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
+  if (!profile?.askedAt) return null;
+  const earlier = await tx
+    .select({ mark: schema.identityChecks.idMark })
+    .from(schema.identityChecks)
+    .where(and(eq(schema.identityChecks.userId, userId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true), ne(schema.identityChecks.id, checkId)));
+  if (mark !== null && earlier.some((check) => check.mark === mark)) {
+    await closeStandInsForPass(tx, userId, "id", now);
+    return "same";
+  }
+  await tx.update(schema.hostProfiles).set({ newIdAskedAt: null, newIdByEyeAt: now }).where(eq(schema.hostProfiles.userId, userId));
+  const name = await nameOf(tx, userId);
+  const admins = await tx.select({ id: schema.user.id, email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
+  for (const admin of admins) {
+    await queueEmail(tx, { to: admin.email, subject: NEW_ID_STAFF.subject(name), text: NEW_ID_STAFF.text(name, `${appUrl}/admin/reports`), key: `new-id-by-eye:${checkId}:${admin.id}` });
+  }
+  return "by_eye";
+}

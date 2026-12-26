@@ -25,7 +25,7 @@ import { ENGLISH_FACE, FACE_NOTICE_NAME, FACE_TRIES, FACE_WORDS, faceAgreeSaid, 
 import { REPORT_PAGE_WORDS, REPORT_REFUSALS, REPORT_TERMS } from "./report-sentences";
 import { aboutSaid, ENGLISH_REPORT, noMoneyButSaid, noMoneySaid, pictureSaid, reasonSaid, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, REPORT_TEXT_MAX, REPORT_WORDS, reportNotice, reportPersonSaid, reportWhatSaid, rulesParts, yourReportSaid, type ReportSaid } from "./report-words";
 import { blockSaidIn, blockWebSaidIn, faceSaidIn, reportSaidIn } from "./said";
-import { ENGLISH_STAND_IN, STAND_IN_BY_EYE, STAND_IN_CONFIRMED, STAND_IN_NEVER_TOGETHER, STAND_IN_SAVED_BLANKS, STAND_IN_WORDS, standInReferenceOf, standInReviewReason, standInSavedPairs, standInThanksSaid, standInWaitingSaid, type StandInSaid } from "./stand-in-words";
+import { ENGLISH_STAND_IN, passedFaceNote, passedIdNote, STAND_IN_BY_EYE, STAND_IN_CONFIRMED, STAND_IN_NEVER_TOGETHER, STAND_IN_SAVED_BLANKS, STAND_IN_WORDS, standInReferenceOf, standInReviewReason, standInSavedPairs, standInThanksSaid, standInWaitingSaid, type StandInSaid } from "./stand-in-words";
 
 const source = (path: string) => readFileSync(path, "utf8");
 const mine: Area[] = ["report", "report-terms", "report-refusals", "block", "block-terms", "block-web-terms", "block-refusals", "face-check", "face-check-terms", "face-check-refusals", "safety-app"];
@@ -40,7 +40,7 @@ describe("where the sentences of a report, a block and the face check stand", ()
     // Nothing in an area is a function or a number.
     const count = (thing: unknown): number => (typeof thing === "string" ? 1 : thing !== null && typeof thing === "object" ? Object.values(thing).reduce((sum: number, one) => sum + count(one), 0) : Number.NaN);
     for (const area of mine) expect(count(AREAS[area]), area).toBe(sentencesOf(AREAS[area]).length);
-    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([28, 23, 12, 17, 8, 2, 2, 6, 5, 11, 4]);
+    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([28, 23, 12, 17, 8, 2, 2, 7, 5, 13, 4]);
     for (const area of mine) for (const one of sentencesOf(AREAS[area])) expect(one.english.trim(), `${area} ${one.name}`).not.toBe("");
   });
 
@@ -307,16 +307,19 @@ describe("the English reads word for word as the code before the move wrote it",
     expect(STAND_IN_WORDS.refundSentence).toBe("The customer reported that someone else took this call, and the two were in it together for 3 minutes or less.");
     expect(STAND_IN_WORDS.buttonByEye).toBe("I compared: it is her");
     expect([STAND_IN_CONFIRMED, STAND_IN_BY_EYE, STAND_IN_NEVER_TOGETHER]).toEqual(["Someone else took this call.", "Staff compared the pictures by eye: it is her.", "The call's record shows that the two were never in the call together."]);
+    // A report the host's own check closed by itself: the reason names her, the check and the day (by UTC).
+    expect(passedFaceNote("Maya Lee", new Date("2026-12-26T23:59:00Z"))).toBe("Maya Lee passed a face check before the call on 26 December 2026.");
+    expect(passedIdNote("Maya Lee", new Date("2027-01-02T00:00:00Z"))).toBe("Maya Lee passed a new ID check on 2 January 2027.");
     for (const saved of [standInReviewReason(31), STAND_IN_WORDS.refundSentence]) expect(sentencesOf(REPORT_TERMS).map((one) => one.english)).not.toContain(saved);
   });
 
   it("the face check: its page, what she agrees to, and what keeps her out", () => {
     expect(FACE_TRIES).toBe(3);
     expect([FACE_WORDS.title, FACE_WORDS.button, FACE_WORDS.backToCall, FACE_WORDS.start]).toEqual(["Face check", "Do the face check", "Back to my call", "Start the face check"]);
-    expect(FACE_WORDS.needed).toBe("Before you enter this call, please do a quick face check. A customer told us that someone else took one of your calls, and we ask this before each call until we have looked into it.");
+    expect(FACE_WORDS.needed).toBe("Before you enter this call, please do a quick face check. A customer told us that someone else took one of your calls. One check that passes is enough.");
     expect(FACE_WORDS.noTries("help@example.test")).toBe("The face check did not pass 3 times, so you cannot enter this call. The customer is not charged for it. If you are the host of this page, write to help@example.test and a person will look at it.");
     expect(FACE_WORDS.why).toBe(
-      "A customer told us that someone else took one of your calls. Until our team has looked into it, we ask for a quick face check before each call you host. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept.",
+      "A customer told us that someone else took one of your calls. So we ask for one quick face check before this call. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept.",
     );
     expect(FACE_WORDS.notNeeded).toBe("No face check is needed for this call.");
     expect(FACE_WORDS.notOpenYet).toBe("The face check opens when the call's room opens, 5 minutes before the call starts. Please come back then.");
@@ -341,7 +344,10 @@ describe("the English reads word for word as the code before the move wrote it",
     expect(FACE_WORDS.cameraProblem).toBe("The camera could not be used, or the check was stopped. Nothing was counted. Please try again.");
     expect(FACE_WORDS.noIdPicture("help@example.test")).toBe("The face check cannot be made: the picture from your identity check could not be used. You cannot enter this call until our team has looked. They have been told. You can also write to help@example.test.");
     // The email to the host is written in her language from the area "safety-email-terms" (part 5, piece 5j); in English it is as before.
-    expect(FACE_WORDS.hostSubject).toBe("A face check before your calls");
+    expect(FACE_WORDS.hostSubject).toBe("A face check before your next call");
+    expect(FACE_WORDS.newIdNeeded).toBe("Before you enter this call, please do the identity check again. A customer told us that someone else took one of your calls, and the picture from your first identity check is no longer there to compare with.");
+    expect(FACE_WORDS.byEyeWaits("help@example.test")).toBe("Your new identity check shows another ID than your first one, so a person on our team compares the pictures. You cannot enter this call until they have. They have been told. You can also write to help@example.test.");
+    expect(FACE_WORDS.newIdButton).toBe("Do the identity check");
     expect(AREAS["safety-email-terms"].faceSubject).toBe(FACE_WORDS.hostSubject);
   });
 
