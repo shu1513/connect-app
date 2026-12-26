@@ -17,7 +17,8 @@
  *      server and changes nothing.
  *   5. A support person's refund: the form offers at most $100 of one payment, more is refused, and a payment the
  *      host has collected has no form and is refused when sent anyway.
- *   6. Nobody acts on themselves: not on a call they were in, not on their own account.
+ *   6. Nobody acts on themselves: not on a call they were in, not on their own account; "I compared: it is her"
+ *      closes the other open reports of that kind about the host, and never one the member of staff made.
  *   7. The app's alert emails go to masters only.
  *   8. "History": the two choices (which staff member, which person), the person by an email address that never
  *      stands in the page's address; the download of the earnings list is written down.
@@ -105,6 +106,7 @@ async function main() {
   if ((await fetch(`${BASE}/login`).catch(() => null))?.status !== 200) throw new Error(`The app is not running at ${BASE}.`);
   const { db, schema: s } = await import("../src/db");
   const Pictures = await import("../src/lib/projects/picture-steps");
+  const Reports = await import("../src/lib/safety/reports");
 
   const lines = readFileSync("test-accounts.local.md", "utf8").split("\n");
   const passwordOf = (email: string) => lines.find((l) => l.includes(email))?.split("|").map((c) => c.trim())[3] ?? "";
@@ -297,6 +299,18 @@ async function main() {
     check("a member of staff cannot close a report about themselves, with its number written another way either", noticeOf(closed.to) === OWN_REFUSAL && noticeOf(closedOtherwise.to) === OWN_REFUSAL && reportNow.status === "open", `${noticeOf(closed.to)} | ${noticeOf(closedOtherwise.to)} | ${reportNow.status}`);
     const picture = await send(`/api/report/${aboutAdmin.reference}/picture`, { jar: staff });
     check("and the picture of that report is \"not found\" for them", picture.status === 404, String(picture.status));
+    // "Someone else took my call", three open reports about the host: by Cory, by Ben, and by the test admin.
+    const standIn = async (reporterId: string, callId: string) => {
+      const [row] = await db.insert(s.reports).values({ reporterId, reportedId: hana.id, context: "call", contextId: callId, reason: "stand_in", text: `LEVELCHECK${RUN} someone else took my call` }).returning({ id: s.reports.id });
+      made.reports.push(row.id);
+      return row.id;
+    };
+    const byCory = await standIn(cory.id, small.callId);
+    const byBen = await standIn(ben.id, large.callId);
+    const byAdmin = await standIn(admin.id, ownCharged.callId);
+    await Reports.comparedByEye({ reportId: byCory, adminId: admin.id, seenNewId: "", seenAt: new Date(Date.now() + 1000).toISOString() });
+    const statusOf = async (id: string) => (await db.select({ status: s.reports.status }).from(s.reports).where(eq(s.reports.id, id)))[0]?.status;
+    check('"I compared: it is her" closes the other open report of that kind, and leaves the one this member of staff made open', (await statusOf(byCory)) === "closed" && (await statusOf(byBen)) === "closed" && (await statusOf(byAdmin)) === "open", `${await statusOf(byCory)} ${await statusOf(byBen)} ${await statusOf(byAdmin)}`);
     const warnings = (await stepsNamed("warning sent")).filter((step) => step.targetUserId === admin.id);
     check("no warning was written for the test admin", warnings.length === 0, String(warnings.length));
 

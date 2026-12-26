@@ -53,6 +53,15 @@ export function emailStateWords(status: string, bounced = false): string {
   return bounced ? "bounced" : status === "sent" ? "sent" : status === "failed" ? "failed" : "waiting";
 }
 
+/** How a person signs in, by the login tool's names: "a password and Google". Each way once, a password first. */
+const SIGN_IN_WAYS: Record<string, string> = { credential: "a password", google: "Google", facebook: "Facebook" };
+export function signInWords(ways: string[]): string {
+  const known = Object.keys(SIGN_IN_WAYS);
+  const said = [...new Set(ways)].sort((a, b) => (known.indexOf(a) + 1 || 99) - (known.indexOf(b) + 1 || 99)).map((way) => SIGN_IN_WAYS[way] ?? way);
+  if (said.length === 0) return "nothing yet";
+  return said.length === 1 ? said[0] : `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]}`;
+}
+
 export const PROFILE_WORDS: Record<string, string> = { pending: "Not live yet", approved: "Live", declined: "Declined", suspended: "Suspended" };
 
 export const SEARCH_WORDS_SAID = {

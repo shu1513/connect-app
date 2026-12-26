@@ -303,6 +303,32 @@ review page for each. Taken: these three.)*
   reset email". They are the person's own buttons pressed for them, with the same hourly allowance. Staff never see
   or set a password.
 
+**Built on 25 December 2026** (`scripts/admin-notes-check.ts` tries it against the real app):
+
+- **Notes** stand under the person's name, above the steps: "Notes (3)", the box with the button "Add a note", then
+  the notes, newest first, each with the time and who wrote it. The newest five stand open; older ones are folded
+  under "Older notes (2)". A note can be up to 2,000 characters long and keeps its line breaks. The same press sent
+  twice writes one note. Both levels read and write them. A table `admin_notes`.
+- **Nobody reads or writes the notes about their own account.** "The person never sees them" has to hold for a
+  member of staff too: a master's note about a support person is not on that support person's own page.
+- **A note is not written into the history a second time.** The note itself says who wrote it and when.
+- **Notes go when a deleted account's details are removed**, in the same step that replaces the name and the email
+  address (`src/lib/profiles/wiping.ts`): a note is free text about the person. Until then, while something is still
+  open for the person, staff keep them. An account that staff closed keeps its notes, like everything else of it.
+- **A person's emails** were on the page since part 1, with "sent", "waiting", "failed" or "bounced" and the reason.
+  Nothing was added.
+- **"Signs in with a password and Google"** is a line under the email address. It names the ways the account logs
+  in: a password, Google, Facebook. Instagram, TikTok and YouTube are not ways to log in here (a host connects them
+  to her page, and they are listed with her page), so the line does not name them, unlike the sentence above.
+- **The two buttons** stand under that line, for an account that is open. "Send the confirmation email again" stands
+  only while the address is not confirmed. Both go through the login tool's own two steps, so the email, its link,
+  its one hour and its language are the person's own, and it counts against the same allowance (five of one kind to
+  one address in an hour). When the allowance is used up the page says "This address has had 5 of these emails in
+  the last hour. Nothing was sent." Each email sent is written into the history. Both levels have both buttons.
+- **A gap from part 3, found by the automatic security check after it was merged, is closed here:** "I compared: it
+  is her" also closes the other open reports of that kind about the host, and one of those could be a report the
+  member of staff made themselves. It now leaves that one open for somebody else.
+
 ## The phone apps
 
 Nothing. The admin site is on the website only, and no screen of the apps changes. The new menu and pages are laid out
@@ -358,6 +384,14 @@ Four changes, one per part, each with its own check.
   there is always one.
 - **Hiding the buttons on a call or report a member of staff was part of.** The server refuses the press; drawing
   each list differently for each member of staff is more than a rare case needs.
+- **Changing or removing a note.** On purpose: a note that can be changed is no record. A wrong note is put right by
+  a second note. It needs: the lawyer's word, if a person has a right to have one corrected (section 125).
+- **Showing a person the notes about them, or a copy on request.** A question for the lawyer (section 125).
+- **More than the newest 200 notes on a page.** Nobody has that many. It needs: paging, once somebody does.
+- **Setting a password for a person, or logging in as them.** Never: the reset email goes to the account's own
+  address, and the person chooses the password.
+- **Confirming an email address by hand.** The person confirms it by the link. It needs: a rule for proving who is
+  asking, as for changing an address.
 - **A faster look-up for names.** Search reads the whole list of people, which is quick for thousands. It needs: a
   special index in the database once there are very many.
 

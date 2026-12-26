@@ -21,7 +21,7 @@
  *   4. When nothing at all is kept for a case any more, his cards are confirmed gone and the request
  *      to remove his ID pictures has reached Stripe, one last database step replaces his name and
  *      his email address, writes "finished", and queues the last email to the address as it was,
- *      once. (Stripe can take days to finish removing ID pictures. His name and address do not wait
+ *      once. Staff's notes about him go in the same step. (Stripe can take days to finish removing ID pictures. His name and address do not wait
  *      for that: our row with Stripe's reference waits on its own, and a later round removes it.)
  *
  * The one rule behind the list in step 2: afterwards nothing in the database says who the person
@@ -751,6 +751,9 @@ export async function wipe(userId: string, now: Date, outside: Outside = atStrip
       .where(and(eq(schema.emailOutbox.to, fresh.email), sql`${schema.emailOutbox.dedupeKey} like 'payout-came-back:%'`))
       .limit(1);
     if (late) return false;
+    // What staff wrote down about them (plans/178-admin-for-a-support-team.md, part 4) goes with the name: a note
+    // is free text about the person. Until here staff still have it, for the case that kept the name.
+    await tx.delete(schema.adminNotes).where(eq(schema.adminNotes.userId, userId));
     // A made-up address that no email can reach, different each time: the real one can sign up again one day.
     await tx.update(schema.user).set({ name: DELETED_NAME, email: `deleted-${randomUUID()}@deleted.invalid`, wipeFinishedAt: now, updatedAt: now }).where(eq(schema.user.id, userId));
     await queueEmail(tx, { to: fresh.email, ...removedEmail({ reference: userId, supportEmail: SUPPORT_EMAIL }, deletingEmailSaid(language)), key: `${LAST_EMAIL_KEY}${userId}` });

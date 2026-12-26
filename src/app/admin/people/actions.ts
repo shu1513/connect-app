@@ -1,6 +1,8 @@
 "use server";
 
 import { isOwn, OWN_REFUSAL } from "@/lib/admin/levels";
+import { isLoginEmail, LoginHelpError, sendLoginEmail } from "@/lib/admin/login-help";
+import { addNote, NoteError } from "@/lib/admin/notes";
 import { eq } from "drizzle-orm";
 import { RULES } from "@/lib/terms";
 import { redirect } from "next/navigation";
@@ -28,7 +30,7 @@ function back(text: string, formData?: FormData): never {
 }
 
 function problem(error: unknown): string {
-  if (error instanceof ProfileError) return error.message;
+  if (error instanceof ProfileError || error instanceof NoteError || error instanceof LoginHelpError) return error.message;
   console.error("[admin] action failed", error);
   return "Something went wrong. Nothing was changed. Please try again.";
 }
@@ -301,4 +303,30 @@ export async function takeCallsAgainAsAdminAction(formData: FormData) {
   if (!lifted) back(MISSED_CALLS_WORDS.adminNothing, formData);
   await recordAdminAction({ adminId: admin.id, action: "host takes calls again", targetUserId: userId, detail: away ? "A pause for being away was lifted by an admin." : "A pause for missed calls was lifted by an admin." });
   back(MISSED_CALLS_WORDS.adminLifted(membersTold > 0, away), formData);
+}
+
+/** A note about a person, for the rest of staff (plans/178-admin-for-a-support-team.md, part 4). Both levels. */
+export async function addNoteAction(formData: FormData) {
+  const admin = await requireAdmin();
+  let notice = "The note was added.";
+  try {
+    await addNote({ id: String(formData.get("noteId") ?? ""), adminId: admin.id, userId: String(formData.get("userId") ?? ""), typed: String(formData.get("text") ?? "") });
+  } catch (error) {
+    notice = problem(error);
+  }
+  back(notice, formData);
+}
+
+/** "Send the confirmation email again" and "Send a password reset email": the person's own buttons, pressed for them (part 4). Both levels. */
+export async function sendLoginEmailAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const kind = String(formData.get("kind") ?? "");
+  let notice = "Nothing was sent.";
+  try {
+    if (isLoginEmail(kind)) notice = await sendLoginEmail({ adminId: admin.id, userId: String(formData.get("userId") ?? ""), kind });
+  } catch (error) {
+    notice = error instanceof LoginHelpError ? error.message : "Something went wrong. The email may not have been sent: look at their emails below.";
+    if (!(error instanceof LoginHelpError)) console.error("[admin] a login email asked for by staff failed", error instanceof Error ? error.name : "unknown error");
+  }
+  back(notice, formData);
 }

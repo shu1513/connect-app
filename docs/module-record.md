@@ -25939,3 +25939,37 @@ again", so a double press by a support person was answered with the limit's sent
 limit comes after that look now. The merge of main in between brought one more alert email (a host's new ID,
 `src/lib/safety/new-id.ts`), which goes to masters only too, and main took the numbers 0160 and 0161 for its own database changes
 while this was built, so the admin level is `0162_admin_role.sql`.
+
+## Plan 178, part 4: notes about a person, how they sign in, help with logging in (25 December 2026)
+
+The last of the four parts of `plans/178-admin-for-a-support-team.md`.
+
+**What was built.**
+
+- A table `admin_notes` (`drizzle/0163_admin_notes.sql`): whom the note is about, who wrote it, the text, the time.
+  Its number comes from the form, so the same press sent twice writes one note. `src/lib/admin/notes-rules.ts`
+  (the limits, and a line break kept as one character), `src/lib/admin/notes.ts` (`notesOf`, `addNote`), the
+  action `addNoteAction`, and the section "Notes" on `src/app/admin/people/[id]/page.tsx`: the box, the newest
+  five, the older ones folded.
+- Nobody reads or writes the notes about their own account.
+- The step that removes a deleted person's details (`src/lib/profiles/wiping.ts`) removes the notes about them
+  together with their name.
+- `personFacts` reads how the account signs in; the page says "Signs in with a password and Google"
+  (`signInWords` in `src/lib/admin/words.ts`).
+- `src/lib/admin/login-help.ts` (`sendLoginEmail`) and `sendLoginEmailAction`: "Send the confirmation email
+  again" and "Send a password reset email" call the login tool's own two steps without the member of staff's
+  request, then look whether an email was written (the allowance of one address says nothing when it is used up),
+  and write the step into the history.
+- Left over from part 3, found by the automatic security check after the merge: "I compared: it is her" closed the
+  other open reports of that kind about the host, also one the member of staff had made. It leaves that one open
+  now (`src/lib/safety/reports.ts`), with a point in `scripts/admin-levels-check.ts`.
+- The handbook ("Notes", "Help with logging in"), the plan ("Built" notes, five more lines under what is not built),
+  and the lawyer file (section 125: what is built, question 2 widened).
+
+**Real check.** `scripts/admin-notes-check.ts` against a private database and the running app: 28 points, all
+pass. The first run found one fault: a form sends a line break as two characters, so a note was kept with them and
+a note of exactly 2,000 characters with a line break would have been refused; a line break is kept as one character
+now. `scripts/app-delete-check.ts` got points for the notes of a deleted person (kept while a case holds the name,
+gone with it).
+
+**Not tried:** the emails leaving through the sending service (the check reads them where they are written).

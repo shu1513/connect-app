@@ -4,9 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { LocalTime } from "@/components/local-time";
+import { notesOf, type NoteRow } from "@/lib/admin/notes";
+import { NOTE_MAX, NOTES_OPEN } from "@/lib/admin/notes-rules";
 import { personFacts, personLists, type PersonLists } from "@/lib/admin/person";
 import { isAccountNumber, PERSON_LIST_PAGE, PERSON_LISTS, personAddress, readList, readPage, type PersonList } from "@/lib/admin/search-rules";
-import { CALL_STATE_WORDS, emailStateWords, LIST_TITLES, MEMBERSHIP_WORDS, PROFILE_WORDS, STAGE_WORDS, standingWords, SUPPORT_KIND_WORDS, SUPPORT_STATE_WORDS } from "@/lib/admin/words";
+import { CALL_STATE_WORDS, emailStateWords, LIST_TITLES, MEMBERSHIP_WORDS, PROFILE_WORDS, signInWords, STAGE_WORDS, standingWords, SUPPORT_KIND_WORDS, SUPPORT_STATE_WORDS } from "@/lib/admin/words";
 import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
@@ -18,7 +20,7 @@ import { requireAdmin } from "@/lib/session";
 import { RULES } from "@/lib/terms";
 import { AdminFrame } from "../../admin-frame";
 import { liftPauseAction, pauseAction, warnAction } from "../../reports/actions";
-import { closeAccountAction, decideProfileAction, removePhotoAction, reopenAccountAction, takeCallsAgainAsAdminAction } from "../actions";
+import { addNoteAction, closeAccountAction, decideProfileAction, removePhotoAction, reopenAccountAction, sendLoginEmailAction, takeCallsAgainAsAdminAction } from "../actions";
 
 export const metadata: Metadata = { title: "A person" };
 export const dynamic = "force-dynamic";
@@ -34,7 +36,7 @@ const fold = "inline-block cursor-pointer rounded border border-neutral-500 px-3
  * "Hosts and accounts" before; pressed here, each answers here. The page is addressed by the account's number only.
  */
 export default async function AdminPersonPage(props: PageProps<"/admin/people/[id]">) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const { id } = await props.params;
   if (!isAccountNumber(id)) notFound();
   const now = new Date();
@@ -46,6 +48,8 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
   const whole = readList(query.list);
   const page = readPage(query.page);
   const lists = await personLists(person, { whole, page, now });
+  // Staff's notes about this person (part 4). Never on one's own page: the person never sees the notes about them.
+  const notes = whole || admin.id === person.id ? null : await notesOf(person.id);
   const host = person.host;
   /** A hold is not in effect while staff have the face check switched off (safety/hold.ts). */
   const holdsCount = !(await switches()).faceCheckOff;
@@ -74,6 +78,31 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
       <p className="mt-1 text-sm">
         {person.email} · {person.emailConfirmed ? "confirmed" : "not confirmed"} · joined <LocalTime iso={person.joinedAt.toISOString()} dateOnly year />
       </p>
+      <p className="mt-1 text-sm" data-person-sign-in>
+        Signs in with {signInWords(person.signInWays)}
+      </p>
+      {open && !whole && (
+        <div className="mt-2 flex flex-wrap gap-3 text-sm" data-person-login-help>
+          {!person.emailConfirmed && (
+            <form action={sendLoginEmailAction} data-login-email>
+              {from}
+              <input type="hidden" name="userId" value={person.id} />
+              <input type="hidden" name="kind" value="confirm" />
+              <button type="submit" className={button}>
+                Send the confirmation email again
+              </button>
+            </form>
+          )}
+          <form action={sendLoginEmailAction} data-login-email>
+            {from}
+            <input type="hidden" name="userId" value={person.id} />
+            <input type="hidden" name="kind" value="reset" />
+            <button type="submit" className={button}>
+              Send a password reset email
+            </button>
+          </form>
+        </div>
+      )}
       <p className="mt-1 text-sm opacity-70">Account {person.id}</p>
       {person.pausedAt && (
         <p className="mt-2 text-sm" data-person-paused>
@@ -97,6 +126,27 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
         <WholeList person={person} list={whole} page={page} lists={lists} />
       ) : (
         <>
+          {notes && (
+            <section className="mt-6 text-sm" data-person-notes>
+              <h2 className="text-lg font-semibold">Notes ({notes.total})</h2>
+              <form action={addNoteAction} className="mt-2" data-note-add>
+                {from}
+                <input type="hidden" name="userId" value={person.id} />
+                <input type="hidden" name="noteId" value={randomUUID()} />
+                <textarea name="text" required maxLength={NOTE_MAX} rows={2} aria-label="Add a note" className="block w-full max-w-xl rounded border border-neutral-400 bg-transparent px-2 py-1" />
+                <button type="submit" className={`mt-2 ${button}`}>
+                  Add a note
+                </button>
+              </form>
+              <NoteLines notes={notes.rows.slice(0, NOTES_OPEN)} />
+              {notes.rows.length > NOTES_OPEN && (
+                <details className="mt-3" data-notes-older>
+                  <summary className={fold}>Older notes ({notes.rows.length - NOTES_OPEN})</summary>
+                  <NoteLines notes={notes.rows.slice(NOTES_OPEN)} />
+                </details>
+              )}
+            </section>
+          )}
           {!person.admin && (
             <div className="mt-5 flex flex-wrap items-start gap-3 text-sm" data-person-steps>
               {open && (
@@ -291,6 +341,22 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
         </>
       )}
     </AdminFrame>
+  );
+}
+
+/** Staff's notes, newest first: when, who wrote it, and the note with its line breaks. */
+function NoteLines({ notes }: { notes: NoteRow[] }) {
+  return notes.length === 0 ? null : (
+    <ul className="mt-2 divide-y divide-neutral-300/40">
+      {notes.map((note) => (
+        <li key={note.id} className="py-2" data-note>
+          <p className="opacity-80">
+            <LocalTime iso={note.createdAt.toISOString()} year /> <span aria-hidden>·</span> {note.adminName}
+          </p>
+          <p className="mt-1 whitespace-pre-wrap break-words">{note.text}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
 

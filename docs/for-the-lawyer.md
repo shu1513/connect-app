@@ -8124,7 +8124,7 @@ row on the selfie no longer quotes the old button's name).
    said to him before he asks? His card is saved at that moment under the same words as for
    every request.
 
-## 125. Support staff in the admin site (new, plan 178, 25 December 2026; asked for by the founder; parts 1 to 3 are built, nobody but the founder has been added)
+## 125. Support staff in the admin site (new, plan 178, 25 December 2026; asked for by the founder; all four parts are built, nobody but the founder has been added)
 
 **What we plan.** Today one person, the founder, can open the admin site. The plan lets him add
 support staff, with two levels: "master" (the founder, everything) and "support" (nearly
@@ -8148,7 +8148,21 @@ the host has collected, touch a bank dispute or money a host owes back, move an 
 account, or download the yearly list of hosts' earnings. No member of staff can act on their
 own account, on a call they were in, or on a report they made or are named in. Every step staff
 take is written down with who took it, and the whole record can be read by staff member and by
-the person it was done to. The private notes are not built yet.
+the person it was done to.
+
+**The private notes are built too (part 4, 25 December 2026).** On a person's page staff can write a
+note of up to 2,000 characters; each is kept with who wrote it and when. No step of the app
+changes or removes one, and no screen shows a note to the person it is about. A member of staff
+does not see the notes about their own account. When a person deletes their account, the notes
+about them are removed in the step that replaces their name and email address, which is 29 days
+after the deletion at the earliest and later while a payment, a dispute or a report about them
+is still open. An account that staff closed keeps its notes. Nothing in the Privacy Policy
+mentions the notes yet.
+
+**Help with logging in (part 4).** Staff can send a person, to the address of their account
+only, the same two emails the person can ask for themselves: "confirm your email address" and
+"reset your password". Staff see neither the link nor a password, and each sending is written
+down with who pressed.
 
 **The questions.**
 
@@ -8156,8 +8170,10 @@ the person it was done to. The private notes are not built yet.
    person's account, calls, payments and reports? If support staff are contractors, or work
    from another country, what has to be in place (a contract, a mention in the policy)?
 2. The private notes are about a person. If Sam asks for a copy of his data, are the notes part
-   of it? How long may they be kept, and do they go when he deletes his account (the plan: with
-   the rest, unless something is kept for a case)?
+   of it, and may he ask for a wrong one to be corrected (staff cannot change or remove a note
+   today)? How long may they be kept? As built, they go when he deletes his account, together
+   with his name, and stay as long as the account exists otherwise. Does the Privacy Policy
+   have to say that staff keep notes?
 3. Should every look at a person's page be written down (who looked, at whom, when), or is the
    record of actions, and of each reading of kept messages, enough?
 4. A photo that staff "remove and report" (a suspected picture of child abuse) is locked and
