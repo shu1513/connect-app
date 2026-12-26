@@ -3,7 +3,7 @@
  * (plans/178-admin-for-a-support-team.md, part 1). Before, such a refund stood only on the refund itself: the
  * record of what staff did, and the history on the customer's page, did not have it.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { formatMoney } from "@/lib/payments/access";
 import { recordAdminAction } from "@/lib/safety/audit";
@@ -20,6 +20,8 @@ export const REFUND_ACTION = "refund of a call asked for";
  */
 export async function recordRefundAction(input: { adminId: string; refundId: string }): Promise<boolean> {
   return db.transaction(async (tx) => {
+    // The admin's answer waits on this, so it does not wait long for a refund's line that another step holds.
+    await tx.execute(sql`set local lock_timeout = '3s'`);
     const [refund] = await tx
       .select({ id: schema.refunds.id, paymentId: schema.refunds.paymentId, amountCents: schema.refunds.amountCents, decidedBy: schema.refunds.decidedBy, decidedAs: schema.refunds.decidedAs })
       .from(schema.refunds)

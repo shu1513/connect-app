@@ -25294,7 +25294,8 @@ in three different places, and could pause somebody only from a report about the
   calls (with each call's money on the card: held, charged, refunded; a membership's time is marked apart and
   never counted as money charged; a call that can be refunded has a "Refund" link that opens "Refund a call" on
   exactly that call), requests that did not become a call,
-  memberships, tips and contributions, reports about and by them, the emails written to their address, and what
+  memberships, tips and contributions, reports about and by them, the emails written to their address since the
+  account was made, and what
   staff did to the account. "All 34" opens one list alone, 50 lines a page. A host's page also has her page's
   state, her ID check, her confirmed accounts, when she was last active and what she has not collected.
 - **The buttons on a person's page are the steps that existed before**, with the same rules and the same emails:
@@ -25364,3 +25365,13 @@ than this part needs); a warning sent twice with one form writes two lines in th
 that is how these older actions behaved before this part, on the report page too); and an admin who rewrites the
 hidden "from" field of their own form gets the answer on another person's page (only an admin can, and nothing
 but where the sentence is shown changes).
+
+**CodeRabbit** (pull request 695) found nothing serious and named eight small points. Taken: a person's emails
+are now only those written since their account was made (an address can pass to a new account after an old one
+is deleted, and the old account's last email would have stood under the new person); a name kept with its accent
+written the other way was not found; a request waiting in a member's booking said "confirming the card"; a
+request for a call with no fixed length showed the price of its first stretch as if it were the whole price, and
+now shows its rate; the request's time lost its year once the page was drawn; the refund's line waits at most
+three seconds for the refund's record; and the browser check waited twenty seconds too long on two searches. Not
+taken, for the reason given under Astra: a refund whose line cannot be written at that moment has no line in the
+record.

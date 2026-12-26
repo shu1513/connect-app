@@ -197,8 +197,9 @@ async function main() {
     };
     /** Types into the search box and presses "Search"; waits for the box's answer to change. */
     const search = async (typed: string) => {
-      await inPage(`(() => { const box = document.querySelector("[data-admin-search]"); box.dataset.asked = "old"; box.querySelectorAll("ul, p").forEach((old) => old.setAttribute("data-old", "")); const input = box.querySelector("input[name=q]"); input.value = ${JSON.stringify(typed)}; box.querySelector("button[type=submit]").click(); })()`);
-      await until(`document.querySelector("[data-admin-search] button[type=submit]")?.disabled === false && document.querySelector("[data-admin-search] :is(ul, p):not([data-old])") !== null`);
+      const before = await inPage<string>(`document.querySelector("[data-admin-search]").dataset.asked ?? ""`);
+      await inPage(`(() => { const box = document.querySelector("[data-admin-search]"); box.querySelector("input[name=q]").value = ${JSON.stringify(typed)}; box.querySelector("button[type=submit]").click(); })()`);
+      await until(`document.querySelector("[data-admin-search] button[type=submit]")?.disabled === false && document.querySelector("[data-admin-search]").dataset.asked !== ${JSON.stringify(before)}`);
       await pause(150);
     };
     /** Presses the button of a form on the page and waits for the page that answers. */

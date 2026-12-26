@@ -3,7 +3,7 @@
  * the list of everybody on "Hosts and accounts". A person is one short line here; everything about them is on their
  * own page (person.ts). Nothing here checks who asks: the pages and actions that call it do (`requireAdmin`).
  */
-import { and, asc, count, eq, ilike, isNotNull, or, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, ilike, isNotNull, or, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { containsPattern, PEOPLE_PER_PAGE, SEARCH_SHOWN, type Asked, type PeopleShow } from "./search-rules";
 
@@ -39,7 +39,9 @@ export async function searchPeople(asked: Extract<Asked, { kind: "people" }>): P
   const everyWord = asked.words.map((word) => {
     const pattern = containsPattern(word);
     if (asked.handleOnly) return ilike(schema.hostProfiles.handle, pattern);
-    return or(ilike(schema.user.name, pattern), ilike(schema.user.email, pattern), ilike(schema.hostProfiles.handle, pattern), ilike(schema.hostProfiles.displayName, pattern), eq(schema.user.id, word));
+    // What was typed arrives in one way of writing accented letters (search-rules.ts); a name may be kept in the
+    // other, so the two names are compared in that same way. (Addresses and handles have no such letters.)
+    return or(sql`normalize(${schema.user.name}, NFC) ilike ${pattern}`, ilike(schema.user.email, pattern), ilike(schema.hostProfiles.handle, pattern), sql`normalize(${schema.hostProfiles.displayName}, NFC) ilike ${pattern}`, eq(schema.user.id, word));
   });
   const rows = await db
     .select(line)

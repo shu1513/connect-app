@@ -4,7 +4,7 @@
  * requests that did not become a call, memberships, tips and contributions, reports, the emails written to them, and
  * what staff did to their account. It only reads. Nothing here checks who asks: the page does (`requireAdmin`).
  */
-import { and, count, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "@/db";
 import { unsentEarnings } from "@/lib/payments/collect";
@@ -121,7 +121,8 @@ export type CallRow = Other & {
   /** Some or all of that time was given back. */
   memberTimeBack: boolean;
 };
-export type RequestRow = Other & { id: string; startsAt: Date; totalCents: number; stage: string };
+/** `payAfter`: a call with no fixed length, paid by the minute after it. Its `totalCents` is only its first stretch, so its price is its rate. */
+export type RequestRow = Other & { id: string; startsAt: Date; totalCents: number; payAfter: boolean; pricePer15Cents: number; stage: string };
 export type MembershipRow = Other & { id: string; status: string };
 export type SupportRow = Other & { id: string; kind: string; amountCents: number; status: string; createdAt: Date };
 export type ReportRow = { reference: number; side: "about" | "by"; reason: string; status: string; createdAt: Date };
@@ -151,7 +152,7 @@ async function namesOf(ids: string[]): Promise<Map<string, string>> {
  * The person's lists. Each holds its newest lines and how many there are in all. With `whole`, only that list is
  * read, one page of it; without, the first lines of every list.
  */
-export async function personLists(person: { id: string; email: string }, opts: { whole: PersonList | null; page: number; now: Date }): Promise<PersonLists> {
+export async function personLists(person: { id: string; email: string; joinedAt: Date }, opts: { whole: PersonList | null; page: number; now: Date }): Promise<PersonLists> {
   const { id } = person;
   /** How much of a list is read: nothing when another list is shown whole. */
   const cut = (list: PersonList) => (opts.whole === null ? { limit: PERSON_LIST_SHORT, offset: 0 } : opts.whole === list ? { limit: PERSON_LIST_PAGE, offset: (opts.page - 1) * PERSON_LIST_PAGE } : null);
@@ -221,7 +222,7 @@ export async function personLists(person: { id: string; email: string }, opts: {
       rows: rows.map((booking) => {
         const role = booking.hostId === id ? "host" : "customer";
         const otherId = role === "host" ? booking.customerId : booking.hostId;
-        return { id: booking.id, startsAt: booking.startsAt, totalCents: booking.totalCents, stage: booking.stage, role, otherId, otherName: names.get(otherId) ?? "?" };
+        return { id: booking.id, startsAt: booking.startsAt, totalCents: booking.totalCents, payAfter: booking.payAfter, pricePer15Cents: booking.pricePer15Cents, stage: booking.stage, role, otherId, otherName: names.get(otherId) ?? "?" };
       }),
     };
   };
@@ -284,7 +285,9 @@ export async function personLists(person: { id: string; email: string }, opts: {
   const emails = async (): Promise<Listed<EmailRow>> => {
     // By the address the account has now, as emails are written to it: one written to an address it had before is
     // not found. (An exact match, so the table's index on the address is used.)
-    const where = eq(schema.emailOutbox.to, person.email);
+    // Only since the account was made: an address can pass to a new account once an old one is deleted, and the old
+    // account's last emails are not this person's.
+    const where = and(eq(schema.emailOutbox.to, person.email), gte(schema.emailOutbox.createdAt, person.joinedAt));
     const part = cut("emails");
     if (!part) return none;
     const [[counted], rows] = await Promise.all([
@@ -342,6 +345,8 @@ export async function requestForStaff(id: string) {
     startsAt: booking.startsAt,
     lengthMinutes: booking.lengthMinutes,
     totalCents: booking.totalCents,
+    payAfter: booking.payAfter,
+    pricePer15Cents: booking.pricePer15Cents,
     memberMinutes: booking.memberMinutes,
     stage: booking.stage,
     requestedAt: booking.requestedAt,

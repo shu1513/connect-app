@@ -135,8 +135,8 @@ History (3)       Dec 20 · Anna · account paused
 - **"Reports"** has one count; each line says "about them" or "by them".
 - **A request's page for staff does not show the notes** the customer and the host wrote to each other. Staff read
   those only in a report one of the two made about the other, as the rule was before.
-- **"Emails"** are found by the address the account has now. An email written to an address it had before is not
-  listed.
+- **"Emails"** are found by the address the account has now, since the account was made. An email written to an
+  address it had before is not listed.
 - **The list of everybody** stands at the top of "Hosts and accounts" until the menu comes (part 2).
 
 **Not built in this part, and why:**

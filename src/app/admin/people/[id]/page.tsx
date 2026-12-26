@@ -393,7 +393,7 @@ function Rows({ list, lists }: { list: PersonList; lists: PersonLists }) {
           <Other id={request.otherId} name={request.otherName} />
         </span>
         {dot}
-        <span>{formatMoney(request.totalCents)}</span>
+        <span>{request.payAfter ? `${formatMoney(request.pricePer15Cents)} per 15 minutes` : formatMoney(request.totalCents)}</span>
         {dot}
         <span>{STAGE_WORDS[request.stage] ?? request.stage}</span>
       </li>

@@ -16,7 +16,7 @@ const START: SearchState = { asked: 0, said: null, lines: [] };
 export function AdminSearch() {
   const [state, formAction, pending] = useActionState<SearchState, FormData>(searchAction, START);
   return (
-    <div className="mb-6 text-sm" data-admin-search>
+    <div className="mb-6 text-sm" data-admin-search data-asked={state.asked}>
       <form action={formAction} className="flex flex-wrap items-center gap-2" role="search">
         <input
           name="q"

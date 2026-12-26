@@ -49,9 +49,11 @@ async function main() {
   async function person(name: string, extra: Partial<typeof schema.user.$inferInsert> = {}) {
     const id = `apc-${RUN}-${people.length}`;
     const email = `apc-${RUN}-${name.toLowerCase().replace(/[^a-z]/g, "")}-${people.length}@example.test`;
-    await db.insert(schema.user).values({ id, name, email, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York", ...extra });
+    // (Made a month ago: what was written to the person since then is theirs.)
+    const joinedAt = new Date(now.getTime() - 30 * DAY);
+    await db.insert(schema.user).values({ id, name, email, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York", createdAt: joinedAt, ...extra });
     people.push(id);
-    return { id, name, email };
+    return { id, name, email, joinedAt };
   }
   async function host(name: string, handle: string) {
     const made = await person(name);
@@ -121,13 +123,16 @@ async function main() {
       check("a host by her display name", ids(await find(`Linq${RUN} Live`)).join() === maya.id);
       check("by the account number", ids(await find(sam.id)).join() === sam.id);
       check("every word must be found: a first name with another person's last name finds nobody", (await find(`Sam Linq${RUN}`)).lines.length === 0);
+      // A name kept with its accent as a letter and a mark apart; typed with the accent in one letter, as keyboards do.
+      const jose = await person(`Jose\u0301 Tildeq${RUN}`);
+      check("a name with an accent is found whichever way the accent is written", ids(await find(`jos\u00e9 tildeq${RUN}`)).join() === jose.id && ids(await find(`JOSE\u0301 tildeq${RUN}`)).join() === jose.id);
       check("two words of one person find them, in either order", ids(await find(`parkq${RUN} sam`)).join() === sam.id);
       const byHandle = await find(`@${RUN}`);
       check('"@" looks at handles only: the customer with the same letters in his address is not found', ids(byHandle).join() === maya.id, ids(byHandle).join());
       check('a "%" that was typed finds nobody, not everybody', (await find("%%")).lines.length === 0);
       check('an "_" stands for itself too', (await find(`apc_${RUN}_sam`)).lines.length === 0 && ids(await find(`apc_${RUN}_maya`)).join() === maya.id);
       const everyoneOfRun = await find(`q${RUN}`);
-      check("each line says host or customer, and paused or closed", everyoneOfRun.lines.map((line) => `${line.name.split(" ")[0]}:${standingWords(line)}`).join("|") === "Bo:Customer|Cleo:Customer · Closed|Maya:Host|Pat:Customer · Paused|Sam:Customer", everyoneOfRun.lines.map((line) => standingWords(line)).join("|"));
+      check("each line says host or customer, and paused or closed", everyoneOfRun.lines.filter((line) => line.id !== jose.id).map((line) => `${line.name.split(" ")[0]}:${standingWords(line)}`).join("|") === "Bo:Customer|Cleo:Customer · Closed|Maya:Host|Pat:Customer · Paused|Sam:Customer", everyoneOfRun.lines.map((line) => standingWords(line)).join("|"));
       // 21 more people with one word in common: 20 are shown, and the answer says there are more.
       for (let i = 0; i < SEARCH_SHOWN + 1; i++) await person(`Crowd${RUN} Member${String(i).padStart(2, "0")}`);
       const crowd = await find(`crowd${RUN}`);
@@ -209,6 +214,8 @@ async function main() {
         { to: sam.email, kind: "notice", subject: `Your call with Maya ${RUN}`, body: "x", status: "sent", createdAt: new Date(now.getTime() - DAY) },
         { to: sam.email, kind: "notice", subject: `A failed one ${RUN}`, body: "x", status: "failed", lastError: "550 mailbox full", createdAt: now },
         { to: maya.email, kind: "notice", subject: `For Maya ${RUN}`, body: "x", status: "queued" },
+        // Written to the same address before this account was made: an older account's, which had the address then.
+        { to: sam.email, kind: "notice", subject: `To whoever had the address before ${RUN}`, body: "x", status: "sent", createdAt: new Date(now.getTime() - 60 * DAY) },
         { to: sam.email, kind: "notice", subject: `A bounced one ${RUN}`, body: "x", status: "sent", bouncedAt: now, lastError: "the mailbox does not exist", createdAt: new Date(now.getTime() - 2 * DAY) },
       ]);
       await db.insert(schema.adminActions).values({ adminId: boss.id, action: "account warned", targetUserId: sam.id, detail: "check" });
@@ -222,10 +229,10 @@ async function main() {
       check("a call that has not happened yet is booked; a cancelled one says so", row(future.id)?.state === "booked" && row(cancelledCall.id)?.state === "cancelled" && row(cancelledCall.id)?.chargedCents === 0);
       check('a call ended with "End call now" is ended, although its booked end has not come', row(endedEarly.id)?.state === "ended");
       check("a call booked with member time is marked, and its time's worth is not shown as money charged to a card", row(member.id)?.memberTime === true && row(member.id)?.chargedCents === 0 && row(member.id)?.memberTimeBack === false && row(refunded.id)?.memberTime === false);
-      check("requests: the waiting one is listed; the one that became a call is not", samLists.requests.total === 1 && samLists.requests.rows[0].id === waiting.id && samLists.requests.rows[0].stage === "waiting" && samLists.requests.rows[0].totalCents === 5000);
+      check("requests: the waiting one is listed; the one that became a call is not", samLists.requests.total === 1 && samLists.requests.rows[0].id === waiting.id && samLists.requests.rows[0].stage === "waiting" && samLists.requests.rows[0].totalCents === 5000 && samLists.requests.rows[0].payAfter === false && samLists.requests.rows[0].pricePer15Cents === 2500);
       check("memberships, and tips and contributions, from the customer's side", samLists.memberships.total === 1 && samLists.memberships.rows[0].role === "customer" && samLists.memberships.rows[0].status === "active" && samLists.support.total === 1 && samLists.support.rows[0].kind === "tip" && samLists.support.rows[0].amountCents === 500 && samLists.support.rows[0].role === "customer");
       check("reports: the one about him and the one by him, newest first", samLists.reports.total === 2 && samLists.reports.rows.map((report) => `${report.side}:${report.status}`).join() === "about:open,by:closed");
-      check("emails: his three and not the host's, newest first, with why one failed", samLists.emails.total === 3 && samLists.emails.rows[0].status === "failed" && samLists.emails.rows[0].lastError === "550 mailbox full" && samLists.emails.rows[1].status === "sent" && !samLists.emails.rows[1].bounced);
+      check("emails: his three, not the host's and not one written to his address before his account was made, newest first, with why one failed", samLists.emails.total === 3 && samLists.emails.rows[0].status === "failed" && samLists.emails.rows[0].lastError === "550 mailbox full" && samLists.emails.rows[1].status === "sent" && !samLists.emails.rows[1].bounced);
       check('an email that was sent and came back says "bounced", with why', samLists.emails.rows[2].bounced && samLists.emails.rows[2].lastError === "the mailbox does not exist" && emailStateWords(samLists.emails.rows[2].status, samLists.emails.rows[2].bounced) === "bounced" && emailStateWords("sent") === "sent");
       check("history: what staff did to his account, with who did it", samLists.history.total === 1 && samLists.history.rows[0].action === "account warned" && samLists.history.rows[0].adminName === boss.name);
 

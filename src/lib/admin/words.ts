@@ -25,7 +25,8 @@ export const CALL_STATE_WORDS: Record<string, string> = { cancelled: "cancelled"
 /** Where a request stands. Staff's words: a customer is never told "declined" (plans/141). */
 export const STAGE_WORDS: Record<string, string> = {
   card: "at the card step",
-  paying: "confirming the card",
+  // (A member's booking with membership time, between its start and its call being written.)
+  paying: "member booking not finished",
   waiting: "waiting for the host",
   accepted: "accepted",
   declined: "the host said no",

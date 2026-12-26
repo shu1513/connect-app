@@ -43,13 +43,13 @@ export default async function AdminRequestPage(props: PageProps<"/admin/requests
         <div className={line}>
           <dt className="w-32 opacity-70">When</dt>
           <dd>
-            <LocalTime iso={request.startsAt.toISOString()} minutes={request.lengthMinutes} year />
+            <LocalTime iso={request.startsAt.toISOString()} year /> · {request.payAfter ? "no fixed length" : `${request.lengthMinutes} minutes`}
           </dd>
         </div>
         <div className={line}>
           <dt className="w-32 opacity-70">Price</dt>
           <dd>
-            {formatMoney(request.totalCents)}
+            {request.payAfter ? `${formatMoney(request.pricePer15Cents)} per 15 minutes` : formatMoney(request.totalCents)}
             {(request.memberMinutes ?? 0) > 0 ? ` · ${request.memberMinutes} member minutes` : ""}
           </dd>
         </div>
