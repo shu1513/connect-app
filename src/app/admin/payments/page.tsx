@@ -37,7 +37,9 @@ const STATUS_LABEL: Record<string, string> = {
  * docs/admin-handbook.md, not on the page.
  */
 export default async function AdminPaymentsPage(props: PageProps<"/admin/payments">) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  // What only a master may do is not drawn for a support person (plans/178-admin-for-a-support-team.md, part 3).
+  const master = admin.role === "master";
   const query = await props.searchParams;
   const notice = readNotice("/admin/payments", query);
   const [{ total }] = await db.select({ total: count() }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId));
@@ -104,9 +106,11 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
         <Link href="/admin/refund" className={`inline-flex min-h-11 items-center ${link}`}>
           Refund a call
         </Link>
-        <Link href="/admin/waiting-earnings" className={`inline-flex min-h-11 items-center ${link}`}>
-          Earnings that still wait
-        </Link>
+        {master && (
+          <Link href="/admin/waiting-earnings" className={`inline-flex min-h-11 items-center ${link}`}>
+            Earnings that still wait
+          </Link>
+        )}
         <Link href="/admin/connection" className={`inline-flex min-h-11 items-center ${link}`}>
           Connection record
         </Link>
@@ -192,7 +196,7 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
         </>
       )}
 
-      {bank.open.length + bank.ended.length > 0 && (
+      {master && bank.open.length + bank.ended.length > 0 && (
         <>
           <h2 id="bank-disputes" className="mt-10 scroll-mt-4 text-lg font-semibold">
             Bank disputes ({bank.open.length} open)
@@ -284,7 +288,7 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
                   <td className="py-1.5 pr-3">{row.oldestReady ? <LocalTime iso={row.oldestReady.toISOString()} /> : "—"}</td>
                   <td className="py-1.5">
                     {deletedByOwner.has(hostId) && "Deleted by its owner: the helper sends it"}
-                    {closed.has(hostId) && !deletedByOwner.has(hostId) && (
+                    {master && closed.has(hostId) && !deletedByOwner.has(hostId) && (
                       <form action={finalCollection} className="flex flex-wrap items-center gap-3" data-final-collection>
                         <input type="hidden" name="hostId" value={hostId} />
                         <input type="hidden" name="collectionId" value={randomUUID()} />

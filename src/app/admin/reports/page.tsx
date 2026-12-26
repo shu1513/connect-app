@@ -35,7 +35,9 @@ export const metadata: Metadata = { title: "Reports" };
 const CONTEXT_LABEL: Record<string, string> = { call: "a call", booking: "a request", profile: "a host's page", post: "a post of a host's diary", video: "a video shown as a post", textpost: "a host's text post", message: "a message" };
 
 export default async function AdminReportsPage(props: PageProps<"/admin/reports">) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  // What only a master may do is not drawn for a support person (plans/178-admin-for-a-support-team.md, part 3).
+  const master = admin.role === "master";
   const notice = readNotice("/admin/reports", await props.searchParams);
   const [reports, byHand, paused] = await Promise.all([
     openReports(),
@@ -251,6 +253,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 <span>
                   R-{row.reference}: {row.hostName}
                 </span>
+                {master && (
                 <form action={finishedByHandAction}>
                   <input type="hidden" name="reportId" value={row.id} />
                   {/* Staff say which it is; the step checks it against the call's payments (reports.ts). */}
@@ -259,6 +262,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                     {row.taken ? STAND_IN_WORDS.buttonStands : STAND_IN_WORDS.buttonFinished}
                   </button>
                 </form>
+                )}
               </li>
             ))}
           </ul>

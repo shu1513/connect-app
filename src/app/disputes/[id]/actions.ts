@@ -12,7 +12,7 @@ import { answerObjection, cancelDebt, DebtError, holdDebt, objectToDebt, sendNot
 import { heldNotice } from "@/lib/disputes/takeback-words";
 import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
-import { requireAdmin, requireUser } from "@/lib/session";
+import { requireMaster, requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 
@@ -45,7 +45,7 @@ export async function chooseAction(formData: FormData) {
 
 /** The founder's button: the customer of a lost dispute may start new payments again. Written down as an admin action. */
 export async function allowPayingAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const id = String(formData.get("dispute") ?? "");
   if (!DISPUTE_ID.test(id)) redirect("/admin");
   const page = `/disputes/${id}`;
@@ -55,7 +55,7 @@ export async function allowPayingAction(formData: FormData) {
 
 /** The founder's button: a take-back that has only its notice is called off. Written down as an admin action; the host is told. */
 export async function cancelDebtAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const id = String(formData.get("dispute") ?? "");
   if (!DISPUTE_ID.test(id)) redirect("/admin");
   const debtId = String(formData.get("debt") ?? "");
@@ -98,7 +98,7 @@ export async function objectAction(formData: FormData) {
 
 /** The founder's button for an objection that came by email, with the day and time the email arrived, typed in the founder's own time zone. */
 export async function holdDebtAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const id = String(formData.get("dispute") ?? "");
   if (!DISPUTE_ID.test(id)) redirect("/admin");
   const debtId = String(formData.get("debt") ?? "");
@@ -116,7 +116,7 @@ export async function holdDebtAction(formData: FormData) {
 
 /** The founder's answer to an objection: it is taken after all, and the host is sent the answer as written. */
 export async function answerObjectionAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const id = String(formData.get("dispute") ?? "");
   if (!DISPUTE_ID.test(id)) redirect("/admin");
   const debtId = String(formData.get("debt") ?? "");
@@ -133,7 +133,7 @@ export async function answerObjectionAction(formData: FormData) {
 
 /** The founder's button when a take-back's notice (or the answer to an objection) did not arrive: it is sent again, and the days count from this one. */
 export async function sendAgainAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const id = String(formData.get("dispute") ?? "");
   if (!DISPUTE_ID.test(id)) redirect("/admin");
   const debtId = String(formData.get("debt") ?? "");

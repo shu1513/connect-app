@@ -25689,3 +25689,41 @@ one database).
 read that had already found two things, both fixed: a dispute's page for staff still led back to the first page, and
 an older refund step sent staff to the first page for its answer, where no answer is shown any more (that step is the
 host's only now). The read after Astra's fixes and after the merge of main found nothing more.
+
+## Plan 178, part 3: the two levels "master" and "support", the page Team, the whole History (25 December 2026)
+
+The third of four parts of plans/178-admin-for-a-support-team.md. Before it, every admin could do everything, an
+admin was made only by hand in the database, and "History" was one list with no way to narrow it.
+
+**What there is now.**
+
+- **A level on every admin** (`admins.role`, migration `0160_admin_role.sql`): "master" or "support". Every admin
+  there was is a master. `requireAdmin()` (`src/lib/session.ts`) reads it from the database on every request and
+  hands it on; `requireMaster()` answers "not found" to a support person. The rules that need no database are in
+  `src/lib/admin/levels.ts`, with their tests.
+- **Master only**, on the server: every switch on "Settings" (the page too), "Team", "Money owed" with "Owed by
+  hand", every staff step on a take-back's and a bank dispute's page (the staff view of those pages too), "Run a
+  final collection", "Settled by hand", "I finished the money" on a report, moving an ID, setting an ID check aside,
+  a higher top price, and the earnings list with its download. A support person's pages draw none of these buttons
+  or links, and their menu has no line for "Money owed", "Settings" and "Team" (`menuFor` in
+  `src/lib/admin/menu.ts`; `AdminFrame` asks for the level). "To do" has no row for bank disputes for them.
+- **A support person's refund**: up to $100 of one payment, counting everything given back of it before, and nothing
+  once the host has collected (`supportRefundRefusal`). On "Refund a call" and for a contribution or thank-you on
+  "Projects". The form offers what is left of the $100; a collected payment has one line and no form.
+- **Nobody acts on themselves**, a master either (`isOwn`, `src/lib/admin/own.ts`): the list is in the handbook.
+- **The app's alert emails go to masters only**, in the seven places that read "every admin".
+- **"Team"** (`/admin/team`, `src/lib/admin/team.ts`): one line per admin; "Add a support person" by the email
+  address of an account that exists, is confirmed and is open; "Remove", which deletes the admin line and every
+  login of that person in one step. Never oneself, never a master. Both are written into the history.
+- **"History"** has two choices: the staff member, from everyone who ever did a step, and the person a step was done
+  to, typed as an email address and kept in the page's address as the account's number only
+  (`src/lib/admin/history-rules.ts`). A refund of a contribution or tip and each download of the earnings list are
+  written down now.
+- **The handbook** (`docs/admin-handbook.md`) has the two levels, "Team" and "History". The lawyer file's section 125
+  says what is built.
+
+**Checked with the real app.** `scripts/admin-levels-check.ts`, against a private database: 49 points, all passing.
+It logs in as the test admin, adds and removes a support person through the page, turns the test admin into a
+support person for a moment to read every page and to press forms a master's page drew, and turns them back. Not
+tried, because they need Stripe: a support person's refund of $100 or less going through, a refund of a contribution
+or tip with its line in the history, and the missing "To do" row for bank disputes.

@@ -36,6 +36,8 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default async function AdminPeoplePage(props: PageProps<"/admin/people">) {
   const admin = await requireAdmin();
+  // What only a master may do is not drawn for a support person (plans/178-admin-for-a-support-team.md, part 3).
+  const master = admin.role === "master";
   // The rules a decision can name. The person is told the rule and the sentence typed beside it (plans/46, decision 11).
   const ruleOptions = RULES.map((rule) => (
     <option key={rule.key} value={rule.key}>
@@ -371,7 +373,8 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                     </button>
                   </form>
                 ))}
-              {identity.get(profile.userId)?.passed && (
+              {identity.get(profile.userId)?.passed && !master && <p className="mt-2">Identity confirmed. Name on the ID: {identity.get(profile.userId)?.verifiedName ?? "(not given)"}.</p>}
+              {master && identity.get(profile.userId)?.passed && (
                 <form action={identityAsideAction} className="mt-2 flex flex-wrap items-center gap-2">
                   <input type="hidden" name="userId" value={profile.userId} />
                   <input type="hidden" name="seenIdentity" value={identity.get(profile.userId)?.checkId ?? ""} />
@@ -406,6 +409,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                     ? `The ID is linked to a deleted account (${one.holder.id}): ${one.holder.kept && one.holder.kept in KEPT_WORDS ? KEPT_WORDS[one.holder.kept as keyof typeof KEPT_WORDS] : "kept"}.`
                     : `The ID is linked to the account of ${one.holder.name}, ${one.holder.email}${one.holder.closed ? ` (closed by ${APP_NAME})` : one.holder.paused ? " (paused)" : ""}.`}
               </p>
+              {master && (
               <form action={idMoveAction} className="mt-2 flex flex-wrap items-center gap-2">
                 <input type="hidden" name="checkId" value={one.checkId} />
                 <input type="hidden" name="holderId" value={one.holder?.id ?? ""} />
@@ -416,13 +420,14 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                   This ID belongs to this person: move it to them
                 </button>
               </form>
+              )}
             </li>
           ))}
         </ul>
       )}
 
       <h2 id="top-price" className="mt-10 text-lg font-semibold">A higher top price for one host ({raised.length})</h2>
-      {profiles.length === 0 ? (
+      {!master ? null : profiles.length === 0 ? (
         <p className="mt-2 text-sm opacity-70">There are no hosts yet.</p>
       ) : (
         <form action={setTopPriceAction} className="mt-3 flex flex-wrap items-end gap-3 text-sm" data-top-price-form>

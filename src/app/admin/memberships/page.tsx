@@ -54,7 +54,9 @@ const ENDED_HOW: Record<string, string> = {
  * instead of pressing their own button.
  */
 export default async function AdminMembershipsPage(props: PageProps<"/admin/memberships">) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  // What only a master may do is not drawn for a support person (plans/178-admin-for-a-support-team.md, part 3).
+  const master = admin.role === "master";
   const notice = readNotice("/admin/memberships", await props.searchParams);
   const now = new Date();
   // Every membership, with no cut-off: the counts and the lists of what needs a look must never leave an old one out.
@@ -96,9 +98,11 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
       <p className="mt-2 text-sm">
         The switch is{" "}
         <strong>{current.memberships === "off" ? "off" : current.memberships === "named" ? `on for ${current.membershipsHosts.length} named ${current.membershipsHosts.length === 1 ? "host" : "hosts"}` : "on for everyone"}</strong>.{" "}
-        <Link href="/admin/settings" className="underline underline-offset-2">
-          Settings
-        </Link>
+        {master && (
+          <Link href="/admin/settings" className="underline underline-offset-2">
+            Settings
+          </Link>
+        )}
       </p>
 
       <section className="mt-6 grid gap-3 text-sm sm:grid-cols-4">
@@ -150,7 +154,7 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
                 {request.stoppedBy ? (
                   <>
                     <strong>It needs a person.</strong> {request.stoppedBy}
-                    {request.byHand && (
+                    {master && request.byHand && (
                       <form action={settledByHandAction} className="mt-1" data-fourteen-settled>
                         <input type="hidden" name="membership" value={request.membershipId} />
                         <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 font-medium">

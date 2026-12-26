@@ -1,5 +1,7 @@
 "use server";
 
+import { isOwnReport, isOwnTextPost } from "@/lib/admin/own";
+import { isOwn, OWN_REFUSAL } from "@/lib/admin/levels";
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { inArray } from "drizzle-orm";
@@ -18,7 +20,7 @@ import { refusePost } from "@/lib/posts/sources";
 import { letPostAgain, letTextPostGo, showTextPostAgain, takeDownTextPost } from "@/lib/posts/text";
 import { removeIntroVideoByStaff } from "@/lib/intro/intro";
 import { INTRO_WORDS } from "@/lib/intro/words";
-import { requireAdmin } from "@/lib/session";
+import { requireAdmin, requireMaster } from "@/lib/session";
 import { backPath } from "../back-to";
 import { APP_NAME } from "@/lib/home/app-name";
 import { LANGUAGES, openLanguagesFrom } from "@/lib/home/languages";
@@ -53,6 +55,8 @@ export async function closeReportAction(formData: FormData) {
   const admin = await requireAdmin();
   let notice = "The report is closed and the reporter has been told.";
   try {
+    // Nobody closes a report they made, or one about them (plans/178-admin-for-a-support-team.md, part 3).
+    if (await isOwnReport(admin.id, String(formData.get("reportId") ?? ""))) throw new ReportError(OWN_REFUSAL);
     await closeReport({ reportId: String(formData.get("reportId") ?? ""), adminId: admin.id, note: String(formData.get("note") ?? "").trim() });
   } catch (error) {
     notice = problem(error);
@@ -68,6 +72,7 @@ export async function comparedByEyeAction(formData: FormData) {
   const admin = await requireAdmin();
   let notice = "The report is closed.";
   try {
+    if (await isOwnReport(admin.id, String(formData.get("reportId") ?? ""))) throw new ReportError(OWN_REFUSAL);
     await comparedByEye({ reportId: String(formData.get("reportId") ?? ""), adminId: admin.id });
   } catch (error) {
     notice = problem(error);
@@ -77,7 +82,7 @@ export async function comparedByEyeAction(formData: FormData) {
 
 /** "I finished the money": staff's word for a report whose money the app could not finish by itself (plans/179, part 1). */
 export async function finishedByHandAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   let notice = "Saved.";
   try {
     await finishedByHand({ reportId: String(formData.get("reportId") ?? ""), adminId: admin.id, stands: formData.get("stands") === "charged" ? "charged" : "not_charged" });
@@ -91,6 +96,7 @@ export async function warnAction(formData: FormData) {
   const admin = await requireAdmin();
   let notice = "The warning was sent.";
   try {
+    if (isOwn(admin.id, String(formData.get("userId") ?? ""))) throw new ReportError(OWN_REFUSAL);
     await warn({ adminId: admin.id, userId: String(formData.get("userId") ?? ""), ruleKey: String(formData.get("rule") ?? ""), note: String(formData.get("note") ?? "").trim(), requestId: requestIdOf(formData) });
   } catch (error) {
     notice = problem(error);
@@ -114,6 +120,7 @@ export async function pauseAction(formData: FormData) {
 
 export async function liftPauseAction(formData: FormData) {
   const admin = await requireAdmin();
+  if (isOwn(admin.id, String(formData.get("userId") ?? ""))) back(OWN_REFUSAL, formData);
   // The pause the page showed, by its moment: a page left open cannot lift a later pause of the same account.
   const since = new Date(String(formData.get("since") ?? ""));
   const lifted = Number.isNaN(since.getTime()) ? false : await liftPause({ adminId: admin.id, userId: String(formData.get("userId") ?? ""), since });
@@ -121,7 +128,7 @@ export async function liftPauseAction(formData: FormData) {
 }
 
 export async function switchesAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const { values, detail } = stopSwitchesFrom(formData);
   await setSwitches(values);
   await recordAdminAction({ adminId: admin.id, action: "stop switches set", detail });
@@ -138,6 +145,8 @@ export async function keptMessagesAction(_state: KeptState, formData: FormData):
   const admin = await requireAdmin();
   const reportId = String(formData.get("reportId") ?? "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reportId)) return { error: "That report is not there.", kept: null };
+  // Nobody reads what is kept with a report they made, or one about them (plans/178, part 3).
+  if (await isOwnReport(admin.id, reportId)) return { error: OWN_REFUSAL, kept: null };
   try {
     const kept = await keptMessagesFor({ adminId: admin.id, reportId });
     return kept ? { error: null, kept } : { error: "Nothing is kept with that report.", kept: null };
@@ -152,7 +161,7 @@ export async function keptMessagesAction(_state: KeptState, formData: FormData):
  * language is shown to whoever chose it, or whose phone or browser speaks it. Unticked, everyone reads English.
  */
 export async function openLanguagesAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const open = openLanguagesFrom(formData.getAll("open").map(String).join(","));
   await setSwitches({ openLanguages: open });
   await recordAdminAction({ adminId: admin.id, action: "open languages set", detail: open.length > 0 ? open.join(", ") : "none" });
@@ -164,7 +173,7 @@ export async function openLanguagesAction(formData: FormData) {
  * born off. While it is off nobody sees the button and the server refuses every press.
  */
 export async function accountDeletionAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const on = formData.get("accountDeletion") === "on";
   await setSwitches({ accountDeletion: on });
   await recordAdminAction({ adminId: admin.id, action: "account deletion switch set", detail: on ? "on" : "off" });
@@ -176,7 +185,7 @@ export async function accountDeletionAction(formData: FormData) {
  * no signal is sent, and no host sees the line. Saving again while it is on keeps the moment it was switched on.
  */
 export async function pageVisitsAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const on = formData.get("pageVisits") === "on";
   await setPageVisits(on);
   await recordAdminAction({ adminId: admin.id, action: "page visits switch set", detail: on ? "on" : "off" });
@@ -189,7 +198,7 @@ export async function pageVisitsAction(formData: FormData) {
  * out of a call because of one.
  */
 export async function faceCheckSwitchAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const on = formData.get("faceCheck") === "on";
   await setSwitches({ faceCheckOff: !on });
   await recordAdminAction({ adminId: admin.id, action: "face check switch set", detail: on ? "on" : "off" });
@@ -202,7 +211,7 @@ export async function faceCheckSwitchAction(formData: FormData) {
  * kept stay kept for up to 30 days, so ticking it again brings them back.
  */
 export async function postsSwitchAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const on = POST_NETWORKS.filter((network) => formData.get(`posts-${network}`) === "on");
   await setSwitches({ postsNetworks: on });
   await recordAdminAction({ adminId: admin.id, action: "posts switch set", detail: on.length > 0 ? on.join(", ") : "off" });
@@ -228,7 +237,7 @@ function backToTextPosts(text: string): never {
 }
 
 export async function textPostsSwitchAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const on = formData.get("textPosts") === "on";
   await setSwitches({ textPosts: on });
   await recordAdminAction({ adminId: admin.id, action: "text posts switch set", detail: on ? "on" : "off" });
@@ -240,7 +249,7 @@ export async function textPostsSwitchAction(formData: FormData) {
  * or request is counted and no host is shown a number under a post. Nothing is deleted.
  */
 export async function postResultsSwitchAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const on = formData.get("postResults") === "on";
   await setSwitches({ postResults: on });
   await recordAdminAction({ adminId: admin.id, action: "post results switch set", detail: on ? "on" : "off" });
@@ -269,6 +278,8 @@ export async function takeDownTextPostAction(formData: FormData) {
 /** "Restore" on a text post that was taken down, or that three reports have hidden. Reports no longer hide it afterwards. */
 export async function showTextPostAgainAction(formData: FormData) {
   const admin = await requireAdmin();
+  // Nobody restores a post of their own (plans/178, part 3).
+  if (await isOwnTextPost(admin.id, String(formData.get("postId") ?? ""))) backToTextPosts(OWN_REFUSAL);
   const shown = await showTextPostAgain({ postId: String(formData.get("postId") ?? ""), adminId: admin.id });
   backToTextPosts(
     shown === "posting_again"
@@ -289,6 +300,7 @@ export async function letTextPostGoAction(formData: FormData) {
 /** "Let her post again" for a host whose posting was stopped by two posts taken down. */
 export async function letPostAgainAction(formData: FormData) {
   const admin = await requireAdmin();
+  if (isOwn(admin.id, String(formData.get("hostUserId") ?? ""))) backToTextPosts(OWN_REFUSAL);
   // The stop the page showed, by its moment: a page left open cannot lift a later stop of the same host.
   const since = new Date(String(formData.get("since") ?? ""));
   const done = Number.isNaN(since.getTime()) ? false : await letPostAgain({ hostUserId: String(formData.get("hostUserId") ?? ""), adminId: admin.id, since });
@@ -308,7 +320,7 @@ export async function removeIntroVideoAction(formData: FormData) {
  * these countries or change to one. A host who is there already goes on as before.
  */
 export async function sixCountriesSwitchAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const on = formData.get("sixCountries") === "on";
   await setSwitches({ sixCountriesOff: !on });
   await recordAdminAction({ adminId: admin.id, action: "six countries switch set", detail: on ? "open" : "closed" });
@@ -320,7 +332,7 @@ export async function sixCountriesSwitchAction(formData: FormData) {
  * founder's stop: while it is off, the link is not shown and nobody is told. Nobody's marked hours are deleted.
  */
 export async function timeWaitsSwitchAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const on = formData.get("timeWaits") === "on";
   await setSwitches({ timeWaitsOff: !on });
   await recordAdminAction({ adminId: admin.id, action: "time waits switch set", detail: on ? "on" : "off" });
@@ -338,7 +350,7 @@ export async function timeWaitsSwitchAction(formData: FormData) {
  * (plans/45-phone-apps/13-memberships.md, decision 1). What it found is said back here.
  */
 export async function appSwitchesAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const chosen = String(formData.get("appMemberships") ?? "");
   const appMemberships = chosen === "on" || chosen === "use_only" ? chosen : "off";
   const appOldestVersion = String(formData.get("appOldestVersion") ?? "").trim();
@@ -369,7 +381,7 @@ export async function appSwitchesAction(formData: FormData) {
 }
 
 export async function membershipsSwitchAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const chosen = String(formData.get("memberships") ?? "");
   const position = chosen === "named" || chosen === "everyone" ? chosen : "off";
   if (position !== "named") {

@@ -4,11 +4,11 @@ import { redirect } from "next/navigation";
 import { withNotice } from "@/lib/notice";
 import { readPosition, setQualityMember } from "@/lib/quality-member/switch";
 import { recordAdminAction } from "@/lib/safety/audit";
-import { requireAdmin } from "@/lib/session";
+import { requireMaster } from "@/lib/session";
 
 /** The switch of the hidden member (plans/77-bad-connection-refund.md): "off", "record" or "on". Anything else that is sent counts as "off". */
 export async function qualityMemberSwitchAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const position = readPosition(formData.get("position"));
   await setQualityMember(position);
   await recordAdminAction({ adminId: admin.id, action: "connection record switch set", detail: position === "record" ? "record only" : position });

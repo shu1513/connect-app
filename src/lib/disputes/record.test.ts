@@ -55,7 +55,8 @@ const stepRows = {
   select: () => ({
     from: (table: unknown) => {
       const found = table === schema.user ? rows.people : table === schema.hostProfiles ? rows.profile : table === schema.admins ? rows.founders : [];
-      return { where: async () => found, innerJoin: async () => found };
+      // (The founders are read with a join, then narrowed to the masters: plans/178, part 3.)
+      return { where: async () => found, innerJoin: () => ({ where: async () => found }) };
     },
   }),
   insert: (table: unknown) => ({

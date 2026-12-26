@@ -122,7 +122,7 @@ async function tellStaff(writer: Writer, hostId: string, call: Pick<Call, "id" |
   const name = profile ? `${profile.displayName} (@${profile.handle})` : (host?.name ?? "A host");
   const references = (await openStandIns(hostId, writer)).map((reference) => `R-${reference}`).join(", ") || "now closed";
   const start = `${call.startsAt.toISOString().slice(0, 16).replace("T", " ")} UTC`;
-  const admins = await writer.select({ email: schema.user.email, id: schema.user.id }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
+  const admins = await writer.select({ email: schema.user.email, id: schema.user.id }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId)).where(eq(schema.admins.role, "master"));
   for (const admin of admins) {
     await queueEmail(writer, { to: admin.email, subject: FACE_WORDS.staffSubject(kind, name), text: FACE_WORDS.staffText(kind, name, start, references, `${appUrl()}/admin/reports`), key: `face-check:${kind}:${call.id}:${admin.id}` });
   }

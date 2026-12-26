@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_MENU, menuLineIsOpen } from "./menu";
+import { ADMIN_MENU, menuFor, menuLineIsOpen } from "./menu";
 
 const open = (path: string) => ADMIN_MENU.filter((line) => menuLineIsOpen(line, path)).map((line) => line.label);
 
 describe("the admin menu", () => {
   it("has the pages in the plan's order, each once", () => {
-    expect(ADMIN_MENU.map((line) => line.label)).toEqual(["To do", "People", "Payments", "Reports", "Posts", "Memberships", "Projects", "Emails", "History", "Money owed", "Settings"]);
+    expect(ADMIN_MENU.map((line) => line.label)).toEqual(["To do", "People", "Payments", "Reports", "Posts", "Memberships", "Projects", "Emails", "History", "Money owed", "Settings", "Team"]);
     expect(new Set(ADMIN_MENU.map((line) => line.href)).size).toBe(ADMIN_MENU.length);
+  });
+
+  it("leaves the pages only a master has out of a support person's menu (part 3)", () => {
+    expect(menuFor(true)).toEqual(ADMIN_MENU);
+    expect(menuFor(false).map((line) => line.label)).toEqual(["To do", "People", "Payments", "Reports", "Posts", "Memberships", "Projects", "Emails", "History"]);
   });
 
   it("marks exactly one line for every page of its own", () => {

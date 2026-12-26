@@ -172,7 +172,7 @@ export async function peopleFor(tx: Tx, about: About): Promise<{ host: Person; c
   const customer = rows.find((row) => row.id === about.customerId);
   if (!host || !customer) return null;
   const [profile] = await tx.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, about.hostId));
-  const founders = await tx.select(columns).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
+  const founders = await tx.select(columns).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId)).where(eq(schema.admins.role, "master"));
   return { host, customer, hostName: profile?.displayName ?? host.name, founders };
 }
 

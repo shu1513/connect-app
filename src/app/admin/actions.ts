@@ -1,5 +1,6 @@
 "use server";
 
+import { isOwn, OWN_REFUSAL } from "@/lib/admin/levels";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
@@ -12,7 +13,7 @@ import { reviewChargeLimitCents } from "@/lib/payments/pricing";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { standInReferenceOf } from "@/lib/safety/stand-in-words";
-import { requireAdmin } from "@/lib/session";
+import { requireAdmin, requireMaster } from "@/lib/session";
 
 function back(notice: string): never {
   redirect(withNotice("/admin/payments", notice));
@@ -35,6 +36,8 @@ async function reviewedPayment(formData: FormData) {
     .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
     .where(eq(schema.payments.id, paymentId));
   if (!row) back("Payment not found.");
+  // Nobody decides the charge of a call they were in (plans/178-admin-for-a-support-team.md, part 3).
+  if (isOwn(admin.id, row.call.hostId, row.call.customerId)) back(OWN_REFUSAL);
   // Money that waits because a customer reported that someone else took the call is decided by the app, by the
   // call's record (plans/179-someone-else-took-my-call-without-staff.md, part 1). The list does not show it; a page
   // that was drawn before the report came still could.
@@ -102,7 +105,7 @@ export async function releaseReviewed(formData: FormData) {
  * collection charge; 25 cents or less is sent whole (the Host Agreement, section 7.7).
  */
 export async function finalCollection(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const hostId = String(formData.get("hostId") ?? "");
   const collectionId = String(formData.get("collectionId") ?? "");
   // There is no way back from a collection, so the form has a box to tick.

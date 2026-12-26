@@ -1832,6 +1832,12 @@ export const admins = pgTable("admins", {
     .references(() => user.id),
   /** When this admin set up their second login step. Only logins made after this count as admin logins. */
   securedAt: timestamp("secured_at", { withTimezone: true }),
+  /**
+   * "master" or "support" (plans/178-admin-for-a-support-team.md, part 3; src/lib/admin/levels.ts). A master may do
+   * everything. A support person may do everything but a short list. Every admin there was before this column is a
+   * master; a support person is added on the page "Team", and a second master only by hand, here.
+   */
+  role: text("role").notNull().default("master"),
 });
 
 /** Every action an admin takes, written down. Rows are only ever added. */

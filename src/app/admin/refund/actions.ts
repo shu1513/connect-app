@@ -1,5 +1,6 @@
 "use server";
 
+import { isOwn, OWN_REFUSAL, supportRefundRefusal } from "@/lib/admin/levels";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -52,10 +53,20 @@ export async function refundAsFounderAction(formData: FormData) {
     const reason = refundReason(ground as Parameters<typeof refundReason>[0], sentence);
     // What kind of payment it is decides the way, never the form: a member's call is paid from a membership's month,
     // and what is given back is its time (plans/50-part-2-member-time-owed-back.md).
-    const [found] = await db.select({ kind: schema.payments.kind, transferStatus: schema.payments.transferStatus }).from(schema.payments).where(eq(schema.payments.id, paymentId));
+    const [found] = await db
+      .select({ kind: schema.payments.kind, transferStatus: schema.payments.transferStatus, refundedCents: schema.payments.refundedCents, hostId: schema.calls.hostId, customerId: schema.calls.customerId })
+      .from(schema.payments)
+      .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
+      .where(eq(schema.payments.id, paymentId));
+    // Nobody refunds a call they were in (plans/178-admin-for-a-support-team.md, part 3).
+    if (found && isOwn(admin.id, found.hostId, found.customerId)) throw new MoneyError(OWN_REFUSAL);
     // The form says whether the host had collected when it was drawn: a press never has an outcome its form did not show.
     const shown = formData.get("collected");
     if (shown !== "yes" && shown !== "no") throw new MoneyError("That form is no longer valid. Reload the page and try again.");
+    // A support person's refund: up to $100 of one payment, and never after the host has collected (levels.ts).
+    // (Collected as the form showed it or as it stands now: the refund's own step refuses a press whose form showed the other.)
+    const refusal = found ? supportRefundRefusal({ role: admin.role, collected: shown === "yes" || found.transferStatus === "sent", alreadyRefundedCents: found.refundedCents, amountCents }) : null;
+    if (refusal) throw new MoneyError(refusal);
     if (found?.kind === "member_call") {
       await giveTimeBack({ paymentId, amountCents, decidedBy: admin.id, decidedAs: "admin", reason, requestId, afterCollection: true, shownCollected: shown === "yes" });
     } else {

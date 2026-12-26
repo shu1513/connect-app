@@ -1,5 +1,6 @@
 "use server";
 
+import { isOwn, OWN_REFUSAL } from "@/lib/admin/levels";
 import { eq } from "drizzle-orm";
 import { RULES } from "@/lib/terms";
 import { redirect } from "next/navigation";
@@ -18,7 +19,7 @@ import { decideProfile, ProfileError, setTopPrice, takeAccountOff } from "@/lib/
 import { recordAdminAction } from "@/lib/safety/audit";
 import { moveIdClaim } from "@/lib/safety/id-claims";
 import { identityState, setIdentityAside } from "@/lib/safety/identity";
-import { requireAdmin } from "@/lib/session";
+import { requireAdmin, requireMaster } from "@/lib/session";
 import { backPath } from "../back-to";
 
 /** Back to the list, or to the person's own page when the form stood there (back-to.ts). */
@@ -39,6 +40,8 @@ export async function decideProfileAction(formData: FormData) {
   let notice: string;
   try {
     if (decision !== "approved" && decision !== "declined" && decision !== "suspended") throw new ProfileError("Unknown decision.");
+    // Nobody decides on their own host page (plans/178-admin-for-a-support-team.md, part 3).
+    if (isOwn(admin.id, String(formData.get("userId") ?? ""))) throw new ProfileError(OWN_REFUSAL);
     await decideProfile({
       userId: String(formData.get("userId") ?? ""),
       decision,
@@ -98,7 +101,7 @@ export async function takeAccountOffAction(formData: FormData) {
  * press "The ID check was done by someone else" on her line first.
  */
 export async function idMoveAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   if (formData.get("sure") !== "on") back("Tick the box to move an ID. Nothing was changed.");
   let notice: string;
   try {
@@ -128,7 +131,7 @@ const CHECK_BY_SOMEONE_ELSE = "The identity check for this page was done by some
  * open must not suspend her page or set her own check aside.
  */
 export async function identityAsideAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   if (formData.get("sure") !== "on") back("Tick the box to set an identity check aside. Nothing was changed.");
   const userId = String(formData.get("userId") ?? "");
   const checkId = String(formData.get("seenIdentity") ?? "");
@@ -164,7 +167,7 @@ export async function identityAsideAction(formData: FormData) {
  * The step itself writes the founder's record and the host's email.
  */
 export async function setTopPriceAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const typed = String(formData.get("topPrice") ?? "").trim();
   let notice: string;
   try {
@@ -285,6 +288,7 @@ export async function reopenAccountAction(formData: FormData) {
 export async function takeCallsAgainAsAdminAction(formData: FormData) {
   const admin = await requireAdmin();
   const userId = String(formData.get("userId") ?? "");
+  if (isOwn(admin.id, userId)) back(OWN_REFUSAL, formData);
   let membersTold = 0;
   let lifted = false;
   let away = false;

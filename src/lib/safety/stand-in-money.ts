@@ -201,7 +201,7 @@ async function write(report: Report, outcome: StandInMoney, neverMet: boolean, t
     if (tell) await tellReporter(tx, report, outcome);
     // The one case that needs a person: every admin is emailed once.
     if (outcome === "by_hand") {
-      const admins = await tx.select({ id: schema.user.id, email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
+      const admins = await tx.select({ id: schema.user.id, email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId)).where(eq(schema.admins.role, "master"));
       for (const admin of admins) {
         await queueEmail(tx, { to: admin.email, subject: STAND_IN_WORDS.byHandSubject(report.reference), text: STAND_IN_WORDS.byHandText(report.reference, `${appUrl()}/admin/reports#money-R-${report.reference}`), key: `report-money-by-hand:${report.id}:${admin.id}` });
       }

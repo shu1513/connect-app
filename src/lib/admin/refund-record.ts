@@ -10,6 +10,20 @@ import { recordAdminAction } from "@/lib/safety/audit";
 
 /** What the record calls it. "Asked for": the line is written when the refund is begun, whatever Stripe makes of it. */
 export const REFUND_ACTION = "refund of a call asked for";
+export const CONTRIBUTION_REFUND_ACTION = "refund of a contribution or tip asked for";
+
+/**
+ * The same for a refund of a contribution or of a tip (records say "tip", screens "thank-you"), begun on "Projects" (part 3). One line for one refund:
+ * the form sent again names the same refund and writes nothing. The line is about the person who gave the money.
+ */
+export async function recordContributionRefund(input: { adminId: string; refundId: string; contributorId: string | null; amountCents: number }): Promise<void> {
+  const [written] = await db
+    .select({ id: schema.adminActions.id })
+    .from(schema.adminActions)
+    .where(and(eq(schema.adminActions.action, CONTRIBUTION_REFUND_ACTION), eq(schema.adminActions.targetId, input.refundId)));
+  if (written) return;
+  await recordAdminAction({ adminId: input.adminId, action: CONTRIBUTION_REFUND_ACTION, targetUserId: input.contributorId, targetId: input.refundId, detail: formatMoney(input.amountCents) });
+}
 
 /**
  * One line for one refund, read from the refund's own line: only a refund that is there, and that this admin

@@ -1,10 +1,12 @@
 "use server";
 
+import { OWN_REFUSAL } from "@/lib/admin/levels";
+import { isOwnMembership } from "@/lib/admin/own";
 import { redirect } from "next/navigation";
 import { cancelWithin14Days, NotFinishedYet, settleFourteenDayRequestByHand } from "@/lib/membership/fourteen-days";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
-import { requireAdmin } from "@/lib/session";
+import { requireAdmin, requireMaster } from "@/lib/session";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -18,6 +20,8 @@ export async function cancelWithin14DaysAction(formData: FormData) {
   const back = (notice: string): never => redirect(withNotice("/admin/memberships", notice));
   const membershipId = String(formData.get("membership") ?? "");
   if (!UUID.test(membershipId)) back("That form is no longer valid. Reload the page and try again.");
+  // Nobody cancels a membership they are in (plans/178-admin-for-a-support-team.md, part 3).
+  if (await isOwnMembership(admin.id, membershipId)) back(OWN_REFUSAL);
   let notice: string;
   try {
     // (The month the form was drawn for goes along: if the membership has another one by now, nothing is cancelled.)
@@ -44,7 +48,7 @@ export async function cancelWithin14DaysAction(formData: FormData) {
  * money moves here.
  */
 export async function settledByHandAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const back = (notice: string): never => redirect(withNotice("/admin/memberships", notice));
   const membershipId = String(formData.get("membership") ?? "");
   if (!UUID.test(membershipId)) back("That form is no longer valid. Reload the page and try again.");

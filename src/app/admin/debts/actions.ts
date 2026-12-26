@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { closeOwedByHand, isClosedHow, OwedError } from "@/lib/disputes/owed-by-hand";
 import { withNotice } from "@/lib/notice";
-import { requireAdmin } from "@/lib/session";
+import { requireMaster } from "@/lib/session";
 
 const ITEM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -12,7 +12,7 @@ const ITEM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * member's pay-back that could not go to the card, a choice says it too, and the membership's books are closed with it.
  */
 export async function closeOwedAction(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireMaster();
   const itemId = String(formData.get("item") ?? "");
   let notice: string;
   try {

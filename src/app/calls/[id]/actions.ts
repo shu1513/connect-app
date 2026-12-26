@@ -185,6 +185,8 @@ async function decider(callId: string): Promise<{ userId: string; as: "host" | "
   const user = await requireUser();
   const access = await callForParticipant(callId, user.id);
   if (access?.role === "host") return { userId: user.id, as: "host" };
+  // The call's customer never decides their own request, with an admin's login either (plans/178, part 3: nobody acts on themselves).
+  if (access) return null;
   return (await isAdminSession(await getSignedIn())) ? { userId: user.id, as: "admin" } : null;
 }
 
