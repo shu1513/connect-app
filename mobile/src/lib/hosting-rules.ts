@@ -9,7 +9,7 @@
 import { isHostingIntro } from "./intro-rules";
 import type { AppAgreement, AppChoice, AppHosting, AppHostingPayouts, AppHostingPhoto, AppPart } from "../../../src/lib/app-door/types";
 import { isAcceptSetup, isIdNeeded } from "./book-rules";
-import { isCallsPauseOrNone } from "./home-rules";
+import { isCallsPauseOrNone, isHoldOrNone } from "./home-rules";
 import { isVideosSlide } from "./post-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -86,6 +86,8 @@ export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(value) || !isTextOrNull(value.paused)) return false;
   // (The box of a host who is not taking calls came with plans/99: a server from before it sends none.)
   if (!isCallsPauseOrNone(value.callsPause)) return false;
+  // (The box of a host who is on hold came with plans/179: the same.)
+  if (!isHoldOrNone(value.hold)) return false;
   const { start, agreements, coming, box, seller, profile, form, rules, accounts, photo } = value;
   if (accounts !== null && !isAccounts(accounts)) return false;
   if (photo !== null && !isPhoto(photo)) return false;

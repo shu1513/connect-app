@@ -35,8 +35,9 @@ export const AUTO_PAUSE = {
   warnDays: 14,
   /**
    * "Someone else took my call" (plans/62-stand-in-hosts.md, part 1, decision 8): this many different customers with
-   * such a report about a host, each from a call with a price, pause her at once. The founder's rule, and low on
-   * purpose: here the customer did not get the person he paid for. The count itself is in stand-in.ts.
+   * such a report about a host, each from a call with a price, put her on hold at once (a hold since plans/179,
+   * part 3, which cancels nothing: ./hold.ts; an account pause before). The founder's rule, and low on purpose:
+   * here the customer did not get the person he paid for. The count itself, and its window, are in stand-in.ts.
    */
   standInReporters: 2,
 } as const;
@@ -128,14 +129,12 @@ export const AUTO_PAUSE_WORDS = {
     warnSubject: say(ENGLISH_SAFETY_EMAIL.terms.ratingsSubject, { app: APP_NAME }, "en"),
     warnText: (name: string, as: "host" | "customer", support: string) => ratingsWarning(ENGLISH_SAFETY_EMAIL, { name, as, supportEmail: support }).text,
   },
-  /** The pause at the second report "Someone else took my call". The host is told in general words: never who, never how many. */
+  /**
+   * The pause a second report "Someone else took my call" set off until plans/179, part 3 (a hold now, which pauses
+   * no account: ./hold.ts). Kept for the accounts that were paused that way before: their reason and their email's sentence.
+   */
   standIn: {
     reason: "Paused automatically: customers told us that someone other than this host took their calls.",
     because: { kind: "standIn" } as PauseCause,
-    founderSubject: "An account was paused automatically: someone else took the calls",
-    founderText: (person: { name: string; email: string }, listUrl: string) =>
-      `The app has paused the account of ${person.name} (${person.email}) by itself: ${AUTO_PAUSE.standInReporters} or more different customers reported that someone else took their paid call with this host. ${BEING_ENDED}\n\nThe reports are on the same page, each with its own decision about the call's money. If the pause is wrong, lift it there, and the reports made so far will not pause the account again:\n\n${listUrl}`,
-    founderAlready: (person: { name: string; email: string }, listUrl: string) =>
-      `${AUTO_PAUSE.standInReporters} or more different customers reported that someone else took their paid call with ${person.name} (${person.email}). The account was paused already, for another reason, so nothing was changed. Please keep it in mind before lifting that pause:\n\n${listUrl}`,
   },
 } as const;

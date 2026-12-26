@@ -291,6 +291,12 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                         {MISSED_CALLS_WORDS.adminLine(profile.callsPauseLift, profile.callsPauseReason)}
                       </span>
                     )}
+                    {/* On hold after a second report "Someone else took my call" (plans/179, part 3). */}
+                    {profile.onHoldAt && (
+                      <span className="block opacity-80" data-on-hold>
+                        On hold
+                      </span>
+                    )}
                     {profile.status === "pending" && (
                       <span className="block opacity-80" data-missing>
                         {stuck(profile, pausedAt !== null)

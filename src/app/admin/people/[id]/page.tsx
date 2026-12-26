@@ -201,6 +201,12 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
                   {MISSED_CALLS_WORDS.adminLine(host.callsPauseLift, host.callsPauseReason)}
                 </p>
               )}
+              {/* On hold after a second report "Someone else took my call" (plans/179, part 3): nothing for staff to press. */}
+              {host.onHoldAt && (
+                <p className="mt-1" data-person-on-hold>
+                  On hold
+                </p>
+              )}
               <div className="mt-3 flex flex-wrap items-start gap-3">
                 {(host.status === "approved" || host.status === "pending") && (
                   <details data-person-suspend>

@@ -190,6 +190,16 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, hosting: { ...hosting, insights: true } })).toBe(false);
   });
 
+  it("a host who is on hold: the server's box, whole or not there; a server from before it is still taken (plans/179)", () => {
+    const hosting = { page: "ada", shareUrl: null, visits: null, followers: null };
+    const box = { sentence: "Customers told us that someone other than you took their calls. Nobody can book you until you pass a face check.", button: "Do the face check", page: "/face-check" };
+    expect(isHome({ ...home, hosting: { ...hosting, hold: null } })).toBe(true);
+    expect(isHome({ ...home, hosting: { ...hosting, hold: box } })).toBe(true);
+    for (const broken of ["on hold", [], {}, { ...box, sentence: "" }, { ...box, button: "" }, { ...box, button: null }, { ...box, page: "/account" }, { ...box, page: "https://example.com/face-check" }]) {
+      expect(isHome({ ...home, hosting: { ...hosting, hold: broken } })).toBe(false);
+    }
+  });
+
   it("a host who is not taking calls after missed calls: the server's box, whole or not there; a server from before it is still taken (plans/99)", () => {
     const hosting = { page: "ada", shareUrl: null, visits: null, followers: null };
     const box = { title: "You are not taking calls at the moment.", paragraphs: [["You were not there for two booked calls in a row: ", "with Dan on ", { time: "2027-03-05T15:00:00.000Z" }, "."], ["You can start again now."]], button: "Take calls again" };
