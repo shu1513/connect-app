@@ -25292,3 +25292,107 @@ heading of that part on the website and in the apps, still under its old name `j
 (a name ending in "_check"), in a hidden Chrome, on a computer and on a phone: no row, the three links, the parts
 other pages lead to still there, the page no wider than the window; and the rest of that script (her hours, the
 people who wait, a time set aside) as before. All checks passed. A picture of the page was looked at by eye.
+
+## Plan 178, part 1: the admin search box, and one page per person (25 December 2026)
+
+The founder: "build it carefully part by part with the build flow." This is the first of four parts of
+plans/178-admin-for-a-support-team.md. Before it, an admin could only find a person by their exact email address,
+in three different places, and could pause somebody only from a report about them.
+
+**What an admin has now.**
+
+- **A search box on every admin page** (`src/app/admin/search-box.tsx`, drawn by `AdminFrame` in
+  `src/app/admin/admin-frame.tsx`, which every admin page but "Secure your admin login" now uses in place of the
+  site's own frame). Part of a name, of an email address, or of a host's handle or display name finds people,
+  whatever the capitals, and so does a whole account number typed exactly; every word typed must be found; "@maya" looks at handles only. Up to 20
+  people come up under the box, by name, each with "Host" or "Customer" and "Paused" or "Closed". A report's number
+  ("R-1042") goes to that report; the id of a call, a request or a payment goes to that call or request. **What is
+  typed is sent in the form and never stands in a web address** (`src/app/admin/search-actions.ts`): a person's page
+  is addressed by the account's number only.
+- **One page per person**, `/admin/people/[account number]` (`src/app/admin/people/[id]/page.tsx`, read by
+  `src/lib/admin/person.ts`): name, email address, whether it is confirmed, when they joined, and whether the
+  account is paused or closed and why. Seven lists, newest first, each with its count and its newest 10 lines:
+  calls (with each call's money on the card: held, charged, refunded; a membership's time is marked apart and
+  never counted as money charged; a call that can be refunded has a "Refund" link that opens "Refund a call" on
+  exactly that call), requests that did not become a call,
+  memberships, tips and contributions, reports about and by them, the emails written to their address since the
+  account was made, and what
+  staff did to the account. "All 34" opens one list alone, 50 lines a page. A host's page also has her page's
+  state, her ID check, her confirmed accounts, when she was last active and what she has not collected.
+- **The buttons on a person's page are the steps that existed before**, with the same rules and the same emails:
+  "Warn", "Pause", "Lift the pause", "Close account" (by the account's number, not its address) and "Open
+  again"; for a host
+  "Suspend her page", "Approve her page" (only when her ID check has passed), the button that lets her take calls
+  again, and "Remove photo". Pressed on a person's page, each answers on that page: the form names the page it
+  stands on, and `backPath` (`src/app/admin/back-to.ts`) takes only the address of a person's page from it, so the
+  field cannot send an admin anywhere else. **So a person can now be paused with no report about them.** An
+  admin's own account has no such buttons. The forms fold out under their button on the page; none is a box over
+  the page.
+- **The list of everybody** stands at the top of "Hosts and accounts": 50 a page, with four choices (Everyone,
+  Hosts, Paused, Closed), each line a link to that person's page. Host names in the old table are links too.
+- **A request, for staff to read** (`/admin/requests/[id]`): its two people, time, price and where it stands. It
+  has no button, and it does not show the notes the customer and the host wrote to each other: by the rule beside
+  `bookings.note`, staff read those only in a report one of the two made about the other, which holds its own copy.
+  (The first build of this page showed both notes; the automatic security check on the commit caught it.)
+
+**Two faults that were there before, fixed.**
+
+- On a report, "See the request" led to the request's own page, which only its host and its customer may open: an
+  admin got "not found". It now leads to the request for staff.
+- A refund made on "Refund a call" was not in the record of admin actions. It now is, once, about the call's
+  customer, with the amount (`src/lib/admin/refund-record.ts`); so it also stands in that customer's History.
+  The line is read from the refund's own record: only a refund that this admin decided is written down. The
+  one-press "Full refund" on the admin's first page is still not written there: part 2 takes that button away.
+
+**What is different from the plan's sketch, and what is not built,** is written into the plan under part 1. In
+short: no separate "Payments" list (each call's line carries its money), and the rare steps (moving an ID, a higher
+top price, the photo report, approving a page that is stuck) stay on "Hosts and accounts". No database change.
+Nothing in the phone apps: the admin site is on the website only. No new point for the lawyer: nothing new is
+kept, and staff see what an admin could already see (the questions about support staff are section 125 of
+docs/for-the-lawyer.md).
+
+**Tests.** `src/lib/admin/search-rules.test.ts` (8 tests: how what is typed is read). `scripts/admin-people-check.ts`
+against a private database: the search (capitals, word order, "@", a typed "%" or "_" finding only itself, 21
+matches cut to 20 and said), the list's four choices, a person's facts, every list with its count, sides and money,
+a request that became a call not listed twice, a list of 55 calls over two pages, a call ended early, a bounced
+email, where an id leads, and the refund's line: written once, also when one form arrives twice at the same
+moment, and never for a refund a host made herself.
+`scripts/admin-people-browser-check.ts` signs in as the test admin, password and six-digit code, and uses the pages
+in a hidden Chrome: it types into the box, opens the person, pauses, lifts the pause, closes, opens again, suspends
+a host's page, and each time reads the answer on the person's page and the change in the database; it also proves
+that the typed words are not in the address, that somebody not signed in and a signed-in customer get none of it,
+that the customer's note is not on the request page, and that the page fits a phone's width.
+
+**What these tests cannot try.** A refund pressed on "Refund a call" from start to end (it needs Stripe to answer):
+the line for the record is tested by itself, not the press. "Remove photo" and "Take calls again" on a person's
+page: they are the old actions with one more field, and no test presses them there.
+
+**The automatic security check on the commit** found one fault, and it was real: the first build of the request
+page for staff showed the customer's note and the host's note. Taken out (see above).
+
+**Astra** (gpt-6.3-astra, effort high, on commit 2268e242) found no way for somebody who is not an admin to reach
+the new pages or actions, no redirect to another site, and no way to slip a statement into the search. It named 15
+points. Taken: the notes on the request page (the same fault); "Close account" on a person's page named the
+account by its email address, which can pass to a new account after an old one is deleted, and now names it by its
+number; the refund's line for the record is read from the refund's own record and written only for a refund this
+admin decided, with that record held meanwhile so two presses write one line; a membership's time was added into
+"charged" and is now apart; a call ended with "End call now" said "booked" until its booked end; a bounced email
+said "sent"; "Refund a call" on a host's page looked up the calls she paid for, so each call's line has its own
+link now; this record promised that an account number is found whatever its capitals; and four tests proved less
+than they said (the refund's line, paging, a call with added time, who is turned away). Not taken, with the
+reason: a refund whose result cannot be read at that moment, or whose line cannot be written, has no line in the
+record (it is logged, the refund itself still says who decided it, and a repair job for that rare moment is more
+than this part needs); a warning sent twice with one form writes two lines in the record (the email goes out once;
+that is how these older actions behaved before this part, on the report page too); and an admin who rewrites the
+hidden "from" field of their own form gets the answer on another person's page (only an admin can, and nothing
+but where the sentence is shown changes).
+
+**CodeRabbit** (pull request 695) found nothing serious and named eight small points. Taken: a person's emails
+are now only those written since their account was made (an address can pass to a new account after an old one
+is deleted, and the old account's last email would have stood under the new person); a name kept with its accent
+written the other way was not found; a request waiting in a member's booking said "confirming the card"; a
+request for a call with no fixed length showed the price of its first stretch as if it were the whole price, and
+now shows its rate; the request's time lost its year once the page was drawn; the refund's line waits at most
+three seconds for the refund's record; and the browser check waited twenty seconds too long on two searches. Not
+taken, for the reason given under Astra: a refund whose line cannot be written at that moment has no line in the
+record.
