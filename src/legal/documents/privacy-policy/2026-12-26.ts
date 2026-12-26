@@ -390,8 +390,9 @@ steps can change:
   pass closes the report; a host who does not pass it in three tries cannot enter that one
   call. If Stripe no longer has the picture of the host's face, the host is asked to do the
   identity check again. If a second customer reports the same within the host's next 10 calls
-  or 90 days, the host is put on hold: nobody can book that host until the host passes a face
-  check. The host's booked calls and memberships stay as they are.
+  or within 90 days, whichever ends first, the host is put on hold: nobody can book that host
+  until the host passes a face check. The host's booked calls and memberships stay as they
+  are.
 - **A host who misses calls or is away:** a host's hosting is stopped when the host was not
   there for two booked calls in a row, and when the host has not opened Connect for 14 days and
   requests from three different customers ended unanswered in that time. The host is told by

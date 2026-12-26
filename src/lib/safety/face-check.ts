@@ -417,6 +417,8 @@ async function resultOf(attempt: string, userId: string, callId: string, reader:
     if (!own) return null;
     if (own.outcome !== "failed") return { outcome: own.outcome === "by_eye" ? "by_eye" : "passed" };
     const state = await holdCheckState(userId, reader);
+    // The hold was lifted since (another try of hers passed): said as it is for a call, not as "no tries left".
+    if (state.kind === "not_needed") return { outcome: "passed" };
     return { outcome: "failed", triesLeft: state.kind === "needed" ? state.triesLeft : 0 };
   }
   const lines = await reader.select({ id: schema.faceChecks.id, outcome: schema.faceChecks.outcome }).from(schema.faceChecks).where(and(eq(schema.faceChecks.userId, userId), eq(schema.faceChecks.callId, callId)));

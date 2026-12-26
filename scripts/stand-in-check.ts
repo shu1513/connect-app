@@ -130,6 +130,8 @@ async function main() {
   const fakeCharged: string[] = [];
   const direct: string[] = [];
   const before = await switches();
+  // No hold is placed while staff have the face check switched off: on for this run, put back at the end.
+  await setSwitches({ faceCheckOff: false });
   async function person(name: string): Promise<Person> {
     const id = `si-${RUN}-${name}`;
     const email = `standincheck-${RUN}-${name}@example.test`;
@@ -1319,7 +1321,7 @@ async function main() {
     failures++;
   } finally {
     await closePretend();
-    await setSwitches({ memberships: before.memberships, membershipsHosts: before.membershipsHosts });
+    await setSwitches({ memberships: before.memberships, membershipsHosts: before.membershipsHosts, faceCheckOff: before.faceCheckOff });
     const ids = made.length ? made : ["-"];
     // A real hold that a failed check left behind is let go at Stripe.
     const left = await db.select({ id: schema.payments.id }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(and(inArray(schema.calls.customerId, ids), eq(schema.payments.status, "held"), eq(schema.payments.kind, "card")));

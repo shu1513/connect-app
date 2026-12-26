@@ -8280,8 +8280,8 @@ she passes a face check, which she starts from her Home or Hosting page (three t
 That pass closes no report: she is asked once more at the door of her next call, and that
 pass closes the reports. She gets one email, in general words (never who reported, never how
 many), and each member of staff gets one that says there is nothing to decide. The second
-customer counts when his report comes within 90 days of the first and she had at most 10 calls
-between the two reported calls. New drafts of 26 December 2026 of the Terms of Service
+customer counts when his report comes within 90 days of the first and the later of the two
+reported calls is one of her next 10 calls after the earlier one. New drafts of 26 December 2026 of the Terms of Service
 (section 9.3a) and of the Privacy Policy say so, and the drafts of the Face Check Notice, the
 Identity Check Notice and the Host Agreement (section 2.7) were corrected. More questions from
 the build:
@@ -8292,10 +8292,11 @@ the build:
     (the rules on platforms and their business users, and on decisions made by software): is
     that enough of a reason, and is "write to us and a person looks at it" enough of a way to
     complain? Must we name the calls?
-20. A host whose face check fails wrongly (poor light, a changed look, a disability) stays on
-    hold until a person at Connect has looked. We promise no time for that. Should the Host
-    Agreement promise one, and does question 4 (her members keep paying meanwhile) change
-    with it?
+20. A host whose face check fails wrongly (poor light, a changed look, a disability) has
+    three tries in 24 hours and can try again after that, as often as she likes. She can also
+    write to us, and a person looks at it. Until a check passes or that person has looked she
+    stays on hold, and we promise no time for the person's answer. Should the Host Agreement
+    promise one, and does question 4 (her members keep paying meanwhile) change with it?
 21. A person who began to join as her member before the hold and whose card step ends after
     it becomes a member, and cannot book her until the hold ends. Members are not told about a
     hold: they find no time to book. Is that acceptable for the days a hold usually lasts, or

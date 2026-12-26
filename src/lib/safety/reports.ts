@@ -7,7 +7,7 @@ import { ACCOUNT_PAUSE, queueCanResumeEmail } from "@/lib/membership/emails";
 import { cleanUpEndedMemberships, pauseMembershipsOf } from "@/lib/membership/state";
 import { pauseContributionsOf, resumeContributionsOf } from "@/lib/contributions/account-pause";
 import { letGoAll } from "@/lib/contributions/ending";
-import { and, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { errorSummary, queueEmail } from "@/lib/email";
 import { lockCalendar, lockMonthsOfCall } from "@/lib/membership/locks";
@@ -364,6 +364,13 @@ async function holdForStandIns(hostId: string, reportId: string, now: Date): Pro
     const [host] = await tx.select({ name: schema.user.name, email: schema.user.email, language: schema.user.language, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, hostId));
     if (!host || host.closedAt) return false;
     await tx.update(schema.hostProfiles).set({ onHoldAt: now, updatedAt: now }).where(eq(schema.hostProfiles.userId, hostId));
+    // "Available now" goes off in this same step, while her calendar's lock is held (the fields that
+    // `setAvailableNow` empties, booking/now.ts): a switch-off after the step could end a period she began after
+    // the hold was lifted (CodeRabbit's point).
+    await tx
+      .update(schema.hostCalendars)
+      .set({ availableUntil: null, availableSeenAt: null, availablePeriod: null, availablePlace: null, announceAt: null, againAfterCall: null, updatedAt: now })
+      .where(eq(schema.hostCalendars.userId, hostId));
     const key = `hold:${hostId}:${now.getTime()}`;
     const said = safetyEmailSaid(await receiverLanguages(tx).of(host));
     await queueEmail(tx, { to: host.email, ...holdHostEmail(said, { name: host.name, appUrl: appUrl(), supportEmail: SUPPORT_EMAIL }), key });
@@ -374,11 +381,11 @@ async function holdForStandIns(hostId: string, reportId: string, now: Date): Pro
     return true;
   });
   if (!placed) return;
-  // "Available now" goes off, and a "Call now" request that is ringing ends as it does when she switches herself
-  // off. Her other waiting requests stay; she cannot accept them until the hold is lifted.
+  // A "Call now" request that is ringing ends as it does when she switches herself off (if this fails, the
+  // helper's next pass does it). Her other waiting requests stay; she cannot accept them until the hold is lifted.
   // (Loaded here and not at the top: the booking code reads this file.)
-  const { setAvailableNow } = await import("@/lib/booking/now");
-  await setAvailableNow({ hostId, on: false, now });
+  const { endInstantRequestsOfAbsentHosts } = await import("@/lib/booking/bookings");
+  await endInstantRequestsOfAbsentHosts(now, hostId).catch((error) => console.error(`[safety] the requests left over for host ${hostId} could not be ended at the hold; the helper will (${errorSummary(error)})`));
 }
 
 /**
@@ -441,7 +448,7 @@ export async function openReports() {
  * my call" sends none here: its reporter's one email is the one about the call's money (stand-in-money.ts), and
  * staff close it only with `comparedByEye`.
  */
-export async function closeReport(input: { reportId: string; adminId: string; note: string; byEye?: true; /** With `byEye`: the moment of the host's new ID check that staff's page showed as waiting ("" for none). */ seenNewId?: string }): Promise<void> {
+export async function closeReport(input: { reportId: string; adminId: string; note: string; byEye?: true; /** With `byEye`: the moment of the host's new ID check that staff's page showed as waiting ("" for none). */ seenNewId?: string; /** With `byEye`: the newest report of this kind about the host that staff's page showed. Those up to it are closed too. */ seenAt?: string }): Promise<void> {
   await db.transaction(async (tx) => {
     // A report for "someone under 18" about a post: the post's lock first, so that two such reports closed at the
     // same moment, or one closed while another is made, cannot both go by what was true before.
@@ -475,12 +482,20 @@ export async function closeReport(input: { reportId: string; adminId: string; no
       await clearNewIdMarks(tx, report.reportedId);
       // Staff compared by eye, "it is her": that lifts a hold too (plans/179, decision 18).
       await liftHoldIn(tx, report.reportedId, new Date());
-      // And it answers every open report of this kind about her, not only the one whose button was pressed: the
-      // door of her next call asks nothing more.
-      await tx
-        .update(schema.reports)
-        .set({ status: "closed", adminNote: input.note, closedBy: input.adminId, closedAt: new Date() })
-        .where(and(eq(schema.reports.reportedId, report.reportedId), eq(schema.reports.reason, STAND_IN), eq(schema.reports.status, "open")));
+      // And it answers the other open reports of this kind about her that staff's page showed, not only the one
+      // whose button was pressed: the door of her next call asks nothing more. A report that came in after the
+      // page was drawn stays open: nobody has looked at it (the automatic security check's point). Each closing
+      // is written into staff's record.
+      // (The page's moment is in whole milliseconds and the database keeps finer ones: up to the end of that millisecond.)
+      const seenAt = input.seenAt ? new Date(input.seenAt) : null;
+      if (seenAt && !Number.isNaN(seenAt.getTime())) {
+        const others = await tx
+          .update(schema.reports)
+          .set({ status: "closed", adminNote: input.note, closedBy: input.adminId, closedAt: new Date() })
+          .where(and(eq(schema.reports.reportedId, report.reportedId), eq(schema.reports.reason, STAND_IN), eq(schema.reports.status, "open"), lt(schema.reports.createdAt, new Date(seenAt.getTime() + 1))))
+          .returning({ id: schema.reports.id });
+        for (const other of others) await recordAdminAction({ adminId: input.adminId, action: "report closed", targetUserId: report.reportedId, targetId: other.id, detail: input.note }, tx);
+      }
     }
     const [reporter] = report.reason === STAND_IN ? [] : await tx.select().from(schema.user).where(eq(schema.user.id, report.reporterId));
     if (reporter) {
@@ -497,7 +512,7 @@ export async function closeReport(input: { reportId: string; adminId: string; no
  * closes the report with that reason. The money is not staff's: the app decides it by the call's record
  * (stand-in-money.ts), whether the report is open or closed.
  */
-export async function comparedByEye(input: { reportId: string; adminId: string; seenNewId?: string }): Promise<void> {
+export async function comparedByEye(input: { reportId: string; adminId: string; seenNewId?: string; /** When staff's page was drawn: the other open reports of this kind from before it are closed with this one. */ seenAt?: string }): Promise<void> {
   const [report] = /^[0-9a-f-]{36}$/i.test(input.reportId) ? await db.select().from(schema.reports).where(eq(schema.reports.id, input.reportId)) : [];
   if (!report || report.reason !== STAND_IN) throw new ReportError("Report not found.");
   await closeReport({ ...input, note: STAND_IN_BY_EYE, byEye: true });

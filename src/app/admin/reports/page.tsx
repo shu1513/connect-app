@@ -593,6 +593,8 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                   <form action={comparedByEyeAction} className="mt-3" data-stand-in-decision>
                     <input type="hidden" name="reportId" value={report.id} />
                     <input type="hidden" name="seenNewId" value={newIds.get(report.id)?.toISOString() ?? ""} />
+                    {/* The newest report of this kind about this host on this page: the press answers those up to it, and none that came in since. */}
+                    <input type="hidden" name="seenAt" value={new Date(Math.max(...reports.filter((one) => one.report.reportedId === report.reportedId && one.report.reason === STAND_IN).map((one) => one.report.createdAt.getTime()))).toISOString()} />
                     <button type="submit" className={button}>
                       {STAND_IN_WORDS.buttonByEye}
                     </button>

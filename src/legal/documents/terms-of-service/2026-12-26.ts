@@ -716,10 +716,10 @@ others, and we may add, change or drop steps. Today the Service by itself:
   charged (the Payment Terms, section 8.6), asks that host for one face check before the
   host's next call, and closes the report when the host passes it. Where Stripe no longer has
   the picture from that host's identity check, it asks the host to do the identity check
-  again. If a second customer reports the same within that host's next 10 calls or 90 days, it
-  puts the host on hold: nobody can book that host, ask that host for a call or become that
-  host's member until the host passes a face check. Calls that are already booked and
-  memberships stay as they are, and the host's account is not paused;
+  again. If a second customer reports the same within that host's next 10 calls or within 90
+  days, whichever ends first, it puts the host on hold: nobody can book that host, ask that
+  host for a call or become that host's member until the host passes a face check. Calls that
+  are already booked and memberships stay as they are, and the host's account is not paused;
 - stops a host's hosting after two missed booked calls in a row, and when a host is away and
   requests go unanswered (Host Agreement, sections 17.2a and 17.2b);
 - refuses an identity check with an ID that is already linked to another account;

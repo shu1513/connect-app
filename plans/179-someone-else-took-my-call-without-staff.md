@@ -502,8 +502,9 @@ mine:
    reports.
 7. *A host in the EU or the UK who says no* on that page ("I do not agree: compare by eye"): staff are emailed
    once a day, the hold stays, and their press "I compared: it is her" on a report lifts it. That press now
-   closes every open report of this kind about her, not only the one whose button was pressed, so the door of her
-   next call asks nothing more.
+   closes every open report of this kind about her that staff's page showed, not only the one whose button was
+   pressed, so the door of her next call asks nothing more. A report that came in after the page was drawn stays
+   open (the automatic security check's point), and each closing is written into staff's record.
 8. *A report the call's record disproves takes the hold back,* if fewer than two customers then still stand
    (Astra's point). The count's start is not moved by that.
 9. *This reason no longer counts for the general pause after several reports* (plans/52): such a report has its
@@ -541,6 +542,19 @@ minutes, a sentence about it on a member's page would tell her members that some
 is what the founder's rule guards against, and nothing can be got that way; and the agreements' summaries not
 repeating "only calls with a price" (no call is free, and the wider wording promises the host nothing less).
 Staff still get their usual "Urgent report" email with each such report beside the hold's one.
+**The automatic security check on the commit: 1 point,** taken: staff's press closed every open report, also one
+that came in after their page was drawn (point 7 above).
+**CodeRabbit's reading of the pull request: 8 points and 2 notes on the design, all small. Taken (9):** "Available
+now" is switched off inside the hold's own step, so that a later switch-off cannot end a period she began after
+the hold was lifted (a point and a note); a failed try that is asked for again after another try lifted the hold
+answers "passed", not "no tries left"; staff's two pages say "On hold" only while the hold is in effect (not while
+the face check is switched off); the phone apps read the screen again only when she is back from the check (an
+Android phone's browser tab answers at once); `scripts/stand-in-check.ts` switches the face check on for its run;
+the Identity Check Notice, the Terms, the Privacy Policy and three summaries now say "within 90 days, whichever
+ends first"; two sentences for the lawyer were wrong (the later call is one of the ten; a host who fails can try
+again after 24 hours without a person). **Not taken (1):** a try that passed in one hold and is asked for again
+in the next answers "Done" (the same as Astra's point 6: it needs a lost answer and two new reports within the
+same moments).
 
 Where: `src/lib/safety/hold.ts` (the hold), `stand-in-rules.ts` (the window), `stand-in.ts`, `reports.ts` (placing
 it), `face-check.ts` and `new-id.ts` (lifting it), `stand-in-money.ts` (taking it back), `auto-pause.ts`; the gates

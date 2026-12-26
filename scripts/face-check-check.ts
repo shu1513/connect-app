@@ -728,7 +728,11 @@ async function main() {
       check("before any report she can be booked", (await offerOf(hana.id)) !== null);
       await reportAbout(hana, "7h1", 2000);
       check("one customer's report: no hold, and she can still be booked", !(await H.isOnHold(db, hana.id)) && (await offerOf(hana.id)) !== null);
+      // (She is "Available now" when the second report comes: written straight onto her calendar.)
+      await db.update(schema.hostCalendars).set({ availableUntil: new Date(Date.now() + 365 * 86_400_000), availableSeenAt: new Date(), availablePeriod: randomUUID() }).where(eq(schema.hostCalendars.userId, hana.id));
       await reportAbout(hana, "7h2", 2000);
+      const [after] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hana.id));
+      check("the hold switches her \"Available now\" off in the same step", after.availableUntil === null && after.availablePeriod === null && after.availableSeenAt === null);
       check("a second customer: she is on hold. Nobody can book her, and she cannot switch \"Available now\" on", (await H.isOnHold(db, hana.id)) && (await offerOf(hana.id)) === null && (await tryOn(hana.id)) === "You are not taking calls at the moment, so you cannot be available now.", await tryOn(hana.id));
       check("nothing she has is touched: her account is not paused, and her booked call stays", (await pausedAt(hana.id)) === null && (await callOf(booked.id)).cancelledAt === null);
       const told = await hostMails(hana.email);
@@ -802,8 +806,16 @@ async function main() {
       await F.enterWithoutFaceCheck({ userId: kat.id, callId: NO_CALL, now: new Date() });
       check("she says no: one line \"by eye\" with no call, staff are emailed once, and the hold stays", (await holdLines(kat.id)).map((line) => line.outcome).join() === "by_eye" && (await holdStaffMails(kat.id, "declined")).length === adminCount && (await H.isOnHold(db, kat.id)) && (await F.holdCheckState(kat.id)).kind === "said_no");
       check("her page says that a person compares, and offers no check meanwhile", (await asBrowser(HOLD_CHECK_PAGE, { jar: kat.web })).text.includes('data-face-check="said-no"') && (await refused(F.startFaceCheck({ userId: kat.id, callId: NO_CALL, agreed: true, shown: noticeNow, now: new Date() }, pretended))) === FACE_WORDS.holdSaidNo(SUPPORT_EMAIL));
-      await R.comparedByEye({ reportId: (await openReports(kat.id))[0].id, adminId: admin.id, seenNewId: "" });
-      check("staff's \"I compared: it is her\" lifts the hold, and closes both reports: the door of her next call asks nothing", !(await H.isOnHold(db, kat.id)) && (await F.holdCheckState(kat.id)).kind === "not_needed" && (await openReports(kat.id)).length === 0);
+      // (Staff's page showed her two reports. A third comes in after the page was drawn, and before the press.)
+      const shown = await openReports(kat.id);
+      const seenAt = new Date(Math.max(...shown.map((one) => one.createdAt.getTime()))).toISOString();
+      await pause(20);
+      await reportAbout(kat, "7k3", 2000);
+      await R.comparedByEye({ reportId: shown[0].id, adminId: admin.id, seenNewId: "", seenAt });
+      const left = await openReports(kat.id);
+      check("staff's \"I compared: it is her\" lifts the hold and closes both reports their page showed; one that came in since stays open", !(await H.isOnHold(db, kat.id)) && (await F.holdCheckState(kat.id)).kind === "not_needed" && left.length === 1 && !shown.some((one) => one.id === left[0].id), `${left.length}`);
+      const written = await db.select().from(schema.adminActions).where(and(eq(schema.adminActions.targetUserId, kat.id), eq(schema.adminActions.action, "report closed")));
+      check("each of the two closings is in staff's record", written.length === 2, `${written.length}`);
 
       // ---- On hold, and Stripe no longer has her ID picture: the ID check again lifts the hold and closes nothing.
       const lou = await newHost("lou", "US", `fcmark-${RUN}-lou`);

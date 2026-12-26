@@ -68,7 +68,7 @@ export async function comparedByEyeAction(formData: FormData) {
   const admin = await requireAdmin();
   let notice = "The report is closed.";
   try {
-    await comparedByEye({ reportId: String(formData.get("reportId") ?? ""), adminId: admin.id, seenNewId: String(formData.get("seenNewId") ?? "") });
+    await comparedByEye({ reportId: String(formData.get("reportId") ?? ""), adminId: admin.id, seenNewId: String(formData.get("seenNewId") ?? ""), seenAt: String(formData.get("seenAt") ?? "") });
   } catch (error) {
     notice = problem(error);
   }

@@ -25789,8 +25789,9 @@ was settled while building.
 
 **How it works.**
 
-- Two customers count when their reports come within 90 days of each other and she had at most 10 calls with a
-  customer between the two reported calls. After that the count starts again. The numbers are mine.
+- Two customers count when their reports come within 90 days of each other and the later of the two reported
+  calls is one of her next 10 calls with a customer after the earlier one. After that the count starts again.
+  The numbers are mine.
 - On hold, nobody can book her, send her a request, ask her for a call now or become her member; "Available now"
   is switched off and she cannot switch it on; she cannot accept a waiting request. Her booked calls, her members
   and their months, monthly contributions, her earnings and payouts stay as they are, and her account is not
@@ -25801,7 +25802,7 @@ was settled while building.
   limit: one more check, not five.
 - If Stripe no longer has her ID picture, the box's page sends her to the identity check again; the same ID lifts
   the hold. A host in the EU or the UK can say no: staff compare by eye, and their press lifts the hold and closes
-  every open report of this kind about her.
+  every open report of this kind about her that their page showed.
 - She gets one email in general words, in place of the one the second report would have sent her, and each member
   of staff gets one that says there is nothing to decide. They take the place of the two emails the old pause sent. Staff see the mark "On hold" on her line of the People
   list and on her page there.
@@ -25826,11 +25827,13 @@ Stripe's test area, with Amazon's and Stripe's answers about a face pretended:
   takes the hold back; staff's "I compared: it is her" lifts it; plan 52's count leaves these reports out and counts a report for
   another reason; and, with a real member who paid his month at Stripe's test area, that he can stop his renewal
   and keep his membership after all while his host is on hold, and that she cannot invite anyone then.
-- `scripts/face-check-check.ts`, all 153 checks: on hold nobody can book her and "Available now" is refused;
+- `scripts/face-check-check.ts`, all 155 checks (among them: a host who is "Available now" when the second
+  report comes is switched off in the same step): on hold nobody can book her and "Available now" is refused;
   her Home and Hosting pages and the phone apps' answers carry the box; the page of the check, three failed tries
   in a day, three new ones a day later; a pass lifts the hold and closes nothing, and the door of her next call
   then closes both reports; a host on hold with a call does both with one check; a host in Germany says no and
-  staff's press lifts the hold and closes both reports; the second report sends her the hold's email and no
+  staff's press lifts the hold and closes both reports their page showed, with a line in staff's record for
+  each, and leaves open one that came in since; the second report sends her the hold's email and no
   second "A face check before your next call"; the picture gone while on hold, and the same ID lifting it; and the switch that
   turns the face check off.
 - `scripts/app-room-check.ts`, `scripts/app-hosting-check.ts` and `scripts/auto-pause-check.ts` pass with the
@@ -25843,7 +25846,9 @@ Stripe's test area, with Amazon's and Stripe's answers about a face pretended:
 **Read by Astra** before the pull request: "not yet", with 12 points, of which 9 were taken (the plan's section
 "Part 3 as built" lists them and says why three were not). The two that mattered most: the first build refused a
 member who wanted to keep his membership while his host was on hold, and the count of "her next 10 calls" was
-wrong when the earlier call was reported last. All checks were run again afterwards.
+wrong when the earlier call was reported last. The automatic security check on the commit raised one point (staff's press closed a report
+that came in after their page was drawn), taken. **Read by CodeRabbit** on the pull request: 8 points and 2 notes on the design, all small; 9 taken (the plan
+lists them). All checks were run again afterwards.
 
 **Not tried for real.** The phone apps' box was not looked at on a phone or a simulator: its data comes from the
 website's server, which the scripts read, and its screen code is checked by the apps' type check and tests only.

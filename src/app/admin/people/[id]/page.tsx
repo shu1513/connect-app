@@ -13,6 +13,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { hostCountryName } from "@/lib/profiles/countries";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { REPORT_REASONS } from "@/lib/safety/reports";
+import { switches } from "@/lib/safety/switches";
 import { requireAdmin } from "@/lib/session";
 import { RULES } from "@/lib/terms";
 import { AdminFrame } from "../../admin-frame";
@@ -46,6 +47,8 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
   const page = readPage(query.page);
   const lists = await personLists(person, { whole, page, now });
   const host = person.host;
+  /** A hold is not in effect while staff have the face check switched off (safety/hold.ts). */
+  const holdsCount = !(await switches()).faceCheckOff;
   const open = person.closedAt === null;
   const ruleOptions = RULES.map((rule) => (
     <option key={rule.key} value={rule.key}>
@@ -202,7 +205,7 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
                 </p>
               )}
               {/* On hold after a second report "Someone else took my call" (plans/179, part 3): nothing for staff to press. */}
-              {host.onHoldAt && (
+              {host.onHoldAt && holdsCount && (
                 <p className="mt-1" data-person-on-hold>
                   On hold
                 </p>

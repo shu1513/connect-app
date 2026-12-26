@@ -704,7 +704,7 @@ const ONE_FACE_CHECK_NOTICE: DocumentVersion = {
   addedOn: "2026-12-26",
   draft: true,
   summary:
-    "Section 1: you are asked for one face check, before the next call you enter, and no longer before each call until our staff have looked. If another customer tells us the same within your next 10 calls or 90 days, you are put on hold: nobody can book you until you pass a face check, which you can start yourself; your booked calls and your members stay. Section 6: a pass closes the report by itself and says nothing about the call that was reported; a booked call that is cancelled after three failed tries counts as a missed call; and if Stripe no longer has the picture from your identity check, you are asked to do the identity check again.",
+    "Section 1: you are asked for one face check, before the next call you enter, and no longer before each call until our staff have looked. If another customer tells us the same within your next 10 calls or within 90 days, whichever ends first, you are put on hold: nobody can book you until you pass a face check, which you can start yourself; your booked calls and your members stay. Section 6: a pass closes the report by itself and says nothing about the call that was reported; a booked call that is cancelled after three failed tries counts as a missed call; and if Stripe no longer has the picture from your identity check, you are asked to do the identity check again.",
 };
 const ONE_FACE_CHECK_ID_NOTICE: DocumentVersion = {
   version: "2026-12-26",
@@ -729,7 +729,7 @@ const HOLD_TERMS: DocumentVersion = {
   addedOn: "2026-12-26",
   draft: true,
   summary:
-    "Section 9.3a: when a customer reports that someone else took a host's call, the Service decides what that call is charged, asks the host for one face check before the host's next call, and closes the report when the host passes. A second customer's report within the host's next 10 calls or 90 days no longer pauses the host's account: the host is put on hold, so that nobody can book the host until the host passes a face check, and calls already booked and memberships stay as they are.",
+    "Section 9.3a: when a customer reports that someone else took a host's call, the Service decides what that call is charged, asks the host for one face check before the host's next call, and closes the report when the host passes. A second customer's report within the host's next 10 calls or within 90 days, whichever ends first, no longer pauses the host's account: the host is put on hold, so that nobody can book the host until the host passes a face check, and calls already booked and memberships stay as they are.",
 };
 const HOLD_PRIVACY: DocumentVersion = {
   version: "2026-12-26",
@@ -745,7 +745,7 @@ const STAND_IN_MONEY_HOST_AGREEMENT: DocumentVersion = {
   addedOn: "2026-12-25",
   draft: true,
   summary:
-    "Sections 7.4 and 8.3: when a customer reports that someone else took your call, the Service decides by itself, from the complete record of the call, with no person taking part: if the two of you were in the call together for 3 minutes or less, the customer is not charged and you earn nothing from that call; together for longer, the call is paid as any other. A person finishes a refund the Service cannot make by itself, and your share of that call waits until then. Section 2.7: you are asked for one face check before your next call, and a pass closes the report; a second customer's report within your next 10 calls or 90 days puts you on hold, which cancels nothing and ends when you pass a face check; section 17.2a: a booked call the Service cancelled because you did not pass the face check counts as missed. You can write to us if you think the decision is wrong.",
+    "Sections 7.4 and 8.3: when a customer reports that someone else took your call, the Service decides by itself, from the complete record of the call, with no person taking part: if the two of you were in the call together for 3 minutes or less, the customer is not charged and you earn nothing from that call; together for longer, the call is paid as any other. A person finishes a refund the Service cannot make by itself, and your share of that call waits until then. Section 2.7: you are asked for one face check before your next call, and a pass closes the report; a second customer's report within your next 10 calls or within 90 days, whichever ends first, puts you on hold, which cancels nothing and ends when you pass a face check; section 17.2a: a booked call the Service cancelled because you did not pass the face check counts as missed. You can write to us if you think the decision is wrong.",
 };
 /**
  * The second legal review, of 23 December 2026 (docs/legal/lawyer-review-2026-12-23/): every point of
