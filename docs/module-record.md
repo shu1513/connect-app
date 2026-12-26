@@ -25338,6 +25338,12 @@ the empty text and draws no empty line, and the new marks are sound for a screen
 one; the link under her profile once the box is gone), `app-hosting-check` and `journey-check` (from a copy with
 this website's port). All checks passed, and a picture was looked at by eye.
 
+**Astra** (gpt-6.3-astra, effort medium, on commit 8b21be13) went through every state of a host for the one link
+(not a host yet, pending, hidden, public, paused, declined, suspended, step 1 open, both steps done), on the website
+and in the apps, and found nothing. **CodeRabbit** was at its limit again ("Review limit reached", pull request 697),
+so by the founder's rule the whole change was read line by line by me, Fable, who wrote it. Nothing to change was
+found. Known and left: a copy of the app from before this change still draws both buttons until it is built anew.
+
 ## Plan 178, part 1: the admin search box, and one page per person (25 December 2026)
 
 The founder: "build it carefully part by part with the build flow." This is the first of four parts of
