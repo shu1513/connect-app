@@ -136,6 +136,90 @@ change any of it. Maya is the host, Sam and Lena are customers.
   email is sent about a changed agreement.
 - Check scripts: `scripts/stand-in-check.ts` and `scripts/face-check-check.ts` change with it.
 
+## Settled from the code before building (the builder, 25 December 2026)
+
+The plan left three things to be read in the code first. What was found, and what the build does.
+All of it is mine, and the founder can change it.
+
+**A. A second ID check (decision 8, plans/86).**
+
+- Today nobody who has passed can start another ID check: `startNumberedCheck`
+  (`src/lib/safety/identity.ts`) refuses with "passed already". So the build adds one mark on her
+  host profile, "a new ID check is asked for". While it is set she can start a check again, within
+  the three tries every person has. With no try left she writes to support.
+- **When it is found out.** Right after such a report is saved, the app looks once whether Stripe
+  still has the picture of her face. If not, the mark is set at once, and her one email and her
+  pages say "do the ID check again before your next call". If that look could not be made, the
+  door of her next call finds it out, as today.
+- **The same ID.** The same passport gives the same mark (plans/86), and that mark is hers already,
+  so the new check passes as a check, closes the report with its reason and lifts a hold.
+- **A renewed passport, or another document.** Plans/86, decision 16, takes it as a new ID and
+  compares nothing ("accept the gap"). The app cannot tell Maya with a new passport from Tom with
+  his own. So such a check passes as her ID check, as plans/86 says, but it does **not** close the
+  report by itself and no face is compared with its picture yet. Staff get one email to compare by
+  eye, and "I compared: it is her" closes the report; from then on the new picture is the one a
+  face check compares with. Until then she cannot enter her calls, as today when Stripe has no
+  picture. The same holds for a first check from before plans/86, which has no mark to compare.
+  This is a rare case of a rare case, and the second place that needs a person.
+
+**B. A call she could not enter (decision 17, plans/99).**
+
+- It counts as missed today when she never passes and the customer waits in the room: the record
+  shows him there and her for zero seconds (`judgeCall`, `src/lib/missed-calls/rules.ts`).
+- It does **not** count today after a third failed try before the start: Connect cancels that
+  call at no charge, and a cancelled call says nothing about her. The build makes that one case
+  count: a booked call Connect cancelled because of her last failed try is a missed call. No new
+  rule: two in a row pause her as a host, and she can lift that pause herself the first time.
+
+**C. The hold's own mark (decision 13).**
+
+- One new column on her host profile, `on_hold_at`, and one helper that answers "is she taking
+  anything new?" (the pause of plans/99, or this hold).
+- **Read where something new is refused:** whether she can be asked or booked (`offerOf` and
+  accepting a request, `src/lib/booking/bookings.ts`), "Call now" and "Available now"
+  (`now.ts`, `now-slide.ts`, `src/lib/app-door/now.ts`), a new member (`membership/join.ts`), a
+  member's new booking (`membership/access.ts`), "book again" after a call
+  (`call-page/results.ts`), and the reminder that tells a member to book
+  (`notifications/membership-reminders.ts`).
+- **Not read where the pause of plans/99 cancels or pays back:** what a late cancelling costs
+  (`payments/cancel.ts`), a member's month at its end (`membership/close.ts`), and all of
+  `missed-calls/`.
+
+**D. Smaller things the plan did not say.**
+
+1. *The money's own mark.* A report can close (a passed face check) before its call's record is
+   final, so "is the money decided?" cannot be read from the report being closed. Two new columns
+   on the report: when the money was decided, and how ("not charged", "charged as usual",
+   "nothing left to charge").
+2. *A record that does not add up, or never becomes final.* A hold is let go at the cut-off, as
+   today. Money that was already taken stays taken: nothing is given back without a record that
+   shows 3 minutes or less. The customer can write to support, and staff have their refund page.
+3. *The 24 hours* count from the call's booked end, with any time that was added.
+4. *The window's "a call counts".* A call of hers that was not cancelled and whose room both
+   people entered. The second report's own call is one of "her next 10 calls".
+5. *Where the count starts.* At the last lift of a hold (decision 15), and, as today, at the last
+   pause staff lifted.
+6. *One check after a hold needs no mark of its own.* The check she starts from her own pages
+   lifts the hold and closes nothing. The second report is still open, so the door of her next
+   call asks for the one check, and that pass closes it. A pass at the door lifts a hold too, so a
+   host who simply goes to her next booked call does one check, not two.
+7. *A face check outside a call* is one more line in `face_checks`, with no call on it.
+8. *No email when a report closes by itself.* The customer's one email is the one about the money
+   (decision 4), as few emails as possible.
+9. *The words of a refund and of a hold that was let go* no longer say "Connect found that
+   someone other than the host took this call". They say what happened: the customer reported it,
+   and the two were in the call together for 3 minutes or less.
+
+**E. How it is built: three pull requests, each standing alone.**
+
+1. *The money* (decisions 1 to 5), with the new version of the Payment Terms. Staff's two money
+   buttons go. Until part 2 is merged, staff close such a report with one button, "I compared: it
+   is her" (decision 10), and the face check is still asked before every call.
+2. *The one face check* (decisions 6 to 11, A and B above), with the new version of the Face
+   Check Notice.
+3. *The second report and the hold* (decisions 12 to 19, C above); the Face Check Notice of part
+   2 is corrected in place for the check that lifts a hold, since it was never online.
+
 ## What this cannot stop, said plainly
 
 - **A customer who lies gets up to 3 minutes free,** with any host, each time. Today he can get a whole call free.
