@@ -34,10 +34,9 @@ export const HOSTING_FRAME_WORDS = {
   paused: "Your account is paused, so nobody can ask you for a call at the moment, whatever is set up below. <why>Why, and what to do</why>",
 
   // "Getting started": two lines (plans/176-two-steps-to-start.md; the founder, 25 December 2026: "there are too many steps").
+  // (No sentence above the two: "You need step 2 to accept a call." read "as if you don't need step 1"; the founder,
+  // 25 December 2026.)
   startTitle: "Getting started",
-  // One line above the two. It does not say when her page goes live: that happens after her profile and one proven
-  // account, before she has hours.
-  startIntro: "You need step 2 to accept a call.",
   /**
    * The two steps, each as it reads when it is done and while it is still to do. `{n}`: the step's place in the
    * list. `<sr>`: what only a screen reader is told; the phone apps show a tick or a ring in its place and say the

@@ -308,12 +308,20 @@ export default async function HostPage(props: PageProps<"/host">) {
       {startOpen && (
         <section className="mt-6 rounded border border-blue-600 p-4 text-sm" data-getting-started>
           <h2 className="text-base font-semibold">{said.startTitle}</h2>
-          <p className="mt-1 opacity-80">{said.startIntro}</p>
+          {/* (No sentence above the two steps: the founder, 25 December 2026, on "You need step 2 to accept a call.": "it is as if you don't need step 1".) */}
           <ol className="mt-3 space-y-3">
             {steps.map((step) => (
               <li key={step.key} className="flex gap-2" data-start-step={step.key} data-start-done={step.done ? "yes" : "no"}>
-                <span aria-hidden className={step.done ? "text-green-700" : "opacity-50"}>
-                  {step.done ? "✓" : "○"}
+                {/* A done step: a green dot with a tick in it (the founder, 25 December 2026). One still to do: a ring of the same size. */}
+                <span
+                  aria-hidden
+                  className={
+                    step.done
+                      ? "mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-green-700 text-[10px] font-bold leading-none text-white"
+                      : "mt-0.5 inline-block h-4 w-4 shrink-0 rounded-full border border-current opacity-50"
+                  }
+                >
+                  {step.done ? "✓" : null}
                 </span>
                 <div className="min-w-0">
                   {/* One whole sentence for each reading of a step, counted: what only a screen reader is told stands inside it, marked. */}

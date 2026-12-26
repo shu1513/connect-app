@@ -53,6 +53,11 @@ steps are done." and the line "You can do it now, so you can accept your first r
 not say when her page goes live: that happens after her profile and one proven account, before she has hours, so
 "after step 1" would be wrong.)
 
+**Taken out on 25 December 2026.** The founder, shown the box: "\"You need step 2 to accept a call.\" is awkward
+here. it is as if you don't need step 1. maybe we don't need that sentence at all." No sentence stands above the two
+steps now, on the website and in the apps. A done step shows a green dot with a tick (his words: "we can have that
+green dot checked for the steps that are completed"); the box still goes away once both are done, as before.
+
 - Line 1 is ticked when her profile is sent, one account is proven and she has hours. While something is missing,
   the line carries a link for each missing thing, with the words the links have today ("My host profile", "My
   social media accounts", and the calendar's link).

@@ -41,7 +41,6 @@ const english = (sentence: string) => say(sentence, { app: APP_NAME }, "en");
 export const HOSTING_WORDS = {
   // English copies (the area "hosting").
   startTitle: FRAME.startTitle,
-  startIntro: FRAME.startIntro,
 
   // "Business or private" (plans/46, decision 10). English copies (the area "host-terms").
   sellerQuestion: HOST_TERMS.sellerQuestion,

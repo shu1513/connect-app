@@ -28,7 +28,8 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
   const host: StartFacts = { status: "approved", identityPassed: false, proven: true, paid: true, payoutsReady: false, hasHours: true };
 
   it('"Getting started" is two steps, each one whole sentence, counted', () => {
-    expect(W.startIntro).toBe("You need step 2 to accept a call.");
+    // No sentence above the two (the founder, 25 December 2026: "You need step 2 to accept a call." read "as if you don't need step 1").
+    expect(Object.keys(W)).not.toContain("startIntro");
     const steps = startReadings({ ...nobody, status: "pending", paid: true }, W.steps, "en");
     expect(steps.map((step) => step.key)).toEqual(["page", "accept"]);
     expect(steps.map((step) => read(step.said))).toEqual([

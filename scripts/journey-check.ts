@@ -195,7 +195,7 @@ async function main() {
     handle = `jrn_${RUN}`;
     {
       const start = await page("/host", host.jar);
-      check("the Hosting page opens with a \"Getting started\" list", start.status === 200 && start.words.includes("Getting started") && start.words.includes("You need step 2 to accept a call.") && start.words.includes("To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.") && start.words.includes("To do: 2. Confirm who you are and set up payouts."), `${start.status} ${start.words.slice(start.words.indexOf("Getting started"), start.words.indexOf("Getting started") + 400)}`);
+      check("the Hosting page opens with a \"Getting started\" list", start.status === 200 && start.words.includes("Getting started") && !start.words.includes("You need step 2") && start.words.includes("To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.") && start.words.includes("To do: 2. Confirm who you are and set up payouts."), `${start.status} ${start.words.slice(start.words.indexOf("Getting started"), start.words.indexOf("Getting started") + 400)}`);
       await profiles.createHostProfile(host.id, { handle, displayName: `Jo Journey ${RUN}`, about: "Here to talk.", pricePer15Cents: 500, country: "US", languages: ["en"], ...consent });
       // Pretended: a host from before 19 November 2026, when a host could still set a price of zero. The first half of this journey is a call without payment.
       await db.update(schema.hostProfiles).set({ pricePer15Cents: 0 }).where(eq(schema.hostProfiles.userId, host.id));
@@ -221,7 +221,7 @@ async function main() {
       const identity = await import("../src/lib/safety/identity");
       check("with the account confirmed, the page is live at once: no person approved it, and the ID check is not done yet", live.status === "approved" && live.decidedBy === null && (await page(`/h/${handle}`)).status === 200 && !(await identity.identityState(host.id)).passed, live.status);
       const beforeId = await page("/host", host.jar);
-      check("the list still asks her to confirm who she is, with its button, and says that she needs it to accept a call", beforeId.words.includes("You need step 2 to accept a call.") && beforeId.words.includes("To do: 2. Confirm who you are. Verify who I am") && beforeId.words.includes("To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account. Available hours"));
+      check("the list still asks her to confirm who she is, with its button", beforeId.words.includes("To do: 2. Confirm who you are. Verify who I am") && beforeId.words.includes("To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account. Available hours"));
       await passIdCheck(host);
       await approve(); // staff press "Approve" on a page that is live already: nothing changes
       const mail = await emailTo(host.email, `Your ${APP_NAME} page is approved`);

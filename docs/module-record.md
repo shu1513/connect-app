@@ -25292,3 +25292,30 @@ heading of that part on the website and in the apps, still under its old name `j
 (a name ending in "_check"), in a hidden Chrome, on a computer and on a phone: no row, the three links, the parts
 other pages lead to still there, the page no wider than the window; and the rest of that script (her hours, the
 people who wait, a time set aside) as before. All checks passed. A picture of the page was looked at by eye.
+
+**CodeRabbit** was at its limit ("Review limit reached", pull request 696), so by the founder's rule the change was
+read line by line by me, Fable, who wrote it, after Astra (gpt-6.3-astra, effort medium, on commit c1f7bdbe) had
+found nothing. Nothing to change was found.
+
+## "Getting started" without its sentence, and a green dot for a done step (25 December 2026)
+
+The founder, shown the box: "\"You need step 2 to accept a call.\" is awkward here. it is as if you don't need step 1.
+maybe we don't need that sentence at all. we can have that green dot checked for the steps that are completed. and
+if both steps are completed, maybe we don't need to show those steps again."
+
+**What changed.**
+
+- The sentence above the two steps is gone, on the website (`src/app/host/page.tsx`) and in the phone apps
+  (`mobile/src/app/hosting/index.tsx`), and out of the area "hosting" (`startIntro`).
+- A done step shows a green dot with a white tick; a step still to do keeps its ring, now of the same size. In the
+  apps the tick is green (the colour `good`).
+- Nothing to build for his third point: the box already goes away once both steps are done and her page is showing
+  (`startShown`).
+- For the apps the server still sends `two.intro`, as an empty text: a copy of the app built between plan 176 and
+  this change takes the answer only with a text there. The app no longer asks for it.
+
+**Tried for real,** against this branch's own website and a private database (a name ending in "_check"):
+`scripts/two-steps-check.ts` (with Stripe's test area; it now also looks for the green dot on a done step and for
+the sentence being gone), `scripts/app-hosting-check.ts`, and `scripts/journey-check.ts` from a copy with this
+website's port. All checks passed. A picture of the box with step 1 done was looked at by eye. The phone apps' own
+tests, lint and type check passed; the screen was not walked on a phone.

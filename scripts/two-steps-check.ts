@@ -202,8 +202,8 @@ async function main() {
     const said = words(hosting.text);
     const stepOne = partOf(hosting.text, 'data-start-step="page"', "</li>");
     const stepTwo = partOf(hosting.text, 'data-start-step="accept"', "</li>");
-    check("\"Getting started\" has the line above the two", said.includes("Getting started") && said.includes("You need step 2 to accept a call."), hosting.status);
-    check("step 1 is done, and reads as the plan writes it", stepOne.includes('data-start-done="yes"') && words(stepOne).includes("1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account."), words(stepOne));
+    check("\"Getting started\" has no sentence above the two", said.includes("Getting started") && !said.includes("You need step 2"), hosting.status);
+    check("step 1 is done, with the green dot, and reads as the plan writes it", stepOne.includes('data-start-done="yes"') && stepOne.includes("bg-green-700") && words(stepOne).includes("1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account."), words(stepOne));
     check("under it stands her link, with the \"Share\" button", partOf(hosting.text, "data-start-link", "</p>").includes(`/h/${handle}`) && /<button/.test(partOf(hosting.text, "data-start-link", "</p>")), partOf(hosting.text, "data-start-link", "</p>").slice(0, 300));
     check("step 2 is to do, and reads as the plan writes it", stepTwo.includes('data-start-done="no"') && words(stepTwo).includes("2. Confirm who you are and set up payouts."), words(stepTwo));
     check("under it stands the one button, \"Confirm my ID and set up payouts\"", stepTwo.includes('data-accept-setup="both"') && words(stepTwo).includes("Confirm my ID and set up payouts"));
