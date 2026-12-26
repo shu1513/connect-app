@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
-import { SitePage } from "@/components/site-page";
+import { AdminFrame } from "../admin-frame";
 import { formatMoney } from "@/lib/payments/access";
 import { payoutReturnsList } from "@/lib/payments/payout-came-back";
 import { reasonInWords } from "@/lib/payments/payout-came-back-words";
@@ -25,7 +25,7 @@ export default async function WaitingEarningsPage() {
   const cameBack = await payoutReturnsList(new Date());
   const total = lines.reduce((sum, line) => sum + line.waitingCents, 0);
   return (
-    <SitePage className="mx-auto w-full max-w-5xl px-4 py-10">
+    <AdminFrame className="mx-auto w-full max-w-5xl px-4 py-10">
       <p className="text-sm">
         <Link href="/admin" className="inline-flex min-h-11 items-center underline underline-offset-2">
           ← Admin
@@ -138,6 +138,6 @@ export default async function WaitingEarningsPage() {
           </table>
         </div>
       )}
-    </SitePage>
+    </AdminFrame>
   );
 }

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
-import { SitePage } from "@/components/site-page";
+import { AdminFrame } from "../admin-frame";
 import { db } from "@/db";
 import { memberPartPaymentIds } from "@/lib/membership/part-call";
 import { readNotice } from "@/lib/notice";
@@ -37,7 +37,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
   const box = "mt-1 block w-full rounded border border-neutral-400 p-2";
 
   return (
-    <SitePage className="mx-auto w-full max-w-3xl px-4 py-10">
+    <AdminFrame className="mx-auto w-full max-w-3xl px-4 py-10">
       <p className="text-sm">
         <Link href="/admin" className="inline-flex min-h-11 items-center underline underline-offset-2">
           ← Admin
@@ -155,6 +155,6 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
           </Link>
         </p>
       )}
-    </SitePage>
+    </AdminFrame>
   );
 }

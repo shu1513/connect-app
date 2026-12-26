@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { desc, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
-import { SitePage } from "@/components/site-page";
+import { AdminFrame } from "../admin-frame";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth, MembershipRefund } from "@/db/schema";
 import { fourteenDayCases, openFourteenDayRequests } from "@/lib/membership/fourteen-days";
@@ -81,7 +81,7 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
   const today = now.toISOString().slice(0, 10);
 
   return (
-    <SitePage className="mx-auto w-full max-w-4xl px-4 py-10">
+    <AdminFrame className="mx-auto w-full max-w-4xl px-4 py-10">
       <p className="text-sm">
         <Link href="/admin" className="inline-flex min-h-11 items-center underline underline-offset-2">
           ← Admin
@@ -266,7 +266,7 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
           </ul>
         )}
       </section>
-    </SitePage>
+    </AdminFrame>
   );
 }
 

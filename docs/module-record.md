@@ -25271,3 +25271,68 @@ before anything else.
 request: Render's pages say so, and this computer has no Cloudflare in front. If it did not, nothing would be worse
 than today (one shared count, and the same warning in the log). **To do when it goes online:** "Manual Deploy" at
 Render, then one sign-in try, and the warning must not be in the website's log.
+
+## Plan 178, part 1: the admin search box, and one page per person (25 December 2026)
+
+The founder: "build it carefully part by part with the build flow." This is the first of four parts of
+plans/178-admin-for-a-support-team.md. Before it, an admin could only find a person by their exact email address,
+in three different places, and could pause somebody only from a report about them.
+
+**What an admin has now.**
+
+- **A search box on every admin page** (`src/app/admin/search-box.tsx`, drawn by `AdminFrame` in
+  `src/app/admin/admin-frame.tsx`, which every admin page but "Secure your admin login" now uses in place of the
+  site's own frame). Part of a name, of an email address, of a host's handle or display name, or an account number
+  finds people, whatever the capitals; every word typed must be found; "@maya" looks at handles only. Up to 20
+  people come up under the box, by name, each with "Host" or "Customer" and "Paused" or "Closed". A report's number
+  ("R-1042") goes to that report; the id of a call, a request or a payment goes to that call or request. **What is
+  typed is sent in the form and never stands in a web address** (`src/app/admin/search-actions.ts`): a person's page
+  is addressed by the account's number only.
+- **One page per person**, `/admin/people/[account number]` (`src/app/admin/people/[id]/page.tsx`, read by
+  `src/lib/admin/person.ts`): name, email address, whether it is confirmed, when they joined, and whether the
+  account is paused or closed and why. Seven lists, newest first, each with its count and its newest 10 lines:
+  calls (with each call's money: held, charged, refunded, member time), requests that did not become a call,
+  memberships, tips and contributions, reports about and by them, the emails written to their address, and what
+  staff did to the account. "All 34" opens one list alone, 50 lines a page. A host's page also has her page's
+  state, her ID check, her confirmed accounts, when she was last active and what she has not collected.
+- **The buttons on a person's page are the steps that existed before**, with the same rules and the same emails:
+  "Warn", "Pause", "Lift the pause", "Close account", "Open again", and a link to "Refund a call"; for a host
+  "Suspend her page", "Approve her page" (only when her ID check has passed), the button that lets her take calls
+  again, and "Remove photo". Pressed on a person's page, each answers on that page: the form names the page it
+  stands on, and `backPath` (`src/app/admin/back-to.ts`) takes only the address of a person's page from it, so the
+  field cannot send an admin anywhere else. **So a person can now be paused with no report about them.** An
+  admin's own account has no such buttons. The forms fold out under their button on the page; none is a box over
+  the page.
+- **The list of everybody** stands at the top of "Hosts and accounts": 50 a page, with four choices (Everyone,
+  Hosts, Paused, Closed), each line a link to that person's page. Host names in the old table are links too.
+- **A request, for staff to read** (`/admin/requests/[id]`): its two people, time, price, where it stands and both
+  notes. It has no button.
+
+**Two faults that were there before, fixed.**
+
+- On a report, "See the request" led to the request's own page, which only its host and its customer may open: an
+  admin got "not found". It now leads to the request for staff.
+- A refund made on "Refund a call" was not in the record of admin actions. It now is, once, about the call's
+  customer, with the amount (`src/lib/admin/refund-record.ts`); so it also stands in that customer's History. The
+  one-press "Full refund" on the admin's first page is still not written there: part 2 takes that button away.
+
+**What is different from the plan's sketch, and what is not built,** is written into the plan under part 1. In
+short: no separate "Payments" list (each call's line carries its money), and the rare steps (moving an ID, a higher
+top price, the photo report, approving a page that is stuck) stay on "Hosts and accounts". No database change.
+Nothing in the phone apps: the admin site is on the website only. No new point for the lawyer: nothing new is
+kept, and staff see what an admin could already see (the questions about support staff are section 125 of
+docs/for-the-lawyer.md).
+
+**Tests.** `src/lib/admin/search-rules.test.ts` (8 tests: how what is typed is read). `scripts/admin-people-check.ts`
+against a private database: the search (capitals, word order, "@", a typed "%" or "_" finding only itself, 21
+matches cut to 20 and said), the list's four choices, a person's facts, every list with its count, sides and money,
+a request that became a call not listed twice, where an id leads, and the refund's line written once.
+`scripts/admin-people-browser-check.ts` signs in as the test admin, password and six-digit code, and uses the pages
+in a hidden Chrome: it types into the box, opens the person, pauses, lifts the pause, closes, opens again, suspends
+a host's page, and each time reads the answer on the person's page and the change in the database; it also proves
+that the typed words are not in the address, that somebody not signed in gets none of it, and that the page fits a
+phone's width.
+
+**What these tests cannot try.** A refund pressed on "Refund a call" from start to end (it needs Stripe to answer):
+the line for the record is tested by itself, not the press. "Remove photo" and "Take calls again" on a person's
+page: they are the old actions with one more field, and no test presses them there.

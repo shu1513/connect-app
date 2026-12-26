@@ -4,7 +4,7 @@ import { inArray } from "drizzle-orm";
 import Link from "next/link";
 import { DiaryPicture } from "@/components/diary-picture";
 import { LocalTime } from "@/components/local-time";
-import { SitePage } from "@/components/site-page";
+import { AdminFrame } from "../admin-frame";
 import { db, schema } from "@/db";
 import { readNotice } from "@/lib/notice";
 import type { ProjectPicture } from "@/db/schema";
@@ -72,7 +72,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
   const tipPayments = query.tips === "1" ? await tipPaymentsForFounder(tipsPage) : null;
 
   return (
-    <SitePage className="mx-auto w-full max-w-4xl px-4 py-10">
+    <AdminFrame className="mx-auto w-full max-w-4xl px-4 py-10">
       <p className="text-sm">
         <Link href="/admin" className="underline underline-offset-2">
           ← Admin
@@ -416,7 +416,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
           ))}
         </ul>
       )}
-    </SitePage>
+    </AdminFrame>
   );
 }
 

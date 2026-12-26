@@ -19,9 +19,11 @@ import { recordAdminAction } from "@/lib/safety/audit";
 import { moveIdClaim } from "@/lib/safety/id-claims";
 import { identityState, setIdentityAside } from "@/lib/safety/identity";
 import { requireAdmin } from "@/lib/session";
+import { backPath } from "../back-to";
 
-function back(text: string): never {
-  redirect(withNotice("/admin/people", text));
+/** Back to the list, or to the person's own page when the form stood there (back-to.ts). */
+function back(text: string, formData?: FormData): never {
+  redirect(withNotice(formData ? backPath(formData, "/admin/people") : "/admin/people", text));
 }
 
 function problem(error: unknown): string {
@@ -54,7 +56,7 @@ export async function decideProfileAction(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  back(notice);
+  back(notice, formData);
 }
 
 /** The profile is suspended from here on. What happens to its bookings is reported separately. */
@@ -204,7 +206,7 @@ export async function removePhotoAction(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  back(notice);
+  back(notice, formData);
 }
 
 /** "Remove and report" for a host's photo. Behind a tick box, because it cannot be undone. */
@@ -261,7 +263,7 @@ export async function closeAccountAction(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  back(notice);
+  back(notice, formData);
 }
 
 export async function reopenAccountAction(formData: FormData) {
@@ -270,10 +272,10 @@ export async function reopenAccountAction(formData: FormData) {
     await reopenAccount(String(formData.get("userId") ?? ""));
   } catch (error) {
     // An account its owner deleted is not opened again (plans/45-phone-apps/19).
-    back(problem(error));
+    back(problem(error), formData);
   }
   await recordAdminAction({ adminId: admin.id, action: "account reopened", targetUserId: String(formData.get("userId") ?? "") });
-  back("The account is open again. If it had a host profile, that stays suspended until you approve it.");
+  back("The account is open again. If it had a host profile, that stays suspended until you approve it.", formData);
 }
 
 /** Lets a host take calls again after a pause for missed calls (plans/99) or for being away (plans/155). The second pause for missed calls in a row can only be lifted here. */
@@ -286,10 +288,10 @@ export async function takeCallsAgainAsAdminAction(formData: FormData) {
   try {
     ({ membersTold, lifted, away } = await takeCallsAgain({ hostId: userId, by: "admin", now: new Date() }));
   } catch (error) {
-    back(problem(error));
+    back(problem(error), formData);
   }
   // Nothing is written down as done when nothing was: she had lifted it herself meanwhile, or the form was sent twice.
-  if (!lifted) back(MISSED_CALLS_WORDS.adminNothing);
+  if (!lifted) back(MISSED_CALLS_WORDS.adminNothing, formData);
   await recordAdminAction({ adminId: admin.id, action: "host takes calls again", targetUserId: userId, detail: away ? "A pause for being away was lifted by an admin." : "A pause for missed calls was lifted by an admin." });
-  back(MISSED_CALLS_WORDS.adminLifted(membersTold > 0, away));
+  back(MISSED_CALLS_WORDS.adminLifted(membersTold > 0, away), formData);
 }
