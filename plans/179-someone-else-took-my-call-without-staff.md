@@ -220,6 +220,71 @@ All of it is mine, and the founder can change it.
 3. *The second report and the hold* (decisions 12 to 19, C above); the Face Check Notice of part
    2 is corrected in place for the check that lifts a hold, since it was never online.
 
+## Astra's reading of the plan before any code (25 December 2026)
+
+Astra (gpt-6.3-astra, high effort, read-only) read the plan and the code it touches and found 15
+points. Astra only checks; which points are taken is mine. Its verdict was "not yet: settle the
+automatic refund and the new ID first". Both are settled below, so the build starts; Astra reads
+the code of each part afterwards.
+
+**Taken, for part 1 (the money):**
+
+1. *A report that was let in on a guess.* When Sam reports seconds after the call, a connection
+   with no "disconnected" yet counts as lasting until now (`attendance/together.ts`, on purpose).
+   So Sam can leave, Maya can arrive, and his report is accepted although they never met. Staff
+   used to catch that. Now: once the record is final, the same question is asked again. If the two
+   were never in the room at the same moment, the report closes by itself with that reason, the
+   call is charged as usual, it asks for no face check and it does not count.
+2. *"Final" means what the money code means:* the wait after the room's end is over AND the room
+   is written down as closed (`payments/owed.ts`), not the clock alone.
+3. *The money step is tried again and again by the helper* until nothing of the call is in
+   between (a charge on its way to Stripe, a refund Stripe has not answered). Only then is the
+   outcome written and the customer's one email sent. A refund Stripe answered with "failed" is
+   tried again on the next round, under a new number.
+4. *A charge the customer's bank has disputed* is not refunded as well: the bank decides it
+   (plans/47). The outcome is written as "with his bank", and no email is sent.
+5. *A part of a "Call now" that is paid for afterwards and has no hold* had no cut-off: with a
+   record that never adds up it would wait forever, and Sam could not book meanwhile. Such a part
+   is closed 3 days after the call's end, like a hold. This corrects D2 above for these parts.
+6. *A refund the app decides has no person who decided it:* the refund's "decided by" may be
+   empty.
+
+**Taken, for part 2 (the face check):**
+
+7. *A new ID with another mark never becomes the picture to compare with by itself* (A above
+   says so; made exact): while staff's comparing by eye is waited for, every face check is
+   refused, so nothing reads the new picture.
+8. *Three tries of its own for a new ID check that was asked for,* counted from the moment it
+   was asked for. A host who needed all three tries the first time would otherwise have none.
+   Her identity page and the phone apps show the check again while it is asked for.
+9. *"Stripe has no picture" only when Stripe clearly says so* (the check or its picture is gone).
+   A key that may not read the picture, or any other refusal, is "the check cannot be made just
+   now", staff are told as today, and she is NOT sent to a new ID check.
+10. *The call Connect cancels after her third failed try gets its reason written on it,* so that
+    plans/99 can count it as missed (B above).
+11. *A new ID check stands for the face check that was due.* On hold: it lifts the hold and
+    closes nothing, and the door of her next call asks for the one check (with the new picture).
+    Not on hold: it closes the report.
+
+**Taken, for part 3 (the hold):**
+
+12. *The old account pause must not fire through the back door.* Reports of this reason are
+    taken out of the general count "five complaints from different customers"
+    (`safety/auto-pause.ts`); otherwise two customers who lie, on top of three other complaints,
+    still cancel her calls.
+13. *The hold shows no sentence of the plans/99 pause to her members* ("your unused money comes
+    back", "no renewal"): their months run on, and so do their payment reminders.
+14. *The moment of the last lift is kept* (the count starts there), in a column of its own.
+15. *A "Call now" request that is ringing when the hold begins* ends as it does when she
+    switches herself off. Her other waiting requests stay; "Accept" is refused until the hold is
+    lifted.
+16. *A person whose joining as a member was begun before the hold and paid after it:* looked at
+    when part 3 is built; it follows what the plans/99 pause does in the same case.
+
+**Not taken:** nothing was refused outright. Where Astra asked for more machinery than the rule
+needs (a "pinned" ID check in point 7, a separate worker in point 3), the simpler form above is
+built: a refusal while the comparing waits, and one more round in the helper that exists.
+
 ## What this cannot stop, said plainly
 
 - **A customer who lies gets up to 3 minutes free,** with any host, each time. Today he can get a whole call free.
