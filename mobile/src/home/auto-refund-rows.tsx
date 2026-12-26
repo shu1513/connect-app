@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppAutoRefundRow } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
@@ -30,21 +30,40 @@ export function AutoRefundRows({ rows, onOpen, onChanged }: { rows: AppAutoRefun
   const direction = useDirection();
   // Put away on this phone already: gone at once, before the server's answer and the next reading.
   const [away, setAway] = useState<string[]>([]);
-  const ids = (rows ?? []).map((row) => row.callId).join(",");
+  const shown = (rows ?? []).filter((row) => !away.includes(row.callId));
+  const ids = shown.map((row) => row.callId).join(",");
+  // The rows of this moment, the rows told of in this look, and whether this screen is in front.
+  const now = useRef(ids);
+  const told = useRef(new Set<string>());
+  const inFront = useRef(false);
+  const tell = useCallback((which: string[]) => {
+    if (which.length === 0 || AppState.currentState !== "active") return;
+    for (const id of which) told.current.add(id);
+    void ask<unknown>(STEP, { body: { shown: which } });
+  }, []);
 
+  // A look: this screen comes in front, or the app comes back to the front on it. Every row is told of.
   useFocusEffect(
     useCallback(() => {
-      if (ids === "") return;
-      const tell = () => {
-        if (AppState.currentState === "active") void ask<unknown>(STEP, { body: { shown: ids.split(",") } });
+      const look = () => {
+        told.current = new Set();
+        tell(now.current === "" ? [] : now.current.split(","));
       };
-      tell();
-      const back = AppState.addEventListener("change", (state) => (state === "active" ? tell() : undefined));
-      return () => back.remove();
-    }, [ids]),
+      inFront.current = true;
+      look();
+      const back = AppState.addEventListener("change", (state) => (state === "active" ? look() : undefined));
+      return () => {
+        inFront.current = false;
+        back.remove();
+      };
+    }, [tell]),
   );
+  // A row that arrives while the screen stays in front is told of alone: the others have not been looked at again.
+  useEffect(() => {
+    now.current = ids;
+    if (inFront.current && ids !== "") tell(ids.split(",").filter((id) => !told.current.has(id)));
+  }, [ids, tell]);
 
-  const shown = (rows ?? []).filter((row) => !away.includes(row.callId));
   if (shown.length === 0) return null;
 
   async function putAway(callId: string) {

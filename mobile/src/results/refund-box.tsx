@@ -349,13 +349,13 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
           {request.note ? <Words>{request.note}</Words> : null}
           {request.decided ? (
             <View>
+              {/* An automatic answer on the host's own screen (the mark stands at its beginning): her home row for it has done its work (plans/177, part 1). */}
+              {request.autoNotice ? <AutoRefundSeen callId={id} /> : null}
               <Sentence parts={request.decided.head} />
               {request.decided.lines.map((line, index) => (
                 <Words key={index}>• {line}</Words>
               ))}
               {request.decided.small ? <Words soft>{request.decided.small}</Words> : null}
-              {/* An automatic answer on the host's own screen: her home row for it has done its work (plans/177, part 1). */}
-              {request.autoNotice ? <AutoRefundSeen callId={id} /> : null}
             </View>
           ) : null}
           {request.message ? <Words>{request.message}</Words> : null}

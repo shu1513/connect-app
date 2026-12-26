@@ -193,6 +193,15 @@ Not taken:
   that could not be told is simply not counted, so in the worst case she sees the notice once more.
 - Taking the row off a second device at the very moment the hour ends: the next reading does it.
 
+Its check of the code afterwards found one real fault, mended: a row that arrived while her home page stayed open
+made the page tell of every row again, so an older row could use up its second showing without a second look. Now
+only the new row is told of. Also taken: the mark of "the notice was on her screen" stands at the beginning of the
+answer, not at its end; a page opened in a tab behind another is told once she comes to it; a step that names no
+call is refused; five checks made stricter. Not taken: the phone's keyboard covering the answer while it counts as
+on the screen. **Not built in the apps, against rule 4 above:** the row opens the call's screen at its top, not
+scrolled to the answer; the apps' screens have no way to scroll to a part yet, and the answer puts the row away
+only once it is really on her screen.
+
 ## For the founder to say yes or no
 
 1. ~~The row's words.~~ Answered on 25 December 2026: "Sam requested and got an automatic refund · Dec 24 call".

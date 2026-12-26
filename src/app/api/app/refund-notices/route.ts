@@ -19,8 +19,8 @@ export async function POST(request: Request) {
   const sent: unknown = await request.json().catch(() => null);
   const given = (sent !== null && typeof sent === "object" ? sent : {}) as { shown?: unknown; away?: unknown };
   const now = new Date();
-  if (Array.isArray(given.shown)) await countAutoNoticeShowing(asked.person!.id, given.shown, now);
-  else if (typeof given.away === "string") await putAutoNoticeAway(asked.person!.id, given.away, now);
+  if (Array.isArray(given.shown) && given.shown.length > 0) await countAutoNoticeShowing(asked.person!.id, given.shown, now);
+  else if (typeof given.away === "string" && given.away !== "") await putAutoNoticeAway(asked.person!.id, given.away, now);
   else return refuse("not_valid");
   return answer({ done: true });
 }

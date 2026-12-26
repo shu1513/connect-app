@@ -16,20 +16,28 @@ import { autoRefundSeenAction, autoRefundShownAction } from "@/app/auto-refund/a
  */
 export function AutoRefundShown({ callIds }: { callIds: string[] }) {
   const ids = callIds.join(",");
-  const told = useRef("");
+  // The rows told of in this look. A row that arrives while the page stays open is told of alone: the others have
+  // not been looked at again, and must not use up their second showing.
+  const told = useRef(new Set<string>());
   useEffect(() => {
     if (ids === "") return;
-    const tell = () => {
-      if (document.visibilityState !== "visible") return;
-      autoRefundShownAction(ids.split(",")).catch(() => {});
+    const all = ids.split(",");
+    const tell = (which: string[]) => {
+      if (which.length === 0 || document.visibilityState !== "visible") return;
+      for (const id of which) told.current.add(id);
+      autoRefundShownAction(which).catch(() => {
+        for (const id of which) told.current.delete(id);
+      });
     };
-    // Once for these rows, also when the effect is run twice (as it is while developing).
-    if (told.current !== ids) {
-      told.current = ids;
-      tell();
-    }
-    document.addEventListener("visibilitychange", tell);
-    return () => document.removeEventListener("visibilitychange", tell);
+    tell(all.filter((id) => !told.current.has(id)));
+    // Coming back to the tab is a new look, at every row.
+    const back = () => {
+      if (document.visibilityState !== "visible") return;
+      told.current = new Set();
+      tell(all);
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
   }, [ids]);
   return null;
 }
@@ -44,14 +52,25 @@ export function AutoRefundSeen({ callId }: { callId: string }) {
     const here = mark.current;
     if (!here) return;
     let told = false;
-    const watch = new IntersectionObserver((entries) => {
-      if (told || document.visibilityState !== "visible" || !entries.some((entry) => entry.isIntersecting)) return;
+    let inView = false;
+    const tell = () => {
+      if (told || !inView || document.visibilityState !== "visible") return;
       told = true;
-      watch.disconnect();
-      autoRefundSeenAction(callId).catch(() => {});
+      autoRefundSeenAction(callId).catch(() => {
+        told = false;
+      });
+    };
+    const watch = new IntersectionObserver((entries) => {
+      inView = entries.some((entry) => entry.isIntersecting);
+      tell();
     });
     watch.observe(here);
-    return () => watch.disconnect();
+    // A page opened in a tab behind another: told once she comes to it.
+    document.addEventListener("visibilitychange", tell);
+    return () => {
+      watch.disconnect();
+      document.removeEventListener("visibilitychange", tell);
+    };
   }, [callId]);
   return <span ref={mark} aria-hidden="true" data-auto-refund-seen={callId} />;
 }

@@ -207,6 +207,9 @@ export function RefundRequest(props: {
         </p>
       )}
 
+      {/* The notice of an automatic answer has been on the host's own screen (the mark stands at its beginning): her home row for it has done its work
+          (plans/177-automatic-refund-row-and-my-calls.md, part 1). Only for her, never on the founder's look. */}
+      {role === "host" && autoNoticeOut(view.request) && <AutoRefundSeen callId={call.id} />}
       {words.decided &&
         (words.decided.small ? (
           <div className="mt-3">
@@ -225,9 +228,6 @@ export function RefundRequest(props: {
             <Parts parts={words.decided.head} />
           </p>
         ))}
-      {/* The notice of an automatic answer has been on the host's own screen: her home row for it has done its work
-          (plans/177-automatic-refund-row-and-my-calls.md, part 1). Only for her, never on the founder's look. */}
-      {role === "host" && autoNoticeOut(view.request) && <AutoRefundSeen callId={call.id} />}
       {words.message && <p className="mt-1">{words.message}</p>}
       {words.standing && (
         <p className={`mt-3 ${words.standing.strong ? "font-medium" : "opacity-80"}`}>

@@ -1429,22 +1429,25 @@ async function main() {
           first?.length === 1 && first[0].callId === mine.id && first[0].lead === `${sam.name} requested and got an automatic refund` && first[0].call === " call" && first[0].away === "Put this notice away" && new Date(first[0].callAt).getTime() === mine.startsAt.getTime(),
           JSON.stringify(first),
         );
-        check('it is not among the rows that wait for her ("asked for a refund")', ((await home(maya.jar)).body?.refundRequests ?? []).every((row) => row.callId !== mine.id));
+        check('it is not among the rows that wait for her ("asked for a refund")', (await home(maya.jar)).body?.refundRequests?.every((row) => row.callId !== mine.id) === true);
         check("the customer and a stranger have no such row", JSON.stringify(await rowsOf(sam.jar)) === "[]" && JSON.stringify(await rowsOf(other.jar)) === "[]");
         check("reading her home counts nothing: drawing never writes", (await stateOf(mine.id)).autoNoticeShown === 0 && (await stateOf(mine.id)).autoNoticeLastShownAt === null);
 
-        check("nobody signed in and a browser are refused; a step that names nothing is not valid", refusal(await asApp("/api/app/refund-notices", { body: { shown: [mine.id] } })) === "not_signed_in" && refusal(await asBrowser("/api/app/refund-notices", { body: { shown: [mine.id] }, jar: maya.jar })) === "not_the_app" && refusal(await step(maya.jar, {})) === "not_valid");
+        check("nobody signed in and a browser are refused; a step that names nothing is not valid", refusal(await step(maya.jar, { shown: [] })) === "not_valid" && refusal(await step(maya.jar, { away: "" })) === "not_valid" && refusal(await asApp("/api/app/refund-notices", { body: { shown: [mine.id] } })) === "not_signed_in" && refusal(await asBrowser("/api/app/refund-notices", { body: { shown: [mine.id] }, jar: maya.jar })) === "not_the_app" && refusal(await step(maya.jar, {})) === "not_valid");
         await step(sam.jar, { shown: [mine.id] });
         await step(other.jar, { shown: [mine.id] });
         await step(other.jar, { away: mine.id });
+        await step(sam.jar, { away: mine.id });
         check("the customer and a stranger can neither count a showing nor put it away", (await stateOf(mine.id)).autoNoticeShown === 0 && (await stateOf(mine.id)).autoNoticePutAwayAt === null);
 
         await step(maya.jar, { shown: [mine.id, byHost.id, old.id, "not-a-call"] });
         check("her look is one showing, for the notice alone", (await stateOf(mine.id)).autoNoticeShown === 1 && (await stateOf(byHost.id)).autoNoticeShown === null && (await stateOf(old.id)).autoNoticeShown === null);
+        const began = (await stateOf(mine.id)).autoNoticeLastShownAt?.getTime();
         await step(maya.jar, { shown: [mine.id] });
         await Promise.all([step(maya.jar, { shown: [mine.id] }), step(maya.jar, { shown: [mine.id] })]);
-        check("a look within the hour is the same showing, also two at the same moment", (await stateOf(mine.id)).autoNoticeShown === 1 && (await rowsOf(maya.jar))?.length === 1);
+        check("a look within the hour is the same showing, also two at the same moment, and the hour does not begin again", (await stateOf(mine.id)).autoNoticeShown === 1 && began !== undefined && (await stateOf(mine.id)).autoNoticeLastShownAt?.getTime() === began && (await rowsOf(maya.jar))?.length === 1);
         await longAgo(61);
+        check("shown once, however long ago, the row stays until her second look", (await rowsOf(maya.jar))?.length === 1 && (await stateOf(mine.id)).autoNoticeShown === 1);
         await Promise.all([step(maya.jar, { shown: [mine.id] }), step(maya.jar, { shown: [mine.id] })]);
         check("a look more than an hour later is the second showing, and the row is still there during it", (await stateOf(mine.id)).autoNoticeShown === 2 && (await rowsOf(maya.jar))?.length === 1);
         await longAgo(61);
@@ -1471,8 +1474,16 @@ async function main() {
           const name = input.match(/ name="([^"]*)"/)?.[1];
           if (name) form.set(name.replaceAll("&amp;", "&"), (input.match(/ value="([^"]*)"/)?.[1] ?? "").replaceAll("&amp;", "&").replaceAll("&quot;", '"'));
         }
-        await (await fetch(`${BASE}/`, { method: "POST", headers: { origin: BASE, cookie: asCookie(jar) }, body: form, redirect: "manual" })).text();
-        check('"×" puts it away: gone from the website and from the apps, and the request itself is untouched', (await stateOf(mine.id)).autoNoticePutAwayAt !== null && (await stateOf(mine.id)).status === "answered" && !(await asBrowser("/", { jar })).text.includes("data-auto-refund-row") && JSON.stringify(await rowsOf(maya.jar)) === "[]");
+        const before = await stateOf(mine.id);
+        const pressed = await fetch(`${BASE}/`, { method: "POST", headers: { origin: BASE, cookie: asCookie(jar) }, body: form, redirect: "manual" });
+        await pressed.text();
+        const after = await stateOf(mine.id);
+        const siteAfter = await asBrowser("/", { jar });
+        check(
+          '"×" puts it away and leaves her on her home page: gone from the website and from the apps, and nothing else of the request is changed',
+          (pressed.status === 200 || (pressed.status === 303 && new URL(pressed.headers.get("location") ?? "/", BASE).pathname === "/")) && after.autoNoticePutAwayAt !== null && JSON.stringify({ ...after, autoNoticePutAwayAt: null }) === JSON.stringify({ ...before, autoNoticePutAwayAt: null }) && siteAfter.status === 200 && siteAfter.text.includes("data-my-calls") && !siteAfter.text.includes("data-auto-refund-row") && JSON.stringify(await rowsOf(maya.jar)) === "[]",
+          `${pressed.status} ${siteAfter.status}`,
+        );
 
         // Out again: the apps' "×", which is also what the app sends once the answer was on her screen.
         await db.update(schema.refundRequests).set({ autoNoticePutAwayAt: null }).where(eq(schema.refundRequests.callId, mine.id));
