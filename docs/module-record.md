@@ -25466,8 +25466,9 @@ button \"confirm my id and set up payouts could be green maybe, and share my lin
 - The green dot with a white tick for a done step stays (asked again the same evening, he said "I want that").
 
 **Astra** (gpt-6.3-astra, effort medium) read the first version (a green "Share my link", commit c36e4678) and found
-one missed button, which fell away with that version; it then read this version, with the result written in the pull
-request. **CodeRabbit** was at its limit ("Review limit reached", pull request 699), so by the founder's rule the
+one missed button, which fell away with that version; it then read this version (commit 6b4c035c) and
+named one point, not taken: a button that cannot be pressed is drawn at 60% and so reads fainter, as every button
+of the apps that cannot be pressed does. **CodeRabbit** was at its limit ("Review limit reached", pull request 699), so by the founder's rule the
 change was read line by line by me, Fable, who wrote it.
 
 **Tried for real** on a private database with my own test site: `scripts/two-steps-check.ts`,
