@@ -126,11 +126,15 @@ History (3)       Dec 20 · Anna · account paused
 
 - **No list called "Payments".** Each call's line carries its own money ("$50.00 held", "$75.00 charged", "$10.00
   refunded", "member time"), so the same payments are not listed twice.
+- **"Refund a call" is a link on each call's line**, not one button on top: it opens exactly that call, and it is
+  right on a host's page too (one button could only look up the calls a person paid for).
 - **"Requests" lists only requests that did not become a call.** One that became a call is that call's line.
 - **A list shows its newest 10 lines and "All 34".** That opens the one list alone, 50 lines a page, with "Older" and
   "Newer".
 - **A membership's line** says who and how it stands, and opens the "Memberships" page. It does not say which month.
 - **"Reports"** has one count; each line says "about them" or "by them".
+- **A request's page for staff does not show the notes** the customer and the host wrote to each other. Staff read
+  those only in a report one of the two made about the other, as the rule was before.
 - **"Emails"** are found by the address the account has now. An email written to an address it had before is not
   listed.
 - **The list of everybody** stands at the top of "Hosts and accounts" until the menu comes (part 2).

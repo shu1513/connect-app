@@ -14,7 +14,7 @@
  *   - an admin's own page has no such buttons;
  *   - the list of everybody on "Hosts and accounts" has the person, and its "Paused" choice only paused people;
  *   - phone-sized, the person's page is no wider than the window;
- *   - somebody who is not signed in gets none of it.
+ *   - somebody who is not signed in, and a signed-in customer, get none of it.
  *
  * It makes its own people straight in the database and removes them. It empties the count of sign-in attempts, so
  * it only runs against a database made for checking (its name must end in "_check"), with the app running on that
@@ -83,6 +83,7 @@ async function main() {
 
   const lines = readFileSync("test-accounts.local.md", "utf8").split("\n");
   const adminPassword = lines.find((line) => line.includes("admin@test.local"))?.split("|").map((cell) => cell.trim())[3] ?? "";
+  const customerPassword = lines.find((line) => line.includes("customer@test.local"))?.split("|").map((cell) => cell.trim())[3] ?? "";
   const adminSecret = lines.find((line) => line.startsWith("admin TOTP secret:"))?.replace("admin TOTP secret:", "").trim();
   if (!adminPassword || !adminSecret) throw new Error("Run `npm run seed` and `npx tsx scripts/secure-test-admin.ts` first.");
   const [admin] = await db.select().from(schema.user).where(eq(schema.user.email, "admin@test.local"));
@@ -129,7 +130,13 @@ async function main() {
     {
       const personPage = await send(`/admin/people/${sam.id}`);
       const requestPage = await send(`/admin/requests/${request.id}`);
-      check("gets neither the person's page nor the request's", !personPage.text.includes(sam.email) && !personPage.text.includes("data-person=") && !requestPage.text.includes(`A note for the check ${RUN}`), `${personPage.status}, ${requestPage.status}`);
+      const none = (page: { status: number; text: string }) => !page.text.includes(sam.email) && !page.text.includes(sam.name) && !page.text.includes("data-person=") && !page.text.includes("data-admin-request");
+      check("is sent to the login page for the person's page and for the request's, and gets nothing of either", personPage.status === 307 && requestPage.status === 307 && none(personPage) && none(requestPage), `${personPage.status}, ${requestPage.status}`);
+      // A signed-in customer: a real account, and not an admin.
+      const visitor: Jar = new Map();
+      const visitorIn = await send("/api/auth/sign-in/email", { body: { email: "customer@test.local", password: customerPassword }, jar: visitor });
+      const asCustomer = [await send(`/admin/people/${sam.id}`, { jar: visitor }), await send(`/admin/requests/${request.id}`, { jar: visitor }), await send("/admin/people", { jar: visitor })];
+      check("a signed-in customer gets \"not found\" for the person's page, the request's and the list of everybody", visitorIn.status === 200 && asCustomer.every((page) => page.status === 404 && none(page) && !page.text.includes("data-people-line")), `${visitorIn.status}; ${asCustomer.map((page) => page.status).join(", ")}`);
     }
 
     let target: { webSocketDebuggerUrl: string } | null = null;
@@ -243,7 +250,8 @@ async function main() {
       await inPage(`(() => { const box = document.querySelector("[data-admin-search]"); box.querySelector("input[name=q]").value = ${JSON.stringify(request.id)}; box.querySelector("button[type=submit]").click(); })()`);
       const led = await until(`location.pathname === "/admin/requests/${request.id}" && document.querySelector("[data-admin-request]") !== null`);
       const requestWords = await textOf("[data-admin-request]");
-      check("a request's id leads to the request for staff: its two people, its price, where it stands, the note", led && requestWords.includes(sam.name) && requestWords.includes(maya.name) && requestWords.includes("$50.00") && requestWords.includes("waiting for the host") && requestWords.includes(`A note for the check ${RUN}`), requestWords);
+      check("a request's id leads to the request for staff: its two people, its price, where it stands", led && requestWords.includes(sam.name) && requestWords.includes(maya.name) && requestWords.includes("\$50.00") && requestWords.includes("waiting for the host"), requestWords);
+      check("the note the customer wrote to the host is not on it: staff read that only in a report", led && !(await inPage<string>("document.body.textContent")).includes(`A note for the check ${RUN}`));
       await picture("2-request");
     }
 

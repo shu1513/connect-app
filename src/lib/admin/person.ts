@@ -9,6 +9,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "@/db";
 import { unsentEarnings } from "@/lib/payments/collect";
 import { photosForAdmin } from "@/lib/profiles/photo";
+import { callIsOver } from "@/lib/ratings/rules";
 import { identityState } from "@/lib/safety/identity";
 import { PERSON_LIST_PAGE, PERSON_LIST_SHORT, type PersonList } from "./search-rules";
 
@@ -115,14 +116,17 @@ export type CallRow = Other & {
   refundedCents: number;
   /** Still held on the card (or set aside from a membership), not taken. */
   heldCents: number;
-  /** Booked, in part or whole, with a membership's time. */
+  /** Booked, in part or whole, with a membership's time. The three sums above are the card's only. */
   memberTime: boolean;
+  /** Some or all of that time was given back. */
+  memberTimeBack: boolean;
 };
 export type RequestRow = Other & { id: string; startsAt: Date; totalCents: number; stage: string };
 export type MembershipRow = Other & { id: string; status: string };
 export type SupportRow = Other & { id: string; kind: string; amountCents: number; status: string; createdAt: Date };
 export type ReportRow = { reference: number; side: "about" | "by"; reason: string; status: string; createdAt: Date };
-export type EmailRow = { id: string; subject: string; createdAt: Date; status: string; lastError: string | null };
+/** `bounced`: the sending service took the email and reported later that it did not arrive. */
+export type EmailRow = { id: string; subject: string; createdAt: Date; status: string; bounced: boolean; lastError: string | null };
 export type HistoryRow = { id: string; createdAt: Date; adminName: string; action: string; detail: string };
 
 type Listed<Row> = { total: number; rows: Row[] };
@@ -165,10 +169,12 @@ export async function personLists(person: { id: string; email: string }, opts: {
       ? await db
           .select({
             callId: schema.payments.callId,
-            charged: sql<number>`coalesce(sum(${schema.payments.chargedCents}), 0)::int`,
-            refunded: sql<number>`coalesce(sum(${schema.payments.refundedCents}), 0)::int`,
-            held: sql<number>`coalesce(sum(${schema.payments.bookedCents}) filter (where ${schema.payments.status} = 'held'), 0)::int`,
+            // Money on the card only: a membership's time has a worth in money too, but nothing was charged for it.
+            charged: sql<number>`coalesce(sum(${schema.payments.chargedCents}) filter (where ${schema.payments.kind} = 'card'), 0)::int`,
+            refunded: sql<number>`coalesce(sum(${schema.payments.refundedCents}) filter (where ${schema.payments.kind} = 'card'), 0)::int`,
+            held: sql<number>`coalesce(sum(${schema.payments.bookedCents}) filter (where ${schema.payments.kind} = 'card' and ${schema.payments.status} = 'held'), 0)::int`,
             memberTime: sql<boolean>`coalesce(bool_or(${schema.payments.kind} = 'member_call'), false)`,
+            memberTimeBack: sql<boolean>`coalesce(bool_or(${schema.payments.kind} = 'member_call' and ${schema.payments.refundedCents} > 0), false)`,
           })
           .from(schema.payments)
           .where(inArray(schema.payments.callId, rows.map((call) => call.id)))
@@ -186,11 +192,12 @@ export async function personLists(person: { id: string; email: string }, opts: {
           id: call.id,
           startsAt: call.startsAt,
           minutes: Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000),
-          state: call.cancelledAt ? "cancelled" : call.endsAt > opts.now ? "booked" : "ended",
+          state: call.cancelledAt ? "cancelled" : callIsOver(call, opts.now) ? "ended" : "booked",
           chargedCents: paid?.charged ?? 0,
           refundedCents: paid?.refunded ?? 0,
           heldCents: paid?.held ?? 0,
           memberTime: paid?.memberTime ?? false,
+          memberTimeBack: paid?.memberTimeBack ?? false,
           role,
           otherId,
           otherName: names.get(otherId) ?? "?",
@@ -283,7 +290,7 @@ export async function personLists(person: { id: string; email: string }, opts: {
     const [[counted], rows] = await Promise.all([
       db.select({ total: count() }).from(schema.emailOutbox).where(where),
       db
-        .select({ id: schema.emailOutbox.id, subject: schema.emailOutbox.subject, createdAt: schema.emailOutbox.createdAt, status: schema.emailOutbox.status, lastError: schema.emailOutbox.lastError })
+        .select({ id: schema.emailOutbox.id, subject: schema.emailOutbox.subject, createdAt: schema.emailOutbox.createdAt, status: schema.emailOutbox.status, bounced: sql<boolean>`${schema.emailOutbox.bouncedAt} is not null`, lastError: schema.emailOutbox.lastError })
         .from(schema.emailOutbox)
         .where(where)
         .orderBy(desc(schema.emailOutbox.createdAt), desc(schema.emailOutbox.id))
@@ -316,7 +323,11 @@ export async function personLists(person: { id: string; email: string }, opts: {
   return { calls: c, requests: r, memberships: m, support: s, reports: p, emails: e, history: h };
 }
 
-/** A request, for staff to read (the request's own page is for its two people only). Null: no request has that id. */
+/**
+ * A request, for staff to read (the request's own page is for its two people only). Without its two notes: what the
+ * customer and the host wrote to each other is shown to staff only in a report one of the two made about the other,
+ * where it is copied (the rule beside `bookings.note` in the schema). Null: no request has that id.
+ */
 export async function requestForStaff(id: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null;
   const [booking] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, id));
@@ -333,8 +344,6 @@ export async function requestForStaff(id: string) {
     totalCents: booking.totalCents,
     memberMinutes: booking.memberMinutes,
     stage: booking.stage,
-    note: booking.note,
-    hostNote: booking.hostNote,
     requestedAt: booking.requestedAt,
     respondBy: booking.respondBy,
     endedAt: booking.endedAt,

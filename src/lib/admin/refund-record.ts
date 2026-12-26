@@ -12,16 +12,27 @@ import { recordAdminAction } from "@/lib/safety/audit";
 export const REFUND_ACTION = "refund of a call asked for";
 
 /**
- * One line for one refund. A refund's number is its form's number, so a form that is sent twice finds its line
- * there and writes no second one. The line is about the customer of the call. True when a line was written.
+ * One line for one refund, read from the refund's own line: only a refund that is there, and that this admin
+ * decided as an admin, is written down, with the amount the refund itself says. So a form that names a refund
+ * somebody else made (a host's own, another admin's) writes nothing. The refund's line is held while this runs,
+ * so a form sent twice at the same moment writes one line, not two. The line is about the customer of the call.
+ * True when a line was written.
  */
-export async function recordRefundAction(input: { adminId: string; refundId: string; paymentId: string; amountCents: number }): Promise<boolean> {
-  const [written] = await db
-    .select({ id: schema.adminActions.id })
-    .from(schema.adminActions)
-    .where(and(eq(schema.adminActions.action, REFUND_ACTION), eq(schema.adminActions.targetId, input.refundId)));
-  if (written) return false;
-  const [call] = await db.select({ customerId: schema.calls.customerId }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(eq(schema.payments.id, input.paymentId));
-  await recordAdminAction({ adminId: input.adminId, action: REFUND_ACTION, targetUserId: call?.customerId ?? null, targetId: input.refundId, detail: formatMoney(input.amountCents) });
-  return true;
+export async function recordRefundAction(input: { adminId: string; refundId: string }): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [refund] = await tx
+      .select({ id: schema.refunds.id, paymentId: schema.refunds.paymentId, amountCents: schema.refunds.amountCents, decidedBy: schema.refunds.decidedBy, decidedAs: schema.refunds.decidedAs })
+      .from(schema.refunds)
+      .where(eq(schema.refunds.id, input.refundId))
+      .for("update");
+    if (!refund || refund.decidedAs !== "admin" || refund.decidedBy !== input.adminId) return false;
+    const [written] = await tx
+      .select({ id: schema.adminActions.id })
+      .from(schema.adminActions)
+      .where(and(eq(schema.adminActions.action, REFUND_ACTION), eq(schema.adminActions.targetId, refund.id)));
+    if (written) return false;
+    const [call] = await tx.select({ customerId: schema.calls.customerId }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(eq(schema.payments.id, refund.paymentId));
+    await recordAdminAction({ adminId: input.adminId, action: REFUND_ACTION, targetUserId: call?.customerId ?? null, targetId: refund.id, detail: formatMoney(refund.amountCents) }, tx);
+    return true;
+  });
 }

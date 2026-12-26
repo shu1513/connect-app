@@ -18,7 +18,7 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 import { randomUUID } from "node:crypto";
-import { eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -38,7 +38,7 @@ async function main() {
   const { peoplePage, reportExists, searchPeople, whereIdLeads } = await import("../src/lib/admin/people");
   const { personFacts, personLists, requestForStaff } = await import("../src/lib/admin/person");
   const { readAsked, SEARCH_SHOWN, PERSON_LIST_SHORT, PERSON_LIST_PAGE } = await import("../src/lib/admin/search-rules");
-  const { standingWords } = await import("../src/lib/admin/words");
+  const { standingWords, emailStateWords } = await import("../src/lib/admin/words");
 
   const now = new Date();
   const people: string[] = [];
@@ -174,7 +174,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n4. A person's lists");
     {
-      // Sam's calls with Maya: one charged and partly refunded, one still held, one cancelled, one with member time, and nine older ones.
+      // Sam's calls with Maya: one charged and partly refunded, one still held, one cancelled, one with member time, one ended early with "End call now", and 49 older ones: 55 in all.
       const refunded = await call(maya.id, sam.id, 2, { status: "charged", charged: 5000, refunded: 1000 });
       const held = await call(maya.id, sam.id, 1, { status: "held" });
       const future = await call(maya.id, sam.id, -2, null);
@@ -189,8 +189,12 @@ async function main() {
         .returning({ id: schema.membershipMonths.id });
       memberships.push(membership.id);
       const member = await call(maya.id, sam.id, 4, { status: "charged", charged: 5000, monthId: month.id });
-      for (let i = 0; i < 9; i++) await call(maya.id, sam.id, 10 + i, { status: "charged" });
-      // A second payment on the refunded call, for time added in the call: the call's row adds both.
+      for (let i = 0; i < 49; i++) await call(maya.id, sam.id, 10 + i, { status: "charged" });
+      // A call that began four minutes ago and was ended with "End call now": over, although its booked end is not here yet.
+      const endedEarly = await call(maya.id, sam.id, 4 / (24 * 60), null);
+      await db.update(schema.calls).set({ safetyEndedAt: now }).where(eq(schema.calls.id, endedEarly.id));
+      // A second payment on the refunded call, for 15 minutes added in the call (the call's end moves, as it does for real): the call's row adds both.
+      await db.update(schema.calls).set({ endsAt: new Date(refunded.endsAt.getTime() + 15 * MIN), closedAt: new Date(refunded.endsAt.getTime() + 15 * MIN) }).where(eq(schema.calls.id, refunded.id));
       const [added] = await db.insert(schema.callExtensions).values({ callId: refunded.id, minutes: 15, oldEndsAt: refunded.endsAt, newEndsAt: new Date(refunded.endsAt.getTime() + 15 * MIN), priceCents: 2500, status: "accepted", decidedAt: refunded.endsAt }).returning({ id: schema.callExtensions.id });
       await db.insert(schema.payments).values({ callId: refunded.id, extensionId: added.id, coversFrom: refunded.endsAt, coversUntil: new Date(refunded.endsAt.getTime() + 15 * MIN), pricePer15Cents: 2500, bookedCents: 2500, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "charged", chargedCents: 2500, chargedAt: refunded.endsAt, originalFeeCents: 150, originalHostShareCents: 2350 });
       // Requests: one waiting, one that became a call (not listed as a request).
@@ -205,35 +209,40 @@ async function main() {
         { to: sam.email, kind: "notice", subject: `Your call with Maya ${RUN}`, body: "x", status: "sent", createdAt: new Date(now.getTime() - DAY) },
         { to: sam.email, kind: "notice", subject: `A failed one ${RUN}`, body: "x", status: "failed", lastError: "550 mailbox full", createdAt: now },
         { to: maya.email, kind: "notice", subject: `For Maya ${RUN}`, body: "x", status: "queued" },
+        { to: sam.email, kind: "notice", subject: `A bounced one ${RUN}`, body: "x", status: "sent", bouncedAt: now, lastError: "the mailbox does not exist", createdAt: new Date(now.getTime() - 2 * DAY) },
       ]);
       await db.insert(schema.adminActions).values({ adminId: boss.id, action: "account warned", targetUserId: sam.id, detail: "check" });
 
       const samLists = await personLists(sam, { whole: null, page: 1, now });
-      check(`calls: all 14 are counted, the newest ${PERSON_LIST_SHORT} are shown, newest first`, samLists.calls.total === 14 && samLists.calls.rows.length === PERSON_LIST_SHORT && samLists.calls.rows[0].id === future.id && samLists.calls.rows[1].id === held.id);
+      check(`calls: all 55 are counted, the newest ${PERSON_LIST_SHORT} are shown, newest first`, samLists.calls.total === 55 && samLists.calls.rows.length === PERSON_LIST_SHORT && samLists.calls.rows[0].id === future.id && samLists.calls.rows[1].id === endedEarly.id && samLists.calls.rows[2].id === held.id);
       const row = (id: string) => samLists.calls.rows.find((one) => one.id === id);
-      check("a call's row: the other person, his side, its length", row(refunded.id)?.otherName === maya.name && row(refunded.id)?.role === "customer" && row(refunded.id)?.minutes === 30);
+      check("a call's row: the other person, his side, its length with the time that was added", row(refunded.id)?.otherName === maya.name && row(refunded.id)?.role === "customer" && row(refunded.id)?.minutes === 45 && row(held.id)?.minutes === 30);
       check("its money is the sum of the call's payments: $75.00 charged, $10.00 refunded", row(refunded.id)?.chargedCents === 7500 && row(refunded.id)?.refundedCents === 1000 && row(refunded.id)?.heldCents === 0);
       check("a call whose money is still held: $50.00 held, nothing charged", row(held.id)?.heldCents === 5000 && row(held.id)?.chargedCents === 0 && row(held.id)?.state === "ended");
       check("a call that has not happened yet is booked; a cancelled one says so", row(future.id)?.state === "booked" && row(cancelledCall.id)?.state === "cancelled" && row(cancelledCall.id)?.chargedCents === 0);
-      check("a call booked with member time is marked", row(member.id)?.memberTime === true && row(refunded.id)?.memberTime === false);
+      check('a call ended with "End call now" is ended, although its booked end has not come', row(endedEarly.id)?.state === "ended");
+      check("a call booked with member time is marked, and its time's worth is not shown as money charged to a card", row(member.id)?.memberTime === true && row(member.id)?.chargedCents === 0 && row(member.id)?.memberTimeBack === false && row(refunded.id)?.memberTime === false);
       check("requests: the waiting one is listed; the one that became a call is not", samLists.requests.total === 1 && samLists.requests.rows[0].id === waiting.id && samLists.requests.rows[0].stage === "waiting" && samLists.requests.rows[0].totalCents === 5000);
       check("memberships, and tips and contributions, from the customer's side", samLists.memberships.total === 1 && samLists.memberships.rows[0].role === "customer" && samLists.memberships.rows[0].status === "active" && samLists.support.total === 1 && samLists.support.rows[0].kind === "tip" && samLists.support.rows[0].amountCents === 500 && samLists.support.rows[0].role === "customer");
       check("reports: the one about him and the one by him, newest first", samLists.reports.total === 2 && samLists.reports.rows.map((report) => `${report.side}:${report.status}`).join() === "about:open,by:closed");
-      check("emails: his two and not the host's, newest first, with why one failed", samLists.emails.total === 2 && samLists.emails.rows[0].status === "failed" && samLists.emails.rows[0].lastError === "550 mailbox full" && samLists.emails.rows[1].status === "sent");
+      check("emails: his three and not the host's, newest first, with why one failed", samLists.emails.total === 3 && samLists.emails.rows[0].status === "failed" && samLists.emails.rows[0].lastError === "550 mailbox full" && samLists.emails.rows[1].status === "sent" && !samLists.emails.rows[1].bounced);
+      check('an email that was sent and came back says "bounced", with why', samLists.emails.rows[2].bounced && samLists.emails.rows[2].lastError === "the mailbox does not exist" && emailStateWords(samLists.emails.rows[2].status, samLists.emails.rows[2].bounced) === "bounced" && emailStateWords("sent") === "sent");
       check("history: what staff did to his account, with who did it", samLists.history.total === 1 && samLists.history.rows[0].action === "account warned" && samLists.history.rows[0].adminName === boss.name);
 
       const mayaLists = await personLists(maya, { whole: null, page: 1, now });
-      check("the same calls from the host's side", mayaLists.calls.total === 14 && mayaLists.calls.rows.every((one) => one.role === "host" && one.otherId === sam.id));
+      check("the same calls from the host's side", mayaLists.calls.total === 55 && mayaLists.calls.rows.every((one) => one.role === "host" && one.otherId === sam.id));
       check("the host's own email only, and no history", mayaLists.emails.total === 1 && mayaLists.history.total === 0);
 
       const whole = await personLists(sam, { whole: "calls", page: 1, now });
-      check("one list alone: all 14 calls on its first page, and no other list is read", whole.calls.rows.length === 14 && whole.calls.total === 14 && whole.requests.rows.length === 0 && whole.emails.total === 0);
-      check(`a page of a whole list holds ${PERSON_LIST_PAGE}: the second page of 14 is empty`, (await personLists(sam, { whole: "calls", page: 2, now })).calls.rows.length === 0);
+      check(`one list alone: its first page holds ${PERSON_LIST_PAGE} of the 55 calls, and no other list is read`, whole.calls.rows.length === PERSON_LIST_PAGE && whole.calls.total === 55 && whole.requests.rows.length === 0 && whole.emails.total === 0);
+      const second = await personLists(sam, { whole: "calls", page: 2, now });
+      check("its second page holds the other 5, none of them twice, and a third page is empty", second.calls.rows.length === 5 && new Set([...whole.calls.rows, ...second.calls.rows].map((one) => one.id)).size === 55 && (await personLists(sam, { whole: "calls", page: 3, now })).calls.rows.length === 0);
 
       // ----------------------------------------------------------------------
       console.log("\n5. A request for staff, and where an id leads");
       const read = await requestForStaff(waiting.id);
-      check("a request: its two people, its price, where it stands, the customer's note", read?.customerName === sam.name && read.hostName === maya.name && read.totalCents === 5000 && read.stage === "waiting" && read.note === "Looking forward to it" && read.callId === null);
+      check("a request: its two people, its price, where it stands", read?.customerName === sam.name && read.hostName === maya.name && read.totalCents === 5000 && read.stage === "waiting" && read.callId === null);
+      check("without the notes the two wrote: staff read those only in a report", read !== null && !("note" in read) && !("hostNote" in read) && !JSON.stringify(read).includes("Looking forward to it"));
       check("no request has that id, or it is not an id: nothing", (await requestForStaff(randomUUID())) === null && (await requestForStaff("../etc")) === null);
       check("a call's id leads to the call's record", (await whereIdLeads(refunded.id)) === `/calls/${refunded.id}/results`);
       check("a request's id leads to the request for staff", (await whereIdLeads(waiting.id)) === `/admin/requests/${waiting.id}`);
@@ -247,13 +256,23 @@ async function main() {
       // ----------------------------------------------------------------------
       console.log('\n6. A refund begun on "Refund a call" is in the record of staff actions');
       const { recordRefundAction, REFUND_ACTION } = await import("../src/lib/admin/refund-record");
-      const refund = { adminId: boss.id, refundId: randomUUID(), paymentId: aPayment.id, amountCents: 1000 };
-      const first = await recordRefundAction(refund);
-      const again = await recordRefundAction(refund);
-      const written = await db.select().from(schema.adminActions).where(eq(schema.adminActions.targetId, refund.refundId));
-      check("one line: about the call's customer, by the admin, with the amount", first && written.length === 1 && written[0].targetUserId === sam.id && written[0].adminId === boss.id && written[0].action === REFUND_ACTION && written[0].detail === "$10.00", written.map((line) => `${line.action}:${line.detail}`).join());
-      check("the same form sent again writes no second line", !again);
-      check("it stands in the customer's history, newest first", (await personLists(sam, { whole: null, page: 1, now })).history.rows.map((line) => line.action).join() === `${REFUND_ACTION},account warned`);
+      const [cardPayment] = await db.select({ id: schema.payments.id }).from(schema.payments).where(and(eq(schema.payments.callId, refunded.id), isNull(schema.payments.extensionId)));
+      const refundBy = async (decidedBy: string, decidedAs: string, amountCents: number) =>
+        (await db.insert(schema.refunds).values({ paymentId: cardPayment.id, amountCents, decidedBy, decidedAs, status: "done", stripeRefundId: `re_apc${randomUUID()}`, finishedAt: now }).returning({ id: schema.refunds.id }))[0].id;
+      const mine = await refundBy(boss.id, "admin", 1000);
+      const hosts = await refundBy(maya.id, "host", 700);
+      const atOnce = await refundBy(boss.id, "admin", 300);
+      const first = await recordRefundAction({ adminId: boss.id, refundId: mine });
+      const again = await recordRefundAction({ adminId: boss.id, refundId: mine });
+      const linesOf = async (refundId: string) => db.select().from(schema.adminActions).where(eq(schema.adminActions.targetId, refundId));
+      const written = await linesOf(mine);
+      check("one line: about the call's customer, by the admin, with the amount the refund itself says", first && written.length === 1 && written[0].targetUserId === sam.id && written[0].adminId === boss.id && written[0].action === REFUND_ACTION && written[0].detail === "$10.00", written.map((line) => `${line.action}:${line.detail}`).join());
+      check("the same form sent again writes no second line", !again && (await linesOf(mine)).length === 1);
+      check("a refund the host made herself is not written down as the admin's", !(await recordRefundAction({ adminId: boss.id, refundId: hosts })) && (await linesOf(hosts)).length === 0);
+      check("a number no refund has writes nothing", !(await recordRefundAction({ adminId: boss.id, refundId: randomUUID() })));
+      const both = await Promise.all([recordRefundAction({ adminId: boss.id, refundId: atOnce }), recordRefundAction({ adminId: boss.id, refundId: atOnce })]);
+      check("one form sent twice at the same moment writes one line", both.filter(Boolean).length === 1 && (await linesOf(atOnce)).length === 1, both.join());
+      check("it stands in the customer's history, newest first", (await personLists(sam, { whole: null, page: 1, now })).history.rows.map((line) => line.action).join() === `${REFUND_ACTION},${REFUND_ACTION},account warned`);
     }
   } finally {
     // The script's own rows, by the people it made.
@@ -266,6 +285,8 @@ async function main() {
       await db.delete(schema.contributions).where(inArray(schema.contributions.hostId, mine));
       if (bookings.length > 0) await db.delete(schema.bookings).where(inArray(schema.bookings.id, bookings));
       if (calls.length > 0) {
+        const paid = (await db.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, calls))).map((payment) => payment.id);
+        if (paid.length > 0) await db.delete(schema.refunds).where(inArray(schema.refunds.paymentId, paid));
         await db.delete(schema.payments).where(inArray(schema.payments.callId, calls));
         await db.delete(schema.callExtensions).where(inArray(schema.callExtensions.callId, calls));
         await db.delete(schema.calls).where(inArray(schema.calls.id, calls));

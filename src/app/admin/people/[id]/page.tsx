@@ -145,7 +145,7 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
                   <summary className={fold}>Close account</summary>
                   <form action={closeAccountAction} className="mt-2 space-y-2">
                     {from}
-                    <input type="hidden" name="email" value={person.email} />
+                    <input type="hidden" name="userId" value={person.id} />
                     {host && <p className="opacity-80">UK or Europe host: 30 days&apos; notice first (Host Agreement 17.5)</p>}
                     <select name="ruleKey" defaultValue="" aria-label="The rule" className={field}>
                       <option value="">Choose a rule</option>
@@ -167,11 +167,6 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
                     Open again
                   </button>
                 </form>
-              )}
-              {lists.calls.total > 0 && (
-                <Link href={`/admin/refund?customer=${person.id}`} className={button}>
-                  Refund a call
-                </Link>
               )}
             </div>
           )}
@@ -373,7 +368,15 @@ function Rows({ list, lists }: { list: PersonList; lists: PersonLists }) {
         {call.memberTime && (
           <>
             {dot}
-            <span>member time</span>
+            <span>{call.memberTimeBack ? "member time (some given back)" : "member time"}</span>
+          </>
+        )}
+        {(call.chargedCents > call.refundedCents || call.memberTime) && (
+          <>
+            {dot}
+            <Link href={`/admin/refund?call=${call.id}`} className="underline underline-offset-2" data-person-refund>
+              Refund
+            </Link>
           </>
         )}
       </li>
@@ -447,8 +450,8 @@ function Rows({ list, lists }: { list: PersonList; lists: PersonLists }) {
         <span>&ldquo;{email.subject}&rdquo;</span>
         {dot}
         <span>
-          {emailStateWords(email.status)}
-          {email.status === "failed" && email.lastError ? `: ${email.lastError}` : ""}
+          {emailStateWords(email.status, email.bounced)}
+          {(email.status === "failed" || email.bounced) && email.lastError ? `: ${email.lastError}` : ""}
         </span>
       </li>
     ));

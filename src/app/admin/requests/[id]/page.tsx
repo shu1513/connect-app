@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 /**
  * A request for a call, for staff to read (plans/178-admin-for-a-support-team.md, part 1). The request's own page
  * is for its two people, so a link to it from a report gave staff "not found". This page only reads: it has no
- * button.
+ * button. It does not show the notes the two wrote: those reach staff only in a report, which holds its own copy.
  */
 export default async function AdminRequestPage(props: PageProps<"/admin/requests/[id]">) {
   await requireAdmin();
@@ -74,18 +74,6 @@ export default async function AdminRequestPage(props: PageProps<"/admin/requests
             <dd>
               <LocalTime iso={request.endedAt.toISOString()} year />
             </dd>
-          </div>
-        )}
-        {request.note && (
-          <div className={line}>
-            <dt className="w-32 opacity-70">Customer&apos;s note</dt>
-            <dd className="min-w-0 flex-1 whitespace-pre-line break-words">{request.note}</dd>
-          </div>
-        )}
-        {request.hostNote && (
-          <div className={line}>
-            <dt className="w-32 opacity-70">Host&apos;s note</dt>
-            <dd className="min-w-0 flex-1 whitespace-pre-line break-words">{request.hostNote}</dd>
           </div>
         )}
         {request.callId && (

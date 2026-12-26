@@ -89,7 +89,7 @@ export async function refundAsFounderAction(formData: FormData) {
   // Into the record of staff actions, once a refund was really begun (plans/178-admin-for-a-support-team.md, part 1):
   // before, this refund stood only on the refund itself. The answer to the press does not wait on it.
   if (outcome) {
-    await recordRefundAction({ adminId: admin.id, refundId: requestId, paymentId, amountCents: outcome.amountCents }).catch((error) => console.error(`[refunds] a refund by staff was not written into the record of staff actions (${errorSummary(error)})`));
+    await recordRefundAction({ adminId: admin.id, refundId: requestId }).catch((error) => console.error(`[refunds] a refund by staff was not written into the record of staff actions (${errorSummary(error)})`));
   }
   back(refundAnswer(outcome, "founder", said));
 }

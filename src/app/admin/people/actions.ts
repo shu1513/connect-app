@@ -243,8 +243,11 @@ export async function closeAccountAction(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   let notice: string;
   try {
-    const [person] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, email));
-    if (!person) throw new ProfileError("No account has that email address.");
+    // A person's own page names the account by its number: an address can pass to a new account once an old one is
+    // deleted, and a page left open must never close that other account. The list's form still names an address.
+    const userId = String(formData.get("userId") ?? "");
+    const [person] = await db.select({ id: schema.user.id }).from(schema.user).where(userId ? eq(schema.user.id, userId) : eq(schema.user.email, email));
+    if (!person) throw new ProfileError(userId ? "That account is no longer there." : "No account has that email address.");
     // The rule and the facts: the person is told them by email (plans/46, decision 11).
     const ruleKey = String(formData.get("ruleKey") ?? "");
     const rule = RULES.find((r) => r.key === ruleKey);

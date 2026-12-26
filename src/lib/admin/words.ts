@@ -47,9 +47,9 @@ export const MEMBERSHIP_WORDS: Record<string, string> = {
 export const SUPPORT_KIND_WORDS: Record<string, string> = { tip: "tip", once: "contribution", monthly: "monthly contribution" };
 export const SUPPORT_STATE_WORDS: Record<string, string> = { card_step: "at the card step", running: "running", ended: "ended" };
 
-/** How an email stands: "sent", "waiting" or "failed". */
-export function emailStateWords(status: string): string {
-  return status === "sent" ? "sent" : status === "failed" ? "failed" : "waiting";
+/** How an email stands: "sent", "waiting", "failed", or "bounced" (sent, and reported later as not arrived). */
+export function emailStateWords(status: string, bounced = false): string {
+  return bounced ? "bounced" : status === "sent" ? "sent" : status === "failed" ? "failed" : "waiting";
 }
 
 export const PROFILE_WORDS: Record<string, string> = { pending: "Not live yet", approved: "Live", declined: "Declined", suspended: "Suspended" };
