@@ -428,6 +428,10 @@ async function main() {
       const toStaff = await emailsTo(admin.email, `Report R-${madeStuck.reference}: the app could not finish the call's money`);
       check('a week after the call it stops: "by hand" is written, staff are emailed once with a link to the report, and the customer gets no email', handed === "by_hand" && (await reportOf(madeStuck.reference)).moneyOutcome === "by_hand" && toStaff.length === 1 && toStaff[0].includes(`/admin/reports#R-${madeStuck.reference}`) && (await moneyMail(fanE, madeStuck.reference)).length === 0, `${handed} ${toStaff.length}`);
       await db.delete(schema.moneyOperations).where(eq(schema.moneyOperations.id, never.id));
+      // Staff say when they have finished it: what stands on the call's payments is written, once.
+      const stuckId = (await reportOf(madeStuck.reference)).id;
+      await R.finishedByHand({ reportId: stuckId, adminId: admin.id });
+      check('"I finished the money" writes what stands on the payments (nothing is taken: not charged), and cannot be pressed twice or for a report the app decided', (await reportOf(madeStuck.reference)).moneyOutcome === "not_charged" && (await refusal(R.finishedByHand({ reportId: stuckId, adminId: admin.id }))) === "This report's money is not waiting for you." && (await refusal(R.finishedByHand({ reportId: randomUUID(), adminId: admin.id }))) === "Report not found.");
       await closePretend();
       await closePretend();
     }
@@ -521,8 +525,12 @@ async function main() {
       await notClosedYet(waits);
       const madeWaits = await report(fanW, waits.id);
       check("a charge of a reported call cannot be collected while the app has not decided its money: it waits like one whose refund is on its way", beforeReport === null && madeWaits.standIn === "later" && (await heldBackOf()) === "refund", `${beforeReport} ${madeWaits.standIn} ${await heldBackOf()}`);
-      // (Its report is taken away again before the record is final: nothing of this made-up charge is at Stripe to give back.)
-      await db.delete(schema.reports).where(eq(schema.reports.reference, madeWaits.reference));
+      // The same while the app could not finish it and staff have not said that they did. (Written into our own record:
+      // nothing of this made-up charge is at Stripe to give back.)
+      await db.update(schema.reports).set({ moneyDecidedAt: new Date(), moneyOutcome: "by_hand" }).where(eq(schema.reports.reference, madeWaits.reference));
+      const whileByHand = await heldBackOf();
+      await R.finishedByHand({ reportId: (await reportOf(madeWaits.reference)).id, adminId: admin.id });
+      check('"by hand" keeps her share held; after staff\'s "I finished the money" the report says "charged" (the charge stands) and she can collect', whileByHand === "refund" && (await reportOf(madeWaits.reference)).moneyOutcome === "charged" && (await heldBackOf()) === null, `${whileByHand} ${(await reportOf(madeWaits.reference)).moneyOutcome} ${await heldBackOf()}`);
 
       // Longer than 3 minutes, charged already (in our own record only): nothing is given back.
       const hostB = await hostPerson("h5b");

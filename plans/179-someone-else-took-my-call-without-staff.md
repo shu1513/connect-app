@@ -317,7 +317,8 @@ What the plan said is built as it stands. These points were settled while buildi
     all that are still undecided, until nothing of the call is in between (a refund Stripe has not confirmed, say).
 11. *When the app cannot finish it:* a refund Stripe will not make, or a step that has no answer a week after the
     call. The report then says "by hand", every admin gets one email with a link to the report, and the app stops
-    trying. The customer gets no email from the app for it; staff's own refund tells him.
+    trying. The customer gets no email from the app for it; staff's own refund tells him. The host's share of
+    that call stays held until staff press "I finished the money" on the report's card.
 12. *The money step runs after the block that follows the report.* The block ends a membership and cancels a call
     that has not started; the money step sees both.
 13. *The host cannot collect a charge of the reported call* while the app has not decided its money.

@@ -26,7 +26,7 @@ import { decideProfileAction, closeAccountAction } from "../people/actions";
 import { faceCheckConfigured } from "@/lib/safety/face-services";
 import { FACE_TRIES } from "@/lib/safety/face-words";
 import { postResultsSwitchAction, accountDeletionAction, openLanguagesAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, removeIntroVideoAction, postsSwitchAction, letPostAgainAction, textPostsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction,
-  timeWaitsSwitchAction, comparedByEyeAction, switchesAction, warnAction } from "./actions";
+  timeWaitsSwitchAction, comparedByEyeAction, switchesAction, warnAction, finishedByHandAction } from "./actions";
 import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { failingSources } from "@/lib/posts/jobs";
 import { isPostNetwork, POST_NETWORKS, postAddress, POSTS } from "@/lib/posts/rules";
@@ -458,6 +458,14 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                     {/* The app decides the charge by the call's record (plans/179, part 1): nothing here is staff's to decide. */}
                     <span data-stand-in-money>{report.moneyOutcome ? STAND_IN_WORDS.money[report.moneyOutcome as StandInMoney] : "The charge is not decided yet."}</span>
                   </p>
+                )}
+                {standIn && report.moneyOutcome === "by_hand" && (
+                  <form action={finishedByHandAction} className="mt-1" data-stand-in-by-hand>
+                    <input type="hidden" name="reportId" value={report.id} />
+                    <button type="submit" className="rounded border border-neutral-400 px-2 py-1">
+                      {STAND_IN_WORDS.buttonFinished}
+                    </button>
+                  </form>
                 )}
                 {withPicture.has(report.id) && (
                   <div className="mt-2" data-report-picture>

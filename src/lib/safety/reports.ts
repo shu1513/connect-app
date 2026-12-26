@@ -35,7 +35,7 @@ import { TEXT_POST_PLACE } from "@/lib/posts/text-rules";
 import { reallyPaidCall } from "./paid-call";
 import { holdMoneyForStandIn, standInRefusal, standInReporters } from "./stand-in";
 import { settleStandInMoney } from "./stand-in-money";
-import { STAND_IN, STAND_IN_BY_EYE, type StandInMoney } from "./stand-in-words";
+import { STAND_IN, STAND_IN_BY_EYE, STAND_IN_WORDS, type StandInMoney } from "./stand-in-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { Refusal } from "@/lib/home/refusal";
 import { BOOKING_REFUSALS } from "@/lib/booking/refusal-words";
@@ -432,6 +432,25 @@ export async function comparedByEye(input: { reportId: string; adminId: string }
   const [report] = /^[0-9a-f-]{36}$/i.test(input.reportId) ? await db.select().from(schema.reports).where(eq(schema.reports.id, input.reportId)) : [];
   if (!report || report.reason !== STAND_IN) throw new ReportError("Report not found.");
   await closeReport({ ...input, note: STAND_IN_BY_EYE, byEye: true });
+}
+
+/**
+ * "I finished the money" (plans/179, part 1): staff's word that the money of a reported call, which the app could
+ * not finish by itself ("by hand"), is finished now: given back by staff's refund page, or left as it stands. Until
+ * then the host cannot collect a charge of that call (payments/collect.ts). What is written is what stands on the
+ * call's payments at that moment.
+ */
+export async function finishedByHand(input: { reportId: string; adminId: string }): Promise<void> {
+  const [report] = /^[0-9a-f-]{36}$/i.test(input.reportId) ? await db.select().from(schema.reports).where(eq(schema.reports.id, input.reportId)) : [];
+  if (!report || report.reason !== STAND_IN || report.context !== "call") throw new ReportError("Report not found.");
+  if (report.moneyOutcome !== "by_hand") throw new ReportError("This report's money is not waiting for you.");
+  await db.transaction(async (tx) => {
+    const payments = await tx.select({ charged: schema.payments.chargedCents, refunded: schema.payments.refundedCents, status: schema.payments.status }).from(schema.payments).where(and(eq(schema.payments.callId, report.contextId), isNotNull(schema.payments.callId)));
+    const stands: StandInMoney = payments.some((payment) => payment.status === "charged" && (payment.charged ?? 0) > payment.refunded) ? "charged" : "not_charged";
+    const [written] = await tx.update(schema.reports).set({ moneyOutcome: stands }).where(and(eq(schema.reports.id, report.id), eq(schema.reports.moneyOutcome, "by_hand"))).returning({ id: schema.reports.id });
+    if (!written) throw new ReportError("This report's money is not waiting for you.");
+    await recordAdminAction({ adminId: input.adminId, action: "report money finished by hand", targetUserId: report.reportedId, targetId: report.id, detail: STAND_IN_WORDS.money[stands] }, tx);
+  });
 }
 
 /** A reminder of the rules, by email: in the language of the person it is for, with the admin's own note as typed. */

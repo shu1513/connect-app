@@ -77,13 +77,17 @@ const SEND_FOR_MS = 20_000;
 
 type Reader = Pick<Tx, "select">;
 
-/** Of these calls: the ones with a report "Someone else took my call" whose money the app has not decided yet. */
+/**
+ * Of these calls: the ones with a report "Someone else took my call" whose money is not settled yet. Either the app
+ * has not decided it, or the app could not finish it and staff have not said that they did ("by hand"): in that case
+ * the rule had mostly said "give it back", so the host's share must not leave before a person has looked.
+ */
 async function undecidedStandIns(reader: Reader, callIds: string[]): Promise<Set<string>> {
   if (callIds.length === 0) return new Set();
   const rows = await reader
     .select({ callId: schema.reports.contextId })
     .from(schema.reports)
-    .where(and(eq(schema.reports.reason, "stand_in"), eq(schema.reports.context, "call"), inArray(schema.reports.contextId, callIds), isNull(schema.reports.moneyDecidedAt)));
+    .where(and(eq(schema.reports.reason, "stand_in"), eq(schema.reports.context, "call"), inArray(schema.reports.contextId, callIds), or(isNull(schema.reports.moneyDecidedAt), eq(schema.reports.moneyOutcome, "by_hand"))));
   return new Set(rows.map((row) => row.callId));
 }
 
@@ -101,7 +105,7 @@ async function heldBackNow(reader: Reader, payments: Payment[], now: Date, waiti
     .where(and(inArray(schema.moneyOperations.paymentId, ids), eq(schema.moneyOperations.status, "started")));
   const refunding = new Set(refunds.map((r) => r.paymentId));
   const busy = new Set(unfinished.map((o) => o.paymentId));
-  // A call reported with "Someone else took my call" whose money the app has not decided yet (plans/179, part 1):
+  // A call reported with "Someone else took my call" whose money is not settled yet (plans/179, part 1):
   // every charge of it waits, like one whose refund is on its way. It may be given back in full minutes later.
   const reported = await undecidedStandIns(reader, [...new Set(payments.flatMap((p) => (p.callId ? [p.callId] : [])))]);
   // A refund request that is not answered holds every charge of its call. (Expired member time has no call, and no request.)

@@ -9,7 +9,7 @@ import { errorSummary } from "@/lib/email";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { keptMessagesFor } from "@/lib/safety/kept-messages";
 import type { KeptState } from "./kept-state";
-import { closeReport, comparedByEye, liftPause, pauseAccount, ReportError, warn } from "@/lib/safety/reports";
+import { closeReport, comparedByEye, liftPause, pauseAccount, ReportError, warn, finishedByHand } from "@/lib/safety/reports";
 import { stopSwitchesFrom } from "@/lib/safety/switch-form";
 import { turnAppMemberships } from "@/lib/membership/app-switch";
 import { setPageVisits, setSwitches } from "@/lib/safety/switches";
@@ -59,6 +59,18 @@ export async function comparedByEyeAction(formData: FormData) {
   let notice = "The report is closed.";
   try {
     await comparedByEye({ reportId: String(formData.get("reportId") ?? ""), adminId: admin.id });
+  } catch (error) {
+    notice = problem(error);
+  }
+  back(notice);
+}
+
+/** "I finished the money": staff's word for a report whose money the app could not finish by itself (plans/179, part 1). */
+export async function finishedByHandAction(formData: FormData) {
+  const admin = await requireAdmin();
+  let notice = "Saved.";
+  try {
+    await finishedByHand({ reportId: String(formData.get("reportId") ?? ""), adminId: admin.id });
   } catch (error) {
     notice = problem(error);
   }
