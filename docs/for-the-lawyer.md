@@ -8157,3 +8157,48 @@ record of staff actions, which exists today, becomes readable in full.
 5. May a support person open a host's identity check at Stripe when a customer reports that
    someone else took the call (section on stand-in hosts), under the Identity Check Notice the
    host agreed to, or must that stay with the founder?
+
+## 126. "Someone else took my call", decided by the app and not by staff (new, plan 179, 25 December 2026; asked for by the founder; a plan only, nothing is built)
+
+**What we plan.** Today, when a customer reports that someone other than the host took his call,
+staff decide whether he is charged, staff close the report, and a second such report from
+another customer pauses the host's account, which cancels her coming calls and pauses her
+memberships (section 34). The plan lets the app decide instead:
+
+- **The money.** If the two were in the call together for 3 minutes or less, the customer is
+  not charged (a hold is let go, money already taken is refunded, a member's minutes come
+  back) and the host earns nothing for that call. If they were together longer, the call is
+  charged as usual. Nobody looks. The report can be made for 24 hours after the call.
+- **The face check.** The host does it once, before her next call. A pass closes the report.
+  If Stripe no longer has her ID picture, she must pass a new ID check before her next call.
+- **The second report.** If another customer reports the same within her next 10 calls or 90
+  days, she is put "on hold": she can take no new requests, bookings or members. Her booked
+  calls stay and her memberships and monthly contributions keep running. The hold ends by
+  itself when she passes a face check, which she can start at once from her own pages. After
+  that she does one more face check, before her next call.
+- A host in the EU or the UK who says no to the face check is still compared by eye by staff.
+
+**The questions.**
+
+1. The app now decides by itself, with no person looking, (a) whether a customer pays for a
+   call and (b) that a host can take nothing new until she passes a face check. In the EU and
+   the UK, and in the US states that matter, is that allowed as planned, and must each of
+   them be able to ask for a person to look? What must the Terms, the Payment Terms and the
+   Host Agreement say about it?
+2. The rule "3 minutes or less together" would stand on the report form and in the Payment
+   Terms. A customer who notices after more than 3 minutes pays in full, although he may be
+   right. Is that a fair term for a consumer, and do we need a way to write in about it?
+3. A host who really was in the call loses the money of a call of up to 3 minutes whenever a
+   customer says it was not her, with nobody looking. Can the Host Agreement say so?
+4. While a host is on hold her members keep paying, and can book her only after she passes the
+   face check. Is that acceptable, or must members be told, or their month paused, when a hold
+   lasts more than a few days?
+5. The Face Check Notice says today that a host is checked before each call while a report is
+   open. The plan changes when it is asked for: once after a report, once before her next call
+   after a hold, and at any moment she chooses to end a hold. Does that need a new version of
+   the notice and a new tick from every host, or is the consent she gave enough?
+6. Asking a host to pass Stripe's ID check a second time, because Stripe no longer has her ID
+   picture: is the Identity Check Notice she agreed to enough for that, and may we keep her out
+   of her calls until she has done it?
+7. A report is possible for only 24 hours after the call. Is that limit acceptable for a
+   consumer, given that he can still write to support later?

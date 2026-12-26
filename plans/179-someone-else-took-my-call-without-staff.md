@@ -1,0 +1,162 @@
+# Plan 179: "Someone else took my call", decided by the app and not by staff
+
+**A plan only. Nothing here is built.** It changes plans/62-stand-in-hosts.md (parts 1 and 4), which is built and
+stays as it is until this plan is built.
+
+**The founder, 25 December 2026**, after reading how such a report is handled today:
+
+- "I think we should have an automated process for this instead of staff closes the report. how about just 1 time
+  check in the host's next call. if the host passes, the problem is marked resolved with reason stated. If Stripe has
+  deleted it by the time a report comes, then we have the host redo the ID check before the next call."
+- On the second report: "there should be some time limit. maybe within 3 calls? so after the first report, if the next
+  call, or the next next call someone else say the same, then we count it as second and pause the account? if not,
+  then the count resets?"
+- On the money: "shouldn't we automate this process? if the call ended early by the customer (maybe within 5
+  minutes?) then the automatic refund (or release hold?)", and: "if someone reports that the person who showed up was
+  not the host, then this same customer stayed and talked a long time, that seems to be fraud".
+- Shown Astra's numbers and mine: "2 minutes is too short. I think 3 minutes. the rest you can do what you think is
+  the best. take what you think is the best. if a host got paused, I don't want the host's appointments or her
+  existing members to get canceled. because a customer could do this maliciously".
+
+So four things are the founder's own: no staff decision, one face check at her next call (or a new ID check when
+Stripe has no picture), **3 minutes**, and a pause that cancels no appointment and no membership. Every other number
+and detail below is mine, taken after Astra's reading of the founder's ideas (25 December 2026), and the founder can
+change any of it. Maya is the host, Sam and Lena are customers.
+
+## Today (plans/62, as built)
+
+- Sam was in a call together with Maya and reports "Someone else took my call". Staff are emailed at once.
+- **Money.** Sam's charge for that call waits. Staff see how long the two were in the call together and press
+  "Someone else took this call" (Sam pays nothing, Maya earns nothing) or "The host took this call" (charged as
+  usual). With no decision 3 days after the call, or 1 day before the card hold runs out, the hold is let go and Sam
+  is never charged. So a customer who lies gets a free call whenever nobody decides in time.
+- **Face check.** While the report is open, Maya must pass a face check before EVERY call, until staff close the
+  report.
+- **Second report.** A second such report from a different customer pauses Maya's whole account at once
+  (`pauseForStandIns`, `src/lib/safety/reports.ts`). That pause ends her waiting requests, cancels her coming calls
+  and pauses her memberships (plans 52 and 53). Only staff can lift it. So two customers who lie together cost an
+  honest host her booked calls.
+- There is no limit on how long after a call such a report can be made (`standInRefusal`,
+  `src/lib/safety/stand-in.ts`).
+
+## Part 1: the money of the reported call
+
+1. **The app decides, by the time the two were in the call together. (founder; "time together" is mine)**
+   - **3 minutes or less together:** Sam is not charged. A hold is let go; money already taken is refunded in full;
+     a member's minutes come back. Maya earns nothing for that call.
+   - **More than 3 minutes together:** the call is charged as usual. The report still counts for parts 2 and 3.
+
+   The founder said "ended early by the customer". I count the time together instead, whoever ended the call: it is
+   the number the staff card already works out (`standInCard`, `togetherSeconds`), and it also covers Sam when the
+   stand-in hangs up on him. A host cannot gain from it, because she earns nothing for such a call.
+2. **When. (mine)** As soon as the call's record is final. At the moment of the report it often is not (the room's
+   last messages are still coming in), so the charge waits as today until then, and never longer than today's
+   cut-off. If the record never becomes final or does not add up, the hold is let go at the cut-off as today.
+3. **The report can be made for 24 hours after the call ends. (mine, from Astra)** Today there is no limit. With an
+   automatic refund, a report weeks later would take money back from a host with nobody looking.
+4. **What Sam reads. (mine)** The line on the report form changes from "…you are not charged while Connect looks into
+   it" to the rule itself: "A report does not change what this call is charged, with one exception: if you report
+   that someone else took your call and you were in the call together for 3 minutes or less, you are not charged."
+   The thank-you says which of the two it is when the record is final already, and otherwise "We will email you
+   whether this call is charged." The two emails of today stay ("You are not charged for this call." / "This call is
+   charged as usual."), without "We looked into it".
+5. **The two staff buttons for the money go away. (follows from the founder's "automated")** Staff keep their own
+   refund page for a case somebody writes in about.
+
+## Part 2: one face check
+
+6. **Once, before the next call she enters. (founder)** Booked call or "Call now". If she passes, the report closes
+   by itself with the reason written on it: "Maya passed a face check before her call on 26 December." (founder:
+   "marked resolved with reason stated"; the sentence is mine).
+7. **If she does not pass. (as today)** Three tries for that call. After the third she cannot enter it, that
+   customer is not charged, and she is asked again before her next call. The report stays open. The founder gets
+   one email as today, with nothing to decide.
+8. **Stripe has no ID picture any more: a new ID check before her next call. (founder)** A passed new ID check
+   closes the report too ("Maya passed a new ID check on 26 December."): Stripe's check compares her face with her
+   ID, which is the same proof. It only counts when it is the same person as her first check, by the rules of
+   plans/86-one-id-one-account.md (the same mark of the ID). **For the builder:** read plan 86 first; a renewed
+   passport gives a new mark, and what happens then must be decided there, not guessed here.
+9. **A pass says nothing about the earlier call. (mine and Astra's)** It never changes the money of the reported
+   call (part 1) and never takes the report out of the count (part 3). Otherwise a creator who sent her manager
+   takes one call herself and everything is forgotten.
+10. **A host in the EU or the UK who says no to the face check (founder, 30 November 2026, unchanged):** staff
+    compare by eye. This is the one place that still needs a person. The staff card keeps one button for it, "I
+    compared: it is her", which closes the report. The money is decided by part 1 all the same.
+11. **The email to Maya when a report opens (plans/62, decision 33)** says "before your next call" instead of
+    "before each call".
+
+## Part 3: the second report, and a pause that cancels nothing
+
+12. **The window. (the founder's idea; the numbers are mine, from Astra)** After a first report, a report from a
+    DIFFERENT customer counts as the second when it comes within Maya's next **10 calls** or within **90 days**,
+    whichever ends first. After that the count is back at zero. The founder's "3 calls" can be over in one afternoon
+    for a busy host; 10 calls give her customers a real chance to notice, and 90 days keep a host with one call a
+    month from being followed by an old report for a year. A call counts when the two were really in it together.
+    As today, only reports about calls with a price count. A report counts whatever part 1 did with the money and
+    whatever the face check said (decision 9).
+13. **What the second report does: "on hold", not the account pause. (founder: no appointment and no membership is
+    cancelled)** From that moment Maya takes nothing NEW: no new requests, no new bookings, no "Call now", no new
+    members, "Available now" off. To other people her page says what it says for a host who is not taking calls.
+    **Nothing she has is touched:** her booked calls stay, her waiting requests stay (she can answer them once the
+    hold is lifted; until then they run out as usual), her memberships and monthly contributions run on, no money
+    moves. As a customer of other hosts she is not affected at all.
+14. **It lifts by itself when she passes a face check. (mine, from Astra)** She does not have to wait for a call:
+    the notice on her Home and Hosting pages has a button "Do the face check", on the website and in both phone
+    apps. With no ID picture at Stripe: a new ID check, as in decision 8. So an honest host who was reported by two
+    people who lie is back within minutes and has lost nothing.
+15. **After the lift: one more face check, before her next call, then everything is normal. (the number is the
+    founder's limit)** Astra proposed a check before each of her next 5 calls; the founder, 25 December 2026: "so 5
+    face checks? that is too much". One check at the door of her next call is what a first report asks for too
+    (decision 6), and it shows she is the one who takes that call, which the check from her own pages cannot. The
+    count starts from zero.
+16. **What she is told. (as today)** One email and the notice, in general words ("customers told us that someone
+    other than you took their calls"), never who or how many. The founder gets one email, with nothing to decide.
+17. **A host who never passes.** Her booked calls stay on her calendar, and she cannot enter them without the face
+    check. **For the builder to check:** such a call must count as missed by her under
+    plans/99-host-misses-calls.md, so that after two in a row she is paused as a host by that rule, which gives her
+    members their unused money back. If it does not count today, make it count; no new rule is needed.
+18. **EU or UK host who says no (decision 10):** staff lift the hold after comparing by eye.
+19. **Staff's own buttons stay.** "Pause" and "Suspend" on the report card are still there for a case staff find by
+    themselves. The app no longer uses the account pause for this reason.
+
+## What changes in the code (pointers for the builder, not a full list)
+
+- `src/lib/safety/stand-in.ts`: the 24-hour limit in `standInRefusal`; the money step that reads the time together
+  once the record is final (in the place of `giveCallBack` and `chargeAsUsual` being pressed by staff);
+  `standInReporters` counts by the window of decision 12.
+- `src/lib/safety/reports.ts`: `pauseForStandIns` sets the hold of decision 13 instead of `pauseByItself`.
+- `src/lib/safety/face-check.ts` and `src/lib/video/enter.ts`: when a check is needed (once; at her next call
+  after a hold; to lift a hold), a check started outside a call, closing the report on a pass.
+- The hold itself: one mark on her host profile, read where `callsPausedAt` is read to refuse something new
+  (`src/lib/booking/bookings.ts`, `now.ts`, `now-slide.ts`, `membership/join.ts`), and nowhere that cancels or pays
+  back. It must not reuse `callsPausedAt`: that one cancels her coming calls and pauses her members.
+- The admin report card: the two money buttons go, "I compared: it is her" comes (decision 10).
+- The phone apps: the notice with its button, the report form's line, the face check from the Hosting screen.
+- Words: the Face Check Notice and the Payment Terms get new versions (docs/for-the-lawyer.md, section 126). No
+  email is sent about a changed agreement.
+- Check scripts: `scripts/stand-in-check.ts` and `scripts/face-check-check.ts` change with it.
+
+## What this cannot stop, said plainly
+
+- **A customer who lies gets up to 3 minutes free,** with any host, each time. Today he can get a whole call free.
+- **A customer who notices late pays.** Sam talks for ten minutes before he is sure it is not Maya: he is charged as
+  usual. His report still sets off Maya's face check and counts toward the hold.
+- **Two customers who lie together put a host on hold.** It costs her one face check and one more at her next
+  call, and nothing else.
+- **A creator who works with her manager passes every check** and hands the camera over afterwards. No check at the
+  door stops that; only customers who notice do.
+
+## What is not built, and why (kept up to date)
+
+- **All of it:** this is a plan. The founder has not said "build".
+- **Left out on purpose, from Astra's reading:** a second, surprise face check at one of her following four calls
+  (it bothers honest hosts more than it stops a creator who cooperates with her manager); five face checks after a
+  hold (the founder: "that is too much"; it is one); "2 minutes or 20% of the
+  booked time" (the founder chose 3 minutes); "only when the customer pressed End call now" (decision 1 counts the
+  time together instead).
+- **Not proposed:** a limit on how often one customer can get a call free this way. If it is misused, the simplest
+  rule would be "once in 90 days per customer". It needs the founder's yes.
+- **Still open from plans/62 before any real face check:** an Amazon account, one try with a real face, the
+  restricted Stripe key tied to the live site's outgoing addresses (Render gives a fixed set of address ranges for
+  its region, and Stripe's key accepts ranges; both read on 25 December 2026), and how long Stripe keeps an ID
+  picture.
