@@ -28,8 +28,8 @@ export function toDoRows(counts: ToDoCounts): ToDoRow[] {
     { key: "reports", label: "Open reports", count: counts.reports, href: "/admin/reports#open-reports", ...(counts.urgentReports > 0 ? { note: `${counts.urgentReports} urgent` } : {}) },
     { key: "posts", label: "Posts waiting", count: counts.posts, href: "/admin/posts#text-posts" },
     { key: "disputes", label: "Bank disputes waiting for us", count: counts.disputes, href: "/admin/payments#bank-disputes" },
-    { key: "memberships", label: "Memberships to look at", count: counts.memberships, href: "/admin/memberships" },
-    { key: "photos", label: "Photos to report", count: counts.photos, href: "/admin/people#photos" },
+    { key: "memberships", label: "Memberships to look at", count: counts.memberships, href: "/admin/memberships#to-look-at" },
+    { key: "photos", label: "Photos to report", count: counts.photos, href: "/admin/people#photos-to-report" },
     { key: "kept", label: "Kept for a case", count: counts.kept, href: "/admin/reports#kept-for-a-case" },
   ];
   return rows.filter((row) => row.count > 0);

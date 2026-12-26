@@ -233,7 +233,7 @@ export default async function AdminSettingsPage(props: PageProps<"/admin/setting
       <h2 className={title}>Face check before a call</h2>
       {/* The one fact staff cannot see anywhere else: whether the outside services the check needs have their settings. */}
       <p className="mt-1 text-sm" data-face-check-set-up={faceCheckConfigured() ? "yes" : "no"}>
-        {faceCheckConfigured() ? "It is set up." : <strong>It is NOT set up: a host with a report &quot;Someone else took my call&quot; cannot enter her calls.</strong>}
+        {faceCheckConfigured() ? "It is set up." : <strong>It is NOT set up.</strong>}
       </p>
       <form action={faceCheckSwitchAction} className={form} data-setting="face-check">
         <label className={tick}>

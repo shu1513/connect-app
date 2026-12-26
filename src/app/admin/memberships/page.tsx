@@ -6,6 +6,7 @@ import { AdminFrame } from "../admin-frame";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth, MembershipRefund } from "@/db/schema";
 import { fourteenDayCases, openFourteenDayRequests } from "@/lib/membership/fourteen-days";
+import { membershipsToLookAt } from "@/lib/membership/health";
 import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
 import { switches } from "@/lib/safety/switches";
@@ -79,6 +80,10 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
   // Requests to cancel within 14 days that were made in time and are not finished. Normally none: the helper finishes them.
   const openRequests = await openFourteenDayRequests(memberships, now);
   const today = now.toISOString().slice(0, 10);
+  // What "To do" counts (src/app/admin/page.tsx): the same reading, so the list and its count cannot differ.
+  const look = await membershipsToLookAt(now);
+  const lookCount = look.withProblem.length + look.disputed.length + look.payBacks.length;
+  const pair = (hostId: string, customerId: string) => `${people.get(hostId) ?? "?"} (host) and ${people.get(customerId) ?? "?"} (member)`;
 
   return (
     <AdminFrame>
@@ -102,6 +107,37 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
         <Tile label="Pay-backs not done" value={owed.length} />
         <Tile label="Months under dispute" value={disputed.length} />
       </section>
+
+      {lookCount > 0 && (
+        <section id="to-look-at" className="mt-8 scroll-mt-4 text-sm">
+          <h2 className="text-lg font-semibold">Memberships to look at ({lookCount})</h2>
+          <ul className="mt-2 list-disc space-y-1 pl-5" data-memberships-to-look-at>
+            {look.withProblem.map(({ month, hostId, customerId }) => (
+              <li key={`problem-${month.id}`} data-look="problem">
+                {pair(hostId, customerId)}, month {month.number}: {month.problem} <span className="opacity-70">Payment at Stripe: {month.stripePaymentIntentId ?? "none"}.</span>
+              </li>
+            ))}
+            {look.disputed.map(({ month, hostId, customerId }) => (
+              <li key={`dispute-${month.id}`} data-look="dispute">
+                {pair(hostId, customerId)}, month {month.number}: {month.dispute === "lost" ? "the member's bank decided against us." : "the member's bank is disputing the charge."}{" "}
+                <span className="opacity-70">Charge at Stripe: {month.stripeChargeId ?? "none"}.</span>
+              </li>
+            ))}
+            {look.payBacks.map(({ refund, hostId, customerId }) => (
+              <li key={`payback-${refund.id}`} data-look="pay-back">
+                {pair(hostId, customerId)}: {formatMoney(refund.amountCents)} owed back to the member since <LocalTime iso={refund.createdAt.toISOString()} />.{" "}
+                {refund.lastFailedAt ? (
+                  <>
+                    The last try failed <LocalTime iso={refund.lastFailedAt.toISOString()} />.
+                  </>
+                ) : (
+                  "Stripe has not confirmed it yet."
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {openRequests.length > 0 && (
         <section className="mt-8 text-sm" data-fourteen-open>

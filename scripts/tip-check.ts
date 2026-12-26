@@ -1084,7 +1084,7 @@ async function main() {
     } else {
       // The switch stands on "Settings" (plans/178-admin-for-a-support-team.md, part 2); the way to every tip stays on "Projects".
       const settings = await page("/admin/settings", admin);
-      check("the founder's Settings page has the tips switch, on, and the Projects page the way to every tip", hasMark(settings, "data-tips-switch") && settings.words.includes("Save tips switch") && !hasMark(founder, "data-tips-switch") && founder.text.includes('href="/admin/projects?tips=1"'));
+      check("the founder's Settings page has the tips switch, on, and the Projects page the way to every tip", hasMark(settings, "data-tips-switch") && /data-tips-switch[\s\S]*?<option[^>]*value="on"[^>]*selected/.test(settings.text.split("</form>").find((form) => form.includes("data-tips-switch")) ?? "") && settings.words.includes("Save tips switch") && !hasMark(founder, "data-tips-switch") && founder.text.includes('href="/admin/projects?tips=1"'));
       const everyTip = await page("/admin/projects?tips=1", admin);
       check("\"Every tip\" lists the tips, each as a tip for a call, with who gave it to whom", hasMark(everyTip, "data-tip-payments") && everyTip.words.includes(`from ${cara.name} to ${host.name}, a tip ($4.55 of it for the host) for a call`), everyTip.words.slice(0, 200));
       // Each of the two is found by the link to its own call, and what is said of it is read inside its own row.

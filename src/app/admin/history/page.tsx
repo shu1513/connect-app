@@ -20,21 +20,20 @@ const HISTORY_PER_PAGE = 50;
  */
 export default async function AdminHistoryPage(props: PageProps<"/admin/history">) {
   await requireAdmin();
-  const page = readPage((await props.searchParams).page);
   const staff = alias(schema.user, "staff");
   const target = alias(schema.user, "target");
-  const [[{ total }], lines] = await Promise.all([
-    db.select({ total: count() }).from(schema.adminActions),
-    db
+  const [{ total }] = await db.select({ total: count() }).from(schema.adminActions);
+  const pages = Math.max(1, Math.ceil(total / HISTORY_PER_PAGE));
+  // A number past the last page is the last page.
+  const page = Math.min(readPage((await props.searchParams).page), pages);
+  const lines = await db
       .select({ action: schema.adminActions, staffName: staff.name, targetName: target.name })
       .from(schema.adminActions)
       .innerJoin(staff, eq(staff.id, schema.adminActions.adminId))
       .leftJoin(target, eq(target.id, schema.adminActions.targetUserId))
       .orderBy(desc(schema.adminActions.createdAt), desc(schema.adminActions.id))
       .limit(HISTORY_PER_PAGE)
-      .offset((page - 1) * HISTORY_PER_PAGE),
-  ]);
-  const pages = Math.max(1, Math.ceil(total / HISTORY_PER_PAGE));
+      .offset((page - 1) * HISTORY_PER_PAGE);
   const link = "underline underline-offset-2";
 
   return (

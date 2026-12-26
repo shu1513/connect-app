@@ -289,7 +289,7 @@ export function RefundRequest(props: {
               </button>
             </form>
           ) : null}
-          {props.founder && (
+          {props.founder && props.role !== "host" && (
             <form action={closeRequestAction} className="mt-4 flex flex-wrap items-center gap-3" data-close-request>
               <input type="hidden" name="callId" value={call.id} />
               <label className="inline-flex min-h-11 items-center gap-2">

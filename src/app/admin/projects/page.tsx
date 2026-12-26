@@ -179,8 +179,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
               "not set up (no key in the settings), so it is not asked."
             ) : service.faultSince ? (
               <span className="text-red-700">
-                has a fault since <LocalTime iso={service.faultSince.toISOString()} />: {service.faultDetail}. While this lasts, new pictures wait and are shown to
-                nobody. The way out: put the right key into the settings, or take this service&apos;s key out, which takes it out of the queue.
+                has a fault since <LocalTime iso={service.faultSince.toISOString()} />: {service.faultDetail}.
               </span>
             ) : service.outUntil ? (
               <>
@@ -196,7 +195,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
           </li>
         ))}
         <li>
-          <strong>{`${APP_NAME}'s own checker:`}</strong> the last in the queue. It only looks for nudity, and is only asked when every service above is out.
+          <strong>{`${APP_NAME}'s own checker:`}</strong> the last in the queue.
         </li>
         <li>
           <strong>The check against known pictures of child abuse:</strong>{" "}
@@ -612,8 +611,8 @@ function ContributionRow({ row }: { row: FounderRow }) {
           </button>
           <span className="basis-full opacity-70">
             {sent
-              ? `Her share of this payment has already been sent to her. The contributor is paid back from ${APP_NAME}'s money now, and the host then owes her share of it back: up to ${owesAtMost} if all of it is refunded (a part refund may come to less), and never more than is left of the ${formatMoney(wasSent)} that was sent to her. She is told. The app takes it by itself only if she had accepted a published Host Agreement before this payment, 14 days after her notice arrived, and she can object; otherwise it waits for you.`
-              : "Her share has not been sent yet: it gets smaller by the same proportion, and so does our fee."}
+              ? `Her share was sent to her: she will owe up to ${owesAtMost} of it back.`
+              : "Her share has not been sent yet."}
           </span>
         </form>
       )}

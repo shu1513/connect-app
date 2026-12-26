@@ -19,7 +19,6 @@ export function KeptForCase({ kind, id, kept }: { kind: KeptKind; id: string; ke
         <p className="font-medium">
           Kept for a case since <LocalTime iso={kept.since.toISOString()} dateOnly /> by {kept.byName}.{kept.reason ? ` Reason: ${kept.reason}` : ""}
         </p>
-        <p className="mt-1 opacity-70">The app does not delete {WHAT[kind]} while this is on. It never switches itself off.</p>
         <form action={caseOverAction} className="mt-2">
           <input type="hidden" name="kind" value={kind} />
           <input type="hidden" name="id" value={id} />

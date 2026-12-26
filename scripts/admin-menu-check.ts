@@ -32,7 +32,7 @@ config({ path: ".env.local", quiet: true });
 
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { and, eq, gte, inArray, like, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, like, or } from "drizzle-orm";
 import { ADMIN_MENU } from "../src/lib/admin/menu";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -172,7 +172,7 @@ async function main() {
     // 1. A call whose record did not add up: it waits for a decision.
     const waiting = await callWithPayment(hana.id, cory.id, 2, { needsReview: true, reviewReason: `MENUCHECK${RUN} the record is incomplete.`, holdExpiresAt: new Date(now.getTime() + 96 * HOUR) });
     // 2. A call that was charged and not collected.
-    const charged = await callWithPayment(hana.id, cory.id, 30, { status: "charged", chargedCents: 2000, transferDueAt: new Date(now.getTime() - HOUR) });
+    const charged = await callWithPayment(hana.id, cory.id, 30, { status: "charged", chargedCents: 2000, originalFeeCents: 226, originalHostShareCents: 1774, transferDueAt: new Date(now.getTime() - HOUR) });
     // 3. A call on hold with a refund request nobody has answered.
     const asked = await callWithPayment(hana.id, cory.id, 3, { holdExpiresAt: new Date(now.getTime() + 96 * HOUR) });
     const [request] = await db.insert(s.refundRequests).values({ callId: asked.callId, customerId: cory.id, reason: "other", note: `MENUCHECK${RUN} it was too short`, askedAt: now }).returning({ id: s.refundRequests.id });
@@ -248,6 +248,19 @@ async function main() {
     check("this run's waiting call, refund request and report are counted", expected.calls >= 1 && expected.requests >= 1 && expected.reports >= 1 && waitingNow.some(({ payment }) => payment.id === waiting.paymentId) && requestsNow.some((one) => one.request.id === request.id));
     check('the row of calls says "first by", and the row of reports how many are urgent', /Calls waiting for a decision \d+ first by /.test(words(home)) && new RegExp(`Open reports ${expected.reports} ${reportsNow.filter(({ report }) => report.urgent).length} urgent`).test(words(home)), words(home).slice(0, 400));
     check("the rows lead to Payments and Reports", (rowOf("calls") ?? "").includes('href="/admin/payments#waiting"') && (rowOf("requests") ?? "").includes('href="/admin/reports#refund-requests"') && (rowOf("reports") ?? "").includes('href="/admin/reports#open-reports"'));
+    // Every row that is drawn: its page opens and has the place the row names.
+    const rowLinks = [...home.matchAll(/<a[^>]*data-to-do-row="([^"]+)"[^>]*>/g)].map(([tag, key]) => ({ key, href: tag.match(/href="([^"]+)"/)?.[1] ?? "" }));
+    const targets = new Map<string, string>();
+    for (const { href } of rowLinks) if (!targets.has(href.split("#")[0])) targets.set(href.split("#")[0], (await send(href.split("#")[0], { jar: staff })).text);
+    const lost = rowLinks.filter(({ href }) => !href.includes("#") || !targets.get(href.split("#")[0])!.includes(`id="${href.split("#")[1]}"`));
+    check("every row leads to a place that is on its page", rowLinks.length >= 3 && lost.length === 0, lost.map(({ key, href }) => `${key}: ${href}`).join(", "));
+    // The counts, against what the pages themselves list (not against the same reading once more).
+    const shownOn = (page: string, mark: RegExp) => (targets.get(page) ?? "").match(mark)?.length ?? 0;
+    const paymentsHeading = Number(words(targets.get("/admin/payments") ?? "").match(/Calls waiting for a decision \((\d+)\)/)?.[1] ?? -1);
+    check('"Calls waiting for a decision" has the number in the heading of its list on Payments', paymentsHeading === expected.calls, `${paymentsHeading} / ${expected.calls}`);
+    check('"Memberships to look at" has as many as the list on Memberships shows', expected.memberships === 0 ? rowOf("memberships") === null : shownOn("/admin/memberships", /data-look="/g) === expected.memberships && words(targets.get("/admin/memberships")!).includes(`Memberships to look at (${expected.memberships})`), `${shownOn("/admin/memberships", /data-look="/g)} / ${expected.memberships}`);
+    const reportsPage = words(targets.get("/admin/reports") ?? "");
+    check("refund requests and open reports have the numbers in the headings of their lists on Reports", reportsPage.includes(`Refund requests waiting for an answer (${expected.requests})`) && reportsPage.includes(`Open reports (${expected.reports})`), reportsPage.slice(0, 300));
     check("the lists themselves are no longer on the first page: no payment form, no table of payments, no sentence about it", !home.includes('name="paymentId"') && !home.includes("<table") && !words(home).includes("Waiting for my decision") && !words(home).includes("Call payments"));
 
     console.log('\n4. "Payments"');
@@ -269,6 +282,7 @@ async function main() {
     const seen = new Map<string, number>();
     const sizes: number[] = [];
     let refundLink = "";
+    let waitingHasRefund = false;
     let pageNumber = 1;
     for (let html = payments; ; ) {
       const table = html.match(/<table[^>]*data-call-payments[^>]*>[\s\S]*?<\/table>/)?.[0] ?? "";
@@ -278,7 +292,7 @@ async function main() {
         const id = row.match(/data-payment="([^"]+)"/)![1];
         seen.set(id, (seen.get(id) ?? 0) + 1);
         if (id === charged.paymentId) refundLink = row.match(/<a[^>]*data-payment-refund[^>]*>/)?.[0] ?? "";
-        if (id === waiting.paymentId && /data-payment-refund/.test(row)) refundLink = "a waiting payment has a refund link";
+        if (id === waiting.paymentId && /data-payment-refund/.test(row)) waitingHasRefund = true;
       }
       const older = html.match(/<p[^>]*data-payments-pages[^>]*>[\s\S]*?<\/p>/)?.[0].match(/href="([^"]*)"[^>]*>Older/)?.[1];
       if (!older || pageNumber > 400) break;
@@ -290,9 +304,11 @@ async function main() {
     check("there is more than one page", sizes.length > 1, String(sizes.length));
     check("a page holds 50 at most, and only the last one fewer", sizes.every((size, at) => (at < sizes.length - 1 ? size === 50 : size >= 1 && size <= 50)), sizes.join(", "));
     check('the charged payment has "Refund", a link to "Refund a call" with its call filled in', refundLink.includes(`href="/admin/refund?call=${charged.callId}"`), refundLink);
+    check("a payment that was not charged has no such link", !waitingHasRefund);
     check("no refund is one press any more", !payments.includes("Full refund by the founder") && formsWith(payments, ['name="reason"']).length === 0);
     const refundPage = await send(`/admin/refund?call=${charged.callId}`, { jar: staff });
-    check('"Refund a call" opens with that payment found', refundPage.status === 200 && refundPage.text.includes(charged.paymentId), String(refundPage.status));
+    check('"Refund a call" opens with the form for that payment, which asks for the amount, the ground and a sentence', refundPage.status === 200 && formsWith(refundPage.text, [`name="payment" value="${charged.paymentId}"`, 'name="amount"', 'name="ground"']).length === 1, String(refundPage.status));
+    check("a page number past the end shows the last page, not an empty table", ((await send("/admin/payments?page=9999", { jar: staff })).text.match(/data-payment="/g) ?? []).length === sizes.at(-1), String(sizes.at(-1)));
 
     console.log('\n5. "Close this request without an answer"');
     const results = `/calls/${asked.callId}/results`;
@@ -307,8 +323,25 @@ async function main() {
     const settings = drawn.get("/admin/settings")!.text;
     const SWITCHES = ["stop", "memberships", "projects", "tips", "video-posts", "text-posts", "post-results", "apps", "languages", "account-deletion", "page-visits", "face-check", "six-countries", "time-waits", "connection"];
     check("it has every switch, each once", SWITCHES.every((name) => formsWith(settings, [`data-setting="${name}"`]).length === 1), SWITCHES.filter((name) => formsWith(settings, [`data-setting="${name}"`]).length !== 1).join(", "));
-    const FIELDS = ['name="requestsOff"', 'name="memberships"', 'name="projects"', 'name="tips"', 'name="textPosts"', 'name="postResults"', 'name="appMemberships"', 'name="open"', 'name="accountDeletion"', 'name="pageVisits"', 'name="faceCheck"', 'name="sixCountries"', 'name="timeWaits"', 'name="position"'];
-    check("with the fields the old forms had", FIELDS.every((field) => settings.includes(field)), FIELDS.filter((field) => !settings.includes(field)).join(", "));
+    const FORM_FIELDS: Record<string, string[]> = {
+      stop: ["requestsOff", "joiningOff", "conversationsOff"],
+      memberships: ["memberships", "hosts"],
+      projects: ["projects", "hosts"],
+      tips: ["tips"],
+      "text-posts": ["textPosts"],
+      "post-results": ["postResults"],
+      apps: ["appMemberships", "appTips", "appConversations", "appAvailableNow", "appOldestVersion"],
+      languages: ["open"],
+      "account-deletion": ["accountDeletion"],
+      "page-visits": ["pageVisits"],
+      "face-check": ["faceCheck"],
+      "six-countries": ["sixCountries"],
+      "time-waits": ["timeWaits"],
+      connection: ["position"],
+    };
+    const FIELDS = [...new Set(Object.values(FORM_FIELDS).flat())].filter((name) => name !== "hosts").map((name) => `name="${name}"`);
+    const missing = Object.entries(FORM_FIELDS).flatMap(([form, names]) => names.filter((name) => !(formsWith(settings, [`data-setting="${form}"`])[0] ?? "").includes(`name="${name}"`)).map((name) => `${form}: ${name}`));
+    check("each form has the fields the old form had", missing.length === 0 && /type="checkbox"/.test(formsWith(settings, ['data-setting="video-posts"'])[0] ?? ""), missing.join(", "));
     const old = [drawn.get("/admin/reports")!.text, drawn.get("/admin/projects")!.text, drawn.get("/admin/posts")!.text, (await send("/admin/connection", { jar: staff })).text];
     check('"Reports", "Projects", "Connection record" and "Posts" have no switch any more', old.every((html) => FIELDS.every((field) => !html.includes(field)) && !html.includes("data-tips-switch")), old.map((html) => FIELDS.filter((field) => html.includes(field)).join("+")).join(" | "));
     // One switch, turned and put back: "Notify me when a time opens".
@@ -317,8 +350,10 @@ async function main() {
     check("a switch saved on Settings answers on Settings, and is saved", turned.status === 303 && pathOf(turned.to) === "/admin/settings" && noticeOf(turned.to).length > 0 && (await switches()).timeWaitsOff === !wasOff, `${turned.status} ${turned.to}`);
     check("the answer is shown there", words((await send(turned.to, { jar: staff })).text).includes(noticeOf(turned.to)));
     const projectsWas = before.projects;
-    const projectsTurned = await press("/admin/settings", ['data-setting="projects"'], { projects: projectsWas === "off" ? "everyone" : "off" }, staff);
-    check("the projects switch, which stood on Projects, answers on Settings too", pathOf(projectsTurned.to) === "/admin/settings" && noticeOf(projectsTurned.to).startsWith("Projects are ") && (await switches()).projects !== projectsWas, projectsTurned.to);
+    // Saved as it stands, with the hosts it names: switching projects off gives up contributions that wait, for good, and this check changes nobody else's rows.
+    const namedNow = (formsWith(settings, ['data-setting="projects"'])[0] ?? "").match(/<input[^>]*name="hosts"[^>]*value="([^"]*)"/)?.[1] ?? "";
+    const projectsTurned = await press("/admin/settings", ['data-setting="projects"'], { projects: projectsWas, hosts: namedNow }, staff);
+    check("the projects switch, which stood on Projects, answers on Settings too", pathOf(projectsTurned.to) === "/admin/settings" && noticeOf(projectsTurned.to).startsWith("Projects are ") && (await switches()).projects === projectsWas, projectsTurned.to);
     const connectionTurned = await press("/admin/settings", ['data-setting="connection"'], { position: "record" }, staff);
     check("and so does the switch of the connection record", pathOf(connectionTurned.to) === "/admin/settings" && noticeOf(connectionTurned.to).startsWith("Record only"), connectionTurned.to);
 
@@ -341,14 +376,13 @@ async function main() {
     console.log('\n8. "History"');
     const history = (await send("/admin/history", { jar: staff })).text;
     const historyLines = history.match(/<li[^>]*data-history-line="[^"]+"[\s\S]*?<\/li>/g) ?? [];
-    const all = await db.select({ id: s.adminActions.id, createdAt: s.adminActions.createdAt }).from(s.adminActions);
+    const all = await db.select({ id: s.adminActions.id, createdAt: s.adminActions.createdAt }).from(s.adminActions).orderBy(desc(s.adminActions.createdAt), desc(s.adminActions.id));
     check("it lists the newest steps, 50 a page at most", historyLines.length === Math.min(50, all.length), `${historyLines.length} of ${all.length}`);
-    const newest = [...all].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
-    check("the newest first", historyLines[0]?.includes(`data-history-line="${newest.id}"`) ?? false);
     check('with more than 50 it has "Older"', all.length > 50 && /href="\/admin\/history\?page=2"[^>]*>Older/.test(history), String(all.length));
-    const everyLine = new Map<string, number>();
-    for (let page = 1; page <= Math.ceil(all.length / 50); page++) for (const [, id] of (await send(`/admin/history?page=${page}`, { jar: staff })).text.matchAll(/data-history-line="([^"]+)"/g)) everyLine.set(id, (everyLine.get(id) ?? 0) + 1);
-    check("its pages together hold every step, each once", everyLine.size === all.length && [...everyLine.values()].every((times) => times === 1), `${everyLine.size} of ${all.length}`);
+    const inOrder: string[] = [];
+    for (let page = 1; page <= Math.ceil(all.length / 50); page++) for (const [, id] of (await send(`/admin/history?page=${page}`, { jar: staff })).text.matchAll(/data-history-line="([^"]+)"/g)) inOrder.push(id);
+    check("its pages together hold every step once, the newest first, in the order of the record (steps of one moment by their number)", JSON.stringify(inOrder) === JSON.stringify(all.map((row) => row.id)), `${inOrder.length} of ${all.length}`);
+    check("a page number past the end shows the last page", ((await send("/admin/history?page=9999", { jar: staff })).text.match(/data-history-line="([^"]+)"/)?.[1] ?? "") === inOrder[50 * (Math.ceil(all.length / 50) - 1)]);
     const stepLine = historyLines.find((line) => line.includes(`data-history-line="${step.id}"`)) ?? "";
     check("a step names who did it, what, and the person it was done to, with a link to their page", words(stepLine).includes(`${admin.name}: MENUCHECK${RUN} a step (a detail)`) && stepLine.includes(`href="/admin/people/${hana.id}"`) && words(stepLine).includes(hana.name), words(stepLine));
     const switchLine = historyLines.find((line) => words(line).includes("connection record switch set (record only)")) ?? "";
@@ -378,7 +412,6 @@ async function main() {
   } finally {
     const gone = async (label: string, work: () => Promise<unknown>) => work().catch((error) => console.error(`Could not remove ${label}:`, error));
     await gone("the switches", () => setSwitches({ timeWaitsOff: before.timeWaitsOff, textPosts: before.textPosts }));
-    await gone("the projects switch", async () => (await import("../src/lib/contributions/switch")).saveProjectsSwitch({ adminId: admin.id, values: { projects: before.projects }, detail: "put back by the check" }));
     await gone("the connection switch", () => Connection.setQualityMember(beforeConnection));
     if (made.posts.length) await gone("text posts", () => db.delete(s.textPosts).where(inArray(s.textPosts.id, made.posts)));
     if (people.length) await gone("staff actions", () => db.delete(s.adminActions).where(or(inArray(s.adminActions.targetUserId, people), inArray(s.adminActions.id, made.actions.length ? made.actions : ["00000000-0000-4000-8000-000000000000"]))));

@@ -47,6 +47,16 @@ membership, what is given back is the call's time: before the host has collected
 to the member's card, if they can no longer book from that month); after she has collected, its money always goes
 back to the member's card.
 
+**A refund that is not finished.** "On its way": Stripe has accepted it and has not confirmed it yet; wait for it to
+finish before another. "Recorded, not confirmed yet": it may have gone through, or it may not have reached Stripe. The
+app finds out by itself; mostly that takes a few minutes, at the longest a day. Do not refund it again before the page
+shows what happened.
+
+**What the host will owe.** The page gives the amount if all that is left is refunded. A part may come to less, and it
+is never more than is left of what was sent to the host. If the host then owes something, they are told, with your
+reason, and can object before anything is taken. When the host has not collected the share, the refund comes out of
+it and of our fee, and nobody owes anything.
+
 **Earnings that still wait.** A host who gives no sign of life for 90 days is sent her earnings by the app. This list
 shows the money that is still here all the same: hosts whose 90 days are over, and accounts that are closed or were
 deleted. The oldest come first. The app pays nothing to any state by itself. When this list is looked at, and what
@@ -82,6 +92,9 @@ Suspend first, and close after the notice, when none of those applies.
 **"Someone else took my call".** The decision closes the report, and the customer is emailed what was found. "Someone
 else took this call": the customer is not charged, the host is paid nothing, and money already taken is given back in full.
 "The host took this call": the call is charged as usual. Pausing or suspending the host stays a step of its own.
+
+**Kept for a case.** The app does not delete a record (a report, a refund request, a call's record) while this is on.
+It never switches itself off: end it when the case is over.
 
 **Paused accounts.** An account is paused by the app itself when 5 different people who had a paid call with it report
 it within 90 days (and they are at least 1 in 10 of the people it had paid calls with in that time; a report about a
@@ -167,6 +180,11 @@ in time can be noted as settled by hand. The switch that opens memberships is un
 **Cancelled within 14 days, not finished.** Each of these was asked in time and is on record, so the 14 days cannot
 run out on it. The helper finishes it by itself as soon as it can; what a rule stops needs a person.
 
+**Memberships to look at.** The list "To do" counts. A month with a problem needs a person. A month whose charge the
+member's bank disputes is frozen: nothing new of it is paid back or collected until the bank decides (a step that was
+already written down is still finished). If the bank decided against us, the month stays frozen; settle it by hand. A
+pay-back is listed once it has been owed for an hour; it is tried again every hour.
+
 **Every membership.** The most recently changed first. For each month, the six places its money is in always add up to
 what was paid.
 
@@ -184,6 +202,16 @@ is only asked when the one before is used up or cannot be reached. "Shown after 
 service was out when these were uploaded, so only our own checker has looked at them; each gets its full check as soon
 as a service answers again. "Waiting for a check": only their hosts can see these, and each is tried again by itself.
 "Held": nobody but staff can see these, and no checking service is sent them, until the hold is lifted.
+
+While a service has a fault, new pictures wait and are shown to nobody. The way out: put the right key into the
+settings, or take that service's key out, which takes it out of the queue. Our own checker is the last in the queue:
+it only looks for nudity, and is only asked when every service above is out.
+
+**Refunding a contribution.** If the host's share has not been sent yet, it gets smaller by the same proportion, and
+so does our fee. If it has been sent, the contributor is paid back from our money, and the host then owes her share of
+it back: the page says up to how much if all of it is refunded (a part refund may come to less, and never more than is
+left of what was sent to her). She is told. The app takes it by itself only if she had accepted a published Host
+Agreement before this payment, 14 days after her notice arrived, and she can object; otherwise it waits for staff.
 
 **Contributions and tips that need a look.** Payments with a problem, payments of one person who has given a host
 more than $1,000 in 30 days, single payments over $1,000, payments that are held back or were released, and payments

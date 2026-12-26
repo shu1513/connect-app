@@ -104,7 +104,9 @@ export async function rateCallAction(formData: FormData) {
 }
 
 /**
- * The host refunds all or part of a charge on their own call. An admin can do the same on any call.
+ * The host refunds all or part of a charge on their own call. Nobody else can here: staff refund on "Refund a call"
+ * (/admin/refund), which asks for the ground and a sentence and writes the refund into the record of admin actions
+ * (plans/178-admin-for-a-support-team.md, part 2).
  * A call can have more than one payment (its own, and one for each time more time was added), so the
  * form names the payment, and the server checks that it belongs to this call.
  */
@@ -113,11 +115,7 @@ export async function refundAction(formData: FormData) {
   const callId = String(formData.get("callId") ?? "");
   const paymentId = String(formData.get("paymentId") ?? "");
 
-  // A refund by the founder needs a full admin login (second step included).
-  const admin = await isAdminSession(await getSignedIn());
-  const access = await callForParticipant(callId, user.id);
-  // (Staff who are not in the call get the answer on "Payments": the first admin page, "To do", shows no answers.)
-  const back = admin && !access ? "/admin/payments" : `/calls/${callId}/results`;
+  const back = `/calls/${callId}/results`;
 
   let notice: string;
   try {
@@ -128,22 +126,15 @@ export async function refundAction(formData: FormData) {
       callId,
       paymentId,
       userId: user.id,
-      adminLogin: admin,
+      // Never as staff, whoever is signed in: a member of staff who hosted this call refunds it as its host.
+      adminLogin: false,
       amount: formData.get("amount"),
       reason: String(formData.get("reason") ?? ""),
       requestId: String(formData.get("requestId") ?? ""),
-      // Said in the reader's language (plans/171, part 4, piece 4f). The founder, refunding a call that is not her
-      // own, reads English, as everything only she reads.
-      language: admin && access?.role !== "host" ? ENGLISH : await viewerLanguage(),
+      // Said in the reader's language (plans/171, part 4, piece 4f).
+      language: await viewerLanguage(),
     });
     notice = done.words;
-    if (done.decidedAs === "admin" && done.recorded !== null) {
-      await recordAdminAction({ adminId: user.id, action: "refund", targetId: paymentId, detail: done.recorded }).catch((error) => {
-        console.error("[admin] a refund could not be written to the admin record", error);
-        // What came of the refund stays as it was said; only this is added.
-        notice = `${notice} It could not be written to the admin record: please note it by hand.`;
-      });
-    }
   } catch (error) {
     notice = message(error);
   }

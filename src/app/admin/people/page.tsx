@@ -548,7 +548,9 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       )}
       {lockedPhotos.length > 0 && (
         <>
-          <h3 className="mt-6 font-semibold">Removed and reported ({lockedPhotos.length})</h3>
+          <h3 id="photos-to-report" className="mt-6 scroll-mt-4 font-semibold">
+            Removed and reported ({lockedPhotos.length}, {lockedPhotos.filter((photo) => !photo.reportMadeAt).length} with no report yet)
+          </h3>
           <ul className="mt-3 space-y-3" data-locked-photos>
             {lockedPhotos.map((photo) => (
               <li key={photo.id} className="rounded border border-red-600 p-3 text-sm">

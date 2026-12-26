@@ -25443,9 +25443,16 @@ with its own row of links and a paragraph or two about its rules.
   "Held by you", "Posts hidden by you", "You made the report" say "staff" or name no one; "your lawyer" is in the
   handbook. The pages are called "People", "Reports" and "Projects".
 
-- **Two older pages follow the move.** A dispute's page for staff leads back to "Payments", where the disputes are
-  listed now (its link said "← Admin"). A refund pressed by staff who are not in the call answers on "Payments": the
-  first page shows no answers any more.
+- **"Memberships to look at"** is a list at the top of "Memberships" now, with the count "To do" shows: months with
+  a problem, months under a bank dispute, and pay-backs owed for more than an hour. It has every one of them (the
+  reading stopped at 100 of each before).
+- **A refund on a call's own page is the host's only.** The old one-press button used the host's refund step, which
+  let an admin refund anybody's call with no ground. That step no longer takes an admin's login: staff refund on
+  "Refund a call". A member of staff who hosted the call still refunds it as its host.
+- **Older pages and emails follow the move.** A dispute's page for staff leads back to "Payments", where the disputes
+  are listed now (its link said "← Admin"). The two emails "A paused account still has calls" lead to that person's
+  page (they led to the first page, which lists no calls any more). "3 open reports" on a text post leads to
+  "Reports".
 
 **What is different from the plan's sketch, and what is not built,** is written into the plan under part 2. In
 short: every admin sees every menu line until part 3 makes the two levels; "History" is a first page already and
@@ -25480,3 +25487,28 @@ switches are on Settings), `report-picture-check` (the picture has a label, not 
 needs Stripe to answer. They are the steps they were before; only the refusal without the tick is new, and that is
 tested. A real "Nothing to do" page: the test database always has something waiting, so the rule of the rows is
 tested by itself.
+
+**Astra** (gpt-6.3-astra, effort high, on commit e97c4cc0) found no way for somebody who is not an admin to reach the
+new pages or actions, no redirect to another site, and no way around the three ticks. It named eight faults and some
+small points. Taken: "3 open reports" on a text post led to a place that is not on "Posts"; the list "Memberships to
+look at" had left the first page and stood nowhere, while "To do" still counted it (it is on "Memberships" now, and
+no longer stops at 100); the host's refund step still took an admin's login for anybody's call, with no ground (see
+above); a call with more time added counted once on "To do" and twice in the heading on "Payments"; a page number
+past the end showed an empty table under its count, and now shows the last page; "Photos to report" led to the top of
+all photos, and now to the photos removed and reported, whose heading says how many have no report yet; the face
+check's line said more than it knows, and says "It is NOT set up." now; the button that closes a request was shown to
+a member of staff who hosted that very call, where it is refused; the two emails that led to the first page; and
+sentences that explained a rule were still on "Projects", "Refund a call" and a record kept for a case (they are in
+the handbook now; the page keeps the fact about this payment and its amount). In the checks: the new check switched
+projects off and on, which gives up contributions that wait, for good, so it now saves the switch as it stands; the
+counts of "To do" are compared with what the pages themselves list, and every row's place is looked for on its page;
+the refund link is checked with a real charge and the form on "Refund a call"; each Settings form is checked for its
+own fields; the whole order of "History" is compared with the record; and two older checks prove what their labels
+say (the tips switch is on; each 14-day form asks for the day). Not taken, with the reason: a handle typed into a
+switch's field of named hosts stands in the answer's address (it did before; the field is for hosts' public handles,
+and staff need to read which one was wrong); "Refund" in the table is also shown for a payment whose refund is under
+way or whose month is frozen (the refund page says so and refunds nothing; reading that for 50 rows is more than the
+link needs); a new payment arriving while staff page through the table can show one row twice (nothing is lost);
+"To do" reads the open reports whole to count them (few reports; a second way of counting would have to be kept in
+step with the list); and the check's clean-up removes its switch lines by admin, kind and time (checks take turns on
+one database).

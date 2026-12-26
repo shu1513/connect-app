@@ -41,19 +41,17 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
   await requireAdmin();
   const query = await props.searchParams;
   const notice = readNotice("/admin/payments", query);
-  const page = readPage(query.page);
-
-  const [[{ total }], rows] = await Promise.all([
-    db.select({ total: count() }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)),
-    db
+  const [{ total }] = await db.select({ total: count() }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId));
+  const pages = Math.max(1, Math.ceil(total / PAYMENTS_PER_PAGE));
+  // A number past the last page is the last page: never an empty table under a count.
+  const page = Math.min(readPage(query.page), pages);
+  const rows = await db
       .select({ payment: schema.payments, call: schema.calls })
       .from(schema.payments)
       .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
       .orderBy(desc(schema.calls.startsAt), desc(schema.payments.id))
       .limit(PAYMENTS_PER_PAGE)
-      .offset((page - 1) * PAYMENTS_PER_PAGE),
-  ]);
-  const pages = Math.max(1, Math.ceil(total / PAYMENTS_PER_PAGE));
+      .offset((page - 1) * PAYMENTS_PER_PAGE);
 
   // Everything earned and not yet sent to a host, read on its own (not from the table below), so money that nobody
   // collects, or that belongs to a host who can no longer log in, stays in sight.
@@ -122,7 +120,8 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
       )}
 
       <h2 id="waiting" className="mt-8 scroll-mt-4 text-lg font-semibold">
-        Calls waiting for a decision ({waiting.length})
+        {/* A call with more time added has two payments, each with its own buttons: it is one call, as on "To do". */}
+        Calls waiting for a decision ({new Set(waiting.map(({ call }) => call.id)).size})
       </h2>
       {waiting.length > 0 && (
         <ul className="mt-3 space-y-4" data-waiting-payments>

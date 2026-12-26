@@ -207,6 +207,10 @@ review page for each. Taken: these three.)*
 - **"Refund a call", "Earnings that still wait" and "Connection record"** have no menu line. They are three links at
   the top of "Payments", and the menu marks "Payments" while one of them is open.
 - **"People" is the page that was "Hosts and accounts"**, with the lists it had.
+- **"Memberships to look at" stands at the top of "Memberships"**, not on a page of its own. "To do" counts it and
+  leads there.
+- **Staff cannot refund from a call's own page any more**, only on "Refund a call", where the ground and a sentence
+  are asked for. The host's refund step took an admin's login before; the old one-press button used it.
 - **A page says who did something only where it knows.** "Held by you", "Posts hidden by you" and "You made the
   report" became "Held by staff", "Posts hidden by staff" and "The report was made": with more than one admin, "you"
   would be wrong for everyone but one. A sentence that speaks to the person reading ("until you decide", "Your note")
