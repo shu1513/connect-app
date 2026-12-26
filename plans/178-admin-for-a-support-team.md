@@ -122,6 +122,33 @@ History (3)       Dec 20 · Anna · account paused
   An admin will be able to read a request (read only).
 - A refund made on "Refund a call" is not written into the record of admin actions. It will be.
 
+**Built on 25 December 2026.** What came out differently from the sketch above, and why:
+
+- **No list called "Payments".** Each call's line carries its own money ("$50.00 held", "$75.00 charged", "$10.00
+  refunded", "member time"), so the same payments are not listed twice.
+- **"Refund a call" is a link on each call's line**, not one button on top: it opens exactly that call, and it is
+  right on a host's page too (one button could only look up the calls a person paid for).
+- **"Requests" lists only requests that did not become a call.** One that became a call is that call's line.
+- **A list shows its newest 10 lines and "All 34".** That opens the one list alone, 50 lines a page, with "Older" and
+  "Newer".
+- **A membership's line** says who and how it stands, and opens the "Memberships" page. It does not say which month.
+- **"Reports"** has one count; each line says "about them" or "by them".
+- **A request's page for staff does not show the notes** the customer and the host wrote to each other. Staff read
+  those only in a report one of the two made about the other, as the rule was before.
+- **"Emails"** are found by the address the account has now, since the account was made. An email written to an
+  address it had before is not listed.
+- **The list of everybody** stands at the top of "Hosts and accounts" until the menu comes (part 2).
+
+**Not built in this part, and why:**
+
+- **"Approve" for a page that is not live although nothing is missing** stays on the old list only. It is the rare
+  case, and the old list stays until part 2.
+- **The one-press "Full refund" on the admin's first page** is still not written into the record of admin actions.
+  Part 2 takes that button away (it becomes a link to "Refund a call", which is written down).
+- **Moving an ID, a higher top price, and the photo report** stay on "Hosts and accounts": they are rare steps, and
+  the first two become master-only in part 3.
+- **Nothing here checks who the admin is beyond "an admin".** The two levels are part 3.
+
 ## Part 2: one menu, and a home page that says what to do
 
 **The menu** is on every admin page: down the left side on a wide screen, a row on top on a phone.

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { inArray } from "drizzle-orm";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
-import { SitePage } from "@/components/site-page";
+import { AdminFrame } from "../admin-frame";
 import { db, schema } from "@/db";
 import type { HostDebt } from "@/db/schema";
 import { OWED_REASONS, owedByHandForFounder, stoppedPayBackOf, type OwedLine, type OwedReason } from "@/lib/disputes/owed-by-hand";
@@ -86,7 +86,7 @@ export default async function DebtsPage(props: PageProps<"/admin/debts">) {
   );
 
   return (
-    <SitePage className="mx-auto w-full max-w-3xl px-4 py-10">
+    <AdminFrame className="mx-auto w-full max-w-3xl px-4 py-10">
       <p className="text-sm">
         <Link href="/admin" className="inline-flex min-h-11 items-center underline underline-offset-2">
           ← Admin
@@ -172,6 +172,6 @@ export default async function DebtsPage(props: PageProps<"/admin/debts">) {
       {open.length === 0 ? <p className="mt-2 text-sm opacity-70">Nothing is owed at the moment.</p> : <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{open.map(row)}</ul>}
       <h2 className="mt-6 text-lg font-semibold">Ended (the latest)</h2>
       {ended.length === 0 ? <p className="mt-2 text-sm opacity-70">None yet.</p> : <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{ended.map(row)}</ul>}
-    </SitePage>
+    </AdminFrame>
   );
 }

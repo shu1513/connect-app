@@ -8,7 +8,7 @@ import { readNotice } from "@/lib/notice";
 import { CUT_FROM_EMAIL, deliveryConfigured } from "@/lib/notifications/delivery";
 import { requireAdmin } from "@/lib/session";
 import { sendTestEmail } from "./actions";
-import { SitePage } from "@/components/site-page";
+import { AdminFrame } from "../admin-frame";
 
 export const metadata: Metadata = { title: "Emails" };
 
@@ -35,7 +35,7 @@ export default async function OutboxPage(props: PageProps<"/admin/outbox">) {
     .from(schema.emailOutbox);
 
   return (
-    <SitePage className="mx-auto w-full max-w-3xl px-4 py-10">
+    <AdminFrame className="mx-auto w-full max-w-3xl px-4 py-10">
       <p className="text-sm">
         <Link href="/admin" className="inline-flex min-h-11 items-center underline underline-offset-2">
           ← Admin
@@ -76,6 +76,6 @@ export default async function OutboxPage(props: PageProps<"/admin/outbox">) {
           ))}
         </ul>
       )}
-    </SitePage>
+    </AdminFrame>
   );
 }
