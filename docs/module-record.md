@@ -25257,6 +25257,16 @@ the setting as a line of its own. Not taken: `visits-check` run against a built 
 on this computer no longer counts its Chrome visit, because nothing there writes the header; the script's own
 instructions start the website with `next dev`, where the local address stands in.
 
+**CodeRabbit** was at its limit ("Review limit reached", pull request 693), so by the founder's rule the change was
+read line by line by me, Fable, who wrote it. Two points, both taken: a comment said the local address stands in on
+the builder's computer without saying that this holds under `next dev` only; and this record did not say what the
+setting depends on (the next paragraph).
+
+**What the setting depends on.** That every visitor reaches the website through Render's own Cloudflare, as today:
+creatorblvd.com is "DNS only" (the grey cloud) at the founder's Cloudflare. If that is ever switched to the orange
+cloud, or the website moves to another hosting company, look again at which header carries the visitor's address
+before anything else.
+
 **What could not be tried before going online.** That Render really hands the app `cf-connecting-ip` on every
 request: Render's pages say so, and this computer has no Cloudflare in front. If it did not, nothing would be worse
 than today (one shared count, and the same warning in the log). **To do when it goes online:** "Manual Deploy" at

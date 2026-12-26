@@ -85,7 +85,8 @@ export type AddressSettings = { ipAddressHeaders?: string[] | null; trustedProxi
  * believed gives null. The local address stands in only where there is no header at all, and never on the real site.
  *
  * The settings' header is missing wherever Cloudflare is not in front: on the builder's computer, where the local
- * address then stands in, and on Render's private network, where nothing is counted. Still to be checked before
+ * address then stands in (under `next dev`; a built copy counts nothing), and on Render's private network, where
+ * nothing is counted. Still to be checked before
  * the switch goes on for real visitors: a host's page opened from two different networks must count two (the
  * go-live line in docs/module-record.md).
  *
