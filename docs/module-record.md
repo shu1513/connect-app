@@ -25683,3 +25683,9 @@ link needs); a new payment arriving while staff page through the table can show 
 "To do" reads the open reports whole to count them (few reports; a second way of counting would have to be kept in
 step with the list); and the check's clean-up removes its switch lines by admin, kind and time (checks take turns on
 one database).
+
+**CodeRabbit** (pull request 700) did not review: asked twice, it answered both times that its limit was reached
+(the second time: the next review in 42 minutes). By the build flow I read the change myself instead. Before Astra's
+read that had already found two things, both fixed: a dispute's page for staff still led back to the first page, and
+an older refund step sent staff to the first page for its answer, where no answer is shown any more (that step is the
+host's only now). The read after Astra's fixes and after the merge of main found nothing more.
