@@ -32,7 +32,11 @@ export const CALL_WORDS = {
   title: "Call with {name}",
   /** The name of the page on the browser's tab. */
   tab: "Call",
-  /** The way back to the home page, where a person's calls are. */
+  /**
+   * The list of a person's calls (plans/177-automatic-refund-row-and-my-calls.md, part 2): the page's title on the website, the
+   * link to it on the home page, the place's name at the bottom of the phone apps, and the way back to it at the top
+   * of a call's page that was opened from it.
+   */
   myCalls: "My calls",
   /** From the start of the call on: the way to its results, and to the rules. */
   results: "Results",

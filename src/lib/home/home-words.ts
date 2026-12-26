@@ -32,8 +32,13 @@ export const HOME_WORDS = {
   calendar: "My calendar",
   /** What a screen reader calls the column with "Hosts I follow" and "Suggested hosts". */
   hostsSide: "Hosts",
-  /** The two links at the foot of that column. */
+  /**
+   * The heading of the list of calls that are over, on the page "My calls" and in the phone apps' place of that name
+   * (the server sends it to the apps as the list's title). The link to that page at the foot of the column reads
+   * "My calls" (the area "call", `myCalls`; plans/177-automatic-refund-row-and-my-calls.md, part 2).
+   */
   pastCalls: "Past calls",
+  /** The other link at the foot of that column. */
   peopleTalked: "People I have talked to",
 
   // The card of the next call, shown from 15 minutes before its start.

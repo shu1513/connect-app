@@ -16,7 +16,7 @@ import { type, useColors } from "@/ui/theme";
 const REFRESH_SECONDS = 30;
 
 /**
- * Calls (plans/45-phone-apps/08-the-calls-page.md, decision 6): a person's coming calls, the
+ * "My calls" (plans/45-phone-apps/08-the-calls-page.md, decision 6; the name: plans/177, part 2): a person's coming calls, the
  * soonest first, and below them the past ones, the newest first. Every coming call is here, also
  * one far ahead, which the home page does not load. Each leads to its own page. A past call shows
  * the stars this person gave it, or "Rate" while it can still be rated, which opens its results
@@ -28,7 +28,6 @@ const REFRESH_SECONDS = 30;
 export default function CallsPlace() {
   const { refresh: askOpening } = useOpening();
   const W = useWords("call");
-  const app = useWords("app");
   const [coming, setComing] = useState<AppCalls | null>(null);
   const [past, setPast] = useState<AppCalls | null>(null);
   const [pages, setPages] = useState({ coming: 1, past: 1 });
@@ -81,7 +80,7 @@ export default function CallsPlace() {
 
   if (!coming || !past) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
   return (
-    <Page title={app.placeCalls} refreshing={pulling} onRefresh={() => void pull()}>
+    <Page title={W.myCalls} refreshing={pulling} onRefresh={() => void pull()}>
       {problem ? <Notice>{problem}</Notice> : null}
       <Calls list={coming} earlier={W.earlierCalls} further={W.laterCalls} onPage={(page) => setPages({ ...pages, coming: page })} />
       <Calls list={past} earlier={W.newerCalls} further={W.olderCalls} onPage={(page) => setPages({ ...pages, past: page })} />

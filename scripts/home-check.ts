@@ -255,8 +255,11 @@ async function main() {
       const welcome = home.html.match(/<section[^>]*data-welcome[\s\S]*?<\/section>/)?.[0] ?? "";
       check('nothing yet: the search box alone, with the hint "Search creator by name or @handle" and no line over it, and no card of a call', welcome.includes('action="/search"') && welcome.includes('placeholder="Search creator by name or @handle"') && !welcome.includes("<p") && !home.words.includes("Welcome to") && !home.html.includes("data-next-call"));
       check("nothing of what they do not have is shown, and no calendar for someone who never had a call", !home.html.includes("data-calendar") && !home.html.includes("data-followed-hosts") && !home.html.includes("data-diary-news") && !home.html.includes("data-requests-to-answer") && !home.html.includes("data-member-time"));
-      check("the top bar says Home", /<nav[\s\S]*?>\s*Home\s*<[\s\S]*?<\/nav>/.test(home.html) && !home.words.includes("My calls"));
-      check("their past calls page is empty", (await page("/calls", cust.jar)).words.includes("No past calls yet."));
+      check("the top bar says Home", /<nav[\s\S]*?>\s*Home\s*<[\s\S]*?<\/nav>/.test(home.html) && !(home.html.match(/<nav[\s\S]*?<\/nav>/)?.[0] ?? "").includes("My calls"));
+      // "My calls" (plans/177, part 2): the list's new name, on the home page's link and as the page's title.
+      const emptyList = await page("/calls", cust.jar);
+      check('the link at the foot of the home page reads "My calls", not "Past calls"', /<a[^>]*data-my-calls[^>]*>\s*My calls\s*<\/a>/.test(home.html) && !home.words.includes("Past calls"));
+      check('their "My calls" page is empty: the title and "No past calls yet.", with no "Coming calls" and no heading "Past calls"', /<h1[^>]*>\s*My calls\s*<\/h1>/.test(emptyList.html) && emptyList.words.includes("No past calls yet.") && !emptyList.html.includes('data-calls="coming"') && !emptyList.words.includes("Coming calls") && !emptyList.words.includes("Past calls"));
       const visitor = await page("/");
       check("a visitor still gets the front page", visitor.status === 200 && visitor.words.includes("Go from following to talking."));
       check("past calls need a login", [302, 303, 307].includes((await page("/calls")).status));
@@ -280,6 +283,17 @@ async function main() {
       const past = await page("/calls", cust.jar);
       check("past calls hold exactly the others", listed(past.html, cancelledSoon.id) && listed(past.html, reported.id) && listed(past.html, over.id) && !listed(past.html, twoHours.id) && !listed(past.html, threeDays.id));
       check("with what became of each: \"Cancelled\" is said, an ordinary finished call says nothing", past.words.includes("Cancelled") && !past.words.includes("Finished") && past.words.includes(anna.displayName));
+      // "My calls" (plans/177, part 2): the coming calls stand on top, the soonest first, each with the way to its own page.
+      const comingPart = past.html.match(/<section[^>]*data-calls="coming"[\s\S]*?<\/section>/)?.[0] ?? "";
+      check('on top "Coming calls" holds the two that are not over, the soonest first, and none that is over', count(comingPart, "data-coming-call=") === 2 && comingPart.indexOf(twoHours.id) > -1 && comingPart.indexOf(twoHours.id) < comingPart.indexOf(threeDays.id) && ![cancelledSoon, reported, over].some((c) => comingPart.includes(c.id)), String(count(comingPart, "data-coming-call=")));
+      check('the three headings are "My calls", "Coming calls" and, under them, "Past calls"', /<h1[^>]*>\s*My calls\s*<\/h1>/.test(past.html) && /<h2[^>]*>\s*Coming calls\s*<\/h2>/.test(comingPart) && past.html.indexOf("</section>") < past.html.search(/<h2[^>]*>\s*Past calls\s*<\/h2>/));
+      check("a coming call names the host by her page's name and leads to its own page; a past call leads to its results; both say they come from the list", comingPart.includes(anna.displayName) && !comingPart.includes(anna.name) && comingPart.includes(`href="/calls/${twoHours.id}?from=calls"`) && past.html.includes(`href="/calls/${over.id}/results?from=calls"`));
+      // The way back at the top of a call's page (rule 11): to the list when the list's link opened it, home otherwise.
+      const wayBack = async (path: string) => (await page(path, cust.jar)).html.match(/<a[^>]*data-way-back="[^"]*"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
+      const [fromListBefore, fromHomeBefore, fromListAfter, fromHomeAfter] = [await wayBack(`/calls/${twoHours.id}?from=calls`), await wayBack(`/calls/${twoHours.id}`), await wayBack(`/calls/${over.id}/results?from=calls`), await wayBack(`/calls/${over.id}/results`)];
+      const leads = (link: string, to: string, said: string) => link.includes(`href="${to}"`) && words(link).replace("←", "").trim() === said;
+      check('a call opened from the list leads back to "My calls", before the call and after it', leads(fromListBefore, "/calls", "My calls") && leads(fromListAfter, "/calls", "My calls"), `${words(fromListBefore)} | ${words(fromListAfter)}`);
+      check('opened from anywhere else it leads "Home", and no longer says "My calls"', leads(fromHomeBefore, "/", "Home") && leads(fromHomeAfter, "/", "Home"), `${words(fromHomeBefore)} | ${words(fromHomeAfter)}`);
 
       const near = await call({ hostId: anna.id, customerId: cust.id, startsInMinutes: 16 });
       check("16 minutes before a call there is no card", !(await page("/", cust.jar)).html.includes("data-next-call"));
@@ -474,6 +488,7 @@ async function main() {
       check("another person's home page has none of these calls or names", ![twoHours, threeDays, soon, hosted].some((c) => home.html.includes(c.id)) && !home.words.includes(anna.displayName) && !home.words.includes(cust.name));
       const past = await page("/calls", other.jar);
       check("and their past calls have none of them", ![cancelledSoon, reported, over].some((c) => past.html.includes(c.id)) && past.words.includes("No past calls yet."));
+      check("nor their coming calls: with none of their own, \"Coming calls\" is not drawn", ![twoHours, threeDays].some((c) => past.html.includes(c.id)) && !past.html.includes('data-calls="coming"'));
 
       // One call an hour from nine days ago: the oldest is outside what the calendar loads (seven days and two hours
       // either side of now, `viewRange`), and the newest, 50 hours later, is inside it.
@@ -494,6 +509,33 @@ async function main() {
       const secondPage = await page("/calls?page=2", other.jar);
       check("the rest on the next page, with a way back", count(secondPage.html, "data-call=") === 1 && listed(secondPage.html, many[0].id) && secondPage.html.includes('href="/calls"'));
       check("a page number that is not one is read as the first page", count((await page("/calls?page=abc", other.jar)).html, "data-call=") === HOME.pastPerPage);
+      {
+        // Two lists, two page numbers (plans/177, rule 9): one more coming call than a page holds, one an hour from ten days ahead.
+        const ahead = Date.now() + 10 * DAY;
+        const comingMany = await db
+          .insert(schema.calls)
+          .values(
+            Array.from({ length: HOME.pastPerPage + 1 }, (_, i) => {
+              const startsAt = new Date(Math.floor((ahead + i * 60 * MINUTE) / 1000) * 1000);
+              return { hostId: anna.id, customerId: other.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MINUTE), roomName: `home-${randomUUID()}` };
+            }),
+          )
+          .returning({ id: schema.calls.id });
+        calls.push(...comingMany.map((c) => c.id));
+        try {
+          /** Where one page-turning link leads, found by its own mark: a link with the right address in the wrong place is a fault. */
+          const turnsTo = (html: string, mark: string) => html.match(new RegExp(`<a\\b[^>]*\\b${mark}\\b[^>]*>`))?.[0].match(/href="([^"]*)"/)?.[1] ?? null;
+          const comingFirst = await page("/calls", other.jar);
+          check(`${HOME.pastPerPage} coming calls to a page, the soonest first, with a way to the later ones`, count(comingFirst.html, "data-coming-call=") === HOME.pastPerPage && comingFirst.html.includes(`data-coming-call="${comingMany[0].id}"`) && !comingFirst.html.includes(`data-coming-call="${comingMany[comingMany.length - 1].id}"`) && turnsTo(comingFirst.html, "data-coming-later") === "/calls?coming=2" && turnsTo(comingFirst.html, "data-coming-earlier") === null, String(count(comingFirst.html, "data-coming-call=")));
+          const both = (await page("/calls?coming=2&page=2", other.jar)).html.replaceAll("&amp;", "&");
+          check("on the second page of both lists, each has its last call", count(both, "data-coming-call=") === 1 && both.includes(`data-coming-call="${comingMany[comingMany.length - 1].id}"`) && count(both, "data-call=") === 1 && listed(both, many[0].id));
+          check("turning a page of one list leaves the other where it was", turnsTo(both, "data-coming-earlier") === "/calls?page=2" && turnsTo(both, "data-past-newer") === "/calls?coming=2" && turnsTo(both, "data-coming-later") === null && turnsTo(both, "data-past-older") === null, both.match(/href="\/calls[^"/]*"/g)?.join(" ") ?? "");
+          const pastSecond = (await page("/calls?page=2", other.jar)).html.replaceAll("&amp;", "&");
+          check("from the first page of coming calls and the second of past ones: later calls keep the past page, newer calls keep the coming page", turnsTo(pastSecond, "data-coming-later") === "/calls?coming=2&page=2" && turnsTo(pastSecond, "data-past-newer") === "/calls");
+        } finally {
+          await db.delete(schema.calls).where(inArray(schema.calls.id, comingMany.map((c) => c.id)));
+        }
+      }
       const theirs = await page("/", other.jar);
       check("someone with only past calls gets the calendar, and no row for a call that is over", theirs.html.includes("data-calendar") && count(theirs.html, "data-call=") === 0);
       check("the calendar is handed the past calls of the days around today, and not older ones", theirs.text.includes(many[many.length - 1].id) && !theirs.text.includes(many[0].id));
@@ -1324,7 +1366,7 @@ async function main() {
         const his = (await page("/calls", rater.jar)).html;
         check('"Past calls" has the column "My rating"', words(his).includes("My rating"));
         check("a call he rated shows the stars he gave, never the 2 stars the host gave him", ratingCell(his, both.id).mark === "5" && ratingCell(his, both.id).said === "5 stars" && !words(ratingCell(his, both.id).row).includes("2 stars"), ratingCell(his, both.id).said);
-        check('a call he can still rate says "Rate", which leads to the call\'s results', ratingCell(his, open.id).mark === "open" && ratingCell(his, open.id).said === "Rate" && new RegExp(`<td[^>]*data-own-rating[^>]*>\\s*<a[^>]*href="/calls/${open.id}/results"`).test(ratingCell(his, open.id).row));
+        check('a call he can still rate says "Rate", which leads to the call\'s results', ratingCell(his, open.id).mark === "open" && ratingCell(his, open.id).said === "Rate" && new RegExp(`<td[^>]*data-own-rating[^>]*>\\s*<a[^>]*href="/calls/${open.id}/results\\?from=calls"`).test(ratingCell(his, open.id).row));
         check('a call only the host has rated says "Rate" to him too, and nothing of her 3 stars', ratingCell(his, onlyHost.id).mark === "open" && !words(his).includes("3 stars"));
         check("a cancelled call, and one whose 7 days are over, show nothing there", ratingCell(his, cancelled.id).mark === "" && ratingCell(his, cancelled.id).said === "" && ratingCell(his, tooLate.id).mark === "" && ratingCell(his, tooLate.id).said === "");
         const hers = (await page("/calls", rated.jar)).html;

@@ -888,8 +888,9 @@ export default async function HomePage(props: PageProps<"/">) {
       {suggested && <SuggestedHosts day={suggested.day} hosts={suggested.hosts} language={language} />}
 
       <p className="mt-8 flex flex-wrap gap-x-6 text-sm">
-        <Link href="/calls" className={plainLink}>
-          {said.pastCalls}
+        {/* "My calls" (the founder, 25 December 2026): the list holds the coming calls too, so it is no longer "Past calls". */}
+        <Link href="/calls" className={plainLink} data-my-calls>
+          {words(language, "call").myCalls}
         </Link>
         <Link href="/contacts" className={plainLink}>
           {said.peopleTalked}
