@@ -25447,3 +25447,23 @@ now shows its rate; the request's time lost its year once the page was drawn; th
 three seconds for the refund's record; and the browser check waited twenty seconds too long on two searches. Not
 taken, for the reason given under Astra: a refund whose line cannot be written at that moment has no line in the
 record.
+
+## "Share my link" is a green button (25 December 2026)
+
+The founder, on the Hosting page: "shouldn't the button be green?", then "I meant the share link button for the hosts
+to share their one-pager". The "Share my link" button is now a filled green button with white words wherever it
+stands: on the website the one shared button (`src/components/copy-link.tsx`: Hosting, Home, Insights), in the phone
+apps a new button kind "good" (`mobile/src/ui/pieces.tsx`, with a pressed green `goodDeep` in `mobile/src/ui/theme.ts`)
+on Hosting, Home and Insights. In the apps' dark look it is the light green with dark words, as the main button is
+light orange with dark words. The green dot with a white tick for a done step stays (asked again the same evening,
+he said "I want that"). Not changed: "Share" on a host's public page in the apps, which is a link for a visitor, not
+her own button.
+
+**Astra** (gpt-6.3-astra, effort medium, on commit c36e4678) found one real point, taken: the two "Share my link"
+buttons on the apps' Insights screen were still plain. **CodeRabbit** is asked on the pull request; if it is at its
+limit again, the change was read line by line by me, Fable, who wrote it.
+
+**Tried for real** on a private database with my own test site: `scripts/two-steps-check.ts`,
+`scripts/app-hosting-check.ts` and `scripts/share-link-check.ts` all pass, and the Hosting page was looked at in a
+picture at a phone's width. Type check, lint and the phone apps' 703 tests pass. The phone apps' screens were not
+looked at on a phone.

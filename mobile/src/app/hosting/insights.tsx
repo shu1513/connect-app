@@ -98,7 +98,7 @@ export default function HostInsightsScreen() {
                 <Words>{page.followers.none}</Words>
               )}
               {/* Right under her number: the button that brings her more followers, into the phone's own share sheet. */}
-              {page.share ? <Button label={page.share.label} kind="plain" onPress={() => void Share.share({ message: page.share!.url }).catch(() => {})} /> : null}
+              {page.share ? <Button label={page.share.label} kind="good" onPress={() => void Share.share({ message: page.share!.url }).catch(() => {})} /> : null}
               {page.visits?.length ? <Words soft>{page.visits.join("\n")}</Words> : null}
               {page.customers ? <Customers customers={page.customers} /> : null}
               {page.orders.most ? (
@@ -115,7 +115,7 @@ export default function HostInsightsScreen() {
               <Heading>{page.followers.title}</Heading>
               {page.followers.days && page.followers.line && page.followers.said ? <FollowersGraph days={page.followers.days} line={page.followers.line} said={page.followers.said} /> : <Words>{page.followers.none}</Words>}
               {/* Right under her number: the button that brings her more followers, into the phone's own share sheet. */}
-              {page.share ? <Button label={page.share.label} kind="plain" onPress={() => void Share.share({ message: page.share!.url }).catch(() => {})} /> : null}
+              {page.share ? <Button label={page.share.label} kind="good" onPress={() => void Share.share({ message: page.share!.url }).catch(() => {})} /> : null}
               {page.visits?.length ? <Words soft>{page.visits.join("\n")}</Words> : null}
               <Heading>{page.requests.title}</Heading>
               <RequestsChart requests={page.requests} />
