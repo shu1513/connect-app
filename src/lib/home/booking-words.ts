@@ -146,7 +146,8 @@ export const BOOKING_WORDS = {
     /** A host who only takes calls from people with a confirmed ID. */
     wordsHost: "{host} only takes calls from people who have confirmed their ID. Please confirm who you are: a photo of your ID and a selfie on Stripe's own pages. We never keep the photos. It takes a couple of minutes and is needed once.",
     small: "{host} will see only that your ID is confirmed, never your ID or the name on it.",
-    button: "Confirm who I am",
+    /** The name of the check's page and of every way to it (the founder, 26 December 2026; before: "Confirm who I am"). */
+    button: "Verify who I am",
   },
 
   // What only the phone apps say in their box and on their booking screen.

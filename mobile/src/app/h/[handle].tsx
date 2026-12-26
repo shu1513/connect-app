@@ -72,7 +72,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   // out and the app's "Back". A membership's lines on this screen are the server's own, sent whole (part 4, piece 4c);
   // a server from before that sends none, and the screen says what it said then (`inviteSaid`, `memberSaid`).
   const said = useWords("host-page");
-  // "Confirm who I am" is the request box's word (a sentence stands once).
+  // "Verify who I am" is the request box's word (a sentence stands once).
   const confirmId = useWords("booking").confirmId.button;
   const talked = useWords("we-talked");
   const way = useWords("on-the-way");

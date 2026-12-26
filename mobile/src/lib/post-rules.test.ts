@@ -234,7 +234,7 @@ describe("a host's short text posts (plans/144, part 4)", () => {
   it("takes the line she writes in, open, closed, and on Home", () => {
     expect(isWriteBox(box())).toBe(true);
     expect(isWriteBox(box({ closed: "You cannot post at the moment." }))).toBe(true);
-    expect(isWriteBox(box({ idNeeded: { line: "Confirm who you are to use this.", button: "Confirm who I am" } }))).toBe(true);
+    expect(isWriteBox(box({ idNeeded: { line: "Confirm who you are to use this.", button: "Verify who I am" } }))).toBe(true);
     expect(isWriteBox(box({ see: { label: "See my post", handle: "anna" } }))).toBe(true);
     expect(isWriteBox(box({ see: { label: "See my post", handle: "../admin" } }))).toBe(false);
     expect(isWriteBox(box({ max: 0 }))).toBe(false);

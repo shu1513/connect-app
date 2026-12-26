@@ -64,7 +64,7 @@ describe("the server's answers about a host's membership", () => {
   it("are taken when they have what the screens read", () => {
     expect(isHostMembership(page)).toBe(true);
     // For a host who has not passed the identity check: a line, and the button's words or none (plans/82, part 2).
-    expect(isHostMembership({ ...page, idNeeded: { line: "Confirm who you are to use this.", button: "Confirm who I am" } })).toBe(true);
+    expect(isHostMembership({ ...page, idNeeded: { line: "Confirm who you are to use this.", button: "Verify who I am" } })).toBe(true);
     expect(isHostMembership({ ...page, idNeeded: { line: "", button: null } })).toBe(false);
     expect(isHostMembership({ ...page, idNeeded: undefined })).toBe(false);
     expect(isHostMembership(restricted)).toBe(true);

@@ -51,9 +51,11 @@ export const ID_CHECK_TERMS = {
    * keeps watch). Still sent to copies of the phone app from before then, which show their button only with it.
    */
   own: "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me.",
-  /** The button that starts a check (the founder's own words, 25 December 2026; before: "Confirm my ID"). */
-  start: "Verify who I am",
-  /** The same, while an earlier check of the person's is still open at Stripe. */
+  /**
+   * (The button that starts a check has no words of its own: it reads as the page is named, "Verify who I am", the
+   * area "booking" (the founder, 25 and 26 December 2026), and a sentence stands once.)
+   * The button while an earlier check of the person's is still open at Stripe.
+   */
   startAgain: "Start a new check",
 } as const;
 
@@ -137,7 +139,7 @@ export const agreeSaid = (terms: IdCheckTerms, language: string): string => say(
 export const agreePlain = (terms: IdCheckTerms, language: string): string => agreeSaid(terms, language).replace(/<\/?notice>/g, "");
 
 /** The button that starts a check. `pending`: an earlier check of the person's is still open. */
-export const startButton = (terms: IdCheckTerms, pending: boolean): string => (pending ? terms.startAgain : terms.start);
+export const startButton = (terms: IdCheckTerms, pending: boolean, /** The page's own name, in the reader's language (`idCheckTitle`). */ named: string): string => (pending ? terms.startAgain : named);
 
 /**
  * For a host who has not passed the check yet (plans/82-id-check-before-the-first-call.md). Her page may be live
@@ -148,7 +150,7 @@ export const startButton = (terms: IdCheckTerms, pending: boolean): string => (p
  * the check (none once she has used every try). `line`: which sentence stands there for a check not started yet.
  * Null for a host who has passed. One rule for the website and the phone apps.
  *
- * `said.button`: "Confirm who I am", which the request box already says (the area "booking").
+ * `said.button`: "Verify who I am", which the request box already says (the area "booking").
  */
 export type IdNeededLine = "toAccept" | "toUse";
 export type IdNeeded = { line: string; button: string | null };

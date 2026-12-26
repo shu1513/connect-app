@@ -25061,6 +25061,21 @@ minutes away), so by the founder's rule I read the whole change line by line mys
 
 **For the lawyer.** docs/for-the-lawyer.md, section 123.
 
+## The ID check's page is named "Verify who I am" (26 December 2026)
+
+The founder, after plan 176 was merged: "change the page title to 'Verify who I am' too". The page's name is one
+word of the app (`BOOKING_WORDS.confirmId.button`, read by `idCheckTitle`), so the title of the page on the website,
+the title of the screen in the phone apps, and every button that leads there (the request box, the Hosting screen,
+a host's line where a button would be) now read "Verify who I am"; before: "Confirm who I am". The button on the
+page that starts the check has read "Verify who I am" since plan 176; it had words of its own (`ID_CHECK_TERMS.start`),
+which are gone, because a sentence stands once: `startButton` is now handed the page's name, and the button for the
+ID check alone on the Hosting page and on a request (`startButtonSaid`) reads it too. Unchanged: the sentences that ask for the
+check ("Confirm who you are to accept this request.", "2. Confirm who you are and set up payouts."), the button
+for both steps ("Confirm my ID and set up payouts"), and "Confirm my ID" on the Account page. No translation was
+changed (none held these words). Checked: unit tests of the website and the phone app, types, lint; for real on a
+private database: `two-steps-check`, `app-booking-check`, `app-hosting-check`. Text only: no Astra, no CodeRabbit
+(the founder's rule for a few words in one place). For the lawyer: a note in section 124.
+
 ## Two steps to start, requests before payouts, one button, the short ID page (25 December 2026)
 
 **What was asked.** The founder, looking at the six lines of "Getting started": "I think that there are too many

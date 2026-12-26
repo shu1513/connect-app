@@ -14,14 +14,14 @@ import { refusalSaid } from "@/words/said";
 /**
  * Where Stripe sends people back. Coming back proves nothing; we ask Stripe.
  *
- * What it found travels to the page "Confirm who I am" in its address, already in the reader's language
+ * What it found travels to the page "Verify who I am" in its address, already in the reader's language
  * (plans/171, piece 3g).
  *
  * A host who pressed the one button for her ID check and her payouts together is led on from here to Stripe's payout form, without a
  * page of ours in between (plans/176-two-steps-to-start.md, part 3). The address says so ("then=payouts") and
  * carries the number of the one check that button started, which nobody else knows. She is led on only when that
  * check is hers, is less than an hour old, and Stripe says of it "verified" or "processing"; and only while she
- * still needs a payout account. Any other arrival shows "Confirm who I am" and starts nothing: a link made up by
+ * still needs a payout account. Any other arrival shows "Verify who I am" and starts nothing: a link made up by
  * someone else does nothing, and her own old link at most opens her own payout form again.
  */
 export default async function IdentityReturnPage(props: PageProps<"/identity/return">) {

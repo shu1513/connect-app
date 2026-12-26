@@ -83,8 +83,8 @@ describe("what a host's page says to someone who looks at it (plans/171, piece 2
     });
   });
 
-  it('the phone apps\' button to the ID check is the request box\'s word: "Confirm who I am" stands once', () => {
-    expect(BOOKING_WORDS.confirmId.button).toBe("Confirm who I am");
+  it('the phone apps\' button to the ID check is the request box\'s word: "Verify who I am" stands once', () => {
+    expect(BOOKING_WORDS.confirmId.button).toBe("Verify who I am");
     expect(HOST_WORDS).not.toHaveProperty("confirmButton");
   });
 

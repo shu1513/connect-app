@@ -22,7 +22,7 @@ const SHEET_GONE_MS = 700;
  * "both": Stripe's ID check opens in the phone's browser sheet; when she is back in the app, the server is asked
  * for Stripe's payout form with the number of that one check, and the form opens in the sheet after it. The server
  * decides whether the check leads on (it asks Stripe how the check stands). When it does not, the app opens its own
- * "Confirm who I am" screen, which says where the check stands. "identity" and "payouts" do the one that is left.
+ * "Verify who I am" screen, which says where the check stands. "identity" and "payouts" do the one that is left.
  *
  * Pressing a button that starts an ID check is her agreement to the Identity Check Notice, which the small line
  * under the button links to: the app says which version it was sent, and the server writes that down before Stripe

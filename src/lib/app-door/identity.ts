@@ -60,7 +60,7 @@ export async function identityFor(person: { id: string }, language: Language): P
     // A check refused for its ID (plans/86): in a field of its own, which the app draws in a box above the rest, as the website's page does.
     refused: state.passed ? null : refusal,
     own: canStart ? terms.own : null,
-    button: canStart ? startButton(terms, state.pending) : null,
+    button: canStart ? startButton(terms, state.pending, idCheckTitle(language)) : null,
     // (Only once a try is used: someone who comes for the first time reads no count.)
     tries: canStart && state.triesLeft < IDENTITY_TRIES ? triesSaid(said, state.triesLeft, language) : null,
     notice: current

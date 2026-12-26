@@ -241,7 +241,7 @@ async function main() {
     check("the email about the new requests names both, and leads to her requests", Boolean(told?.body.includes("Before you can accept it, confirm your ID and set up payouts. The button is on that page.") && told.body.includes("/host/requests") && !told.body.includes("/identity")), told?.body);
 
     // ----------------------------------------------------------------------
-    console.log("\n4. The short page \"Confirm who I am\"");
+    console.log("\n4. The short page \"Verify who I am\"");
     const idPage = await send("/identity", { jar: sam.jar });
     const idSaid = words(idPage.text);
     check("it has its sentence, the button \"Verify who I am\" and the small line", /To confirm who you are and that you are 18 or older, follow\s+Stripe\s*'s identity confirmation steps\./.test(idSaid) && idPage.text.includes('href="https://support.stripe.com/questions/stripe-identity-faq"') && />Verify who I am</.test(idPage.text) && AGREE.test(idSaid) && idPage.text.includes(`/identity-notice?version=${noticeNow}`), idPage.status);
@@ -258,7 +258,7 @@ async function main() {
     check("and her agreement to the notice is written down, once", (await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, maya.id), eq(schema.agreementAcceptances.document, "identity-check-notice")))).length === 1);
     const back = (checkId: string, jar: Jar) => send(`/identity/return?next=${encodeURIComponent("/host")}&then=payouts&check=${encodeURIComponent(checkId)}`, { jar });
     const early = await back(checkRow.id, maya.jar);
-    check("coming back before the check is sent in leads nowhere but to \"Confirm who I am\": no payout account is made", /^\/identity(\?|$)/.test(new URL(early.to, BASE).pathname + new URL(early.to, BASE).search) && !(await settingsOf(maya.id))?.stripeAccountId, `${early.status} ${early.to}`);
+    check("coming back before the check is sent in leads nowhere but to \"Verify who I am\": no payout account is made", /^\/identity(\?|$)/.test(new URL(early.to, BASE).pathname + new URL(early.to, BASE).search) && !(await settingsOf(maya.id))?.stripeAccountId, `${early.status} ${early.to}`);
     const madeUp = await back(randomUUID(), maya.jar);
     check("a made-up number leads nowhere either", new URL(madeUp.to, BASE).pathname === "/identity" && !(await settingsOf(maya.id))?.stripeAccountId, madeUp.to);
     const strangers = await back(checkRow.id, sam.jar);

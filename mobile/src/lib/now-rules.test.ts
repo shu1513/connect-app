@@ -29,7 +29,7 @@ describe("what the host's screen is sent", () => {
   it("is taken when whole: off, on, and with someone waiting", () => {
     expect(isNow(off)).toBe(true);
     // For a host who has not passed the identity check: a line, and the button's words or none (plans/82, part 2).
-    expect(isNow({ ...off, idNeeded: { line: "Confirm who you are to use this.", button: "Confirm who I am" } })).toBe(true);
+    expect(isNow({ ...off, idNeeded: { line: "Confirm who you are to use this.", button: "Verify who I am" } })).toBe(true);
     expect(isNow({ ...off, idNeeded: { line: "", button: null } })).toBe(false);
     expect(isNow({ ...off, idNeeded: undefined })).toBe(false);
     expect(isNow(mine)).toBe(true);
