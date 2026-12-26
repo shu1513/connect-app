@@ -10,7 +10,7 @@ import { directionOf } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
 import { returnPath } from "@/lib/safe-next";
-import { identityState, IDENTITY_TRIES, refreshIdentity } from "@/lib/safety/identity";
+import { idPageState, IDENTITY_TRIES, refreshIdentity } from "@/lib/safety/identity";
 import { idCheckTitle } from "@/lib/safety/identity-said";
 import { noTriesSaid, refusalWords, startButton, triesSaid } from "@/lib/safety/identity-words";
 import { requireUser } from "@/lib/session";
@@ -46,7 +46,8 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
   const terms = words(language, "id-check-terms");
   // What a step had to say travels here in the address, already in the reader's language (./actions.ts, ./return/page.tsx).
   const notice = readNotice("/identity", query);
-  let state = await identityState(user.id);
+  // (`idPageState`: for a host who is asked to do the check again, the page shows it once more: plans/179, part 2.)
+  let state = await idPageState(user.id);
   if (!state.passed && (state.pending || state.triesLeft < IDENTITY_TRIES)) state = await refreshIdentity(user.id).catch(() => state);
   // A result of "under 18" pauses the account, and this page may be the one that just read it (`user.paused` was
   // read before). A paused person is shown why, not "Start the check".

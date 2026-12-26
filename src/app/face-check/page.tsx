@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * The face check before a call (plans/62-stand-in-hosts.md, part 4): asked only of a host about whom a report
- * "Someone else took my call" is open, before each call, until staff close the report. The website's call screen
+ * "Someone else took my call" is open, once, before her next call: a pass closes the report (plans/179, part 2). The website's call screen
  * links here, and the phone app opens this page in the phone's browser (Amazon's screen has no version for the app).
  *
  * The page shows the short Face Check Notice with a box that is not ticked. Without the tick no check is made.
@@ -75,6 +75,20 @@ export default async function FaceCheckPage(props: PageProps<"/face-check">) {
       ) : state.kind === "no_tries" ? (
         <p className="mt-4 text-sm" data-face-check="no-tries">
           {faceNoTriesSaid(said, SUPPORT_EMAIL)}
+        </p>
+      ) : state.kind === "new_id" ? (
+        // Stripe no longer has the picture of her face: the ID check again stands for this check (plans/179, part 2).
+        <div data-face-check="new-id">
+          <p className="mt-4 text-sm">{refusals.newIdNeeded}</p>
+          <p className="mt-4 text-sm">
+            <Link href={`/identity?next=${encodeURIComponent(faceCheckPage(callId))}`} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
+              {own.newIdButton}
+            </Link>
+          </p>
+        </div>
+      ) : state.kind === "by_eye_waits" ? (
+        <p className="mt-4 text-sm" data-face-check="by-eye-waits">
+          {say(refusals.byEyeWaits, { supportEmail: SUPPORT_EMAIL }, language)}
         </p>
       ) : state.kind !== "needed" ? (
         <div data-face-check="not-needed">

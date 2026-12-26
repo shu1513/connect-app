@@ -98,14 +98,16 @@ export const SAFETY_EMAIL_TERMS = {
   ratingsCounted:
     "A rating starts to count a week after the call, and each person counts once. Your account page shows your average from the most recent people who rated you, after paid and free calls alike, so it can be a different number. If you have a question, write to {supportEmail}.",
 
-  // ---- The face check before a host's calls, when a report "Someone else took my call" about her opens. She is
+  // ---- The one face check before a host's next call, when a report "Someone else took my call" about her opens. She is
   // not told who reported, or about which call.
-  faceSubject: "A face check before your calls",
-  faceReported: "A customer told {app} that someone else took one of your calls. We are looking into it.",
+  faceSubject: "A face check before your next call",
+  faceReported: "A customer told {app} that someone else took one of your calls.",
   faceCheck:
-    "Until we have looked, you are asked for a quick face check before you enter each call you host. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept. Please come two minutes early.",
+    "You are asked for one quick face check before you enter your next call. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept. Please come two minutes early. Once it passes, you are not asked again because of this report.",
   /** `{url}`: the Face Check Notice. */
-  faceNotice: "Before the first check you are shown a short notice and asked whether you agree. The notice says what happens if you do not: {url}",
+  faceNotice: "Before the check you are shown a short notice and, if you have not agreed to it before, asked whether you agree. The notice says what happens if you do not: {url}",
+  /** In the place of the two sentences above, when Stripe no longer has the picture from her identity check. `{url}`: her ID page. */
+  faceNewId: "The picture from your identity check is no longer there to compare with. Please do the identity check again before your next call: {url}",
 
   // ---- One ID, one account: to the account that already has the ID. It names nobody.
   idSubject: "Someone tried to use your ID for another {app} account",

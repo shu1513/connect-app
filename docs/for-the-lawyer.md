@@ -8158,7 +8158,7 @@ record of staff actions, which exists today, becomes readable in full.
    someone else took the call (section on stand-in hosts), under the Identity Check Notice the
    host agreed to, or must that stay with the founder?
 
-## 126. "Someone else took my call", decided by the app and not by staff (new, plan 179, 25 December 2026; asked for by the founder; part 1, the money, is built; the face check and the second report are still a plan)
+## 126. "Someone else took my call", decided by the app and not by staff (new, plan 179, 25 December 2026; asked for by the founder; part 1, the money, and part 2, the one face check, are built; the second report is still a plan)
 
 **What we plan.** Today, when a customer reports that someone other than the host took his call,
 staff decide whether he is charged, staff close the report, and a second such report from
@@ -8207,8 +8207,8 @@ memberships (section 34). The plan lets the app decide instead:
 described above. New drafts of the Payment Terms (section 8.6) and of the Host Agreement
 (sections 7.4 and 8.3), both of 25 December 2026, say so; before, both said that a person at
 Connect decides. Until the rest is built, a second customer's report still pauses the host's
-account as section 34 describes, the face check is still asked before every call, and staff can
-close such a report after comparing the pictures by eye. More questions from the build:
+account as section 34 describes, and staff can close such a report after comparing the pictures
+by eye. More questions from the build:
 
 8. Both drafts say: "write to [SUPPORT EMAIL] within 60 days of the call and a person will look
    at it". Is that the right promise for a decision made with no person, for a customer and for
@@ -8231,3 +8231,42 @@ close such a report after comparing the pictures by eye. More questions from the
     answer a week after the call), it stops and emails staff, who finish it by hand. The
     customer hears nothing from the app in that week beyond "We will email you whether this
     call is charged." Is a week acceptable?
+
+**What is built so far (part 2, the one face check; 25 December 2026).** The host is asked for
+one face check, before the next call she enters. A pass closes the report by itself, and the
+reason is written on it ("Maya Lee passed a face check before the call on 26 December 2026.").
+If Stripe no longer has the picture of her face, she is asked to do the identity check again
+before her next call. New drafts of the Face Check Notice and of the Identity Check Notice
+(section 3a), both named for 26 December 2026, say so, and the Host Agreement's draft of 25
+December says it in sections 2.7 and 17.2a. The Privacy Policy and the Terms of Service are
+changed with the last part. More questions from the build:
+
+13. A pass closes the customer's report with no person looking, and the customer is not told
+    that it closed (his one message is the one about the charge). The pass does not change the
+    charge of the call he reported, and his report still counts if a second customer reports
+    the same. Is it right to tell him nothing, or must he be told how his report ended?
+14. Until she passes, the host cannot enter her calls. A call she cannot enter costs the
+    customer nothing. A booked call that is cancelled after her third failed try now counts as
+    a missed call, and two missed booked calls in a row stop her hosting, which cancels her
+    coming calls (Host Agreement, section 17.2a). A face check can fail for poor light. The
+    Face Check Notice says all of this in section 6. Is that enough, and is it fair to a host
+    who is who she says she is?
+15. When Stripe no longer has her picture, "Stripe has none" is taken only from Stripe's clear
+    answer (the check is marked as redacted, it has no picture of a face, or Stripe says the
+    check or the file does not exist). She must then pass Stripe's identity check again, with
+    three tries, before she can enter a call. A host who cannot (a lost passport) writes to
+    support. May we keep her out of her calls until then (question 6 above)?
+16. If the new identity check shows another ID than her first (a renewed passport), the app
+    cannot tell her from another person with their own ID. A person at Connect then compares
+    the pictures by eye, and until that person has, she cannot enter her calls. Must we promise
+    a time for that look, and must the notices name it?
+17. The new draft of the Face Check Notice is a new version, so a host who ticked the earlier
+    draft is asked to tick again. No host has ticked a version in force yet. Is that the right
+    way to carry the change (question 5 above)?
+18. The scrambled mark of her ID document (Identity Check Notice, section 3) is now used for a
+    second thing: to tell whether a new identity check shows the same document as her earlier
+    one. The notice's new draft says so. A check she began before she was asked does not count
+    as new proof. And any later identity check of a host that passes with another ID waits for
+    a person's look before its picture is used for a face check. Is the second use of the mark
+    covered by what she agreed to at her first check, for hosts who did that check under the
+    earlier notice?

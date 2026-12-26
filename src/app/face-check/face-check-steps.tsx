@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createContext, useContext, useState } from "react";
 
 /**
@@ -29,6 +30,7 @@ export type FaceCheckStepWords = { agree: string; start: string; /** Null before
  */
 export function FaceCheckSteps(props: { callId: string; noticeVersion: string; agreed: boolean; region: string; identityPoolId: string; words: FaceCheckStepWords }) {
   const { words } = props;
+  const router = useRouter();
   const [ticked, setTicked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [session, setSession] = useState<{ sessionId: string; attempt: string; proof: string } | null>(null);
@@ -51,7 +53,11 @@ export function FaceCheckSteps(props: { callId: string; noticeVersion: string; a
     const answer = await post("/api/face-check/start", { callId: props.callId, agreed: props.agreed || ticked, shown: props.noticeVersion });
     setBusy(false);
     if (answer.ok && typeof answer.body.sessionId === "string" && typeof answer.body.attempt === "string" && typeof answer.body.proof === "string") setSession({ sessionId: answer.body.sessionId, attempt: answer.body.attempt, proof: answer.body.proof });
-    else setNotice(typeof answer.body.error === "string" ? answer.body.error : words.notReached);
+    else {
+      setNotice(typeof answer.body.error === "string" ? answer.body.error : words.notReached);
+      // What is asked of her may have changed (the ID check again, in the place of the face check): the page is read anew.
+      router.refresh();
+    }
   }
 
   /** Amazon's screen has the video: the server is asked how it came out. */
@@ -59,7 +65,11 @@ export function FaceCheckSteps(props: { callId: string; noticeVersion: string; a
     if (!session) return;
     const answer = await post("/api/face-check/finish", { callId: props.callId, ...session });
     setSession(null);
-    if (!answer.ok) return setNotice(typeof answer.body.error === "string" ? answer.body.error : words.notReached);
+    if (!answer.ok) {
+      setNotice(typeof answer.body.error === "string" ? answer.body.error : words.notReached);
+      router.refresh();
+      return;
+    }
     if (answer.body.outcome === "done") return setStage("done");
     setNotice(typeof answer.body.message === "string" ? answer.body.message : null);
     if (typeof answer.body.tries === "string") setTries(answer.body.tries);

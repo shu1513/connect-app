@@ -13,7 +13,7 @@ import { currentVersion, linkFor, textOf, versionHref } from "@/legal/registry";
 import { DOCUMENTS } from "@/legal/versions";
 import type { Language } from "@/lib/home/languages";
 import { publicAppUrl } from "@/lib/payments/hosts";
-import { identityState, refreshIdentity, startNumberedCheck } from "@/lib/safety/identity";
+import { idPageState, refreshIdentity, startNumberedCheck } from "@/lib/safety/identity";
 import { IDENTITY_TRIES } from "@/lib/safety/identity-rules";
 import { idCheckTitle } from "@/lib/safety/identity-said";
 import { agreePlain, agreeSaid, noTriesSaid, noticeTitleSaid, refusalWords, startButton, triesSaid, whatPlain } from "@/lib/safety/identity-words";
@@ -36,7 +36,8 @@ export const IDENTITY_DONE_PATH = "/identity/done";
  * Notice, its name and its text, is a legal document and stays English.
  */
 export async function identityFor(person: { id: string }, language: Language): Promise<AppIdentity | null> {
-  let state = await identityState(person.id);
+  // (`idPageState`: for a host who is asked to do the check again, the screen shows it once more: plans/179, part 2.)
+  let state = await idPageState(person.id);
   if (!state.passed && (state.pending || state.triesLeft < IDENTITY_TRIES)) state = await refreshIdentity(person.id).catch(() => state);
   const [now] = await db.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, person.id));
   if (now?.pausedAt) return null;

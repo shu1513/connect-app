@@ -100,7 +100,7 @@ export function faceDoneFromAppSaid(said: FaceSaid): string {
  * language: `said` is the area "safety-email-terms" with the frame and the sentence about a mistake, as she reads them
  * (`safetyEmailSaid`, ./email-said.ts). She is not told who reported, or about which call.
  */
-export function faceHostEmail(said: SafetyEmailWords, input: { name: string; appUrl: string; supportEmail: string }): { subject: string; text: string } {
+export function faceHostEmail(said: SafetyEmailWords, input: { name: string; appUrl: string; supportEmail: string; /** Stripe has no picture of her face any more: the ID check again, in the place of the face check. */ newId?: boolean }): { subject: string; text: string } {
   const { terms, frame, language } = said;
   return {
     subject: terms.faceSubject,
@@ -109,9 +109,7 @@ export function faceHostEmail(said: SafetyEmailWords, input: { name: string; app
       "",
       say(terms.faceReported, { app: APP_NAME }, language),
       "",
-      terms.faceCheck,
-      "",
-      say(terms.faceNotice, { url: `${input.appUrl}/face-check-notice` }, language),
+      ...(input.newId ? [say(terms.faceNewId, { url: `${input.appUrl}/identity` }, language)] : [terms.faceCheck, "", say(terms.faceNotice, { url: `${input.appUrl}/face-check-notice` }, language)]),
       "",
       say(said.mistake as string, { supportEmail: input.supportEmail }, language),
     ].join("\n"),
@@ -123,6 +121,12 @@ export function faceHostEmail(said: SafetyEmailWords, input: { name: string; app
  * logs, the check script and staff's emails; a screen reads the areas in its reader's language (`faceSaidIn`).
  * Never listed as an area: it holds functions.
  */
+/**
+ * Written on the booking of a call that Connect cancelled because its host did not pass the face check before it
+ * (face-check.ts, `cancelIfNotStarted`). Shown to nobody; the helper that counts missed calls reads it.
+ */
+export const KEPT_OUT_BY_FACE_CHECK = "the host did not pass the face check";
+
 export const FACE_WORDS = {
   title: FACE_CHECK_WORDS.title,
   /** At the door of a call, on the website and in the phone app: no entry until the check is done. */
@@ -163,7 +167,11 @@ export const FACE_WORDS = {
   hostSubject: ENGLISH_SAFETY_EMAIL.terms.faceSubject,
   hostText: (name: string, appUrl: string, supportEmail: string) => faceHostEmail(ENGLISH_SAFETY_EMAIL, { name, appUrl, supportEmail }).text,
 
-  /** Stripe has no picture of her face to compare with (or none Amazon can read): no check can be made, and she stays out until staff have looked. */
+  /** She must do the ID check again first; and while staff compare her new ID by eye. */
+  newIdNeeded: FACE_CHECK_REFUSALS.newIdNeeded,
+  byEyeWaits: (supportEmail: string) => say(FACE_CHECK_REFUSALS.byEyeWaits, { supportEmail }, "en"),
+  newIdButton: FACE_CHECK_WORDS.newIdButton,
+  /** Stripe will not hand out the picture of her face (or Amazon cannot read it): no check can be made, and she stays out until staff have looked. */
   noIdPicture: (supportEmail: string) => say(FACE_CHECK_REFUSALS.noIdPicture, { supportEmail }, "en"),
 
   /** Staff's emails: one to each admin, once for each call and kind. English for good: only staff read them. */
@@ -182,5 +190,5 @@ const STAFF_SAYS: Record<StaffNote, (hostName: string, callStart: string) => str
   not_set_up: (host, start) =>
     `${host} was asked for a face check before the call of ${start}, but the face check is switched on and not set up (an Amazon setting or the restricted Stripe key is missing). The host cannot enter until it is set up, the report is closed, or the face check is switched off on the reports page.`,
   no_id_picture: (host, start) =>
-    `${host} could not do the face check before the call of ${start}: the picture from the host's identity check could not be fetched from Stripe or could not be read (it may have been deleted there, or the Stripe key may not reach it). The host cannot enter calls until the report is closed. Please decide the report, or have the host do the identity check again.`,
+    `${host} could not do the face check before the call of ${start}: the picture from the host's identity check could not be fetched from Stripe or could not be read (the Stripe key may not reach it, or Amazon cannot read the picture). The host cannot enter calls until that works again, the report is closed, or the face check is switched off on the reports page.`,
 };

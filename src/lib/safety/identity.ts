@@ -23,6 +23,7 @@ import { claimIn, letGoIfUnshownIn, lookAgainAtRefused, tellHolderIn } from "./i
 import { idMark, idMarkKeyConfigured, markSettings } from "./id-mark";
 import { adultAt, hostIdStand, IDENTITY_TRIES, SAME_ID, SET_ASIDE, tooLateToRead, UNREADABLE, wantsMark, type HostIdStand } from "./identity-rules";
 import { ID_CHECK_REFUSALS, type IdRefusal } from "./identity-words";
+import { newIdMarks, newIdPassedIn } from "./new-id";
 
 // The statuses are named in identity-rules.ts, which reads no database, so that id-claims.ts can use them too.
 export { SAME_ID, SET_ASIDE, UNREADABLE };
@@ -78,6 +79,26 @@ type Reader = Pick<typeof db, "select">;
 /** Where this person stands. Only reads. Code inside a database step of its own passes that step as the reader. */
 export async function identityState(userId: string, reader: Reader = db): Promise<IdentityState> {
   const checks = await reader.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, userId)).orderBy(desc(schema.identityChecks.createdAt));
+  return stateFrom(checks, userId, reader);
+}
+
+/**
+ * The same for the ID pages and for the step that starts a check. They differ for one person only: a host who is
+ * asked to do the ID check AGAIN (plans/179-someone-else-took-my-call-without-staff.md, part 2: Stripe no longer has
+ * the picture of her face, and a report "Someone else took my call" is open). For her the pages show the check
+ * once more, with three tries of its own, counted from the moment it was asked for. Everything else of the app
+ * keeps reading `identityState`: she passed, and stays a host with a confirmed ID.
+ */
+export async function idPageState(userId: string, reader: Reader = db): Promise<IdentityState> {
+  const state = await identityState(userId, reader);
+  // (Also when staff set her first check aside meanwhile: the new check keeps its own three tries.)
+  const { askedAt } = await newIdMarks(reader, userId);
+  if (!askedAt) return state;
+  const since = await reader.select().from(schema.identityChecks).where(and(eq(schema.identityChecks.userId, userId), gt(schema.identityChecks.createdAt, askedAt))).orderBy(desc(schema.identityChecks.createdAt));
+  return stateFrom(since, userId, reader);
+}
+
+async function stateFrom(checks: (typeof schema.identityChecks.$inferSelect)[], userId: string, reader: Reader): Promise<IdentityState> {
   const passed = checks.find((c) => c.status === "verified" && c.adult === true);
   // A check whose number could not be read is not the person's fault, and is not a used try (plans/86, decision 17).
   const used = checks.filter((c) => c.status !== "canceled" && c.status !== SET_ASIDE && c.status !== UNREADABLE).length;
@@ -141,7 +162,8 @@ export async function startIdentityCheck(user: { id: string; email: string }, re
  * checks, so the two presses also ask Stripe for one and the same address.
  */
 export async function startNumberedCheck(user: { id: string; email: string }, returnUrlFor: (checkId: string) => string, noticeVersion: string): Promise<{ url: string; checkId: string }> {
-  const state = await identityState(user.id);
+  // (A host who is asked to do the check again may start one although she passed before: `idPageState`.)
+  const state = await idPageState(user.id);
   if (state.passed) throw new IdentityError(ID_CHECK_REFUSALS.passedAlready);
   if (state.triesLeft === 0) throw new IdentityError(ID_CHECK_REFUSALS.noTriesLeft);
   // Numbered by every check ever started for this person, so a key is never used twice; and tied to the notice's
@@ -324,7 +346,7 @@ export async function refreshIdentity(userId: string, outside: IdentityOutside =
     }
   }
   if (ownLook) await lookAgainAtRefused(userId);
-  return identityState(userId);
+  return idPageState(userId);
 }
 
 export type IdentityResult = { status: string; adult: boolean | null; verifiedName: string | null; checkedAt: Date };
@@ -367,6 +389,9 @@ export async function saveAdultResult(userId: string, checkId: string, result: I
     }
     await tx.update(schema.identityChecks).set({ ...result, idMark: mark }).where(eq(schema.identityChecks.id, checkId));
     await approveIfReadyIn(tx, userId);
+    // A host who was asked to do the check again (plans/179, part 2): the same ID closes the report about her; another
+    // ID waits for staff's eye.
+    await newIdPassedIn(tx, userId, checkId, mark, result.checkedAt, (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, ""));
     return "passed";
   });
 }

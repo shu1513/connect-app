@@ -75,6 +75,16 @@ export function judgeCall(call: {
   return call.customerSeconds > 0 ? "missed" : "neither";
 }
 
+/**
+ * A call Connect cancelled because the host did not pass the face check before it, on her last try
+ * (plans/179-someone-else-took-my-call-without-staff.md, part 2, B): she could not come to it, and the customer
+ * was told so. A booked one counts as missed, like one she did not come to. Every other cancelled call still
+ * says nothing about her.
+ */
+export function judgeKeptOut(source: string | null): Judgement {
+  return source !== null && BOOKED_SOURCES.includes(source) ? "missed" : "neither";
+}
+
 /** What is kept about a host for this rule (the columns of host_profiles). */
 export type HostCount = {
   pausedAt: Date | null;

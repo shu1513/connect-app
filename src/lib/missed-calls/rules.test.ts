@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterJudgement, AWAY, awayFrom, canLiftHerself, isAway, judgeCall, type HostCount } from "./rules";
+import { afterJudgement, AWAY, awayFrom, canLiftHerself, isAway, judgeCall, judgeKeptOut, type HostCount } from "./rules";
 
 const booked = { source: "customer", cancelled: false, recordComplete: true, hostSeconds: 0, customerSeconds: 600 };
 const fresh: HostCount = { pausedAt: null, missedInARow: 0, onTrial: false, countFrom: null };
@@ -30,6 +30,8 @@ describe("judging one call (plans/99)", () => {
     expect(judgeCall({ ...booked, source: "admin" })).toBe("neither");
     expect(judgeCall({ ...booked, source: null })).toBe("neither");
     expect(judgeCall({ ...booked, source: null, hostSeconds: 600 })).toBe("neither");
+    // A call Connect cancelled after her last failed face check: a booked one is a missed call, any other is not.
+    expect([judgeKeptOut("customer"), judgeKeptOut("member"), judgeKeptOut("now"), judgeKeptOut("admin"), judgeKeptOut(null)]).toEqual(["missed", "missed", "neither", "neither", "neither"]);
   });
 });
 
