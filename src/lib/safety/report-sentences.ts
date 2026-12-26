@@ -94,7 +94,7 @@ export const REPORT_TERMS = {
   /** A report is about safety, not about money (plans/57-a-report-is-not-about-money.md). */
   noMoney: "A report does not change what this call is charged.",
   /** The one exception, made on purpose (plans/62-stand-in-hosts.md, part 1, decision 10). */
-  noMoneyBut: "A report does not change what this call is charged, with one exception: if you report that someone else took your call, you are not charged while {app} looks into it.",
+  noMoneyBut: "A report does not change what this call is charged, with one exception: if you report that someone else took your call and you were in the call together for {minutes} minutes or less, you are not charged.",
   /** After the thank-you, where a refund can be asked for at this moment, and where it can once the booked time is over. */
   noMoneyRefundNow: "A report does not change what this call is charged. If something went wrong on this call, you can ask for a refund on its results page.",
   noMoneyRefundLater: "A report does not change what this call is charged. If something went wrong on this call, you can ask for a refund on its results page, once its booked time is over.",
@@ -108,17 +108,22 @@ export const REPORT_TERMS = {
   },
   /** Added to the thank-you after the report that someone else took the call: what becomes of the call's money. */
   standIn: {
-    taken: "This call was already charged. If we find that someone else took it, you get the money back. We will email you what we found.",
-    waits: "You are not charged for this call while we look into it. We will email you what we found.",
-    email: "We will email you what we found.",
+    /** Added to the thank-you, by what the app decided about the call's money (plans/179, part 1), or `later` while the call's record is not final yet. */
+    notCharged: "You are not charged for this call.",
+    charged: "This call is charged as usual.",
+    nothingLeft: "Nothing is charged for this call.",
+    withBank: "The charge for this call is disputed at your bank, and your bank decides it.",
+    later: "We will email you whether this call is charged.",
     /** On the call's page, in the receipt of a payment that waits. The host is not told who reported, or why. */
-    waitingCustomer: "You told us that someone else took this call. Nothing is charged while {app} looks into it.",
+    waitingCustomer: "You told us that someone else took this call. We will email you whether it is charged.",
     waitingHost: "{app} is looking into this call. Nothing is charged or paid until that is decided.",
     /** The same after what is held. */
-    heldWaitingCustomer: "{amount} is held. You told us that someone else took this call. Nothing is charged while {app} looks into it.",
+    heldWaitingCustomer: "{amount} is held. You told us that someone else took this call. We will email you whether it is charged.",
     heldWaitingHost: "{amount} is held. {app} is looking into this call. Nothing is charged or paid until that is decided.",
-    /** Written on a hold that staff let go; both people read it on the call's page. Saved in English, and looked up when it is shown. */
+    /** Written on a hold that staff let go, before plans/179; both people read it on the call's page. Saved in English, and looked up when it is shown. */
     letGo: "{app} looked into this call and found that someone other than the host took it. Nothing is charged.",
+    /** Written on a hold the app let go (plans/179, part 1); both people read it on the call's page. Saved in English, and looked up when it is shown. */
+    letGoShort: "The customer reported that someone else took this call, and the two were in it together for {minutes} minutes or less. Nothing is charged.",
   },
 } as const;
 export type ReportTerms = typeof REPORT_TERMS;
@@ -143,6 +148,8 @@ export const REPORT_REFUSALS = {
   standInNotForYou: "This reason is for a call you were in together with the host.",
   /** One such report for each customer and call. */
   standInAlready: "You have already told us that someone else took this call. Your report is R-{reference}.",
+  /** More than a day after the call's booked end (plans/179, part 1, decision 3). */
+  standInTooLate: "This can be reported for {hours} hours after the call.",
   /** The one picture. */
   pictureAlready: "This report already has a picture. A report can have one.",
   pictureClosed: "This report is closed, so no picture can be added to it.",

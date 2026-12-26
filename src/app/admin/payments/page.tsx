@@ -15,7 +15,6 @@ import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
 import { unsentEarnings } from "@/lib/payments/collect";
 import { isDecided, moneyPlan } from "@/lib/payments/take";
-import { standInReferenceOf } from "@/lib/safety/stand-in-words";
 import { requireAdmin } from "@/lib/session";
 import { chargeReviewed, finalCollection, releaseReviewed } from "../actions";
 import { AdminFrame } from "../admin-frame";
@@ -150,14 +149,6 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
                   See the call&apos;s record
                 </Link>
               </p>
-              {standInReferenceOf(payment.reviewReason) !== null ? (
-                // Held because a customer reported that someone else took the call: decided on that report, with its two buttons.
-                <p className="mt-3">
-                  <Link href={`/admin/reports#R-${standInReferenceOf(payment.reviewReason)}`} className={`inline-flex min-h-11 items-center font-medium ${link}`}>
-                    Decide on report R-{standInReferenceOf(payment.reviewReason)}
-                  </Link>
-                </p>
-              ) : (
                 <div className="mt-3 flex flex-wrap items-end gap-x-8 gap-y-4">
                   <form action={chargeReviewed} className="flex items-end gap-2">
                     <input type="hidden" name="paymentId" value={payment.id} />
@@ -179,7 +170,6 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
                     </button>
                   </form>
                 </div>
-              )}
             </li>
           ))}
         </ul>

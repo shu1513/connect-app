@@ -1114,6 +1114,13 @@
       "when": 1798242206075,
       "tag": "0158_auto_refund_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1798254390580,
+      "tag": "0159_stand_in_money",
+      "breakpoints": true
     }
   ]
 }

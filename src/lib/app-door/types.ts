@@ -2772,9 +2772,10 @@ export type AppHosting = {
    * "Getting started", while a step is still to do. `two`: the list as it reads since plans/176 (two steps; her
    * page's address under step 1 once it can be shared; the one button, or the line about an ID check that is under
    * way, under step 2). `intro` and `steps` are the six steps of before, which a copy of the app from before then
-   * draws; a server from before then sends no `two`.
+   * draws; a server from before then sends no `two`. `two.intro` was one sentence above the two steps; it is gone
+   * (the founder, 25 December 2026) and sent empty, for a copy of the app that still asks for a text there.
    */
-  start: { title: string; intro: string; steps: AppHostingStep[]; onWebsite: string; two?: { intro: string; steps: AppStartStep[]; link: string | null; accept: AppAcceptSetup | null; idNeeded: AppIdNeeded | null } } | null;
+  start: { title: string; intro: string; steps: AppHostingStep[]; onWebsite: string; two?: { intro?: string; steps: AppStartStep[]; link: string | null; accept: AppAcceptSetup | null; idNeeded: AppIdNeeded | null } } | null;
   /**
    * The Host Agreement as it is accepted today: opened on the website, and sent back with its version. For a host
    * who passed the identity check under an earlier Identity Check Notice, the notice in effect is in the list too:

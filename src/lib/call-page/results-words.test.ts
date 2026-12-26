@@ -131,12 +131,12 @@ describe("a charge that is still to be taken", () => {
   it("money that waits because the customer reported that someone else took the call: each reads it in their own words (plan 62)", () => {
     const reviewReason = "A customer reported that someone else took this call (R-123).";
     const waits = (role: ReceiptInput["role"], payment: Partial<Payment> = {}) => receiptWords(input({ role, waiting: { cents: 1333, takeAt, decided: false, askedFor: false } }, { ...held, needsReview: true, reviewReason, ...payment }));
-    expect(waits("customer").headline).toBe(`$40.00 is held. You told us that someone else took this call. Nothing is charged while ${APP_NAME} looks into it.`);
+    expect(waits("customer").headline).toBe("$40.00 is held. You told us that someone else took this call. We will email you whether it is charged.");
     expect(waits("host").headline).toBe(`$40.00 is held. ${APP_NAME} is looking into this call. Nothing is charged or paid until that is decided.`);
     // The host is never told who reported, or why.
     expect(waits("host").headline).not.toMatch(/report|someone else|R-123/i);
     expect(waits("admin").headline).toContain("(R-123)");
-    expect(waits("customer", { kind: "member_call" }).headline).toBe(`$40.00 of membership time is set aside. You told us that someone else took this call. Nothing is charged while ${APP_NAME} looks into it.`);
+    expect(waits("customer", { kind: "member_call" }).headline).toBe("$40.00 of membership time is set aside. You told us that someone else took this call. We will email you whether it is charged.");
     // Nothing is promised about when it is taken, as for every charge under review.
     expect(waits("customer").toBe).toBeNull();
     // A review for another reason reads as it always did.

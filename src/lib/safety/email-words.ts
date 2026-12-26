@@ -43,11 +43,13 @@ export const SAFETY_EMAIL = {
 export type SafetyEmail = typeof SAFETY_EMAIL;
 
 export const SAFETY_EMAIL_TERMS = {
-  // ---- The report "Someone else took my call", decided: what becomes of the call's money. In place of `reportClosed`.
-  reportClosedNotCharged: "Thank you for your report R-{reference}. We looked into it. You are not charged for this call. If it was already charged, the money is on its way back to you.",
-  reportClosedCharged: "Thank you for your report R-{reference}. We looked into it. This call is charged as usual.",
-  /** Staff found it was the host, but the money had been let go meanwhile (nobody decided in time). */
-  reportClosedNothingLeft: "Thank you for your report R-{reference}. We looked into it. Nothing is charged for this call.",
+  // ---- The report "Someone else took my call": what became of the call's money, once the app has decided it
+  // (plans/179-someone-else-took-my-call-without-staff.md, part 1). The one email this report sends its reporter.
+  reportMoneySubject: "Your report R-{reference}: the charge for the call",
+  reportClosedNotCharged: "Thank you for your report R-{reference}. You are not charged for this call. If it was already charged, the money is on its way back to you.",
+  reportClosedCharged: "Thank you for your report R-{reference}. This call is charged as usual.",
+  /** It would have been charged as usual, but the money had been let go meanwhile. */
+  reportClosedNothingLeft: "Thank you for your report R-{reference}. Nothing is charged for this call.",
 
   // ---- A reminder of the rules: the rule in short, one line for each. `{title}`: the rule's title with its full
   // stop, as the area "paused-account-terms" has it ("No scams."). The rule "Nothing illegal." has no more to say,

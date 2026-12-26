@@ -5,7 +5,6 @@ import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
 import { formatDuration } from "@/lib/format";
-import { formatMoney } from "@/lib/payments/access";
 import { readNotice } from "@/lib/notice";
 import { photoStates } from "@/lib/profiles/photo";
 import { loadServerRecord } from "@/lib/quality-member/save";
@@ -17,11 +16,12 @@ import { openReports, reportByNumber, REPORT_REASONS } from "@/lib/safety/report
 import { KeptForCase } from "@/components/kept-for-case";
 import { keptAmong, keptFor, keptRecords } from "@/lib/kept-for-case";
 import { standInCard, standInCompare, standInRecord } from "@/lib/safety/stand-in";
-import { STAND_IN, STAND_IN_WORDS } from "@/lib/safety/stand-in-words";
+import { byHandReports } from "@/lib/safety/stand-in-money";
+import { STAND_IN, STAND_IN_WORDS, type StandInMoney } from "@/lib/safety/stand-in-words";
 import { RULES } from "@/lib/terms";
 import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
-import { closeReportAction, hideVideoPostAction, liftPauseAction, pauseAction, standInDecisionAction, warnAction } from "./actions";
+import { closeReportAction, comparedByEyeAction, finishedByHandAction, hideVideoPostAction, liftPauseAction, pauseAction, warnAction } from "./actions";
 import { isPostNetwork, postAddress } from "@/lib/posts/rules";
 import { NETWORK_NAMES, postsStillKept } from "@/lib/posts/views";
 import { textPostStates } from "@/lib/posts/text";
@@ -37,8 +37,9 @@ const CONTEXT_LABEL: Record<string, string> = { call: "a call", booking: "a requ
 export default async function AdminReportsPage(props: PageProps<"/admin/reports">) {
   await requireAdmin();
   const notice = readNotice("/admin/reports", await props.searchParams);
-  const [reports, paused] = await Promise.all([
+  const [reports, byHand, paused] = await Promise.all([
     openReports(),
+    byHandReports(),
     db.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, reason: schema.user.pausedReason, since: schema.user.pausedAt }).from(schema.user).where(isNotNull(schema.user.pausedAt)),
   ]);
   // Read on its own, oldest first: a request whose host has gone silent must not sink out of sight.
@@ -240,6 +241,30 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
         </>
       )}
 
+      {byHand.length > 0 && (
+        <>
+          {/* Reports whose money the app could not finish (plans/179, part 1), open or closed: staff's email links here. */}
+          <h2 id="money-by-hand" className="mt-8 scroll-mt-4 text-lg font-semibold">{STAND_IN_WORDS.byHandHeading} ({byHand.length})</h2>
+          <ul className="mt-3 flex flex-col gap-2 text-sm">
+            {byHand.map((row) => (
+              <li key={row.id} id={`money-R-${row.reference}`} className="flex scroll-mt-4 flex-wrap items-center gap-3 rounded border border-neutral-400 p-3" data-stand-in-by-hand={row.reference}>
+                <span>
+                  R-{row.reference}: {row.hostName}
+                </span>
+                <form action={finishedByHandAction}>
+                  <input type="hidden" name="reportId" value={row.id} />
+                  {/* Staff say which it is; the step checks it against the call's payments (reports.ts). */}
+                  <input type="hidden" name="stands" value={row.taken ? "charged" : "not_charged"} />
+                  <button type="submit" className="rounded border border-neutral-400 px-2 py-1">
+                    {row.taken ? STAND_IN_WORDS.buttonStands : STAND_IN_WORDS.buttonFinished}
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
       <h2 id="open-reports" className="mt-8 scroll-mt-4 text-lg font-semibold">Open reports ({reports.length})</h2>
       {reports.length === 0 ? (
         <p className="mt-3 text-sm opacity-70">Nothing is open.</p>
@@ -413,24 +438,10 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 )}
                 {standIn && (
                   <p className="mt-1 font-medium" data-stand-in>
-                    In the call together, in its booked time: {formatDuration(standIn.togetherSeconds)}
-                    {!standIn.final ? " so far (the call's record is not final yet)" : !standIn.addsUp ? " (the call's record does not add up: read it)" : ""}.{" "}
-                    {standIn.decideBy ? (
-                      <>
-                        The customer&apos;s money waits for your decision until <LocalTime iso={standIn.decideBy.toISOString()} />. After that it is let go and nothing{" "}
-                        {standIn.takenCents > 0 ? "more " : ""}is charged.
-                      </>
-                    ) : standIn.letGoOn ? (
-                      <>
-                        The money was let go on <LocalTime iso={standIn.letGoOn.toISOString()} />. Your decision now only closes the report.
-                      </>
-                    ) : standIn.takenCents > 0 || standIn.notAsked ? null : (
-                      "No money waits for this call."
-                    )}
-                    {standIn.notAsked && " This call is paid for after the call, and part of it is not charged yet: the customer's bank is not asked for it, and nothing is owed, until you decide."}
-                    {/* Said whatever else is true: money that was taken has no cut-off, also when another hold of the call still waits. */}
-                    {standIn.takenCents > 0 && ` ${formatMoney(standIn.takenCents)} was already taken. It stays taken until you decide: "${STAND_IN_WORDS.buttonConfirmed}" gives all of it back.`}{" "}
-                    A report of the host about this customer changes nothing here.
+                    In the call together: {formatDuration(standIn.togetherSeconds)}
+                    {!standIn.final ? " so far (the call's record is not final yet)" : !standIn.addsUp ? " (the call's record does not add up)" : ""}.{" "}
+                    {/* The app decides the charge by the call's record (plans/179, part 1): nothing here is staff's to decide. */}
+                    <span data-stand-in-money>{report.moneyOutcome ? STAND_IN_WORDS.money[report.moneyOutcome as StandInMoney] : "The charge is not decided yet."}</span>
                   </p>
                 )}
                 {withPicture.has(report.id) && (
@@ -569,25 +580,13 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                   )}
                 </div>
                 {report.reason === STAND_IN ? (
-                  // One of two decisions closes this report, so its money is never left hanging: there is no plain "Close".
-                  <div className="mt-3" data-stand-in-decision>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <form action={standInDecisionAction}>
-                        <input type="hidden" name="reportId" value={report.id} />
-                        <input type="hidden" name="found" value="someone_else" />
-                        <button type="submit" className="rounded bg-blue-600 px-3 py-1.5 font-medium text-white">
-                          {STAND_IN_WORDS.buttonConfirmed}
-                        </button>
-                      </form>
-                      <form action={standInDecisionAction}>
-                        <input type="hidden" name="reportId" value={report.id} />
-                        <input type="hidden" name="found" value="the_host" />
-                        <button type="submit" className={button}>
-                          {STAND_IN_WORDS.buttonNotConfirmed}
-                        </button>
-                      </form>
-                    </div>
-                  </div>
+                  // The app closes this report by itself. Staff's one button is for a host who was compared by eye (plans/179, decision 10).
+                  <form action={comparedByEyeAction} className="mt-3" data-stand-in-decision>
+                    <input type="hidden" name="reportId" value={report.id} />
+                    <button type="submit" className={button}>
+                      {STAND_IN_WORDS.buttonByEye}
+                    </button>
+                  </form>
                 ) : (
                   <form action={closeReportAction} className="mt-3 flex flex-wrap items-end gap-2">
                     <input type="hidden" name="reportId" value={report.id} />

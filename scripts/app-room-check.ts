@@ -484,9 +484,11 @@ async function main() {
       const standIn = await send({ place: "call", id: seen.call.id, reason: "stand_in", text: "It was not her." }, stranger.jar);
       const [standInReport] = await db.select().from(schema.reports).where(and(eq(schema.reports.reporterId, stranger.id), eq(schema.reports.reason, "stand_in")));
       const saidAfter = (standIn.json as AppReportSent | null)?.notice ?? "";
-      check("he sends it: the thank-you says he is not charged while Connect looks into it", standIn.status === 200 && saidAfter === `${REPORT_WORDS.thanksPerson(standInReport?.reference ?? -1)} You are not charged for this call while we look into it. We will email you what we found.`, `${standIn.status} ${saidAfter}`);
+      // (plans/179-someone-else-took-my-call-without-staff.md, part 1.) The call's record is final and the two were in
+      // it together for all of its 30 minutes: the app decides at once, and the thank-you says it.
+      check("he sends it: the two were together for longer than 3 minutes, so the thank-you says the call is charged as usual", standIn.status === 200 && saidAfter === `${REPORT_WORDS.thanksPerson(standInReport?.reference ?? -1)} This call is charged as usual.`, `${standIn.status} ${saidAfter}`);
       const waits = await paymentOf(seen.call.id);
-      check("and the call's money waits for staff, with a sentence that names his report", waits.status === "held" && waits.needsReview && waits.reviewReason === standInReviewReason(standInReport?.reference ?? -1));
+      check("and the call's money goes on as for every call: the report's mark is off it again, and the report says how its money was decided", waits.status === "held" && !waits.needsReview && waits.reviewReason !== standInReviewReason(standInReport?.reference ?? -1) && standInReport?.moneyOutcome === "charged" && standInReport.moneyDecidedAt !== null, `${waits.status} ${waits.needsReview} ${standInReport?.moneyOutcome}`);
       check("a second such report for the same call is refused, with the first one's number", sentence(await send({ place: "call", id: seen.call.id, reason: "stand_in", text: "" }, stranger.jar)) === STAND_IN_WORDS.already(standInReport?.reference ?? -1));
     }
   } finally {

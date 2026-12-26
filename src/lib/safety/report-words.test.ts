@@ -90,24 +90,21 @@ describe("what a reporter reads after a report was saved", () => {
 
 describe("the report that someone else took the call (plan 62)", () => {
   const base = { reference: 123, block: "done" as const, callsNotCancelled: 0 };
-  it("the thank-you says that the money waits, after the usual thank-you with the report's number", () => {
-    const said = reportNotice(base, STAND_IN_WORDS.thanks({ waits: true, taken: false }));
-    expect(said.notice).toBe(`${reportNotice(base).notice} You are not charged for this call while we look into it. We will email you what we found.`);
+  it("the thank-you says what the app decided about the money (plan 179), after the usual thank-you with the report's number", () => {
+    const said = reportNotice(base, STAND_IN_WORDS.thanks("not_charged"));
+    expect(said.notice).toBe(`${reportNotice(base).notice} You are not charged for this call.`);
     expect(said.notice).toContain("R-123");
     expect(said.needsReceipt).toBe(false);
+    expect(STAND_IN_WORDS.thanks("charged")).toBe("This call is charged as usual.");
+    expect(STAND_IN_WORDS.thanks("nothing_left")).toBe("Nothing is charged for this call.");
+    expect(STAND_IN_WORDS.thanks("with_bank")).toBe("The charge for this call is disputed at your bank, and your bank decides it.");
   });
-  it("money that was already taken stays taken until staff decide, and the thank-you says so", () => {
-    const taken = STAND_IN_WORDS.thanks({ waits: false, taken: true });
-    expect(taken).toBe("This call was already charged. If we find that someone else took it, you get the money back. We will email you what we found.");
-    // Part taken, part on hold: what was taken is what is said. Nothing claims "you are not charged".
-    expect(STAND_IN_WORDS.thanks({ waits: true, taken: true })).toBe(taken);
-    expect(taken).not.toContain("You are not charged");
-  });
-  it("a call with no money on hold and none taken promises nothing about money", () => {
-    expect(STAND_IN_WORDS.thanks({ waits: false, taken: false })).toBe("We will email you what we found.");
+  it("while the call's record is not final, it promises the email and nothing about the charge", () => {
+    expect(STAND_IN_WORDS.thanks("later")).toBe("We will email you whether this call is charged.");
+    expect(STAND_IN_WORDS.thanks("later")).not.toMatch(/not charged|look/i);
   });
   it("the receipt with its Block button is still decided by the block alone", () => {
-    expect(reportNotice({ ...base, block: "not_done" }, STAND_IN_WORDS.thanks({ waits: true, taken: false })).needsReceipt).toBe(true);
+    expect(reportNotice({ ...base, block: "not_done" }, STAND_IN_WORDS.thanks("later")).needsReceipt).toBe(true);
   });
   it("the sentence on a payment that waits names the report, and is read back to its number", () => {
     expect(standInReviewReason(123)).toBe("A customer reported that someone else took this call (R-123).");
@@ -153,7 +150,7 @@ describe("the report that someone else took the call (plan 62)", () => {
     expect(file).not.toContain("/^A customer reported");
   });
   it("the call's page: the customer reads what he told us, the host only that Connect is looking, never who or why", () => {
-    expect(STAND_IN_WORDS.waiting("customer", 5)).toBe(`You told us that someone else took this call. Nothing is charged while ${APP_NAME} looks into it.`);
+    expect(STAND_IN_WORDS.waiting("customer", 5)).toBe("You told us that someone else took this call. We will email you whether it is charged.");
     expect(STAND_IN_WORDS.waiting("host", 5)).toBe(`${APP_NAME} is looking into this call. Nothing is charged or paid until that is decided.`);
     expect(STAND_IN_WORDS.waiting("host", 5)).not.toMatch(/report|customer|someone else|R-5/i);
     expect(STAND_IN_WORDS.waiting("admin", 5)).toContain("R-5");

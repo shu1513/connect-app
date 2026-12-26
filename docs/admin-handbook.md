@@ -15,9 +15,9 @@ means every count is zero.
 ## Payments
 
 **Calls waiting for a decision.** These calls have an incomplete record, so nothing was charged. Choose an amount, or
-release the hold. If nothing is decided by the time shown, the hold is released and nothing is charged. A call is also
-listed here, whatever its record says, when its customer reported that someone else took it: that one is decided on
-its report, under Reports. "Release the hold, charge nothing" cannot be taken back, so it asks for the tick "I am
+release the hold. If nothing is decided by the time shown, the hold is released and nothing is charged. A call whose
+customer reported that someone else took it is not listed: the app decides that one by the call's record. "Release
+the hold, charge nothing" cannot be taken back, so it asks for the tick "I am
 sure".
 
 **Flagged.** Payments whose record changed after the charge, or that a customer's bank is disputing.
@@ -89,9 +89,10 @@ closed, unless it is still needed for an open case, and is never matched with a 
 host broke the agreement repeatedly, or the reason is illegal or harmful content, fraud or a risk to someone's safety.
 Suspend first, and close after the notice, when none of those applies.
 
-**"Someone else took my call".** The decision closes the report, and the customer is emailed what was found. "Someone
-else took this call": the customer is not charged, the host is paid nothing, and money already taken is given back in full.
-"The host took this call": the call is charged as usual. Pausing or suspending the host stays a step of its own.
+**"Someone else took my call".** The app decides the call's money by itself, from the call's record, and the card says
+what it decided. Staff have one button, "I compared: it is her", which closes the report. "Money the app could not
+finish" lists reports whose money needs a person: finish it by hand, then press "I finished the money" (or "The
+charge stands" where money of the call is still taken). Pausing or suspending the host stays a step of its own.
 
 **Kept for a case.** The app does not delete a record (a report, a refund request, a call's record) while this is on.
 It never switches itself off: end it when the case is over.

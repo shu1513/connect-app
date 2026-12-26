@@ -3,6 +3,7 @@
  * the "Payments" page, which shows them, and by "To do", which counts them. Nothing here checks who asks: the
  * pages do (`requireAdmin`).
  */
+import { standInReferenceOf } from "@/lib/safety/stand-in-words";
 import { and, asc, desc, eq, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { planFor } from "@/lib/disputes/rules";
@@ -24,7 +25,9 @@ export async function waitingPayments() {
   const rows = await paymentsWithCalls()
     .where(and(eq(schema.payments.status, "held"), eq(schema.payments.needsReview, true)))
     .orderBy(asc(schema.calls.endsAt));
-  return rows.map(({ payment, call }) => ({
+  // Money that waits because a customer reported that someone else took the call is decided by the app, by the
+  // call's record (plans/179-someone-else-took-my-call-without-staff.md, part 1): it is not on staff's list.
+  return rows.filter(({ payment }) => standInReferenceOf(payment.reviewReason) === null).map(({ payment, call }) => ({
     payment,
     call,
     decideBy:

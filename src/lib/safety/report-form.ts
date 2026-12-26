@@ -93,7 +93,7 @@ export async function sendReportFor(reporterId: string, input: { context: string
   const outcome = await createReport({ reporterId, context: input.context, contextId: input.contextId, reason: input.reason, text: input.text, now });
   // The report is saved by now. If the extra sentence cannot be worked out, the thank-you goes without it: an
   // error here would read as "something went wrong", and people then report twice.
-  // (After "Someone else took my call" the money waits, or stays taken until staff decide: the thank-you says which.)
+  // (After "Someone else took my call" the thank-you says what the app decided about the money, or that an email follows.)
   const said = reportSaidIn(language);
   const money = outcome.standIn ? standInThanksSaid(said, outcome.standIn) : input.context === "call" ? await moneyWordsFor(reporterId, input.contextId, now, said).catch(() => null) : null;
   const { notice, needsReceipt } = reportNotice(outcome, money, said);
