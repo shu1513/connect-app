@@ -12,7 +12,7 @@ import { RULES } from "@/lib/terms";
 import { AREAS, type Area } from "@/words/areas";
 import { AUTO_PAUSE_WORDS, ratingsWarning } from "./auto-pause-rules";
 import { ENGLISH_SAFETY_EMAIL, SAFETY_EMAIL, SAFETY_EMAIL_TERMS } from "./email-words";
-import { FACE_WORDS, faceHostEmail } from "./face-words";
+import { FACE_WORDS, faceHostEmail, holdHostEmail } from "./face-words";
 import { ID_CHECK_EMAILS, idHolderEmail } from "./identity-words";
 import { PAUSED_ACCOUNT_TERMS } from "./paused-words";
 import { ENGLISH_SAFETY_SAID, isRuleKey, pausedEmail, reportClosedEmail, reportMoneyEmail, warningEmail, type SafetyEmailSaid } from "./person-emails";
@@ -215,6 +215,19 @@ describe("the face check before a host's calls", () => {
     expect(paragraphs[2]).toBe(T.faceCheck);
     expect(paragraphs[3]).toBe("https://app.example.test/face-check-notice sagt, was geschieht, wenn du nicht zustimmst.");
     expect(paragraphs[4]).toBe(`Schreib an ${SUPPORT}, wenn das ein Irrtum ist.`);
+  });
+});
+
+describe("a host on hold (plans/179, part 3): the one email she gets", () => {
+  it("English, to the letter: in general words, what stays, and the way to the check", () => {
+    const email = holdHostEmail(ENGLISH_SAFETY_EMAIL, { name: "Maya", appUrl: "https://app.example.test", supportEmail: SUPPORT });
+    expect(email).toEqual({
+      subject: "A face check before you can be booked again",
+      text: `Hi Maya,\n\nCustomers told ${APP_NAME} that someone other than you took their calls.\n\nUntil you pass one quick face check, nobody can book you, send you a request or become a member. The calls you have booked and your members stay as they are.\n\nYou can do the check now: https://app.example.test/face-check\n\nIf you think this is a mistake, write to ${SUPPORT}.`,
+    });
+    expect([FACE_WORDS.holdSubject, FACE_WORDS.holdText("Maya", "https://app.example.test", SUPPORT)]).toEqual([email.subject, email.text]);
+    // Never who, and never how many.
+    expect(email.text).not.toMatch(/\b(two|second|2|reports?)\b/i);
   });
 });
 

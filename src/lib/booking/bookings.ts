@@ -44,6 +44,7 @@ import { MORE_TIME_REFUSALS } from "@/lib/extend/refusal-words";
 import { HOST_REQUEST_REFUSALS } from "./host-request-refusals";
 import { BOOKING_REFUSALS } from "./refusal-words";
 import { BookingError, refused } from "./refused";
+import { holdCounts } from "@/lib/safety/hold";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -212,6 +213,8 @@ export async function offerOf(hostId: string, reader: Pick<typeof db, "select"> 
   // Everything else is refused exactly as for anyone.
   // A host who is paused for missed calls cannot be booked by anyone, her members included (plans/99-host-misses-calls.md).
   if (!row || row.profile.status !== "approved" || (row.profile.hidden && !opts.forMember) || row.closedAt || row.pausedAt || row.profile.callsPausedAt) return null;
+  // Nor a host on hold (plans/179, part 3: she takes nothing new until she passes a face check; what she has stays).
+  if (await holdCounts(reader, row.profile.onHoldAt)) return null;
   const lengths = readLengths(row.calendar.lengths);
   const weekly = await reader.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId));
   const dates = await ownDaysOf(reader, hostId);
@@ -1506,7 +1509,7 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
 
   // Both people must still be able to take part. (A hidden profile can still accept what it was asked.)
   const [parties] = await tx
-    .select({ hostClosed: schema.user.closedAt, status: schema.hostProfiles.status, callsPausedAt: schema.hostProfiles.callsPausedAt, payoutsReady: schema.hostSettings.payoutsReady })
+    .select({ hostClosed: schema.user.closedAt, status: schema.hostProfiles.status, callsPausedAt: schema.hostProfiles.callsPausedAt, onHoldAt: schema.hostProfiles.onHoldAt, payoutsReady: schema.hostSettings.payoutsReady })
     .from(schema.user)
     .leftJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.user.id))
     .leftJoin(schema.hostSettings, eq(schema.hostSettings.userId, schema.user.id))
@@ -1514,7 +1517,8 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
   const [customer] = await tx.select({ closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, booking.customerId));
   const [me] = await tx.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, booking.hostId));
   if (!parties || parties.hostClosed || parties.status !== "approved" || me?.pausedAt) throw new BookingError(NO_HOST.profileNotActive);
-  if (parties.callsPausedAt) throw new BookingError(NO_HOST.notTakingCalls);
+  // (On hold, plans/179, part 3: her waiting requests stay, and she cannot accept one until the hold is lifted.)
+  if (parties.callsPausedAt || (await holdCounts(tx, parties.onHoldAt))) throw new BookingError(NO_HOST.notTakingCalls);
   if (!customer || customer.closedAt || customer.pausedAt) throw new BookingError(NO_HOST.customerNotActive);
   if (await isBlockedEitherWay(booking.hostId, booking.customerId, tx)) throw new BookingError(NOT_ACCEPTED_NOW);
   // Her page may be live before the identity check, but no call is fixed for a host who has not passed it

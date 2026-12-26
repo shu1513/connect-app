@@ -38,7 +38,7 @@ Object.assign(process.env, PRETENDED);
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import http from "node:http";
-import { and, desc, eq, inArray, like, or, sql, type SQLWrapper } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like, or, sql, type SQLWrapper } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
 import type { AppPass, Refusal } from "../src/lib/app-door/types";
@@ -700,6 +700,145 @@ async function main() {
     }
 
     // ------------------------------------------------------------------------------------------------------------
+    console.log("\n7c. On hold after a second customer: nothing she has is touched, and a face check from her own pages lifts it");
+    {
+      await db.delete(schema.rateLimit);
+      const H = await import("../src/lib/safety/hold");
+      const I = await import("../src/lib/safety/identity");
+      const { offerOf } = await import("../src/lib/booking/bookings");
+      const { setAvailableNow } = await import("../src/lib/booking/now");
+      const { HOLD_CHECK_PAGE, NO_CALL } = await import("../src/lib/safety/face-words");
+      const { FACE_CHECK_TERMS } = await import("../src/lib/safety/face-sentences");
+      const holdLines = (id: string) => db.select().from(schema.faceChecks).where(and(eq(schema.faceChecks.userId, id), isNull(schema.faceChecks.callId))).orderBy(schema.faceChecks.createdAt);
+      const openReports = (id: string) => db.select().from(schema.reports).where(and(eq(schema.reports.reportedId, id), eq(schema.reports.status, "open")));
+      const pausedAt = async (id: string) => (await db.select().from(schema.user).where(eq(schema.user.id, id)))[0].pausedAt;
+      const holdStaffMails = (id: string, kind: string) => db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `face-check:hold:${kind}:${id}:%`));
+      const hostMails = (email: string) => db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, email), eq(schema.emailOutbox.subject, FACE_WORDS.holdSubject)));
+      /** Hours people can book, so that "can she be booked" has an answer. */
+      const withHours = async (id: string) => {
+        await db.insert(schema.hostCalendars).values({ userId: id, timeZone: "America/Chicago", lengths: "15,30", noticeHours: 24, horizonWeeks: 2, breakMinutes: 5 });
+        await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: id, weekday, startMinute: 0, endMinute: 1440 })));
+      };
+      const tryOn = (id: string) => setAvailableNow({ hostId: id, on: true, now: new Date() }).then(() => "on", (error: Error) => error.message);
+
+      // ---- Two customers: on hold, and nothing she has is touched.
+      const hana = await newHost("hana", "US");
+      await withHours(hana.id);
+      const booked = await newCall(hana.id, (await silentPerson("c7h")).id, 3 * 24 * 60, 2000);
+      check("before any report she can be booked", (await offerOf(hana.id)) !== null);
+      await reportAbout(hana, "7h1", 2000);
+      check("one customer's report: no hold, and she can still be booked", !(await H.isOnHold(db, hana.id)) && (await offerOf(hana.id)) !== null);
+      // (She is "Available now" when the second report comes: written straight onto her calendar.)
+      await db.update(schema.hostCalendars).set({ availableUntil: new Date(Date.now() + 365 * 86_400_000), availableSeenAt: new Date(), availablePeriod: randomUUID() }).where(eq(schema.hostCalendars.userId, hana.id));
+      await reportAbout(hana, "7h2", 2000);
+      const [after] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hana.id));
+      check("the hold switches her \"Available now\" off in the same step", after.availableUntil === null && after.availablePeriod === null && after.availableSeenAt === null);
+      check("a second customer: she is on hold. Nobody can book her, and she cannot switch \"Available now\" on", (await H.isOnHold(db, hana.id)) && (await offerOf(hana.id)) === null && (await tryOn(hana.id)) === "You are not taking calls at the moment, so you cannot be available now.", await tryOn(hana.id));
+      check("nothing she has is touched: her account is not paused, and her booked call stays", (await pausedAt(hana.id)) === null && (await callOf(booked.id)).cancelledAt === null);
+      const told = await hostMails(hana.email);
+      // (One email for each report, never two: the first report's "A face check before your next call", and for the
+      // second the hold's own, which took the place of that report's.)
+      const allToHer = (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.to, hana.email))).map((mail) => mail.subject).filter((subject) => subject === FACE_WORDS.hostSubject || subject === FACE_WORDS.holdSubject);
+      check("the second report sends her the hold's email in place of a second \"A face check before your next call\"", allToHer.sort().join("|") === [FACE_WORDS.hostSubject, FACE_WORDS.holdSubject].sort().join("|"), allToHer.join("|"));
+      check("she gets one email, in general words, with the way to the check", told.length === 1 && told[0].body.includes("someone other than you took their calls") && told[0].body.includes(HOLD_CHECK_PAGE) && !/\b(2|two|second)\b/i.test(told[0].body), told[0]?.body.slice(0, 300));
+      const [home, hosting] = [await asBrowser("/", { jar: hana.web }), await asBrowser("/host", { jar: hana.web })];
+      check("her Home and Hosting pages show the box, with the button to the face check", [home, hosting].every((page) => page.status === 200 && page.text.includes("data-on-hold") && words(page.text).includes(FACE_WORDS.holdNotice) && page.text.includes(`href="${HOLD_CHECK_PAGE}"`)), `${home.status} ${hosting.status}`);
+      type Box = { sentence?: string; button?: string; page?: string } | null | undefined;
+      const appHome = ((await asApp("/api/app/home", { jar: hana.app })).json as { hosting?: { hold?: Box } } | null)?.hosting?.hold;
+      const appHosting = ((await asApp("/api/app/hosting", { jar: hana.app })).json as { hold?: Box } | null)?.hold;
+      check("the phone apps get the same box for their home and Hosting screens, with the website's page to open", [appHome, appHosting].every((box) => box?.sentence === FACE_WORDS.holdNotice && box.button === FACE_WORDS.button && box.page === HOLD_CHECK_PAGE), JSON.stringify([appHome, appHosting]).slice(0, 200));
+      const miaHosting = await asBrowser("/host", { jar: mia.web });
+      check("a host who is not on hold has no such box, and her check's page says that none is needed", !miaHosting.text.includes("data-on-hold") && words((await asBrowser(HOLD_CHECK_PAGE, { jar: mia.web })).text).includes(FACE_WORDS.holdNotNeeded));
+      const page = await asBrowser(HOLD_CHECK_PAGE, { jar: hana.web });
+      check("the check's page, with no call in its address, shows why, the notice to tick, and no way around it for a host in the United States", page.status === 200 && page.text.includes("data-face-check-agree") && words(page.text).includes(FACE_WORDS.whyHold) && !page.text.includes("data-face-check-decline"));
+      check("she cannot say no, also when the server is asked directly", (await refused(F.enterWithoutFaceCheck({ userId: hana.id, callId: NO_CALL, now: new Date() }))) === FACE_CHECK_TERMS.noHoldElsewhere && (await holdLines(hana.id)).length === 0);
+
+      // ---- Three tries in a day. Nothing is cancelled, and nobody is emailed about a failed try.
+      answer({ similarity: 10 });
+      const fails = [await oneCheck(hana, NO_CALL), await oneCheck(hana, NO_CALL), await oneCheck(hana, NO_CALL)];
+      answer({});
+      check("three failed tries: each is counted, and after the third no more can be started for now", fails.map((one) => (one.outcome === "failed" ? one.triesLeft : one.outcome)).join() === "2,1,0" && (await F.holdCheckState(hana.id)).kind === "no_tries" && (await refused(F.startFaceCheck({ userId: hana.id, callId: NO_CALL, agreed: true, shown: noticeNow, now: new Date() }, pretended))) === FACE_WORDS.holdNoTries(SUPPORT_EMAIL));
+      check("she stays on hold, her booked call still stays, and staff are not emailed about failed tries", (await H.isOnHold(db, hana.id)) && (await callOf(booked.id)).cancelledAt === null && (await holdStaffMails(hana.id, "%")).length === 0);
+      check("her page says so", (await asBrowser(HOLD_CHECK_PAGE, { jar: hana.web })).text.includes('data-face-check="no-tries"'));
+      // A day later (the three lines are moved back by 25 hours, and the hold with them, so that they still count as its own).
+      await db.update(schema.faceChecks).set({ createdAt: new Date(Date.now() - 25 * 60 * MIN) }).where(and(eq(schema.faceChecks.userId, hana.id), isNull(schema.faceChecks.callId)));
+      await db.update(schema.hostProfiles).set({ onHoldAt: new Date(Date.now() - 26 * 60 * MIN) }).where(eq(schema.hostProfiles.userId, hana.id));
+      const nextDay = await F.holdCheckState(hana.id);
+      check("a day later she has three tries again", nextDay.kind === "needed" && nextDay.triesLeft === FACE_TRIES, JSON.stringify(nextDay));
+
+      // ---- A pass lifts the hold and closes nothing: the door of her next call asks for the one check.
+      const pass = await oneCheck(hana, NO_CALL);
+      check("a pass lifts the hold: she can be booked again, and the reports stay open", pass.outcome === "passed" && !(await H.isOnHold(db, hana.id)) && (await offerOf(hana.id)) !== null && (await openReports(hana.id)).length === 2);
+      check("the pass is one line with no call", (await holdLines(hana.id)).map((line) => line.outcome).join() === "failed,failed,failed,passed");
+      const doorCall = await newCall(hana.id, (await silentPerson("c7h2")).id, 1);
+      check("the door of her next call still asks for the one face check", (await F.faceCheckState(hana.id, doorCall.id)).kind === "needed" && (await enterWeb(doorCall.id, hana)).status === 403);
+      const door = await oneCheck(hana, doorCall.id);
+      check("that one pass closes both reports, and she enters", door.outcome === "passed" && (await openReports(hana.id)).length === 0 && gotPass(await enterWeb(doorCall.id, hana)));
+      await retire(doorCall.id);
+      await reportAbout(hana, "7h3", 2000);
+      check("a customer who reports afterwards is a first one again: no hold", !(await H.isOnHold(db, hana.id)) && (await hostMails(hana.email)).length === 1);
+
+      // ---- A host on hold who has a call: the one check at its door lifts the hold and closes the reports.
+      const ivy = await newHost("ivy", "US");
+      await reportAbout(ivy, "7i1", 2000);
+      await reportAbout(ivy, "7i2", 2000);
+      const ivyCall = await newCall(ivy.id, (await silentPerson("c7i")).id, 1);
+      const held = await H.isOnHold(db, ivy.id);
+      // While staff have the face check switched off, nobody can be asked for one: a hold is not in effect, and none is placed.
+      await setSwitches({ faceCheckOff: true });
+      const zoe = await silentHost("zoe");
+      await reportAbout(zoe, "7z1", 2000);
+      await reportAbout(zoe, "7z2", 2000);
+      const whileOff = { ivy: await H.isOnHold(db, ivy.id), zoe: (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, zoe.id)))[0].onHoldAt };
+      await setSwitches({ faceCheckOff: false });
+      check("while the face check is switched off a hold is not in effect and none is placed; switched on again, hers is back", held && !whileOff.ivy && whileOff.zoe === null && (await H.isOnHold(db, ivy.id)));
+      const ivyPass = await oneCheck(ivy, ivyCall.id);
+      check("on hold, with a call: the one check at its door lifts the hold and closes the reports", ivyPass.outcome === "passed" && !(await H.isOnHold(db, ivy.id)) && (await openReports(ivy.id)).length === 0 && gotPass(await enterWeb(ivyCall.id, ivy)));
+      await retire(ivyCall.id);
+
+      // ---- A host in the EU says no: a person compares, and the hold stays until then.
+      const kat = await newHost("kat", "DE");
+      await reportAbout(kat, "7k1", 2000);
+      await reportAbout(kat, "7k2", 2000);
+      const katPage = await asBrowser(HOLD_CHECK_PAGE, { jar: kat.web });
+      check("a host in Germany on hold is offered \"I do not agree: compare by eye\"", katPage.text.includes("data-face-check-decline") && words(katPage.text).includes(FACE_CHECK_TERMS.compareByEye));
+      await F.enterWithoutFaceCheck({ userId: kat.id, callId: NO_CALL, now: new Date() });
+      await F.enterWithoutFaceCheck({ userId: kat.id, callId: NO_CALL, now: new Date() });
+      check("she says no: one line \"by eye\" with no call, staff are emailed once, and the hold stays", (await holdLines(kat.id)).map((line) => line.outcome).join() === "by_eye" && (await holdStaffMails(kat.id, "declined")).length === adminCount && (await H.isOnHold(db, kat.id)) && (await F.holdCheckState(kat.id)).kind === "said_no");
+      check("her page says that a person compares, and offers no check meanwhile", (await asBrowser(HOLD_CHECK_PAGE, { jar: kat.web })).text.includes('data-face-check="said-no"') && (await refused(F.startFaceCheck({ userId: kat.id, callId: NO_CALL, agreed: true, shown: noticeNow, now: new Date() }, pretended))) === FACE_WORDS.holdSaidNo(SUPPORT_EMAIL));
+      // (Staff's page showed her two reports. A third comes in after the page was drawn, and before the press.)
+      const shown = await openReports(kat.id);
+      const seenAt = new Date(Math.max(...shown.map((one) => one.createdAt.getTime()))).toISOString();
+      await pause(20);
+      await reportAbout(kat, "7k3", 2000);
+      await R.comparedByEye({ reportId: shown[0].id, adminId: admin.id, seenNewId: "", seenAt });
+      const left = await openReports(kat.id);
+      check("staff's \"I compared: it is her\" lifts the hold and closes both reports their page showed; one that came in since stays open", !(await H.isOnHold(db, kat.id)) && (await F.holdCheckState(kat.id)).kind === "not_needed" && left.length === 1 && !shown.some((one) => one.id === left[0].id), `${left.length}`);
+      const written = await db.select().from(schema.adminActions).where(and(eq(schema.adminActions.targetUserId, kat.id), eq(schema.adminActions.action, "report closed")));
+      check("each of the two closings is in staff's record", written.length === 2, `${written.length}`);
+
+      // ---- On hold, and Stripe no longer has her ID picture: the ID check again lifts the hold and closes nothing.
+      const lou = await newHost("lou", "US", `fcmark-${RUN}-lou`);
+      await reportAbout(lou, "7l1", 2000);
+      await reportAbout(lou, "7l2", 2000);
+      answer({ gone: true });
+      const louTold = await refused(oneCheck(lou, NO_CALL));
+      answer({});
+      check("the check finds the picture gone: she is told to do the identity check again, and no try is counted", louTold === FACE_WORDS.holdNewIdNeeded && (await holdLines(lou.id)).length === 0 && (await F.holdCheckState(lou.id)).kind === "new_id");
+      const louPage = await asBrowser(HOLD_CHECK_PAGE, { jar: lou.web });
+      check("her page leads to the identity check, with the way back to this page", louPage.text.includes('data-face-check="new-id"') && louPage.text.includes(`/identity?next=${encodeURIComponent(HOLD_CHECK_PAGE)}`));
+      const [started] = await db.insert(schema.identityChecks).values({ userId: lou.id, stripeSessionId: `vs_face${RUN}lounew`, status: "started" }).returning();
+      const saved = await I.saveAdultResult(lou.id, started.id, { status: "verified", adult: true, verifiedName: lou.name, checkedAt: new Date() }, `fcmark-${RUN}-lou`);
+      const louCall = await newCall(lou.id, (await silentPerson("c7l")).id, 1);
+      const louMarks = (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, lou.id)))[0];
+      check("the new check shows the same ID: the hold is lifted and no report closes; the door of her next call asks for the one face check", saved === "passed" && !(await H.isOnHold(db, lou.id)) && louMarks.newIdAskedAt === null && (await openReports(lou.id)).length === 2 && (await F.faceCheckState(lou.id, louCall.id)).kind === "needed");
+      const louDoor = await oneCheck(lou, louCall.id);
+      check("that check compares with the picture of the new ID check, and closes the reports", louDoor.outcome === "passed" && asked.idPictures[asked.idPictures.length - 1] === started.stripeSessionId && (await openReports(lou.id)).length === 0);
+      await retire(louCall.id);
+      await retire(booked.id);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------
     console.log("\n8. The switch, the missing settings, and the closed report");
     {
       const call = await newCall(mia.id, (await silentPerson("c8")).id, 1);
@@ -767,7 +906,7 @@ async function main() {
       }
       check(`neither pretended picture, nor one of Amazon's session numbers, is in any of the ${columns.length} columns that could hold one`, found === "", found);
       const all = await db.select().from(schema.faceChecks).where(inArray(schema.faceChecks.userId, made));
-      check("this run's lines: four passes, thirteen fails (three for each of four calls, and one before a pass), one by eye", all.map((l) => l.outcome).sort().join(",") === ["by_eye", ...Array(13).fill("failed"), ...Array(4).fill("passed")].join(","), all.map((l) => l.outcome).sort().join(","));
+      check("this run's lines: eight passes (four of them from the hold's part: one from her own pages, three at a door), sixteen fails (three for each of four calls, one before a pass, three of the hold's check), two by eye", all.map((l) => l.outcome).sort().join(",") === [...Array(2).fill("by_eye"), ...Array(16).fill("failed"), ...Array(8).fill("passed")].join(","), all.map((l) => l.outcome).sort().join(","));
       const notice = await asBrowser("/face-check-notice");
       const idNotice = await asBrowser("/identity-notice?version=2026-12-01");
       check("the Face Check Notice has its own page, a draft; the Identity Check Notice's next version has the face check and the rule for destroying face data", notice.status === 200 && notice.text.includes("Draft. Not in force yet.") && words(notice.text).includes("Amazon Web Services") && idNotice.status === 200 && words(idNotice.text).includes("The face check before a call") && words(idNotice.text).includes("Our rule for destroying face data"), `${notice.status} ${idNotice.status}`);
@@ -793,6 +932,11 @@ async function main() {
     await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `facecheck-${RUN}-%`)));
     // (Staff's emails about a new ID go to the admins, not to this run's people: found by the run's mark in their subject.)
     await quietly(db.delete(schema.emailOutbox).where(and(like(schema.emailOutbox.dedupeKey, "new-id-by-eye:%"), like(schema.emailOutbox.subject, `% ${RUN} did the ID check again%`))));
+    // (And staff's emails about a hold and its check: found by the host's id in their key.)
+    for (const id of ids) await quietly(db.delete(schema.emailOutbox).where(or(like(schema.emailOutbox.dedupeKey, `hold:${id}:%`), like(schema.emailOutbox.dedupeKey, `face-check:hold:%:${id}:%`))));
+    await quietly(db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids)));
+    await quietly(db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids)));
+    await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));
     await quietly(db.delete(schema.faceChecks).where(inArray(schema.faceChecks.userId, ids)));
     await quietly(db.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids)));
     await quietly(db.delete(schema.idClaims).where(inArray(schema.idClaims.userId, ids)));

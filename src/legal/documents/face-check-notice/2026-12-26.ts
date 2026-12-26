@@ -14,6 +14,13 @@ for one face check, before the next call you enter. When you pass it, the report
 you are not asked again because of that report. Until you pass, you are asked before each call
 you host. Nobody else is ever asked.
 
+If another customer tells us the same about you within your next 10 calls or within 90 days,
+whichever ends first, the Service puts you **on hold**: nobody can book you, send you a request
+or become your member until you pass a face check. You can start that check yourself at any
+time, from your Home page or your Hosting page. The calls you have booked, your members and the
+monthly contributions to your project stay as they are. After that check you are asked once
+more, before the next call you enter.
+
 ## 2. What is collected
 
 A short video of your face is taken in your browser, to make sure that a live person is in
@@ -40,8 +47,8 @@ do this check for us. We have told AWS not to use them to improve its own servic
 **It is not kept.** The video, the pictures and the measurements are used for the check and
 are not stored by Connect: not in our database, not in our files and not in our records of
 what happened. We ask AWS to store no pictures for us; AWS deletes what it needed for the
-check within [VERIFIED PERIOD FROM AWS]. Connect keeps one line: that a check was made for
-this call, whether it passed, and when. If a picture or a measurement from a face check ever
+check within [VERIFIED PERIOD FROM AWS]. Connect keeps one line: that a check was made, for
+which call if it was made before one, whether it passed, and when. If a picture or a measurement from a face check ever
 came into our hands, we would destroy it when the report is closed. The picture Stripe holds
 from your identity check is a different thing: it is kept by Stripe for the time the
 [Identity Check Notice](identity-check-notice.md) names.
@@ -59,6 +66,15 @@ from your identity check is a different thing: it is kept by Stripe for the time
   already started counts as missed if the customer was in it, like any booked call you do not
   come to (the Host Agreement, section 17.2a). Your account is not paused because of it. You
   are asked again before your next call.
+- **A check you start yourself while you are on hold (section 1):** a pass ends the hold, and
+  you can be booked again. It closes no report: you are asked once more, before the next call
+  you enter, and that pass closes the reports. If it does not pass, you can try again, up to 3
+  times in 24 hours. Nothing is cancelled because of it, and you stay on hold. If you do not agree to
+  the check (section 7), you stay on hold; where section 7 lets a member of our staff compare
+  your pictures by eye instead, the hold ends when they have. An identity check that the
+  Service asks of you again, as the next point says, ends the hold when it shows the same ID.
+  While you are on hold it closes no report: you are asked for the one face check before the
+  next call you enter.
 - **Stripe no longer has the picture from your identity check:** no face check can be made.
   You are asked to do the identity check again before your next call, as the
   [Identity Check Notice](identity-check-notice.md) describes. If the Service can tell that it

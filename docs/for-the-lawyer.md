@@ -8168,7 +8168,7 @@ the person it was done to. The private notes are not built yet.
    someone else took the call (section on stand-in hosts), under the Identity Check Notice the
    host agreed to, or must that stay with the founder?
 
-## 126. "Someone else took my call", decided by the app and not by staff (new, plan 179, 25 December 2026; asked for by the founder; part 1, the money, and part 2, the one face check, are built; the second report is still a plan)
+## 126. "Someone else took my call", decided by the app and not by staff (new, plan 179, 25 December 2026; asked for by the founder; all three parts are built: the money, the one face check, and the second report with a hold)
 
 **What we plan.** Today, when a customer reports that someone other than the host took his call,
 staff decide whether he is charged, staff close the report, and a second such report from
@@ -8216,9 +8216,9 @@ memberships (section 34). The plan lets the app decide instead:
 **What is built so far (part 1, the money; 25 December 2026).** The app now decides the money as
 described above. New drafts of the Payment Terms (section 8.6) and of the Host Agreement
 (sections 7.4 and 8.3), both of 25 December 2026, say so; before, both said that a person at
-Connect decides. Until the rest is built, a second customer's report still pauses the host's
-account as section 34 describes, and staff can close such a report after comparing the pictures
-by eye. More questions from the build:
+Connect decides. (When this part was built, a second customer's report still paused the host's
+account as section 34 describes; part 3 below changed that.) Staff can still close such a
+report after comparing the pictures by eye. More questions from the build:
 
 8. Both drafts say: "write to [SUPPORT EMAIL] within 60 days of the call and a person will look
    at it". Is that the right promise for a decision made with no person, for a customer and for
@@ -8280,3 +8280,46 @@ changed with the last part. More questions from the build:
     a person's look before its picture is used for a face check. Is the second use of the mark
     covered by what she agreed to at her first check, for hosts who did that check under the
     earlier notice?
+
+**What is built now (part 3, the second report and the hold; 25 December 2026).** A second
+customer's report no longer pauses the host's account. The app puts her on hold by itself:
+nobody can book her, send her a request, ask her for a call now or become her member, and
+"Available now" is off. Her booked calls, her members and their months, monthly contributions
+and her earnings are not touched, and her account is not paused. The hold ends by itself when
+she passes a face check, which she starts from her Home or Hosting page (three tries in 24 hours).
+That pass closes no report: she is asked once more at the door of her next call, and that
+pass closes the reports. She gets one email, in general words (never who reported, never how
+many), and each member of staff gets one that says there is nothing to decide. The second
+customer counts when his report comes within 90 days of the first and the later of the two
+reported calls is one of her next 10 calls after the earlier one. New drafts of 26 December 2026 of the Terms of Service
+(section 9.3a) and of the Privacy Policy say so, and the drafts of the Face Check Notice, the
+Identity Check Notice and the Host Agreement (section 2.7) were corrected. More questions from
+the build:
+
+19. The hold stops a host's new business with no person deciding, and her email gives the
+    reason only in general words: "Customers told Connect that someone other than you took
+    their calls." It does not say who, which calls or how many. For hosts in the EU and the UK
+    (the rules on platforms and their business users, and on decisions made by software): is
+    that enough of a reason, and is "write to us and a person looks at it" enough of a way to
+    complain? Must we name the calls?
+20. A host whose face check fails wrongly (poor light, a changed look, a disability) has
+    three tries in 24 hours and can try again after that, as often as she likes. She can also
+    write to us, and a person looks at it. Until a check passes or that person has looked she
+    stays on hold, and we promise no time for the person's answer. Should the Host Agreement
+    promise one, and does question 4 (her members keep paying meanwhile) change with it?
+21. A person who began to join as her member before the hold and whose card step ends after
+    it becomes a member, and cannot book her until the hold ends. Members are not told about a
+    hold: they find no time to book. Is that acceptable for the days a hold usually lasts, or
+    must such a joining be stopped and the money let go?
+22. Reports of this kind no longer count for the general pause after several reports (Terms,
+    section 9.3a, second point), because they have their own consequence. That sentence of the
+    Terms is general ("several different people ... have reported it"). Should it say that
+    reports of this kind are counted apart?
+23. While our staff have the face check switched off (for example because Amazon's service is
+    down), no hold is placed and an existing one is not in effect, because the host would have
+    no way to end it. A host with two such reports from that time is put on hold only when
+    another report comes. Is there any duty toward customers that this gap breaks?
+24. The Privacy Policy's new draft says that we keep, with the host's account, whether she is
+    on hold and when a hold last ended, and one line for each face check, also one that is
+    not tied to a call. Is the period we propose for those lines (3 years after the account is
+    closed) right for these too?

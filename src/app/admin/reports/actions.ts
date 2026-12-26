@@ -73,7 +73,7 @@ export async function comparedByEyeAction(formData: FormData) {
   let notice = "The report is closed.";
   try {
     if (await isOwnReport(admin.id, String(formData.get("reportId") ?? ""))) throw new ReportError(OWN_REFUSAL);
-    await comparedByEye({ reportId: String(formData.get("reportId") ?? ""), adminId: admin.id, seenNewId: String(formData.get("seenNewId") ?? "") });
+    await comparedByEye({ reportId: String(formData.get("reportId") ?? ""), adminId: admin.id, seenNewId: String(formData.get("seenNewId") ?? ""), seenAt: String(formData.get("seenAt") ?? "") });
   } catch (error) {
     notice = problem(error);
   }

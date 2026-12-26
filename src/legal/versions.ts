@@ -704,7 +704,7 @@ const ONE_FACE_CHECK_NOTICE: DocumentVersion = {
   addedOn: "2026-12-26",
   draft: true,
   summary:
-    "Section 1: you are asked for one face check, before the next call you enter, and no longer before each call until our staff have looked. Section 6: a pass closes the report by itself and says nothing about the call that was reported; a booked call that is cancelled after three failed tries counts as a missed call; and if Stripe no longer has the picture from your identity check, you are asked to do the identity check again.",
+    "Section 1: you are asked for one face check, before the next call you enter, and no longer before each call until our staff have looked. If another customer tells us the same within your next 10 calls or within 90 days, whichever ends first, you are put on hold: nobody can book you until you pass a face check, which you can start yourself; your booked calls and your members stay. Section 6: a pass closes the report by itself and says nothing about the call that was reported; a booked call that is cancelled after three failed tries counts as a missed call; and if Stripe no longer has the picture from your identity check, you are asked to do the identity check again.",
 };
 const ONE_FACE_CHECK_ID_NOTICE: DocumentVersion = {
   version: "2026-12-26",
@@ -712,7 +712,32 @@ const ONE_FACE_CHECK_ID_NOTICE: DocumentVersion = {
   addedOn: "2026-12-26",
   draft: true,
   summary:
-    "Section 3a: a host about whom a report that someone else took a call is open is asked for one face check, before the next call, and a pass closes the report. If Stripe no longer has the picture of the host's face, the host is asked to do the identity check again.",
+    "Section 3a: a host about whom a report that someone else took a call is open is asked for one face check, before the next call, and a pass closes the report. If Stripe no longer has the picture of the host's face, the host is asked to do the identity check again. A second customer's report puts the host on hold until the host passes a face check.",
+};
+/**
+ * The drafts of 26 December 2026 of the Terms of Service and the Privacy Policy
+ * (plans/179-someone-else-took-my-call-without-staff.md, part 3): a second customer's report no longer pauses the
+ * host's account. It puts her on hold, which cancels nothing and ends when she passes a face check. Both also say
+ * now what parts 1 and 2 built: the Service decides the charge, one face check, and the identity check again when
+ * Stripe has no picture. The versions before these were online as drafts, so these are new files. A draft follows
+ * a draft: nothing was in force, and nobody is emailed. (The Face Check Notice's and the Identity Check Notice's
+ * drafts of 26 December and the Host Agreement's of 25 December were never online, and say it corrected in place.)
+ */
+const HOLD_TERMS: DocumentVersion = {
+  version: "2026-12-26",
+  effectiveFrom: "2026-12-26",
+  addedOn: "2026-12-26",
+  draft: true,
+  summary:
+    "Section 9.3a: when a customer reports that someone else took a host's call, the Service decides what that call is charged, asks the host for one face check before the host's next call, and closes the report when the host passes. A second customer's report within the host's next 10 calls or within 90 days, whichever ends first, no longer pauses the host's account: the host is put on hold, so that nobody can book the host until the host passes a face check, and calls already booked and memberships stay as they are.",
+};
+const HOLD_PRIVACY: DocumentVersion = {
+  version: "2026-12-26",
+  effectiveFrom: "2026-12-26",
+  addedOn: "2026-12-26",
+  draft: true,
+  summary:
+    "Sections 4.2, 4.3, 7 and \"Steps the Service takes by itself\": a host about whom a customer reported that someone else took a call is asked for one face check before the next call, and no longer before each call until our staff have looked; a pass closes the report. A second customer's report puts the host on hold until the host passes a face check, in place of pausing the account. We keep one line for each face check, and whether a host is on hold.",
 };
 const STAND_IN_MONEY_HOST_AGREEMENT: DocumentVersion = {
   version: "2026-12-25",
@@ -720,7 +745,7 @@ const STAND_IN_MONEY_HOST_AGREEMENT: DocumentVersion = {
   addedOn: "2026-12-25",
   draft: true,
   summary:
-    "Sections 7.4 and 8.3: when a customer reports that someone else took your call, the Service decides by itself, from the complete record of the call, with no person taking part: if the two of you were in the call together for 3 minutes or less, the customer is not charged and you earn nothing from that call; together for longer, the call is paid as any other. A person finishes a refund the Service cannot make by itself, and your share of that call waits until then. Section 2.7: you are asked for one face check before your next call, and a pass closes the report; section 17.2a: a booked call the Service cancelled because you did not pass the face check counts as missed. You can write to us if you think the decision is wrong.",
+    "Sections 7.4 and 8.3: when a customer reports that someone else took your call, the Service decides by itself, from the complete record of the call, with no person taking part: if the two of you were in the call together for 3 minutes or less, the customer is not charged and you earn nothing from that call; together for longer, the call is paid as any other. A person finishes a refund the Service cannot make by itself, and your share of that call waits until then. Section 2.7: you are asked for one face check before your next call, and a pass closes the report; a second customer's report within your next 10 calls or within 90 days, whichever ends first, puts you on hold, which cancels nothing and ends when you pass a face check; section 17.2a: a booked call the Service cancelled because you did not pass the face check counts as missed. You can write to us if you think the decision is wrong.",
 };
 /**
  * The second legal review, of 23 December 2026 (docs/legal/lawyer-review-2026-12-23/): every point of
@@ -768,12 +793,13 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
       RESERVE_TERMS,
       HOSTS_SEE_ACCOUNTS_TERMS,
       secondReview("terms-of-service"),
+      HOLD_TERMS,
     ],
   },
   "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS, SAVED_CARDS_PAYMENT_TERMS, BLOCK_CANCELS_PAYMENT_TERMS, CALL_NOW_CARD_PAYMENT_TERMS, KNOWN_CARD_PAYMENT_TERMS, secondReview("payment-terms"), STAND_IN_MONEY_PAYMENT_TERMS] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"]), secondReview("community-rules")] },
   "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT, FOLLOWERS_HOST_AGREEMENT, MISSED_CALLS_HOST_AGREEMENT, FOLLOWER_HOST_PAGE_HOST_AGREEMENT, SELF_EMPLOYED_HOST_AGREEMENT, TIP_FEE_HOST_AGREEMENT, HOSTS_SEE_ACCOUNTS_HOST_AGREEMENT, KNOWN_CARD_HOST_AGREEMENT, AWAY_PAUSE_HOST_AGREEMENT, secondReview("host-agreement"), STAND_IN_MONEY_HOST_AGREEMENT] },
-  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY, PAY_AFTER_PRIVACY, FOLLOWERS_PRIVACY, FOLLOWER_HOST_PAGE_PRIVACY, FACEBOOK_SIGN_IN_PRIVACY, EMAIL_THROUGH_AMAZON_PRIVACY, SAVED_CARDS_PRIVACY, CUSTOMERS_CONNECT_PRIVACY, HOSTS_SEE_ACCOUNTS_PRIVACY, TIME_WAITS_PRIVACY, UNFOLLOW_ON_HER_PAGE_PRIVACY, POST_RESULTS_PRIVACY, CUSTOMER_VIDEOS_PRIVACY, QUIET_HOST_PRIVACY, secondReview("privacy-policy", "2026-12-25")] },
+  "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY, PAY_AFTER_PRIVACY, FOLLOWERS_PRIVACY, FOLLOWER_HOST_PAGE_PRIVACY, FACEBOOK_SIGN_IN_PRIVACY, EMAIL_THROUGH_AMAZON_PRIVACY, SAVED_CARDS_PRIVACY, CUSTOMERS_CONNECT_PRIVACY, HOSTS_SEE_ACCOUNTS_PRIVACY, TIME_WAITS_PRIVACY, UNFOLLOW_ON_HER_PAGE_PRIVACY, POST_RESULTS_PRIVACY, CUSTOMER_VIDEOS_PRIVACY, QUIET_HOST_PRIVACY, secondReview("privacy-policy", "2026-12-25"), HOLD_PRIVACY] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"]), secondReview("copyright-policy")] },
   "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"]), ID_BEFORE_CALL_NOTICE, ONE_ID_NOTICE, secondReview("identity-check-notice"), ONE_FACE_CHECK_ID_NOTICE] },
   /** The short notice beside the box that is ticked before a face check (plans/62-stand-in-hosts.md, part 4, decision 34). The consent is a line for this document. */

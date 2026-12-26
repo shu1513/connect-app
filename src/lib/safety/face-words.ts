@@ -16,6 +16,7 @@
 import { APP_NAME } from "@/lib/home/app-name";
 import { APP_WORDS } from "@/lib/home/app-words";
 import { ID_CHECK_WORDS } from "@/lib/home/id-check-words";
+import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
 import { SAFETY_APP_WORDS } from "@/lib/home/safety-app-words";
 import { say } from "@/lib/home/say";
 import { ENGLISH_SAFETY_EMAIL, type SafetyEmailWords } from "./email-words";
@@ -37,6 +38,15 @@ export const mayDeclineFaceCheck = (country: string): boolean => BY_EYE_COUNTRIE
 /** The address of the website's page for one call's face check. The phone app opens exactly this page. */
 export const faceCheckPage = (callId: string): string => `/face-check?call=${callId}`;
 
+/**
+ * The address of the page for the check a host on hold starts from her own pages (plans/179, part 3): the same
+ * page with no call. The phone apps open exactly this page too.
+ */
+export const HOLD_CHECK_PAGE = "/face-check";
+
+/** In the place of a call's id, for the check that belongs to no call: the one that lifts a hold. */
+export const NO_CALL = "";
+
 /** The name of the notice a host agrees to: a legal document's own name, English for good. */
 export const FACE_NOTICE_NAME = "Face Check Notice";
 
@@ -46,14 +56,14 @@ export const FACE_NOTICE_NAME = "Face Check Notice";
  * "open it on its own page", the area "id-check"; "Cannot reach {app}. …", the area "app"; "Do the face check",
  * the area "safety-app").
  */
-export type FaceSaid = { own: FaceCheckWords; terms: FaceCheckTerms; refusals: FaceCheckRefusals; shared: { noticeDraft: string; noticeOpen: string; unreachable: string; button: string }; language: string };
+export type FaceSaid = { own: FaceCheckWords; terms: FaceCheckTerms; refusals: FaceCheckRefusals; shared: { noticeDraft: string; noticeOpen: string; unreachable: string; button: string; /** "Back to Hosting", the area "host-profile": under the check a host on hold starts from her own pages. */ backToHosting: string }; language: string };
 
 /** The same in English. */
 export const ENGLISH_FACE: FaceSaid = {
   own: FACE_CHECK_WORDS,
   terms: FACE_CHECK_TERMS,
   refusals: FACE_CHECK_REFUSALS,
-  shared: { noticeDraft: ID_CHECK_WORDS.noticeDraft, noticeOpen: ID_CHECK_WORDS.noticeOpen, unreachable: APP_WORDS.unreachable, button: SAFETY_APP_WORDS.faceCheck },
+  shared: { noticeDraft: ID_CHECK_WORDS.noticeDraft, noticeOpen: ID_CHECK_WORDS.noticeOpen, unreachable: APP_WORDS.unreachable, button: SAFETY_APP_WORDS.faceCheck, backToHosting: HOST_PROFILE_WORDS.backToHosting },
   language: "en",
 };
 
@@ -117,16 +127,43 @@ export function faceHostEmail(said: SafetyEmailWords, input: { name: string; app
 }
 
 /**
- * In English, in the form the code had before plans/171, piece 4g: a text, or a function that fills one. For
- * logs, the check script and staff's emails; a screen reads the areas in its reader's language (`faceSaidIn`).
- * Never listed as an area: it holds functions.
+ * The one email to a host who is put on hold (plans/179, part 3, decision 16), in HER language. In general words:
+ * never who reported, never how many.
  */
+export function holdHostEmail(said: SafetyEmailWords, input: { name: string; appUrl: string; supportEmail: string }): { subject: string; text: string } {
+  const { terms, frame, language } = said;
+  return {
+    subject: terms.holdSubject,
+    text: [
+      frame.hi(input.name),
+      "",
+      say(terms.holdReported, { app: APP_NAME }, language),
+      "",
+      terms.holdWhat,
+      "",
+      say(terms.holdCheck, { url: `${input.appUrl}${HOLD_CHECK_PAGE}` }, language),
+      "",
+      say(said.mistake as string, { supportEmail: input.supportEmail }, language),
+    ].join("\n"),
+  };
+}
+
+/** Beside the button of the check from her own pages, once a try is used: "2 of 3 tries left today". */
+export function holdTriesShown(said: FaceSaid, left: number): string | null {
+  return left < FACE_TRIES ? say(said.own.holdTries, { left, tries: FACE_TRIES }, said.language) : null;
+}
+
 /**
  * Written on the booking of a call that Connect cancelled because its host did not pass the face check before it
  * (face-check.ts, `cancelIfNotStarted`). Shown to nobody; the helper that counts missed calls reads it.
  */
 export const KEPT_OUT_BY_FACE_CHECK = "the host did not pass the face check";
 
+/**
+ * In English, in the form the code had before plans/171, piece 4g: a text, or a function that fills one. For
+ * logs, the check script and staff's emails; a screen reads the areas in its reader's language (`faceSaidIn`).
+ * Never listed as an area: it holds functions.
+ */
 export const FACE_WORDS = {
   title: FACE_CHECK_WORDS.title,
   /** At the door of a call, on the website and in the phone app: no entry until the check is done. */
@@ -174,6 +211,24 @@ export const FACE_WORDS = {
   /** Stripe will not hand out the picture of her face (or Amazon cannot read it): no check can be made, and she stays out until staff have looked. */
   noIdPicture: (supportEmail: string) => say(FACE_CHECK_REFUSALS.noIdPicture, { supportEmail }, "en"),
 
+  /** A host on hold (plans/179, part 3): her box, her email, and the page of the check she starts herself. */
+  holdNotice: FACE_CHECK_WORDS.holdNotice,
+  whyHold: FACE_CHECK_TERMS.whyHold,
+  holdDone: FACE_CHECK_REFUSALS.holdDone,
+  holdNotNeeded: FACE_CHECK_REFUSALS.holdNotNeeded,
+  holdNoTries: (supportEmail: string) => say(FACE_CHECK_REFUSALS.holdNoTries, { tries: FACE_TRIES, supportEmail }, "en"),
+  holdSaidNo: (supportEmail: string) => say(FACE_CHECK_REFUSALS.holdSaidNo, { supportEmail }, "en"),
+  holdNewIdNeeded: FACE_CHECK_REFUSALS.holdNewIdNeeded,
+  holdSubject: ENGLISH_SAFETY_EMAIL.terms.holdSubject,
+  holdText: (name: string, appUrl: string, supportEmail: string) => holdHostEmail(ENGLISH_SAFETY_EMAIL, { name, appUrl, supportEmail }).text,
+  /** Staff's email when a host is put on hold: nothing to decide. English for good. */
+  holdStaffSubject: (hostName: string) => `A host is on hold: ${hostName}`,
+  holdStaffText: (host: { name: string; email: string }, link: string) =>
+    `The app has put ${host.name} (${host.email}) on hold by itself: two different customers reported that someone else took their paid call with this host. Nobody can book the host, send a request or become a member until the host passes a face check. No call and no membership was cancelled, and no money moved.\n\nThere is nothing to decide. The hold lifts by itself when the host passes a face check. The reports:\n${link}`,
+  /** Staff's emails about the check that lifts a hold: once a day for each host and kind. */
+  holdCheckStaffSubject: (kind: Exclude<StaffNote, "failed">, hostName: string) => (kind === "declined" ? `Please compare by eye: ${hostName}` : `Face check cannot be made: ${hostName}`),
+  holdCheckStaffText: (kind: Exclude<StaffNote, "failed">, hostName: string, references: string, link: string) => `${HOLD_STAFF_SAYS[kind](hostName)}\n\nThe open report about this host (${references}):\n${link}`,
+
   /** Staff's emails: one to each admin, once for each call and kind. English for good: only staff read them. */
   staffSubject: (kind: StaffNote, hostName: string) => (kind === "failed" ? `Face check not passed: ${hostName}` : kind === "declined" ? `Please compare by eye: ${hostName}` : `Face check cannot be made: ${hostName}`),
   staffText: (kind: StaffNote, hostName: string, callStart: string, references: string, link: string) => `${STAFF_SAYS[kind](hostName, callStart)}\n\nThe open report about this host (${references}):\n${link}`,
@@ -181,6 +236,16 @@ export const FACE_WORDS = {
 
 /** What staff are emailed about: three fails; a host who may say no did; the check is switched on but not set up; Stripe has no usable ID picture. */
 export type StaffNote = "failed" | "declined" | "not_set_up" | "no_id_picture";
+
+/** The same for the check a host on hold starts from her own pages: it belongs to no call. */
+const HOLD_STAFF_SAYS: Record<Exclude<StaffNote, "failed">, (hostName: string) => string> = {
+  declined: (host) =>
+    `${host} is on hold and did not agree to the face check by machine; the host is based in the EU or the UK, where a host may say no. Please compare by eye: the host's ID picture at Stripe, the customers' pictures, and the host's public videos. Then press "I compared: it is her" on a report: that lifts the hold.`,
+  not_set_up: (host) =>
+    `${host} is on hold and wanted to do the face check that lifts it, but the face check is switched on and not set up (an Amazon setting or the restricted Stripe key is missing). Nobody can book the host until it is set up, or the face check is switched off on the Settings page.`,
+  no_id_picture: (host) =>
+    `${host} is on hold and could not do the face check that lifts it: the picture from the host's identity check could not be fetched from Stripe or could not be read. Nobody can book the host until that works again, or the face check is switched off on the Settings page.`,
+};
 
 const STAFF_SAYS: Record<StaffNote, (hostName: string, callStart: string) => string> = {
   failed: (host, start) =>

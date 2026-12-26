@@ -42,6 +42,8 @@ export type HostFacts = {
   callsPausedAt: Date | null;
   callsPauseLift: string | null;
   callsPauseReason: string | null;
+  /** On hold after a second report "Someone else took my call" (plans/179, part 3). */
+  onHoldAt: Date | null;
   identity: { passed: boolean; checkId: string | null; verifiedName: string | null };
   /** Her confirmed Instagram, YouTube or TikTok accounts. */
   accounts: { id: string; network: string; nameKey: string; url: string }[];
@@ -82,6 +84,7 @@ export async function personFacts(id: string, now: Date): Promise<PersonFacts | 
       callsPausedAt: profile.callsPausedAt,
       callsPauseLift: profile.callsPauseLift,
       callsPauseReason: profile.callsPauseReason,
+      onHoldAt: profile.onHoldAt,
       identity: { passed: identity.passed, checkId: identity.checkId, verifiedName: identity.verifiedName },
       accounts,
       photoId: photos.find((photo) => !photo.lockedAt)?.id ?? null,

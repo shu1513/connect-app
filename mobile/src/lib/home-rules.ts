@@ -43,6 +43,15 @@ export function isCallsPauseOrNone(value: unknown): boolean {
   return isThing(value) && isText(value.title) && value.title !== "" && Array.isArray(value.paragraphs) && value.paragraphs.length > 0 && value.paragraphs.every(isSentence) && (value.button === null || (isText(value.button) && value.button !== ""));
 }
 
+/**
+ * The box of a host who is on hold (plans/179, part 3): absent from a server from before it, null for everyone it
+ * is not for. A box that is there has its sentence, its button's label, and the one page the button opens.
+ */
+export function isHoldOrNone(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  return isThing(value) && isText(value.sentence) && value.sentence !== "" && isText(value.button) && value.button !== "" && value.page === "/face-check";
+}
+
 const isCents = (value: unknown): boolean => typeof value === "number" && Number.isInteger(value) && value >= 0;
 
 /**
@@ -170,6 +179,8 @@ export function isHome(data: unknown): data is AppHome {
   if (!(hosting.insights === undefined || isTextOrNull(hosting.insights))) return false;
   // (`callsPause`, the box of a host who is not taking calls, came with plans/99: the same. The screen then draws no box.)
   if (!isCallsPauseOrNone(hosting.callsPause)) return false;
+  // (`hold`, the box of a host who is on hold, came with plans/179: the same.)
+  if (!isHoldOrNone(hosting.hold)) return false;
   return hosting.visits === undefined || hosting.visits === null || (Array.isArray(hosting.visits) && hosting.visits.every(isText));
 }
 

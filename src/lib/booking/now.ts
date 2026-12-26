@@ -28,6 +28,7 @@ import { bookedSoonRefusal } from "./available-now-said";
 import { bookedSoon, isAvailableNow, NO_END, NOW, startedHere } from "./now-rules";
 import { PASSED_OVER } from "./rules";
 import { EMAILS, followEmailsOn } from "@/lib/follows/rules";
+import { holdCounts } from "@/lib/safety/hold";
 
 /**
  * How a host's "available now" stands, for the place that asks. `period`: the name of the period that is running
@@ -74,10 +75,10 @@ async function startsSoon(reader: Pick<typeof db, "select">, hostId: string, now
   return bookedSoon(await takenAsHost(reader, hostId, now), now);
 }
 
-/** Whether this host is paused for missed calls (plans/99-host-misses-calls.md). */
+/** Whether this host is paused for missed calls (plans/99-host-misses-calls.md), or on hold (plans/179, part 3). */
 async function notTakingCalls(reader: Pick<typeof db, "select">, hostId: string): Promise<boolean> {
-  const [row] = await reader.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
-  return Boolean(row?.callsPausedAt);
+  const [row] = await reader.select({ callsPausedAt: schema.hostProfiles.callsPausedAt, onHoldAt: schema.hostProfiles.onHoldAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  return Boolean(row?.callsPausedAt) || (await holdCounts(reader, row?.onHoldAt));
 }
 
 /**
@@ -246,6 +247,12 @@ export async function stillHere(hostId: string, now: Date, place: string | null 
     // over, whichever place switched it on, and it stays off after the call until she slides it on again. The
     // website's page ends it anyway when she goes to her call; this makes the phone apps, which stay open, the same.
     if (await callUnderWay(tx, hostId, now)) {
+      const [cleared] = await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, availablePeriod: null, availablePlace: null, announceAt: null }).where(eq(schema.hostCalendars.userId, hostId)).returning();
+      return { calendar: cleared, lapsed: true };
+    }
+    // She is not taking calls: on hold (plans/179, part 3), with a period that began while staff had the face check
+    // switched off and the hold was not in effect. Switched on again, the period ends at her next sign of life.
+    if (await notTakingCalls(tx, hostId)) {
       const [cleared] = await tx.update(schema.hostCalendars).set({ availableUntil: null, availableSeenAt: null, availablePeriod: null, availablePlace: null, announceAt: null }).where(eq(schema.hostCalendars.userId, hostId)).returning();
       return { calendar: cleared, lapsed: true };
     }

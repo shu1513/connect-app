@@ -36,6 +36,7 @@ import { answeredByItself } from "@/lib/quality-member/words";
 import { needsAnAnswer, requestViewOf } from "@/lib/refunds/requests";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { END_WORDS, endMoneyFor } from "./end-words";
+import { holdCounts } from "@/lib/safety/hold";
 
 /** One payment of the call (its own, or one for time added during it), with what its receipt is written from. */
 export type ResultsReceipt = {
@@ -151,7 +152,7 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
   const [hostProfile] =
     role === "customer"
       ? await db
-          .select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle, callsPausedAt: schema.hostProfiles.callsPausedAt })
+          .select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle, callsPausedAt: schema.hostProfiles.callsPausedAt, onHoldAt: schema.hostProfiles.onHoldAt })
           .from(schema.hostProfiles)
           .where(eq(schema.hostProfiles.userId, call.hostId))
       : [];
@@ -168,8 +169,8 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
   // For a customer, the way back to the host's page: only while that page can really be opened
   // (approved, not hidden, account open), and never across a block in either direction. Never after the earlier button.
   const openPage = hostProfile ? await publicProfile(hostProfile.handle) : null;
-  // Nor while she is not taking calls (plans/99, plans/155): nobody can book her then.
-  const bookAgain = hostProfile && openPage && !hostProfile.callsPausedAt && !(await isBlockedEitherWay(userId, call.hostId)) && !oldStop ? hostProfile.handle : null;
+  // Nor while she is not taking calls (plans/99, plans/155), or is on hold (plans/179, part 3): nobody can book her then.
+  const bookAgain = hostProfile && openPage && !hostProfile.callsPausedAt && !(await holdCounts(db, hostProfile.onHoldAt)) && !(await isBlockedEitherWay(userId, call.hostId)) && !oldStop ? hostProfile.handle : null;
   // The call he already has with her after this one (booked, not cancelled, not over already, still to come): then her calendar is not
   // put in front of the stars, and the stars' page says when it is (the founder, 21 December 2026).
   const [nextBooked = null] =

@@ -23,6 +23,7 @@ import { NOW } from "./now-rules";
 import { cardStaysInAccount, DECLINED_BY_HOST, movedKeyPart, PASSED_OVER, TIME_TAKEN } from "./rules";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { holdCounts } from "@/lib/safety/hold";
 
 type Writer = Pick<typeof db, "insert" | "select">;
 /** `language`: what the person's account keeps, read beside the time zone. What they are written to in: `receiverLanguages`. */
@@ -243,8 +244,9 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
     // Booked from a membership: no request, no answer from the host, and no hold on a card.
     const amount = moneyText(booking.totalCents);
     // A host who is paused for missed calls cannot be booked for now (plans/99-host-misses-calls.md): the email must not say she can.
-    const [hostPage] = await tx.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, booking.hostId));
-    const hostNotTakingCalls = Boolean(hostPage?.callsPausedAt);
+    // (Nor a host on hold, plans/179, part 3.)
+    const [hostPage] = await tx.select({ callsPausedAt: schema.hostProfiles.callsPausedAt, onHoldAt: schema.hostProfiles.onHoldAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, booking.hostId));
+    const hostNotTakingCalls = Boolean(hostPage?.callsPausedAt) || (await holdCounts(tx, hostPage?.onHoldAt));
     // Where the call's time went, as a line of its own. (No line when there is nothing to say of it.)
     const back =
       memberMoney === "free"

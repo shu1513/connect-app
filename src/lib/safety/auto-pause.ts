@@ -38,9 +38,10 @@ const since90 = (now: Date) => new Date(now.getTime() - AUTO_PAUSE.withinDays * 
  * counts, whoever makes it: the founder's rule of 17 December 2026 (plans/144-text-posts-by-hosts.md,
  * F7). Only reports about a person count: from a call, a request, a page or a message.
  *
- * A report "Someone else took my call" counts here like any other, with one difference: a report
- * of the host's own about that customer does not take it out (plans/62-stand-in-hosts.md, part 1,
- * decision 9). That reason also has a pause of its own, at the second customer (reports.ts).
+ * A report "Someone else took my call" does not count here (plans/179, part 3, Astra's point 12).
+ * It has a rule of its own: a second customer puts the host on hold, which cancels nothing
+ * (reports.ts, hold.ts). Counted here too, two customers who lie, on top of three other
+ * complaints, would still pause her account and cancel her calls.
  */
 const countedRows = (now: Date, only?: string) => sql`
     select r.reported_id, r.reporter_id, reported.auto_pause_from
@@ -57,11 +58,12 @@ const countedRows = (now: Date, only?: string) => sql`
       and reporter.closed_at is null
       and (reported.auto_pause_from is null or r.created_at > reported.auto_pause_from)
       and not exists (select 1 from "admins" a where a.user_id = r.reported_id)
-      and (r.reason = ${STAND_IN} or not exists (
+      and r.reason <> ${STAND_IN}
+      and not exists (
         select 1 from "reports" back
         where back.reporter_id = r.reported_id and back.reported_id = r.reporter_id
           and back.status = 'open' and back.created_at > ${since90(now)}::timestamptz
-      ))
+      )
       and exists (
         select 1 from "calls" c
         where c.cancelled_at is null

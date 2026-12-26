@@ -1,5 +1,5 @@
 {
-  "id": "171d841f-6ae6-4f34-b1ca-385e8314f9a4",
+  "id": "92bd36fa-4a75-435a-af75-4b1ce991bfe2",
   "prevId": "0ca0f6f2-06f6-4979-80c5-9673454d13d9",
   "version": "7",
   "dialect": "postgresql",
@@ -242,13 +242,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "role": {
-          "name": "role",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'master'"
         }
       },
       "indexes": {},
@@ -4951,7 +4944,7 @@
           "name": "call_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "outcome": {
           "name": "outcome",
@@ -7230,6 +7223,18 @@
         },
         "new_id_by_eye_at": {
           "name": "new_id_by_eye_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "on_hold_at": {
+          "name": "on_hold_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hold_lifted_at": {
+          "name": "hold_lifted_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

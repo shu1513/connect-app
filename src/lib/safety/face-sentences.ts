@@ -26,6 +26,11 @@ export const FACE_CHECK_WORDS = {
   cameraProblem: "The camera could not be used, or the check was stopped. Nothing was counted. Please try again.",
   /** On the check's page, for a host who must do the ID check again first: the way to it. */
   newIdButton: "Do the identity check",
+  // ---- A host on hold (plans/179, part 3): the box on her Home and Hosting pages, and the check she starts from it.
+  /** The box. Its button is "Do the face check" (the area "safety-app"). */
+  holdNotice: "Customers told us that someone other than you took their calls. Nobody can book you until you pass a face check.",
+  /** Beside the button of a check from her own pages: "2 of 3 tries left today". */
+  holdTries: "{left} of {tries, plural, one {# try} other {# tries}} left for now",
 } as const;
 export type FaceCheckWords = typeof FACE_CHECK_WORDS;
 
@@ -44,6 +49,11 @@ export const FACE_CHECK_TERMS = {
   noElsewhere: "You do not have to agree. If you do not, you cannot enter this call, and the customer is not charged for it.",
   noByEye: "You do not have to agree. If you do not, you can still enter this call, and a person on our team compares your pictures by eye instead.",
   enterWithout: "I do not agree: enter without the face check",
+  // ---- The same for a host on hold, who does the check from her own pages (plans/179, part 3).
+  whyHold: "Customers told us that someone other than you took their calls. So we ask for one quick face check before anyone can book you again. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept.",
+  noHoldElsewhere: "You do not have to agree. If you do not, nobody can book you until you do.",
+  noHoldByEye: "You do not have to agree. If you do not, a person on our team compares your pictures by eye instead, and you can be booked again once they have.",
+  compareByEye: "I do not agree: compare by eye",
 } as const;
 export type FaceCheckTerms = typeof FACE_CHECK_TERMS;
 
@@ -70,6 +80,17 @@ export const FACE_CHECK_REFUSALS = {
   newIdNeeded: "Before you enter this call, please do the identity check again. A customer told us that someone else took one of your calls, and the picture from your first identity check is no longer there to compare with.",
   /** Her new ID check showed another ID than her first, or her first is from before IDs were marked: a person compares, and she stays out until then. */
   byEyeWaits: "We could not tell by ourselves that your new identity check shows the same ID as your earlier one, so a person on our team compares the pictures. You cannot enter this call until they have. They have been told. You can also write to {supportEmail}.",
+  // ---- A host on hold, on the page of the check she starts from her own pages (plans/179, part 3).
+  holdNotNeeded: "No face check is needed.",
+  holdDone: "Done. You can be booked again.",
+  /** After the last try of a day. */
+  holdNoTries: "The face check did not pass {tries, plural, one {# time} other {# times}}. You can try again in 24 hours, or write to {supportEmail} and a person will look at it.",
+  /** The same two as at the door of a call, for the check that belongs to no call. */
+  holdNotSetUp: "The face check is not available right now. Our team has been told. You can also write to {supportEmail}.",
+  holdNoIdPicture: "The face check cannot be made: the picture from your identity check could not be used. Our team has been told and will look. You can also write to {supportEmail}.",
+  /** She said no, where she may: a person compares, and the hold stays until then. */
+  holdSaidNo: "A person on our team compares your pictures by eye. You can be booked again once they have. They have been told. You can also write to {supportEmail}.",
+  holdNewIdNeeded: "Please do the identity check again. Customers told us that someone other than you took their calls, and the picture from your first identity check is no longer there to compare with.",
   /** Stripe will not hand out the picture of her face (or Amazon cannot read it): no check can be made, and she stays out until staff have looked. */
   noIdPicture: "The face check cannot be made: the picture from your identity check could not be used. You cannot enter this call until our team has looked. They have been told. You can also write to {supportEmail}.",
 } as const;

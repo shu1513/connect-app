@@ -86,7 +86,14 @@ host passes, the host is asked before entering each call:
   United Kingdom who does not tick it can still enter the call,
   and a member of our staff compares the pictures by eye instead, as section 3 describes. A
   host anywhere else who does not tick it cannot enter that call.
-- Connect keeps one line for each check: who, which call, whether it passed, and when.
+- Connect keeps one line for each check: who, which call (if it was made before one), whether
+  it passed, and when.
+- **If another customer reports the same** within the host's next 10 calls or within 90 days,
+  whichever ends first, the Service puts the host on hold: nobody can book the host until the
+  host passes a face check, which the host can start at any time from the host's own pages.
+  That check is made in the same way. It closes no report: the host is asked once more,
+  before the next call. While the host is on hold, a new identity check that shows the same
+  ID ends the hold and closes no report either.
 - **If Stripe no longer has the picture of the host's face,** no face check can be made. The
   host is asked to do the identity check of section 2 again before the next call, and
   everything this notice says about the identity check holds for that check too. A new check

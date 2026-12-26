@@ -20,8 +20,10 @@ import { ordinaryPayments } from "@/lib/payments/take";
 import { receiverLanguages } from "@/lib/receiver-language";
 import { safetyEmailSaid } from "./email-said";
 import { reportMoneyEmail, type ReportFound } from "./person-emails";
+import { AUTO_PAUSE } from "./auto-pause-rules";
+import { dropHoldIn } from "./hold";
 import { dropNewIdAskIfSettled, holdHostLine } from "./new-id";
-import { chargeAsUsual, giveCallBack, RefundFailedError, togetherInRoom } from "./stand-in";
+import { chargeAsUsual, giveCallBack, RefundFailedError, standInReporters, togetherInRoom } from "./stand-in";
 import { standInGivesUp, standInOutcome, standInStep, type StandInStep } from "./stand-in-rules";
 import { STAND_IN, STAND_IN_NEVER_TOGETHER, STAND_IN_REVIEW_START, STAND_IN_WORDS, standInReferenceOf, type StandInMoney } from "./stand-in-words";
 
@@ -209,6 +211,10 @@ async function write(report: Report, outcome: StandInMoney, neverMet: boolean, t
         .where(and(eq(schema.reports.id, report.id), or(eq(schema.reports.status, "open"), isNotNull(schema.reports.passedCheck))));
       // (With no such report open any more, a new ID check is no longer asked of the host: ./new-id.ts.)
       await dropNewIdAskIfSettled(tx, report.reportedId);
+      // And a hold this report had made is taken back, if two customers no longer stand (plans/179, part 3): a
+      // customer who never met her must not keep her from being booked.
+      const [held] = await tx.select({ onHoldAt: schema.hostProfiles.onHoldAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, report.reportedId)).for("update");
+      if (held?.onHoldAt && (await standInReporters(report.reportedId, tx)) < AUTO_PAUSE.standInReporters) await dropHoldIn(tx, report.reportedId, now);
     }
     if (tell) await tellReporter(tx, report, outcome);
     // The one case that needs a person: every admin is emailed once.

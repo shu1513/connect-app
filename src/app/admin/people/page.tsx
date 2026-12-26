@@ -15,6 +15,7 @@ import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { KEPT_WORDS, refusedForStaff } from "@/lib/safety/id-claims";
 import { MISSED_CALLS_WORDS } from "@/lib/missed-calls/words";
 import { identityState } from "@/lib/safety/identity";
+import { switches } from "@/lib/safety/switches";
 import { requireAdmin } from "@/lib/session";
 import { RULES } from "@/lib/terms";
 import { MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
@@ -56,6 +57,8 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
     return `/admin/people${asked ? `?${asked}` : ""}#everyone`;
   };
 
+  /** A hold is not in effect while staff have the face check switched off (safety/hold.ts). */
+  const holdsCount = !(await switches()).faceCheckOff;
   const [profiles, closed] = await Promise.all([
     db
       .select({ profile: schema.hostProfiles, email: schema.user.email, pausedAt: schema.user.pausedAt, lastActiveAt: schema.user.hostLastActiveAt })
@@ -279,6 +282,12 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                     {profile.callsPausedAt && (
                       <span className="block opacity-80" data-calls-paused={profile.callsPauseReason ?? profile.callsPauseLift ?? ""}>
                         {MISSED_CALLS_WORDS.adminLine(profile.callsPauseLift, profile.callsPauseReason)}
+                      </span>
+                    )}
+                    {/* On hold after a second report "Someone else took my call" (plans/179, part 3). */}
+                    {profile.onHoldAt && holdsCount && (
+                      <span className="block opacity-80" data-on-hold>
+                        On hold
                       </span>
                     )}
                     {profile.status === "pending" && (

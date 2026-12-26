@@ -26,6 +26,7 @@ import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 import { roomLeft } from "./room";
 import { afterTheWait, CARD_STEP_MS, INVITATION_MS, INVITATIONS_PER_PERSON, INVITATIONS_WINDOW_MS, lengthFor, MembershipError, resumeTerms } from "./rules";
 import { MEMBERSHIP_WORDING_VERSION } from "./wording";
+import { holdCounts } from "@/lib/safety/hold";
 
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // What these steps refuse with: the area "membership-refusals" (./refusal-words.ts), each thrown with its entry, so
@@ -75,7 +76,7 @@ export async function mustBeFreeToAgree(tx: Tx, customerId: string, opts: { forT
   if (stopped) throw opts.forTheHost ? new MembershipError(NO.renewalNotBack) : stoppedRefusal(stopped);
 }
 
-export async function mustBeOpen(tx: Tx, hostId: string, customerId: string, opts: { forTheHost?: boolean } = {}): Promise<MembershipOffer> {
+export async function mustBeOpen(tx: Tx, hostId: string, customerId: string, opts: { forTheHost?: boolean; /** Something new begins: an invitation, a joining, a resuming. A host on hold takes none (plans/179, part 3). */ begins?: boolean } = {}): Promise<MembershipOffer> {
   const people = await lockPeople(tx, [hostId, customerId]);
   const host = people.get(hostId);
   const customer = people.get(customerId);
@@ -84,13 +85,16 @@ export async function mustBeOpen(tx: Tx, hostId: string, customerId: string, opt
     throw new MembershipError(opts.forTheHost ? NO.cannotBecomeMember : NOT_AVAILABLE);
   }
   if (!(await membershipsOnFor(hostId, tx))) throw new MembershipError(NO.notOpenNow);
-  const [profile] = await tx.select({ status: schema.hostProfiles.status, pricePer15Cents: schema.hostProfiles.pricePer15Cents, callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  const [profile] = await tx.select({ status: schema.hostProfiles.status, pricePer15Cents: schema.hostProfiles.pricePer15Cents, callsPausedAt: schema.hostProfiles.callsPausedAt, onHoldAt: schema.hostProfiles.onHoldAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   const [settings] = await tx.select({ payoutsReady: schema.hostSettings.payoutsReady, verifiedOnly: schema.hostSettings.verifiedOnly }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
   if (!profile || profile.status !== "approved" || profile.pricePer15Cents <= 0 || !settings?.payoutsReady || !stripeConfigured()) {
     throw new MembershipError(opts.forTheHost ? NO.hostNotReady : NOT_AVAILABLE);
   }
   // A host who is paused for missed calls takes no new member, and nobody resumes with her (plans/99-host-misses-calls.md, rule 10).
-  if (profile.callsPausedAt) throw new MembershipError(opts.forTheHost ? NO.youNotTakingCalls : NO.hostNotTakingCalls);
+  // A host on hold (plans/179, part 3) takes no new member either. But nothing her members have is touched: a
+  // member who keeps his membership, or an offer of more or less time, is not something new (the founder: a hold
+  // must cost her no member).
+  if (profile.callsPausedAt || (opts.begins && (await holdCounts(tx, profile.onHoldAt)))) throw new MembershipError(opts.forTheHost ? NO.youNotTakingCalls : NO.hostNotTakingCalls);
   const [offer] = await tx.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, hostId));
   if (!offer || !offer.on) throw new MembershipError(opts.forTheHost ? NO.switchOnFirst : NO.hostNotOffering);
   if (settings.verifiedOnly && !(await identityState(customerId, tx)).passed) {
@@ -142,7 +146,7 @@ export async function invite(input: { hostId: string; customerId: string; now: D
   if (hostId === customerId) throw new MembershipError(NO.inviteYourself);
   return db.transaction(async (tx) => {
     await lockCalendar(tx, hostId);
-    const offer = await mustBeOpen(tx, hostId, customerId, { forTheHost: true });
+    const offer = await mustBeOpen(tx, hostId, customerId, { forTheHost: true, begins: true });
     if (!(await hadACall(tx, hostId, customerId, now))) throw new MembershipError(NO.inviteAfterCall);
     const [live] = await tx.select().from(schema.memberships).where(and(eq(schema.memberships.hostId, hostId), eq(schema.memberships.customerId, customerId), ne(schema.memberships.status, "ended"))).for("update");
     if (live && live.status === "paused") throw new MembershipError(NO.pausedMember);
@@ -274,7 +278,7 @@ export async function join(input: { customerId: string; inviteId: string; reques
     const before = await alreadyAsked(tx, requestId, found.id);
     if (before) return before;
     if (input.wordingVersion !== MEMBERSHIP_WORDING_VERSION) throw new MembershipError(STALE_WORDING);
-    const offer = await mustBeOpen(tx, found.hostId, customerId);
+    const offer = await mustBeOpen(tx, found.hostId, customerId, { begins: true });
     await mustBeFreeToAgree(tx, customerId, { forApp: input.fromApp });
     const membership = await lockMembership(tx, found.id);
     const now = afterTheWait(input.now);
@@ -319,7 +323,7 @@ export async function resume(input: {
     const before = await alreadyAsked(tx, requestId, membershipId);
     if (before) return before;
     if (input.wordingVersion !== MEMBERSHIP_WORDING_VERSION) throw new MembershipError(STALE_WORDING);
-    const offer = await mustBeOpen(tx, found.hostId, customerId);
+    const offer = await mustBeOpen(tx, found.hostId, customerId, { begins: true });
     await mustBeFreeToAgree(tx, customerId, { forApp: input.fromApp });
     const membership = await lockMembership(tx, membershipId);
     const now = afterTheWait(input.now);
