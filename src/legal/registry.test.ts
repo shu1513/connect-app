@@ -206,6 +206,40 @@ describe("the list of legal documents", () => {
     for (const part of ["you are asked for one face check before the next call you enter", "A pass closes the report.", "a booked call that the Service cancelled because you did not pass the face check in three tries (section 2.7) counts as missed"]) expect(host).toContain(part);
   });
 
+  // plans/179, part 3: a second customer's report puts the host on hold, which cancels nothing. No account pause.
+  it("the newest agreements say that a second report puts a host on hold until a face check, and cancels nothing (plans/179, part 3)", () => {
+    const flat = (name: "face-check-notice" | "identity-check-notice" | "host-agreement" | "terms-of-service" | "privacy-policy") => textOf(name, versionsOf(name).at(-1)!.version)!.replace(/\s+/g, " ");
+    const notice = flat("face-check-notice");
+    for (const part of [
+      "If another customer tells us the same about you within your next 10 calls or within 90 days, whichever ends first, the Service puts you **on hold**",
+      "The calls you have booked, your members and the monthly contributions to your project stay as they are.",
+      "a pass ends the hold, and you can be booked again. It closes no report: you are asked once more, before the next call you enter",
+      "up to 3 times a day. Nothing is cancelled because of it, and you stay on hold.",
+    ]) expect(notice).toContain(part);
+    expect(flat("identity-check-notice")).toContain("the Service puts the host on hold: nobody can book the host until the host passes a face check, which the host can start at any time from the host's own pages.");
+    const host = flat("host-agreement");
+    expect(host).toContain("**On hold.** If another customer tells us the same within your next 10 calls or within 90 days, whichever ends first, the Service puts you on hold by itself, without a person deciding");
+    expect(host).toContain("Your account is not paused. The calls you have booked, your members and the monthly contributions to your project stay as they are, and no money moves because of the hold.");
+    // The Terms of Service and the Privacy Policy had been online as drafts: new versions, of 26 December.
+    for (const name of ["terms-of-service", "privacy-policy"] as const) expect(versionsOf(name).at(-1), name).toMatchObject({ version: "2026-12-26", effectiveFrom: "2026-12-26", addedOn: "2026-12-26", draft: true });
+    const terms = flat("terms-of-service");
+    expect(terms).toContain("it puts the host on hold: nobody can book that host, ask that host for a call or become that host's member until the host passes a face check. Calls that are already booked and memberships stay as they are, and the host's account is not paused;");
+    expect(terms).not.toContain("pauses a host's account when two different customers have reported that someone else took");
+    const privacy = flat("privacy-policy");
+    expect(privacy).toContain("the host is put on hold: nobody can book that host until the host passes a face check. The host's booked calls and memberships stay as they are.");
+    expect(privacy).toContain("that host is asked for one face check, before the next call the host enters");
+    expect(privacy).not.toContain("a host's account is paused when more than one customer has reported this");
+    // The versions before keep their words: a shown version is never edited.
+    expect(textOf("terms-of-service", "2026-12-23")!.replace(/\s+/g, " ")).toContain("pauses a host's account when two different customers have reported that someone else took");
+    expect(textOf("privacy-policy", "2026-12-25")!.replace(/\s+/g, " ")).toContain("a host's account is paused when more than one customer has reported this");
+    // Nothing else of the two changed: each differs from the version before in the lines of this change only.
+    const changed = (name: "terms-of-service" | "privacy-policy", before: string) => {
+      const [old, now] = [textOf(name, before)!.split("\n"), textOf(name, "2026-12-26")!.split("\n")];
+      return old.filter((line) => !now.includes(line)).length;
+    };
+    expect([changed("terms-of-service", "2026-12-23"), changed("privacy-policy", "2026-12-25")]).toEqual([3, 8]);
+  });
+
   // And the Identity Check Notice, which is the public policy on face data, has the face check and the rule for destroying face data from its third draft on.
   it("the third draft of the Identity Check Notice has the face check and the rule for destroying face data, and keeps what the second said", () => {
     const text = textOf("identity-check-notice", "2026-12-01")!.replace(/\s+/g, " ");
@@ -296,12 +330,14 @@ describe("which version is in effect", () => {
     expect(comingVersion("terms-of-service", at("2026-12-15T00:00:00Z"))?.version).toBe("2026-12-17");
     // (From 17 to 22 December the draft of 23 December was coming: the second legal review.)
     expect(comingVersion("terms-of-service", at("2026-12-17T00:00:00Z"))?.version).toBe("2026-12-23");
-    expect(comingVersion("terms-of-service", at("2026-12-23T00:00:00Z"))).toBeNull();
+    // (From 23 to 25 December the draft of 26 December was coming: plans/179, part 3, the hold.)
+    expect(comingVersion("terms-of-service", at("2026-12-23T00:00:00Z"))?.version).toBe("2026-12-26");
+    expect(comingVersion("terms-of-service", at("2026-12-26T00:00:00Z"))).toBeNull();
   });
 
   it("a version whose day has not come is coming, and becomes the current one on its day, at the start of the day in UTC", () => {
     withExtra(extra({}), () => {
-      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-23");
+      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-26");
       expect(comingVersion("terms-of-service", at("2027-04-14T23:59:59Z"))?.version).toBe("2027-03-01");
       expect(currentVersion("terms-of-service", at("2027-04-15T00:00:00Z")).version).toBe("2027-03-01");
       expect(comingVersion("terms-of-service", at("2027-04-15T00:00:00Z"))).toBeNull();
@@ -348,14 +384,17 @@ describe("which version is in effect", () => {
     // (And the Payment Terms one of 25 December 2026: plans/179, part 1, section 8.6.)
     const newest = generalStamp(at("2026-12-25T00:00:00Z"));
     expect(newest).toBe("terms-of-service@2026-12-23|payment-terms@2026-12-25|community-rules@2026-12-23");
+    // (And the Terms of Service one of 26 December 2026: plans/179, part 3, section 9.3a.)
+    const last = generalStamp(at("2026-12-26T00:00:00Z"));
+    expect(last).toBe("terms-of-service@2026-12-26|payment-terms@2026-12-25|community-rules@2026-12-23");
     withExtra(extra({}), () => {
-      expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(newest);
+      expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(last);
       expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-25|community-rules@2026-12-23");
     });
     // A new Host Agreement sends nobody back to the welcome step.
     DOCUMENTS["host-agreement"].versions.push(extra({}));
     try {
-      expect(generalStamp(at("2027-05-01T00:00:00Z"))).toBe(newest);
+      expect(generalStamp(at("2027-05-01T00:00:00Z"))).toBe(last);
     } finally {
       DOCUMENTS["host-agreement"].versions.pop();
     }
@@ -399,7 +438,7 @@ describe("which version is in effect", () => {
   });
 
   it("the newest Privacy Policy says what is kept for someone who asks to be told when a host has a time open (plans/149)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-6)!.version).toBe("2026-12-19");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-7)!.version).toBe("2026-12-19");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-19");
     expect(privacy).toContain('If you press "Notify me when a time opens" on a host\'s page, we keep which host it is, the hours of the week you marked,');
@@ -411,14 +450,14 @@ describe("which version is in effect", () => {
   });
 
   it("the newest Privacy Policy names \"Unfollow\" on the host's page as the way out of the follow a call brings: the page after a call has no \"Don't follow\" (plans/157)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-5)!.version).toBe("2026-12-21");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-6)!.version).toBe("2026-12-21");
     const privacy = textOf("privacy-policy", "2026-12-21")!.replace(/\s+/g, " ");
     expect(privacy).toContain("A call with a host that took place also makes you follow that host. You can unfollow at any time on the host's page, and a host you unfollowed is not followed again for you.");
     expect(privacy).not.toContain("Don't follow");
   });
 
   it("the newest Privacy Policy names the one advertising email to a quiet host in the United States, and the link that stops it (plans/170)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-2)!.version).toBe("2026-12-24");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-3)!.version).toBe("2026-12-24");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-24");
     expect(privacy).toContain("| Email a host in the United States who has not used their account for 45 days, once, about taking calls again (an advertising email) | Our legitimate interest in hosts using the Service. Each such email has a link that stops these emails for good |");
@@ -427,7 +466,7 @@ describe("which version is in effect", () => {
   });
 
   it("the Privacy Policy of 23 December says that a person can choose to show a connected channel's newest videos to the hosts they book (plans/166)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-3)!.version).toBe("2026-12-23");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-4)!.version).toBe("2026-12-23");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-23");
     expect(privacy).toContain('Beside a connected YouTube channel you can switch on "Show my newest videos to hosts I book".');
@@ -458,15 +497,17 @@ describe("which version is in effect", () => {
       expect(text).not.toMatch(/told of it by email|we email you, and show a notice|tell you by email at least 30 days before a change|email you about the coming version|by email or by a notice on the Service/);
     }
     // (The Host Agreement's summary of that change is the one of 23 December: a draft of 25 December follows it, plans/179.)
-    for (const name of ["terms-of-service", "privacy-policy"] as const) expect(newest(name).summary).toMatch(/no longer (send an email|by email)/);
+    // (And the Terms' and the Privacy Policy's are those of the second review: drafts of 26 December follow them, plans/179, part 3.)
+    expect(versionsOf("terms-of-service").find((one) => one.version === "2026-12-23")!.summary).toMatch(/no longer (send an email|by email)/);
+    expect(versionsOf("privacy-policy").find((one) => one.version === "2026-12-25")!.summary).toMatch(/no longer (send an email|by email)/);
     expect(versionsOf("host-agreement").find((one) => one.version === "2026-12-23")!.summary).toMatch(/no longer (send an email|by email)/);
     // Other emails stay promised: a closed account, a closed host page.
     expect(terms).toContain("we tell you by email at least 30 days before.");
   });
 
   it("the newest Privacy Policy says a host's graph and totals cover the last 30 days, where the drafts before it said 28, and keeps nothing longer (the founder, 24 December 2026)", () => {
-    const newest = DOCUMENTS["privacy-policy"].versions.at(-1)!;
-    // Corrected in the newest draft itself, which had never been online: no new version, so no email about one.
+    const newest = DOCUMENTS["privacy-policy"].versions.at(-2)!;
+    // Corrected in the draft that was then the newest, which had never been online: no new version, so no email about one.
     expect(newest).toMatchObject({ version: "2026-12-25", effectiveFrom: "2026-12-25", draft: true });
     expect(newest.summary).toContain("now covers the last 30 days; it was 28");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
@@ -482,7 +523,7 @@ describe("which version is in effect", () => {
   });
 
   it("the Privacy Policy of 22 December says what is counted about a host's posts, what the host sees, and that the note of a press lives 30 minutes (plans/161)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-4)!.version).toBe("2026-12-22");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-5)!.version).toBe("2026-12-22");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-22");
     expect(privacy).toContain("While you are signed in and a host's post is on your screen in your home feed, we add one to a number for that post.");
@@ -502,7 +543,7 @@ describe("which version is in effect", () => {
   });
 
   it("the Privacy Policy of 17 December says that the hosts a person asks for a call, and the hosts they follow, see the accounts they connected (plans/132)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-7)!.version).toBe("2026-12-17");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-8)!.version).toBe("2026-12-17");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-17");
     expect(privacy).toContain("**A host you ask for a call sees** your name, your photo if you have one, the social accounts you connected,");

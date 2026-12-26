@@ -16,6 +16,7 @@
 import { APP_NAME } from "@/lib/home/app-name";
 import { APP_WORDS } from "@/lib/home/app-words";
 import { ID_CHECK_WORDS } from "@/lib/home/id-check-words";
+import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
 import { SAFETY_APP_WORDS } from "@/lib/home/safety-app-words";
 import { say } from "@/lib/home/say";
 import { ENGLISH_SAFETY_EMAIL, type SafetyEmailWords } from "./email-words";
@@ -55,14 +56,14 @@ export const FACE_NOTICE_NAME = "Face Check Notice";
  * "open it on its own page", the area "id-check"; "Cannot reach {app}. …", the area "app"; "Do the face check",
  * the area "safety-app").
  */
-export type FaceSaid = { own: FaceCheckWords; terms: FaceCheckTerms; refusals: FaceCheckRefusals; shared: { noticeDraft: string; noticeOpen: string; unreachable: string; button: string }; language: string };
+export type FaceSaid = { own: FaceCheckWords; terms: FaceCheckTerms; refusals: FaceCheckRefusals; shared: { noticeDraft: string; noticeOpen: string; unreachable: string; button: string; /** "Back to Hosting", the area "host-profile": under the check a host on hold starts from her own pages. */ backToHosting: string }; language: string };
 
 /** The same in English. */
 export const ENGLISH_FACE: FaceSaid = {
   own: FACE_CHECK_WORDS,
   terms: FACE_CHECK_TERMS,
   refusals: FACE_CHECK_REFUSALS,
-  shared: { noticeDraft: ID_CHECK_WORDS.noticeDraft, noticeOpen: ID_CHECK_WORDS.noticeOpen, unreachable: APP_WORDS.unreachable, button: SAFETY_APP_WORDS.faceCheck },
+  shared: { noticeDraft: ID_CHECK_WORDS.noticeDraft, noticeOpen: ID_CHECK_WORDS.noticeOpen, unreachable: APP_WORDS.unreachable, button: SAFETY_APP_WORDS.faceCheck, backToHosting: HOST_PROFILE_WORDS.backToHosting },
   language: "en",
 };
 

@@ -31,7 +31,6 @@ export const FACE_CHECK_WORDS = {
   holdNotice: "Customers told us that someone other than you took their calls. Nobody can book you until you pass a face check.",
   /** Beside the button of a check from her own pages: "2 of 3 tries left today". */
   holdTries: "{left} of {tries, plural, one {# try} other {# tries}} left today",
-  backToHosting: "Back to Hosting",
 } as const;
 export type FaceCheckWords = typeof FACE_CHECK_WORDS;
 

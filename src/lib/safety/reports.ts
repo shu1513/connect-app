@@ -22,7 +22,7 @@ import { publicPost } from "@/lib/projects/posts";
 import { linksOf } from "@/lib/projects/rules";
 import { hasBlocked } from "@/lib/follows/follows";
 import { recordAdminAction } from "./audit";
-import { AUTO_PAUSE, AUTO_PAUSE_WORDS, type PauseCause } from "./auto-pause-rules";
+import { AUTO_PAUSE, type PauseCause } from "./auto-pause-rules";
 import { block } from "./blocks";
 import { safetyEmailSaid } from "./email-said";
 import { idPictureGone, tellHostOfFaceChecks } from "./face-check";

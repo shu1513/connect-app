@@ -61,7 +61,7 @@ export default async function FaceCheckPage(props: PageProps<"/face-check">) {
   const back = (
     <p className="mt-4 text-sm">
       <Link href={backHref} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-        {hold ? own.backToHosting : own.backToCall}
+        {hold ? said.shared.backToHosting : own.backToCall}
       </Link>
     </p>
   );
@@ -137,7 +137,7 @@ export default async function FaceCheckPage(props: PageProps<"/face-check">) {
                   tries: hold ? holdTriesShown(said, state.triesLeft) : faceTriesShown(said, state.triesLeft),
                   done: hold ? refusals.holdDone : refusals.done,
                   doneFromApp: faceDoneFromAppSaid(said),
-                  backToCall: hold ? own.backToHosting : own.backToCall,
+                  backToCall: hold ? said.shared.backToHosting : own.backToCall,
                   notReached: say(said.shared.unreachable, { app: APP_NAME }, language),
                   cameraProblem: own.cameraProblem,
                   loading: words(language, "call").loading,

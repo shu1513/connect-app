@@ -25777,3 +25777,66 @@ whose picture it has deleted is taken from Stripe's own pages (a redacted check 
 result was written the way the app writes it when it reads Stripe's answer.
 
 **To do when it goes online.** "Manual Deploy" at Render; the database change runs by itself with it.
+
+## "Someone else took my call": a second report puts her on hold, and cancels nothing (plan 179, part 3; 25 December 2026)
+
+**What it is.** Until now a second customer's report "Someone else took my call" paused the host's whole account:
+her coming calls were cancelled and her memberships paused. The founder, 25 December 2026: "if a host got paused, I
+don't want the host's appointments or her existing members to get canceled. because a customer could do this
+maliciously". Now the app puts her **on hold**: she takes nothing new until she passes a face check, and nothing
+she has is touched. This is the last of the plan's three parts; the plan's section "Part 3 as built" lists what
+was settled while building.
+
+**How it works.**
+
+- The second customer counts when his report comes within 90 days of the first and she had at most 10 calls with
+  a customer between the two reported calls. After that the count starts again. The numbers are mine.
+- On hold, nobody can book her, send her a request, ask her for a call now or become her member; "Available now"
+  is switched off and she cannot switch it on; she cannot accept a waiting request. Her booked calls, her members
+  and their months, monthly contributions, her earnings and payouts stay as they are, and her account is not
+  paused.
+- Her Home and Hosting pages, on the website and in both phone apps, show a box with the button "Do the face
+  check". The check has three tries a day. A pass lifts the hold at once. It closes no report: the door of her
+  next call asks for the one face check, as after a first report, and that pass closes the reports. The founder's
+  limit: one more check, not five.
+- If Stripe no longer has her ID picture, the box's page sends her to the identity check again; the same ID lifts
+  the hold. A host in the EU or the UK can say no: staff compare by eye, and their press lifts the hold.
+- She gets one email in general words, and each member of staff gets one that says there is nothing to decide.
+  They take the place of the two emails the old pause sent. Staff see the mark "On hold" on her line of the People
+  list and on her page there.
+- A report the call's record disproves takes the hold back when fewer than two customers still stand.
+- Reports of this kind no longer count for the general pause after several reports (plans/52), so that pause
+  cannot cancel her calls through the back door.
+- The database has two new columns on a host's page (`on_hold_at`, `hold_lifted_at`), and a face check's line may
+  now stand without a call (`drizzle/0161_stand_in_hold.sql`).
+
+**The agreements.** New drafts of 26 December 2026 of the Terms of Service (section 9.3a) and the Privacy Policy;
+both had been online as drafts. The drafts of the Face Check Notice and the Identity Check Notice (26 December) and
+of the Host Agreement (25 December, section 2.7) had never been online and were corrected in place. Nobody is
+emailed about a new version. The lawyer's section 126 has six new questions (19 to 24).
+
+**Tried for real.** On the private database (`influencer_app_p179_check`), a test website on this computer and
+Stripe's test area, with Amazon's and Stripe's answers about a face pretended:
+
+- `scripts/stand-in-check.ts`, all STANDIN checks: one customer's report places no hold; a second customer's
+  does, with her account not paused, her booked call and its hold on the card untouched, one email to her and one
+  to staff, and no "account is paused" email; a third customer changes nothing; after a lift the earlier reports
+  no longer count; ten calls between two reports put the second outside the window; a report the record disproves
+  takes the hold back; staff's "I compared: it is her" lifts it; and plan 52's count leaves these reports out.
+- `scripts/face-check-check.ts`, all FACECHECK checks: on hold nobody can book her and "Available now" is refused;
+  her Home and Hosting pages and the phone apps' answers carry the box; the page of the check, three failed tries
+  in a day, three new ones a day later; a pass lifts the hold and closes nothing, and the door of her next call
+  then closes both reports; a host on hold with a call does both with one check; a host in Germany says no and
+  staff's press lifts the hold; the picture gone while on hold, and the same ID lifting it; and the switch that
+  turns the face check off.
+- OTHERSCRIPTS
+
+**Read by Astra and by CodeRabbit:** ASTRA_AND_CODERABBIT
+
+**Not tried for real.** The phone apps' box was not looked at on a phone or a simulator: its data comes from the
+website's server, which the scripts read, and its screen code is checked by the apps' type check and tests only.
+The hold's page was read as the server sends it, not walked in a browser with Amazon's screen (it cannot run
+without real keys). The real face check has still never run with real keys. Two steps in the very same moment
+(a report placing a hold while a pass lifts one) were not tried: the scripts run one step after the other.
+
+**To do when it goes online.** "Manual Deploy" at Render; the database change runs by itself with it.

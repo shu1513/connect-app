@@ -21,7 +21,7 @@ import { blockWhatWebSaid, ENGLISH_BLOCK_WEB, type BlockWebSaid } from "./block-
 import { BLOCK_WEB_TERMS } from "./block-web-terms";
 import { blockAfterSaid, blockAgainSaid, blockAgainWhatSaid, blockedSaid, blockLabelSaid, blockTitleSaid, blockWhatSaid, BLOCK_WORDS, byName, declineAndBlockSureSaid, ENGLISH_BLOCK, reportOrBlockSaid, type BlockSaid } from "./block-words";
 import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS, FACE_CHECK_WORDS } from "./face-sentences";
-import { ENGLISH_FACE, FACE_NOTICE_NAME, FACE_TRIES, FACE_WORDS, faceAgreeSaid, faceFailedSaid, faceNoticeTitleSaid, faceNoTriesSaid, faceTriesSaid, faceTriesShown, type FaceSaid } from "./face-words";
+import { ENGLISH_FACE, FACE_NOTICE_NAME, FACE_TRIES, FACE_WORDS, faceAgreeSaid, faceFailedSaid, faceNoticeTitleSaid, faceNoTriesSaid, faceTriesSaid, faceTriesShown, type FaceSaid, holdTriesShown, HOLD_CHECK_PAGE, NO_CALL } from "./face-words";
 import { REPORT_PAGE_WORDS, REPORT_REFUSALS, REPORT_TERMS } from "./report-sentences";
 import { aboutSaid, ENGLISH_REPORT, noMoneyButSaid, noMoneySaid, pictureSaid, reasonSaid, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, REPORT_TEXT_MAX, REPORT_WORDS, reportNotice, reportPersonSaid, reportWhatSaid, rulesParts, yourReportSaid, type ReportSaid } from "./report-words";
 import { blockSaidIn, blockWebSaidIn, faceSaidIn, reportSaidIn } from "./said";
@@ -40,7 +40,7 @@ describe("where the sentences of a report, a block and the face check stand", ()
     // Nothing in an area is a function or a number.
     const count = (thing: unknown): number => (typeof thing === "string" ? 1 : thing !== null && typeof thing === "object" ? Object.values(thing).reduce((sum: number, one) => sum + count(one), 0) : Number.NaN);
     for (const area of mine) expect(count(AREAS[area]), area).toBe(sentencesOf(AREAS[area]).length);
-    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([28, 23, 12, 17, 8, 2, 2, 7, 5, 13, 4]);
+    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([28, 23, 12, 17, 8, 2, 2, 9, 9, 18, 4]);
     for (const area of mine) for (const one of sentencesOf(AREAS[area])) expect(one.english.trim(), `${area} ${one.name}`).not.toBe("");
   });
 
@@ -57,7 +57,7 @@ describe("where the sentences of a report, a block and the face check stand", ()
     // The ones other areas wrote first are read from there.
     expect(ENGLISH_REPORT.shared).toEqual({ report: "Report", reportPage: "Report this page", wrong: "Something went wrong. Please try again.", other: "Something else" });
     expect(ENGLISH_BLOCK.shared).toEqual({ label: "Block {name}", notNow: "Not now", no: "No", wrong: "Something went wrong. Please try again." });
-    expect(ENGLISH_FACE.shared).toEqual({ noticeDraft: "{notice} (draft, not in force yet)", noticeOpen: "open it on its own page", unreachable: "Cannot reach {app}. Check your connection and try again.", button: "Do the face check" });
+    expect(ENGLISH_FACE.shared).toEqual({ noticeDraft: "{notice} (draft, not in force yet)", noticeOpen: "open it on its own page", unreachable: "Cannot reach {app}. Check your connection and try again.", button: "Do the face check", backToHosting: "Back to Hosting" });
     expect(reportSaidIn("en")).toEqual(ENGLISH_REPORT);
     expect(blockSaidIn("en")).toEqual(ENGLISH_BLOCK);
     expect(blockWebSaidIn("en")).toEqual(ENGLISH_BLOCK_WEB);
@@ -67,7 +67,7 @@ describe("where the sentences of a report, a block and the face check stand", ()
   it("what a person agrees to or relies on stands in the areas ending -terms, and nowhere in the plain ones", () => {
     expect(Object.keys(BLOCK_TERMS)).toEqual(["sureNobody", "customer", "customerMembers", "host", "hostMembers", "again", "againHost", "chargedLate"]);
     expect(Object.keys(BLOCK_WEB_TERMS)).toEqual(["customer", "host"]);
-    expect(Object.keys(FACE_CHECK_TERMS)).toEqual(["why", "agree", "noElsewhere", "noByEye", "enterWithout"]);
+    expect(Object.keys(FACE_CHECK_TERMS)).toEqual(["why", "agree", "noElsewhere", "noByEye", "enterWithout", "whyHold", "noHoldElsewhere", "noHoldByEye", "compareByEye"]);
     expect(Object.keys(REPORT_TERMS)).toEqual(["aboutPost", "aboutVideo", "aboutPerson", "reportWhat", "noMoney", "noMoneyBut", "noMoneyRefundNow", "noMoneyRefundLater", "receiptBlock", "picture", "standIn"]);
     expect(Object.keys(REPORT_TERMS.picture)).toEqual(["words", "added", "has"]);
     expect(Object.keys(REPORT_TERMS.standIn)).toEqual(["notCharged", "charged", "nothingLeft", "withBank", "later", "waitingCustomer", "waitingHost", "heldWaitingCustomer", "heldWaitingHost", "letGo", "letGoShort"]);
@@ -351,6 +351,31 @@ describe("the English reads word for word as the code before the move wrote it",
     expect(AREAS["safety-email-terms"].faceSubject).toBe(FACE_WORDS.hostSubject);
   });
 
+  it("a host on hold (plans/179, part 3): her box, the check she starts from her own pages, and what it answers", () => {
+    expect([HOLD_CHECK_PAGE, NO_CALL]).toEqual(["/face-check", ""]);
+    expect(FACE_WORDS.holdNotice).toBe("Customers told us that someone other than you took their calls. Nobody can book you until you pass a face check.");
+    expect(FACE_WORDS.whyHold).toBe(
+      "Customers told us that someone other than you took their calls. So we ask for one quick face check before anyone can book you again. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept.",
+    );
+    expect(FACE_CHECK_TERMS.noHoldElsewhere).toBe("You do not have to agree. If you do not, nobody can book you until you do.");
+    expect(FACE_CHECK_TERMS.noHoldByEye).toBe("You do not have to agree. If you do not, a person on our team compares your pictures by eye instead, and you can be booked again once they have.");
+    expect(FACE_CHECK_TERMS.compareByEye).toBe("I do not agree: compare by eye");
+    expect([FACE_WORDS.holdNotNeeded, FACE_WORDS.holdDone]).toEqual(["No face check is needed.", "Done. You can be booked again."]);
+    expect(FACE_WORDS.holdNoTries("help@example.test")).toBe("The face check did not pass 3 times today. You can try again tomorrow, or write to help@example.test and a person will look at it.");
+    expect(FACE_WORDS.holdSaidNo("help@example.test")).toBe("A person on our team compares your pictures by eye. You can be booked again once they have. They have been told. You can also write to help@example.test.");
+    expect(FACE_WORDS.holdNewIdNeeded).toBe("Please do the identity check again. Customers told us that someone other than you took their calls, and the picture from your first identity check is no longer there to compare with.");
+    // The count is for the day, and shown only once a try is used.
+    expect([3, 2, 1, 0].map((left) => holdTriesShown(ENGLISH_FACE, left))).toEqual([null, "2 of 3 tries left today", "1 of 3 tries left today", "0 of 3 tries left today"]);
+    // Never who, and never how many: no sentence of hers has a number of customers or reports in it.
+    for (const one of [FACE_WORDS.holdNotice, FACE_WORDS.whyHold, FACE_WORDS.holdNewIdNeeded, FACE_WORDS.holdText("Maya", "https://app.example.test", "help@example.test")]) expect(one).not.toMatch(/\b(two|second|2|reports?)\b/i);
+    // Staff's own emails, English for good: nothing to decide.
+    expect(FACE_WORDS.holdStaffSubject("Maya Lopez")).toBe("A host is on hold: Maya Lopez");
+    expect(FACE_WORDS.holdStaffText({ name: "Maya Lopez", email: "maya@example.test" }, "https://app.example.test/admin/reports")).toBe(
+      "The app has put Maya Lopez (maya@example.test) on hold by itself: two different customers reported that someone else took their paid call with this host. Nobody can book the host, send a request or become a member until the host passes a face check. No call and no membership was cancelled, and no money moved.\n\nThere is nothing to decide. The hold lifts by itself when the host passes a face check. The reports:\nhttps://app.example.test/admin/reports",
+    );
+    expect([FACE_WORDS.holdCheckStaffSubject("declined", "Maya Lopez"), FACE_WORDS.holdCheckStaffSubject("not_set_up", "Maya Lopez")]).toEqual(["Please compare by eye: Maya Lopez", "Face check cannot be made: Maya Lopez"]);
+  });
+
   it("what a report, a block and a picture are refused with", () => {
     expect(REPORT_REFUSALS).toEqual({
       profileNotFound: "Profile not found.",
@@ -419,7 +444,7 @@ describe("a reader of another language reads the same things in their own order"
       noTries: [FACE_CHECK_REFUSALS.noTries, "Schreiben Sie an {supportEmail}: die Prüfung ist {tries, plural, one {# Mal} other {# Mal}} gescheitert."],
       failed: [FACE_CHECK_REFUSALS.failed, "{left, plural, one {Noch # Versuch.} other {Noch # Versuche.}} Bitte noch einmal."],
     }),
-    shared: { noticeDraft: "Entwurf: {notice}", noticeOpen: "auf eigener Seite öffnen", unreachable: "{app} ist nicht erreichbar.", button: "Zur Gesichtsprüfung" },
+    shared: { noticeDraft: "Entwurf: {notice}", noticeOpen: "auf eigener Seite öffnen", unreachable: "{app} ist nicht erreichbar.", button: "Zur Gesichtsprüfung", backToHosting: "Zurück" },
     language: "de",
   };
   const standIn: StandInSaid = {
