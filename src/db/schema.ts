@@ -480,6 +480,20 @@ export const hostProfiles = pgTable("host_profiles", {
    */
   textPostsStoppedAt: timestamp("text_posts_stopped_at", { withTimezone: true }),
   /** When the host said where they are based. (The name is from the time when that could only be the United States.) */
+  /**
+   * A new ID check is asked of this host (plans/179, part 2, decision 8): a report "Someone else took my call"
+   * about her is open, and Stripe no longer has the picture of her face from her ID check, so no face check can be
+   * made. While set she can start an ID check again, with three tries counted from this moment, and cannot enter
+   * her calls. Emptied when a new check passes, and when no such report is open any more.
+   */
+  newIdAskedAt: timestamp("new_id_asked_at", { withTimezone: true }),
+  /**
+   * Her new ID check passed with ANOTHER ID than her first (a renewed passport, or a first check from before IDs
+   * were marked): the app cannot tell her from somebody else with their own ID (plans/86, decision 16), so staff
+   * compare by eye. Until they press "I compared: it is her", no face check is made with the new picture and she
+   * cannot enter her calls.
+   */
+  newIdByEyeAt: timestamp("new_id_by_eye_at", { withTimezone: true }),
   usConfirmedAt: timestamp("us_confirmed_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -618,6 +632,13 @@ export const reports = pgTable(
      */
     moneyDecidedAt: timestamp("money_decided_at", { withTimezone: true }),
     moneyOutcome: text("money_outcome"),
+    /**
+     * Only for "Someone else took my call" (plans/179, part 2): the host's own check that closed this report by
+     * itself: "face" (a face check at the door of a call) or "id" (a new ID check with the same ID). Empty for
+     * every other way a report closes. Such a report still counts toward the second report (decision 9): a pass
+     * says nothing about the earlier call.
+     */
+    passedCheck: text("passed_check"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -626,6 +647,7 @@ export const reports = pgTable(
     check("reports_kept_shape", sql`(${t.keptSince} is null) = (${t.keptBy} is null)`),
     check("reports_money_shape", sql`(${t.moneyDecidedAt} is null) = (${t.moneyOutcome} is null)`),
     check("reports_money_outcome", sql`${t.moneyOutcome} in ('not_charged', 'charged', 'nothing_left', 'with_bank', 'by_hand')`),
+    check("reports_passed_check", sql`${t.passedCheck} in ('face', 'id')`),
   ],
 );
 

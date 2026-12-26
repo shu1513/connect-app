@@ -96,7 +96,7 @@ describe("the list of legal documents", () => {
   it("the newest Host Agreement says what two missed calls in a row do, and what then happens to a member's unused time", () => {
     const agreement = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
     const rule = agreement.slice(agreement.indexOf("17.2a **"), agreement.indexOf("17.3 **"));
-    expect(rule).toContain("when you are not there at all for two booked calls in a row while the customer or member was in the call");
+    expect(rule).toContain("You miss a booked call when you are not there at all while the customer or member was in the call");
     expect(rule).toContain("A call you joined during its booked time, however late, does not count as missed");
     expect(rule).toContain("**you can start again yourself**");
     expect(rule).toContain("only we can start it again");
@@ -187,6 +187,23 @@ describe("the list of legal documents", () => {
   it("the Face Check Notice in effect says what is collected, that it is not kept, who does it, and how to say no", () => {
     const text = textOf("face-check-notice", currentVersion("face-check-notice", new Date()).version)!.replace(/\s+/g, " ");
     for (const part of ["measurements of your face are made", "**It is not kept.**", 'Amazon Web Services, Inc. ("AWS")', "as Connect's service provider", "To say no, leave the box unticked.", "you agree in writing"]) expect(text).toContain(part);
+  });
+
+  // plans/179-someone-else-took-my-call-without-staff.md, part 2: one face check, a pass closes the report, and the ID check again when Stripe has no picture.
+  it("the drafts of 26 December ask for one face check before the next call, and say what a pass and a missing ID picture do", () => {
+    for (const name of ["face-check-notice", "identity-check-notice"] as const) expect(versionsOf(name).at(-1), name).toMatchObject({ version: "2026-12-26", addedOn: "2026-12-26", draft: true });
+    const notice = textOf("face-check-notice", "2026-12-26")!.replace(/\s+/g, " ");
+    for (const part of ["You are then asked for one face check, before the next call you enter.", "The Service closes the report by itself and writes down why", "A pass says nothing about the call that was reported", "A booked call that is cancelled this way counts as a call you missed", "You are asked to do the identity check again before your next call", "a person at Connect compares the pictures by eye first"]) expect(notice).toContain(part);
+    expect(notice).not.toContain("only until our staff have looked into that report");
+    const policy = textOf("identity-check-notice", "2026-12-26")!.replace(/\s+/g, " ");
+    for (const part of ["The host is asked for one face check, before the next call the host enters.", "A pass closes the report", "The host is asked to do the identity check of section 2 again before the next call"]) expect(policy).toContain(part);
+    expect(policy).not.toContain("Until our staff have closed the report");
+    // Everything else of the two stands as it stood.
+    expect(textOf("face-check-notice", "2026-12-26")!.split("## 7.")[1]).toBe(textOf("face-check-notice", "2026-12-03")!.split("## 7.")[1]);
+    expect(textOf("identity-check-notice", "2026-12-26")!.split("## 4.")[1]).toBe(textOf("identity-check-notice", "2026-12-23")!.split("## 4.")[1]);
+    // The Host Agreement's draft says the same.
+    const host = textOf("host-agreement", versionsOf("host-agreement").at(-1)!.version)!.replace(/\s+/g, " ");
+    for (const part of ["you are asked for one face check before the next call you enter", "A pass closes the report.", "a booked call that the Service cancelled because you did not pass the face check in three tries (section 2.7) counts as missed"]) expect(host).toContain(part);
   });
 
   // And the Identity Check Notice, which is the public policy on face data, has the face check and the rule for destroying face data from its third draft on.

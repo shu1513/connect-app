@@ -69,6 +69,15 @@ export const STAND_IN_BY_EYE = "Staff compared the pictures by eye: it is her.";
 /** The finished record shows that the two never met: the report was let in on a guess, seconds after the call. */
 export const STAND_IN_NEVER_TOGETHER = "The call's record shows that the two were never in the call together.";
 
+/** A day as such a reason names it: "26 December 2026", by the clock of UTC. */
+const dayOf = (date: Date): string => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(date);
+/**
+ * The reasons written on a report the host's own check closed by itself (plans/179, part 2, decision 6), saved in
+ * English: a face check she passed at the door of a call, or a new ID check with the same ID.
+ */
+export const passedFaceNote = (hostName: string, at: Date): string => `${hostName} passed a face check before the call on ${dayOf(at)}.`;
+export const passedIdNote = (hostName: string, at: Date): string => `${hostName} passed a new ID check on ${dayOf(at)}.`;
+
 /** Added to the thank-you after such a report: what the app decided about the call's money, or `later` while the call's record is not final yet. */
 export function standInThanksSaid(said: ReportSaid, money: StandInMoney | "later"): string {
   const { standIn } = said.terms;

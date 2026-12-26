@@ -246,7 +246,8 @@ export async function standInReporters(hostId: string, reader: Reader = db): Pro
         eq(schema.reports.reportedId, hostId),
         eq(schema.reports.reason, STAND_IN),
         eq(schema.reports.context, "call"),
-        or(eq(schema.reports.status, "open"), eq(schema.reports.adminNote, STAND_IN_CONFIRMED)),
+        // (A report the host's own check closed still counts: a pass says nothing about the earlier call, plans/179, decision 9.)
+        or(eq(schema.reports.status, "open"), eq(schema.reports.adminNote, STAND_IN_CONFIRMED), isNotNull(schema.reports.passedCheck)),
         gt(schema.calls.pricePer15Cents, 0),
         or(isNull(schema.user.autoPauseFrom), gt(schema.reports.createdAt, schema.user.autoPauseFrom)),
       ),

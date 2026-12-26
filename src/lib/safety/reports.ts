@@ -25,7 +25,9 @@ import { recordAdminAction } from "./audit";
 import { AUTO_PAUSE, AUTO_PAUSE_WORDS, type PauseCause } from "./auto-pause-rules";
 import { block } from "./blocks";
 import { safetyEmailSaid } from "./email-said";
-import { tellHostOfFaceChecks } from "./face-check";
+import { idPictureGone, tellHostOfFaceChecks } from "./face-check";
+import type { FaceServices } from "./face-services";
+import { askForNewId, clearNewIdMarks, holdHostLine, newIdMarks, tellStaffOfNewId } from "./new-id";
 import { keepMessages, type KeptSummary, keptSummaries, MessageGoneError, reportableMessage } from "./kept-messages";
 import { isRuleKey, pausedEmail, reportClosedEmail, warningEmail, type PauseWhy } from "./person-emails";
 import { isAboutAPost, type ReportBlock, type ReportedBack, REPORT_TEXT_MAX } from "./report-words";
@@ -205,7 +207,16 @@ export type ReportOutcome = {
  * call's record (plans/179, part 1: stand-in-money.ts); and a second such report about a host,
  * from a different customer, pauses her at once.
  */
-export async function createReport(input: { reporterId: string; context: string; contextId: string; reason: string; text: string; now: Date }): Promise<ReportOutcome> {
+/** How many reports this person made in the last 24 hours: the daily limit counts them. */
+async function reportsToday(reader: Pick<typeof db, "select">, reporterId: string, now: Date): Promise<number> {
+  const [{ today }] = await reader
+    .select({ today: sql<number>`count(*)::int` })
+    .from(schema.reports)
+    .where(and(eq(schema.reports.reporterId, reporterId), gt(schema.reports.createdAt, new Date(now.getTime() - 24 * 3_600_000))));
+  return today;
+}
+
+export async function createReport(input: { reporterId: string; context: string; contextId: string; reason: string; text: string; now: Date; /** Only the check scripts: a pretended Stripe for the look at the host's ID picture. */ faceServices?: Pick<FaceServices, "idPictureLost"> }): Promise<ReportOutcome> {
   const reason = REPORT_REASONS.find((r) => r.key === input.reason);
   if (!reason) throw new ReportError(REFUND_REFUSALS.chooseReason);
   const text = input.text.replace(/\s+/g, " ").trim();
@@ -218,6 +229,17 @@ export async function createReport(input: { reporterId: string; context: string;
   if (reportedId === input.reporterId) throw new ReportError(REPORT_REFUSALS.self);
   const [profile] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, reportedId));
   const full = { ...snapshot, profile: profile ? { displayName: profile.displayName, handle: profile.handle, about: profile.about } : null };
+  // "Someone else took my call": looked up once, before the report's own step (it asks Stripe), whether Stripe still
+  // has the picture of the host's face. If it clearly has not, she is asked for a new ID check in that step, and her
+  // one email says so (plans/179, part 2).
+  // Only for a report that is going to be taken: who may make it and the daily limit are asked here first, and again
+  // in the report's step with the call held. A report that is refused never makes the app ask Stripe about a host.
+  let goneCheck: string | null = null;
+  if (standIn) {
+    const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, input.contextId));
+    const taken = call && !(await standInRefusal(db, input.reporterId, call, input.now)) && (await reportsToday(db, input.reporterId, input.now)) < REPORTS_PER_DAY;
+    if (taken) goneCheck = await idPictureGone(reportedId, input.faceServices);
+  }
 
   const report = await db.transaction(async (tx) => {
     // One reporter at a time, so many reports sent at the same moment cannot slip past the daily limit together.
@@ -234,10 +256,7 @@ export async function createReport(input: { reporterId: string; context: string;
       if (refusal) throw new ReportError(refusal.sentence, refusal.values);
       callId = call.id;
     }
-    const [{ today }] = await tx
-      .select({ today: sql<number>`count(*)::int` })
-      .from(schema.reports)
-      .where(and(eq(schema.reports.reporterId, input.reporterId), gt(schema.reports.createdAt, new Date(input.now.getTime() - 24 * 3_600_000))));
+    const today = await reportsToday(tx, input.reporterId, input.now);
     if (today >= REPORTS_PER_DAY) throw new ReportError(REPORT_REFUSALS.tooMany, { supportEmail: SUPPORT_EMAIL });
     // Such a report and the post's pictures are changed under the post's lock, taken before the report is written (picture-steps.ts).
     const marksPictures = input.context === "post" && reason.key === "under18";
@@ -255,8 +274,16 @@ export async function createReport(input: { reporterId: string; context: string;
     if (textPostId) await hideAtThreeReports(tx, textPostId, input.now);
     // The money of that call waits: what is on hold is marked for review, with a sentence that names this report.
     if (callId) await holdMoneyForStandIn(tx, callId, row.reference);
-    // And the host is told, in general words, that a face check is asked before her calls from now on (part 4, decision 33).
-    if (callId) await tellHostOfFaceChecks(tx, reportedId, row.id);
+    // And the host is told, in general words, that a face check is asked before her next call (part 4, decision 33;
+    // plans/179, decision 11), or the ID check again where Stripe has no picture of her face any more.
+    // (Nothing is asked if a newer ID check of hers passed while Stripe was asked: ./new-id.ts.)
+    if (callId && goneCheck) await askForNewId(tx, reportedId, input.now, goneCheck);
+    // (Her email says what the door of her next call will say: whether a new ID check is asked of her now.)
+    const marks = callId ? await newIdMarks(tx, reportedId) : null;
+    if (callId) await tellHostOfFaceChecks(tx, reportedId, row.id, marks?.askedAt != null);
+    // Her new ID still waits for staff's eye (./new-id.ts): she cannot enter her calls until staff have compared, so
+    // staff are told with this report.
+    if (callId && marks?.byEyeAt) await tellStaffOfNewId(tx, reportedId, `report:${row.id}`, appUrl());
     // "Someone under 18" about a post: its pictures are kept away from the everyday checkers while the report is open.
     if (marksPictures) await markSuspectedByReport(tx, input.contextId, input.now);
     // A report made from a message: the stretch of the conversation that is kept with it, in this same step. If
@@ -391,7 +418,7 @@ export async function openReports() {
  * my call" sends none here: its reporter's one email is the one about the call's money (stand-in-money.ts), and
  * staff close it only with `comparedByEye`.
  */
-export async function closeReport(input: { reportId: string; adminId: string; note: string; byEye?: true }): Promise<void> {
+export async function closeReport(input: { reportId: string; adminId: string; note: string; byEye?: true; /** With `byEye`: the moment of the host's new ID check that staff's page showed as waiting ("" for none). */ seenNewId?: string }): Promise<void> {
   await db.transaction(async (tx) => {
     // A report for "someone under 18" about a post: the post's lock first, so that two such reports closed at the
     // same moment, or one closed while another is made, cannot both go by what was true before.
@@ -403,6 +430,9 @@ export async function closeReport(input: { reportId: string; adminId: string; no
     // either before that count or after the pause, never in between.
     const [about] = await tx.select({ reportedId: schema.reports.reportedId }).from(schema.reports).where(eq(schema.reports.id, input.reportId));
     if (about) await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, about.reportedId)).for("no key update");
+    // "Someone else took my call": the host's profile line before the report, the one order of every step that
+    // decides such a report (./new-id.ts).
+    if (about && found?.reason === STAND_IN) await holdHostLine(tx, about.reportedId);
     const [report] = await tx
       .update(schema.reports)
       .set({ status: "closed", adminNote: input.note, closedBy: input.adminId, closedAt: new Date() })
@@ -413,6 +443,14 @@ export async function closeReport(input: { reportId: string; adminId: string; no
     // button for a host who was compared by eye does (plans/179, decision 10). Thrown inside the step: nothing is closed.
     if (report.reason === STAND_IN && !input.byEye) throw new ReportError('This report is closed with "I compared: it is her", not with a note.');
     if (marksPictures) await liftSuspectedByReport(tx, report.contextId, new Date());
+    // "I compared: it is her": a new ID check that waited for staff's eye (./new-id.ts) has been looked at with it.
+    // In the same step as the closing, the marks come off: from now on its picture is the one a face check compares with.
+    // The press counts for the new ID check staff's page showed: one that passed since has not been compared.
+    if (report.reason === STAND_IN) {
+      const [page] = await tx.select({ byEyeAt: schema.hostProfiles.newIdByEyeAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, report.reportedId)).for("update");
+      if ((page?.byEyeAt?.toISOString() ?? "") !== (input.seenNewId ?? "")) throw new ReportError("The host has done another ID check since this page was opened. Compare again, then press.");
+      await clearNewIdMarks(tx, report.reportedId);
+    }
     const [reporter] = report.reason === STAND_IN ? [] : await tx.select().from(schema.user).where(eq(schema.user.id, report.reporterId));
     if (reporter) {
       const said = safetyEmailSaid(await receiverLanguages(tx).of(reporter));
@@ -428,7 +466,7 @@ export async function closeReport(input: { reportId: string; adminId: string; no
  * closes the report with that reason. The money is not staff's: the app decides it by the call's record
  * (stand-in-money.ts), whether the report is open or closed.
  */
-export async function comparedByEye(input: { reportId: string; adminId: string }): Promise<void> {
+export async function comparedByEye(input: { reportId: string; adminId: string; seenNewId?: string }): Promise<void> {
   const [report] = /^[0-9a-f-]{36}$/i.test(input.reportId) ? await db.select().from(schema.reports).where(eq(schema.reports.id, input.reportId)) : [];
   if (!report || report.reason !== STAND_IN) throw new ReportError("Report not found.");
   await closeReport({ ...input, note: STAND_IN_BY_EYE, byEye: true });

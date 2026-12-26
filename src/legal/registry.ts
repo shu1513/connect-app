@@ -13,6 +13,7 @@ import copyrightPolicy20261203 from "./documents/copyright-policy/2026-12-03";
 import copyrightPolicy20261223 from "./documents/copyright-policy/2026-12-23";
 import faceCheckNotice20261130 from "./documents/face-check-notice/2026-11-30";
 import faceCheckNotice20261203 from "./documents/face-check-notice/2026-12-03";
+import faceCheckNotice20261226 from "./documents/face-check-notice/2026-12-26";
 import hostAgreement20261120 from "./documents/host-agreement/2026-11-20";
 import hostAgreement20261130 from "./documents/host-agreement/2026-11-30";
 import hostAgreement20261203 from "./documents/host-agreement/2026-12-03";
@@ -40,6 +41,7 @@ import identityCheckNotice20261203 from "./documents/identity-check-notice/2026-
 import identityCheckNotice20261204 from "./documents/identity-check-notice/2026-12-04";
 import identityCheckNotice20261205 from "./documents/identity-check-notice/2026-12-05";
 import identityCheckNotice20261223 from "./documents/identity-check-notice/2026-12-23";
+import identityCheckNotice20261226 from "./documents/identity-check-notice/2026-12-26";
 import paymentTerms20261120 from "./documents/payment-terms/2026-11-20";
 import paymentTerms20261203 from "./documents/payment-terms/2026-12-03";
 import paymentTerms20261206 from "./documents/payment-terms/2026-12-06";
@@ -97,8 +99,8 @@ export const TEXTS: Record<DocumentName, Record<string, string>> = {
   "host-agreement": { "2026-11-20": hostAgreement20261120, "2026-11-30": hostAgreement20261130, "2026-12-03": hostAgreement20261203, "2026-12-04": hostAgreement20261204, "2026-12-05": hostAgreement20261205, "2026-12-06": hostAgreement20261206, "2026-12-07": hostAgreement20261207, "2026-12-08": hostAgreement20261208, "2026-12-09": hostAgreement20261209, "2026-12-10": hostAgreement20261210, "2026-12-11": hostAgreement20261211, "2026-12-12": hostAgreement20261212, "2026-12-13": hostAgreement20261213, "2026-12-14": hostAgreement20261214, "2026-12-15": hostAgreement20261215, "2026-12-17": hostAgreement20261217, "2026-12-20": hostAgreement20261220, "2026-12-21": hostAgreement20261221, "2026-12-23": hostAgreement20261223, "2026-12-25": hostAgreement20261225 },
   "privacy-policy": { "2026-11-20": privacyPolicy20261120, "2026-11-30": privacyPolicy20261130, "2026-12-01": privacyPolicy20261201, "2026-12-02": privacyPolicy20261202, "2026-12-03": privacyPolicy20261203, "2026-12-04": privacyPolicy20261204, "2026-12-05": privacyPolicy20261205, "2026-12-06": privacyPolicy20261206, "2026-12-07": privacyPolicy20261207, "2026-12-08": privacyPolicy20261208, "2026-12-09": privacyPolicy20261209, "2026-12-10": privacyPolicy20261210, "2026-12-11": privacyPolicy20261211, "2026-12-12": privacyPolicy20261212, "2026-12-14": privacyPolicy20261214, "2026-12-16": privacyPolicy20261216, "2026-12-17": privacyPolicy20261217, "2026-12-19": privacyPolicy20261219, "2026-12-21": privacyPolicy20261221, "2026-12-22": privacyPolicy20261222, "2026-12-23": privacyPolicy20261223, "2026-12-24": privacyPolicy20261224, "2026-12-25": privacyPolicy20261225 },
   "copyright-policy": { "2026-11-20": copyrightPolicy20261120, "2026-12-03": copyrightPolicy20261203, "2026-12-23": copyrightPolicy20261223 },
-  "identity-check-notice": { "2026-11-20": identityCheckNotice20261120, "2026-11-30": identityCheckNotice20261130, "2026-12-01": identityCheckNotice20261201, "2026-12-03": identityCheckNotice20261203, "2026-12-04": identityCheckNotice20261204, "2026-12-05": identityCheckNotice20261205, "2026-12-23": identityCheckNotice20261223 },
-  "face-check-notice": { "2026-11-30": faceCheckNotice20261130, "2026-12-03": faceCheckNotice20261203 },
+  "identity-check-notice": { "2026-11-20": identityCheckNotice20261120, "2026-11-30": identityCheckNotice20261130, "2026-12-01": identityCheckNotice20261201, "2026-12-03": identityCheckNotice20261203, "2026-12-04": identityCheckNotice20261204, "2026-12-05": identityCheckNotice20261205, "2026-12-23": identityCheckNotice20261223, "2026-12-26": identityCheckNotice20261226 },
+  "face-check-notice": { "2026-11-30": faceCheckNotice20261130, "2026-12-03": faceCheckNotice20261203, "2026-12-26": faceCheckNotice20261226 },
 };
 
 /** The text of one version, or null when there is no such version. */

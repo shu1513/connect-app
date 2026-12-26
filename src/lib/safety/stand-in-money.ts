@@ -8,7 +8,7 @@
  * record is final and nothing of the call's money is in between. Only then is the outcome written
  * on the report, and the customer emailed it. Every step can be run again.
  */
-import { and, eq, gt, inArray, isNull, like, ne } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, like, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
 import { errorSummary, queueEmail } from "@/lib/email";
@@ -20,6 +20,7 @@ import { ordinaryPayments } from "@/lib/payments/take";
 import { receiverLanguages } from "@/lib/receiver-language";
 import { safetyEmailSaid } from "./email-said";
 import { reportMoneyEmail, type ReportFound } from "./person-emails";
+import { dropNewIdAskIfSettled, holdHostLine } from "./new-id";
 import { chargeAsUsual, giveCallBack, RefundFailedError, togetherInRoom } from "./stand-in";
 import { standInGivesUp, standInOutcome, standInStep, type StandInStep } from "./stand-in-rules";
 import { STAND_IN, STAND_IN_NEVER_TOGETHER, STAND_IN_REVIEW_START, STAND_IN_WORDS, standInReferenceOf, type StandInMoney } from "./stand-in-words";
@@ -187,6 +188,8 @@ export async function settleStandInMoney(reportId: string, now: Date, options: {
  */
 async function write(report: Report, outcome: StandInMoney, neverMet: boolean, tell: boolean, now: Date): Promise<StandInMoney> {
   return db.transaction(async (tx) => {
+    // (A report that closes here: the host's profile line first, the one order of every step that closes such a report. ./new-id.ts)
+    if (neverMet) await holdHostLine(tx, report.reportedId);
     const [written] = await tx
       .update(schema.reports)
       .set({ moneyDecidedAt: now, moneyOutcome: outcome })
@@ -197,7 +200,16 @@ async function write(report: Report, outcome: StandInMoney, neverMet: boolean, t
       const [again] = await tx.select({ outcome: schema.reports.moneyOutcome }).from(schema.reports).where(eq(schema.reports.id, report.id));
       return (again?.outcome as StandInMoney | null) ?? outcome;
     }
-    if (neverMet) await tx.update(schema.reports).set({ status: "closed", adminNote: STAND_IN_NEVER_TOGETHER, closedAt: now }).where(and(eq(schema.reports.id, report.id), eq(schema.reports.status, "open")));
+    if (neverMet) {
+      // Also a report the host's own passed check closed meanwhile (plans/179, part 2): the record has disproved it, so
+      // it gets this reason in the place of that one and no longer counts toward a second report. One staff closed stays.
+      await tx
+        .update(schema.reports)
+        .set({ status: "closed", adminNote: STAND_IN_NEVER_TOGETHER, passedCheck: null, closedAt: sql`coalesce(${schema.reports.closedAt}, ${now.toISOString()}::timestamptz)` })
+        .where(and(eq(schema.reports.id, report.id), or(eq(schema.reports.status, "open"), isNotNull(schema.reports.passedCheck))));
+      // (With no such report open any more, a new ID check is no longer asked of the host: ./new-id.ts.)
+      await dropNewIdAskIfSettled(tx, report.reportedId);
+    }
     if (tell) await tellReporter(tx, report, outcome);
     // The one case that needs a person: every admin is emailed once.
     if (outcome === "by_hand") {

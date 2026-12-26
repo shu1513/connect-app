@@ -1,5 +1,5 @@
 {
-  "id": "fa797431-61cc-4876-bda8-79aef4daaf58",
+  "id": "0ca0f6f2-06f6-4979-80c5-9673454d13d9",
   "prevId": "f3452376-d07d-4d10-9373-286817641900",
   "version": "7",
   "dialect": "postgresql",
@@ -242,13 +242,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "role": {
-          "name": "role",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'master'"
         }
       },
       "indexes": {},
@@ -7222,6 +7215,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "new_id_asked_at": {
+          "name": "new_id_asked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "new_id_by_eye_at": {
+          "name": "new_id_by_eye_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "us_confirmed_at": {
           "name": "us_confirmed_at",
           "type": "timestamp with time zone",
@@ -13595,6 +13600,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "passed_check": {
+          "name": "passed_check",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -13718,6 +13729,10 @@
         "reports_money_outcome": {
           "name": "reports_money_outcome",
           "value": "\"reports\".\"money_outcome\" in ('not_charged', 'charged', 'nothing_left', 'with_bank', 'by_hand')"
+        },
+        "reports_passed_check": {
+          "name": "reports_passed_check",
+          "value": "\"reports\".\"passed_check\" in ('face', 'id')"
         }
       },
       "isRLSEnabled": false

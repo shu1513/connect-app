@@ -285,7 +285,8 @@ review page for each. Taken: these three.)*
   chosen.
 - **A refund of a contribution or thank-you, and each download of the earnings list, are written into the history**
   now. Adding and removing a support person are too.
-- **Alert emails go to masters only** in all seven places that wrote to "every admin".
+- **Alert emails go to masters only** in all eight places that wrote to "every admin" (the eighth came with plan
+  179's second part, merged while this was built).
 - **Tried with the real app** (`scripts/admin-levels-check.ts`). Not tried, because they need Stripe: a support
   person's refund of $100 or less going through, a refund of a contribution or thank-you with its line in the
   history, and the missing "To do" row for bank disputes.

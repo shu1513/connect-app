@@ -24,6 +24,8 @@ export const FACE_CHECK_WORDS = {
   tries: "{left} of {tries, plural, one {# try} other {# tries}} left for this call",
   /** The answers of a check that count nothing, said by the page itself. */
   cameraProblem: "The camera could not be used, or the check was stopped. Nothing was counted. Please try again.",
+  /** On the check's page, for a host who must do the ID check again first: the way to it. */
+  newIdButton: "Do the identity check",
 } as const;
 export type FaceCheckWords = typeof FACE_CHECK_WORDS;
 
@@ -35,7 +37,7 @@ export type FaceCheckWords = typeof FACE_CHECK_WORDS;
  * translation changes no recorded version.
  */
 export const FACE_CHECK_TERMS = {
-  why: "A customer told us that someone else took one of your calls. Until our team has looked into it, we ask for a quick face check before each call you host. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept.",
+  why: "A customer told us that someone else took one of your calls. So we ask for one quick face check before this call. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept.",
   /** The unticked box. Without the tick no check is made. */
   agree: "I have read this notice, and I agree that Amazon Web Services, for {app}, checks that I am a live person and compares my face with the picture from my identity check, as the notice describes.",
   /** How to say no, under the box. */
@@ -52,7 +54,7 @@ export type FaceCheckTerms = typeof FACE_CHECK_TERMS;
  */
 export const FACE_CHECK_REFUSALS = {
   /** At the door of a call, on the website and in the phone app: no entry until the check is done. */
-  needed: "Before you enter this call, please do a quick face check. A customer told us that someone else took one of your calls, and we ask this before each call until we have looked into it.",
+  needed: "Before you enter this call, please do a quick face check. A customer told us that someone else took one of your calls. One check that passes is enough.",
   /** After the last try, at the door and on the check's page. */
   noTries: "The face check did not pass {tries, plural, one {# time} other {# times}}, so you cannot enter this call. The customer is not charged for it. If you are the host of this page, write to {supportEmail} and a person will look at it.",
   notNeeded: "No face check is needed for this call.",
@@ -64,7 +66,11 @@ export const FACE_CHECK_REFUSALS = {
   couldNot: "The face check could not be made just now. Nothing was counted. Please try again.",
   /** The check is switched on and not set up: trying again does not help, so that is not what she is told. */
   notSetUp: "The face check is not available right now, so you cannot enter this call yet. Our team has been told. You can also write to {supportEmail}.",
-  /** Stripe has no picture of her face to compare with (or none Amazon can read): no check can be made, and she stays out until staff have looked. */
+  /** Stripe no longer has the picture of her face: she does the ID check again, which stands for the face check (plans/179, part 2). */
+  newIdNeeded: "Before you enter this call, please do the identity check again. A customer told us that someone else took one of your calls, and the picture from your first identity check is no longer there to compare with.",
+  /** Her new ID check showed another ID than her first, or her first is from before IDs were marked: a person compares, and she stays out until then. */
+  byEyeWaits: "We could not tell by ourselves that your new identity check shows the same ID as your earlier one, so a person on our team compares the pictures. You cannot enter this call until they have. They have been told. You can also write to {supportEmail}.",
+  /** Stripe will not hand out the picture of her face (or Amazon cannot read it): no check can be made, and she stays out until staff have looked. */
   noIdPicture: "The face check cannot be made: the picture from your identity check could not be used. You cannot enter this call until our team has looked. They have been told. You can also write to {supportEmail}.",
 } as const;
 export type FaceCheckRefusals = typeof FACE_CHECK_REFUSALS;

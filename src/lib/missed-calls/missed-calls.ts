@@ -41,7 +41,8 @@ import { tellFounders } from "@/lib/projects/picture-steps";
 import { SUPPORT_EMAIL } from "@/lib/terms";
 import { APP_NAME } from "@/lib/home/app-name";
 import { Refusal } from "@/lib/home/refusal";
-import { afterJudgement, AWAY, AWAY_CUSTOMERS, AWAY_DAYS, awayFrom, BOOKED_SOURCES, isAway, judgeCall, MISSES_TO_PAUSE, type PauseLift } from "./rules";
+import { KEPT_OUT_BY_FACE_CHECK } from "@/lib/safety/face-words";
+import { afterJudgement, AWAY, AWAY_CUSTOMERS, AWAY_DAYS, awayFrom, BOOKED_SOURCES, isAway, judgeCall, judgeKeptOut, MISSES_TO_PAUSE, type PauseLift } from "./rules";
 import { CALLS_PAUSE_REFUSALS } from "./pause-words";
 import { awayEmail, founderEmail, pauseEmail, type MissedCall } from "./words";
 
@@ -218,6 +219,18 @@ async function finishPause(hostId: string, pausedAt: Date, now: Date, reason: st
 // ---------------------------------------------------------------------------
 
 /**
+ * Whether Connect cancelled this call because its host did not pass the face check before it: the step that
+ * cancels after the last failed try writes that reason on the call's booking (safety/face-check.ts,
+ * `cancelIfNotStarted`). A call Connect cancelled for another reason (an account was closed) is not such a call,
+ * whatever her tries for it were.
+ */
+async function keptOutByFaceCheck(reader: Pick<typeof db, "select">, call: Call): Promise<boolean> {
+  if (call.cancelledBy !== "admin") return false;
+  const [booking] = await reader.select({ endedReason: schema.bookings.endedReason }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
+  return booking?.endedReason === KEPT_OUT_BY_FACE_CHECK;
+}
+
+/**
  * Judges one call, once, under its host's calendar lock. "later": it could not be judged yet
  * (another step has the call, or its record is not final), so no later call of the same host is
  * judged before it. "paused": this call paused her.
@@ -237,16 +250,18 @@ async function judge(callId: string, hostId: string, now: Date): Promise<"done" 
     if (!call) return "done" as const;
     // A cancelled call says nothing about her, whatever its record gives (`judgeCall`): written down at once. Its
     // record is only final after the end it was booked with, and waiting for that held back the judging of her
-    // later calls, for a long call by hours.
-    if (call.cancelledAt) {
+    // later calls, for a long call by hours. The one exception: a call Connect cancelled because she did not pass
+    // the face check before it (plans/179, part 2, B). She could not come to that one, and it is judged below.
+    const keptOut = call.cancelledAt !== null && (await keptOutByFaceCheck(tx, call));
+    if (call.cancelledAt && !keptOut) {
       await tx.update(calls).set({ missCheckedAt: at, hostMissed: null }).where(eq(calls.id, call.id));
       return "done" as const;
     }
     // The record the charge uses, read inside this step.
-    const attendance = await loadAttendance(call, now, undefined, tx);
-    if (!attendance.final) return "later" as const;
+    const attendance = keptOut ? null : await loadAttendance(call, now, undefined, tx);
+    if (attendance && !attendance.final) return "later" as const;
     const [booking] = await tx.select({ source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.callId, call.id));
-    let judgement = judgeCall({
+    let judgement = attendance === null ? judgeKeptOut(booking?.source ?? null) : judgeCall({
       source: booking?.source ?? null,
       cancelled: Boolean(call.cancelledAt),
       recordComplete: attendance.result.status === "complete",
@@ -264,13 +279,17 @@ async function judge(callId: string, hostId: string, now: Date): Promise<"done" 
     // down as closed, and the day it could hold her calls back is over): she may have been there for that one, and
     // then this miss and the one before it were not in a row. A call she came to counts as always.
     if (judgement === "missed") {
-      const [notJudged] = await tx
-        .select({ id: calls.id })
+      const notJudged = await tx
+        .select({ endsAt: calls.endsAt })
         .from(calls)
         .innerJoin(schema.bookings, eq(schema.bookings.callId, calls.id))
-        .where(and(eq(calls.hostId, hostId), isNull(calls.missCheckedAt), isNull(calls.cancelledAt), lt(calls.startsAt, call.startsAt), inArray(schema.bookings.source, BOOKED_SOURCES)))
-        .limit(1);
-      if (notJudged) return ((judgement = "neither"), await written(), "done" as const);
+        // (A cancelled call says nothing and is left out, but for the one that is judged: cancelled after her last failed face check.)
+        .where(and(eq(calls.hostId, hostId), isNull(calls.missCheckedAt), or(isNull(calls.cancelledAt), and(eq(calls.cancelledBy, "admin"), eq(schema.bookings.endedReason, KEPT_OUT_BY_FACE_CHECK))), lt(calls.startsAt, call.startsAt), inArray(schema.bookings.source, BOOKED_SOURCES)));
+      // An earlier call that is still running, or ended within the day it can hold her calls back: this one waits
+      // for it. (A call cancelled after her last failed face check is judged before its time: the call before it
+      // may not be over.)
+      if (notJudged.some((earlier) => earlier.endsAt.getTime() >= now.getTime() - DAY_MS)) return "later" as const;
+      if (notJudged.length > 0) return ((judgement = "neither"), await written(), "done" as const);
     }
 
     const [profile] = await tx.select().from(profiles).where(eq(profiles.userId, hostId)).for("update");

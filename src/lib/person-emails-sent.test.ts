@@ -272,6 +272,6 @@ describe("safety: in the language of the person it is about, or who reported", (
     put(schema.user, person({ language: "en" }));
     await tellHostOfFaceChecks(tx, "u1", "rep1");
     await tellHolderIn(tx, { id: "u1", name: "Hana", email: "hana@example.test", closed: false }, "check-1");
-    expect(sentTo("hana@example.test").map(([subject]) => subject)).toEqual(["A face check before your calls", `Someone tried to use your ID for another ${APP_NAME} account`]);
+    expect(sentTo("hana@example.test").map(([subject]) => subject)).toEqual(["A face check before your next call", `Someone tried to use your ID for another ${APP_NAME} account`]);
   });
 });
