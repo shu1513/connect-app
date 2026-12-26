@@ -25448,6 +25448,93 @@ three seconds for the refund's record; and the browser check waited twenty secon
 taken, for the reason given under Astra: a refund whose line cannot be written at that moment has no line in the
 record.
 
+## "Someone else took my call": the app decides the money (plan 179, part 1; 25 December 2026)
+
+**What it is.** When a customer reports that someone other than the host took his call, staff used to decide what
+he pays, with two buttons. Now the app decides by itself, from the call's record: if the two were in the call
+together for 3 minutes or less, he is not charged (a hold is let go, money already taken is given back in full, a
+member's minutes come back) and the host earns nothing for that call; if they were together for longer, the call is
+charged as usual. The 3 minutes are the founder's; "together, whoever ended the call" is the builder's choice, told
+to him. The plan is plans/179-someone-else-took-my-call-without-staff.md; its section "Part 1 as built" lists what
+was settled while building. Parts 2 (one face check) and 3 (the second report and a hold that cancels nothing) are
+not built yet: until then the face check is asked before every call, a second customer's report pauses the host's
+account as before, and staff close such a report with one button, "I compared: it is her".
+
+**How it works.**
+
+- The report can be made for 24 hours after the call's booked end. After that the form no longer offers the reason,
+  and the server refuses it: "This can be reported for 24 hours after the call."
+- At the report, the call's money is marked as before, so the helper does not take it. The app then looks at the
+  record. If it is final already, the money is decided in the same step and the thank-you says so ("You are not
+  charged for this call." or "This call is charged as usual."). If not, the thank-you says "We will email you whether
+  this call is charged.", the helper looks again about once a minute, and one email follows, "Your report R-12: the
+  charge for the call", with that one sentence.
+- "Final" is the money code's own test: the room is written down as closed and its last messages are in.
+- The time together is counted over the whole time the room was open, which begins five minutes before the booked
+  start: four minutes together before the start are four minutes. (The charge's own count is cut to the booked
+  time; with that count a customer who met the host before the start and then stayed away would have had the call
+  free. The automatic security check on the commit found this, and it was corrected before the pull request.)
+- A report let in on a guess (the room's last messages were late) closes by itself when the finished record shows
+  the two never met: charged as usual, the reason written on the report, and it does not count against the host.
+- A record that never adds up: money that waits is let go at the cut-off that was there before (3 days after the
+  call, or a day before the bank's hold runs out). Money already taken stays taken.
+- A refund the app gives has nobody written as the one who decided it, and its reason says what happened: "The
+  customer reported that someone else took this call, and the two were in it together for 3 minutes or less."
+- When the app cannot finish the money by itself (Stripe will not make a refund, or a step has no answer a week
+  after the call), the report says "by hand", every admin gets one email with a link, and the app stops trying.
+  The host's share of that call stays held until staff finish it in the list "Money the app could not finish" on
+  the reports page: "I finished the money" once nothing of the call is taken any more, or "The charge stands"
+  while money is taken. The app checks the press against the call's payments. (From the automatic security check.)
+- The money step runs after the block that follows the report, so it sees a membership the block ended and a call
+  the block cancelled. The host cannot collect a charge of the reported call while its money is undecided.
+- The host gets no email. Once money was let go or given back, the call's page shows both people why.
+- Staff's review list no longer shows such a payment. The report's card shows the time together and what the app
+  decided, and has one button.
+- The report form's line is now the rule itself. The phone apps show it too: they get the form's sentences from the
+  website's server, so nothing in `mobile/` changed.
+
+**Where.** `src/lib/safety/stand-in-rules.ts` (the rule; `stand-in-rules.test.ts`), `stand-in-money.ts` (the step,
+and the helper's round `runStandInMoney`, called from `worker/closer.ts`), `stand-in.ts`, `stand-in-words.ts`,
+`stand-in-numbers.ts`, `reports.ts`, `report-sentences.ts`, `person-emails.ts`; the staff pages
+`src/app/admin/reports/` and `src/app/admin/page.tsx`. Database change `drizzle/0159_stand_in_money.sql`: two
+columns on a report (when its money was decided, and how), and a refund may have nobody as its decider. Every
+report of this kind from before the change, open or closed, gets its money marked as decided by that change, so
+the app never gives a call back by itself for a report made under the old rules.
+
+**Agreements.** New drafts of 25 December 2026: Payment Terms, section 8.6, and Host Agreement, sections 7.4 and
+8.3. Both said "a person at Connect decides"; both now give the rule and say how to write in. Nobody is emailed
+about a new version. The lawyer's section 126 has five new questions (8 to 12).
+
+**Tried for real.** On a private database (`influencer_app_p179_check`), a test website on this computer and
+Stripe's test area:
+
+- `scripts/stand-in-check.ts`, all 190 checks: real holds of $40.00 let go at Stripe for a call of 2 minutes 10
+  seconds together, and taken in full for one of 30 minutes; a call already charged given back in full at Stripe;
+  exactly 3 minutes not charged, and 3 minutes 1 second charged; four minutes together before the start charged, one
+  minute not; a record that never adds up let go at the cut-off;
+  a report after 24 hours refused; a member's call three ways; and what the form, the call's page and staff's
+  pages show, signed in as the test customer, host and admin.
+- `scripts/face-check-check.ts` (89 checks) and `scripts/app-room-check.ts` (86 checks) pass with the change.
+
+**Astra** (gpt-6.3-astra, effort high, on commit ee597c33) said "not yet", with 11 points and 4 on the check
+script. Nine points and all four script points were taken; the plan's section "Part 1 as built" lists them and the
+three that were not, with the reasons. The automatic security check on the commit found one more, the measure of
+the time together (above). There was no second round.
+
+**CodeRabbit** read pull request 698 in full: 5 points on lines and 4 wider ones, no money or privacy hole. Seven
+were taken (the plan lists them): above all, staff's button "I finished the money" now stands in a list of its own
+on the reports page, so it is still there after staff closed the report, and a customer whose money is refunded
+gets the refund's own email and not a second one about the report.
+
+**Not tried for real.** The helper program itself running for hours (its round was called directly). A refund that
+Stripe rejects or leaves unconfirmed, a charge disputed at a bank and a member's disputed month could not be made
+to happen in Stripe's test area from a script: they are covered by unit tests of the rule and by reading the code.
+The database change's step for old reports was tried on a database that had none. The real
+face check has still never run with real keys: Amazon's and Stripe's answers about a face are pretended in the
+check scripts, as before.
+
+**To do when it goes online.** "Manual Deploy" at Render; the database change runs by itself with it.
+
 ## The button under step 2 is green, and the box's two buttons are a little smaller (25 December 2026)
 
 The founder, on the "Getting started" box of the Hosting page: first "shouldn't the button be green?" about "Share my

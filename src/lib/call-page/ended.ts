@@ -116,11 +116,11 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
       if (reportIsNotMoneyFor(role, call) && !byItself) reportMoney = noMoneySaid(report, "no");
     }
   }
-  // The one exception (plans/62-stand-in-hosts.md, part 1, decision 10): the customer of a call with a price, who may
-  // report that someone else took it, is told that this one report makes the money wait. However the call ended; but
-  // only while money of the call is still on hold. Once it is taken, "you are not charged" would not be true: the
-  // thank-you after such a report then says that the call was already charged, and when he gets the money back.
-  if (role === "customer" && call.pricePer15Cents > 0 && (await mayReportStandIn(userId, call.id, now)) && (await ordinaryPayments(db, call.id)).some((payment) => payment.status === "held")) {
+  // The one exception (plans/62-stand-in-hosts.md, part 1, decision 10; plans/179, decision 4): the customer of a
+  // call with a price, who may report that someone else took it, is told the rule itself: together for 3 minutes or
+  // less, and he is not charged. However the call ended, and whether its money is still on hold or already taken
+  // (it is then given back).
+  if (role === "customer" && call.pricePer15Cents > 0 && (await mayReportStandIn(userId, call.id, now))) {
     reportMoney = noMoneyButSaid(report);
   }
   // Who is blocked, and the question before it: the phone app's own, or the website's, which alone names a contribution.

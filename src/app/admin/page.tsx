@@ -86,7 +86,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       .select({ payment: schema.payments, call: schema.calls })
       .from(schema.payments)
       .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId));
-  const [waiting, flagged] = await Promise.all([
+  const [waitingAll, flagged] = await Promise.all([
     paymentsWithCalls()
       .where(and(eq(schema.payments.status, "held"), eq(schema.payments.needsReview, true)))
       .orderBy(asc(schema.calls.endsAt)),
@@ -94,6 +94,9 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       .where(or(eq(schema.payments.flaggedAfterCharge, true), eq(schema.payments.disputeOpen, true)))
       .orderBy(desc(schema.calls.startsAt)),
   ]);
+  // Money that waits because a customer reported that someone else took the call is decided by the app, by the
+  // call's record (plans/179-someone-else-took-my-call-without-staff.md, part 1): it is not on staff's list.
+  const waiting = waitingAll.filter((row) => standInReferenceOf(row.payment.reviewReason) === null);
   const memberParts = await memberPartPaymentIds(db, [...waiting, ...rows].map((row) => row.payment));
   const field = "mt-1 block w-32 rounded border border-neutral-400 bg-transparent px-2 py-1";
   // Memberships: only what went wrong and a person has to look at. (The full pages come with the membership pages.)
@@ -195,33 +198,24 @@ export default async function AdminPage(props: PageProps<"/admin">) {
                   See the call&apos;s record
                 </Link>
               </p>
-              {standInReferenceOf(payment.reviewReason) !== null ? (
-                // Held because a customer reported that someone else took the call: decided on that report, with its two buttons.
-                <p className="mt-3">
-                  <Link href={`/admin/reports#R-${standInReferenceOf(payment.reviewReason)}`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-2">
-                    Decide on report R-{standInReferenceOf(payment.reviewReason)}
-                  </Link>
-                </p>
-              ) : (
-                <div className="mt-3 flex flex-wrap items-end gap-4">
-                  <form action={chargeReviewed} className="flex items-end gap-2">
-                    <input type="hidden" name="paymentId" value={payment.id} />
-                    <label>
-                      Charge (US dollars, up to {formatMoney(payment.bookedCents)})
-                      <input name="amount" type="number" min={0.5} max={payment.bookedCents / 100} step="0.01" required className={field} />
-                    </label>
-                    <button type="submit" className="rounded bg-blue-600 px-3 py-1.5 font-medium text-white">
-                      Charge
-                    </button>
-                  </form>
-                  <form action={releaseReviewed}>
-                    <input type="hidden" name="paymentId" value={payment.id} />
-                    <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5">
-                      Release the hold, charge nothing
-                    </button>
-                  </form>
-                </div>
-              )}
+              <div className="mt-3 flex flex-wrap items-end gap-4">
+                <form action={chargeReviewed} className="flex items-end gap-2">
+                  <input type="hidden" name="paymentId" value={payment.id} />
+                  <label>
+                    Charge (US dollars, up to {formatMoney(payment.bookedCents)})
+                    <input name="amount" type="number" min={0.5} max={payment.bookedCents / 100} step="0.01" required className={field} />
+                  </label>
+                  <button type="submit" className="rounded bg-blue-600 px-3 py-1.5 font-medium text-white">
+                    Charge
+                  </button>
+                </form>
+                <form action={releaseReviewed}>
+                  <input type="hidden" name="paymentId" value={payment.id} />
+                  <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5">
+                    Release the hold, charge nothing
+                  </button>
+                </form>
+              </div>
             </li>
           ))}
         </ul>

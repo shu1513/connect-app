@@ -25,7 +25,7 @@ import { ENGLISH_FACE, FACE_NOTICE_NAME, FACE_TRIES, FACE_WORDS, faceAgreeSaid, 
 import { REPORT_PAGE_WORDS, REPORT_REFUSALS, REPORT_TERMS } from "./report-sentences";
 import { aboutSaid, ENGLISH_REPORT, noMoneyButSaid, noMoneySaid, pictureSaid, reasonSaid, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, REPORT_TEXT_MAX, REPORT_WORDS, reportNotice, reportPersonSaid, reportWhatSaid, rulesParts, yourReportSaid, type ReportSaid } from "./report-words";
 import { blockSaidIn, blockWebSaidIn, faceSaidIn, reportSaidIn } from "./said";
-import { ENGLISH_STAND_IN, STAND_IN_WORDS, standInReferenceOf, standInReviewReason, standInSavedPairs, standInThanksSaid, standInWaitingSaid, type StandInSaid } from "./stand-in-words";
+import { ENGLISH_STAND_IN, STAND_IN_BY_EYE, STAND_IN_CONFIRMED, STAND_IN_NEVER_TOGETHER, STAND_IN_SAVED_BLANKS, STAND_IN_WORDS, standInReferenceOf, standInReviewReason, standInSavedPairs, standInThanksSaid, standInWaitingSaid, type StandInSaid } from "./stand-in-words";
 
 const source = (path: string) => readFileSync(path, "utf8");
 const mine: Area[] = ["report", "report-terms", "report-refusals", "block", "block-terms", "block-web-terms", "block-refusals", "face-check", "face-check-terms", "face-check-refusals", "safety-app"];
@@ -40,7 +40,7 @@ describe("where the sentences of a report, a block and the face check stand", ()
     // Nothing in an area is a function or a number.
     const count = (thing: unknown): number => (typeof thing === "string" ? 1 : thing !== null && typeof thing === "object" ? Object.values(thing).reduce((sum: number, one) => sum + count(one), 0) : Number.NaN);
     for (const area of mine) expect(count(AREAS[area]), area).toBe(sentencesOf(AREAS[area]).length);
-    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([28, 20, 11, 17, 8, 2, 2, 6, 5, 11, 4]);
+    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([28, 23, 12, 17, 8, 2, 2, 6, 5, 11, 4]);
     for (const area of mine) for (const one of sentencesOf(AREAS[area])) expect(one.english.trim(), `${area} ${one.name}`).not.toBe("");
   });
 
@@ -70,7 +70,7 @@ describe("where the sentences of a report, a block and the face check stand", ()
     expect(Object.keys(FACE_CHECK_TERMS)).toEqual(["why", "agree", "noElsewhere", "noByEye", "enterWithout"]);
     expect(Object.keys(REPORT_TERMS)).toEqual(["aboutPost", "aboutVideo", "aboutPerson", "reportWhat", "noMoney", "noMoneyBut", "noMoneyRefundNow", "noMoneyRefundLater", "receiptBlock", "picture", "standIn"]);
     expect(Object.keys(REPORT_TERMS.picture)).toEqual(["words", "added", "has"]);
-    expect(Object.keys(REPORT_TERMS.standIn)).toEqual(["taken", "waits", "email", "waitingCustomer", "waitingHost", "heldWaitingCustomer", "heldWaitingHost", "letGo"]);
+    expect(Object.keys(REPORT_TERMS.standIn)).toEqual(["notCharged", "charged", "nothingLeft", "withBank", "later", "waitingCustomer", "waitingHost", "heldWaitingCustomer", "heldWaitingHost", "letGo", "letGoShort"]);
     // The Face Check Notice itself is a legal document: its name is no sentence of an area.
     expect(FACE_NOTICE_NAME).toBe("Face Check Notice");
     for (const area of mine) for (const one of sentencesOf(AREAS[area])) expect(one.english, `${area} ${one.name}`).not.toContain("Face Check Notice");
@@ -204,7 +204,7 @@ describe("the English reads word for word as the code before the move wrote it",
     for (const name of names) expect(END_WORDS.reportWhat(name)).toBe(`Tell us what happened. Only our team reads it. Reporting also blocks ${name}.`);
     expect(reportWhatSaid(ENGLISH_REPORT, "Sam")).toBe(END_WORDS.reportWhat("Sam"));
     expect(END_WORDS.reportNoMoney).toBe("A report does not change what this call is charged.");
-    expect(END_WORDS.reportNoMoneyBut).toBe(`A report does not change what this call is charged, with one exception: if you report that someone else took your call, you are not charged while ${APP_NAME} looks into it.`);
+    expect(END_WORDS.reportNoMoneyBut).toBe(`A report does not change what this call is charged, with one exception: if you report that someone else took your call and you were in the call together for 3 minutes or less, you are not charged.`);
     expect(noMoneyButSaid(ENGLISH_REPORT)).toBe(END_WORDS.reportNoMoneyBut);
     expect([END_WORDS.thanksNoMoney("no"), END_WORDS.thanksNoMoney("now"), END_WORDS.thanksNoMoney("later")]).toEqual([
       "A report does not change what this call is charged.",
@@ -282,25 +282,31 @@ describe("the English reads word for word as the code before the move wrote it",
   it('"someone else took my call": the thank-you, the receipt of a payment that waits, and what is saved', () => {
     expect(STAND_IN_WORDS.notForYou).toBe("This reason is for a call you were in together with the host.");
     expect(STAND_IN_WORDS.already(12)).toBe("You have already told us that someone else took this call. Your report is R-12.");
-    expect(STAND_IN_WORDS.thanks({ waits: false, taken: true })).toBe("This call was already charged. If we find that someone else took it, you get the money back. We will email you what we found.");
-    expect(STAND_IN_WORDS.thanks({ waits: true, taken: true })).toBe(STAND_IN_WORDS.thanks({ waits: false, taken: true }));
-    expect(STAND_IN_WORDS.thanks({ waits: true, taken: false })).toBe("You are not charged for this call while we look into it. We will email you what we found.");
-    expect(STAND_IN_WORDS.thanks({ waits: false, taken: false })).toBe("We will email you what we found.");
-    expect(standInThanksSaid(ENGLISH_REPORT, { waits: true, taken: false })).toBe(STAND_IN_WORDS.thanks({ waits: true, taken: false }));
-    const customer = `You told us that someone else took this call. Nothing is charged while ${APP_NAME} looks into it.`;
+    expect(STAND_IN_WORDS.tooLate).toBe("This can be reported for 24 hours after the call.");
+    expect((["not_charged", "charged", "nothing_left", "with_bank", "later"] as const).map((money) => STAND_IN_WORDS.thanks(money))).toEqual([
+      "You are not charged for this call.",
+      "This call is charged as usual.",
+      "Nothing is charged for this call.",
+      "The charge for this call is disputed at your bank, and your bank decides it.",
+      "We will email you whether this call is charged.",
+    ]);
+    expect(standInThanksSaid(ENGLISH_REPORT, "later")).toBe(STAND_IN_WORDS.thanks("later"));
+    const customer = "You told us that someone else took this call. We will email you whether it is charged.";
     const host = `${APP_NAME} is looking into this call. Nothing is charged or paid until that is decided.`;
     expect([STAND_IN_WORDS.waiting("customer", 5), STAND_IN_WORDS.waiting("host", 5)]).toEqual([customer, host]);
     // The receipt wrote what is held, a space, and the sentence: now one whole sentence that reads the same.
     expect(standInWaitingSaid(ENGLISH_STAND_IN, "customer", "$50.00")).toBe(`$50.00 is held. ${customer}`);
     expect(standInWaitingSaid(ENGLISH_STAND_IN, "host", "$50.00")).toBe(`$50.00 is held. ${host}`);
     // The founder's own line keeps the report's number, and is hers alone.
-    expect(STAND_IN_WORDS.waiting("admin", 5)).toBe("A customer reported that someone else took this call (R-5). Nothing is charged until that report is decided.");
+    expect(STAND_IN_WORDS.waiting("admin", 5)).toBe("A customer reported that someone else took this call (R-5). The app decides the charge once the call's record is final.");
     // What is saved, byte for byte: the sentence a rule reads the number out of, the note of a hold let go, the refund's sentence.
     expect(standInReviewReason(31)).toBe("A customer reported that someone else took this call (R-31).");
     expect(standInReferenceOf(standInReviewReason(31))).toBe(31);
-    expect(STAND_IN_WORDS.letGo).toBe(`${APP_NAME} looked into this call and found that someone other than the host took it. Nothing is charged.`);
-    expect(STAND_IN_WORDS.refundSentence).toBe(`${APP_NAME} found that someone other than the host took this call.`);
-    expect([STAND_IN_WORDS.buttonConfirmed, STAND_IN_WORDS.buttonNotConfirmed]).toEqual(["Someone else took this call", "The host took this call"]);
+    // (Plan 179: they say what happened, the report and the founder's 3 minutes, and no longer that anybody "found" anything.)
+    expect(STAND_IN_WORDS.letGo).toBe("The customer reported that someone else took this call, and the two were in it together for 3 minutes or less. Nothing is charged.");
+    expect(STAND_IN_WORDS.refundSentence).toBe("The customer reported that someone else took this call, and the two were in it together for 3 minutes or less.");
+    expect(STAND_IN_WORDS.buttonByEye).toBe("I compared: it is her");
+    expect([STAND_IN_CONFIRMED, STAND_IN_BY_EYE, STAND_IN_NEVER_TOGETHER]).toEqual(["Someone else took this call.", "Staff compared the pictures by eye: it is her.", "The call's record shows that the two were never in the call together."]);
     for (const saved of [standInReviewReason(31), STAND_IN_WORDS.refundSentence]) expect(sentencesOf(REPORT_TERMS).map((one) => one.english)).not.toContain(saved);
   });
 
@@ -349,6 +355,7 @@ describe("the English reads word for word as the code before the move wrote it",
       tooMany: "You have sent a lot of reports today. If something urgent is happening, write to {supportEmail}.",
       standInNotForYou: "This reason is for a call you were in together with the host.",
       standInAlready: "You have already told us that someone else took this call. Your report is R-{reference}.",
+      standInTooLate: "This can be reported for {hours} hours after the call.",
       pictureAlready: "This report already has a picture. A report can have one.",
       pictureClosed: "This report is closed, so no picture can be added to it.",
       pictureNotForThis: "A picture cannot be added to a report for this reason.",
@@ -374,9 +381,9 @@ describe("a reader of another language reads the same things in their own order"
     terms: translated(REPORT_TERMS, {
       reportWhat: [REPORT_TERMS.reportWhat, "Mit der Meldung wird {name} auch blockiert."],
       noMoney: [REPORT_TERMS.noMoney, "Eine Meldung ändert den Preis nicht."],
-      noMoneyBut: [REPORT_TERMS.noMoneyBut, "Solange {app} prüft, wird nichts berechnet."],
+      noMoneyBut: [REPORT_TERMS.noMoneyBut, "Bis {minutes} Minuten zusammen wird nichts berechnet."],
       "picture.words": [REPORT_TERMS.picture.words, "Nach {months, plural, one {# Monat} other {# Monaten}} löscht {app} das Bild."],
-      "standIn.waits": [REPORT_TERMS.standIn.waits, "Solange wir prüfen, wird nichts berechnet."],
+      "standIn.later": [REPORT_TERMS.standIn.later, "Ob der Anruf berechnet wird, schreiben wir Ihnen."],
     }),
     shared: { report: "Melden", reportPage: "Diese Seite melden", wrong: "Etwas ging schief.", other: "Etwas anderes" },
     language: "de",
@@ -414,6 +421,7 @@ describe("a reader of another language reads the same things in their own order"
       waitingHost: [REPORT_TERMS.standIn.waitingHost, "Bis zur Entscheidung von {app} wird nichts berechnet."],
       heldWaitingCustomer: [REPORT_TERMS.standIn.heldWaitingCustomer, "{app} prüft Ihre Meldung. Vorgemerkt bleiben {amount}."],
       letGo: [REPORT_TERMS.standIn.letGo, "Nichts wird berechnet: {app} hat festgestellt, dass jemand anderes den Anruf geführt hat."],
+      letGoShort: [REPORT_TERMS.standIn.letGoShort, "Nichts wird berechnet: gemeldet, und höchstens {minutes} Minuten zusammen."],
     }),
     language: "de",
   };
@@ -428,11 +436,11 @@ describe("a reader of another language reads the same things in their own order"
     // A sentence nobody has translated yet is said in English.
     expect(reasonSaid(report, "threats", "the founder's")).toBe("Harassment or threats");
     expect(reportWhatSaid(report, "Sam")).toBe("Mit der Meldung wird Sam auch blockiert.");
-    expect(noMoneyButSaid(report)).toBe(`Solange ${APP_NAME} prüft, wird nichts berechnet.`);
+    expect(noMoneyButSaid(report)).toBe("Bis 3 Minuten zusammen wird nichts berechnet.");
     expect(yourReportSaid(report, 12)).toBe("R-12 ist Ihre Meldung.");
     expect(reportNotice({ reference: 12, block: "done", callsNotCancelled: 0 }, noMoneySaid(report, "no"), report)).toEqual({ notice: `Über ${APP_NAME} hören Sie von dieser Person nichts mehr. Ihre Meldung: R-12. Eine Meldung ändert den Preis nicht.`, needsReceipt: false });
     expect(reportNotice({ reference: 12, block: "done", callsNotCancelled: 1 }, null, report).notice).toBe("Meldung R-12: 1 Anruf wurde noch nicht abgesagt.");
-    expect(reportNotice({ reference: 12, block: "done", callsNotCancelled: 4 }, standInThanksSaid(report, { waits: true, taken: false }), report).notice).toBe("Meldung R-12: 4 Anrufe wurden noch nicht abgesagt. Solange wir prüfen, wird nichts berechnet.");
+    expect(reportNotice({ reference: 12, block: "done", callsNotCancelled: 4 }, standInThanksSaid(report, "later"), report).notice).toBe("Meldung R-12: 4 Anrufe wurden noch nicht abgesagt. Ob der Anruf berechnet wird, schreiben wir Ihnen.");
     expect(pictureSaid(report).words).toBe(`Nach ${REPORT_PICTURE_MONTHS} Monaten löscht ${APP_NAME} das Bild.`);
   });
 
@@ -467,12 +475,14 @@ describe("a reader of another language reads the same things in their own order"
   it('"someone else took my call": the receipt, and the saved note looked up when it is shown', () => {
     expect(standInWaitingSaid(standIn, "host")).toBe(`Bis zur Entscheidung von ${APP_NAME} wird nichts berechnet.`);
     expect(standInWaitingSaid(standIn, "customer", "$50.00")).toBe(`${APP_NAME} prüft Ihre Meldung. Vorgemerkt bleiben $50.00.`);
-    const again = saidAgain(standInSavedPairs(standIn), { app: APP_NAME }, "de");
-    expect(again(STAND_IN_WORDS.letGo)).toBe(`Nichts wird berechnet: ${APP_NAME} hat festgestellt, dass jemand anderes den Anruf geführt hat.`);
+    const again = saidAgain(standInSavedPairs(standIn), STAND_IN_SAVED_BLANKS, "de");
+    expect(again(STAND_IN_WORDS.letGo)).toBe("Nichts wird berechnet: gemeldet, und höchstens 3 Minuten zusammen.");
+    // The note staff's decision wrote before plan 179 is still found.
+    expect(again(`${APP_NAME} looked into this call and found that someone other than the host took it. Nothing is charged.`)).toBe(`Nichts wird berechnet: ${APP_NAME} hat festgestellt, dass jemand anderes den Anruf geführt hat.`);
     // Any other saved text is shown as it was saved; an English reader reads the saved note as it is.
     expect(again("The hold was released by staff.")).toBe("The hold was released by staff.");
-    expect(saidAgain(standInSavedPairs(ENGLISH_STAND_IN), { app: APP_NAME }, "en")(STAND_IN_WORDS.letGo)).toBe(STAND_IN_WORDS.letGo);
-    expect(source("src/lib/call-page/results-words.ts")).toContain("saidAgain([[RECEIPT_WORDS.closed, W.closed], ...standInSavedPairs(said)], { app: APP_NAME }, language)");
+    expect(saidAgain(standInSavedPairs(ENGLISH_STAND_IN), STAND_IN_SAVED_BLANKS, "en")(STAND_IN_WORDS.letGo)).toBe(STAND_IN_WORDS.letGo);
+    expect(source("src/lib/call-page/results-words.ts")).toContain("saidAgain([[RECEIPT_WORDS.closed, W.closed], ...standInSavedPairs(said)], STAND_IN_SAVED_BLANKS, language)");
   });
 
   it("a refusal is found by its sentence, with the values it was made with; an English reader reads it as before", () => {
