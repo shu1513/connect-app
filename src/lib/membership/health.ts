@@ -66,12 +66,12 @@ export async function membershipHealthProblems(now: Date): Promise<string[]> {
   return problems;
 }
 
-/** The founder's short list on the admin page: what went wrong and only a person can look at. */
+/** Staff's short list on "Memberships", counted on "To do": what went wrong and only a person can look at. Every one of them: no cut-off. */
 export async function membershipsToLookAt(now: Date) {
   const who = { hostId: schema.memberships.hostId, customerId: schema.memberships.customerId };
   const [withProblem, disputed, payBacks] = await Promise.all([
-    db.select({ month: months, ...who }).from(months).innerJoin(schema.memberships, eq(schema.memberships.id, months.membershipId)).where(isNotNull(months.problem)).limit(100),
-    db.select({ month: months, ...who }).from(months).innerJoin(schema.memberships, eq(schema.memberships.id, months.membershipId)).where(inArray(months.dispute, ["open", "lost"])).limit(100),
+    db.select({ month: months, ...who }).from(months).innerJoin(schema.memberships, eq(schema.memberships.id, months.membershipId)).where(isNotNull(months.problem)),
+    db.select({ month: months, ...who }).from(months).innerJoin(schema.memberships, eq(schema.memberships.id, months.membershipId)).where(inArray(months.dispute, ["open", "lost"])),
     db
       .select({ refund: schema.membershipRefunds, ...who })
       .from(schema.membershipRefunds)
@@ -80,8 +80,7 @@ export async function membershipsToLookAt(now: Date) {
       // A pay-back that waits for a bank's decision on a dispute is shown with the dispute, not here. One whose tries
       // ended for good is on the list "Owed by hand".
       .where(and(inArray(schema.membershipRefunds.status, ["owed", "at_stripe"]), isNull(schema.membershipRefunds.stoppedAt), lt(schema.membershipRefunds.createdAt, new Date(now.getTime() - 60 * MINUTE_MS)), or(eq(schema.membershipRefunds.status, "at_stripe"), notInArray(months.dispute, ["open", "lost"]))))
-      .orderBy(schema.membershipRefunds.createdAt)
-      .limit(100),
+      .orderBy(schema.membershipRefunds.createdAt),
   ]);
   return { withProblem, disputed, payBacks };
 }

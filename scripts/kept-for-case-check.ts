@@ -220,7 +220,9 @@ async function main() {
 
       const home = await send("/admin", { jar: staff });
       const count = (await K.keptRecords()).length;
-      check("staff's first page says how many records are kept for a case, with the way to them", home.text.includes(`data-kept-for-case-count="${count}"`) && words(home.text).includes(count === 1 ? "1 record is kept for a case." : `${count} records are kept for a case.`) && home.text.includes("/admin/reports#kept-for-a-case"));
+      // The first page is "To do" (plans/178-admin-for-a-support-team.md, part 2): one row per kind, with its count, as a link to the list.
+      const keptRow = home.text.match(/<a[^>]*data-to-do-row="kept"[^>]*>/)?.[0] ?? "";
+      check("staff's first page says how many records are kept for a case, with the way to them", keptRow.includes(`data-count="${count}"`) && keptRow.includes('href="/admin/reports#kept-for-a-case"') && words(home.text).includes(`Kept for a case ${count}`), keptRow);
       const list = words((await send("/admin/reports", { jar: staff })).text);
       check("and the Reports page lists it, with its reason", list.includes(`Kept for a case (${count})`) && list.includes(`Report R-${marked.reference} : since`) && list.includes(`Reason: ${REASON}`), list.slice(list.indexOf("Kept for a case ("), list.indexOf("Kept for a case (") + 200));
 

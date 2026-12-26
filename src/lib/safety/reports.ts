@@ -693,7 +693,7 @@ export async function pauseUnderage(input: {
     await queueEmail(db, {
       to: one.email,
       subject: "A paused account still has calls",
-      text: `The account of ${person.name} (${person.email}) was paused because an identity check gave an age under 18, but ${paused.callsNotEnded === -1 ? "its requests and calls" : `${paused.callsNotEnded} of its calls`} could not be ended. Please look at them now:\n\n${appUrl()}/admin`,
+      text: `The account of ${person.name} (${person.email}) was paused because an identity check gave an age under 18, but ${paused.callsNotEnded === -1 ? "its requests and calls" : `${paused.callsNotEnded} of its calls`} could not be ended. Please look at them now:\n\n${appUrl()}/admin/people/${input.userId}`,
       key: `${key}:calls:${one.id}`,
     });
   }
@@ -753,7 +753,7 @@ export async function pauseByItself(input: {
       await queueEmail(db, {
         to: one.email,
         subject: "A paused account still has calls",
-        text: `The account of ${person.name} (${person.email}) was paused automatically, but ${paused.callsNotEnded === -1 ? "its requests and calls" : `${paused.callsNotEnded} of its calls`} could not be ended. Please look at them now:\n\n${appUrl()}/admin`,
+        text: `The account of ${person.name} (${person.email}) was paused automatically, but ${paused.callsNotEnded === -1 ? "its requests and calls" : `${paused.callsNotEnded} of its calls`} could not be ended. Please look at them now:\n\n${appUrl()}/admin/people/${input.userId}`,
         key: `${input.key}:calls:${one.id}`,
       });
     }

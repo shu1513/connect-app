@@ -18,8 +18,8 @@ export const dynamic = "force-dynamic";
 
 const STATE: Record<string, string> = {
   told: "the host has their notice",
-  waiting: "waits for you: the app does not take it by itself",
-  objected: "the host objected: waits for your decision",
+  waiting: "waits for staff: the app does not take it by itself",
+  objected: "the host objected: waits for a decision",
   answered: "the objection was answered",
   taking: "Stripe is being asked now",
   taken: "taken back",
@@ -86,16 +86,10 @@ export default async function DebtsPage(props: PageProps<"/admin/debts">) {
   );
 
   return (
-    <AdminFrame className="mx-auto w-full max-w-3xl px-4 py-10">
-      <p className="text-sm">
-        <Link href="/admin" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Admin
-        </Link>
-      </p>
-      <h1 className="mt-4 text-2xl font-semibold">Money hosts owe back</h1>
-      <p className="mt-2 text-sm opacity-80">
-        A host owes a share back when they had collected it and the payment was then taken back by the customer&apos;s bank, or refunded by you.{" "}
-        <Link href="/admin/refund" className="underline underline-offset-2">
+    <AdminFrame>
+      <h1 className="text-2xl font-semibold">Money hosts owe back</h1>
+      <p className="mt-2 text-sm">
+        <Link href="/admin/refund" className="inline-flex min-h-11 items-center underline underline-offset-2">
           Refund a call
         </Link>
       </p>
@@ -105,11 +99,6 @@ export default async function DebtsPage(props: PageProps<"/admin/debts">) {
         </p>
       )}
       <h2 className="mt-6 text-lg font-semibold">Owed by hand</h2>
-      <p className="mt-2 text-sm opacity-80">
-        What the app has told you to pay somebody by hand. The app moves no money for these and works nothing out: each line is the amount as you were told it. Close a line when you have paid it (or, for an objection, when you have decided that
-        nothing is owed), with a note. While a line is open, that person&apos;s details are kept. One kind of line is more than a note: a member&apos;s time that could not be paid back to the card. Closing that one also settles it in the
-        membership, either way you choose.
-      </p>
       {byHand.open.length === 0 ? (
         <p className="mt-2 text-sm opacity-70">Nothing is owed by hand at the moment.</p>
       ) : (

@@ -1082,7 +1082,9 @@ async function main() {
     } else if (founder.status !== 200) {
       console.log("   SKIPPED the founder's own view: the test admin's login is not set up (test-accounts.local.md, npx tsx scripts/secure-test-admin.ts).");
     } else {
-      check("the founder's page has the tips switch, on, and the way to every tip", hasMark(founder, "data-tips-switch") && founder.words.includes("Save tips switch") && founder.text.includes('href="/admin/projects?tips=1"'));
+      // The switch stands on "Settings" (plans/178-admin-for-a-support-team.md, part 2); the way to every tip stays on "Projects".
+      const settings = await page("/admin/settings", admin);
+      check("the founder's Settings page has the tips switch, on, and the Projects page the way to every tip", hasMark(settings, "data-tips-switch") && /data-tips-switch[\s\S]*?<option[^>]*value="on"[^>]*selected/.test(settings.text.split("</form>").find((form) => form.includes("data-tips-switch")) ?? "") && settings.words.includes("Save tips switch") && !hasMark(founder, "data-tips-switch") && founder.text.includes('href="/admin/projects?tips=1"'));
       const everyTip = await page("/admin/projects?tips=1", admin);
       check("\"Every tip\" lists the tips, each as a tip for a call, with who gave it to whom", hasMark(everyTip, "data-tip-payments") && everyTip.words.includes(`from ${cara.name} to ${host.name}, a tip ($4.55 of it for the host) for a call`), everyTip.words.slice(0, 200));
       // Each of the two is found by the link to its own call, and what is said of it is read inside its own row.
@@ -1098,7 +1100,7 @@ async function main() {
       const linesOfAdmin = async () => (await db.select({ id: schema.adminActions.id }).from(schema.adminActions).innerJoin(schema.user, eq(schema.user.id, schema.adminActions.adminId)).where(and(eq(schema.adminActions.action, "tips switch set"), eq(schema.user.email, "admin@test.local")))).map((row) => row.id);
       const pressSwitch = async (tips: "on" | "off") => {
         const before = await linesOfAdmin();
-        const reply = await press(admin, "/admin/projects", "Save tips switch", { tips });
+        const reply = await press(admin, "/admin/settings", "Save tips switch", { tips });
         const added = (await linesOfAdmin()).filter((id) => !before.includes(id));
         if (added.length === 1) founderRecord.push(added[0]);
         return { reply, recorded: added.length === 1 };

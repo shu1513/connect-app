@@ -14,7 +14,7 @@ export async function qualityMemberSwitchAction(formData: FormData) {
   await recordAdminAction({ adminId: admin.id, action: "connection record switch set", detail: position === "record" ? "record only" : position });
   redirect(
     withNotice(
-      "/admin/connection",
+      "/admin/settings",
       position === "on"
         ? "On: the hidden member joins calls, the grades are saved, and a refund request about the connection is answered by the app itself when the record is clear."
         : position === "record"

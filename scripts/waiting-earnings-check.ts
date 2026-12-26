@@ -209,8 +209,8 @@ async function main() {
         check("it has the Download link", page.text.includes('href="/admin/waiting-earnings/csv"'));
         const file = await send("/admin/waiting-earnings/csv", { jar });
         check("the download is a file for a spreadsheet, with Tom's line", file.status === 200 && file.type.startsWith("text/csv") && new RegExp(`attachment; filename="${APP_NAME_IN_ADDRESSES}-waiting-earnings-\\d{4}-\\d{2}-\\d{2}\\.csv"`).test(file.disposition) && file.text.includes(emailOf("tom")) && !file.text.includes(emailOf("uma")), `${file.status} ${file.type}`);
-        const admin = await send("/admin", { jar });
-        check("the founder's start page links to the list", admin.status === 200 && admin.text.includes('href="/admin/waiting-earnings"'), admin.status);
+        const admin = await send("/admin/payments", { jar });
+        check("the Payments page links to the list", admin.status === 200 && admin.text.includes('href="/admin/waiting-earnings"'), admin.status);
       }
     }
   } finally {

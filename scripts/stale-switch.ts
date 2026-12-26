@@ -24,6 +24,6 @@ export async function staleMembershipsSwitch(position: Pick<Switches, "membershi
     `The memberships switch is "named" with ${position.membershipsHosts.length} host(s), and none of them exists any more, so memberships are off for everybody. ` +
     `A check run that stopped half-way, or two that ran at once, left it like this, and this script put it back as it found it. ` +
     `To repair it, when no check script is running: update site_switches set memberships = 'everyone', memberships_hosts = '' where id = 1 ` +
-    `("on for everyone" is where the switch starts), or name the hosts that were meant on /admin/reports.`
+    `("on for everyone" is where the switch starts), or name the hosts that were meant on /admin/settings.`
   );
 }

@@ -155,9 +155,9 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
       <div className="contents" {...english}>
       <p className="text-sm">
-        <Link href={asHost ? "/host" : "/admin"} className="inline-flex min-h-11 items-center underline underline-offset-2">
+        <Link href={asHost ? "/host" : "/admin/payments#bank-disputes"} className="inline-flex min-h-11 items-center underline underline-offset-2">
           {/* "← Hosting" stands once, in the area that had it first (the yearly statement's). */}
-          {asHost ? words(language, "statement").back : "← Admin"}
+          {asHost ? words(language, "statement").back : "← Payments"}
         </Link>
       </p>
       <h1 className={warm.title}>{said.title(question)}</h1>

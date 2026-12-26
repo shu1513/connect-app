@@ -6,6 +6,7 @@ import { AdminFrame } from "../admin-frame";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth, MembershipRefund } from "@/db/schema";
 import { fourteenDayCases, openFourteenDayRequests } from "@/lib/membership/fourteen-days";
+import { membershipsToLookAt } from "@/lib/membership/health";
 import { timeWords } from "@/lib/membership/rules";
 import { formatMoney } from "@/lib/payments/access";
 import { switches } from "@/lib/safety/switches";
@@ -48,7 +49,7 @@ const ENDED_HOW: Record<string, string> = {
 /**
  * The founder's page for memberships: every membership with where it stands, and for each of its
  * months the six places its money is in, what failed, what is owed back and what a bank disputes.
- * (The switch that opens memberships is on "Reports and safety".) It changes one thing: a new
+ * (The switch that opens memberships is on "Settings".) It changes one thing: a new
  * membership can be cancelled here within 14 days of joining, for a member who asked in writing
  * instead of pressing their own button.
  */
@@ -79,15 +80,14 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
   // Requests to cancel within 14 days that were made in time and are not finished. Normally none: the helper finishes them.
   const openRequests = await openFourteenDayRequests(memberships, now);
   const today = now.toISOString().slice(0, 10);
+  // What "To do" counts (src/app/admin/page.tsx): the same reading, so the list and its count cannot differ.
+  const look = await membershipsToLookAt(now);
+  const lookCount = look.withProblem.length + look.disputed.length + look.payBacks.length;
+  const pair = (hostId: string, customerId: string) => `${people.get(hostId) ?? "?"} (host) and ${people.get(customerId) ?? "?"} (member)`;
 
   return (
-    <AdminFrame className="mx-auto w-full max-w-4xl px-4 py-10">
-      <p className="text-sm">
-        <Link href="/admin" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Admin
-        </Link>
-      </p>
-      <h1 className="mt-4 text-2xl font-semibold">Memberships</h1>
+    <AdminFrame>
+      <h1 className="text-2xl font-semibold">Memberships</h1>
       {notice && (
         <p className="mt-3 rounded border border-neutral-400 p-3 text-sm" role="status" data-notice>
           {notice}
@@ -96,10 +96,9 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
       <p className="mt-2 text-sm">
         The switch is{" "}
         <strong>{current.memberships === "off" ? "off" : current.memberships === "named" ? `on for ${current.membershipsHosts.length} named ${current.membershipsHosts.length === 1 ? "host" : "hosts"}` : "on for everyone"}</strong>.{" "}
-        <Link href="/admin/reports" className="underline underline-offset-2">
-          Change it on &quot;Reports and safety&quot;
+        <Link href="/admin/settings" className="underline underline-offset-2">
+          Settings
         </Link>
-        . This page shows. The one thing it changes: a new membership can be cancelled within 14 days here, when the member asked in writing (the form is on that membership, below); and such a request that could not be finished in time can be noted as settled by hand.
       </p>
 
       <section className="mt-6 grid gap-3 text-sm sm:grid-cols-4">
@@ -109,12 +108,40 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
         <Tile label="Months under dispute" value={disputed.length} />
       </section>
 
+      {lookCount > 0 && (
+        <section id="to-look-at" className="mt-8 scroll-mt-4 text-sm">
+          <h2 className="text-lg font-semibold">Memberships to look at ({lookCount})</h2>
+          <ul className="mt-2 list-disc space-y-1 pl-5" data-memberships-to-look-at>
+            {look.withProblem.map(({ month, hostId, customerId }) => (
+              <li key={`problem-${month.id}`} data-look="problem">
+                {pair(hostId, customerId)}, month {month.number}: {month.problem} <span className="opacity-70">Payment at Stripe: {month.stripePaymentIntentId ?? "none"}.</span>
+              </li>
+            ))}
+            {look.disputed.map(({ month, hostId, customerId }) => (
+              <li key={`dispute-${month.id}`} data-look="dispute">
+                {pair(hostId, customerId)}, month {month.number}: {month.dispute === "lost" ? "the member's bank decided against us." : "the member's bank is disputing the charge."}{" "}
+                <span className="opacity-70">Charge at Stripe: {month.stripeChargeId ?? "none"}.</span>
+              </li>
+            ))}
+            {look.payBacks.map(({ refund, hostId, customerId }) => (
+              <li key={`payback-${refund.id}`} data-look="pay-back">
+                {pair(hostId, customerId)}: {formatMoney(refund.amountCents)} owed back to the member since <LocalTime iso={refund.createdAt.toISOString()} />.{" "}
+                {refund.lastFailedAt ? (
+                  <>
+                    The last try failed <LocalTime iso={refund.lastFailedAt.toISOString()} />.
+                  </>
+                ) : (
+                  "Stripe has not confirmed it yet."
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {openRequests.length > 0 && (
         <section className="mt-8 text-sm" data-fourteen-open>
           <h2 className="text-lg font-semibold">Cancelled within 14 days, not finished</h2>
-          <p className="mt-1 opacity-70">
-            Each of these was asked in time and is on record, so the 14 days cannot run out on it. The helper finishes it by itself as soon as it can; what a rule stops needs you.
-          </p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {openRequests.map((request) => (
               <li key={request.membershipId}>
@@ -122,7 +149,7 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
                 {request.by.as === "founder" ? `a request in writing that reached ${APP_NAME} on ${request.by.requestDay}, entered on ${request.askedDay}` : `the member pressed their own button on ${request.askedDay}`} (days in UTC).{" "}
                 {request.stoppedBy ? (
                   <>
-                    <strong>It needs you.</strong> {request.stoppedBy}
+                    <strong>It needs a person.</strong> {request.stoppedBy}
                     {request.byHand && (
                       <form action={settledByHandAction} className="mt-1" data-fourteen-settled>
                         <input type="hidden" name="membership" value={request.membershipId} />
@@ -194,9 +221,6 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
 
       <section className="mt-8 text-sm">
         <h2 className="text-lg font-semibold">Every membership</h2>
-        <p className="mt-1 opacity-70">
-          All {memberships.length}, the most recently changed first. For each month, the six places its money is in always add up to what was paid.
-        </p>
         {memberships.length === 0 ? (
           <p className="mt-3 opacity-70">There are no memberships.</p>
         ) : (
@@ -225,9 +249,8 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
                       {/* The month this form is about: the first month of a new membership. */}
                       <input type="hidden" name="month" value={fourteen.get(membership.id)!.monthId} />
                       <p className="opacity-80">
-                        Members can do this themselves on their membership&apos;s page; this form is for one who wrote to us instead. Joined on {fourteen.get(membership.id)!.joinedDay}{`; a request counts if it reached ${APP_NAME} by`}{" "}
-                        {fourteen.get(membership.id)!.lastDay} (days in UTC).{fourteen.get(membership.id)!.onRecordDay ? ` A request of ${fourteen.get(membership.id)!.onRecordDay} is on record and not finished: that day is filled in below.` : ""} The membership ends at once. An amount that is still only held is let go. If the month was taken, what was not used goes back to the card, and calls still to
-                        come are cancelled (a call under way is worked out as usual). Time that was used, and a call cancelled late or missed that was already charged, stay paid for. This cannot be undone.
+                        Joined on {fourteen.get(membership.id)!.joinedDay}; a request counts until {fourteen.get(membership.id)!.lastDay} (days in UTC)
+                        {fourteen.get(membership.id)!.onRecordDay ? `. On record, not finished: a request of ${fourteen.get(membership.id)!.onRecordDay}` : ""}
                       </p>
                       <p>
                         <label>

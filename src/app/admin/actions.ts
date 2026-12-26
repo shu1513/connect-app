@@ -15,7 +15,7 @@ import { standInReferenceOf } from "@/lib/safety/stand-in-words";
 import { requireAdmin } from "@/lib/session";
 
 function back(notice: string): never {
-  redirect(withNotice("/admin", notice));
+  redirect(withNotice("/admin/payments", notice));
 }
 
 function message(error: unknown): string {
@@ -43,7 +43,7 @@ async function reviewedPayment(formData: FormData) {
   return { ...row, admin };
 }
 
-/** The founder decides the amount for a call that needed review. */
+/** Staff decide the amount for a call that needed review. */
 export async function chargeReviewed(formData: FormData) {
   const { payment, call, admin } = await reviewedPayment(formData);
   const dollars = Number(formData.get("amount"));
@@ -76,9 +76,10 @@ export async function chargeReviewed(formData: FormData) {
   back(notice);
 }
 
-/** The founder releases the hold for a call that needed review. Nothing is charged. */
+/** Staff release the hold for a call that needed review. Nothing is charged. There is no way back, so the form has a box to tick. */
 export async function releaseReviewed(formData: FormData) {
   const { payment, call, admin } = await reviewedPayment(formData);
+  if (formData.get("sure") !== "on") back("Tick the box to release the hold. Nothing was changed.");
   let notice: string;
   try {
     await recordAdminAction({ adminId: admin.id, action: "hold released after review", targetUserId: call.customerId, targetId: payment.id });
@@ -104,6 +105,8 @@ export async function finalCollection(formData: FormData) {
   const admin = await requireAdmin();
   const hostId = String(formData.get("hostId") ?? "");
   const collectionId = String(formData.get("collectionId") ?? "");
+  // There is no way back from a collection, so the form has a box to tick.
+  if (formData.get("sure") !== "on") back("Tick the box to run a final collection. Nothing was sent.");
   let notice: string;
   try {
     await recordAdminAction({ adminId: admin.id, action: "final collection for a closed account", targetUserId: hostId, targetId: collectionId });
