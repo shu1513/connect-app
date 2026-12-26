@@ -494,6 +494,16 @@ export const hostProfiles = pgTable("host_profiles", {
    * cannot enter her calls.
    */
   newIdByEyeAt: timestamp("new_id_by_eye_at", { withTimezone: true }),
+  /**
+   * On hold (plans/179, part 3, decision 13): a second customer reported "Someone else took my call" within the
+   * window. While set she takes nothing NEW (no request, no booking, no "Call now", no new member, "Available
+   * now" off), and nothing she has is touched: her booked calls, her members and their months stay. Emptied when
+   * she passes a face check (from her own pages, or at the door of a call), when a new ID check stands for it, or
+   * when staff compared by eye. Not in effect while staff's switch has the face check off (safety/hold.ts).
+   */
+  onHoldAt: timestamp("on_hold_at", { withTimezone: true }),
+  /** When her last hold was lifted: reports from before it no longer count toward a second one (decision 15). */
+  holdLiftedAt: timestamp("hold_lifted_at", { withTimezone: true }),
   usConfirmedAt: timestamp("us_confirmed_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -4131,9 +4141,8 @@ export const faceChecks = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id),
-    callId: uuid("call_id")
-      .notNull()
-      .references(() => calls.id, { onDelete: "cascade" }),
+    /** The call the check was made for. None for a check she started from her own pages, to lift a hold (plans/179, part 3). */
+    callId: uuid("call_id").references(() => calls.id, { onDelete: "cascade" }),
     outcome: text("outcome").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

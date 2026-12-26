@@ -26,6 +26,7 @@ import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 import { roomLeft } from "./room";
 import { afterTheWait, CARD_STEP_MS, INVITATION_MS, INVITATIONS_PER_PERSON, INVITATIONS_WINDOW_MS, lengthFor, MembershipError, resumeTerms } from "./rules";
 import { MEMBERSHIP_WORDING_VERSION } from "./wording";
+import { holdCounts } from "@/lib/safety/hold";
 
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // What these steps refuse with: the area "membership-refusals" (./refusal-words.ts), each thrown with its entry, so
@@ -84,13 +85,14 @@ export async function mustBeOpen(tx: Tx, hostId: string, customerId: string, opt
     throw new MembershipError(opts.forTheHost ? NO.cannotBecomeMember : NOT_AVAILABLE);
   }
   if (!(await membershipsOnFor(hostId, tx))) throw new MembershipError(NO.notOpenNow);
-  const [profile] = await tx.select({ status: schema.hostProfiles.status, pricePer15Cents: schema.hostProfiles.pricePer15Cents, callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  const [profile] = await tx.select({ status: schema.hostProfiles.status, pricePer15Cents: schema.hostProfiles.pricePer15Cents, callsPausedAt: schema.hostProfiles.callsPausedAt, onHoldAt: schema.hostProfiles.onHoldAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   const [settings] = await tx.select({ payoutsReady: schema.hostSettings.payoutsReady, verifiedOnly: schema.hostSettings.verifiedOnly }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
   if (!profile || profile.status !== "approved" || profile.pricePer15Cents <= 0 || !settings?.payoutsReady || !stripeConfigured()) {
     throw new MembershipError(opts.forTheHost ? NO.hostNotReady : NOT_AVAILABLE);
   }
   // A host who is paused for missed calls takes no new member, and nobody resumes with her (plans/99-host-misses-calls.md, rule 10).
-  if (profile.callsPausedAt) throw new MembershipError(opts.forTheHost ? NO.youNotTakingCalls : NO.hostNotTakingCalls);
+  // The same for a host on hold (plans/179, part 3): no new member. Her members and their months stay as they are.
+  if (profile.callsPausedAt || (await holdCounts(tx, profile.onHoldAt))) throw new MembershipError(opts.forTheHost ? NO.youNotTakingCalls : NO.hostNotTakingCalls);
   const [offer] = await tx.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, hostId));
   if (!offer || !offer.on) throw new MembershipError(opts.forTheHost ? NO.switchOnFirst : NO.hostNotOffering);
   if (settings.verifiedOnly && !(await identityState(customerId, tx)).passed) {

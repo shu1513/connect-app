@@ -28,6 +28,7 @@ import { bookedSoonRefusal } from "./available-now-said";
 import { bookedSoon, isAvailableNow, NO_END, NOW, startedHere } from "./now-rules";
 import { PASSED_OVER } from "./rules";
 import { EMAILS, followEmailsOn } from "@/lib/follows/rules";
+import { holdCounts } from "@/lib/safety/hold";
 
 /**
  * How a host's "available now" stands, for the place that asks. `period`: the name of the period that is running
@@ -74,10 +75,10 @@ async function startsSoon(reader: Pick<typeof db, "select">, hostId: string, now
   return bookedSoon(await takenAsHost(reader, hostId, now), now);
 }
 
-/** Whether this host is paused for missed calls (plans/99-host-misses-calls.md). */
+/** Whether this host is paused for missed calls (plans/99-host-misses-calls.md), or on hold (plans/179, part 3). */
 async function notTakingCalls(reader: Pick<typeof db, "select">, hostId: string): Promise<boolean> {
-  const [row] = await reader.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
-  return Boolean(row?.callsPausedAt);
+  const [row] = await reader.select({ callsPausedAt: schema.hostProfiles.callsPausedAt, onHoldAt: schema.hostProfiles.onHoldAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  return Boolean(row?.callsPausedAt) || (await holdCounts(reader, row?.onHoldAt));
 }
 
 /**

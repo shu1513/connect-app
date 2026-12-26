@@ -668,8 +668,8 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       <p className="mt-1 text-sm opacity-70">
         An account is paused by the app itself when {AUTO_PAUSE.reporters} different people who had a paid call with it report it within {AUTO_PAUSE.withinDays} days (and they are at
         least 1 in {AUTO_PAUSE.oneIn} of the people it had paid calls with in that time; a report about a post or a video of a host does not count), or when its average rating from paid calls is {AUTO_PAUSE.lowAverage.toFixed(1)} or lower from{" "}
-        {AUTO_PAUSE.minRaters} or more people, at least {AUTO_PAUSE.warnDays} days after a warning email, or at once when {AUTO_PAUSE.standInReporters} different customers report that
-        someone else took their call with a host, each a call with a price. A pause, by hand or by the app, pauses the account&apos;s memberships: each
+        {AUTO_PAUSE.minRaters} or more people, at least {AUTO_PAUSE.warnDays} days after a warning email. A report that someone else took a call does not count here: {AUTO_PAUSE.standInReporters} different
+        customers with such a report put the host on hold, which cancels nothing and lifts when the host passes a face check. A pause, by hand or by the app, pauses the account&apos;s memberships: each
         member is paid back the time they had not used, and can resume once the pause is lifted. Its monthly contributions wait too, and carry on by themselves after the lift. Lifting a pause is a fresh start: reports and ratings from before no longer count toward
         a pause by the app.
       </p>

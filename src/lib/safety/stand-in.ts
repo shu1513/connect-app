@@ -11,7 +11,7 @@
  * that exists if the record never becomes final (payments/jobs.ts, membership/calls.ts).
  */
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, gt, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, isNotNull, isNull, ne, or, sql, type SQLWrapper } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
 import { holdsIdentityNotice } from "@/legal/accept";
@@ -31,7 +31,7 @@ import { Refusal } from "@/lib/home/refusal";
 import { AUTO_PAUSE } from "./auto-pause-rules";
 import { REPORT_REFUSALS } from "./report-sentences";
 import { reallyPaidCall } from "./paid-call";
-import { standInInTime } from "./stand-in-rules";
+import { standInCount, standInInTime } from "./stand-in-rules";
 import { STAND_IN, STAND_IN_CONFIRMED, STAND_IN_REPORT_HOURS, STAND_IN_WORDS, standInReviewReason, stripeIdentityUrl } from "./stand-in-words";
 
 type Reader = Pick<typeof db, "select">;
@@ -230,17 +230,21 @@ export async function chargeAsUsual(callId: string, reference: number): Promise<
 }
 
 /**
- * How many different customers' reports of this reason about a host count toward the pause right
- * now (decision 8): still open, or closed by staff with "Someone else took this call"; each from a
- * call with a price; made since her last lifted pause. A report of hers about the customer changes
- * nothing here (decision 9).
+ * How many different customers' reports of this reason about a host count toward a hold right
+ * now: 0, 1, or 2, which puts her on hold (plans/179, part 3, decision 12; the rule itself is
+ * `standInCount`, stand-in-rules.ts). A report counts while it is open, when staff closed it the
+ * earlier way with "Someone else took this call", and when her own passed check closed it; only
+ * from a call with a price; and only since her last lifted hold and the last pause staff lifted.
+ * A second customer counts within her next 10 calls or 90 days after the first report. A report
+ * of hers about the customer changes nothing here.
  */
 export async function standInReporters(hostId: string, reader: Reader = db): Promise<number> {
-  const [row] = await reader
-    .select({ reporters: sql<number>`count(distinct ${schema.reports.reporterId})::int` })
+  const reports = await reader
+    .select({ reporterId: schema.reports.reporterId, createdAt: schema.reports.createdAt, callStartsAt: schema.calls.startsAt })
     .from(schema.reports)
     .innerJoin(schema.calls, sql`${schema.calls.id}::text = ${schema.reports.contextId}`)
     .innerJoin(schema.user, eq(schema.user.id, schema.reports.reportedId))
+    .leftJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.reports.reportedId))
     .where(
       and(
         eq(schema.reports.reportedId, hostId),
@@ -249,10 +253,21 @@ export async function standInReporters(hostId: string, reader: Reader = db): Pro
         // (A report the host's own check closed still counts: a pass says nothing about the earlier call, plans/179, decision 9.)
         or(eq(schema.reports.status, "open"), eq(schema.reports.adminNote, STAND_IN_CONFIRMED), isNotNull(schema.reports.passedCheck)),
         gt(schema.calls.pricePer15Cents, 0),
+        // Where the count starts: at the last pause staff lifted, and at the last lift of a hold (decision 15).
         or(isNull(schema.user.autoPauseFrom), gt(schema.reports.createdAt, schema.user.autoPauseFrom)),
+        or(isNull(schema.hostProfiles.holdLiftedAt), gt(schema.reports.createdAt, schema.hostProfiles.holdLiftedAt)),
       ),
     );
-  return row?.reporters ?? 0;
+  // (One customer never makes two, however many calls she has had.)
+  if (new Set(reports.map((report) => report.reporterId)).size < 2) return reports.length > 0 ? 1 : 0;
+  // "Her next 10 calls": a call counts when it was not cancelled and the two were really in its room (D.4).
+  const earliest = new Date(Math.min(...reports.map((report) => report.callStartsAt.getTime())));
+  const joined = (who: SQLWrapper) => sql`exists (select 1 from ${schema.attendanceEvents} a where a.call_id = ${schema.calls.id} and a.type = 'participant_joined' and a.participant_identity = ${who})`;
+  const calls = await reader
+    .select({ startsAt: schema.calls.startsAt })
+    .from(schema.calls)
+    .where(and(eq(schema.calls.hostId, hostId), isNull(schema.calls.cancelledAt), gte(schema.calls.startsAt, earliest), joined(schema.calls.hostId), joined(schema.calls.customerId)));
+  return standInCount(reports, calls.map((call) => call.startsAt));
 }
 
 /**

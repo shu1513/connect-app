@@ -19,6 +19,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { queueEmail } from "@/lib/email";
+import { liftHoldIn } from "./hold";
 import { passedFaceNote, passedIdNote, STAND_IN } from "./stand-in-words";
 
 type Reader = Pick<typeof db, "select">;
@@ -104,8 +105,9 @@ export async function tellStaffOfNewId(tx: Writer, hostId: string, what: string,
  * Called in the step that writes "passed" for an ID check (identity.ts), with that step's own database step.
  * Only for a host, and only for a check that is not her first:
  *   - the same ID as an earlier passed check of hers: where a new check was asked of her and this check was begun
- *     after that, the reports close with their reason ("same"); a check she began before she was asked is no new
- *     proof, and where none was asked nothing follows;
+ *     after that, the reports close with their reason ("same"), or, for a host on hold, the hold is lifted and
+ *     the reports stay; a check she began before she was asked is no new proof, and where none was asked nothing
+ *     follows;
  *   - another ID, or no earlier mark to compare with: the new picture waits for staff's eye ("by_eye"), whether the
  *     check was asked for or not. Every admin is emailed once if such a report is open now; if none is, staff are
  *     told when one opens (reports.ts).
@@ -123,6 +125,12 @@ export async function newIdPassedIn(tx: Writer, userId: string, checkId: string,
   if (mark !== null && earlier.some((check) => check.mark === mark)) {
     const [own] = await tx.select({ createdAt: schema.identityChecks.createdAt }).from(schema.identityChecks).where(eq(schema.identityChecks.id, checkId));
     if (!profile.askedAt || !own || own.createdAt <= profile.askedAt) return null;
+    // On hold (plans/179, part 3; Astra's point 11): the new check stands for the check from her own pages. It
+    // lifts the hold and closes nothing: the door of her next call asks for the one face check, with the new picture.
+    if (await liftHoldIn(tx, userId, now)) {
+      await tx.update(schema.hostProfiles).set({ newIdAskedAt: null }).where(eq(schema.hostProfiles.userId, userId));
+      return "same";
+    }
     await closeStandInsForPass(tx, userId, "id", now);
     return "same";
   }

@@ -28,7 +28,7 @@ export type FaceCheckStepWords = { agree: string; start: string; /** Null before
  * host who has not agreed to the notice in effect), "Start", Amazon's own screen, and what came of it. Every
  * decision is the server's: this part only asks and shows.
  */
-export function FaceCheckSteps(props: { callId: string; noticeVersion: string; agreed: boolean; region: string; identityPoolId: string; words: FaceCheckStepWords }) {
+export function FaceCheckSteps(props: { /** The call the check is for; "" for the check a host on hold starts from her own pages. */ callId: string; /** Where the button under "Done" leads. */ backHref: string; noticeVersion: string; agreed: boolean; region: string; identityPoolId: string; words: FaceCheckStepWords }) {
   const { words } = props;
   const router = useRouter();
   const [ticked, setTicked] = useState(false);
@@ -81,7 +81,7 @@ export function FaceCheckSteps(props: { callId: string; noticeVersion: string; a
       <div className="mt-4 text-sm" data-face-check="done">
         <p className="text-green-700">{words.done}</p>
         <p className="mt-3">
-          <Link href={`/calls/${props.callId}`} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
+          <Link href={props.backHref} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
             {words.backToCall}
           </Link>
         </p>

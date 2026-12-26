@@ -36,6 +36,7 @@ import { idNeededSaid } from "@/lib/safety/identity-said";
 import type { AppBookSummary, AppNow } from "./types";
 import { declineAndBlockSureSaid } from "@/lib/safety/block-words";
 import { blockSaidIn } from "@/lib/safety/said";
+import { holdCounts } from "@/lib/safety/hold";
 
 /** How often the screen asks again while it is in front and this phone is not keeping a period alive (the website's page asks as often). */
 const NOW_REFRESH_SECONDS = 3;
@@ -63,8 +64,9 @@ export async function nowFor(host: { id: string }, place: string | null, now: Da
   // In the website's order: no page yet, then the identity check, then payouts. A host who has done neither of the
   // last two sees the greyed slide with the way to the check, not the sentence about payouts (plans/82, part 2).
   const idNeeded = offer ? idNeededSaid(hostIdStand(await identityState(host.id)), "toUse", language) : null;
-  const [paused] = offer ? [] : await db.select({ callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
-  const cannot = !offer ? cannotSaid(said, paused?.callsPausedAt ? "paused" : "notApproved", "app", language) : !idNeeded && !offer.canTakePaid ? cannotSaid(said, "noPayout", "app", language) : null;
+  // (Not taking calls: paused for missed calls, plans/99, or on hold, plans/179, part 3. Her home screen's box says which.)
+  const [paused] = offer ? [] : await db.select({ callsPausedAt: schema.hostProfiles.callsPausedAt, onHoldAt: schema.hostProfiles.onHoldAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
+  const cannot = !offer ? cannotSaid(said, paused?.callsPausedAt || (await holdCounts(db, paused?.onHoldAt)) ? "paused" : "notApproved", "app", language) : !idNeeded && !offer.canTakePaid ? cannotSaid(said, "noPayout", "app", language) : null;
   // The countdown, cut where the clock stands: the apps write the clock themselves. (The space after each is what
   // an app was always sent, from when a hint stood behind the countdown; the apps drop it.)
   const countdown = answerWithinCut(said);

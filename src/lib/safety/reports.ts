@@ -10,7 +10,7 @@ import { letGoAll } from "@/lib/contributions/ending";
 import { and, desc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { errorSummary, queueEmail } from "@/lib/email";
-import { lockMonthsOfCall } from "@/lib/membership/locks";
+import { lockCalendar, lockMonthsOfCall } from "@/lib/membership/locks";
 import { receiverLanguages } from "@/lib/receiver-language";
 import { RULES, SUPPORT_EMAIL } from "@/lib/terms";
 import { endRequestsAndCallsOf } from "@/lib/profiles/closing";
@@ -26,6 +26,9 @@ import { AUTO_PAUSE, AUTO_PAUSE_WORDS, type PauseCause } from "./auto-pause-rule
 import { block } from "./blocks";
 import { safetyEmailSaid } from "./email-said";
 import { idPictureGone, tellHostOfFaceChecks } from "./face-check";
+import { FACE_WORDS, holdHostEmail } from "./face-words";
+import { liftHoldIn } from "./hold";
+import { switches } from "./switches";
 import type { FaceServices } from "./face-services";
 import { askForNewId, clearNewIdMarks, newIdMarks, tellStaffOfNewId } from "./new-id";
 import { keepMessages, type KeptSummary, keptSummaries, MessageGoneError, reportableMessage } from "./kept-messages";
@@ -319,7 +322,7 @@ export async function createReport(input: { reporterId: string; context: string;
       : null;
   // A second customer with such a report pauses the host at once (decision 8). The report is saved whatever
   // becomes of this: staff were emailed in its own step, and the next such report counts again.
-  if (standIn) await pauseForStandIns(reportedId).catch((error) => console.error(`[safety] counting the reports that someone else took a call, after R-${report.reference}, ran into an error (${errorSummary(error)})`));
+  if (standIn) await holdForStandIns(reportedId, input.now).catch((error) => console.error(`[safety] counting the reports that someone else took a call, after R-${report.reference}, ran into an error (${errorSummary(error)})`));
   // The report is saved. The block that follows can stumble by itself, and the reporter is then told what is
   // true, with the report's number, in place of "something went wrong" (which made people report twice).
   // Blocking saves the block first and cleans up afterwards, so after an error the block may well be there.
@@ -338,23 +341,35 @@ export async function createReport(input: { reporterId: string; context: string;
 }
 
 /**
- * The pause at the second report "Someone else took my call" (plans/62-stand-in-hosts.md, part 1, decision 8):
- * counted right after such a report is saved, and counted again inside the pause's own step. The host is told in
- * general words, never who or how many; staff get the email and can lift the pause, as with every pause the app makes.
+ * The hold at the second report "Someone else took my call" (plans/179, part 3, decisions 12, 13 and 16): counted
+ * right after such a report is saved, and counted again inside the hold's own step. Nothing the host has is
+ * touched (./hold.ts). She is told in general words, never who or how many; staff get one email with nothing to
+ * decide. Not while the face check is switched off: then nobody could lift it.
  */
-async function pauseForStandIns(hostId: string): Promise<void> {
-  const [host] = await db.select({ name: schema.user.name, email: schema.user.email, from: schema.user.autoPauseFrom }).from(schema.user).where(eq(schema.user.id, hostId));
-  if (!host || (await standInReporters(hostId)) < AUTO_PAUSE.standInReporters) return;
-  const words = AUTO_PAUSE_WORDS.standIn;
-  await pauseByItself({
-    userId: hostId,
-    expectedFrom: host.from,
-    stillTrue: async (tx) => (await standInReporters(hostId, tx)) >= AUTO_PAUSE.standInReporters,
-    reason: words.reason,
-    because: words.because,
-    founder: { subject: words.founderSubject, text: words.founderText(host, pausedListUrl()), alreadyText: words.founderAlready(host, pausedListUrl()) },
-    key: `paused:${hostId}:by-itself:stand-in:${host.from?.getTime() ?? 0}`,
+async function holdForStandIns(hostId: string, now: Date): Promise<void> {
+  if ((await standInReporters(hostId)) < AUTO_PAUSE.standInReporters) return;
+  const placed = await db.transaction(async (tx) => {
+    // Under her calendar's lock, as the pause for missed calls is made: a booking, or a switch-on of "Available
+    // now", comes wholly before the hold or sees it.
+    await lockCalendar(tx, hostId);
+    const [profile] = await tx.select({ onHoldAt: schema.hostProfiles.onHoldAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)).for("update");
+    if (!profile || profile.onHoldAt || (await switches(tx)).faceCheckOff) return false;
+    if ((await standInReporters(hostId, tx)) < AUTO_PAUSE.standInReporters) return false;
+    const [host] = await tx.select({ name: schema.user.name, email: schema.user.email, language: schema.user.language, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, hostId));
+    if (!host || host.closedAt) return false;
+    await tx.update(schema.hostProfiles).set({ onHoldAt: now, updatedAt: now }).where(eq(schema.hostProfiles.userId, hostId));
+    const key = `hold:${hostId}:${now.getTime()}`;
+    const said = safetyEmailSaid(await receiverLanguages(tx).of(host));
+    await queueEmail(tx, { to: host.email, ...holdHostEmail(said, { name: host.name, appUrl: appUrl(), supportEmail: SUPPORT_EMAIL }), key });
+    for (const admin of await adminsIn(tx)) await queueEmail(tx, { to: admin.email, subject: FACE_WORDS.holdStaffSubject(host.name), text: FACE_WORDS.holdStaffText(host, `${appUrl()}/admin/reports`), key: `${key}:${admin.id}` });
+    return true;
   });
+  if (!placed) return;
+  // "Available now" goes off, and a "Call now" request that is ringing ends as it does when she switches herself
+  // off. Her other waiting requests stay; she cannot accept them until the hold is lifted.
+  // (Loaded here and not at the top: the booking code reads this file.)
+  const { setAvailableNow } = await import("@/lib/booking/now");
+  await setAvailableNow({ hostId, on: false, now });
 }
 
 /**
@@ -446,6 +461,8 @@ export async function closeReport(input: { reportId: string; adminId: string; no
       const [page] = await tx.select({ byEyeAt: schema.hostProfiles.newIdByEyeAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, report.reportedId)).for("update");
       if ((page?.byEyeAt?.toISOString() ?? "") !== (input.seenNewId ?? "")) throw new ReportError("The host has done another ID check since this page was opened. Compare again, then press.");
       await clearNewIdMarks(tx, report.reportedId);
+      // Staff compared by eye, "it is her": that lifts a hold too (plans/179, decision 18).
+      await liftHoldIn(tx, report.reportedId, new Date());
     }
     const [reporter] = report.reason === STAND_IN ? [] : await tx.select().from(schema.user).where(eq(schema.user.id, report.reporterId));
     if (reporter) {

@@ -29,7 +29,7 @@
  * during an outage.
  */
 import { randomUUID, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
 import { acceptFaceCheckNotice, AgreementError, holdsFaceCheckNotice } from "@/legal/accept";
@@ -44,7 +44,8 @@ import { amazonAndStripe, faceCheckConfigured, passMarks, type FaceServices } fr
 import { identityResultsKeyConfigured } from "./identity";
 import { askForNewId, closeStandInsForPass, newIdMarks } from "./new-id";
 import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS } from "./face-sentences";
-import { FACE_TRIES, FACE_WORDS, faceHostEmail, KEPT_OUT_BY_FACE_CHECK, mayDeclineFaceCheck, type StaffNote } from "./face-words";
+import { FACE_TRIES, FACE_WORDS, faceHostEmail, KEPT_OUT_BY_FACE_CHECK, mayDeclineFaceCheck, NO_CALL, type StaffNote } from "./face-words";
+import { holdOf, liftHoldIn } from "./hold";
 import { STAND_IN } from "./stand-in-words";
 import { switches } from "./switches";
 
@@ -89,10 +90,32 @@ export type FaceState =
   | { kind: "new_id" }
   /** Her new ID check showed another ID than her first: staff compare by eye first (./new-id.ts). */
   | { kind: "by_eye_waits" }
+  /** Only for the check that lifts a hold: she said no, where she may, and staff compare by eye (plans/179, decision 18). */
+  | { kind: "said_no" }
   | { kind: "needed"; triesLeft: number };
 
 /** The states in which she is kept out of a call that has not got its pass. */
 const keptOut = (state: FaceState): boolean => state.kind === "needed" || state.kind === "new_id" || state.kind === "by_eye_waits";
+
+/**
+ * Where a host stands for the check she starts from her own pages, the one that lifts a hold (plans/179, part 3,
+ * decision 14). It belongs to no call: its lines carry none. Three tries in 24 hours, counted since the hold began.
+ */
+export async function holdCheckState(hostId: string, reader: Reader = db, now: Date = new Date()): Promise<FaceState> {
+  const since = await holdOf(reader, hostId);
+  if (!since) return { kind: "not_needed" };
+  const lines = await reader
+    .select({ outcome: schema.faceChecks.outcome, createdAt: schema.faceChecks.createdAt })
+    .from(schema.faceChecks)
+    .where(and(eq(schema.faceChecks.userId, hostId), isNull(schema.faceChecks.callId), gte(schema.faceChecks.createdAt, since)));
+  if (lines.some((line) => line.outcome === "by_eye")) return { kind: "said_no" };
+  const failed = lines.filter((line) => line.outcome === "failed" && line.createdAt.getTime() > now.getTime() - 24 * 3_600_000).length;
+  if (failed >= FACE_TRIES) return { kind: "no_tries" };
+  const marks = await newIdMarks(reader, hostId);
+  if (marks.byEyeAt) return { kind: "by_eye_waits" };
+  if (marks.askedAt) return { kind: "new_id" };
+  return { kind: "needed", triesLeft: FACE_TRIES - failed };
+}
 
 /** Where this host stands for this call. The caller knows that the call is hers to host. */
 export async function faceCheckState(hostId: string, callId: string, reader: Reader = db): Promise<FaceState> {
@@ -137,19 +160,28 @@ export async function faceCheckAtEntry(hostId: string, call: Call): Promise<{ se
 }
 
 /** Staff are told that a host is kept out because the check is not set up: once for each call, and never in the way of what the host is answered. */
-const tellStaffNotSetUp = (hostId: string, call: Pick<Call, "id" | "startsAt">) =>
-  tellStaff(db, hostId, call, "not_set_up").catch((error) => console.error(`[face check] staff could not be told that the check is not set up, for call ${call.id} (${errorSummary(error)})`));
+const tellStaffNotSetUp = (hostId: string, call: Pick<Call, "id" | "startsAt"> | null) =>
+  tellStaff(db, hostId, call, "not_set_up").catch((error) => console.error(`[face check] staff could not be told that the check is not set up, for ${call ? `call ${call.id}` : `the hold of ${hostId}`} (${errorSummary(error)})`));
 
-/** One email to every admin, once for each call and kind. */
-async function tellStaff(writer: Writer, hostId: string, call: Pick<Call, "id" | "startsAt">, kind: StaffNote): Promise<void> {
+/**
+ * One email to every admin, once for each call and kind. `call` null: the check that lifts a hold, which belongs
+ * to no call; then once a day for each host and kind, and never about failed tries (she can try again tomorrow).
+ */
+async function tellStaff(writer: Writer, hostId: string, call: Pick<Call, "id" | "startsAt"> | null, kind: StaffNote): Promise<void> {
+  if (!call && kind === "failed") return;
   const [host] = await writer.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, hostId));
   const [profile] = await writer.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   const name = profile ? `${profile.displayName} (@${profile.handle})` : (host?.name ?? "A host");
   const references = (await openStandIns(hostId, writer)).map((reference) => `R-${reference}`).join(", ") || "now closed";
-  const start = `${call.startsAt.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  const link = `${appUrl()}/admin/reports`;
   const admins = await writer.select({ email: schema.user.email, id: schema.user.id }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
   for (const admin of admins) {
-    await queueEmail(writer, { to: admin.email, subject: FACE_WORDS.staffSubject(kind, name), text: FACE_WORDS.staffText(kind, name, start, references, `${appUrl()}/admin/reports`), key: `face-check:${kind}:${call.id}:${admin.id}` });
+    if (call) {
+      const start = `${call.startsAt.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+      await queueEmail(writer, { to: admin.email, subject: FACE_WORDS.staffSubject(kind, name), text: FACE_WORDS.staffText(kind, name, start, references, link), key: `face-check:${kind}:${call.id}:${admin.id}` });
+    } else if (kind !== "failed") {
+      await queueEmail(writer, { to: admin.email, subject: FACE_WORDS.holdCheckStaffSubject(kind, name), text: FACE_WORDS.holdCheckStaffText(kind, name, references, link), key: `face-check:hold:${kind}:${hostId}:${new Date().toISOString().slice(0, 10)}:${admin.id}` });
+    }
   }
 }
 
@@ -193,7 +225,13 @@ export async function tellHostOfFaceChecks(writer: Writer, hostId: string, repor
 }
 
 /** Everything the check's page and its two addresses need to know about one call of this person, or null when it is not a call she hosts. */
-export async function faceCheckFor(userId: string, callId: string, now: Date) {
+export async function faceCheckFor(userId: string, callId: string, now: Date): Promise<{ call: Call | null; state: FaceState; roomOpen: boolean; agreed: boolean; mayDecline: boolean } | null> {
+  // No call: the check a host on hold starts from her own pages (plans/179, part 3). It can be made at any time.
+  if (callId === NO_CALL) {
+    const [profile] = await db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
+    if (!profile) return null;
+    return { call: null, state: await holdCheckState(userId, db, now), roomOpen: true, agreed: await holdsFaceCheckNotice(userId, now), mayDecline: mayDeclineFaceCheck(profile.country ?? "") };
+  }
   if (!UUID.test(callId)) return null;
   const [call] = await db.select().from(schema.calls).where(and(eq(schema.calls.id, callId), eq(schema.calls.hostId, userId)));
   if (!call) return null;
@@ -224,12 +262,15 @@ const noTries = () => new FaceCheckError(FACE_CHECK_REFUSALS.noTries, { tries: F
 /** While staff compare her new ID by eye: the refusal with the support address. */
 const byEyeWaits = () => new FaceCheckError(FACE_CHECK_REFUSALS.byEyeWaits, { supportEmail: SUPPORT_EMAIL });
 
-/** The refusal for a state in which no check can be started or finished. */
-function whyNot(state: FaceState): FaceCheckError {
-  if (state.kind === "no_tries") return noTries();
+/** The refusal for a state in which no check can be started or finished. `hold`: for the check that lifts a hold, which names no call. */
+function whyNot(state: FaceState, hold = false): FaceCheckError {
+  if (state.kind === "no_tries") return hold ? new FaceCheckError(FACE_CHECK_REFUSALS.holdNoTries, { tries: FACE_TRIES, supportEmail: SUPPORT_EMAIL }) : noTries();
+  // (While a person compares by eye, for either reason, the check from her own pages says the same sentence.)
+  if (state.kind === "said_no" || (hold && state.kind === "by_eye_waits")) return new FaceCheckError(FACE_CHECK_REFUSALS.holdSaidNo, { supportEmail: SUPPORT_EMAIL });
   if (state.kind === "by_eye_waits") return byEyeWaits();
-  if (state.kind === "new_id") return new FaceCheckError(FACE_CHECK_REFUSALS.newIdNeeded);
-  return new FaceCheckError(state.kind === "done" ? FACE_CHECK_REFUSALS.done : FACE_CHECK_REFUSALS.notNeeded);
+  if (state.kind === "new_id") return new FaceCheckError(hold ? FACE_CHECK_REFUSALS.holdNewIdNeeded : FACE_CHECK_REFUSALS.newIdNeeded);
+  if (state.kind === "done") return new FaceCheckError(FACE_CHECK_REFUSALS.done);
+  return new FaceCheckError(hold ? FACE_CHECK_REFUSALS.holdNotNeeded : FACE_CHECK_REFUSALS.notNeeded);
 }
 
 /**
@@ -247,7 +288,7 @@ const proofOf = (userId: string, callId: string, sessionId: string, attempt: str
 export async function startFaceCheck(input: { userId: string; callId: string; agreed: boolean; shown: string | null; now: Date }, services: FaceServices = amazonAndStripe): Promise<{ sessionId: string; attempt: string; proof: string }> {
   const found = await faceCheckFor(input.userId, input.callId, input.now);
   if (!found) throw new FaceCheckError(FACE_CHECK_REFUSALS.notNeeded);
-  if (found.state.kind !== "needed") throw whyNot(found.state);
+  if (found.state.kind !== "needed") throw whyNot(found.state, !found.call);
   if (!found.roomOpen) throw new FaceCheckError(FACE_CHECK_REFUSALS.notOpenYet);
   // Not set up: no check can be made, so no agreement to one is taken either. Trying again does not help, and she
   // is told so; staff are told here too (she may have come to the page without pressing "Join" first).
@@ -265,11 +306,11 @@ export async function startFaceCheck(input: { userId: string; callId: string; ag
   try {
     sessionId = await services.createSession();
   } catch (error) {
-    console.error(`[face check] Amazon could not start a check for call ${found.call.id} (${errorSummary(error)})`);
+    console.error(`[face check] Amazon could not start a check for ${found.call ? `call ${found.call.id}` : `the hold of ${input.userId}`} (${errorSummary(error)})`);
     throw new FaceCheckError(FACE_CHECK_REFUSALS.couldNot);
   }
   const attempt = randomUUID();
-  return { sessionId, attempt, proof: proofOf(input.userId, found.call.id, sessionId, attempt) };
+  return { sessionId, attempt, proof: proofOf(input.userId, found.call?.id ?? NO_CALL, sessionId, attempt) };
 }
 
 export type FaceResult =
@@ -285,13 +326,13 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
   const found = await faceCheckFor(input.userId, input.callId, input.now);
   if (!found) throw new FaceCheckError(FACE_CHECK_REFUSALS.notNeeded);
   // Only a try this server started for this host and this call: a pass made for one call is of no use for another.
-  const expected = Buffer.from(proofOf(input.userId, found.call.id, input.sessionId, input.attempt));
+  const expected = Buffer.from(proofOf(input.userId, found.call?.id ?? NO_CALL, input.sessionId, input.attempt));
   const given = Buffer.from(input.proof);
   if (!UUID.test(input.attempt) || given.length !== expected.length || !timingSafeEqual(given, expected)) throw new FaceCheckError(FACE_CHECK_REFUSALS.notFinished);
-  const before = await resultOf(input.attempt, input.userId, found.call.id);
+  const before = await resultOf(input.attempt, input.userId, found.call?.id ?? NO_CALL);
   if (before) return before;
   if (found.state.kind === "done") return { outcome: "passed" };
-  if (found.state.kind !== "needed") throw whyNot(found.state);
+  if (found.state.kind !== "needed") throw whyNot(found.state, !found.call);
   if (!found.roomOpen) throw new FaceCheckError(FACE_CHECK_REFUSALS.notOpenYet);
   if (!found.agreed) throw new FaceCheckError(FACE_CHECK_REFUSALS.agreeNeeded);
   // Asked again here, as at the start: no picture is fetched or compared while the check does not count as set up
@@ -326,14 +367,14 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
     }
   } catch (error) {
     // (Only the kind of error is written: never anything Amazon or Stripe sent.)
-    console.error(`[face check] the check for call ${found.call.id} could not be made (${errorSummary(error)})`);
+    console.error(`[face check] the check for ${found.call ? `call ${found.call.id}` : `the hold of ${input.userId}`} could not be made (${errorSummary(error)})`);
     throw new FaceCheckError(FACE_CHECK_REFUSALS.couldNot);
   }
   // Stripe no longer has the picture of her face: she is asked to do the ID check again, which stands for this
   // check (plans/179, decision 8). Not a failed try, and nothing for staff to decide.
   if (outcome === "id_picture_gone") {
     await db.transaction((tx) => askForNewId(tx, input.userId, input.now));
-    throw new FaceCheckError(FACE_CHECK_REFUSALS.newIdNeeded);
+    throw new FaceCheckError(found.call ? FACE_CHECK_REFUSALS.newIdNeeded : FACE_CHECK_REFUSALS.holdNewIdNeeded);
   }
   // Stripe will not hand the picture out, or Amazon cannot read it: nothing can be compared by machine. That is
   // not a failed try, and it does not let her in either: staff are told, and she stays out until they have looked.
@@ -343,7 +384,7 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
   }
   const { result, lastTryFailed } = await writeLine({ id: input.attempt, userId: input.userId, call: found.call, outcome, comparedWith });
   // Only the request that wrote the last failed line cancels: a try whose result is asked for again changes nothing.
-  if (lastTryFailed) await cancelIfNotStarted(found.call.id);
+  if (lastTryFailed && found.call) await cancelIfNotStarted(found.call.id);
   return result;
 }
 
@@ -354,10 +395,10 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
 export async function enterWithoutFaceCheck(input: { userId: string; callId: string; now: Date }): Promise<void> {
   const found = await faceCheckFor(input.userId, input.callId, input.now);
   if (!found) throw new FaceCheckError(FACE_CHECK_REFUSALS.notNeeded);
-  if (found.state.kind === "done") return;
-  if (found.state.kind !== "needed") throw whyNot(found.state);
+  if (found.state.kind === "done" || found.state.kind === "said_no") return;
+  if (found.state.kind !== "needed") throw whyNot(found.state, !found.call);
   // (Only a request written by hand gets here: the page offers the button only where she may say no.)
-  if (!found.mayDecline) throw new FaceCheckError(FACE_CHECK_TERMS.noElsewhere);
+  if (!found.mayDecline) throw new FaceCheckError(found.call ? FACE_CHECK_TERMS.noElsewhere : FACE_CHECK_TERMS.noHoldElsewhere);
   if (!found.roomOpen) throw new FaceCheckError(FACE_CHECK_REFUSALS.notOpenYet);
   await writeLine({ id: randomUUID(), userId: input.userId, call: found.call, outcome: "by_eye" });
 }
@@ -368,6 +409,15 @@ export async function enterWithoutFaceCheck(input: { userId: string; callId: str
  * "failed" with the tries that are left. Asking never changes anything.
  */
 async function resultOf(attempt: string, userId: string, callId: string, reader: Reader = db): Promise<FaceResult | null> {
+  // The check that lifts a hold has no call: its try is found by its own number, and the tries left are today's.
+  if (callId === NO_CALL) {
+    if (!UUID.test(attempt)) return null;
+    const [own] = await reader.select({ outcome: schema.faceChecks.outcome }).from(schema.faceChecks).where(and(eq(schema.faceChecks.id, attempt.toLowerCase()), eq(schema.faceChecks.userId, userId), isNull(schema.faceChecks.callId)));
+    if (!own) return null;
+    if (own.outcome !== "failed") return { outcome: own.outcome === "by_eye" ? "by_eye" : "passed" };
+    const state = await holdCheckState(userId, reader);
+    return { outcome: "failed", triesLeft: state.kind === "needed" ? state.triesLeft : 0 };
+  }
   const lines = await reader.select({ id: schema.faceChecks.id, outcome: schema.faceChecks.outcome }).from(schema.faceChecks).where(and(eq(schema.faceChecks.userId, userId), eq(schema.faceChecks.callId, callId)));
   const own = lines.find((line) => line.id === attempt.toLowerCase());
   if (!own) return null;
@@ -376,19 +426,22 @@ async function resultOf(attempt: string, userId: string, callId: string, reader:
   return { outcome: "failed", triesLeft: Math.max(0, FACE_TRIES - lines.length) };
 }
 
-/** Writes the one line of a try, one at a time for each host and call, and emails staff where the plan says so: once after the last failed try, and once when a host says no. */
-async function writeLine(input: { id: string; userId: string; call: Call; outcome: "passed" | "failed" | "by_eye"; /** For "passed": the identity check whose picture was compared with. */ comparedWith?: string | null }): Promise<{ result: FaceResult; /** This very write was the last failed try she had. */ lastTryFailed: boolean }> {
+/**
+ * Writes the one line of a try, one at a time for each host and call, and emails staff where the plan says so: once
+ * after the last failed try, and once when a host says no. `call` null: the check that lifts a hold.
+ */
+async function writeLine(input: { id: string; userId: string; call: Call | null; outcome: "passed" | "failed" | "by_eye"; /** For "passed": the identity check whose picture was compared with. */ comparedWith?: string | null }): Promise<{ result: FaceResult; /** This very write was the last failed try she had for a call. */ lastTryFailed: boolean }> {
   const { userId, call, outcome } = input;
   const only = (result: FaceResult) => ({ result, lastTryFailed: false });
   return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`face-check:${userId}:${call.id}`}))`);
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`face-check:${userId}:${call?.id ?? "hold"}`}))`);
     // Asked again with the place held: the same try may have been written a moment ago (its result asked for
     // twice), or another check of hers for this call may have finished.
-    const written = await resultOf(input.id, userId, call.id, tx);
+    const written = await resultOf(input.id, userId, call?.id ?? NO_CALL, tx);
     if (written) return only(written);
-    const state = await faceCheckState(userId, call.id, tx);
+    const state = call ? await faceCheckState(userId, call.id, tx) : await holdCheckState(userId, tx);
     if (state.kind === "done") return only({ outcome: "passed" });
-    if (state.kind !== "needed") throw whyNot(state);
+    if (state.kind !== "needed") throw whyNot(state, !call);
     // A pass counts only if the picture it was compared with is still that of her newest passed identity check:
     // staff may have set that check aside while Amazon compared, or a new one may have come in. Nothing is written,
     // and she tries again.
@@ -401,14 +454,20 @@ async function writeLine(input: { id: string; userId: string; call: Call; outcom
         .limit(1);
       if (!newest || newest.id !== input.comparedWith) throw new FaceCheckError(FACE_CHECK_REFUSALS.couldNot);
     }
-    await tx.insert(schema.faceChecks).values({ id: input.id, userId, callId: call.id, outcome });
+    await tx.insert(schema.faceChecks).values({ id: input.id, userId, callId: call?.id ?? null, outcome });
     if (outcome === "by_eye") await tellStaff(tx, userId, call, "declined");
-    // A pass closes the report by itself, with the reason written on it (plans/179, decision 6): she is not asked again.
-    if (outcome === "passed") await closeStandInsForPass(tx as Changer, userId, "face", new Date());
+    if (outcome === "passed") {
+      const now = new Date();
+      // At the door of a call, a pass closes the report by itself, with the reason written on it (plans/179,
+      // decision 6): she is not asked again. The check from her own pages closes nothing: the door of her next call
+      // still asks for the one check (decision 15). Either pass lifts a hold.
+      if (call) await closeStandInsForPass(tx as Changer, userId, "face", now);
+      await liftHoldIn(tx as Changer, userId, now);
+    }
     if (outcome !== "failed") return only({ outcome });
     const triesLeft = state.triesLeft - 1;
     if (triesLeft === 0) await tellStaff(tx, userId, call, "failed");
-    return { result: { outcome, triesLeft }, lastTryFailed: triesLeft === 0 };
+    return { result: { outcome, triesLeft }, lastTryFailed: triesLeft === 0 && call !== null };
   });
 }
 

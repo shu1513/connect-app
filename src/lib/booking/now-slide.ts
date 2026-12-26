@@ -14,6 +14,7 @@ import { hostIdStand, identityState } from "@/lib/safety/identity";
 import type { HostIdStand } from "@/lib/safety/identity-rules";
 import { offerOf, payAfterFor } from "./bookings";
 import { liveForHost } from "./now";
+import { holdCounts } from "@/lib/safety/hold";
 
 /** How things stand, as the browser is handed it: whether she is on, and the people asking. */
 export type NowLive = Awaited<ReturnType<typeof liveForHost>>;
@@ -35,10 +36,12 @@ export type NowSlide =
  */
 export const nowSlideOf = cache(async (userId: string, paused: boolean): Promise<NowSlide | null> => {
   if (paused) return null;
-  const [profile] = await db.select({ status: schema.hostProfiles.status, hidden: schema.hostProfiles.hidden, callsPausedAt: schema.hostProfiles.callsPausedAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
+  const [profile] = await db.select({ status: schema.hostProfiles.status, hidden: schema.hostProfiles.hidden, callsPausedAt: schema.hostProfiles.callsPausedAt, onHoldAt: schema.hostProfiles.onHoldAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
   if (profile?.status !== "approved") return null;
   // Paused for missed calls (plans/99-host-misses-calls.md): no slide. The box on her home page says why, and has the way back.
   if (profile.callsPausedAt) return null;
+  // On hold (plans/179, part 3): no slide either. The box on her home page says why, and has the way to the face check.
+  if (await holdCounts(db, profile.onHoldAt)) return null;
   const offer = await offerOf(userId);
   const idStand = hostIdStand(await identityState(userId));
   const payAfter = Boolean(offer && payAfterFor(offer));

@@ -60,3 +60,42 @@ export const standInInTime = (callEndsAt: Date, now: Date): boolean => now.getTi
  * finish by hand, and they are emailed once.
  */
 export const standInGivesUp = (callEndsAt: Date, now: Date): boolean => now.getTime() >= callEndsAt.getTime() + STAND_IN_GIVE_UP_DAYS * 86_400_000;
+
+/**
+ * The window after a first report (plans/179, part 3, decision 12): a report from a DIFFERENT customer is the
+ * second one when it comes within the host's next 10 calls or within 90 days, whichever ends first. The idea is
+ * the founder's; the two numbers are the builder's, from Astra's reading.
+ */
+export const STAND_IN_WINDOW = { calls: 10, days: 90 } as const;
+
+/** One report that counts: who made it, when, and when the call it is about was to start. */
+export type CountedReport = { reporterId: string; createdAt: Date; callStartsAt: Date };
+
+/** Whether `later` falls into the window that `first` opened. `calls`: the starts of the host's calls the two people were really in. */
+function inWindow(first: CountedReport, later: CountedReport, calls: Date[]): boolean {
+  if (later.createdAt.getTime() > first.createdAt.getTime() + STAND_IN_WINDOW.days * 86_400_000) return false;
+  // Her calls after the first report's call, up to and with the later report's own call: that one is one of "her
+  // next 10 calls". A later report about a call from before the first one's call is in the window.
+  const since = calls.filter((start) => start.getTime() > first.callStartsAt.getTime() && start.getTime() <= later.callStartsAt.getTime()).length;
+  return since <= STAND_IN_WINDOW.calls;
+}
+
+/**
+ * How many different customers count toward a hold right now: 0, 1, or 2 (which puts the host on hold). The
+ * reports are read in the order they were made. The first opens a window; a different customer inside it makes
+ * two. A report after the window has ended opens a new one: the count is back at one. The same customer again
+ * inside the window changes nothing.
+ */
+export function standInCount(reports: CountedReport[], calls: Date[]): 0 | 1 | 2 {
+  let first: CountedReport | null = null;
+  for (const report of [...reports].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
+    if (!first) {
+      first = report;
+      continue;
+    }
+    const within = inWindow(first, report, calls);
+    if (within && report.reporterId !== first.reporterId) return 2;
+    if (!within) first = report;
+  }
+  return first ? 1 : 0;
+}
