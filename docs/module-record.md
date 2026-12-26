@@ -25292,6 +25292,7 @@ heading of that part on the website and in the apps, still under its old name `j
 (a name ending in "_check"), in a hidden Chrome, on a computer and on a phone: no row, the three links, the parts
 other pages lead to still there, the page no wider than the window; and the rest of that script (her hours, the
 people who wait, a time set aside) as before. All checks passed. A picture of the page was looked at by eye.
+
 ## Plan 178, part 1: the admin search box, and one page per person (25 December 2026)
 
 The founder: "build it carefully part by part with the build flow." This is the first of four parts of
