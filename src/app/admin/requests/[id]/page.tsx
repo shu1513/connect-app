@@ -29,7 +29,7 @@ export default async function AdminRequestPage(props: PageProps<"/admin/requests
   const line = "flex flex-wrap gap-x-2 py-1";
 
   return (
-    <AdminFrame className="mx-auto w-full max-w-3xl px-4 py-10">
+    <AdminFrame>
       <h1 className="text-2xl font-semibold">A request</h1>
       <dl className="mt-4 divide-y divide-neutral-300/40 text-sm" data-admin-request={request.id}>
         <div className={line}>

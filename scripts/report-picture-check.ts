@@ -289,7 +289,8 @@ async function main() {
       check("for a report without a picture staff get \"not found\"", (await send("/api/report/999999999/picture", { jar: adminJar })).status === 404);
       const list = await send("/admin/reports", { jar: adminJar });
       const card = list.text.slice(list.text.indexOf(`id="R-${reference}"`)).split("</li>")[0];
-      check("staff's card of the report shows the picture, and says that only staff see it", card.includes(`src="/api/report/${reference}/picture"`) && words(card).includes(`It is deleted ${P.REPORT_PICTURE_MONTHS} months after the report is closed`));
+      // The card names the picture and no more (plans/178-admin-for-a-support-team.md, part 2): who sees it and when it is deleted is in docs/admin-handbook.md.
+      check("staff's card of the report shows the picture, named as the reporter's, with no paragraph about it", card.includes(`src="/api/report/${reference}/picture"`) && words(card).includes("The reporter's picture") && !words(card).includes("It is deleted"));
     }
 
     // ----------------------------------------------------------------------

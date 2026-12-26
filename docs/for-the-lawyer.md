@@ -3638,7 +3638,7 @@ whole internet and search engines can read. The same holds for the text posts of
 **Changed on 9 December 2026: the founder switched YouTube posts on** ("switch on the Youtube
 part"), before these questions were answered. From database change 0118 the founder's switch
 "Hosts' videos as posts" is born with YouTube ticked; the founder can untick it on the admin
-page "Reports and safety". Instagram and TikTok are not built. A host's videos still show
+page "Settings" (it stood on "Reports and safety" until plan 178, part 2). Instagram and TikTok are not built. A host's videos still show
 only once her channel is proven, and "Connect your YouTube" (point 57) is still switched off
 until the founder's steps at Google are done, so in practice no post shows yet. The questions
 below stay open and now concern something that is on.
@@ -6708,7 +6708,7 @@ each post. The counting is switched on. What it does, as built:
   request itself.
 - The four numbers go with the post when it is deleted. Only the host is ever handed them,
   and not while she has fewer than 5 followers.
-- The founder's switch "Count post results" (admin page "Reports and safety") stops all
+- The founder's switch "Count post results" (admin page "Settings") stops all
   counting and hides the lines. Nothing is deleted by it.
 - There is no limit on how many views one account can send. Views could be made up by a
   follower; they would mislead only that host, since nobody else sees them.

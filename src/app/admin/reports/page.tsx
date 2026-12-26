@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
-import { desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { isNotNull } from "drizzle-orm";
 import Link from "next/link";
-import { ENGLISH, LANGUAGES } from "@/lib/home/languages";
 import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
 import { formatDuration } from "@/lib/format";
@@ -11,8 +10,7 @@ import { photoStates } from "@/lib/profiles/photo";
 import { loadServerRecord } from "@/lib/quality-member/save";
 import { spanWords } from "@/lib/quality-member/words";
 import { unansweredRequests } from "@/lib/refunds/requests";
-import { AUTO_PAUSE } from "@/lib/safety/auto-pause-rules";
-import { REPORT_PICTURE_MONTHS, reportsWithPicture } from "@/lib/safety/report-picture";
+import { reportsWithPicture } from "@/lib/safety/report-picture";
 import { reportedBackWords } from "@/lib/safety/report-words";
 import { openReports, reportByNumber, REPORT_REASONS } from "@/lib/safety/reports";
 import { KeptForCase } from "@/components/kept-for-case";
@@ -20,57 +18,30 @@ import { keptAmong, keptFor, keptRecords } from "@/lib/kept-for-case";
 import { standInCard, standInCompare, standInRecord } from "@/lib/safety/stand-in";
 import { byHandReports } from "@/lib/safety/stand-in-money";
 import { STAND_IN, STAND_IN_WORDS, type StandInMoney } from "@/lib/safety/stand-in-words";
-import { switches } from "@/lib/safety/switches";
 import { RULES } from "@/lib/terms";
 import { requireAdmin } from "@/lib/session";
 import { decideProfileAction, closeAccountAction } from "../people/actions";
-import { faceCheckConfigured } from "@/lib/safety/face-services";
-import { FACE_TRIES } from "@/lib/safety/face-words";
-import { postResultsSwitchAction, accountDeletionAction, openLanguagesAction, appSwitchesAction, closeReportAction, faceCheckSwitchAction, hideVideoPostAction, removeIntroVideoAction, postsSwitchAction, letPostAgainAction, textPostsSwitchAction, liftPauseAction, membershipsSwitchAction, pageVisitsAction, pauseAction, sixCountriesSwitchAction,
-  timeWaitsSwitchAction, comparedByEyeAction, switchesAction, warnAction, finishedByHandAction } from "./actions";
-import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
-import { failingSources } from "@/lib/posts/jobs";
-import { isPostNetwork, POST_NETWORKS, postAddress, POSTS } from "@/lib/posts/rules";
-import { allPosts, NETWORK_NAMES, postsStillKept } from "@/lib/posts/views";
-import { allTextPosts, hostsStoppedPosting, textPostStates, textPostsTakenDown, textPostsWaiting } from "@/lib/posts/text";
-import { allIntroVideos } from "@/lib/intro/intro";
-import { INTRO_WORDS } from "@/lib/intro/words";
+import { closeReportAction, comparedByEyeAction, finishedByHandAction, hideVideoPostAction, liftPauseAction, pauseAction, warnAction } from "./actions";
+import { isPostNetwork, postAddress } from "@/lib/posts/rules";
+import { NETWORK_NAMES, postsStillKept } from "@/lib/posts/views";
+import { textPostStates } from "@/lib/posts/text";
 import { AdminFrame } from "../admin-frame";
 import { KeptMessages } from "./kept-messages";
-import { Restore, TakeDown, TextPostRow } from "./text-post-row";
+import { Restore, TakeDown } from "./text-post-row";
 import { APP_NAME } from "@/lib/home/app-name";
 
-export const metadata: Metadata = { title: "Reports and safety" };
+export const metadata: Metadata = { title: "Reports" };
 
 const CONTEXT_LABEL: Record<string, string> = { call: "a call", booking: "a request", profile: "a host's page", post: "a post of a host's diary", video: "a video shown as a post", textpost: "a host's text post", message: "a message" };
 
 export default async function AdminReportsPage(props: PageProps<"/admin/reports">) {
   await requireAdmin();
   const notice = readNotice("/admin/reports", await props.searchParams);
-  // The answer to a press in the section "Hosts' text posts" is shown in that section, and the page comes back to it.
-  const textPostsNotice = readNotice("/admin/reports#text-posts", await props.searchParams);
-  const [reports, byHand, current, paused, recent] = await Promise.all([
+  const [reports, byHand, paused] = await Promise.all([
     openReports(),
     byHandReports(),
-    switches(),
     db.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, reason: schema.user.pausedReason, since: schema.user.pausedAt }).from(schema.user).where(isNotNull(schema.user.pausedAt)),
-    db
-      .select({ action: schema.adminActions, adminName: schema.user.name })
-      .from(schema.adminActions)
-      .innerJoin(schema.user, eq(schema.user.id, schema.adminActions.adminId))
-      .orderBy(desc(schema.adminActions.createdAt))
-      .limit(50),
   ]);
-  // Hosts' videos as posts (plans/103-new-videos-as-posts.md): the newest kept, and the sources that cannot be read.
-  const [videoPosts, videosFailing, introVideos] = await Promise.all([allPosts(50), failingSources(new Date()), allIntroVideos(500)]);
-  // Hosts' text posts (plans/144-text-posts-by-hosts.md): the newest, read here because nobody reads a post before it shows.
-  // First the ones that wait for the founder, then the newest that are shown, then every one that is taken down, then
-  // the hosts whose posting is stopped.
-  const [textPostsWaitingNow, textPosts, textPostsDown, hostsStopped] = await Promise.all([textPostsWaiting(), allTextPosts(), textPostsTakenDown(), hostsStoppedPosting()]);
-  // The hosts the founder has named for memberships, shown by their handle.
-  const namedHosts = current.membershipsHosts.length
-    ? await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, current.membershipsHosts))
-    : [];
   // Read on its own, oldest first: a request whose host has gone silent must not sink out of sight.
   // Which reported videos are still on Connect: only those have "Hide this video" on their report.
   const videosKept = await postsStillKept(
@@ -139,16 +110,8 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
   ));
 
   return (
-    <AdminFrame className="mx-auto w-full max-w-4xl px-4 py-10">
-      <p className="text-sm">
-        <Link href="/admin" className="underline underline-offset-2">
-          ← Admin
-        </Link>
-        <Link href="/admin/people" className="ml-4 underline underline-offset-2">
-          Hosts and accounts
-        </Link>
-      </p>
-      <h1 className="mt-4 text-2xl font-semibold">Admin: reports and safety</h1>
+    <AdminFrame>
+      <h1 className="text-2xl font-semibold">Reports</h1>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -156,11 +119,9 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
         </p>
       )}
 
-      <h2 className="mt-8 text-lg font-semibold">Refund requests waiting for an answer ({requests.length})</h2>
-      <p className="mt-1 text-sm opacity-70">
-        The host decides. A host cannot collect the money for a call until they have answered its request. Open a call to see the connection
-        record, to answer in the host&apos;s place before the money is taken, to refund, or to close the request.
-      </p>
+      <h2 id="refund-requests" className="mt-8 scroll-mt-4 text-lg font-semibold">
+        Refund requests waiting for an answer ({requests.length})
+      </h2>
       {requests.length === 0 ? (
         <p className="mt-3 text-sm opacity-70">No request is waiting.</p>
       ) : (
@@ -178,7 +139,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 <p className="mt-1" data-server-record>
                   Our server&apos;s own record, from the video service: the host&apos;s connection was poor or lost, while the customer&apos;s was good or excellent,
                   for {spanWords(serverRecords.get(request.id)!.hostBadCustomerFineSeconds)}. Both grades were known for {spanWords(serverRecords.get(request.id)!.bothKnownSeconds)} of the
-                  call&apos;s {spanWords(serverRecords.get(request.id)!.callSeconds)}. The whole record is under Admin, Connection record.
+                  call&apos;s {spanWords(serverRecords.get(request.id)!.callSeconds)}. The whole record is under Payments, Connection record.
                 </p>
               ) : null}
               <p className="mt-1">
@@ -207,7 +168,6 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       <h2 id="find-a-report" className="mt-8 scroll-mt-4 text-lg font-semibold">
         Find a report by its number
       </h2>
-      <p className="mt-1 text-sm opacity-70">Also a closed one, for example when the reporter, a lawyer or the police quote &quot;R-1042&quot;. This is where a closed report is kept for a case.</p>
       <form method="get" action="/admin/reports" className="mt-2 flex flex-wrap items-end gap-2 text-sm">
         <label>
           The report&apos;s number
@@ -262,7 +222,6 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
           <h2 id="kept-for-a-case" className="mt-8 scroll-mt-4 text-lg font-semibold">
             Kept for a case ({keptForCase.length})
           </h2>
-          <p className="mt-1 text-sm opacity-70">These are not deleted until someone presses &quot;The case is over&quot; on them. Look at the old ones now and then: a mark never switches itself off.</p>
           <ul className="mt-2 space-y-1 text-sm">
             {keptForCase.map((one) => (
               <li key={`${one.kind}-${one.id}`} data-kept-record={one.kind}>
@@ -428,7 +387,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                       <>
                         It is still their photo. It is listed, with &quot;Remove&quot; and &quot;Remove and report&quot;, on{" "}
                         <Link href="/admin/people#photos" className="underline underline-offset-2">
-                          the page for hosts and accounts
+                          People
                         </Link>
                         .
                       </>
@@ -436,7 +395,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                       <>
                         That photo was removed and reported, and is kept. It is listed on{" "}
                         <Link href="/admin/people#photos" className="underline underline-offset-2">
-                          the page for hosts and accounts
+                          People
                         </Link>
                         .
                       </>
@@ -487,10 +446,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 )}
                 {withPicture.has(report.id) && (
                   <div className="mt-2" data-report-picture>
-                    <p className="opacity-70">
-                      The reporter added this picture. Only staff see it. It is deleted {REPORT_PICTURE_MONTHS} months after the report is closed, unless it is still needed for an open case, and is
-                      never matched with a face by a machine.
-                    </p>
+                    <p className="opacity-70">The reporter&apos;s picture</p>
                     <a href={`/api/report/${report.reference}/picture`} target="_blank" rel="noopener noreferrer">
                       {/* eslint-disable-next-line @next/next/no-img-element -- the framework's picture component would make and keep copies of its own */}
                       <img src={`/api/report/${report.reference}/picture`} alt="The picture the reporter added" className="mt-1 max-h-80 max-w-full rounded border border-neutral-400" />
@@ -603,11 +559,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                   {reported && !reported.closedAt && (
                     <form action={closeAccountAction} className="min-w-0 space-y-1">
                       {/* The same reminder as beside the People page's button (the Host Agreement, 17.5). */}
-                      <p className="text-sm opacity-70">
-                        The person is emailed the reason. A host in the United Kingdom or Europe is owed 30 days&apos; written notice before a page is closed for good,
-                        unless the law requires it sooner, the host broke the agreement repeatedly, or the reason is illegal or harmful content, fraud or a risk to
-                        someone&apos;s safety. Suspend first when none of those applies.
-                      </p>
+                      <p className="text-sm opacity-80">UK or Europe host: 30 days&apos; notice first (Host Agreement 17.5)</p>
                       <input type="hidden" name="email" value={reported.email} />
                 <label className="block text-sm">
                   To close: the rule
@@ -655,14 +607,6 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
       )}
 
       <h2 className="mt-10 text-lg font-semibold">Paused accounts ({paused.length})</h2>
-      <p className="mt-1 text-sm opacity-70">
-        An account is paused by the app itself when {AUTO_PAUSE.reporters} different people who had a paid call with it report it within {AUTO_PAUSE.withinDays} days (and they are at
-        least 1 in {AUTO_PAUSE.oneIn} of the people it had paid calls with in that time; a report about a post or a video of a host does not count), or when its average rating from paid calls is {AUTO_PAUSE.lowAverage.toFixed(1)} or lower from{" "}
-        {AUTO_PAUSE.minRaters} or more people, at least {AUTO_PAUSE.warnDays} days after a warning email, or at once when {AUTO_PAUSE.standInReporters} different customers report that
-        someone else took their call with a host, each a call with a price. A pause, by hand or by the app, pauses the account&apos;s memberships: each
-        member is paid back the time they had not used, and can resume once the pause is lifted. Its monthly contributions wait too, and carry on by themselves after the lift. Lifting a pause is a fresh start: reports and ratings from before no longer count toward
-        a pause by the app.
-      </p>
       {paused.length > 0 && (
         <ul className="mt-2 space-y-1 text-sm">
           {paused.map((p) => (
@@ -682,341 +626,6 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
         </ul>
       )}
 
-      <h2 className="mt-10 text-lg font-semibold">Stop switches</h2>
-      <form action={switchesAction} className="mt-2 space-y-2 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="requestsOff" defaultChecked={current.requestsOff} /> No new requests for calls
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="joiningOff" defaultChecked={current.joiningOff} /> Nobody can join a call
-        </label>
-        {/* Says that this form has the box below: a form from before it existed leaves the switch for messages alone. */}
-        <input type="hidden" name="hasConversationsOff" value="1" />
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="conversationsOff" defaultChecked={current.conversationsOff} /> No messages between hosts and customers (they can still read
-          their conversations, and report from them)
-        </label>
-        <button type="submit" className={button}>
-          Save switches
-        </button>
-      </form>
-
-      <h2 className="mt-10 text-lg font-semibold">Memberships</h2>
-      <p className="mt-1 text-sm opacity-70">
-        Off: nobody can invite, join, resume or get a new month. Months that have already started go on, and money that is
-        owed is still paid back. A host who is not named is treated as if this were off.
-      </p>
-      <form action={membershipsSwitchAction} className="mt-2 space-y-2 text-sm">
-        <label className="block">
-          Memberships are
-          <select name="memberships" defaultValue={current.memberships} className={`${field} ml-2`}>
-            <option value="off">off</option>
-            <option value="named">on for the hosts named below</option>
-            <option value="everyone">on for everyone</option>
-          </select>
-        </label>
-        <label className="block">
-          Named hosts, by their handle, with commas between
-          <input name="hosts" defaultValue={namedHosts.map((host) => host.handle).join(", ")} className={`${field} block w-full max-w-md`} />
-        </label>
-        <button type="submit" className={button}>
-          Save memberships switch
-        </button>
-      </form>
-
-      <h2 className="mt-10 text-lg font-semibold">The phone apps</h2>
-      <p className="mt-1 text-sm opacity-70">
-        These are for the iPhone and Android apps only; the website does not read them. A thing switched off here is also
-        refused by the server, so an old copy of the app cannot reach it. The switches above still rule first: memberships
-        that are off for everyone are off in the apps too.
-      </p>
-      <form action={appSwitchesAction} className="mt-2 space-y-2 text-sm">
-        <label className="block">
-          Memberships in the apps are
-          <select name="appMemberships" defaultValue={current.appMemberships} className={`${field} ml-2`}>
-            <option value="on">on</option>
-            <option value="use_only">on, but nothing is bought in the app</option>
-            <option value="off">off</option>
-          </select>
-        </label>
-        <p className="opacity-70">
-          In the middle position members can spend time they have already paid for, and nothing in the app can take a
-          monthly payment. A member can always see and cancel their own membership, in every position.
-        </p>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="appTips" defaultChecked={current.appTips} /> Tips in the apps (they also need tips to
-          be on for the website; keep this off until Apple&apos;s rule about a tip after a call is clear)
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="appAvailableNow" defaultChecked={current.appAvailableNow} /> &quot;Available now&quot; in the
-          apps
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="appConversations" defaultChecked={current.appConversations} /> Messages between a host
-          and a customer in the apps (off: the apps have no Messages; reports still go through, and the website is untouched)
-        </label>
-        <label className="block">
-          The oldest version of the app still allowed, such as 1.2.0 (empty: every version)
-          <input name="appOldestVersion" defaultValue={current.appOldestVersion} className={`${field} block w-40`} />
-        </label>
-        <button type="submit" className={button}>
-          Save the phone apps&apos; switches
-        </button>
-      </form>
-
-      <h2 id="languages" className="mt-10 scroll-mt-4 text-lg font-semibold">Languages</h2>
-      <form action={openLanguagesAction} className="mt-2 space-y-2 text-sm" data-open-languages>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-3">
-          {LANGUAGES.filter((language) => language.code !== ENGLISH).map((language) => (
-            <label key={language.code} className="flex items-center gap-2">
-              <input type="checkbox" name="open" value={language.code} defaultChecked={current.openLanguages.includes(language.code)} /> {language.english}
-            </label>
-          ))}
-        </div>
-        <p className="flex flex-wrap items-center gap-4">
-          <button type="submit" className={button}>
-            Save the open languages
-          </button>
-          <Link href="/language?next=%2Fadmin%2Freports%23languages" className="underline underline-offset-2">
-            Look at the site in a language
-          </Link>
-        </p>
-      </form>
-
-      <h2 className="mt-10 text-lg font-semibold">Deleting an account</h2>
-      <p className="mt-1 text-sm opacity-70">
-        On: a person can delete their own account, for good, on the website (at /account/delete) and in the apps. Off: nobody sees
-        &quot;Delete my account&quot;, and the server refuses a press. Keep this off until settling money and the wiping are built too (plan 45,
-        parts 19b and 19c). Your own &quot;Close an account&quot; is not touched by it.
-      </p>
-      <form action={accountDeletionAction} className="mt-2 space-y-2 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="accountDeletion" defaultChecked={current.accountDeletion} /> People can delete their own account
-        </label>
-        <button type="submit" className={button}>
-          Save
-        </button>
-      </form>
-
-      <h2 className="mt-10 text-lg font-semibold">Visits to host pages</h2>
-      <p className="mt-1 text-sm opacity-70">
-        On: a visit to a host&apos;s page is counted (one browser once a day, without a cookie), and each host reads &quot;Last 7 days: 42 visits to your
-        page · 3 call requests&quot; on her page &quot;Insights&quot;. Off: nothing is counted, no signal is sent, and no host sees the line; the totals counted so far are
-        kept. Keep this off for real visitors until the lawyer has answered (docs/for-the-lawyer.md, section 39).
-        {current.pageVisitsOnAt && ` On since ${current.pageVisitsOnAt.toISOString().slice(0, 16).replace("T", " ")} UTC.`}
-      </p>
-      <form action={pageVisitsAction} className="mt-2 space-y-2 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="pageVisits" defaultChecked={current.pageVisitsOnAt !== null} /> Count visits to host pages
-        </label>
-        <button type="submit" className={button}>
-          Save
-        </button>
-      </form>
-
-      <h2 className="mt-10 text-lg font-semibold">Face check before a call</h2>
-      <p className="mt-1 text-sm opacity-70">
-        On: a host with an open report &quot;Someone else took my call&quot; must pass a face check before entering each call, until the report is closed. After{" "}
-        {FACE_TRIES} failed tries she cannot enter that call, its customer is not charged, and you get an email; nothing is paused. Off: no host is asked, and nobody is
-        kept out. Switch it off only in an emergency (for example when the check wrongly keeps hosts out).{" "}
-        {faceCheckConfigured()
-          ? "It is set up."
-          : "It is NOT set up yet (an Amazon setting or the restricted Stripe key is missing): until it is, a host with such a report cannot enter her calls (a host in the EU or the UK can still say no and enter), and you get an email for each such call. Set it up, or switch the check off here."}
-      </p>
-      <form action={faceCheckSwitchAction} className="mt-2 space-y-2 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="faceCheck" defaultChecked={!current.faceCheckOff} /> The face check is on
-        </label>
-        <button type="submit" className={button}>
-          Save
-        </button>
-      </form>
-
-      <h2 className="mt-10 text-lg font-semibold">Hosts in six more countries</h2>
-      <p className="mt-1 text-sm opacity-70">
-        On: people can apply as hosts from {SIX_HOST_COUNTRIES.map((country) => country.name).join(", ")}. Their customers&apos; cards are charged in the host&apos;s own name, and
-        their fee is their own country&apos;s (it is shown on the sign-up form as soon as the country is picked). Off: these countries are not on the sign-up list, and no
-        host can change her country to one. A host who is there already goes on as before: her calls, her members and her earnings are not touched.
-      </p>
-      <form action={sixCountriesSwitchAction} className="mt-2 space-y-2 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="sixCountries" defaultChecked={!current.sixCountriesOff} /> People can apply from the six countries
-        </label>
-        <button type="submit" className={button}>
-          Save
-        </button>
-      </form>
-
-      <h2 className="mt-10 text-lg font-semibold">Notify me when a time opens</h2>
-      <form action={timeWaitsSwitchAction} className="mt-2 space-y-2 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="timeWaits" defaultChecked={!current.timeWaitsOff} /> Customers can ask to be told when a time opens
-        </label>
-        <button type="submit" className={button}>
-          Save
-        </button>
-      </form>
-
-      <h2 id="video-posts" className="mt-10 scroll-mt-4 text-lg font-semibold">Hosts&apos; videos as posts</h2>
-      <p className="mt-1 text-sm opacity-70">
-        {`Ticked: a host's new public videos on that network appear on her ${APP_NAME} page by themselves, played in the network's own player. Not ticked: that network is not read, and none of its videos is shown anywhere. A host can switch it off for herself on her Hosting page. ${APP_NAME} reads only the channel's public list of newest videos (no key is needed): whatever she publishes for everyone is shown, with no check of the video itself, except that a title with a word the message filter refuses is held back. A video she deletes or makes private leaves ${APP_NAME} a few hours later, once ${APP_NAME} has read her list twice without it.`}
-      </p>
-      <form action={postsSwitchAction} className="mt-2 space-y-2 text-sm">
-        {POST_NETWORKS.map((network) => (
-          <label key={network} className="flex items-center gap-2">
-            <input type="checkbox" name={`posts-${network}`} defaultChecked={current.postsNetworks.includes(network)} /> {NETWORK_NAMES[network]}
-          </label>
-        ))}
-        <button type="submit" className={button}>
-          Save
-        </button>
-      </form>
-      {videosFailing.length > 0 && (
-        <ul className="mt-3 space-y-1 text-sm" data-videos-failing>
-          {videosFailing.map((failing) => (
-            <li key={`${failing.userId}:${failing.network}`}>
-              Could not be read for {POSTS.failingDays} days or longer: {NETWORK_NAMES[failing.network as keyof typeof NETWORK_NAMES] ?? failing.network} @{failing.nameKey}, since{" "}
-              <LocalTime iso={failing.failingSince.toISOString()} dateOnly />.
-            </li>
-          ))}
-        </ul>
-      )}
-      {videoPosts.length > 0 && (
-        <>
-          <p className="mt-4 text-sm opacity-70">
-            The newest {videoPosts.length} videos kept. &quot;Hide&quot; takes one down for everyone, and it is never taken again. The host is not told.
-          </p>
-          <ul className="mt-2 space-y-2 text-sm" data-admin-video-posts>
-            {videoPosts.map((post) => (
-              <li key={post.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="min-w-0 break-words">
-                  @{post.handle}:{" "}
-                  <a href={post.address} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">
-                    {post.words || "(no title)"}
-                  </a>{" "}
-                  ({post.networkName}, <LocalTime iso={post.publishedAt.toISOString()} dateOnly />
-                  {post.state === "hidden" ? ", hidden by her" : post.state === "held" ? ", held back by a rule" : ""})
-                </span>
-                <form action={hideVideoPostAction}>
-                  <input type="hidden" name="postId" value={post.id} />
-                  <button type="submit" className={button}>
-                    Hide
-                  </button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      {/* Hosts' short text posts (plans/144-text-posts-by-hosts.md): the switch, the posts that wait, the newest that are shown,
-          the ones that are taken down, and the hosts who cannot post. No sentence explains a rule here (the founder, 17
-          December 2026): each row says where its post stands, and the answer after a press says what it did. */}
-      <h2 id="text-posts" className="mt-10 scroll-mt-4 text-lg font-semibold">Hosts&apos; text posts</h2>
-      {textPostsNotice && (
-        <p role="status" className="mt-2 rounded border border-neutral-400 p-3 text-sm" data-text-posts-notice>
-          {textPostsNotice}
-        </p>
-      )}
-      <form action={textPostsSwitchAction} className="mt-2 space-y-2 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="textPosts" defaultChecked={current.textPosts} /> Hosts can write text posts
-        </label>
-        <button type="submit" className={button}>
-          Save
-        </button>
-      </form>
-      {/* Counting post results (plans/161-post-results.md, choice A): born on. */}
-      <form action={postResultsSwitchAction} className="mt-4 space-y-2 text-sm" data-post-results-switch>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" name="postResults" defaultChecked={current.postResults} /> Count post results
-        </label>
-        <button type="submit" className={button}>
-          Save
-        </button>
-      </form>
-      {[
-        { title: "Waiting for you", posts: textPostsWaitingNow, mark: "waiting" },
-        { title: "Newest posts", posts: textPosts, mark: "newest" },
-        { title: "Taken down", posts: textPostsDown, mark: "taken-down" },
-      ].map(
-        (list) =>
-          list.posts.length > 0 && (
-            <div key={list.mark} data-admin-text-posts={list.mark}>
-              <h3 className="mt-4 text-sm font-semibold">
-                {list.title} ({list.posts.length})
-              </h3>
-              <ul className="mt-2 space-y-2 text-sm">
-                {list.posts.map((post) => (
-                  <TextPostRow key={post.id} post={post} />
-                ))}
-              </ul>
-            </div>
-          ),
-      )}
-      {hostsStopped.length > 0 && (
-        <>
-          <h3 className="mt-4 text-sm font-semibold">Cannot post ({hostsStopped.length})</h3>
-          <ul className="mt-2 space-y-2 text-sm" data-admin-text-posts-stopped>
-            {hostsStopped.map((host) => (
-              <li key={host.userId} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="min-w-0 break-words">
-                  @{host.handle}, since <LocalTime iso={host.stoppedAt.toISOString()} />
-                </span>
-                <form action={letPostAgainAction}>
-                  <input type="hidden" name="hostUserId" value={host.userId} />
-                  <input type="hidden" name="since" value={host.stoppedAt.toISOString()} />
-                  <button type="submit" className={button}>
-                    Let her post again
-                  </button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      {/* Hosts' intro videos (plans/136-host-intro-video.md, rule 10): nobody at Connect looks at one before it shows, so staff can take one off. */}
-      <h2 id="intro-videos" className="mt-10 scroll-mt-4 text-lg font-semibold">{INTRO_WORDS.staffTitle}</h2>
-      <p className="mt-1 text-sm opacity-70">{INTRO_WORDS.staffAbout}</p>
-      {introVideos.length === 0 ? (
-        <p className="mt-2 text-sm">None.</p>
-      ) : (
-        <ul className="mt-2 space-y-2 text-sm" data-admin-intro-videos>
-          {introVideos.map((video) => (
-            <li key={video.hostUserId} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="min-w-0 break-words">
-                @{video.handle} ({video.displayName}):{" "}
-                <a href={postAddress("youtube", video.videoKey) ?? undefined} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">
-                  the video at YouTube
-                </a>
-                {video.setAt && (
-                  <>
-                    , saved <LocalTime iso={video.setAt.toISOString()} dateOnly />
-                  </>
-                )}
-              </span>
-              <form action={removeIntroVideoAction}>
-                <input type="hidden" name="hostUserId" value={video.hostUserId} />
-                <input type="hidden" name="videoKey" value={video.videoKey} />
-                <button type="submit" className={button}>
-                  {INTRO_WORDS.remove}
-                </button>
-              </form>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h2 className="mt-10 text-lg font-semibold">Recent admin actions</h2>
-      <ul className="mt-2 space-y-1 text-sm">
-        {recent.map(({ action, adminName }) => (
-          <li key={action.id}>
-            <LocalTime iso={action.createdAt.toISOString()} />: {adminName}: {action.action}
-            {action.detail ? ` (${action.detail})` : ""}
-          </li>
-        ))}
-      </ul>
     </AdminFrame>
   );
 }

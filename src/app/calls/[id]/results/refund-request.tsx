@@ -289,11 +289,14 @@ export function RefundRequest(props: {
               </button>
             </form>
           ) : null}
-          {props.founder && (
-            <form action={closeRequestAction} className="mt-4">
+          {props.founder && props.role !== "host" && (
+            <form action={closeRequestAction} className="mt-4 flex flex-wrap items-center gap-3" data-close-request>
               <input type="hidden" name="callId" value={call.id} />
+              <label className="inline-flex min-h-11 items-center gap-2">
+                <input type="checkbox" name="sure" /> I am sure
+              </label>
               <button type="submit" className="underline underline-offset-2">
-                Close this request without an answer (the host&apos;s payment can then go ahead)
+                Close this request without an answer
               </button>
             </form>
           )}

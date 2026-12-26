@@ -25562,3 +25562,130 @@ change was read line by line by me, Fable, who wrote it.
 `scripts/app-hosting-check.ts` and `scripts/share-link-check.ts` pass, and the box was looked at in a picture at a
 phone's width, with both buttons measured at 36 high. Type check, lint and the phone apps' 703 tests pass. The phone
 apps' screens were not looked at on a phone.
+
+## Plan 178, part 2: one admin menu, "To do", and the pages Payments, Posts, Settings and History (25 December 2026)
+
+The second of four parts of plans/178-admin-for-a-support-team.md. Before it, the admin's first page was one long
+page of lists, "Reports and safety" was a thousand lines of reports, posts and every switch, and each page began
+with its own row of links and a paragraph or two about its rules.
+
+**What an admin has now.**
+
+- **One menu on every admin page** (`src/app/admin/admin-menu.tsx`, drawn by `AdminFrame`; its lines are in
+  `src/lib/admin/menu.ts`): To do, People, Payments, Reports, Posts, Memberships, Projects, Emails, History, Money
+  owed, Settings. It stands down the left on a wide screen and as rows on top on a phone, and the line of the open
+  page is marked. Each page's own row "← Admin …" is gone.
+- **"To do" is the first page** (`src/app/admin/page.tsx`, rows by `src/lib/admin/to-do.ts`): one row per kind of
+  thing that waits for a person, with its count, as a link to the page with the list. Calls waiting for a decision
+  (with "first by" and the earliest moment), refund requests waiting, open reports (with how many are urgent), posts
+  waiting, bank disputes that wait for a person (an appeal, or one the app does not fight), memberships to look at,
+  photos to report, and records kept for a case. A kind with nothing has no row; with no row the page says "Nothing
+  to do".
+- **"Payments"** (`/admin/payments`) holds what the first page held: calls waiting for a decision, flagged payments,
+  bank disputes, money on hold after a call, earnings not collected, and the table of call payments. The table is no
+  longer cut off at 200: it has every payment, 50 a page, with "Older" and "Newer". Its three links lead to "Refund
+  a call", "Earnings that still wait" and "Connection record".
+- **No refund in one press.** The table's "Refund $40.00" button is a link "Refund" to "Refund a call" with that
+  call filled in. So every refund by staff names its ground and its sentence, and is written into the record of
+  admin actions (part 1). This closes the gap part 1 left.
+- **"Settings"** (`/admin/settings`) has every switch: the stop switches, memberships, projects, tips, hosts' videos
+  as posts, hosts' text posts and the counting of post results, the phone apps, languages, deleting an account,
+  visits to host pages, the face check, the six more countries, "Notify me when a time opens", and the connection
+  record. Each form and each action is the one it was; pressed there, it answers there. "Reports", "Projects" and
+  "Connection record" have no switch any more.
+- **"Posts"** (`/admin/posts`) has hosts' text posts, their videos kept as posts, and their intro videos, moved out
+  of "Reports and safety".
+- **"Reports"** is refund requests, "Find a report", kept for a case, open reports and paused accounts. Nothing else.
+- **"History"** (`/admin/history`): every step that was written down, newest first, 50 a page, each naming the
+  person it was done to as a link to their page. The list on "Reports" showed the latest 50 and no more.
+- **A tick "I am sure" on three buttons with no way back**: "Release the hold, charge nothing", "Run a final
+  collection" (both on Payments) and "Close this request without an answer" (on a call's page, for staff). Pressed
+  without the tick, nothing is changed and nothing is written down, and the page says so. The tick is on the page,
+  not in a box over it.
+- **The paragraphs are gone from the admin pages.** Headings, labels, counts and buttons stay. What the paragraphs
+  taught is in `docs/admin-handbook.md`, written from the text that was on the pages. One line stays on screen,
+  beside "Close account": "UK or Europe host: 30 days' notice first (Host Agreement 17.5)".
+- **The words no longer speak to the founder alone.** "Waiting for my decision" is "Calls waiting for a decision";
+  "Held by you", "Posts hidden by you", "You made the report" say "staff" or name no one; "your lawyer" is in the
+  handbook. The pages are called "People", "Reports" and "Projects".
+
+- **"Memberships to look at"** is a list at the top of "Memberships" now, with the count "To do" shows: months with
+  a problem, months under a bank dispute, and pay-backs owed for more than an hour. It has every one of them (the
+  reading stopped at 100 of each before).
+- **A refund on a call's own page is the host's only.** The old one-press button used the host's refund step, which
+  let an admin refund anybody's call with no ground. That step no longer takes an admin's login: staff refund on
+  "Refund a call". A member of staff who hosted the call still refunds it as its host.
+- **Older pages and emails follow the move.** A dispute's page for staff leads back to "Payments", where the disputes
+  are listed now (its link said "← Admin"). The two emails "A paused account still has calls" lead to that person's
+  page (they led to the first page, which lists no calls any more). "3 open reports" on a text post leads to
+  "Reports".
+
+**What is different from the plan's sketch, and what is not built,** is written into the plan under part 2. In
+short: every admin sees every menu line until part 3 makes the two levels; "History" is a first page already and
+gets its two choices in part 3; "Refund a call", "Earnings that still wait" and "Connection record" are links on
+"Payments", not menu lines. No database change. Nothing in the phone apps: the admin site is on the website only.
+No new point for the lawyer: no rule changed, nothing new is kept or shown; the lawyer file's two mentions of the
+page "Reports and safety" now say "Settings".
+
+**Tests.** `src/lib/admin/menu.test.ts` (5 tests: the lines, their order, which line is marked on which page) and
+`src/lib/admin/to-do.test.ts` (6 tests: no row at zero, the order, "first by", "1 urgent", each row leads to a page
+of the menu). `scripts/admin-menu-check.ts` against a private database and the running app, signed in as the test
+admin with password and six-digit code: a visitor is sent to the login and a customer gets "not found" on the four
+new pages; all eleven menu pages open, each with the same menu and its own line marked, and the pages without a
+line mark the one they are reached from; each row of "To do" has the count its own list gives and a kind with
+nothing has no row; the three buttons pressed without the tick change nothing and write nothing down; the table of
+payments holds every payment once over its pages (99 over two pages); a charged payment has the link to "Refund a
+call" and no form refunds in one press; "Settings" has all fifteen forms and the old pages none; a switch saved on
+Settings answers there, is saved and is in the history; "Take down" on a text post answers on "Posts"; "History"
+holds every step once over its pages (70 over two), newest first, with the person as a link; twelve of the old
+paragraphs are on no page and each is in the handbook. `scripts/admin-people-browser-check.ts` has a sixth part: in
+a hidden Chrome the menu is a column left of the page on a wide screen and rows on top on a phone, on six pages,
+and no page is wider than the window. I looked at the pictures of To do, Payments, Settings and Reports, wide and
+phone-sized.
+
+**Older checks brought in line**, because what they looked for moved: `kept-for-case-check` (the count on the first
+page is a row of "To do"), `stand-in-check` (the waiting call is on Payments), `waiting-earnings-check` (the link is
+on Payments), `face-check-check` (the switch is on Settings), `tip-check` and `project-journey-check` (their
+switches are on Settings), `report-picture-check` (the picture has a label, not a paragraph), and the unit test
+`src/lib/disputes/page-words.test.ts` (the link's new words).
+
+**What these tests cannot try.** Releasing a hold, closing a request and a final collection WITH the tick: each
+needs Stripe to answer. They are the steps they were before; only the refusal without the tick is new, and that is
+tested. A real "Nothing to do" page: the test database always has something waiting, so the rule of the rows is
+tested by itself.
+
+**Plan 179, part 1, was merged into main meanwhile** and is merged into this part: a call whose customer reported
+"Someone else took my call" is decided by the app, so it is not in "Calls waiting for a decision" (neither in the list
+on "Payments" nor in the count on "To do"), the report has the one button "I compared: it is her", and "Reports" has
+the list "Money the app could not finish". The handbook says so.
+
+**Astra** (gpt-6.3-astra, effort high, on commit e97c4cc0) found no way for somebody who is not an admin to reach the
+new pages or actions, no redirect to another site, and no way around the three ticks. It named eight faults and some
+small points. Taken: "3 open reports" on a text post led to a place that is not on "Posts"; the list "Memberships to
+look at" had left the first page and stood nowhere, while "To do" still counted it (it is on "Memberships" now, and
+no longer stops at 100); the host's refund step still took an admin's login for anybody's call, with no ground (see
+above); a call with more time added counted once on "To do" and twice in the heading on "Payments"; a page number
+past the end showed an empty table under its count, and now shows the last page; "Photos to report" led to the top of
+all photos, and now to the photos removed and reported, whose heading says how many have no report yet; the face
+check's line said more than it knows, and says "It is NOT set up." now; the button that closes a request was shown to
+a member of staff who hosted that very call, where it is refused; the two emails that led to the first page; and
+sentences that explained a rule were still on "Projects", "Refund a call" and a record kept for a case (they are in
+the handbook now; the page keeps the fact about this payment and its amount). In the checks: the new check switched
+projects off and on, which gives up contributions that wait, for good, so it now saves the switch as it stands; the
+counts of "To do" are compared with what the pages themselves list, and every row's place is looked for on its page;
+the refund link is checked with a real charge and the form on "Refund a call"; each Settings form is checked for its
+own fields; the whole order of "History" is compared with the record; and two older checks prove what their labels
+say (the tips switch is on; each 14-day form asks for the day). Not taken, with the reason: a handle typed into a
+switch's field of named hosts stands in the answer's address (it did before; the field is for hosts' public handles,
+and staff need to read which one was wrong); "Refund" in the table is also shown for a payment whose refund is under
+way or whose month is frozen (the refund page says so and refunds nothing; reading that for 50 rows is more than the
+link needs); a new payment arriving while staff page through the table can show one row twice (nothing is lost);
+"To do" reads the open reports whole to count them (few reports; a second way of counting would have to be kept in
+step with the list); and the check's clean-up removes its switch lines by admin, kind and time (checks take turns on
+one database).
+
+**CodeRabbit** (pull request 700) did not review: asked twice, it answered both times that its limit was reached
+(the second time: the next review in 42 minutes). By the build flow I read the change myself instead. Before Astra's
+read that had already found two things, both fixed: a dispute's page for staff still led back to the first page, and
+an older refund step sent staff to the first page for its answer, where no answer is shown any more (that step is the
+host's only now). The read after Astra's fixes and after the merge of main found nothing more.

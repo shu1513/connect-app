@@ -59,7 +59,7 @@ export function TextPostRow({ post }: { post: StaffTextPost }) {
           {post.reports > 0 && (
             <>
               ,{" "}
-              <a href="#open-reports" className="underline underline-offset-2">
+              <a href="/admin/reports#open-reports" className="underline underline-offset-2">
                 {post.reports} open {post.reports === 1 ? "report" : "reports"}
               </a>
             </>

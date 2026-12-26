@@ -23,7 +23,7 @@ import { backPath } from "../back-to";
 import { APP_NAME } from "@/lib/home/app-name";
 import { LANGUAGES, openLanguagesFrom } from "@/lib/home/languages";
 
-/** Back to "Reports and safety", or to the person's own page when the form stood there (back-to.ts). */
+/** Back to "Reports", or to the page the form stood on when it names one (back-to.ts): a person's own page, or "Posts". */
 function back(text: string, formData?: FormData): never {
   redirect(withNotice(formData ? backPath(formData, "/admin/reports") : "/admin/reports", text));
 }
@@ -37,6 +37,16 @@ function problem(error: unknown): string {
   if (error instanceof ReportError) return error.message;
   console.error("[admin] report action failed", error);
   return "Something went wrong. Nothing was changed. Please try again.";
+}
+
+/** Back to "Settings": every switch stands there (plans/178-admin-for-a-support-team.md, part 2). */
+function backToSettings(text: string): never {
+  redirect(withNotice("/admin/settings", text));
+}
+
+/** Back to "Posts". */
+function backToPosts(text: string): never {
+  redirect(withNotice("/admin/posts", text));
 }
 
 export async function closeReportAction(formData: FormData) {
@@ -115,7 +125,7 @@ export async function switchesAction(formData: FormData) {
   const { values, detail } = stopSwitchesFrom(formData);
   await setSwitches(values);
   await recordAdminAction({ adminId: admin.id, action: "stop switches set", detail });
-  back("The switches were saved.");
+  backToSettings("The switches were saved.");
 }
 
 /**
@@ -146,7 +156,7 @@ export async function openLanguagesAction(formData: FormData) {
   const open = openLanguagesFrom(formData.getAll("open").map(String).join(","));
   await setSwitches({ openLanguages: open });
   await recordAdminAction({ adminId: admin.id, action: "open languages set", detail: open.length > 0 ? open.join(", ") : "none" });
-  back(open.length > 0 ? `Open besides English: ${open.map((code) => LANGUAGES.find((language) => language.code === code)?.english ?? code).join(", ")}.` : "No language is open besides English.");
+  backToSettings(open.length > 0 ? `Open besides English: ${open.map((code) => LANGUAGES.find((language) => language.code === code)?.english ?? code).join(", ")}.` : "No language is open besides English.");
 }
 
 /**
@@ -158,7 +168,7 @@ export async function accountDeletionAction(formData: FormData) {
   const on = formData.get("accountDeletion") === "on";
   await setSwitches({ accountDeletion: on });
   await recordAdminAction({ adminId: admin.id, action: "account deletion switch set", detail: on ? "on" : "off" });
-  back(on ? "\"Delete my account\" is switched on, on the website and in the apps." : "\"Delete my account\" is switched off. Nobody sees the button, and a press is refused.");
+  backToSettings(on ? "\"Delete my account\" is switched on, on the website and in the apps." : "\"Delete my account\" is switched off. Nobody sees the button, and a press is refused.");
 }
 
 /**
@@ -170,7 +180,7 @@ export async function pageVisitsAction(formData: FormData) {
   const on = formData.get("pageVisits") === "on";
   await setPageVisits(on);
   await recordAdminAction({ adminId: admin.id, action: "page visits switch set", detail: on ? "on" : "off" });
-  back(on ? "Visits to host pages are counted, and each host sees her numbers on her page \"Insights\"." : "Visits to host pages are not counted, and no host sees the line. The totals counted so far are kept.");
+  backToSettings(on ? "Visits to host pages are counted, and each host sees her numbers on her page \"Insights\"." : "Visits to host pages are not counted, and no host sees the line. The totals counted so far are kept.");
 }
 
 /**
@@ -183,7 +193,7 @@ export async function faceCheckSwitchAction(formData: FormData) {
   const on = formData.get("faceCheck") === "on";
   await setSwitches({ faceCheckOff: !on });
   await recordAdminAction({ adminId: admin.id, action: "face check switch set", detail: on ? "on" : "off" });
-  back(on ? "The face check is switched on." : "The face check is switched off. No host is asked for one, and nobody is kept out of a call because of one.");
+  backToSettings(on ? "The face check is switched on." : "The face check is switched off. No host is asked for one, and nobody is kept out of a call because of one.");
 }
 
 /**
@@ -196,25 +206,25 @@ export async function postsSwitchAction(formData: FormData) {
   const on = POST_NETWORKS.filter((network) => formData.get(`posts-${network}`) === "on");
   await setSwitches({ postsNetworks: on });
   await recordAdminAction({ adminId: admin.id, action: "posts switch set", detail: on.length > 0 ? on.join(", ") : "off" });
-  back(on.length > 0 ? `Videos are shown as posts for: ${on.join(", ")}.` : "No videos are shown as posts now, and no network is read.");
+  backToSettings(on.length > 0 ? `Videos are shown as posts for: ${on.join(", ")}.` : "No videos are shown as posts now, and no network is read.");
 }
 
 /** "Hide" on one video post: it is taken down for everyone and never taken again. The host is not told. */
 export async function hideVideoPostAction(formData: FormData) {
   const admin = await requireAdmin();
   const gone = await refusePost(String(formData.get("postId") ?? ""), admin.id);
-  if (!gone) back("That post is no longer there. Nothing was changed.");
+  if (!gone) back("That post is no longer there. Nothing was changed.", formData);
   await recordAdminAction({ adminId: admin.id, action: "video post hidden", targetUserId: gone.userId, detail: `${gone.network} ${gone.itemKey}` });
-  back(`That video is no longer shown on ${APP_NAME}, and it will not be taken again.`);
+  back(`That video is no longer shown on ${APP_NAME}, and it will not be taken again.`, formData);
 }
 
 /**
  * Hosts' short text posts (plans/144-text-posts-by-hosts.md, M15): one switch, born off. While it is off nobody can
  * write a post and no text post is shown anywhere. Nothing is deleted: with the switch on again, the posts are back.
  */
-/** Back to the section "Hosts' text posts", with the answer shown there: the section is near the end of a long page. */
+/** Back to the section "Hosts' text posts" of the page "Posts", with the answer shown there. */
 function backToTextPosts(text: string): never {
-  redirect(`${withNotice("/admin/reports", text, "#text-posts")}#text-posts`);
+  redirect(`${withNotice("/admin/posts", text, "#text-posts")}#text-posts`);
 }
 
 export async function textPostsSwitchAction(formData: FormData) {
@@ -222,7 +232,7 @@ export async function textPostsSwitchAction(formData: FormData) {
   const on = formData.get("textPosts") === "on";
   await setSwitches({ textPosts: on });
   await recordAdminAction({ adminId: admin.id, action: "text posts switch set", detail: on ? "on" : "off" });
-  backToTextPosts(on ? "Hosts can write text posts now, and their text posts are shown." : "Hosts cannot write text posts now, and no text post is shown anywhere. Nothing was deleted.");
+  backToSettings(on ? "Hosts can write text posts now, and their text posts are shown." : "Hosts cannot write text posts now, and no text post is shown anywhere. Nothing was deleted.");
 }
 
 /**
@@ -234,7 +244,7 @@ export async function postResultsSwitchAction(formData: FormData) {
   const on = formData.get("postResults") === "on";
   await setSwitches({ postResults: on });
   await recordAdminAction({ adminId: admin.id, action: "post results switch set", detail: on ? "on" : "off" });
-  backToTextPosts(on ? "Post results are counted now, and hosts see the numbers under their posts." : "Post results are not counted now, and no host sees numbers under her posts. Nothing was deleted.");
+  backToSettings(on ? "Post results are counted now, and hosts see the numbers under their posts." : "Post results are not counted now, and no host sees numbers under her posts. Nothing was deleted.");
 }
 
 /**
@@ -289,7 +299,7 @@ export async function letPostAgainAction(formData: FormData) {
 export async function removeIntroVideoAction(formData: FormData) {
   const admin = await requireAdmin();
   const gone = await removeIntroVideoByStaff({ hostUserId: String(formData.get("hostUserId") ?? ""), videoKey: String(formData.get("videoKey") ?? ""), by: admin.id });
-  back(gone ? INTRO_WORDS.staffRemoved : INTRO_WORDS.staffGone);
+  backToPosts(gone ? INTRO_WORDS.staffRemoved : INTRO_WORDS.staffGone);
 }
 
 /**
@@ -302,7 +312,7 @@ export async function sixCountriesSwitchAction(formData: FormData) {
   const on = formData.get("sixCountries") === "on";
   await setSwitches({ sixCountriesOff: !on });
   await recordAdminAction({ adminId: admin.id, action: "six countries switch set", detail: on ? "open" : "closed" });
-  back(on ? "People can apply as hosts from the six countries." : "Nobody can apply as a host from the six countries now. Hosts who are there already go on as before.");
+  backToSettings(on ? "People can apply as hosts from the six countries." : "Nobody can apply as a host from the six countries now. Hosts who are there already go on as before.");
 }
 
 /**
@@ -314,7 +324,7 @@ export async function timeWaitsSwitchAction(formData: FormData) {
   const on = formData.get("timeWaits") === "on";
   await setSwitches({ timeWaitsOff: !on });
   await recordAdminAction({ adminId: admin.id, action: "time waits switch set", detail: on ? "on" : "off" });
-  back(on ? "Customers can ask to be told when a time opens." : "Nobody is told when a time opens now.");
+  backToSettings(on ? "Customers can ask to be told when a time opens." : "Nobody is told when a time opens now.");
 }
 
 /** The memberships switch: off, on for the hosts named by their handle, or on for everyone. */
@@ -334,7 +344,7 @@ export async function appSwitchesAction(formData: FormData) {
   const appOldestVersion = String(formData.get("appOldestVersion") ?? "").trim();
   // A slip in this field could tell every phone to update, or nobody. So it is saved only when it is a version, or empty.
   if (appOldestVersion !== "" && !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(appOldestVersion)) {
-    back("The oldest allowed version must look like 1.2.0, or be left empty. Nothing was changed.");
+    backToSettings("The oldest allowed version must look like 1.2.0, or be left empty. Nothing was changed.");
   }
   const values = { appTips: formData.get("appTips") === "on", appAvailableNow: formData.get("appAvailableNow") === "on", appConversations: formData.get("appConversations") === "on", appOldestVersion } as const;
   // Memberships first: the stricter position must be refusing before anything else is looked at.
@@ -355,7 +365,7 @@ export async function appSwitchesAction(formData: FormData) {
       ? `Memberships in the apps refuse every new payment from now on, but the new position is not fully in force yet: ${turn.left} ${turn.left === 1 ? "payment" : "payments"} begun in an app ${turn.left === 1 ? "is" : "are"} still open (a member paying again for a month that did not go through, which is not cancelled because that would pause their membership, or one that could not be looked at just now). Save these switches again later to look once more.`
       : "",
   ];
-  back(said.filter(Boolean).join(" "));
+  backToSettings(said.filter(Boolean).join(" "));
 }
 
 export async function membershipsSwitchAction(formData: FormData) {
@@ -367,14 +377,14 @@ export async function membershipsSwitchAction(formData: FormData) {
     await setSwitches({ memberships: position });
     const plain = position === "off" ? "off" : "on for everyone";
     await recordAdminAction({ adminId: admin.id, action: "memberships switch set", detail: plain });
-    back(`Memberships are ${plain}.`);
+    backToSettings(`Memberships are ${plain}.`);
   }
   const handles = [...new Set(String(formData.get("hosts") ?? "").split(/[\s,]+/).map((handle) => handle.replace(/^@/, "").toLowerCase()).filter(Boolean))];
   const found = handles.length ? await db.select({ userId: schema.hostProfiles.userId, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.handle, handles)) : [];
   const unknown = handles.filter((handle) => !found.some((host) => host.handle === handle));
-  if (unknown.length > 0) back(`No host has the handle ${unknown.join(", ")}. Nothing was changed.`);
+  if (unknown.length > 0) backToSettings(`No host has the handle ${unknown.join(", ")}. Nothing was changed.`);
   await setSwitches({ memberships: position, membershipsHosts: found.map((host) => host.userId) });
   const words = `on for ${found.length === 0 ? "nobody yet" : found.map((host) => host.handle).join(", ")}`;
   await recordAdminAction({ adminId: admin.id, action: "memberships switch set", detail: words });
-  back(`Memberships are ${words}.`);
+  backToSettings(`Memberships are ${words}.`);
 }

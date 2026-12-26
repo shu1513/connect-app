@@ -433,7 +433,7 @@ describe("where a bank dispute's sentences stand", () => {
     // What only the app says is read by no page of the website.
     for (const file of [page, actions]) for (const only of ["listTitle", "listLine(", ".home(", "notNow"]) expect(file, only).not.toContain(only);
     // The founder's own sentences stay written in the page.
-    for (const piece of ["The host chose: fight it.", "The app sent the bank its record of this payment", "Taken back from the host", "At Stripe:", "← Admin", "What the host wrote: "]) expect(page, piece).toContain(piece);
+    for (const piece of ["The host chose: fight it.", "The app sent the bank its record of this payment", "Taken back from the host", "At Stripe:", "← Payments", "What the host wrote: "]) expect(page, piece).toContain(piece);
     // The door's addresses answer in the asker's language.
     for (const address of ["src/app/api/app/hosting/disputes/[id]/route.ts", "src/app/api/app/hosting/disputes/[id]/choose/route.ts", "src/app/api/app/hosting/owed/[id]/route.ts", "src/app/api/app/hosting/owed/[id]/object/route.ts"]) expect(source(address), address).toContain("asked.language");
   });

@@ -55,7 +55,7 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
   const from = <input type="hidden" name="from" value={here} />;
 
   return (
-    <AdminFrame className="mx-auto w-full max-w-4xl px-4 py-10">
+    <AdminFrame>
       <p className="text-sm">
         <Link href="/admin/people" className="inline-flex min-h-11 items-center underline underline-offset-2">
           ← People

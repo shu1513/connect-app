@@ -317,7 +317,9 @@ async function main() {
       const founder = await page("/admin/projects", admin);
       if (founder.status === 200) {
         const waitingPart = markup(founder.text).match(/data-admin-picture="waiting"[\s\S]*?<\/form>/g)?.find((part) => part.includes(`/pictures/${waiting}`));
-        check("it still opens, with the switch at \"off\" and her post in its list", /<option[^>]*value="off"[^>]*selected/.test(founder.text) && founder.words.includes(HANA_WORDS), "the switch is not shown as off, or the post is missing");
+        // The switch itself stands on "Settings" (plans/178-admin-for-a-support-team.md, part 2).
+        const switchForm = (await page("/admin/settings", admin)).text.split('data-setting="projects"')[1]?.split("</form>")[0] ?? "";
+        check("it still opens, with her post in its list, and \"Settings\" shows the switch at \"off\"", /<option[^>]*value="off"[^>]*selected/.test(switchForm) && founder.words.includes(HANA_WORDS), "the switch is not shown as off, or the post is missing");
         check("its list of projects has her project, without the link to the diary \"as visitors see it\", which would be \"not found\" now", founder.words.includes(hana.projectName) && founder.text.includes(`/admin/projects?project=${hana.projectId}`) && !markup(founder.text).includes(`/h/${hana.handle}/project/`));
         check("it still shows the picture that waits for a look, from the picture's own address", Boolean(waitingPart));
         const handed = await page(`/pictures/${waiting}`, admin);
