@@ -1121,6 +1121,13 @@
       "when": 1798254390580,
       "tag": "0159_stand_in_money",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1798258712860,
+      "tag": "0160_stand_in_one_check",
+      "breakpoints": true
     }
   ]
 }
