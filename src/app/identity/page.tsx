@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { shownValue } from "@/legal/accept";
 import { idAgreement } from "@/lib/profiles/accept-needs";
+import { STRIPE_ID_HELP } from "@/lib/home/id-check-words";
 import { directionOf } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
@@ -89,7 +90,18 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
               {refused}
             </p>
           )}
-          <p className="mt-4 text-sm">{said.what}</p>
+          <p className="mt-4 text-sm" data-id-what>
+            <Marked
+              sentence={said.what}
+              marks={{
+                stripe: (label) => (
+                  <a href={STRIPE_ID_HELP} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                    {label}
+                  </a>
+                ),
+              }}
+            />
+          </p>
           {state.pending && <p className="mt-3 text-sm">{said.pendingReload}</p>}
           {state.triesLeft === 0 ? (
             <p className="mt-3 text-sm">{noTriesSaid(said, language)}</p>

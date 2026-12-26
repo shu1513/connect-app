@@ -3,6 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useCallback, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 import type { AppIdentity, AppIdentityStart } from "../../../src/lib/app-door/types";
+import { STRIPE_ID_HELP } from "../../../src/lib/home/id-check-words";
 import { ask, unreachable } from "@/lib/api";
 import { isIdentity, isStripeCheckPage } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
@@ -152,6 +153,7 @@ export default function IdentityScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   if (!state) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   const agreeLine = typeof state.agreeLine === "string" ? state.agreeLine : null;
+  const whatLine = typeof state.whatLine === "string" ? state.whatLine : null;
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />
@@ -159,9 +161,10 @@ export default function IdentityScreen() {
       {problem ? <Notice>{problem}</Notice> : null}
       {/* A check refused for its ID (plans/86-one-id-one-account.md): the server's sentence, in a box above the rest. */}
       {state.refused ? <Notice>{state.refused}</Notice> : null}
-      {state.words.map((words, index) => (
-        <Words key={index}>{words}</Words>
-      ))}
+      {/* The first sentence names Stripe, and the name opens Stripe's own page about its ID check. */}
+      {state.words.map((words, index) =>
+        index === 0 && whatLine !== null ? <MarkedWords key={index} sentence={whatLine} links={{ stripe: () => void openOutside(STRIPE_ID_HELP) }} /> : <Words key={index}>{words}</Words>,
+      )}
       {state.button && state.notice && agreeLine === null ? (
         <Card>
           <Heading>{state.notice.title}</Heading>

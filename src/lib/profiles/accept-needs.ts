@@ -42,7 +42,7 @@ export async function acceptNeedsOf(hostId: string, reader: Reader = db): Promis
 
 /**
  * The button's words in the reader's language: "Confirm my ID and set up payouts", or the one that is left, by the
- * name its own button has ("Confirm my ID", the area "id-check-terms"; "Set up payouts" or "Continue payout
+ * name its own button has ("Verify who I am", the area "id-check-terms"; "Set up payouts" or "Continue payout
  * setup", the area "payouts"). A sentence stands once.
  */
 export function startButtonSaid(needs: Pick<AcceptNeeds, "payoutsBegun"> & { button: StartButton }, language: Language): string {

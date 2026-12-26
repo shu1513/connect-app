@@ -24990,7 +24990,14 @@ whole page can go". The plan: plans/176-two-steps-to-start.md.
   (mobile/src/requests/accept-setup.tsx).
 - The page "Confirm who I am" has no notice in a box and no box to tick: its sentence, the button "Confirm my ID",
   the tries left once a try is used (the founder on the picture of the phone's screen, 25 December 2026: not
-  "3 of 3 tries left" the first time; website and apps), and one small line, "By continuing you agree to the Identity Check Notice." with a link. The press
+  "3 of 3 tries left" the first time; website and apps; the same for the face check before a call, whose page
+  the apps open too: `faceTriesShown`), its sentence in the founder's own words of the same day (why first, and that
+  Stripe is a third party: "We need to confirm who you are and that you are 18 or older. The third party company
+  Stripe will confirm your identity.", with "Stripe" a link to Stripe's own page about its ID
+  check, `STRIPE_ID_HELP`; the app's answer carries it as `whatLine`, and the plain sentence for an older copy),
+  its button "Verify who I am" (his words too; before: "Confirm my ID"; the button for both steps keeps its
+  words, and so does "Confirm my ID" on the Account page, which leads to this page),
+  and one small line, "By continuing you agree to the Identity Check Notice." with a link. The press
   is written down as her agreement to the notice in effect, as before. The same small line stands under every button
   that starts an ID check.
 - The email of plan 175 is one sentence, "You can now receive payments.", and leads to her requests when one waits,

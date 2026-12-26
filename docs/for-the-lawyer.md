@@ -7294,7 +7294,7 @@ nobody but the founder can see any of it):**
   recorded?
   *Changed on 25 December 2026 (plan 176, section 123):* the tick and the long line are no
   longer on the page. The group is now the line "By continuing you agree to the Identity
-  Check Notice." (the notice's name is the link), the buttons "Confirm my ID" and "Start a
+  Check Notice." (the notice's name is the link), the buttons "Verify who I am" and "Start a
   new check", and the tick's old sentence, which is still sent to older copies of the phone
   app. The Privacy Policy draft of 25 December no longer quotes a button by name.
 - 30. "My yearly statement" (piece 3j; website only). Once translated, a host reads her
@@ -8048,13 +8048,23 @@ carry the lines an advertising email carries?
 Check Notice in full in a box, then a box to tick ("I am doing this check myself, with my own
 ID. If I host calls, I am the person customers will see on them. If someone else manages my
 page, they must hand this step to me."), then the button "I agree, continue to Stripe". Now
-there is one button, "Confirm my ID and set up payouts" (or "Confirm my ID" where only the
+there is one button, "Confirm my ID and set up payouts" (or "Verify who I am" where only the
 check is left), and one small line under it: "By continuing you agree to the Identity Check
 Notice." The notice's name is a link that opens the notice. Nothing is ticked. The same line
 stands under every button that starts an ID check: on the Hosting page, on a host's requests,
 on the page "Confirm who I am" (which a customer also uses), and in the phone apps. What is
 recorded is unchanged: the version of the notice, the person and the moment, written down
 before Stripe is asked for anything. Stripe then shows its own consent screen, as before.
+
+The sentence over the button on "Confirm who I am" now reads (the founder, 25 December 2026):
+"We need to confirm who you are and that you are 18 or older. The third party company Stripe
+will confirm your identity." (It no longer names the photo ID and the selfie; Stripe's own
+screens and the Identity Check Notice do.) The word "Stripe" is a link to
+Stripe's own page for people who are asked to confirm their ID
+(https://support.stripe.com/questions/stripe-identity-faq). Before, the sentence was "Stripe
+checks your photo ID and a selfie to confirm that you are 18 or older." (section 107, point 11).
+The count of tries ("2 of 3 tries left") is shown only once a try is used, here and on the
+page of the face check before a call.
 
 *The promise that the check is her own.* The sentence of the old tick stands word for word in
 section 6 of the Identity Check Notice, which now says: "By pressing the button you also

@@ -312,6 +312,8 @@ export function isCardStep(data: unknown): data is AppCardStep {
 export function isIdentity(data: unknown): data is AppIdentity {
   if (!isThing(data) || typeof data.passed !== "boolean" || typeof data.pending !== "boolean" || !isText(data.title) || !isText(data.small)) return false;
   if (!Array.isArray(data.words) || !data.words.every(isText) || !isTextOrNull(data.button) || !isTextOrNull(data.tries)) return false;
+  // The first sentence with its marks (the word "Stripe" as a link): a text or nothing, and not sent by an older server.
+  if (data.whatLine !== undefined && !isTextOrNull(data.whatLine)) return false;
   // The sentence of a check refused for its ID (plans/86): a text or nothing. A server from before it sends no such field at all.
   if (data.refused !== undefined && !isTextOrNull(data.refused)) return false;
   // The button that starts a check is the agreement to the notice: a button without its notice, whole, is no answer.

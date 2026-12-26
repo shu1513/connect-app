@@ -203,7 +203,7 @@ async function main() {
       // plans/82-id-check-before-the-first-call.md: a page goes live with a proven account alone; the ID check comes before the first call.
       // Two steps since plans/176-two-steps-to-start.md: under step 1 stand the ways to what is still missing.
       check("with the profile sent, step 1 leads to what is missing, and her profile says that a proven account is what the page waits for", sent.words.includes("To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account. My social media accounts Available hours") && sent.words.includes("Your page is not public yet. It goes live by itself once you have proven one Instagram, TikTok or YouTube account."));
-      check("a free host is not asked to set up payouts", sent.words.includes("To do: 2. Confirm who you are. Confirm my ID") && !sent.words.includes("Confirm my ID and set up payouts"));
+      check("a free host is not asked to set up payouts", sent.words.includes("To do: 2. Confirm who you are. Verify who I am") && !sent.words.includes("Confirm my ID and set up payouts"));
       check("the page is not public yet", (await page(`/h/${handle}`)).status === 404);
 
       const [admin] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, "admin@test.local"));
@@ -220,7 +220,7 @@ async function main() {
       const identity = await import("../src/lib/safety/identity");
       check("with the account confirmed, the page is live at once: no person approved it, and the ID check is not done yet", live.status === "approved" && live.decidedBy === null && (await page(`/h/${handle}`)).status === 200 && !(await identity.identityState(host.id)).passed, live.status);
       const beforeId = await page("/host", host.jar);
-      check("the list still asks her to confirm who she is, with its button, and says that she needs it to accept a call", beforeId.words.includes("You need step 2 to accept a call.") && beforeId.words.includes("To do: 2. Confirm who you are. Confirm my ID") && beforeId.words.includes("To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account. Available hours"));
+      check("the list still asks her to confirm who she is, with its button, and says that she needs it to accept a call", beforeId.words.includes("You need step 2 to accept a call.") && beforeId.words.includes("To do: 2. Confirm who you are. Verify who I am") && beforeId.words.includes("To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account. Available hours"));
       await passIdCheck(host);
       await approve(); // staff press "Approve" on a page that is live already: nothing changes
       const mail = await emailTo(host.email, `Your ${APP_NAME} page is approved`);

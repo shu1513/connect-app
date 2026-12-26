@@ -51,8 +51,8 @@ export const ID_CHECK_TERMS = {
    * keeps watch). Still sent to copies of the phone app from before then, which show their button only with it.
    */
   own: "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me.",
-  /** The button that starts a check. */
-  start: "Confirm my ID",
+  /** The button that starts a check (the founder's own words, 25 December 2026; before: "Confirm my ID"). */
+  start: "Verify who I am",
   /** The same, while an earlier check of the person's is still open at Stripe. */
   startAgain: "Start a new check",
 } as const;
@@ -127,6 +127,9 @@ export const triesSaid = (said: IdCheckWords, left: number, language: string): s
  * which is a legal document's and stays English.
  */
 export const noticeTitleSaid = (said: IdCheckWords, title: string, draft: boolean, language: string): string => (draft ? say(said.noticeDraft, { notice: title }, language) : title);
+
+/** The page's sentence as plain words, for whoever cannot draw a link inside a sentence (an installed older copy of the phone app). */
+export const whatPlain = (said: IdCheckWords): string => said.what.replace(/<\/?stripe>/g, "");
 
 /** The small line under the button, with the marks around the notice's name left in for whoever draws the link. */
 export const agreeSaid = (terms: IdCheckTerms, language: string): string => say(terms.agree, {}, language);

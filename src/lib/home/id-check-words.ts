@@ -26,8 +26,12 @@
 export const ID_CHECK_WORDS = {
   // The page "Confirm who I am", on the website and (sent by the server) in the phone apps.
   passed: "Done. Your identity is confirmed.",
-  /** One line (the founder, 21 December 2026: less to read). The Identity Check Notice under it says the rest, before the tick. */
-  what: "Stripe checks your photo ID and a selfie to confirm that you are 18 or older.",
+  /**
+   * Why first, then who checks (the founder's own words, 25 December 2026: most people do not know what Stripe is,
+   * so it is named as a third party company). The marked word opens Stripe's own page about its ID check
+   * (`STRIPE_ID_HELP`).
+   */
+  what: "We need to confirm who you are and that you are 18 or older. The third party company <stripe>Stripe</stripe> will confirm your identity.",
   /** In the phone apps, which ask again by themselves. */
   pending: "Your last check is still being looked at. This usually takes a minute or two.",
   /** The same on the website, where the person has to look again. */
@@ -93,3 +97,10 @@ export const ID_CHECK_WORDS = {
 } as const;
 
 export type IdCheckWords = typeof ID_CHECK_WORDS;
+
+/**
+ * Stripe's own page for people who are asked to confirm their ID ("Stripe Identity FAQ", read on 25 December
+ * 2026): what the word "Stripe" opens on "Confirm who I am". Fixed here, so that the phone apps open this address
+ * and no address a server sends.
+ */
+export const STRIPE_ID_HELP = "https://support.stripe.com/questions/stripe-identity-faq";

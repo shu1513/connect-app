@@ -10,7 +10,7 @@ import { AGREEMENT_REFUSALS } from "@/legal/refusal-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { FRAME_WORDS } from "@/lib/home/frame-words";
-import { ID_CHECK_WORDS } from "@/lib/home/id-check-words";
+import { ID_CHECK_WORDS, STRIPE_ID_HELP } from "@/lib/home/id-check-words";
 import { isRefusal, Refusal } from "@/lib/home/refusal";
 import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
 import { sentencesOf, translated } from "@/lib/home/translated";
@@ -34,6 +34,7 @@ import {
   refusalWords,
   startButton,
   triesSaid,
+  whatPlain,
 } from "./identity-words";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -64,13 +65,13 @@ describe("the identity check's areas (plans/171, part 3, piece 3g)", () => {
     expect(ID_CHECK_TERMS).toEqual({
       agree: "By continuing you agree to the <notice>Identity Check Notice</notice>.",
       own: "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me.",
-      start: "Confirm my ID",
+      start: "Verify who I am",
       startAgain: "Start a new check",
     });
     // With its marks for whoever draws the link; and plain, for a copy of the phone app from before then.
     expect(agreeSaid(ID_CHECK_TERMS, "en")).toBe("By continuing you agree to the <notice>Identity Check Notice</notice>.");
     expect(agreePlain(ID_CHECK_TERMS, "en")).toBe("By continuing you agree to the Identity Check Notice.");
-    expect([startButton(ID_CHECK_TERMS, false), startButton(ID_CHECK_TERMS, true)]).toEqual(["Confirm my ID", "Start a new check"]);
+    expect([startButton(ID_CHECK_TERMS, false), startButton(ID_CHECK_TERMS, true)]).toEqual(["Verify who I am", "Start a new check"]);
     // None of them stands in an area a round of translating takes without the lawyer.
     const agreed = Object.values(ID_CHECK_TERMS) as string[];
     expect(sentencesOf(ID_CHECK_WORDS).filter((one) => agreed.includes(one.english))).toEqual([]);
@@ -80,7 +81,9 @@ describe("the identity check's areas (plans/171, part 3, piece 3g)", () => {
 describe('the page "Confirm who I am" reads in English as it always did', () => {
   it("the page's own sentences", () => {
     expect(ID_CHECK_WORDS.passed).toBe("Done. Your identity is confirmed.");
-    expect(ID_CHECK_WORDS.what).toBe("Stripe checks your photo ID and a selfie to confirm that you are 18 or older.");
+    expect(ID_CHECK_WORDS.what).toBe("We need to confirm who you are and that you are 18 or older. The third party company <stripe>Stripe</stripe> will confirm your identity.");
+    expect(whatPlain(ID_CHECK_WORDS)).toBe("We need to confirm who you are and that you are 18 or older. The third party company Stripe will confirm your identity.");
+    expect(STRIPE_ID_HELP).toBe("https://support.stripe.com/questions/stripe-identity-faq");
     expect(ID_CHECK_WORDS.pending).toBe("Your last check is still being looked at. This usually takes a minute or two.");
     // The website wrote the second sentence after the first by hand.
     expect(ID_CHECK_WORDS.pendingReload).toBe(`${ID_CHECK_WORDS.pending} Reload this page to see the result.`);

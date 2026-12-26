@@ -75,7 +75,7 @@ export const HOSTING_FRAME_WORDS = {
   /**
    * The one button for the ID check and the payout set-up together (plans/176, part 3): Stripe's ID check opens at
    * once, and Stripe's payout form after it. When one of the two is done already the button does only the other,
-   * and reads as that one's own button does ("Confirm my ID", the area "id-check-terms"; "Set up payouts", the
+   * and reads as that one's own button does ("Verify who I am", the area "id-check-terms"; "Set up payouts", the
    * area "payouts").
    */
   startBoth: "Confirm my ID and set up payouts",

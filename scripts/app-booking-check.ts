@@ -756,10 +756,11 @@ async function main() {
       };
       check("nobody signed in, and a browser, get nothing", refusal((await read()).reply) === "not_signed_in" && refusal(await asBrowser("/api/app/identity", { jar: fresh.jar })) === "not_the_app" && refusal(await asBrowser("/api/app/identity/start", { jar: fresh.jar, body: {} })) === "not_the_app");
       const before = await read(fresh.jar);
-      check("someone who never did it: what it is and the button, and no count of tries before one is used", before.body?.passed === false && before.body.pending === false && before.body.title === "Confirm who I am" && before.body.words.length === 1 && before.body.words[0] === "Stripe checks your photo ID and a selfie to confirm that you are 18 or older." && before.body.button === "Confirm my ID" && before.body.tries === null, JSON.stringify(before.body).slice(0, 200));
+      check("someone who never did it: what it is and the button, and no count of tries before one is used", before.body?.passed === false && before.body.pending === false && before.body.title === "Confirm who I am" && before.body.words.length === 1 && before.body.words[0] === "We need to confirm who you are and that you are 18 or older. The third party company Stripe will confirm your identity." && before.body.button === "Verify who I am" && before.body.tries === null, JSON.stringify(before.body).slice(0, 200));
       // The Identity Check Notice in effect (plans/46-agreements-live.md, decision 9). Since plans/176, part 4, the app
       // shows one small line with a link to it (`agreeLine`); the notice in full and the old box's sentence are still
       // sent, for a copy of the app from before then, which shows its button only with them.
+      check("the first sentence comes once more with the mark around \"Stripe\", for the link the app draws", before.body?.whatLine === "We need to confirm who you are and that you are 18 or older. The third party company <stripe>Stripe</stripe> will confirm your identity.");
       check("under the button stands one small line, whose marked words are the link to the notice", before.body?.agreeLine === "By continuing you agree to the <notice>Identity Check Notice</notice>.");
       const { currentVersion, linkFor, textOf, versionHref } = await import("../src/legal/registry");
       const { parse } = await import("../src/legal/parse");
@@ -779,7 +780,7 @@ async function main() {
         const tried = await asApp("/api/app/identity/start", { jar: fresh.jar, body });
         check(`a check is not started ${label}: refused in the website's sentence, with no check of this person's and no line of agreement written down`, refusal(tried) === "not_valid" && sentence(tried) === "These documents have changed since this page was opened. Please read them again." && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, fresh.id))).length === 0 && (await acceptedLines()).length === 0, `${tried.status} ${tried.text.slice(0, 120)}`);
       }
-      check("it has exactly the parts the app knows, and is not kept on the way", keys(before.body) === "agreeLine,button,notice,own,passed,pending,refused,small,title,tries,words" && keys(before.body?.notice) === "agree,blocks,href,name,open,title,version" && String(before.reply.headers["cache-control"]).includes("no-store"));
+      check("it has exactly the parts the app knows, and is not kept on the way", keys(before.body) === "agreeLine,button,notice,own,passed,pending,refused,small,title,tries,whatLine,words" && keys(before.body?.notice) === "agree,blocks,href,name,open,title,version" && String(before.reply.headers["cache-control"]).includes("no-store"));
       // The promise that the check is the person's own (plans/62-stand-in-hosts.md, part 2, decision 23) is no longer
       // a box to tick (plans/176, part 4): it stands in the notice the press agrees to. Its sentence is still sent, for
       // an older copy of the app.
@@ -839,7 +840,7 @@ async function main() {
         await db.insert(schema.idClaims).values({ mark, userId: holder.id });
         await db.insert(schema.identityChecks).values({ userId: twin.id, stripeSessionId: `vs_check_${RUN}_twin`, status: "same_id", adult: true, idMark: mark, checkedAt: now });
         const refused = await read(twin.jar);
-        check("a check refused because its ID is linked to another account: the sentence in a field of its own, naming nobody, and the try is used", refused.body?.passed === false && refused.body.refused === `This ID is already linked to another ${APP_NAME} account. One person can have one account. We have sent an email to that account's address, so you can find it. If you cannot use that account, write to us.` && !JSON.stringify(refused.body).includes(holder.email) && !JSON.stringify(refused.body).includes(holder.name) && refused.body.tries === "2 of 3 tries left" && refused.body.button === "Confirm my ID" && !refused.body.words.includes(refused.body.refused), JSON.stringify(refused.body).slice(0, 200));
+        check("a check refused because its ID is linked to another account: the sentence in a field of its own, naming nobody, and the try is used", refused.body?.passed === false && refused.body.refused === `This ID is already linked to another ${APP_NAME} account. One person can have one account. We have sent an email to that account's address, so you can find it. If you cannot use that account, write to us.` && !JSON.stringify(refused.body).includes(holder.email) && !JSON.stringify(refused.body).includes(holder.name) && refused.body.tries === "2 of 3 tries left" && refused.body.button === "Verify who I am" && !refused.body.words.includes(refused.body.refused), JSON.stringify(refused.body).slice(0, 200));
         await db.update(schema.user).set({ closedAt: now }).where(eq(schema.user.id, holder.id));
         const gone = await read(twin.jar);
         check("when the other account is closed, it says only that the ID cannot be used", gone.body?.refused === `This ID cannot be used for a new ${APP_NAME} account. If you think this is a mistake, write to us.`);

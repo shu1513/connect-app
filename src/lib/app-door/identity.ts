@@ -16,7 +16,7 @@ import { publicAppUrl } from "@/lib/payments/hosts";
 import { identityState, refreshIdentity, startNumberedCheck } from "@/lib/safety/identity";
 import { IDENTITY_TRIES } from "@/lib/safety/identity-rules";
 import { idCheckTitle } from "@/lib/safety/identity-said";
-import { agreePlain, agreeSaid, noTriesSaid, noticeTitleSaid, refusalWords, startButton, triesSaid } from "@/lib/safety/identity-words";
+import { agreePlain, agreeSaid, noTriesSaid, noticeTitleSaid, refusalWords, startButton, triesSaid, whatPlain } from "@/lib/safety/identity-words";
 import { words } from "@/words/areas";
 import type { AppIdentity } from "./types";
 
@@ -54,7 +54,9 @@ export async function identityFor(person: { id: string }, language: Language): P
     passed: state.passed,
     pending: state.pending,
     title: idCheckTitle(language),
-    words: state.passed ? [said.passed] : [said.what, ...(state.pending ? [said.pending] : []), ...(state.triesLeft === 0 ? [noTriesSaid(said, language)] : [])],
+    words: state.passed ? [said.passed] : [whatPlain(said), ...(state.pending ? [said.pending] : []), ...(state.triesLeft === 0 ? [noTriesSaid(said, language)] : [])],
+    // The first of `words` again, with the marks around "Stripe" left in, for an app that draws the link.
+    whatLine: state.passed ? null : said.what,
     // A check refused for its ID (plans/86): in a field of its own, which the app draws in a box above the rest, as the website's page does.
     refused: state.passed ? null : refusal,
     own: canStart ? terms.own : null,

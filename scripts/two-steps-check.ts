@@ -244,7 +244,7 @@ async function main() {
     console.log("\n4. The short page \"Confirm who I am\"");
     const idPage = await send("/identity", { jar: sam.jar });
     const idSaid = words(idPage.text);
-    check("it has its sentence, the button \"Confirm my ID\" and the small line", idSaid.includes("Stripe checks your photo ID and a selfie to confirm that you are 18 or older.") && />Confirm my ID</.test(idPage.text) && AGREE.test(idSaid) && idPage.text.includes(`/identity-notice?version=${noticeNow}`), idPage.status);
+    check("it has its sentence, the button \"Verify who I am\" and the small line", /We need to confirm who you are and that you are 18 or older\. The third party company\s+Stripe\s+will confirm your identity\./.test(idSaid) && idPage.text.includes('href="https://support.stripe.com/questions/stripe-identity-faq"') && />Verify who I am</.test(idPage.text) && AGREE.test(idSaid) && idPage.text.includes(`/identity-notice?version=${noticeNow}`), idPage.status);
     check("someone who comes for the first time reads no count of tries", !idSaid.includes("tries left") && !idPage.text.includes("data-id-tries"));
     check("no notice in a box, and no box to tick", !/<input type="checkbox"/.test(idPage.text) && !idPage.text.includes("data-identity-notice") && !idSaid.includes("I am doing this check myself") && !idSaid.includes("I agree, continue to Stripe"));
 

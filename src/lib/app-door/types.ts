@@ -1430,6 +1430,12 @@ export type AppIdentity = {
   /** What to say, paragraph by paragraph. */
   words: string[];
   /**
+   * The first of `words` once more, with marks: "… The third party company <stripe>Stripe</stripe> will confirm
+   * your identity." An app that knows it draws this in the place of `words[0]`, and the marked word opens
+   * Stripe's own page about its ID check, at the address the app itself holds (`STRIPE_ID_HELP`). Null once passed.
+   */
+  whatLine?: string | null;
+  /**
    * The person's newest check was refused for its ID (plans/86-one-id-one-account.md): the sentence that says why
    * ("This ID is already linked to another Connect account…", or that the ID's number could not be read). The app
    * draws it in a box above the rest. Null when there is nothing of the kind to say.
