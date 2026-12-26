@@ -263,18 +263,6 @@ export default async function HostPage(props: PageProps<"/host">) {
   const pageShowing = profile?.status === "approved" && !profile.hidden && !user.paused;
   const shareSaid = pageShowing ? await shareLinkSaid() : null;
   const projectsOn = await projectsOnFor(user.id);
-  // The sections of this page that can be jumped to, in the order they stand, each with the name its link has.
-  const jumps = [
-    ["profile", said.jump.profile],
-    ...(profile ? [["social", said.jump.social], ...(introShown ? [["intro", accountsMine.intro.navigation]] : []), ["photo", said.jump.photo]] : []),
-    ["paid", said.jump.paid],
-    // The area "host-membership", which the phone apps do not carry (piece 4d).
-    ["membership", words(language, "host-membership").title],
-    // The area "project", which only the website reads (piece 4k).
-    ...(projectsOn ? [["project", words(language, "project").jump]] : []),
-    ["cancelling", said.jump.cancelling],
-    ["who-can-ask", said.jump.whoCanAsk],
-  ];
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
@@ -291,15 +279,7 @@ export default async function HostPage(props: PageProps<"/host">) {
           {said.testConnection}
         </Link>
       </p>
-      {/* One row of links that jump to this page's sections; only to those that are drawn (plans/75-easier-to-use.md, choice T). */}
-      <nav aria-label={said.jumpRow} className="mt-1 flex flex-wrap items-center gap-x-4 text-sm" data-jump-links>
-        <span className="opacity-70">{said.jumpLead}</span>
-        {jumps.map(([id, words]) => (
-          <Link key={id} href={`#${id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-            {words}
-          </Link>
-        ))}
-      </nav>
+      {/* (No row of links that jump to this page's parts: the founder, 25 December 2026, "way too much stuff on there". The parts keep their names, which links on other pages lead to.) */}
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -799,7 +779,7 @@ export default async function HostPage(props: PageProps<"/host">) {
       )}
 
       <section id="paid" className="mt-10 scroll-mt-4">
-        {/* The jump link's word (the area "hosting"): a sentence stands once. */}
+        {/* The area "hosting" (`jump.paid`, once the word of a link at the top too): a sentence stands once. */}
         <h2 className="text-lg font-semibold">{said.jump.paid}</h2>
         {payoutsUnchecked && (
           <p className="mt-2 text-sm text-amber-700" data-payouts-unchecked>

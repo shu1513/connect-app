@@ -287,6 +287,7 @@ describe("what the phone apps may be sent, and what they carry", () => {
     expect(change).toContain('{words(language, "host-membership-web").backToHosting}');
     expect(change).toContain("page.why ? hostWhySaid(page.why, language) : (page.problem ?? said.enterPriceAndTime)");
     expect(change).not.toContain("HOST_WORDS");
-    expect(here("../../app/host/page.tsx")).toContain('["membership", words(language, "host-membership").title]');
+    // (The Hosting page's row of links to its parts, where this area's title stood too, is gone: the founder, 25 December 2026.)
+    expect(here("../../app/host/page.tsx")).not.toContain('words(language, "host-membership").title');
   });
 });

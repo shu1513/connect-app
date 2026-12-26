@@ -25272,6 +25272,26 @@ request: Render's pages say so, and this computer has no Cloudflare in front. If
 than today (one shared count, and the same warning in the log). **To do when it goes online:** "Manual Deploy" at
 Render, then one sign-in try, and the warning must not be in the website's log.
 
+## The Hosting page without its row of links "On this page:" (25 December 2026)
+
+The founder, shown the top of the Hosting page with its ten links: "way too much stuff on there don't you think?",
+and to the offer to remove the row "On this page:" and keep the three links on top: "definitely that".
+
+**What changed.** The row of links that jumped to the page's parts (plan 75, part 5b, choice T) is gone from
+`src/app/host/page.tsx`. Under the heading stand only "Requests for calls", "Available hours (and call lengths)" and
+"Test my connection". The parts keep their names (`#profile`, `#social`, `#paid`, `#membership` and the others),
+because links on other pages lead to them: Home to "Getting paid", the membership page back to "Membership",
+"Getting started" to her profile and her accounts. Website only: the phone apps never had the row.
+
+**Words taken out with it,** so that nobody translates a sentence no page says: "On this page" and "On this page:",
+and the five link words "Profile", "Social accounts", "Photo", "Cancelling rule" and "Who can ask" (the area
+"hosting"); "Project" (the area "project"); "Intro video" (the area "intro"). "Getting paid" stays: it is the
+heading of that part on the website and in the apps, still under its old name `jump.paid`.
+
+**Tried for real.** `scripts/hosting-browser-check.ts` against this branch's own website and a private database
+(a name ending in "_check"), in a hidden Chrome, on a computer and on a phone: no row, the three links, the parts
+other pages lead to still there, the page no wider than the window; and the rest of that script (her hours, the
+people who wait, a time set aside) as before. All checks passed. A picture of the page was looked at by eye.
 ## Plan 178, part 1: the admin search box, and one page per person (25 December 2026)
 
 The founder: "build it carefully part by part with the build flow." This is the first of four parts of
