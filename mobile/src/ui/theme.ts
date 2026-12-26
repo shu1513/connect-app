@@ -37,6 +37,8 @@ export type Colors = {
   danger: string;
   /** A good sign beside a person or a thing ("ID confirmed"). */
   good: string;
+  /** The same, pressed, where it fills a button ("Share my link"). */
+  goodDeep: string;
   /** A day with a time to book, in a followed host's week bars (plans/154): the website's teal. */
   open: string;
 };
@@ -61,6 +63,7 @@ const light: Colors = {
   goDeep: "#166534",
   danger: "#b91c1c",
   good: "#15803d",
+  goodDeep: "#166534",
   open: "#0f766e",
 };
 
@@ -84,6 +87,7 @@ const dark: Colors = {
   goDeep: "#86efac",
   danger: "#fca5a5",
   good: "#86efac",
+  goodDeep: "#bbf7d0",
   open: "#5eead4",
 };
 

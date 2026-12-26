@@ -58,6 +58,11 @@ here. it is as if you don't need step 1. maybe we don't need that sentence at al
 steps now, on the website and in the apps. A done step shows a green dot with a tick (his words: "we can have that
 green dot checked for the steps that are completed"); the box still goes away once both are done, as before.
 
+**The same evening: "Share my link" is green too.** The founder: "\"Shouldn't the button be green?\" - I meant the
+share link button for the hosts to share their one-pager". So the "Share my link" button is a filled green button
+wherever it stands (Hosting, Home, Insights; the phone apps too). The green dot with the white tick for a done step
+stays: asked again, he said "I want that".
+
 - Line 1 is ticked when her profile is sent, one account is proven and she has hours. While something is missing,
   the line carries a link for each missing thing, with the words the links have today ("My host profile", "My
   social media accounts", and the calendar's link).

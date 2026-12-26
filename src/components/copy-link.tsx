@@ -172,7 +172,7 @@ export function ShareLink({ address, said }: { address: string; said: ShareSaid 
 
   return (
     <>
-      <button ref={button} type="button" onClick={press} className="rounded border border-neutral-500 px-3 py-1.5 text-sm" aria-haspopup="dialog" data-share-link>
+      <button ref={button} type="button" onClick={press} className="rounded border border-green-700 bg-green-700 px-3 py-1.5 text-sm text-white hover:border-green-800 hover:bg-green-800" aria-haspopup="dialog" data-share-link>
         {said.button}
       </button>{" "}
       {/* Always there, so a screen reader says what appears in it. */}
