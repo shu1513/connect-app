@@ -137,6 +137,8 @@ export const APP_OPERATIONS: AppOperation[] = [
   // A host's reminders on her calendar (plans/159-reminders-on-the-calendar.md, part 3): whom one can be about, and "Save", "Remove", "Done".
   read("reminders/[step]", "home-rules:isReminderPeople"),
   change("reminders/[step]", "check-in-app-check"),
+  // The home row "… requested and got an automatic refund" (plans/177, part 1): a look at it, and its "×".
+  change("refund-notices", "app-home-check"),
   read("following", "people-rules:isFollowing"),
   // "My cards" (plans/121-saved-cards.md).
   read("cards", "book-rules:isCards"),

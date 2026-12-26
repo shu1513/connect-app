@@ -2349,6 +2349,16 @@ export const refundRequests = pgTable(
      */
     autoRecord: text("auto_record"),
     /**
+     * The home row "Sam requested and got an automatic refund" (plans/177-automatic-refund-row-and-my-calls.md, part 1),
+     * only on a request the app answered by itself: on how many looks at her home page the host has had the row (0, 1
+     * or 2; it is shown twice at most), when the last of them began, and when she put it away, with its "×" or by
+     * having the notice itself on her screen. `autoNoticeShown` is written as 0 with the automatic answer and is
+     * empty on every other request, and on automatic answers from before this row existed: those never get a row.
+     */
+    autoNoticeShown: integer("auto_notice_shown"),
+    autoNoticeLastShownAt: timestamp("auto_notice_last_shown_at", { withTimezone: true }),
+    autoNoticePutAwayAt: timestamp("auto_notice_put_away_at", { withTimezone: true }),
+    /**
      * "There is a case, keep this" (plans/81-do-not-delete-yet.md, rule 2): since when staff keep this request's
      * texts for a case, and who switched it on. Both empty: there is no case. While set, the texts and the emails
      * about the request are not removed (src/lib/still-needed.ts). The reason is in the record of staff actions.

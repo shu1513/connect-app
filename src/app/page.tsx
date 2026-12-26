@@ -72,7 +72,9 @@ import { RHYTHM } from "@/lib/people/rhythm";
 import { doneCheckInAction, hideFollowUpAction, hideNotLatelyAction } from "./contacts/actions";
 import { hideAvailableNowAction } from "./h/[handle]/wait-actions";
 import { openConversationAction } from "./conversations/actions";
-import { refundRowAnswerBy, refundRowCall, refundRowLead } from "@/lib/home/refund-row";
+import { autoRefundRowLead, refundRowAnswerBy, refundRowCall, refundRowLead } from "@/lib/home/refund-row";
+import { AutoRefundShown } from "@/components/auto-refund-watch";
+import { autoRefundAwayAction } from "./auto-refund/actions";
 import { ENGLISH } from "@/lib/home/languages";
 import { Marked } from "@/components/marked";
 import { Sentence } from "@/components/sentence";
@@ -242,7 +244,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const carried = readNotice("/", query);
   const notice = carried === null ? null : again(carried);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTimeCents, waitingCount, checkIns, reminders, hasReminders, lately, followUps, refundRows, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, rowPhotos, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true, followers: false, language });
+  const { drawn, day, cut, earnedAllTimeCents, waitingCount, checkIns, reminders, hasReminders, lately, followUps, refundRows, autoRefundRows, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, rowPhotos, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true, followers: false, language });
   // "Follow up" is one box (the founder, 23 December 2026): the people a day after a first call, then the ones of
   // "Haven't seen lately", each with their own line. Nobody stands in it twice.
   // A host's half of this page in her language (plans/171, part 3, piece 3r): the area "home-host", and her reminders' words (the area "reminders").
@@ -579,6 +581,36 @@ export default async function HomePage(props: PageProps<"/">) {
           </svg>
         </Link>
       ))}
+
+      {/* "Sam requested and got an automatic refund · Dec 24 call" (plans/177-automatic-refund-row-and-my-calls.md, part 1;
+          the founder's words, 25 December 2026): a notice for each refund request about her calls that the app answered by
+          itself. After the rows that wait for her, white, with no orange "!": nothing waits for her here. Pressed whole, it
+          opens the call's page at the notice; the small "×" before the arrow puts it away. "automatic refund" is always in
+          sight: the words wrap and are never cut short. Shown on two looks at her home page at most (`AutoRefundShown`
+          tells the server of a look; drawing the page counts nothing). */}
+      {autoRefundRows.map((row, at) => (
+        <div
+          key={row.callId}
+          className={`${at === 0 && refundRows.length === 0 ? "mt-6" : "mt-2"} relative flex min-h-12 items-center gap-1 rounded-2xl border border-[#e7e5e4] bg-white py-1 ps-4 pe-4 text-sm text-[#1c1917] hover:bg-[#fafaf9]`}
+          data-auto-refund-row={row.callId}
+        >
+          {/* The link is the whole row (its "after" covers it); the "×" lies over it. */}
+          <Link href={`/calls/${row.callId}/results#refund`} className="min-w-0 flex-1 py-1 [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-2xl">
+            <strong>{autoRefundRowLead(row.name, refundRowSaid, language)}</strong> ·{" "}
+            {refundRowCall(row.startsAt, refundRowSaid, language).map((part, place) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={place} iso={part.time} dayOnly /> : part.bold))}
+          </Link>
+          <form action={autoRefundAwayAction} className="relative z-10 shrink-0">
+            <input type="hidden" name="callId" value={row.callId} />
+            <button type="submit" aria-label={refundRowSaid.rowAutoAway} className="flex size-11 items-center justify-center text-lg leading-none text-[#a8a29e] hover:text-[#57534e]" data-auto-refund-away>
+              ×
+            </button>
+          </form>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a8a29e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 rtl:-scale-x-100">
+            <path d="M6 3l5 5-5 5" />
+          </svg>
+        </div>
+      ))}
+      {autoRefundRows.length > 0 && <AutoRefundShown callIds={autoRefundRows.map((row) => row.callId)} />}
 
       {/* How many people asked to be told when she has a time open, and the way to the hours they marked (plans/149). Never a "0".
           Out of the top since 22 December 2026 (plans/161-post-results.md, part 5), and there also when she has no calendar yet.

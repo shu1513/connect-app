@@ -7292,7 +7292,7 @@ nobody but the founder can see any of it):**
   some laws want given in writing a person understands. May these four be translated while
   the notice is English? Must the notice then be translated too, and must the language be
   recorded?
-  *Changed on 25 December 2026 (plan 176, section 123):* the tick and the long line are no
+  *Changed on 25 December 2026 (plan 176, section 124):* the tick and the long line are no
   longer on the page. The group is now the line "By continuing you agree to the Identity
   Check Notice." (the notice's name is the link), the buttons "Verify who I am" and "Start a
   new check", and the tick's old sentence, which is still sent to older copies of the phone
@@ -8023,7 +8023,7 @@ live (she has set none, or her page is not public), the email says only "You can
 payments." and leads to her Hosting page. A host who reads "Your payout account is ready." on
 a screen of hers first gets no email.
 
-*Changed on 25 December 2026 (plan 176, section 123):* people can now ask a host before Stripe
+*Changed on 25 December 2026 (plan 176, section 124):* people can now ask a host before Stripe
 has approved her, so the sentence "Your available hours are now live." is gone. The email is
 "You can now receive payments." alone, with one link: to her requests when one waits for her,
 to her Hosting page otherwise. The question below about that sentence no longer arises; the
@@ -8039,7 +8039,23 @@ from, or could the sentence "Your available hours are now live" with the link to
 make it advertising somewhere? If so, should that email be left to the United States, or
 carry the lines an advertising email carries?
 
-## 123. Two steps to start: one line of consent before the ID check, no tick, and requests before Stripe has approved a host (new, plan 176, 25 December 2026; asked for by the founder; built on the website and in the phone apps)
+## 123. A notice on a host's home page for an automatic refund (new, plan 177, 25 December 2026; asked for by the founder; built on the website and in the phone apps)
+
+**What we do.** When the app answers a refund request by itself (section 42), the host already gets one email and a
+notice on her phone. Now her home page also shows a row: "Sam Park requested and got an automatic refund · Dec 24
+call". It opens the call's page at the notice, which is unchanged (section 42, point 25). She can put the row away
+with an "×"; it also leaves once the notice itself has been on her screen, or after she has looked at her home page
+twice with the row on it. The customer is told nothing new.
+
+**What we keep for it.** On the refund request, three facts about the host: on how many looks at her home page the
+row was shown (0, 1 or 2), when the last of them began, and when she put it away. Nothing else about what she looks
+at is recorded, and nobody but our own app reads them.
+
+**The questions.** Do the three facts need a line in the privacy notice (they say that, and roughly when, a host
+looked at her home page)? Is "got an automatic refund" a fair short form when nothing was charged in the first place
+(the hold on the card was let go, so no money came back)?
+
+## 124. Two steps to start: one line of consent before the ID check, no tick, and requests before Stripe has approved a host (new, plan 176, 25 December 2026; asked for by the founder; built on the website and in the phone apps)
 
 **What is built.** A new host now reads two steps in place of six: "Set up your page" and
 "Confirm who you are and set up payouts". Three things changed with it.
@@ -8057,8 +8073,8 @@ recorded is unchanged: the version of the notice, the person and the moment, wri
 before Stripe is asked for anything. Stripe then shows its own consent screen, as before.
 
 The sentence over the button on "Confirm who I am" now reads (the founder, 25 December 2026):
-"We need to confirm who you are and that you are 18 or older. The third party company Stripe
-will confirm your identity." (It no longer names the photo ID and the selfie; Stripe's own
+"To confirm who you are and that you are 18 or older, we use Stripe's identity confirmation
+service." (It no longer names the photo ID and the selfie; Stripe's own
 screens and the Identity Check Notice do.) The word "Stripe" is a link to
 Stripe's own page for people who are asked to confirm their ID
 (https://support.stripe.com/questions/stripe-identity-faq). Before, the sentence was "Stripe

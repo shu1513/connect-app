@@ -10,6 +10,7 @@
  *
  * Every sentence is said in the asker's language, which each address hands in (plans/171, part 4, piece 4f).
  */
+import { autoNoticeOutFor } from "@/lib/refunds/auto-notice";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { gatherRefund } from "@/lib/call-page/refund";
@@ -48,6 +49,9 @@ export async function refundFor(person: { id: string }, callId: string, now: Dat
   const receiptSentences = receiptSaid(language);
   const receipts = results.receipts.map((receipt) => ({ ...receipt, words: receiptWords({ ...receipt, role, memberCall: results.payment?.kind === "member_call", billing: results.call.billing, split: { feeCents: 0, hostShareCents: 0 } }, receiptSentences) }));
 
+  // Her home row for an automatic answer is still out: the app reports when the answer has been on her screen (plans/177, part 1).
+  const autoNotice = role === "host" && request?.words.decided ? await autoNoticeOutFor(person.id, results.call.id) : false;
+
   return {
     id: results.call.id,
     role,
@@ -58,6 +62,7 @@ export async function refundFor(person: { id: string }, callId: string, now: Dat
           asked: request.words.asked,
           note: request.words.note,
           decided: request.words.decided,
+          ...(autoNotice ? { autoNotice: true as const } : {}),
           message: request.words.message,
           standing: request.words.standing?.words ?? null,
           record: request.record ? recordFor(request.record) : null,

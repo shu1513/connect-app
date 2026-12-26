@@ -147,9 +147,9 @@ date of birth); Stripe does not let one fill in the other.
   as today: which version, when, before Stripe is asked for anything.
 - **The page "Confirm who I am" stays, short.** It is still needed by a customer who is asked to confirm his ID
   before a booking, and for a result that is not a plain yes (why it was refused, how many tries are left, "Stripe
-  is still checking"). It shows its title, the sentence "We need to confirm who you are and that you are 18 or
-  older. The third party company Stripe will confirm your identity." (the founder's own words,
-  25 December 2026: say why first, and that Stripe is a third party; "Stripe" is a link to Stripe's own page about its
+  is still checking"). It shows its title, the sentence "To confirm who you are and that you are 18 or older, we use
+  Stripe's identity confirmation service." (the founder's words of 25 December 2026, with "you" for his "I": say
+  why first, and what Stripe is here; "Stripe" is a link to Stripe's own page about its
   ID check), the button with the small line, and the tries left (only once a try is used; the founder, 25 December 2026: not "3 of 3 tries left" the first time). The foot line ("Hosts you ask for a
   call can see that your ID is confirmed…") stays.
 - **The agreements say three things that stop being true, and are corrected.** The Identity Check Notice says it
@@ -208,7 +208,7 @@ ID check is still open.
 4. **The small line.** Whether one line with a link is enough for the laws on face photos is a question for the
    lawyer (below). Until he answers, it is built as written.
 
-## For the lawyer (section 123 of `docs/for-the-lawyer.md`, written in the same change as the build)
+## For the lawyer (section 124 of `docs/for-the-lawyer.md`, written in the same change as the build)
 
 - Is "By continuing you agree to the Identity Check Notice." with a link, beside the button, a valid written
   release for face data in Illinois, Texas and Washington, and a valid explicit consent in the EU and the UK, now
