@@ -1,0 +1,253 @@
+# Plan 178: the admin site, made ready for a support team
+
+**The founder, 25 December 2026:** "look deeply into the admin, see what functions an admin has (maybe search user by
+their names too? pause users or unpause users?) see what features we need to build for admin and what's the best UI or
+make the existing one more user friendly. because in the future I may have different customer service people with
+admin access to handle things. see if also have astra do the same."
+
+Then, on what support staff do: "i thought that the support staff can also do things like unpause or pause an user or
+a stop a post show a post", and "seeing reports also".
+
+On the levels: "I want to keep it simple which is one master one and one support one", and "the support one should
+have good level of access, not too restrictive, just can't be too damaging".
+
+Asked whether to write it up: "Write the plan".
+
+**A plan only. Nothing is built.** Fable and Astra (`gpt-6.3-astra`) each read every admin page and its code on
+25 December 2026. Where a point is Astra's, it says so.
+
+## Today
+
+The admin site is eleven pages under `/admin`. It was built for one person, the founder, and it shows.
+
+- **No search by name.** Sam Park writes "I was charged twice". To find Sam, the admin must know his exact email
+  address (the "Refund a call" page takes it) or the call's id. A report can be found by its number. Nothing else
+  can be looked up.
+- **No page for one person.** Sam's calls, payments, memberships, reports and emails are spread over six pages, each a
+  long list of everybody. A customer who does not host is listed nowhere.
+- **Pause only from a report.** "Pause" is a box on an open report. Maya, whom nobody has reported, cannot be paused.
+  "Lift the pause" is in a list further down the same page.
+- **Every admin has every power.** The `admins` table holds a person and a date, nothing else. A support person would
+  get the buttons that stop all calls on the site, refund any amount, and send a closed host her money.
+- **A new admin is made by hand in the database.** No screen adds or removes one.
+- **The record of what admins did** exists (`admin_actions`: who, what, to whom, when). The site shows the latest 50
+  lines, at the bottom of "Reports and safety", with no way to look further back or pick one staff member.
+- **One long page each.** The home page is a row of nine links and then seven lists; "Reports and safety" holds
+  refund requests, reports, paused accounts, sixteen site-wide switches, three kinds of posts and the action record.
+- **Paragraphs everywhere.** Most headings have a paragraph under them that explains the rule, written to "you", the
+  founder ("your lawyer", "your accountant"). The standing rule is no explaining text on screens, admin pages too.
+
+What already works and stays: everything an admin can do today. This plan moves buttons and adds to them; it takes
+none away from the founder.
+
+## The two levels
+
+*(Two levels and their names are the founder's. So is the rule for support: good access, not too restrictive, not too
+damaging. Which step falls on which side is mine, for the founder to move.)*
+
+**Master**: the founder. Everything.
+
+**Support**: everything except the short list below. So Anna, a support person, can search, open a person's whole
+record, read and act on reports, warn, pause and lift a pause, close an account and open it again, suspend and approve
+a host's page, let a host take calls again, stop a post and show it again, remove a photo, read the messages kept with
+a report, decide a call whose charge is under review, answer a refund request in the host's place, refund a call, and
+cancel a new membership within its 14 days.
+
+**Master only** (each can do damage that cannot be taken back, or spends the company's own money):
+
+1. **Settings**: every site-wide switch (no new requests, nobody can join a call, no messages, memberships, the phone
+   apps, languages, account deletion, face check, the six countries, posts, projects, tips, the connection record).
+2. **Team**: adding and removing a support person.
+3. **A refund after the host has collected.** It is paid from the company's money and makes the host owe.
+4. **A refund above $100 for one payment**, when the host has not collected. Up to $100 a support person refunds
+   alone; a larger one goes to the master. *(The number is the founder's, 25 December 2026: asked "$500?", he chose
+   "Lower, $100". Astra proposed $50, a daily allowance and a second person's approval; the allowance and the approval
+   are not taken: too restrictive.)*
+5. **Sending a closed host her earnings** ("Run a final collection").
+6. **Money hosts owe back and bank disputes**: every button on those pages.
+7. **"Settled by hand"** on a membership or on "Owed by hand": it writes down that money moved outside the app.
+8. **Moving an ID to another account, and setting an ID check aside.**
+9. **A higher top price for one host.**
+10. **The yearly earnings list and its download.**
+
+A support person never sees a master-only button, and the server refuses the step if it is sent anyway. A master-only
+page gives "not found" to a support person, as every admin page gives to everyone else today.
+
+Two rules for both levels *(mine)*:
+
+- **Nobody acts on themselves.** Anna cannot pause, close, refund or decide anything on her own account or on a call
+  she was in. *(Astra's point.)*
+- **The app's alert emails go to masters only.** Today they go to every admin, so each new support person would get
+  all of them. *(Astra's point.)*
+
+## Part 1: search, and one page per person
+
+**The search box** stands at the top of every admin page. Anna types "sam park", or part of an email address, or
+"@maya", or an account number. Under the box come up to 20 people, each one line: name, email address, "Host" or
+"Customer", and "Paused" or "Closed" where that is so. A report number ("R-1042") or a call's id goes straight to that
+report or call. What is typed never goes into the web address: the list is drawn under the box, and a person's page is
+addressed by the account number only.
+
+**The person page** (`/admin/people/[account number]`):
+
+```
+Sam Park                                   Customer · Paused
+sam@example.com · confirmed · joined Aug 14, 2026
+
+[Warn]  [Lift the pause]  [Close account]  [Refund a call]
+
+Calls (12)        Dec 24 · with Maya Lin · $50.00 · charged
+Requests (1)      Dec 27 · with Maya Lin · waiting for the host
+Payments (14)     Dec 24 · $50.00 charged · $0.00 refunded
+Memberships (1)   Maya Lin · active · month 3
+Tips and contributions (2)
+Reports (1 about, 2 by)   R-1042 · open
+Emails (31)       Dec 24 · "Your call with Maya Lin" · sent
+History (3)       Dec 20 · Anna · account paused
+```
+
+- Each list shows its newest 10 lines and "Older". Each line opens the thing itself (the call's record, the report,
+  the membership).
+- A host's page also has: her page's state, "Suspend" / "Approve", "Take calls again", her confirmed accounts, her
+  photo with "Remove", and what she has earned and not collected.
+- **The buttons are the steps that exist today**, moved here. "Pause" asks for the rule and a sentence, as on a report
+  now. So Maya can be paused with no report about her.
+- **"People"** in the menu is the same search box over a list of everybody, 50 a page, with four choices: Everyone,
+  Hosts, Paused, Closed. The lists that are on "Hosts and accounts" today (photos, refused ID checks, closed accounts)
+  stay there until part 2.
+
+**Two faults, fixed in this part** *(both found by Astra, both checked)*:
+
+- On a report, "See the request" opens a page that only the host and the customer may see. An admin gets "not found".
+  An admin will be able to read a request (read only).
+- A refund made on "Refund a call" is not written into the record of admin actions. It will be.
+
+## Part 2: one menu, and a home page that says what to do
+
+**The menu** is on every admin page: down the left side on a wide screen, a row on top on a phone.
+
+```
+To do · People · Payments · Reports · Posts · Memberships · Projects · Emails · History
+Master only:  Money owed · Settings · Team
+```
+
+**"To do"** is the home page. It holds only rows with a count, each one a link, and a row with nothing is not drawn:
+
+```
+Calls waiting for a decision      3    first by Dec 26, 2:00 PM
+Refund requests waiting           2
+Open reports                      5    1 urgent
+Posts waiting                     1
+Bank disputes waiting for us      1
+Memberships to look at            2
+Photos to report                  1
+Kept for a case                   4
+```
+
+With every count at zero it says "Nothing to do".
+
+**Where today's lists go:**
+
+- **Payments**: the table of call payments (50 a page with "Older", no longer cut off at 200), money on hold after a
+  call, and earnings not collected. The one-press "Refund $50.00" in the table becomes a link to "Refund a call" with
+  that call filled in, so every refund names its ground and its sentence. *(Astra's point; mine how.)*
+- **Reports**: refund requests, find a report, open reports, paused accounts, kept for a case. Nothing else.
+- **Posts**: hosts' videos, text posts and intro videos, moved out of "Reports and safety".
+- **Settings**: every switch, moved out of "Reports and safety", "Projects" and "Connection record".
+- **History**: part 3.
+
+**The paragraphs go.** Headings, labels, counts and buttons stay. What a paragraph taught is kept in one place for
+staff to read once: `docs/admin-handbook.md`, written from the text that is on the pages today. One short line stays on
+screen, beside "Close account" for a host in the United Kingdom or Europe: "30 days' notice first (Host Agreement
+17.5)". *(Removing the text is the founder's standing rule. The handbook and that one line are mine.)*
+
+**The words** no longer speak to the founder: "Waiting for my decision" becomes "Calls waiting for a decision", "your
+lawyer" goes into the handbook.
+
+**A tick for the steps with no way back.** The site already uses "I am sure" tick boxes, on the page, not in a pop-up.
+Three one-press buttons get one: "Release the hold, charge nothing", "Close this request without an answer" (it takes
+the customer's held money in full), and "Run a final collection". *(Astra listed fourteen such buttons and asked for a
+review page for each. Taken: these three.)*
+
+## Part 3: the two levels, the team, the whole history
+
+- **The level** is one new fact on an admin: master or support. Every admin there is today becomes a master. Every
+  admin step asks the server which level the person has; the menu only follows.
+- **Team** (master only): one line per admin with name, email address, level, whether the second login step is set up,
+  and the last thing they did. "Add a support person" takes the email address of an account that exists; that person
+  then sets up the second login step, as the founder did. "Remove" takes the access away and ends their logins at
+  once. A master cannot remove himself. Both steps are written into the history.
+- **A second master is not made on a screen.** It stays a step by hand in the database. *(Mine: the one step that
+  hands over everything should not be one press.)*
+- **History**: every admin action, newest first, 50 a page, with two choices: which staff member, and which person it
+  was done to. Each line names the person it was done to and links to their page. The gaps Astra found are closed:
+  a refund from "Refund a call", a refund of a tip or contribution, the download of the earnings list, and adding or
+  removing a support person are all written down.
+- **Reading the kept messages of a report** stays as it is: any admin may, and each look is written down first.
+
+## Part 4: notes, a person's emails, help with logging in
+
+- **Notes.** A box on the person page: "Add a note". Each note is saved with who wrote it and when. Notes are only
+  ever added, never changed or removed by staff, and the person never sees them. Anna reads what Ben wrote yesterday
+  before she answers Sam.
+- **A person's emails** are on their page (part 1 lists them): subject, time, and "sent", "waiting" or "failed" with
+  the reason. The text of an email is not shown on the live site, as today. This answers "I never got the email".
+- **Help with logging in.** The person page says whether the email address is confirmed and how the person signs in
+  (password, Google, Instagram and so on). Two buttons: "Send the confirmation email again" and "Send a password
+  reset email". They are the person's own buttons pressed for them, with the same hourly allowance. Staff never see
+  or set a password.
+
+## The phone apps
+
+Nothing. The admin site is on the website only, and no screen of the apps changes. The new menu and pages are laid out
+so they work in a phone's browser.
+
+## How it would be built
+
+Four changes, one per part, each with its own check.
+
+- Part 1: `src/lib/admin/search.ts` (the look-up over `user` and `host_profiles`), `src/lib/admin/person.ts` (what the
+  person page gathers), `src/app/admin/people/[id]/page.tsx`, a search box component used by `src/app/admin/layout.tsx`.
+  The buttons call the steps in `src/lib/safety/reports.ts`, `src/lib/profiles/closing.ts` and
+  `src/lib/profiles/profiles.ts` as they are. `src/lib/booking/request-page.ts` learns the read-only view for an admin.
+  `src/app/admin/refund/actions.ts` writes its record.
+- Part 2: `src/app/admin/layout.tsx` draws the menu (today it draws nothing). New pages `payments`, `posts`,
+  `settings`; `src/app/admin/page.tsx` becomes "To do". The actions keep their names and move with their forms.
+  `docs/admin-handbook.md`.
+- Part 3: a column `admins.role`; `requireMaster()` beside `requireAdmin()` in `src/lib/session.ts`; the refund limit
+  in `src/lib/payments/founder-refund.ts`; `src/app/admin/team`, `src/app/admin/history`; the places that email "every
+  admin" (six of them) email masters.
+- Part 4: a table `admin_notes`; two buttons on the person page that call the login library's own two emails.
+- Before any code: the Next.js guide in `node_modules/next/dist/docs/` (this version differs from the usual one).
+- The older check scripts read marks on the admin pages (`data-uncollected`, `data-host-row`, `data-refund-requests`
+  and more). Each mark that moves is searched for in `scripts/` and its check run again.
+
+## What is not built, and why (kept up to date)
+
+- **More than two levels, a second person's approval, a daily refund allowance** (Astra). The founder: "keep it
+  simple", and support "not too restrictive". It needs: the founder's wish.
+- **A ticket system**: cases with an owner, a due time, replies to the customer written inside the admin site (Astra).
+  Left out: support answers by ordinary email, and reports, refund requests and notes carry the rest for a small team.
+  It needs: the founder's yes, and it is the largest piece Astra named.
+- **Writing down every look at a person's page** (Astra). Left out: the history would fill with looks and bury the
+  actions. A question for the lawyer (section 125). It needs: the lawyer's answer.
+- **Staff changing a person's name or email address.** Changing an email address by hand is how an account is stolen
+  ("I lost access, please change it to this one"). It needs: a rule for proving who is asking.
+- **Staff cancelling one booked call** (Astra). Today a refund covers "my host did not show up", and a host or
+  customer cancels their own call. It needs: the founder's yes, and rules for who is charged what.
+- **Search by a bank statement's line** (amount, date, Stripe's reference) (Astra). A person is found by name and
+  their payments are on their page. It needs: a real case where that was not enough.
+- **Showing a host's video again after "Hide".** A hidden video is never taken again, by the rule of plan 103. Project
+  posts and text posts can be shown again, as today.
+- **Whether a logged money step went through, in the history** (Astra). An action is written down before its money
+  step, on purpose: a crash can then never leave money moved and nothing written. What came of it is on the payment
+  itself. It needs: nothing, unless the history proves hard to read.
+- **Admin in the phone apps.** The website works in a phone's browser.
+- **A faster look-up for names.** Search reads the whole list of people, which is quick for thousands. It needs: a
+  special index in the database once there are very many.
+
+## Open, for the founder
+
+1. The master-only list above: should any of the ten move to support, or anything of support's move to master?
+2. Order: search and the person page first (they help the founder today), the levels third. The levels must be done
+   before the first support person gets in. Is that order right?
