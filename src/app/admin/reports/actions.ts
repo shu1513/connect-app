@@ -19,11 +19,13 @@ import { letPostAgain, letTextPostGo, showTextPostAgain, takeDownTextPost } from
 import { removeIntroVideoByStaff } from "@/lib/intro/intro";
 import { INTRO_WORDS } from "@/lib/intro/words";
 import { requireAdmin } from "@/lib/session";
+import { backPath } from "../back-to";
 import { APP_NAME } from "@/lib/home/app-name";
 import { LANGUAGES, openLanguagesFrom } from "@/lib/home/languages";
 
-function back(text: string): never {
-  redirect(withNotice("/admin/reports", text));
+/** Back to "Reports and safety", or to the person's own page when the form stood there (back-to.ts). */
+function back(text: string, formData?: FormData): never {
+  redirect(withNotice(formData ? backPath(formData, "/admin/reports") : "/admin/reports", text));
 }
 /** Made when the form was shown, so sending the same form twice does not warn or pause twice. */
 function requestIdOf(formData: FormData): string {
@@ -71,7 +73,7 @@ export async function warnAction(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  back(notice);
+  back(notice, formData);
 }
 
 export async function pauseAction(formData: FormData) {
@@ -85,7 +87,7 @@ export async function pauseAction(formData: FormData) {
   } catch (error) {
     notice = problem(error);
   }
-  back(notice);
+  back(notice, formData);
 }
 
 export async function liftPauseAction(formData: FormData) {
@@ -93,7 +95,7 @@ export async function liftPauseAction(formData: FormData) {
   // The pause the page showed, by its moment: a page left open cannot lift a later pause of the same account.
   const since = new Date(String(formData.get("since") ?? ""));
   const lifted = Number.isNaN(since.getTime()) ? false : await liftPause({ adminId: admin.id, userId: String(formData.get("userId") ?? ""), since });
-  back(lifted ? "The pause is lifted." : "Nothing was lifted: that pause is no longer there. The list below shows how things stand now.");
+  back(lifted ? "The pause is lifted." : "Nothing was lifted: that pause is no longer there. This page shows how things stand now.", formData);
 }
 
 export async function switchesAction(formData: FormData) {

@@ -34,7 +34,7 @@ import { allPosts, NETWORK_NAMES, postsStillKept } from "@/lib/posts/views";
 import { allTextPosts, hostsStoppedPosting, textPostStates, textPostsTakenDown, textPostsWaiting } from "@/lib/posts/text";
 import { allIntroVideos } from "@/lib/intro/intro";
 import { INTRO_WORDS } from "@/lib/intro/words";
-import { SitePage } from "@/components/site-page";
+import { AdminFrame } from "../admin-frame";
 import { KeptMessages } from "./kept-messages";
 import { Restore, TakeDown, TextPostRow } from "./text-post-row";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -137,7 +137,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
   ));
 
   return (
-    <SitePage className="mx-auto w-full max-w-4xl px-4 py-10">
+    <AdminFrame className="mx-auto w-full max-w-4xl px-4 py-10">
       <p className="text-sm">
         <Link href="/admin" className="underline underline-offset-2">
           ← Admin
@@ -512,7 +512,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                 )}
                 {snapshot.booking?.id && !snapshot.call?.id && (
                   <p className="mt-1">
-                    <Link href={`/bookings/${snapshot.booking.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+                    <Link href={`/admin/requests/${snapshot.booking.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
                       See the request
                     </Link>
                   </p>
@@ -991,6 +991,6 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
           </li>
         ))}
       </ul>
-    </SitePage>
+    </AdminFrame>
   );
 }

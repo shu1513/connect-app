@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Share, View } from "react-native";
+import { Share, Text, View } from "react-native";
 import type { AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { isHosting, shownOf } from "@/lib/hosting-rules";
@@ -14,6 +14,7 @@ import { useOpening } from "@/lib/opening";
 import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
 import { Photo } from "@/ui/photo";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
+import { useColors } from "@/ui/theme";
 import { APP_NAME } from "../../../../src/lib/home/app-name";
 import { say } from "../../../../src/lib/home/say";
 
@@ -26,6 +27,7 @@ import { say } from "../../../../src/lib/home/say";
  * is shown, and the screen reads everything again: nothing here is worked out on the phone.
  */
 export default function HostingScreen() {
+  const colors = useColors();
   const { refresh: askOpening } = useOpening();
   // "Share my link" in the reader's language (plans/171, piece 3b).
   const shareLabel = useWords("share-link").button;
@@ -142,11 +144,11 @@ export default function HostingScreen() {
       {start?.two ? (
         <Card>
           <Heading>{start.title}</Heading>
-          <Words soft>{start.two.intro}</Words>
+          {/* (No sentence above the two steps, and a done step's tick is green: the founder, 25 December 2026.) */}
           {start.two.steps.map((one) => (
             <View key={one.key}>
               <Words>
-                {one.done ? "✓ " : "○ "}
+                {one.done ? <Text style={{ color: colors.good, fontWeight: "700" }}>✓ </Text> : "○ "}
                 {one.line}
                 {one.note ? `\n${one.note}` : ""}
               </Words>
@@ -202,12 +204,15 @@ export default function HostingScreen() {
         <Heading>{profileSaid.title}</Heading>
         {profile ? (
           <>
-            <Words>
-              {profile.words}
-              {profile.page ? ` ${profile.page}` : ""}
-            </Words>
+            {/* Her link stands once (the founder, 25 December 2026): while "Getting started" shows it under step 1, the line about her page and its button are not drawn here. */}
+            {start?.two?.link && profile.shareUrl ? null : (
+              <Words>
+                {profile.words}
+                {profile.page ? ` ${profile.page}` : ""}
+              </Words>
+            )}
             {/* Her page's full address, into the phone's own share sheet ("Copy", Instagram, Messages and the rest). Only for a page anyone can open. */}
-            {profile.shareUrl ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
+            {profile.shareUrl && !start?.two?.link ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
             {profile.reason ? <Words>{profile.reason}</Words> : null}
             <Words soft>{profile.summary ?? say(profileSaid.summary, { name: profile.displayName, app: APP_NAME, handle: profile.handle, country: profile.country }, language)}</Words>
             <Button label={profileSaid.change} kind="plain" onPress={() => router.push("/hosting/profile")} />

@@ -22,7 +22,7 @@ import { keptRecords } from "@/lib/kept-for-case";
 import { refundAction } from "../calls/[id]/actions";
 import { chargeReviewed, finalCollection, releaseReviewed } from "./actions";
 import { OldZoneDataBox } from "@/components/old-zone-data-box";
-import { SitePage } from "@/components/site-page";
+import { AdminFrame } from "./admin-frame";
 import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -107,7 +107,7 @@ export default async function AdminPage(props: PageProps<"/admin">) {
   const keptForCase = await keptRecords();
 
   return (
-    <SitePage className="mx-auto w-full max-w-5xl px-4 py-10">
+    <AdminFrame className="mx-auto w-full max-w-5xl px-4 py-10">
       <h1 className="text-2xl font-semibold">Admin</h1>
       <OldZoneDataBox />
       <p className="mt-2 text-sm">
@@ -477,6 +477,6 @@ export default async function AdminPage(props: PageProps<"/admin">) {
           </tbody>
         </table>
       </div>
-    </SitePage>
+    </AdminFrame>
   );
 }

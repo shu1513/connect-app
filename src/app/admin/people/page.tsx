@@ -19,7 +19,10 @@ import { requireAdmin } from "@/lib/session";
 import { RULES } from "@/lib/terms";
 import { HIGHEST_TOP_PRICE_PER_15_CENTS, MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { closeAccountAction, decideProfileAction, identityAsideAction, idMoveAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction, takeAccountOffAction, takeCallsAgainAsAdminAction } from "./actions";
-import { SitePage } from "@/components/site-page";
+import { AdminFrame } from "../admin-frame";
+import { peoplePage } from "@/lib/admin/people";
+import { PEOPLE_PER_PAGE, PEOPLE_SHOW_WORDS, PEOPLE_SHOWS, personAddress, readPage, readShow } from "@/lib/admin/search-rules";
+import { standingWords } from "@/lib/admin/words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 export const metadata: Metadata = { title: "Hosts and accounts" };
@@ -39,7 +42,17 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
       {rule.title}
     </option>
   ));
-  const notice = readNotice("/admin/people", await props.searchParams);
+  const query = await props.searchParams;
+  const notice = readNotice("/admin/people", query);
+  // Everybody, hosts or not, a page at a time (plans/178-admin-for-a-support-team.md, part 1). Each line opens that
+  // person's own page.
+  const show = readShow(query.show);
+  const page = readPage(query.page);
+  const everyone = await peoplePage(show, page);
+  const peopleAddress = (choice: string, toPage: number) => {
+    const asked = new URLSearchParams({ ...(choice === "everyone" ? {} : { show: choice }), ...(toPage > 1 ? { page: String(toPage) } : {}) }).toString();
+    return `/admin/people${asked ? `?${asked}` : ""}#everyone`;
+  };
 
   const [profiles, closed] = await Promise.all([
     db
@@ -114,7 +127,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
   const primary = "rounded bg-blue-600 px-3 py-1.5 font-medium text-white";
 
   return (
-    <SitePage className="mx-auto w-full max-w-4xl px-4 py-10">
+    <AdminFrame className="mx-auto w-full max-w-4xl px-4 py-10">
       <p className="text-sm">
         <Link href="/admin" className="inline-flex min-h-11 items-center underline underline-offset-2">
           ← Admin
@@ -172,6 +185,46 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
         ),
       )}
 
+      <h2 id="everyone" className="mt-8 scroll-mt-4 text-lg font-semibold">People ({everyone.total})</h2>
+      <p className="mt-2 flex flex-wrap gap-2 text-sm" data-people-shows={show}>
+        {PEOPLE_SHOWS.map((choice) => (
+          <Link
+            key={choice}
+            href={peopleAddress(choice, 1)}
+            aria-current={choice === show ? "page" : undefined}
+            className={`inline-flex min-h-11 items-center rounded border px-3 ${choice === show ? "border-neutral-500 font-semibold" : "border-neutral-400/60"}`}
+          >
+            {PEOPLE_SHOW_WORDS[choice]}
+          </Link>
+        ))}
+      </p>
+      {everyone.lines.length > 0 && (
+        <ul className="mt-2 divide-y divide-neutral-300/40 text-sm" data-people-list>
+          {everyone.lines.map((line) => (
+            <li key={line.id} className="flex flex-wrap items-center gap-x-3 py-1.5" data-people-line={line.id}>
+              <Link href={personAddress(line.id) ?? "/admin/people"} className="font-medium underline underline-offset-2">
+                {line.name}
+              </Link>
+              <span className="opacity-70">{line.email}</span>
+              {line.handle && <span className="opacity-70">@{line.handle}</span>}
+              <span className="ml-auto opacity-70">{standingWords(line)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-1 flex flex-wrap gap-4 text-sm">
+        {page > 1 && (
+          <Link href={peopleAddress(show, page - 1)} className="inline-flex min-h-11 items-center underline underline-offset-2">
+            Previous
+          </Link>
+        )}
+        {page * PEOPLE_PER_PAGE < everyone.total && (
+          <Link href={peopleAddress(show, page + 1)} className="inline-flex min-h-11 items-center underline underline-offset-2">
+            Next
+          </Link>
+        )}
+      </p>
+
       <h2 className="mt-10 text-lg font-semibold">Host profiles ({profiles.length})</h2>
       <p className="mt-1 text-sm opacity-70">
         Nobody approves a host page. It goes live by itself once the host has connected one Instagram, YouTube or TikTok account by
@@ -195,7 +248,10 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
               {profiles.map(({ profile, email, pausedAt, lastActiveAt }) => (
                 <tr key={profile.userId} className="border-b border-neutral-300/40" data-host-row={profile.handle}>
                   <td className="py-1.5 pr-3">
-                    {profile.displayName} <span className="opacity-70">@{profile.handle}</span>
+                    <Link href={personAddress(profile.userId) ?? "/admin/people"} className="underline underline-offset-2">
+                      {profile.displayName}
+                    </Link>{" "}
+                    <span className="opacity-70">@{profile.handle}</span>
                   </td>
                   <td className="py-1.5 pr-3">
                     {email}
@@ -625,7 +681,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
           </ul>
         </>
       )}
-    </SitePage>
+    </AdminFrame>
   );
 }
 

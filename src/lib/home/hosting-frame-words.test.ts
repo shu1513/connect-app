@@ -16,8 +16,9 @@ const read = (said: string) => partsOf(said).map((part) => (typeof part === "str
 describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
   it("the head of the website's page, to the letter", () => {
     expect([W.requests, W.hours, W.testConnection]).toEqual(["Requests for calls", "Available hours (and call lengths)", "Test my connection"]);
-    expect([W.jumpRow, W.jumpLead]).toEqual(["On this page", "On this page:"]);
-    expect(Object.values(W.jump)).toEqual(["Profile", "Social accounts", "Photo", "Getting paid", "Cancelling rule", "Who can ask"]);
+    // No row of links to the page's parts any more (the founder, 25 December 2026): its one word still in use is the heading "Getting paid".
+    expect(W.jump).toEqual({ paid: "Getting paid" });
+    expect(Object.keys(W)).not.toContain("jumpLead");
     // The website draws the marked words as a link after the sentence; the apps say the sentence alone.
     expect(read(W.paused)).toBe("Your account is paused, so nobody can ask you for a call at the moment, whatever is set up below. Why, and what to do");
     expect(withoutStretches(W.paused, ["why"])).toBe("Your account is paused, so nobody can ask you for a call at the moment, whatever is set up below.");
@@ -27,17 +28,18 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
   const host: StartFacts = { status: "approved", identityPassed: false, proven: true, paid: true, payoutsReady: false, hasHours: true };
 
   it('"Getting started" is two steps, each one whole sentence, counted', () => {
-    expect(W.startIntro).toBe("You need step 2 to accept a call.");
+    // No sentence above the two (the founder, 25 December 2026: "You need step 2 to accept a call." read "as if you don't need step 1").
+    expect(Object.keys(W)).not.toContain("startIntro");
     const steps = startReadings({ ...nobody, status: "pending", paid: true }, W.steps, "en");
     expect(steps.map((step) => step.key)).toEqual(["page", "accept"]);
     expect(steps.map((step) => read(step.said))).toEqual([
       "To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.",
-      "To do: 2. Confirm who you are and set up payouts.",
+      "To do: 2. Confirm who you are and set up how you get paid with Stripe.",
     ]);
     // What only a screen reader is told is a marked stretch of the sentence.
-    expect(partsOf(steps[1].said)).toEqual([{ mark: "sr", text: "To do:" }, " 2. Confirm who you are and set up payouts."]);
+    expect(partsOf(steps[1].said)).toEqual([{ mark: "sr", text: "To do:" }, " 2. Confirm who you are and set up how you get paid with Stripe."]);
     // Someone with no profile yet has no price yet, and will have one: step 2 names both, also after an ID check as a customer.
-    expect(startReadings(nobody, W.steps, "en").map((step) => read(step.said))[1]).toBe("To do: 2. Confirm who you are and set up payouts.");
+    expect(startReadings(nobody, W.steps, "en").map((step) => read(step.said))[1]).toBe("To do: 2. Confirm who you are and set up how you get paid with Stripe.");
     expect(startReadings({ ...nobody, identityPassed: true }, W.steps, "en")[1]).toMatchObject({ done: false, open: { identity: false, payouts: true } });
     expect(steps[0].missing).toEqual(["account", "calendar"]);
     expect(steps[1].open).toEqual({ identity: true, payouts: true });
@@ -52,7 +54,7 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
     const steps = startReadings(host, W.steps, "en");
     expect(steps.map((step) => read(step.said))).toEqual([
       "Done: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.",
-      "To do: 2. Confirm who you are and set up payouts.",
+      "To do: 2. Confirm who you are and set up how you get paid with Stripe.",
     ]);
     expect(steps.map((step) => step.done)).toEqual([true, false]);
     expect(startReadings({ ...host, identityPassed: true, payoutsReady: true }, W.steps, "en").map((step) => step.done)).toEqual([true, true]);
@@ -85,7 +87,7 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
   it("the phone apps say a step after their tick or ring: the counted sentence without what a screen reader is told", () => {
     expect(startReadings(host, W.steps, "en").map((step) => startLine(step.said))).toEqual([
       "1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.",
-      "2. Confirm who you are and set up payouts.",
+      "2. Confirm who you are and set up how you get paid with Stripe.",
     ]);
   });
 
@@ -154,17 +156,14 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
   it("says nothing about a membership, a project, a contribution, a diary or a tip: the phone apps carry this area", () => {
     const all = sentencesOf(W).map((one) => one.english).join(" ").toLowerCase();
     for (const word of ["member", "project", "contribut", "diary", " tip", "donat"]) expect(all).not.toContain(word);
-    // The membership's jump link is said from an area the phone apps do not carry (piece 4d; "Membership",
-    // src/lib/membership/host-said.test.ts). The project's is said from an area only the website reads (piece 4k;
-    // "Project", src/lib/projects/words.test.ts).
+    // The page has no row of links to its parts (the founder, 25 December 2026), so nothing of it is said from anywhere.
     const page = readFileSync("src/app/host/page.tsx", "utf8");
-    expect(page).toContain('["membership", words(language, "host-membership").title]');
-    expect(page).toContain('["project", words(language, "project").jump]');
+    for (const piece of ["data-jump-links", "jumpLead", "jumpRow", "const jumps"]) expect(page).not.toContain(piece);
   });
 
   it("the website's page and the apps' door read the frame from the area, in the reader's language", () => {
     const page = readFileSync("src/app/host/page.tsx", "utf8");
-    for (const piece of ['words(language, "hosting")', 'words(language, "host-terms")', "startReadings(", "said.steps, language)", "{said.jumpLead}", "aria-label={said.jumpRow}"]) expect(page).toContain(piece);
+    for (const piece of ['words(language, "hosting")', 'words(language, "host-terms")', "startReadings(", "said.steps, language)"]) expect(page).toContain(piece);
     for (const piece of [">Hosting</h1>", "Requests for calls", "Test my connection", "On this page", "Why, and what to do", '"Done: "', "I have read and accept the", "The reason:"]) expect(page).not.toContain(piece);
     const door = readFileSync("src/lib/app-door/hosting.ts", "utf8");
     for (const piece of ['words(language, "hosting")', 'words(language, "host-terms")', "startReadings(facts, said.steps, language)"]) expect(door).toContain(piece);

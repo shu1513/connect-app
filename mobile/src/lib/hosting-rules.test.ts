@@ -80,10 +80,10 @@ describe("the server's answer for the Hosting screens", () => {
   it("takes \"Getting started\" in two steps, with the one button; and still an answer without them", () => {
     const agree = { line: "By continuing you agree to the <notice>Identity Check Notice</notice>.", name: "identity-check-notice", version: "2026-12-05", href: "/identity-notice?version=2026-12-05" };
     const two = {
-      intro: "You need step 2 to accept a call.",
+      intro: "",
       steps: [
         { key: "page", done: false, line: "1. Set up your page.", note: null, missing: ["accounts", "calendar"] },
-        { key: "accept", done: false, line: "2. Confirm who you are and set up payouts.", note: null, missing: [] },
+        { key: "accept", done: false, line: "2. Confirm who you are and set up how you get paid with Stripe.", note: null, missing: [] },
       ],
       link: null,
       accept: { does: "both", button: "Confirm my ID and set up payouts", agree },
@@ -101,6 +101,9 @@ describe("the server's answer for the Hosting screens", () => {
     expect(isHosting(withTwo({ steps: [{ ...two.steps[0], key: "profile" }] }))).toBe(false);
     expect(isHosting(withTwo({ steps: [{ ...two.steps[0], missing: ["website"] }] }))).toBe(false);
     expect(isHosting(withTwo({ link: 7 }))).toBe(false);
+    // The sentence above the two steps is gone (the founder, 25 December 2026): an answer without it is whole, and one where it is no text is not.
+    expect(isHosting(withTwo({ intro: undefined }))).toBe(true);
+    expect(isHosting(withTwo({ intro: 7 }))).toBe(false);
     expect(isHosting(withTwo({ idNeeded: undefined }))).toBe(false);
   });
   it("is not taken when a part is missing or of another kind", () => {

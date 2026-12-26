@@ -8,7 +8,7 @@
  * what a host AGREES to when she applies, the tick and the seller question (the area "host-terms", which only the
  * server says); "My host profile" with where a profile stands, its form and the two rules (the area
  * "host-profile", ./host-profile-words.ts); her accounts (the area "accounts", ./accounts-words.ts); her photo,
- * which moves with its own piece. The jump links "Membership" and "Project" are never in this area: the phone
+ * which moves with its own piece. "Membership" and "Project" are never in this area: the phone
  * apps carry it, and the stores do not allow those words there.
  *
  * Sentences only. In this folder, importing only from it, because the phone app reads it too.
@@ -20,16 +20,12 @@ export const HOSTING_FRAME_WORDS = {
   requests: "Requests for calls",
   hours: "Available hours (and call lengths)",
   testConnection: "Test my connection",
-  /** What a screen reader calls the row of links that jump to the page's parts. */
-  jumpRow: "On this page",
-  jumpLead: "On this page:",
+  /**
+   * The heading of the part "Getting paid", on the website and in the apps. (Its name is from the row of links
+   * "On this page:" that jumped to the page's parts and is gone: the founder, 25 December 2026. This one word stayed.)
+   */
   jump: {
-    profile: "Profile",
-    social: "Social accounts",
-    photo: "Photo",
     paid: "Getting paid",
-    cancelling: "Cancelling rule",
-    whoCanAsk: "Who can ask",
   },
   /**
    * Said to a paused account. The website draws the marked words as a link; the phone apps say the sentence
@@ -38,10 +34,9 @@ export const HOSTING_FRAME_WORDS = {
   paused: "Your account is paused, so nobody can ask you for a call at the moment, whatever is set up below. <why>Why, and what to do</why>",
 
   // "Getting started": two lines (plans/176-two-steps-to-start.md; the founder, 25 December 2026: "there are too many steps").
+  // (No sentence above the two: "You need step 2 to accept a call." read "as if you don't need step 1"; the founder,
+  // 25 December 2026.)
   startTitle: "Getting started",
-  // One line above the two. It does not say when her page goes live: that happens after her profile and one proven
-  // account, before she has hours.
-  startIntro: "You need step 2 to accept a call.",
   /**
    * The two steps, each as it reads when it is done and while it is still to do. `{n}`: the step's place in the
    * list. `<sr>`: what only a screen reader is told; the phone apps show a tick or a ring in its place and say the
@@ -65,8 +60,8 @@ export const HOSTING_FRAME_WORDS = {
       },
     },
     accept: {
-      done: "<sr>Done:</sr> {n}. Confirm who you are and set up payouts.",
-      toDo: "<sr>To do:</sr> {n}. Confirm who you are and set up payouts.",
+      done: "<sr>Done:</sr> {n}. Confirm who you are and set up how you get paid with Stripe.",
+      toDo: "<sr>To do:</sr> {n}. Confirm who you are and set up how you get paid with Stripe.",
       // A host whose price is zero (none can be set today, a few old test hosts have one) needs no payout account.
       idOnlyDone: "<sr>Done:</sr> {n}. Confirm who you are.",
       idOnlyToDo: "<sr>To do:</sr> {n}. Confirm who you are.",
@@ -229,5 +224,5 @@ export function withoutStretches(sentence: string, marks: readonly string[]): st
     .trim();
 }
 
-/** A step's reading as the phone apps say it, after their tick or ring: "2. Confirm who you are and set up payouts." */
+/** A step's reading as the phone apps say it, after their tick or ring: "2. Confirm who you are and set up how you get paid with Stripe." */
 export const startLine = (said: string): string => withoutStretches(said, ["sr"]);

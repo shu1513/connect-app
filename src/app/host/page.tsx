@@ -262,19 +262,10 @@ export default async function HostPage(props: PageProps<"/host">) {
   // Her link with "Share", right under step 1 once that step is done and her page is showing (the founder, 25 December 2026).
   const pageShowing = profile?.status === "approved" && !profile.hidden && !user.paused;
   const shareSaid = pageShowing ? await shareLinkSaid() : null;
+  // Her link stands once (the founder, 25 December 2026: "there are 2 share my links. shouldn't we only have 1?"): while
+  // "Getting started" shows it under step 1, the line "Your page is public: …" under "My host profile" is not drawn.
+  const linkInStart = startOpen && Boolean(shareSaid) && steps.some((step) => step.key === "page" && step.done);
   const projectsOn = await projectsOnFor(user.id);
-  // The sections of this page that can be jumped to, in the order they stand, each with the name its link has.
-  const jumps = [
-    ["profile", said.jump.profile],
-    ...(profile ? [["social", said.jump.social], ...(introShown ? [["intro", accountsMine.intro.navigation]] : []), ["photo", said.jump.photo]] : []),
-    ["paid", said.jump.paid],
-    // The area "host-membership", which the phone apps do not carry (piece 4d).
-    ["membership", words(language, "host-membership").title],
-    // The area "project", which only the website reads (piece 4k).
-    ...(projectsOn ? [["project", words(language, "project").jump]] : []),
-    ["cancelling", said.jump.cancelling],
-    ["who-can-ask", said.jump.whoCanAsk],
-  ];
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
@@ -291,15 +282,7 @@ export default async function HostPage(props: PageProps<"/host">) {
           {said.testConnection}
         </Link>
       </p>
-      {/* One row of links that jump to this page's sections; only to those that are drawn (plans/75-easier-to-use.md, choice T). */}
-      <nav aria-label={said.jumpRow} className="mt-1 flex flex-wrap items-center gap-x-4 text-sm" data-jump-links>
-        <span className="opacity-70">{said.jumpLead}</span>
-        {jumps.map(([id, words]) => (
-          <Link key={id} href={`#${id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-            {words}
-          </Link>
-        ))}
-      </nav>
+      {/* (No row of links that jump to this page's parts: the founder, 25 December 2026, "way too much stuff on there". The parts keep their names, which links on other pages lead to.) */}
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -328,12 +311,20 @@ export default async function HostPage(props: PageProps<"/host">) {
       {startOpen && (
         <section className="mt-6 rounded border border-blue-600 p-4 text-sm" data-getting-started>
           <h2 className="text-base font-semibold">{said.startTitle}</h2>
-          <p className="mt-1 opacity-80">{said.startIntro}</p>
+          {/* (No sentence above the two steps: the founder, 25 December 2026, on "You need step 2 to accept a call.": "it is as if you don't need step 1".) */}
           <ol className="mt-3 space-y-3">
             {steps.map((step) => (
               <li key={step.key} className="flex gap-2" data-start-step={step.key} data-start-done={step.done ? "yes" : "no"}>
-                <span aria-hidden className={step.done ? "text-green-700" : "opacity-50"}>
-                  {step.done ? "✓" : "○"}
+                {/* A done step: a green dot with a tick in it (the founder, 25 December 2026). One still to do: a ring of the same size. */}
+                <span
+                  aria-hidden
+                  className={
+                    step.done
+                      ? "mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-green-700 text-[10px] font-bold leading-none text-white"
+                      : "mt-0.5 inline-block h-4 w-4 shrink-0 rounded-full border border-current opacity-50"
+                  }
+                >
+                  {step.done ? "✓" : null}
                 </span>
                 <div className="min-w-0">
                   {/* One whole sentence for each reading of a step, counted: what only a screen reader is told stands inside it, marked. */}
@@ -352,7 +343,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                   )}
                   {/* Only while something keeps her page from showing. */}
                   {step.note && <p className="opacity-80" data-start-note>{step.note}</p>}
-                  {/* Her link, to share: people can already ask her (plans/176, part 1). It also stands under her profile, as before. */}
+                  {/* Her link, to share: people can already ask her (plans/176, part 1). While it stands here, it does not stand under her profile. */}
                   {step.key === "page" && step.done && shareSaid && profile && (
                     <p className="mt-1" data-start-link>
                       <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
@@ -443,6 +434,8 @@ export default async function HostPage(props: PageProps<"/host">) {
           </>
         ) : (
           <>
+            {/* Not while "Getting started" shows her link: it stands once on the page. */}
+            {!(linkInStart && profile.status === "approved" && !profile.hidden) && (
             <p className="mt-2 text-sm">
               {profile.status === "pending" && mine.said.pending}
               {profile.status === "declined" && mine.said.declined}
@@ -464,6 +457,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                 </>
               )}
             </p>
+            )}
             {/* Above the profile's own form, not inside it: the change of country is a form of its own, so that Enter in a field of the profile saves the profile. */}
             <div className="mt-3 max-w-md space-y-3">
               {/* Never "@handle": the Connect handle must not look like a social media account (plans/62-stand-in-hosts.md, decision 28). */}
@@ -799,7 +793,7 @@ export default async function HostPage(props: PageProps<"/host">) {
       )}
 
       <section id="paid" className="mt-10 scroll-mt-4">
-        {/* The jump link's word (the area "hosting"): a sentence stands once. */}
+        {/* The area "hosting" (`jump.paid`, once the word of a link at the top too): a sentence stands once. */}
         <h2 className="text-lg font-semibold">{said.jump.paid}</h2>
         {payoutsUnchecked && (
           <p className="mt-2 text-sm text-amber-700" data-payouts-unchecked>

@@ -46,12 +46,17 @@ Stripe's form, and comes back to her Hosting page. Two trips.
 ### 1. "Getting started" has two lines
 
 1. **Set up your page:** your profile, your price, your hours, and one Instagram, TikTok or YouTube account.
-2. **Confirm who you are and set up payouts.**
+2. **Confirm who you are and set up how you get paid with Stripe.** (The founder, 25 December 2026: first "with Stripe" added, then, asked for a plainer word than "payouts": "I like \"Confirm who you are and set up how you get paid with Stripe.\"")
 
 One line above the two: "You need step 2 to accept a call." It replaces "People can ask you for a call once these
 steps are done." and the line "You can do it now, so you can accept your first request right away." (The line does
 not say when her page goes live: that happens after her profile and one proven account, before she has hours, so
 "after step 1" would be wrong.)
+
+**Taken out on 25 December 2026.** The founder, shown the box: "\"You need step 2 to accept a call.\" is awkward
+here. it is as if you don't need step 1. maybe we don't need that sentence at all." No sentence stands above the two
+steps now, on the website and in the apps. A done step shows a green dot with a tick (his words: "we can have that
+green dot checked for the steps that are completed"); the box still goes away once both are done, as before.
 
 - Line 1 is ticked when her profile is sent, one account is proven and she has hours. While something is missing,
   the line carries a link for each missing thing, with the words the links have today ("My host profile", "My

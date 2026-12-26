@@ -80,7 +80,6 @@ export const needsSignInAppSaid = (words: Pick<IntroVideoWords, "needsSignInApp"
 
 export const INTRO_WORDS = {
   title: INTRO_VIDEO_WORDS.title,
-  navigation: INTRO_VIDEO_WORDS.navigation,
   about: INTRO_VIDEO_WORDS.about,
   linkLabel: INTRO_VIDEO_WORDS.linkLabel,
   linkHint: INTRO_VIDEO_WORDS.linkHint,

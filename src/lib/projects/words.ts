@@ -32,8 +32,6 @@ export const PROJECT_WORDS = {
   title: "My project",
   /** The link back to it, from the page of one post and from the posts of an earlier project. */
   back: "← My project",
-  /** The link at the top of the Hosting page that jumps to the part. */
-  jump: "Project",
   /** The part "My project" on the Hosting page: one line, and the link to the project's own page. */
   hosting: {
     /** `{name}`: her running project's name. */
