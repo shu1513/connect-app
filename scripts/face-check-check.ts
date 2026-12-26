@@ -433,7 +433,9 @@ async function main() {
 
       const fetched = asked.idPictures.length;
       answer({ confidence: 62 });
+      check("before a first try her page shows no count of tries", !words((await asBrowser(faceCheckPage(paid.id), { jar: mia.web })).text).includes("tries left"));
       const first = await oneCheck(mia, paid.id);
+      check("once a try is used, her page says how many are left", words((await asBrowser(faceCheckPage(paid.id), { jar: mia.web })).text).includes("2 of 3 tries left for this call"));
       check("not a live person (Amazon is 62 sure, the mark is 90): failed, 2 tries left, and no picture is fetched from Stripe", first.outcome === "failed" && first.triesLeft === 2 && asked.idPictures.length === fetched, JSON.stringify(first));
       answer({ similarity: 0 });
       const second = await oneCheck(mia, paid.id);

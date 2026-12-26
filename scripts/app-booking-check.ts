@@ -756,15 +756,19 @@ async function main() {
       };
       check("nobody signed in, and a browser, get nothing", refusal((await read()).reply) === "not_signed_in" && refusal(await asBrowser("/api/app/identity", { jar: fresh.jar })) === "not_the_app" && refusal(await asBrowser("/api/app/identity/start", { jar: fresh.jar, body: {} })) === "not_the_app");
       const before = await read(fresh.jar);
-      check("someone who never did it: what it is, the button, the tries", before.body?.passed === false && before.body.pending === false && before.body.title === "Confirm who I am" && before.body.words.length === 1 && before.body.words[0] === "Stripe checks your photo ID and a selfie to confirm that you are 18 or older." && before.body.button === "I agree, continue to Stripe" && before.body.tries === "3 of 3 tries left", JSON.stringify(before.body).slice(0, 200));
-      // The Identity Check Notice in effect, in full, above the button (plans/46-agreements-live.md, decision 9).
+      check("someone who never did it: what it is and the button, and no count of tries before one is used", before.body?.passed === false && before.body.pending === false && before.body.title === "Confirm who I am" && before.body.words.length === 1 && before.body.words[0] === "To confirm who you are and that you are 18 or older, follow Stripe's identity confirmation steps." && before.body.button === "Verify who I am" && before.body.tries === null, JSON.stringify(before.body).slice(0, 200));
+      // The Identity Check Notice in effect (plans/46-agreements-live.md, decision 9). Since plans/176, part 4, the app
+      // shows one small line with a link to it (`agreeLine`); the notice in full and the old box's sentence are still
+      // sent, for a copy of the app from before then, which shows its button only with them.
+      check("the first sentence comes once more with the mark around \"Stripe\", for the link the app draws", before.body?.whatLine === "To confirm who you are and that you are 18 or older, follow <stripe>Stripe</stripe>'s identity confirmation steps.");
+      check("under the button stands one small line, whose marked words are the link to the notice", before.body?.agreeLine === "By continuing you agree to the <notice>Identity Check Notice</notice>.");
       const { currentVersion, linkFor, textOf, versionHref } = await import("../src/legal/registry");
       const { parse } = await import("../src/legal/parse");
       const due = currentVersion("identity-check-notice", new Date());
       const notice = before.body?.notice ?? null;
       // The whole text, piece for piece, as the website's own reader gives it for the version in effect.
       const whole = parse(textOf("identity-check-notice", due.version) ?? "", linkFor);
-      check("above the button stands the notice in effect, whole (every piece of the website's text), with the address of exactly that version", notice?.name === "identity-check-notice" && notice.version === due.version && notice.href === versionHref("identity-check-notice", due.version) && notice.title.startsWith("Identity Check Notice") && notice.agree.startsWith("By pressing the button you confirm that you have read this notice") && whole.blocks.length > 5 && whole.problems.length === 0 && JSON.stringify(notice.blocks) === JSON.stringify(whole.blocks), `${notice?.version} ${notice?.blocks.length} of ${whole.blocks.length}`);
+      check("for an older copy of the app the notice in effect is still sent whole (every piece of the website's text), with the address of exactly that version", notice?.name === "identity-check-notice" && notice.version === due.version && notice.href === versionHref("identity-check-notice", due.version) && notice.title.startsWith("Identity Check Notice") && notice.agree === "By continuing you agree to the Identity Check Notice." && whole.blocks.length > 5 && whole.problems.length === 0 && JSON.stringify(notice.blocks) === JSON.stringify(whole.blocks), `${notice?.version} ${notice?.blocks.length} of ${whole.blocks.length}`);
       const agreed = [{ name: "identity-check-notice", version: due.version }];
       const acceptedLines = () => db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, fresh.id), eq(schema.agreementAcceptances.document, "identity-check-notice")));
       // Pressing the button is the agreement, and the app must say which notice it showed.
@@ -776,29 +780,23 @@ async function main() {
         const tried = await asApp("/api/app/identity/start", { jar: fresh.jar, body });
         check(`a check is not started ${label}: refused in the website's sentence, with no check of this person's and no line of agreement written down`, refusal(tried) === "not_valid" && sentence(tried) === "These documents have changed since this page was opened. Please read them again." && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, fresh.id))).length === 0 && (await acceptedLines()).length === 0, `${tried.status} ${tried.text.slice(0, 120)}`);
       }
-      check("it has exactly the parts the app knows, and is not kept on the way", keys(before.body) === "button,notice,own,passed,pending,refused,small,title,tries,words" && keys(before.body?.notice) === "agree,blocks,href,name,open,title,version" && String(before.reply.headers["cache-control"]).includes("no-store"));
-      // The box above the button (plans/62-stand-in-hosts.md, part 2, decision 23): "I am doing this check myself, with my own ID."
-      check("it has the sentence of the box that must be ticked first, and the notice in effect holds that sentence", before.body?.own === "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me." && (textOf("identity-check-notice", due.version) ?? "").replace(/\s+/g, " ").includes(before.body.own));
-      // A copy of the app from before the box sends no `own` at all, and has no box to tick: it is told to update.
-      const fromBefore = await asApp("/api/app/identity/start", { jar: fresh.jar, body: { agreements: agreed } });
-      check("a copy of the app from before the box is told to update, and nothing is started or written down", refusal(fromBefore) === "update_needed" && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, fresh.id))).length === 0 && (await acceptedLines()).length === 0, `${fromBefore.status} ${fromBefore.text.slice(0, 120)}`);
-      for (const [label, body] of [
-        ["without the tick", { agreements: agreed, own: false }],
-        ["with a tick that is not a plain yes", { agreements: agreed, own: "true" }],
-      ] as const) {
-        const tried = await asApp("/api/app/identity/start", { jar: fresh.jar, body });
-        check(`a check is not started ${label}: refused in the website's sentence, with no check and no line of agreement written down`, refusal(tried) === "not_valid" && sentence(tried) === "Please tick the box first: this check must be your own, with your own ID." && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, fresh.id))).length === 0 && (await acceptedLines()).length === 0, `${tried.status} ${tried.text.slice(0, 120)}`);
-      }
-      const started = await asApp("/api/app/identity/start", { jar: fresh.jar, body: { agreements: agreed, own: true } });
+      check("it has exactly the parts the app knows, and is not kept on the way", keys(before.body) === "agreeLine,button,notice,own,passed,pending,refused,small,title,tries,whatLine,words" && keys(before.body?.notice) === "agree,blocks,href,name,open,title,version" && String(before.reply.headers["cache-control"]).includes("no-store"));
+      // The promise that the check is the person's own (plans/62-stand-in-hosts.md, part 2, decision 23) is no longer
+      // a box to tick (plans/176, part 4): it stands in the notice the press agrees to. Its sentence is still sent, for
+      // an older copy of the app.
+      check("the old box's sentence is still sent for an older copy of the app, and the notice in effect holds that sentence", before.body?.own === "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me." && (textOf("identity-check-notice", due.version) ?? "").replace(/\s+/g, " ").includes(before.body.own));
+      // No tick is asked for: the press with the notice it was shown starts the check. (An older copy still sends
+      // `own: true`, as the later presses here do; it is not read.)
+      const started = await asApp("/api/app/identity/start", { jar: fresh.jar, body: { agreements: agreed } });
       const url = (started.json as AppIdentityStart | null)?.url ?? "";
       const checks = await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, fresh.id));
-      check("starting it answers with Stripe's own page, and the check is this person's", started.status === 200 && keys(started.json) === "url" && new URL(url).protocol === "https:" && new URL(url).hostname.endsWith(".stripe.com") && checks.length === 1 && checks[0].status === "started", `${started.status} ${keys(started.json)}`);
+      check("starting it answers with Stripe's own page, and the check is this person's", started.status === 200 && keys(started.json) === "check,url" && (started.json as AppIdentityStart).check === checks[0]?.id && new URL(url).protocol === "https:" && new URL(url).hostname.endsWith(".stripe.com") && checks.length === 1 && checks[0].status === "started", `${started.status} ${keys(started.json)}`);
       const lines = await acceptedLines();
       check("the agreement to the notice is written down, once, and the check's own line keeps the notice's version", lines.length === 1 && lines[0].version === due.version && lines[0].occasion === "identity_check" && checks[0]?.noticeVersion === due.version, JSON.stringify(lines.map((l) => [l.version, l.occasion])));
       const session = await stripe().identity.verificationSessions.retrieve(checks[0].stripeSessionId);
       check("at Stripe it names this person, and nobody else", session.metadata?.userId === fresh.id);
       const during = await read(fresh.jar);
-      check("while it is open, the page says so and offers a new one", during.body?.passed === false && during.body.pending === true && during.body.words.includes("Your last check is still being looked at. This usually takes a minute or two.") && during.body.button === "I agree, start a new check at Stripe" && during.body.tries === "2 of 3 tries left" && during.body.notice?.version === due.version);
+      check("while it is open, the page says so and offers a new one", during.body?.passed === false && during.body.pending === true && during.body.words.includes("Your last check is still being looked at. This usually takes a minute or two.") && during.body.button === "Start a new check" && during.body.tries === "2 of 3 tries left" && during.body.notice?.version === due.version);
       check("somebody else's page knows nothing of it", (await read(cust.jar)).body?.passed === true && (await read(second.jar)).body?.pending === false);
 
       // The page Stripe sends the person to: for anyone, saying nothing about anyone.
@@ -806,6 +804,10 @@ async function main() {
       const doneAs = await asBrowser("/identity/done?next=https://example.com/&user=" + fresh.id, { jar: cust.jar });
       const visible = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ");
       check("the page Stripe sends people to opens for a browser that never signed in", done.status === 200 && done.text.includes(`Return to the ${APP_NAME} app`) && done.text.includes('href="connect://identity"'));
+      // The one button "Confirm my ID and set up payouts" asks for the other fixed page (plans/176, part 3): the same
+      // page, whose link opens no screen of the app, so the app stays where the button was pressed.
+      const stay = await asBrowser("/identity/done/stay");
+      check("the page for the one button is the same page, with the fixed link that opens no screen", stay.status === 200 && stay.text.includes(`Return to the ${APP_NAME} app`) && stay.text.includes('href="connect://stay"') && !stay.text.includes('href="connect://identity"'));
       // (What is looked at is what the page shows. The address asked for is also in the page's own bookkeeping, as on every page of the site.)
       const shown = visible(doneAs.text);
       check("it shows nobody, whoever is signed in to that browser and whatever its address carries", doneAs.status === 200 && !shown.includes(cust.name) && !shown.includes("example.com") && !shown.includes(fresh.id) && !/href="[^"]*example\.com/.test(doneAs.text) && shown.trim() === visible(done.text).trim(), shown.replace(/\s+/g, " ").slice(0, 200));
@@ -838,7 +840,7 @@ async function main() {
         await db.insert(schema.idClaims).values({ mark, userId: holder.id });
         await db.insert(schema.identityChecks).values({ userId: twin.id, stripeSessionId: `vs_check_${RUN}_twin`, status: "same_id", adult: true, idMark: mark, checkedAt: now });
         const refused = await read(twin.jar);
-        check("a check refused because its ID is linked to another account: the sentence in a field of its own, naming nobody, and the try is used", refused.body?.passed === false && refused.body.refused === `This ID is already linked to another ${APP_NAME} account. One person can have one account. We have sent an email to that account's address, so you can find it. If you cannot use that account, write to us.` && !JSON.stringify(refused.body).includes(holder.email) && !JSON.stringify(refused.body).includes(holder.name) && refused.body.tries === "2 of 3 tries left" && refused.body.button === "I agree, continue to Stripe" && !refused.body.words.includes(refused.body.refused), JSON.stringify(refused.body).slice(0, 200));
+        check("a check refused because its ID is linked to another account: the sentence in a field of its own, naming nobody, and the try is used", refused.body?.passed === false && refused.body.refused === `This ID is already linked to another ${APP_NAME} account. One person can have one account. We have sent an email to that account's address, so you can find it. If you cannot use that account, write to us.` && !JSON.stringify(refused.body).includes(holder.email) && !JSON.stringify(refused.body).includes(holder.name) && refused.body.tries === "2 of 3 tries left" && refused.body.button === "Verify who I am" && !refused.body.words.includes(refused.body.refused), JSON.stringify(refused.body).slice(0, 200));
         await db.update(schema.user).set({ closedAt: now }).where(eq(schema.user.id, holder.id));
         const gone = await read(twin.jar);
         check("when the other account is closed, it says only that the ID cannot be used", gone.body?.refused === `This ID cannot be used for a new ${APP_NAME} account. If you think this is a mistake, write to us.`);
@@ -851,7 +853,7 @@ async function main() {
         const blurry = await newPerson("idblurry");
         await db.insert(schema.identityChecks).values({ userId: blurry.id, stripeSessionId: `vs_check_${RUN}_blurry`, status: "unreadable", checkedAt: now });
         const unread = await read(blurry.jar);
-        check("a check whose ID number could not be read: it says so, and no try is used", unread.body?.passed === false && unread.body.refused === "We could not read the number on this ID. Please try again, or use another ID (a passport, a driving licence or an ID card). This did not use up one of your tries." && unread.body.tries === "3 of 3 tries left" && unread.body.button !== null);
+        check("a check whose ID number could not be read: it says so, and no try is used", unread.body?.passed === false && unread.body.refused === "We could not read the number on this ID. Please try again, or use another ID (a passport, a driving licence or an ID card). This did not use up one of your tries." && unread.body.tries === null && unread.body.button !== null);
         check("someone with nothing refused gets no such sentence", before.body?.refused === null && passed.body?.refused === null);
       }
       // A paused account (an "under 18" result pauses it) is told so, and is offered no check.

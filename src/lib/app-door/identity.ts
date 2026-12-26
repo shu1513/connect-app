@@ -13,10 +13,10 @@ import { currentVersion, linkFor, textOf, versionHref } from "@/legal/registry";
 import { DOCUMENTS } from "@/legal/versions";
 import type { Language } from "@/lib/home/languages";
 import { publicAppUrl } from "@/lib/payments/hosts";
-import { IdentityError, identityState, refreshIdentity, startIdentityCheck } from "@/lib/safety/identity";
+import { identityState, refreshIdentity, startNumberedCheck } from "@/lib/safety/identity";
 import { IDENTITY_TRIES } from "@/lib/safety/identity-rules";
 import { idCheckTitle } from "@/lib/safety/identity-said";
-import { agreeSaid, ID_CHECK_REFUSALS, noTriesSaid, noticeTitleSaid, refusalWords, startButton, triesSaid } from "@/lib/safety/identity-words";
+import { agreePlain, agreeSaid, noTriesSaid, noticeTitleSaid, refusalWords, startButton, triesSaid, whatPlain } from "@/lib/safety/identity-words";
 import { words } from "@/words/areas";
 import type { AppIdentity } from "./types";
 
@@ -45,19 +45,24 @@ export async function identityFor(person: { id: string }, language: Language): P
   // What the person agrees to: an area of its own (`ID_CHECK_TERMS`).
   const terms = words(language, "id-check-terms");
   const refusal = refusalWords(said, state.refused, language);
-  // The Identity Check Notice in effect, in full, as the website's page shows it above its button
-  // (plans/46-agreements-live.md, decision 9). Only where a check can be started: that button is the agreement.
+  // The Identity Check Notice in effect: pressing the button is the agreement to it (plans/46-agreements-live.md,
+  // decision 9). Only where a check can be started. Since plans/176, part 4, the app shows one small line with a
+  // link to it (`agreeLine`); its text in full and the box's sentence (`own`) are still sent, because a copy of the
+  // app from before then shows its button only with them.
   const current = canStart ? currentVersion("identity-check-notice", new Date()) : null;
   return {
     passed: state.passed,
     pending: state.pending,
     title: idCheckTitle(language),
-    words: state.passed ? [said.passed] : [said.what, ...(state.pending ? [said.pending] : []), ...(state.triesLeft === 0 ? [noTriesSaid(said, language)] : [])],
+    words: state.passed ? [said.passed] : [whatPlain(said), ...(state.pending ? [said.pending] : []), ...(state.triesLeft === 0 ? [noTriesSaid(said, language)] : [])],
+    // The first of `words` again, with the marks around "Stripe" left in, for an app that draws the link.
+    whatLine: state.passed ? null : said.what,
     // A check refused for its ID (plans/86): in a field of its own, which the app draws in a box above the rest, as the website's page does.
     refused: state.passed ? null : refusal,
     own: canStart ? terms.own : null,
     button: canStart ? startButton(terms, state.pending) : null,
-    tries: canStart ? triesSaid(said, state.triesLeft, language) : null,
+    // (Only once a try is used: someone who comes for the first time reads no count.)
+    tries: canStart && state.triesLeft < IDENTITY_TRIES ? triesSaid(said, state.triesLeft, language) : null,
     notice: current
       ? {
           name: "identity-check-notice",
@@ -66,25 +71,27 @@ export async function identityFor(person: { id: string }, language: Language): P
           href: versionHref("identity-check-notice", current.version),
           open: said.noticeOpen,
           blocks: parse(textOf("identity-check-notice", current.version) ?? "", linkFor).blocks,
-          agree: agreeSaid(terms, language),
+          agree: agreePlain(terms, language),
         }
       : null,
+    agreeLine: current ? agreeSaid(terms, language) : null,
     small: said.small,
   };
 }
 
 /**
- * Starts a check at Stripe for this person and gives back Stripe's page. As on the website: the person's
- * agreement to the Identity Check Notice is written down first, in the version the app showed, and only then is
- * Stripe asked for a check. Throws AgreementError when the notice shown is not the one in effect (nothing is
- * written, nothing is started), and IdentityError; both are refusals that know their sentence, which the address
- * says in the asker's language.
+ * Starts a check at Stripe for this person and gives back Stripe's page, with the number of the check. As on the
+ * website: the person's agreement to the Identity Check Notice is written down first, in the version the app
+ * showed, and only then is Stripe asked for a check. Throws AgreementError when the notice shown is not the one in
+ * effect (nothing is written, nothing is started), and IdentityError; both are refusals that know their sentence,
+ * which the address says in the asker's language.
  *
- * `own`: the box above the button was ticked ("I am doing this check myself, with my own ID": plans/62-stand-in-hosts.md,
- * decision 23). Without it nothing is written and nothing is started.
+ * No box is ticked any more (plans/176-two-steps-to-start.md, part 4): the promise that the check is the person's
+ * own is part of the notice the press agrees to. A copy of the app from before then still sends its tick, and is
+ * answered as before.
  */
-export async function startIdentityFor(person: { id: string; email: string }, shown: Shown, own: boolean): Promise<string> {
-  if (!own) throw new IdentityError(ID_CHECK_REFUSALS.ownNeeded);
+export async function startIdentityFor(person: { id: string; email: string }, shown: Shown, /** Started by the one button (plans/176, part 3): the page Stripe returns to leads back into the app without opening a screen. */ stay = false): Promise<{ url: string; check: string }> {
   const noticeVersion = await acceptIdentityNotice({ userId: person.id, shown, now: new Date() });
-  return startIdentityCheck(person, `${publicAppUrl()}${IDENTITY_DONE_PATH}`, noticeVersion);
+  const started = await startNumberedCheck(person, () => `${publicAppUrl()}${IDENTITY_DONE_PATH}${stay ? "/stay" : ""}`, noticeVersion);
+  return { url: started.url, check: started.checkId };
 }

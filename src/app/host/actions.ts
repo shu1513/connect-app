@@ -2,7 +2,7 @@
 
 import { signInOnFor } from "@/lib/profiles/sign-ins";
 import { and, eq } from "drizzle-orm";
-import { readShown } from "@/legal/accept";
+import { acceptIdentityNotice, AgreementError, readShown } from "@/legal/accept";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -11,7 +11,9 @@ import { setVerifiedOnly } from "@/lib/booking/bookings";
 import { withNotice } from "@/lib/notice";
 import { collectEarnings } from "@/lib/payments/collect";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
-import { ensurePayoutAccount, payoutSetupLink, PayoutSetupError, publicAppUrl } from "@/lib/payments/hosts";
+import { payoutSetupLink, PayoutSetupError, publicAppUrl, websitePayoutForm } from "@/lib/payments/hosts";
+import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
+import { IdentityError, startNumberedCheck } from "@/lib/safety/identity";
 import { MoneyError } from "@/lib/payments/operations";
 import { priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
 import { hostProfileSaid } from "@/lib/profiles/host-profile-said";
@@ -98,17 +100,47 @@ export async function startPayoutSetup() {
   const language = await viewerLanguage();
   let url: string;
   try {
-    const accountId = await ensurePayoutAccount(user);
-    const base = publicAppUrl();
-    url = await payoutSetupLink(accountId, {
-      returnUrl: `${base}/host/payouts-return`,
-      refreshUrl: `${base}/host/payouts-return?again=1`,
-    });
+    url = await websitePayoutForm(user);
   } catch (error) {
     // A reason the host can read (no profile yet, or an account in another country than their profile's).
     if (error instanceof PayoutSetupError) back(refusalSaid(error, language));
     console.error("[payments] could not start payout setup", error);
     back(words(language, "payouts").notStartedNow);
+  }
+  redirect(url);
+}
+
+/**
+ * The one button for what a host still needs before she can accept a call (plans/176-two-steps-to-start.md,
+ * part 3): "Confirm my ID and set up payouts", or the one of the two that is left. What is open is read here, at
+ * the press, never taken from the page.
+ *
+ * With the ID check open, Stripe's check opens at once. Pressing the button is her agreement to the Identity Check
+ * Notice linked under it (part 4): that is written down first, in the version the page carried, and only then is
+ * Stripe asked for a check. When her payouts are open too, the address Stripe sends her back to says "payouts next"
+ * and carries the check's own number, and the page there leads her on to Stripe's payout form
+ * (src/app/identity/return/page.tsx). With only her payouts open, Stripe's payout form opens.
+ *
+ * `from`: the page the button stood on ("requests", or her Hosting page), where a refused press is said.
+ */
+export async function startAcceptSetup(formData: FormData) {
+  const user = await requireActiveUser();
+  const from = formData.get("from") === "requests" ? "/host/requests" : "/host";
+  const needs = await acceptNeedsOf(user.id);
+  // Nothing is open any more (a page left open), or only a check that is under way: the page says how things stand.
+  if (needs.button === null) redirect(from);
+  if (needs.button === "payouts") return startPayoutSetup();
+  const language = await viewerLanguage();
+  let url: string;
+  try {
+    const noticeVersion = await acceptIdentityNotice({ userId: user.id, shown: readShown(formData.get("shown")), now: new Date() });
+    const carry = `next=${encodeURIComponent(from)}`;
+    const then = needs.button === "both";
+    ({ url } = await startNumberedCheck(user, (checkId) => `${publicAppUrl()}/identity/return?${carry}${then ? `&then=payouts&check=${checkId}` : ""}`, noticeVersion));
+  } catch (error) {
+    const known = error instanceof IdentityError || error instanceof AgreementError;
+    if (!known) console.error("[identity] could not start", error);
+    redirect(withNotice(from, known ? refusalSaid(error, language) : words(language, "id-check").notStarted));
   }
   redirect(url);
 }

@@ -159,9 +159,10 @@ describe("the list of legal documents", () => {
     expect(textOf("host-agreement", "2026-12-06")).toContain("It cannot be changed");
   });
 
-  // plans/62-stand-in-hosts.md, part 2, decision 23: the tick's sentence is part of the notice, whose version is written on
-  // the check's own line. So nothing more is stored for the tick, as long as the notice in effect holds the sentence.
-  it("the Identity Check Notice in effect holds the sentence of the box that is ticked before a check, word for word", () => {
+  // plans/62-stand-in-hosts.md, part 2, decision 23: the promise that the check is the person's own is part of the notice,
+  // whose version is written on the check's own line. No box is ticked for it any more (plans/176-two-steps-to-start.md,
+  // part 4): pressing the button agrees to the notice, so the notice in effect must hold the sentence.
+  it("the Identity Check Notice in effect holds the promise that the check is the person's own, word for word", () => {
     const text = textOf("identity-check-notice", currentVersion("identity-check-notice", new Date()).version)!.replace(/\s+/g, " ");
     expect(text).toContain(`"${ID_CHECK_TERMS.own}"`);
     expect(text).toContain("a member of our staff may look at the pictures of your check in Stripe's own dashboard");

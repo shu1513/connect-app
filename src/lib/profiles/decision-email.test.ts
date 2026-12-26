@@ -93,7 +93,7 @@ describe("the two areas of these emails", () => {
 
 describe("a page's decision, for the host who receives it", () => {
   it("English, to the letter: approved (shown and hidden), declined and suspended, with a reason and without", () => {
-    const next = `People can ask you for a call once your hours are set on your calendar and, if you charge for calls, once your payouts are set up. Your Hosting page shows what is left to do:\n${URL}/host`;
+    const next = `People can ask you for a call once your hours are set on your calendar. To accept a call you need your ID check and your payouts. Your Hosting page shows what is left to do:\n${URL}/host`;
     expect(profileDecisionEmail("approved", host, URL)).toEqual({ subject: `Your ${APP_NAME} page is approved`, text: `Hi Hana,\n\nYour host page is approved and public: ${URL}/h/hana_host\n\n${next}\n\n${FOOTER}` });
     expect(profileDecisionEmail("approved", { ...host, hidden: true }, URL).text).toBe(`Hi Hana,\n\nYour host profile is approved. Your page is hidden by you at the moment; you can show it again on your Hosting page.\n\n${next}\n\n${FOOTER}`);
     expect(profileDecisionEmail("declined", host, URL)).toEqual({ subject: `Your ${APP_NAME} host profile was not approved`, text: `Hi Hana,\n\nYour host profile was not approved. Your page is not public.\n\n${MISTAKE}\n\n${FOOTER}` });

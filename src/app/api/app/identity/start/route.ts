@@ -15,7 +15,14 @@ import { words } from "@/words/areas";
  * (the website sends a paused person away from its page for the check as well). What a start is refused with is
  * said in the asker's language (plans/171, piece 3g).
  *
- *   POST /api/app/identity/start   { agreements: [{ name, version }], own: true }
+ * No box is ticked any more (plans/176-two-steps-to-start.md, part 4): `own`, which a copy of the app from before
+ * then still sends, is not asked for and not read. The answer carries the number of the check that was started,
+ * which the app hands back when the same press leads on to the payout form (POST /api/app/hosting/payouts/start).
+ *
+ * `stay: true` is sent by the one button for the ID check and the payout set-up together: Stripe then returns to the fixed page
+ * whose link opens no screen of the app (/identity/done/stay), so the app stays where the button was pressed.
+ *
+ *   POST /api/app/identity/start   { agreements: [{ name, version }], stay?: true }
  */
 export async function POST(request: Request) {
   const asked = await appRequest(request, "active");
@@ -24,14 +31,10 @@ export async function POST(request: Request) {
   // Pressing the button is the agreement to it; a request that does not name it, or names an older version, starts
   // nothing and writes nothing (the app then shows the notice again).
   const sent: unknown = await request.json().catch(() => null);
-  const given = (sent !== null && typeof sent === "object" ? sent : {}) as { agreements?: unknown; own?: unknown };
+  const given = (sent !== null && typeof sent === "object" ? sent : {}) as { agreements?: unknown; stay?: unknown };
   const shown = shownFrom(given.agreements ?? null);
-  // A copy of the app from before the box does not send `own` at all, and has no box to tick: it is told to update,
-  // not to tick a box it cannot show.
-  if (given.own === undefined) return refuse("update_needed", undefined, undefined, asked.language);
   try {
-    // `own: true`: the box above the button was ticked. Anything else starts nothing.
-    const body: AppIdentityStart = { url: await startIdentityFor(asked.person!, shown, given.own === true) };
+    const body: AppIdentityStart = await startIdentityFor(asked.person!, shown, given.stay === true);
     return answer(body);
   } catch (error) {
     if (error instanceof IdentityError || error instanceof AgreementError) return refuseWith("not_valid", error, asked.language);

@@ -104,7 +104,8 @@ async function main() {
   const I = await import("../src/lib/safety/identity");
   const A = await import("../src/legal/accept");
   const { currentVersion } = await import("../src/legal/versions");
-  const { ID_CHECK_REFUSALS, ID_CHECK_TERMS } = await import("../src/lib/safety/identity-words");
+  const { ID_CHECK_TERMS } = await import("../src/lib/safety/identity-words");
+  const { textOf } = await import("../src/legal/registry");
   const { stripeIdentityUrl } = await import("../src/lib/safety/stand-in-words");
   type CallRow = typeof schema.calls.$inferSelect;
   type Person = { id: string; name: string; email: string };
@@ -774,15 +775,15 @@ async function main() {
       await db.insert(schema.hostProfiles).values({ userId: tom.id, handle, handleKey: handle, displayName: "Mia Cooks", pricePer15Cents: 2000, status: "pending", usConfirmedAt: now, sellerKind: "private" });
       await confirmedAccount(tom.id, "youtube", `si${RUN}mia`);
 
-      // The box above the button (decision 23).
+      // No box above the button any more (plans/176-two-steps-to-start.md, part 4, takes decision 23's tick back): the
+      // promise that the check is the person's own stands in the notice, which the press agrees to.
       const page = (await send("/identity", { jar: tomJar })).text;
-      check("the identity page has the unticked box with its sentence, above the button", /<input type="checkbox"[^>]*name="own"/.test(page) && !/<input type="checkbox"[^>]*checked[^>]*name="own"/.test(page) && words(page).includes(ID_CHECK_TERMS.own));
-      check("and no longer says that Connect never sees the photos", !words(page).includes("We never see or keep the photos") && words(page).includes("our team may look at your ID picture at Stripe"));
-      const unticked = await press("/identity", ['name="own"'], {}, tomJar);
-      check("without the tick no check is started, and nothing is written down", noticeOf(unticked.to) === ID_CHECK_REFUSALS.ownNeeded && (await checksOf(tom.id)).length === 0 && (await db.select().from(schema.agreementAcceptances).where(eq(schema.agreementAcceptances.userId, tom.id))).length === 0, noticeOf(unticked.to));
-      const ticked = await press("/identity", ['name="own"'], { own: "on" }, tomJar);
+      check("the identity page has no box to tick, and one small line with the link to the notice in effect", !/<input type="checkbox"/.test(page) && /By continuing you agree to the\s+Identity Check Notice\s*\./.test(words(page)) && page.includes(`/identity-notice?version=${noticeNow}`));
+      check("and does not show the notice in full", !words(page).includes("our team may look at your ID picture at Stripe") && !words(page).includes(ID_CHECK_TERMS.own));
+      check("the notice in effect holds the promise, word for word", (textOf("identity-check-notice", noticeNow) ?? "").replace(/\s+/g, " ").includes(ID_CHECK_TERMS.own));
+      const ticked = await press("/identity", ['name="shown"'], {}, tomJar);
       const [started] = await checksOf(tom.id);
-      check("with it, the check starts at Stripe, and its own line holds the version of the notice that has the sentence", ticked.status === 303 && /^https:\/\/verify\.stripe\.com\//.test(ticked.to) && started?.status === "started" && started.noticeVersion === noticeNow, `${ticked.status} ${ticked.to.slice(0, 40)}`);
+      check("the press starts the check at Stripe, and its own line holds the version of the notice that has the sentence", ticked.status === 303 && /^https:\/\/verify\.stripe\.com\//.test(ticked.to) && started?.status === "started" && started.noticeVersion === noticeNow && (await db.select().from(schema.agreementAcceptances).where(eq(schema.agreementAcceptances.userId, tom.id))).length === 1, `${ticked.status} ${ticked.to.slice(0, 40)}`);
 
       // Tom's check passes (written into our own record, as the other checks do it), and staff approve the page.
       await db.update(schema.identityChecks).set({ status: "verified", adult: true, verifiedName: "Tom Manager", checkedAt: new Date() }).where(eq(schema.identityChecks.id, started.id));
@@ -832,7 +833,7 @@ async function main() {
       check("the old result does not come back: not when Stripe is asked again, and not from an answer that arrives late", !late && (await checksOf(tom.id))[0].status === I.SET_ASIDE && !(await I.identityState(tom.id)).passed);
       check("staff cannot approve the page while nobody has passed", /has not passed the identity check yet/.test((await refused(P.decideProfile({ userId: tom.id, decision: "approved", by: admin.id, seen: { displayName: "Mia Cooks", about: "" } }))) ?? "") && (await profileOf(tom.id)).status === "suspended");
       // The creator takes the check herself, on the same account.
-      const again = await press("/identity", ['name="own"'], { own: "on" }, tomJar);
+      const again = await press("/identity", ['name="shown"'], {}, tomJar);
       const checks = await checksOf(tom.id);
       check("the check can be taken again", /^https:\/\/verify\.stripe\.com\//.test(again.to) && checks.length === 2 && checks[1].status === "started" && checks[0].status === I.SET_ASIDE);
       // A page of staff's that was opened before she passed shows no ID result beside "Approve".

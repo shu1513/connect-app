@@ -195,14 +195,15 @@ async function main() {
     handle = `jrn_${RUN}`;
     {
       const start = await page("/host", host.jar);
-      check("the Hosting page opens with a \"Getting started\" list", start.status === 200 && start.words.includes("Getting started") && start.words.includes("1. Fill in your profile.") && start.words.includes("3. Your page goes live.") && start.words.includes("4. Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call."), String(start.status));
+      check("the Hosting page opens with a \"Getting started\" list", start.status === 200 && start.words.includes("Getting started") && start.words.includes("You need step 2 to accept a call.") && start.words.includes("To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.") && start.words.includes("To do: 2. Confirm who you are and set up payouts."), `${start.status} ${start.words.slice(start.words.indexOf("Getting started"), start.words.indexOf("Getting started") + 400)}`);
       await profiles.createHostProfile(host.id, { handle, displayName: `Jo Journey ${RUN}`, about: "Here to talk.", pricePer15Cents: 500, country: "US", languages: ["en"], ...consent });
       // Pretended: a host from before 19 November 2026, when a host could still set a price of zero. The first half of this journey is a call without payment.
       await db.update(schema.hostProfiles).set({ pricePer15Cents: 0 }).where(eq(schema.hostProfiles.userId, host.id));
       const sent = await page("/host", host.jar);
       // plans/82-id-check-before-the-first-call.md: a page goes live with a proven account alone; the ID check comes before the first call.
-      check("with the profile sent, the list says that a proven account is what the page waits for", sent.words.includes("2. Prove one Instagram, TikTok or YouTube account. My social media accounts") && sent.words.includes("It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2)."));
-      check("a free host is not asked to set up payouts", !sent.words.includes("Set up payouts, so you can be paid for calls."));
+      // Two steps since plans/176-two-steps-to-start.md: under step 1 stand the ways to what is still missing.
+      check("with the profile sent, step 1 leads to what is missing, and her profile says that a proven account is what the page waits for", sent.words.includes("To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account. My social media accounts Available hours") && sent.words.includes("Your page is not public yet. It goes live by itself once you have proven one Instagram, TikTok or YouTube account."));
+      check("a free host is not asked to set up payouts", sent.words.includes("To do: 2. Confirm who you are. Verify who I am") && !sent.words.includes("Confirm my ID and set up payouts"));
       check("the page is not public yet", (await page(`/h/${handle}`)).status === 404);
 
       const [admin] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, "admin@test.local"));
@@ -220,14 +221,14 @@ async function main() {
       const identity = await import("../src/lib/safety/identity");
       check("with the account confirmed, the page is live at once: no person approved it, and the ID check is not done yet", live.status === "approved" && live.decidedBy === null && (await page(`/h/${handle}`)).status === 200 && !(await identity.identityState(host.id)).passed, live.status);
       const beforeId = await page("/host", host.jar);
-      check("the list still asks her to confirm who she is, and says that she needs it to accept a call", beforeId.words.includes("Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call. Start the check") && beforeId.words.includes("You can do it now, so you can accept your first request right away."));
+      check("the list still asks her to confirm who she is, with its button, and says that she needs it to accept a call", beforeId.words.includes("You need step 2 to accept a call.") && beforeId.words.includes("To do: 2. Confirm who you are. Verify who I am") && beforeId.words.includes("To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account. Available hours"));
       await passIdCheck(host);
       await approve(); // staff press "Approve" on a page that is live already: nothing changes
       const mail = await emailTo(host.email, `Your ${APP_NAME} page is approved`);
       check("going live sends the host one email, with the address of their page", mail?.count === 1 && mail.body.includes(`/h/${handle}`), String(mail?.count));
 
       const approved = await page("/host", host.jar);
-      check("with the ID confirmed, the list has one step left: the calendar", approved.words.includes("Getting started") && approved.words.includes("Set up your calendar: your time zone, the call lengths you offer, and your hours. Available hours") && !approved.words.includes("Start the check"));
+      check("with the ID confirmed, the list has one step left: her hours", approved.words.includes("Getting started") && approved.words.includes("To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account. Available hours") && approved.words.includes("Done: 2. Confirm who you are.") && !approved.words.includes("Confirm my ID"));
       const noHours = await page(`/h/${handle}`);
       check("the page is public, and says the host is not taking calls yet", noHours.status === 200 && noHours.words.includes("is not taking calls at the moment."), String(noHours.status));
       check("a visitor sees the top bar with the ways in", barOf(noHours.text) === "visitor" && linksOf(noHours.text).includes("/signup") && linksOf(noHours.text).includes("/login"));

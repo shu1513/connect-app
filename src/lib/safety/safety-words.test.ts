@@ -21,7 +21,7 @@ import { blockWhatWebSaid, ENGLISH_BLOCK_WEB, type BlockWebSaid } from "./block-
 import { BLOCK_WEB_TERMS } from "./block-web-terms";
 import { blockAfterSaid, blockAgainSaid, blockAgainWhatSaid, blockedSaid, blockLabelSaid, blockTitleSaid, blockWhatSaid, BLOCK_WORDS, byName, declineAndBlockSureSaid, ENGLISH_BLOCK, reportOrBlockSaid, type BlockSaid } from "./block-words";
 import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS, FACE_CHECK_WORDS } from "./face-sentences";
-import { ENGLISH_FACE, FACE_NOTICE_NAME, FACE_TRIES, FACE_WORDS, faceAgreeSaid, faceFailedSaid, faceNoticeTitleSaid, faceNoTriesSaid, faceTriesSaid, type FaceSaid } from "./face-words";
+import { ENGLISH_FACE, FACE_NOTICE_NAME, FACE_TRIES, FACE_WORDS, faceAgreeSaid, faceFailedSaid, faceNoticeTitleSaid, faceNoTriesSaid, faceTriesSaid, faceTriesShown, type FaceSaid } from "./face-words";
 import { REPORT_PAGE_WORDS, REPORT_REFUSALS, REPORT_TERMS } from "./report-sentences";
 import { aboutSaid, ENGLISH_REPORT, noMoneyButSaid, noMoneySaid, pictureSaid, reasonSaid, REPORT_PICTURE_MONTHS, REPORT_PICTURE_WORDS, REPORT_TEXT_MAX, REPORT_WORDS, reportNotice, reportPersonSaid, reportWhatSaid, rulesParts, yourReportSaid, type ReportSaid } from "./report-words";
 import { blockSaidIn, blockWebSaidIn, faceSaidIn, reportSaidIn } from "./said";
@@ -323,6 +323,8 @@ describe("the English reads word for word as the code before the move wrote it",
       expect(FACE_WORDS.tries(left)).toBe(`${left} of 3 tries left for this call`);
       expect(FACE_WORDS.failed(left)).toBe(`That did not pass. Please try again, with your face well lit and nothing covering it. ${left === 1 ? "You have 1 try left." : `You have ${left} tries left.`}`);
     }
+    // The page shows the count only once a try is used: nothing the first time.
+    expect([3, 2, 1].map((left) => faceTriesShown(ENGLISH_FACE, left))).toEqual([null, "2 of 3 tries left for this call", "1 of 3 tries left for this call"]);
     expect(FACE_WORDS.noElsewhere).toBe("You do not have to agree. If you do not, you cannot enter this call, and the customer is not charged for it.");
     expect(FACE_WORDS.noByEye).toBe("You do not have to agree. If you do not, you can still enter this call, and a person on our team compares your pictures by eye instead.");
     expect(FACE_WORDS.enterWithout).toBe("I do not agree: enter without the face check");

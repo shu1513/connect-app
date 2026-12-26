@@ -27,7 +27,7 @@ import { closeUnansweredMoves } from "./move-call";
 import { payOpensAt } from "@/lib/payments/rules";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
 import { receiverLanguages } from "@/lib/receiver-language";
-import { hostIdStand, identityState } from "@/lib/safety/identity";
+import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
 import { IDENTITY_TRIES } from "@/lib/safety/identity-rules";
 import { canBePaidNow } from "@/lib/payments/hosts";
 import { mayStillAct } from "@/lib/safety/may-act";
@@ -104,14 +104,23 @@ export async function tellHostsAboutNewRequests(now: Date, onlyHostId?: string):
       const deadlines = fresh.map((b) => b.respondBy).filter((d): d is Date => d !== null).sort((a, b) => a.getTime() - b.getTime());
       const soonest = deadlines[0];
       const base = (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-      // A host who has not passed the identity check cannot accept yet: she is told here, when it matters, with
-      // the way to the check (plans/82-id-check-before-the-first-call.md).
-      const idStand = hostIdStand(await identityState(hostId, tx));
+      // A host who cannot accept yet is told here, when it matters, what is missing of the two: her ID check and her
+      // payouts (plans/82-id-check-before-the-first-call.md; plans/176-two-steps-to-start.md, part 2). The one
+      // button for it is on her requests, whose address stands right above. A check that is under way has its own
+      // page, which says where it stands.
+      const needs = await acceptNeedsOf(hostId, tx);
       const idLink = `${base}/identity?next=${encodeURIComponent("/host/requests")}`;
       // Written in HER language: the helper has no viewer (plans/171, part 5, piece 5b). Asked through this step,
       // which read her row with its language; the sentences are the areas "booking-email" and "booking-email-terms".
       const H = bookingEmailFor(host, await receiverLanguages(tx).of(host));
-      const idLines = idStand === "passed" ? [] : idStand === "no_tries" ? ["", H.term("idNoTries", () => ({ tries: IDENTITY_TRIES }))] : ["", idStand === "pending" ? H.term("idPending") : H.term("idNeeded"), idLink];
+      const idLines =
+        needs.idStand === "no_tries"
+          ? ["", H.term("idNoTries", () => ({ tries: IDENTITY_TRIES }))]
+          : needs.button !== null
+            ? ["", H.term(needs.button === "both" ? "setupBoth" : needs.button === "identity" ? "idNeeded" : "setupPayouts")]
+            : needs.idStand === "pending"
+              ? ["", H.term("idPending"), idLink]
+              : [];
       const told = await queueEmail(tx, {
         to: host.email,
         // (One request or several: the number chooses the form, in each language its own way.)

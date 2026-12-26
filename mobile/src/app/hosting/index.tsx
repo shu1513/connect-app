@@ -1,12 +1,14 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Share } from "react-native";
+import { Share, View } from "react-native";
 import type { AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { isHosting, shownOf } from "@/lib/hosting-rules";
 import { readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { AccountsCard } from "@/hosting/accounts-card";
+import { AcceptSetup } from "@/requests/accept-setup";
+import { IdNeeded } from "@/requests/id-needed";
 import { CallsPauseBox } from "@/hosting/calls-pause-box";
 import { useOpening } from "@/lib/opening";
 import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
@@ -135,7 +137,31 @@ export default function HostingScreen() {
       {/* Not taking calls after missed calls (plans/99-host-misses-calls.md): why, and the way back, as on the website's Hosting page. */}
       {page.callsPause ? <CallsPauseBox box={page.callsPause} busy={busy === "take-calls-again"} onPress={() => void step("take-calls-again", {})} /> : null}
 
-      {start ? (
+      {/* "Getting started" in two steps (plans/176-two-steps-to-start.md): what step 1 still lacks has a button each
+          under it, and her page's address with "Share" once it is done; under step 2 stands the one button. */}
+      {start?.two ? (
+        <Card>
+          <Heading>{start.title}</Heading>
+          <Words soft>{start.two.intro}</Words>
+          {start.two.steps.map((one) => (
+            <View key={one.key}>
+              <Words>
+                {one.done ? "✓ " : "○ "}
+                {one.line}
+                {one.note ? `\n${one.note}` : ""}
+              </Words>
+              {one.key === "page" && one.missing.includes("profile") ? <Button label={profileSaid.title} kind="plain" disabled={Boolean(page.paused)} onPress={() => router.push("/hosting/profile")} /> : null}
+              {one.key === "page" && one.missing.includes("accounts") && page.accounts ? <Button label={page.accounts.title} kind="plain" onPress={() => router.push("/hosting/accounts")} /> : null}
+              {one.key === "page" && one.missing.includes("calendar") ? <Button label={own.hours} kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
+              {one.key === "page" && start.two!.link ? <Words soft>{start.two!.link}</Words> : null}
+              {one.key === "page" && start.two!.link && profile?.shareUrl ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
+              {one.key === "accept" && start.two!.idNeeded ? <IdNeeded needed={start.two!.idNeeded} /> : null}
+              {one.key === "accept" && start.two!.accept ? <AcceptSetup setup={start.two!.accept} disabled={Boolean(page.paused) || busy !== null} onDone={() => read()} /> : null}
+            </View>
+          ))}
+        </Card>
+      ) : start ? (
+        // A server from before plans/176: the six steps, each with its own button.
         <Card>
           <Heading>{start.title}</Heading>
           <Words soft>{start.intro}</Words>

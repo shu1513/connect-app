@@ -37,57 +37,48 @@ export const HOSTING_FRAME_WORDS = {
    */
   paused: "Your account is paused, so nobody can ask you for a call at the moment, whatever is set up below. <why>Why, and what to do</why>",
 
-  // "Getting started".
+  // "Getting started": two lines (plans/176-two-steps-to-start.md; the founder, 25 December 2026: "there are too many steps").
   startTitle: "Getting started",
-  // One sentence (the founder, 24 December 2026): the ID check's own line in the list says when it is needed.
-  startIntro: "People can ask you for a call once these steps are done.",
+  // One line above the two. It does not say when her page goes live: that happens after her profile and one proven
+  // account, before she has hours.
+  startIntro: "You need step 2 to accept a call.",
   /**
-   * The steps, each as it reads when it is done and while it is still to do. `{n}`: the step's place in the list.
-   * `<sr>`: what only a screen reader is told. `<go>`: the link to where the step is done. The phone apps show a
-   * tick or a ring in place of the first and buttons under the list in place of the second, and say the sentence
-   * without those two stretches: it must read whole without them.
+   * The two steps, each as it reads when it is done and while it is still to do. `{n}`: the step's place in the
+   * list. `<sr>`: what only a screen reader is told; the phone apps show a tick or a ring in its place and say the
+   * sentence without that stretch, so it must read whole without it.
+   *
+   * What is still missing in step 1 has a link each under the line, and the links' words are the names those
+   * places already have ("My host profile", her accounts' title, "Available hours"): a sentence stands once.
    */
   steps: {
-    profile: {
-      done: "<sr>Done:</sr> {n}. Fill in your profile.",
-      toDo: "<sr>To do:</sr> {n}. Fill in your profile. <go>My host profile</go>",
-    },
-    account: {
-      done: "<sr>Done:</sr> {n}. Prove one Instagram, TikTok or YouTube account.",
-      toDo: "<sr>To do:</sr> {n}. Prove one Instagram, TikTok or YouTube account. <go>My social media accounts</go>",
-      /** Before her profile is sent there is nowhere to go yet, and the line under it says so. */
-      toDoLater: "<sr>To do:</sr> {n}. Prove one Instagram, TikTok or YouTube account.",
-      later: "You can do this once your profile is sent (step 1).",
-    },
-    // No person approves a page (plans/62-stand-in-hosts.md, decisions 24 and 27): it goes live once one account is proven.
-    approval: {
-      done: "<sr>Done:</sr> {n}. Your page goes live.",
-      toDo: "<sr>To do:</sr> {n}. Your page goes live.",
+    page: {
+      done: "<sr>Done:</sr> {n}. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.",
+      toDo: "<sr>To do:</sr> {n}. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.",
+      // No person approves a page (plans/62-stand-in-hosts.md, decisions 24 and 27): it goes live once her profile is
+      // sent and one account is proven. Under the line only while something keeps her page from showing.
       notes: {
-        noProfile: "This happens by itself after steps 1 and 2.",
         underage: "Your page is not shown, because your ID check gave an age under 18. Contact support if that is wrong.",
-        provenPaused: "Step 2 is done. Your page goes live when your account is no longer paused.",
-        proven: "Step 2 is done. If your page is not live in a few minutes, contact support.",
-        notProven: "It goes live by itself once you have proven one Instagram, TikTok or YouTube account (step 2).",
+        paused: "Your page goes live when your account is no longer paused.",
+        notLive: "If your page is not live in a few minutes, contact support.",
         declined: "Your page was not approved. Contact support if you think this is a mistake.",
         suspended: "Your page is suspended. Contact support if you think this is a mistake.",
       },
     },
-    identity: {
-      done: "<sr>Done:</sr> {n}. Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call.",
-      toDo: "<sr>To do:</sr> {n}. Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call. <go>Start the check</go>",
-      note: "You can do it now, so you can accept your first request right away.",
-    },
-    payouts: {
-      done: "<sr>Done:</sr> {n}. Set up payouts, so you can be paid for calls.",
-      toDo: "<sr>To do:</sr> {n}. Set up payouts, so you can be paid for calls. <go>Getting paid</go>",
-    },
-    // The sentence keeps the everyday word; its link has the page's name (plans/75-easier-to-use.md, choice S).
-    calendar: {
-      done: "<sr>Done:</sr> {n}. Set up your calendar: your time zone, the call lengths you offer, and your hours.",
-      toDo: "<sr>To do:</sr> {n}. Set up your calendar: your time zone, the call lengths you offer, and your hours. <go>Available hours</go>",
+    accept: {
+      done: "<sr>Done:</sr> {n}. Confirm who you are and set up payouts.",
+      toDo: "<sr>To do:</sr> {n}. Confirm who you are and set up payouts.",
+      // A host whose price is zero (none can be set today, a few old test hosts have one) needs no payout account.
+      idOnlyDone: "<sr>Done:</sr> {n}. Confirm who you are.",
+      idOnlyToDo: "<sr>To do:</sr> {n}. Confirm who you are.",
     },
   },
+  /**
+   * The one button for the ID check and the payout set-up together (plans/176, part 3): Stripe's ID check opens at
+   * once, and Stripe's payout form after it. When one of the two is done already the button does only the other,
+   * and reads as that one's own button does ("Verify who I am", the area "id-check-terms"; "Set up payouts", the
+   * area "payouts").
+   */
+  startBoth: "Confirm my ID and set up payouts",
   /** Under the payouts step in the phone apps, whose reading does not ask Stripe afresh. */
   payoutsLastKnown: "This shows what {app} last knew about your payout account.",
   /** In the phone apps, for a step whose screen the app does not have yet. */
@@ -146,56 +137,84 @@ export type StartFacts = {
   /** Her price is above zero, so she needs a payout account. */
   paid: boolean;
   payoutsReady: boolean;
+  /** Any hours, also hours for members only. */
   hasHours: boolean;
 };
 
-export type StartKey = "profile" | "identity" | "account" | "approval" | "payouts" | "calendar";
+export type StartKey = "page" | "accept";
+/** What step 1 still lacks, in the order the links stand. Her accounts and her hours come after her profile: before it there is nowhere to go for them. */
+export type StartMissing = "profile" | "account" | "calendar";
+/** Which of the two things of step 2 are still open. */
+export type StartOpen = { identity: boolean; payouts: boolean };
 
 /** One step as planned: whether it is done, its two readings as they stand in the words object, and the line under it. */
-export type PlannedStep = { key: StartKey; done: boolean; sentences: { done: string; toDo: string }; note?: string };
+export type PlannedStep = { key: StartKey; done: boolean; sentences: { done: string; toDo: string }; note?: string; missing?: StartMissing[]; open?: StartOpen };
 
 /**
- * "Getting started": what a new host has to do before her first call, in order.
+ * "Getting started": what a new host does, in two steps (plans/176-two-steps-to-start.md, part 1).
  *
- * No person approves a page (plans/62-stand-in-hosts.md, decisions 24 and 27): it goes live once one account is
- * proven, and the third line says so. Its key stays "approval", which the phone app already knows. The identity
- * check comes after that (plans/82-id-check-before-the-first-call.md): her page may be live and people may ask
- * her before it, and she needs it to accept a call.
+ * Step 1 is her page: her profile (with her price), one proven account, and hours. Her page goes live by itself
+ * once her profile is sent and one account is proven (plans/62-stand-in-hosts.md, decisions 24 and 27), also before
+ * she has hours; from then on people can ask her for any time she opens. Step 2 is what she needs to ACCEPT: the
+ * identity check (plans/82-id-check-before-the-first-call.md) and, for a host who charges, a payout account Stripe
+ * has approved. People can ask her before step 2 (plans/176, part 2).
  */
 export function startPlan(facts: StartFacts, steps: StepWords): PlannedStep[] {
   const has = facts.status !== null;
-  const notes = steps.approval.notes;
-  const approvalNote = !has
-    ? notes.noProfile
-    : facts.status === "pending"
+  const notes = steps.page.notes;
+  // Only while something keeps her page from showing, and never about what the links under the line already say.
+  const note =
+    facts.status === "pending"
       ? facts.underage
         ? notes.underage
         : facts.proven
           ? facts.paused
-            ? notes.provenPaused
-            : notes.proven
-          : notes.notProven
+            ? notes.paused
+            : notes.notLive
+          : undefined
       : facts.status === "declined"
         ? notes.declined
         : facts.status === "suspended"
           ? notes.suspended
           : undefined;
+  const missing: StartMissing[] = !has ? ["profile"] : [...(facts.proven ? [] : ["account" as const]), ...(facts.hasHours ? [] : ["calendar" as const])];
+  // Someone with no profile yet has no price yet, and will have one (no price of zero can be set): step 2 names both.
+  const paid = facts.paid || !has;
+  const open: StartOpen = { identity: !facts.identityPassed, payouts: paid && !facts.payoutsReady };
   return [
-    { key: "profile", done: has, sentences: steps.profile },
-    { key: "account", done: facts.proven, ...(has ? { sentences: steps.account } : { sentences: { done: steps.account.done, toDo: steps.account.toDoLater }, note: steps.account.later }) },
-    { key: "approval", done: facts.status === "approved", sentences: steps.approval, note: approvalNote },
-    { key: "identity", done: facts.identityPassed, sentences: steps.identity, note: steps.identity.note },
-    ...(facts.paid ? [{ key: "payouts" as const, done: facts.payoutsReady, sentences: steps.payouts }] : []),
-    { key: "calendar", done: facts.hasHours, sentences: steps.calendar },
+    { key: "page", done: missing.length === 0, sentences: steps.page, missing, ...(note === undefined ? {} : { note }) },
+    { key: "accept", done: !open.identity && !open.payouts, sentences: paid ? steps.accept : { done: steps.accept.idOnlyDone, toDo: steps.accept.idOnlyToDo }, open },
   ];
 }
 
+/**
+ * Whether the list is still shown: until both steps are done and her page is showing. While her page is kept from
+ * showing (not approved yet, declined, suspended) the list stays, with the sentence that says why.
+ */
+export function startShown(facts: StartFacts, plan: ReadonlyArray<{ done: boolean }>): boolean {
+  return !(plan.every((step) => step.done) && facts.status === "approved");
+}
+
+/**
+ * Which button stands under step 2, and wherever she cannot accept yet (plans/176, part 3): "both" starts the ID
+ * check and leads on to the payout form, "identity" and "payouts" do the one that is left. Null when no button
+ * helps: nothing is open, or only an ID check that is already under way or has no tries left (the line that says
+ * so stands there instead, `idNeededWith` in src/lib/safety/identity-words.ts).
+ *
+ * `idStand`: where she stands with the check ("to_do": none started, or the last one did not go through).
+ */
+export type StartButton = "both" | "identity" | "payouts";
+export function startButtonFor(idStand: "passed" | "pending" | "no_tries" | "to_do", payoutsOpen: boolean): StartButton | null {
+  if (idStand === "to_do") return payoutsOpen ? "both" : "identity";
+  return payoutsOpen ? "payouts" : null;
+}
+
 /** One step as it is read: `said` is the whole sentence of its reading, counted, with its marks left in for whoever draws it. */
-export type StartReading = { key: StartKey; done: boolean; said: string; note?: string };
+export type StartReading = { key: StartKey; done: boolean; said: string; note?: string; missing?: StartMissing[]; open?: StartOpen };
 
 /** The list as it is read, in the reader's language: each step's own reading, counted from 1. */
 export function startReadings(facts: StartFacts, steps: StepWords, language: string): StartReading[] {
-  return startPlan(facts, steps).map((step, index) => ({ key: step.key, done: step.done, said: say(step.done ? step.sentences.done : step.sentences.toDo, { n: index + 1 }, language), ...(step.note === undefined ? {} : { note: step.note }) }));
+  return startPlan(facts, steps).map(({ sentences, ...step }, index) => ({ ...step, said: say(step.done ? sentences.done : sentences.toDo, { n: index + 1 }, language) }));
 }
 
 /**
@@ -210,5 +229,5 @@ export function withoutStretches(sentence: string, marks: readonly string[]): st
     .trim();
 }
 
-/** A step's reading as the phone apps say it, after their tick or ring: "1. Fill in your profile." */
-export const startLine = (said: string): string => withoutStretches(said, ["sr", "go"]);
+/** A step's reading as the phone apps say it, after their tick or ring: "2. Confirm who you are and set up payouts." */
+export const startLine = (said: string): string => withoutStretches(said, ["sr"]);

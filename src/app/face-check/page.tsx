@@ -11,7 +11,7 @@ import { say } from "@/lib/home/say";
 import { viewerLanguage } from "@/lib/language";
 import { faceCheckFor } from "@/lib/safety/face-check";
 import { faceCheckBrowserSettings } from "@/lib/safety/face-services";
-import { FACE_NOTICE_NAME, faceAgreeSaid, faceCheckPage, faceDoneFromAppSaid, faceNoticeTitleSaid, faceNoTriesSaid, faceTriesSaid } from "@/lib/safety/face-words";
+import { FACE_NOTICE_NAME, faceAgreeSaid, faceCheckPage, faceDoneFromAppSaid, faceNoticeTitleSaid, faceNoTriesSaid, faceTriesShown } from "@/lib/safety/face-words";
 import { faceSaidIn } from "@/lib/safety/said";
 import { requireActiveUser } from "@/lib/session";
 import { SUPPORT_EMAIL } from "@/lib/terms";
@@ -105,7 +105,7 @@ export default async function FaceCheckPage(props: PageProps<"/face-check">) {
                 words={{
                   agree: faceAgreeSaid(said),
                   start: own.start,
-                  tries: faceTriesSaid(said, state.triesLeft),
+                  tries: faceTriesShown(said, state.triesLeft),
                   done: refusals.done,
                   doneFromApp: faceDoneFromAppSaid(said),
                   backToCall: own.backToCall,

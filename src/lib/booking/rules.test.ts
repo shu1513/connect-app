@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isUuid, movedKeyPart, newRequestKey, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, takenUntil, answerDeadline, canMoveBooking, cardReminderDue, DEFAULT_LENGTHS, earliestStartFor, firstLength, latestRequestAt, isLength, LENGTHS_MOST, lengthsFromEnds, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES, threeLengths, lengthWords, readLengths } from "./rules";
+import { canMakeCalls, isOrdinaryRequest, mayBeAsked, isUuid, movedKeyPart, newRequestKey, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, takenUntil, answerDeadline, canMoveBooking, cardReminderDue, DEFAULT_LENGTHS, earliestStartFor, firstLength, latestRequestAt, isLength, LENGTHS_MOST, lengthsFromEnds, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES, threeLengths, lengthWords, readLengths } from "./rules";
 import { ANSWER_BEFORE_START_MS, KEPT, KEPT_LEAD_MINUTES, keptBookableUntil, keptStartBookable, NOTICE_CHOICES_MINUTES, noticeWords, PAY, payByAtAsking, payByAtYes, proposalExpiresAt, PROPOSAL_HOURS, SHORTEST_NOTICE_MINUTES, touches } from "./rules";
 import { OPEN_EARLY_SECONDS } from "@/lib/calls";
 import { MAX_HOLD_BEFORE_START_MS } from "@/lib/payments/rules";
@@ -355,5 +355,29 @@ describe("the part a moved call's once-only keys carry (plans/131, part 2)", () 
   it("differs for each move, so a reminder or a card email can be written again for the new time", () => {
     expect(movedKeyPart(1)).toBe(":m1");
     expect(movedKeyPart(2)).toBe(":m2");
+  });
+});
+
+// plans/176-two-steps-to-start.md, part 2.
+describe("who may be asked for a time, and who can make a call", () => {
+  it("a host who charges can be asked before Stripe has approved her payout account, and makes no call until then", () => {
+    expect(mayBeAsked({ paid: true, paymentsOn: true })).toBe(true);
+    expect(canMakeCalls({ paid: true, paymentsOn: true, payoutsReady: false })).toBe(false);
+    expect(canMakeCalls({ paid: true, paymentsOn: true, payoutsReady: true })).toBe(true);
+  });
+  it("with payments switched off nobody can ask a host who charges", () => {
+    expect(mayBeAsked({ paid: true, paymentsOn: false })).toBe(false);
+    expect(canMakeCalls({ paid: true, paymentsOn: false, payoutsReady: true })).toBe(false);
+  });
+  it("a host whose price is zero needs no payout account for either", () => {
+    expect(mayBeAsked({ paid: false, paymentsOn: false })).toBe(true);
+    expect(canMakeCalls({ paid: false, paymentsOn: false, payoutsReady: false })).toBe(true);
+  });
+  it("only an ordinary request reaches her before then: not a call right now, a time she keeps, or a call with member time", () => {
+    expect(isOrdinaryRequest({ source: "customer" })).toBe(true);
+    expect(isOrdinaryRequest({ source: "customer", keptTimeId: null, partMonthId: null })).toBe(true);
+    expect(isOrdinaryRequest({ source: "now" })).toBe(false);
+    expect(isOrdinaryRequest({ source: "customer", keptTimeId: "k1" })).toBe(false);
+    expect(isOrdinaryRequest({ source: "customer", partMonthId: "m1" })).toBe(false);
   });
 });

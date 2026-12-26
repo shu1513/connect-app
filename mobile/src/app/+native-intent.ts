@@ -1,5 +1,6 @@
 import { isBankReturn } from "@/lib/call-rules";
 import { APP_SCHEME } from "@/lib/config";
+import { isStayReturn } from "@/lib/hosting-rules";
 
 /**
  * Links into the app, before they open a screen. One link is no screen at all: the way back from a bank after
@@ -11,6 +12,10 @@ import { APP_SCHEME } from "@/lib/config";
  */
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string | null {
   try {
+    // The way back from Stripe's ID check that the one button started (plans/176-two-steps-to-start.md, part 3) is
+    // no screen either: she stays where she pressed the button, which opens Stripe's payout form next. If that link
+    // is what starts the app, it leads to the front page.
+    if (isStayReturn(APP_SCHEME, path)) return initial ? "/" : null;
     return !initial && isBankReturn(APP_SCHEME, path) ? null : path;
   } catch {
     return path;

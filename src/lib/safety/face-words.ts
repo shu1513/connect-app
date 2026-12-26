@@ -67,6 +67,14 @@ export function faceTriesSaid(said: FaceSaid, left: number): string {
   return say(said.own.tries, { left, tries: FACE_TRIES }, said.language);
 }
 
+/**
+ * What the page shows beside the button when it opens: the count only once a try is used (the founder, 25 December
+ * 2026: not "3 of 3 tries left" the first time), and nothing before.
+ */
+export function faceTriesShown(said: FaceSaid, left: number): string | null {
+  return left < FACE_TRIES ? faceTriesSaid(said, left) : null;
+}
+
 /** A check that did not pass, with the tries that are left. */
 export function faceFailedSaid(said: FaceSaid, left: number): string {
   return say(said.refusals.failed, { left }, said.language);

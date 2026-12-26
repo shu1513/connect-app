@@ -1,5 +1,5 @@
 import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
-import { startPayoutsFor } from "@/lib/app-door/payouts";
+import { startPayoutsAfterCheck, startPayoutsFor } from "@/lib/app-door/payouts";
 import type { AppHostingPayoutsStart } from "@/lib/app-door/types";
 import { PayoutSetupError } from "@/lib/payments/hosts";
 import { words } from "@/words/areas";
@@ -11,6 +11,9 @@ import { words } from "@/words/areas";
  *
  *   POST /api/app/hosting/payouts/start             her payout account
  *   POST /api/app/hosting/payouts/start { earlier }  one she had before she moved to another country
+ *   POST /api/app/hosting/payouts/start { check }    right after the ID check that "Confirm my ID and set up payouts"
+ *                                                    started (plans/176, part 3): `url` is null when that check
+ *                                                    does not lead on, and the app shows the check's own screen
  *
  * For an account that is not paused. Answers with Stripe's own page, which the app opens in the
  * phone's browser sheet; a link works once and runs out, so each press asks for a fresh one. When
@@ -24,6 +27,10 @@ export async function POST(request: Request) {
   // `{ earlier: id }`: Stripe's form for a payout account she had before she moved to another country (plans/83, part 2).
   const sent = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   try {
+    if (sent.check !== undefined) {
+      const url = await startPayoutsAfterCheck({ id: me.id, email: me.email, name: me.name }, sent.check);
+      return url === "paused" ? refuse("paused", undefined, undefined, asked.language) : answer({ url } satisfies AppHostingPayoutsStart);
+    }
     return answer({ url: await startPayoutsFor({ id: me.id, email: me.email, name: me.name }, typeof sent.earlier === "string" ? sent.earlier : null) } satisfies AppHostingPayoutsStart);
   } catch (error) {
     // A reason the host can read (no profile yet, or an account in another country than their profile's).

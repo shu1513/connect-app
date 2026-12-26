@@ -7,7 +7,6 @@ import { withNotice } from "@/lib/notice";
 import { publicAppUrl } from "@/lib/payments/hosts";
 import { returnPath } from "@/lib/safe-next";
 import { IdentityError, startIdentityCheck } from "@/lib/safety/identity";
-import { ID_CHECK_REFUSALS } from "@/lib/safety/identity-words";
 import { requireActiveUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
@@ -15,9 +14,10 @@ import { refusalSaid } from "@/words/said";
 /**
  * Sends the person to Stripe's identity pages. The page to go back to afterwards travels along, checked at every step.
  *
- * Pressing the button is the person's agreement to the Identity Check Notice shown above it (plans/46,
- * decision 9). That is written down first, in the version the page showed; only then is Stripe asked for a
- * check. A page that showed an older version of the notice is shown again.
+ * Pressing the button is the person's agreement to the Identity Check Notice linked under it (plans/46,
+ * decision 9; plans/176-two-steps-to-start.md, part 4: no box is ticked any more). That is written down first, in
+ * the version the page carried; only then is Stripe asked for a check. A page that carried an older version of the
+ * notice is shown again.
  *
  * What a refused start has to say travels to the page in its address, already in the reader's language
  * (plans/171, piece 3g).
@@ -29,8 +29,6 @@ export async function startIdentity(formData: FormData) {
   const carry = next ? `?next=${encodeURIComponent(next)}` : "";
   let url: string;
   try {
-    // The tick above the button (plans/62-stand-in-hosts.md, decision 23): without it nothing is written and nothing is started.
-    if (formData.get("own") !== "on") throw new IdentityError(ID_CHECK_REFUSALS.ownNeeded);
     const noticeVersion = await acceptIdentityNotice({ userId: user.id, shown: readShown(formData.get("shown")), now: new Date() });
     url = await startIdentityCheck(user, `${publicAppUrl()}/identity/return${carry}`, noticeVersion);
   } catch (error) {

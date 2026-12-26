@@ -4,7 +4,7 @@
  * settings; nothing of the app's sign-in goes with it.
  */
 import * as WebBrowser from "expo-web-browser";
-import { Linking } from "react-native";
+import { AppState, Linking, Platform } from "react-native";
 import { SERVER_USABLE } from "./auth";
 import { isCalendarFilePage } from "./call-rules";
 import { SERVER } from "./config";
@@ -69,6 +69,28 @@ export async function openOutside(address: string, still: () => boolean = () => 
       () => false,
     );
   }
+}
+
+/**
+ * Waits until the person is back in the app after `openOutside`, for a step that goes on then (the payout form
+ * after the ID check: plans/176-two-steps-to-start.md, part 3). An iPhone's sheet has been closed by the time its
+ * opening answers. An Android phone's browser tab answers at once and lies over the app, which comes to the front
+ * again when the tab is closed.
+ */
+export function backInApp(): Promise<void> {
+  if (Platform.OS !== "android") return Promise.resolve();
+  return new Promise((resolve) => {
+    let away = AppState.currentState !== "active";
+    const listener = AppState.addEventListener("change", (now) => {
+      if (now !== "active") {
+        away = true;
+        return;
+      }
+      if (!away) return;
+      listener.remove();
+      resolve();
+    });
+  });
 }
 
 /**

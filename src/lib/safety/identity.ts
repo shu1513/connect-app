@@ -12,6 +12,7 @@
  * not pass (id-claims.ts). The number is never written anywhere, and nothing
  * Stripe answers is ever put into an error message or a log here.
  */
+import { createHmac } from "node:crypto";
 import { and, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import Stripe from "stripe";
 import { db, schema } from "@/db";
@@ -129,23 +130,67 @@ export async function verifiedAmong(userIds: string[]): Promise<Set<string>> {
  * nothing.
  */
 export async function startIdentityCheck(user: { id: string; email: string }, returnUrl: string, noticeVersion: string): Promise<string> {
+  return (await startNumberedCheck(user, () => returnUrl, noticeVersion)).url;
+}
+
+/**
+ * The same, for a step that must know afterwards WHICH check it started (the one button for the ID check and the
+ * payout set-up, plans/176-two-steps-to-start.md, part 3): the check's own number is made first, so that the address
+ * Stripe sends the person back to can carry it. The number is the id of the check's line here. Nobody else can know
+ * it: it is made with the server's secret from the same label that keeps a press sent twice from starting two
+ * checks, so the two presses also ask Stripe for one and the same address.
+ */
+export async function startNumberedCheck(user: { id: string; email: string }, returnUrlFor: (checkId: string) => string, noticeVersion: string): Promise<{ url: string; checkId: string }> {
   const state = await identityState(user.id);
   if (state.passed) throw new IdentityError(ID_CHECK_REFUSALS.passedAlready);
   if (state.triesLeft === 0) throw new IdentityError(ID_CHECK_REFUSALS.noTriesLeft);
+  // Numbered by every check ever started for this person, so a key is never used twice; and tied to the notice's
+  // version, so two presses under different versions never share one check.
+  // (NOT tied to where Stripe returns to. With the return address in the key, presses sent at the same moment from
+  // several pages would each start a check of their own, past the few tries a person has. Under one key Stripe
+  // gives them one check, or refuses the press that asks for another address.)
+  const idempotencyKey = `identity:${user.id}:${noticeVersion}:${(await db.select({ n: sql<number>`count(*)::int` }).from(schema.identityChecks).where(eq(schema.identityChecks.userId, user.id)))[0].n + 1}`;
+  const checkId = checkNumber(idempotencyKey);
   const session = await stripe().identity.verificationSessions.create(
     {
       type: "document",
       options: { document: { require_matching_selfie: true, require_live_capture: true } },
       metadata: { userId: user.id },
-      return_url: returnUrl,
+      return_url: returnUrlFor(checkId),
     },
-    // Numbered by every check ever started for this person, so a key is never used twice; and tied to the notice's
-    // version, so two presses under different versions never share one check.
-    { idempotencyKey: `identity:${user.id}:${noticeVersion}:${(await db.select({ n: sql<number>`count(*)::int` }).from(schema.identityChecks).where(eq(schema.identityChecks.userId, user.id)))[0].n + 1}` },
+    { idempotencyKey },
   );
-  await db.insert(schema.identityChecks).values({ userId: user.id, stripeSessionId: session.id, status: session.status === "requires_input" ? "started" : session.status, noticeVersion }).onConflictDoNothing();
+  await db.insert(schema.identityChecks).values({ id: checkId, userId: user.id, stripeSessionId: session.id, status: session.status === "requires_input" ? "started" : session.status, noticeVersion }).onConflictDoNothing();
   if (!session.url) throw new IdentityError(ID_CHECK_REFUSALS.noStripePage);
-  return session.url;
+  return { url: session.url, checkId };
+}
+
+/** A check's own number, in the form of the ids of its table: made from its label with the server's secret, so it cannot be guessed. */
+function checkNumber(label: string): string {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (!secret) throw new Error("BETTER_AUTH_SECRET is not set. Check .env.local.");
+  const hex = createHmac("sha256", secret).update(`identity-check:${label}`).digest("hex");
+  // (The two fixed digits make it a well-formed id of the random kind, like every other id of the table.)
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+/** How long after it was started a check still leads on to the payout form (plans/176, part 3). */
+export const PASS_ON_MINUTES = 60;
+
+/**
+ * Whether the person who comes back from Stripe's ID check with this number is led on to Stripe's payout form
+ * (plans/176, part 3): the check with that number is theirs, was started less than an hour ago, and Stripe says of
+ * it "verified" or "processing". A check that was only opened and left counts as neither, and so does one that
+ * did not go through. Asked AFTER the result was read from Stripe (`refreshIdentity`). Whether she still needs a
+ * payout account is the caller's question.
+ */
+export async function leadsOnAfterCheck(userId: string, checkId: unknown, now: Date): Promise<boolean> {
+  if (typeof checkId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(checkId)) return false;
+  const [check] = await db.select({ userId: schema.identityChecks.userId, status: schema.identityChecks.status, adult: schema.identityChecks.adult, createdAt: schema.identityChecks.createdAt }).from(schema.identityChecks).where(eq(schema.identityChecks.id, checkId));
+  if (!check || check.userId !== userId) return false;
+  if (now.getTime() - check.createdAt.getTime() >= PASS_ON_MINUTES * 60_000) return false;
+  // ("verified" with an age under 18 pauses the account: nobody is led on from that.)
+  return check.status === "processing" || (check.status === "verified" && check.adult !== false);
 }
 
 /** What Stripe says about a check without any special permission: where it stands, and what kind of document it was. */

@@ -25060,3 +25060,115 @@ not scrolled to the answer.
 minutes away), so by the founder's rule I read the whole change line by line myself. Nothing more to change.
 
 **For the lawyer.** docs/for-the-lawyer.md, section 123.
+
+## Two steps to start, requests before payouts, one button, the short ID page (25 December 2026)
+
+**What was asked.** The founder, looking at the six lines of "Getting started": "I think that there are too many
+steps", with the two steps he wanted; a link for the host to share "because at that stage people can already book the
+host"; one button for the ID check and the payout set-up together; and of our own page before Stripe's ID check, "the
+whole page can go". The plan: plans/176-two-steps-to-start.md.
+
+**What was built.** Website and both phone apps; no change to the database.
+- "Getting started" has two lines under "You need step 2 to accept a call.": "1. Set up your page: your profile, your
+  price, your hours, and one Instagram, TikTok or YouTube account." with a link for each thing still missing, and,
+  once it is ticked and her page is showing, her page's address with "Share my link"; and "2. Confirm who you are and
+  set up payouts." with one button. The list goes away when both are ticked and her page is showing.
+- People can ask a host before Stripe has approved her payout account. A new fact stands beside "Stripe has approved
+  her" (`canTakePaid`): "may be asked for a time" (`takesRequests`; `mayBeAsked`, `canMakeCalls` in
+  src/lib/booking/rules.ts). Her page, the booking box, her free times, the sending of an ordinary request, "Hosts to
+  explore", the week bars, "Notify me" and the suggestions read the new one. "Call now", a time set aside, "Propose
+  another time" and "Accept" still need Stripe's yes, and the server refuses them without it. Asking saves the
+  customer's card and holds nothing, as before; a request still ends after 24 hours.
+- On a request she cannot accept yet, one button stands where "Accept" and "Propose another time" would be:
+  "Confirm my ID and set up payouts", or the one of the two that is left ("Confirm my ID", "Set up payouts",
+  "Continue payout setup"). "Decline" stays. The same button stands under line 2.
+- The button starts Stripe's ID check with a return address that carries that one check's own number. Coming back
+  from exactly that check, hers, under an hour old and sent in at Stripe, she is led straight on to Stripe's payout
+  form (src/app/host/actions.ts `startAcceptSetup`, src/lib/safety/identity.ts `leadsOnAfterCheck`,
+  src/app/identity/return/page.tsx). In the apps: Stripe's ID sheet, then Stripe's payout sheet
+  (mobile/src/requests/accept-setup.tsx).
+- The page "Confirm who I am" has no notice in a box and no box to tick: its sentence, the button "Confirm my ID",
+  the tries left once a try is used (the founder on the picture of the phone's screen, 25 December 2026: not
+  "3 of 3 tries left" the first time; website and apps; the same for the face check before a call, whose page
+  the apps open too: `faceTriesShown`), its sentence in the founder's words of the same day (why first, and what
+  she does next: "To confirm who you are and that you are 18 or older, follow Stripe's identity confirmation
+  steps.", with "Stripe" a link to Stripe's own page about its ID
+  check, `STRIPE_ID_HELP`; the app's answer carries it as `whatLine`, and the plain sentence for an older copy),
+  its button "Verify who I am" (his words too; before: "Confirm my ID"; the button for both steps keeps its
+  words, and so does "Confirm my ID" on the Account page, which leads to this page),
+  and one small line, "By continuing you agree to the Identity Check Notice." with a link. The press
+  is written down as her agreement to the notice in effect, as before. The same small line stands under every button
+  that starts an ID check.
+- The email of plan 175 is one sentence, "You can now receive payments.", and leads to her requests when one waits,
+  else to her Hosting page. The email about a new request names what she still needs ("Before you can accept it,
+  confirm your ID and set up payouts. The button is on that page."). The email "your page is approved" says the new
+  rule. No email was added.
+- The three agreements that are not online yet were corrected in place (Identity Check Notice and Host Agreement of
+  23 December, Privacy Policy of 25 December).
+- A copy of the phone app from before this change keeps working: the server still sends it the six old steps, the
+  notice in full and the old box's sentence, and no longer asks for the tick.
+- New and changed sentences are English in every language until the founder says "translate".
+
+**Whose choices.** The founder's: two steps, her link under line 1, requests before the ID check and the bank, one
+button, no notice box and no tick. Mine, as the plan's "The founder's to say" writes them: every wording, her page
+going live before she has hours (today's rule), nothing new for a slow Stripe (24 hours as today), and the small line
+until the lawyer answers. Also mine: someone with no profile yet reads line 2 in full (she will have a price).
+
+**Checked.** Unit tests (website 4642, phone app 702, all pass), types and lint for both. For real, on a private
+database with Stripe's test mode: the new `scripts/two-steps-check.ts` (49 lines: the two lines and her link on the
+real pages; two customers ask with real test cards; "Accept", "Propose another time" and a time set aside refused;
+the button on her pages and in what the phone app is told; her agreement written down; the passing on only from her
+own fresh check; a test payout account Stripe approved; the helper's one email; she accepts). And the older ones,
+brought up to date where they named the six steps or the tick: `payouts-ready-check`, `id-before-call-check`,
+`app-hosting-check`, `app-booking-check`, `app-requests-check`, `verified-check`, `agreements-check`,
+`country-change-check`, `journey-check`, `stand-in-check`, `hosting-browser-check`; all pass. (`app-home-check` has
+one line that fails in a fresh database for a reason outside this change: the apps' membership switch is off there.)
+By hand in a hidden browser: the button on her Hosting page, Stripe's own test page for the ID check with "success",
+and from there straight to the first page of Stripe's payout form, with no page of ours in between.
+On the iPhone simulator, with the app's test build against the same private database: the Hosting screen with the
+two lines, her link and the one button; her requests with the button in place of "Accept"; the button pressed from a
+request: Stripe's ID sheet (test page, "success"), the link back, Stripe's payout form in a second sheet by itself,
+and her requests again with "Continue payout setup"; the short ID screen.
+Not checked: the Android phone; Stripe's real ID pages with a real document; an email really sent.
+
+**Astra's read of the code, and what was done.** Astra (gpt-6.3-astra, high effort) found no way to a paid call, a
+hold or a charge without Stripe's yes, and confirmed that the agreement to the notice is written down, with the
+version shown, before Stripe is asked. Seven points. Taken:
+- In the phone app the link back from Stripe's ID check opened the app's ID screen, and the payout form never
+  opened. (The walk on the simulator showed exactly this.) The one button now asks for a second fixed return page,
+  /identity/done/stay, whose link opens no screen of the app (`connect://stay`, mobile/src/app/+native-intent.ts),
+  so she stays where she pressed the button; the app closes the first sheet when that link arrives and opens the
+  payout form. Walked again on the simulator after the fix.
+- After each sheet the app asks Stripe how the check and the account stand, so the screen read next is up to date.
+- A paused account gets no button under line 2 on the website (the press only led to the page about the pause).
+**Who reviewed.** Astra read the build (commit 179aaf48). CodeRabbit first answered twice that its review limit
+was reached, then reviewed commit 21b8403c after all: five minor points, none on money or safety. Taken: the app's
+Hosting check expected the button for both steps also where no Stripe key is set. Not taken, with the reason: on an
+iPhone whose browser sheet cannot open, the payout step is asked for too early and she lands on "Confirm who I am"
+(rare, nothing is lost, the page shows where she stands); three points about a host whose price is zero (the email
+about a new request, the approval email, both naming payouts she would not need): no host has a price of zero any
+more, the lowest price is $1; and the email "You can now receive payments." counting a request of a closed account
+whose clean-up failed (it would open an empty list, once). The words changed after that review (the founder's
+sentence and button for the ID page, the tries line of the face check) were read line by line by me, Fable, who
+wrote them; the automatic security check of each commit also read them and found the one point named below.
+
+Not taken, with the reason: a press whose answer from Stripe was lost, tried again from ANOTHER page within a day,
+is refused by Stripe (same key, other return address). Putting the return address into the key was tried and taken
+out again: the automatic security check of the commit showed that presses sent at the same moment from several
+pages would then each start a check of their own, past the three tries a person has, and each check costs money.
+From the page she first pressed on, a second press works. Also not taken: "Accept" still sent to an installed older copy of the app while payouts are open (that
+copy would otherwise show only "Decline" with no word why; pressed, "Accept" is refused in the sentence that says
+what to do); the list going away for a host who hid her own page and finished both steps (hiding is her own switch,
+which stands on the same page); the email about a new request not naming an ID check that is still open at Stripe
+when payouts are open too (one sentence in the email; her page shows both).
+
+**Older check lines that had fallen behind, found on the way and corrected.** `journey-check` (three lines about
+sentences that plans 153 and 157 and "less to read" had already removed) and `app-requests-check` (the website's page
+of an ended request leads a host to her list since plan 143).
+
+**For the lawyer.** docs/for-the-lawyer.md, section 124: whether one line with a link is a valid consent for face
+data; whether the promise "this check is my own" may stand in the notice without a tick; whether a customer must be
+told that a host cannot accept yet.
+
+**To do when it goes online.** No migration. The live site needs "Manual Deploy" at Render. The phone apps need a
+new build to show the two lines and the one button; until then an installed copy shows the six old lines and works.

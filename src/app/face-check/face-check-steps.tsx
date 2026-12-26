@@ -20,7 +20,7 @@ const Liveness = dynamic(() => import("./liveness"), { ssr: false, loading: Wait
  * The sentences this part shows, made on the server in the reader's language (they name the support address, which
  * only the server knows). `loading`: "Loading…", the word of a call's page (the area "call").
  */
-export type FaceCheckStepWords = { agree: string; start: string; tries: string; done: string; doneFromApp: string; backToCall: string; notReached: string; cameraProblem: string; loading: string };
+export type FaceCheckStepWords = { agree: string; start: string; /** Null before a first try is used. */ tries: string | null; done: string; doneFromApp: string; backToCall: string; notReached: string; cameraProblem: string; loading: string };
 
 /**
  * The steps of one face check on its page (plans/62-stand-in-hosts.md, part 4): the box that must be ticked (for a
@@ -115,7 +115,7 @@ export function FaceCheckSteps(props: { callId: string; noticeVersion: string; a
           <button type="button" onClick={start} disabled={busy || (!props.agreed && !ticked)} className="mt-3 rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50">
             {words.start}
           </button>
-          <span className="ms-3 opacity-70">{tries}</span>
+          {tries && <span className="ms-3 opacity-70" data-face-tries>{tries}</span>}
         </>
       )}
     </div>

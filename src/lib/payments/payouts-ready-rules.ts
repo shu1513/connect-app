@@ -1,7 +1,8 @@
 /**
- * A host's hours go live by themselves when Stripe approves her payout account
- * (plans/175-hours-live-when-stripe-approves.md): how often the helper asks Stripe about an account that is not
- * ready yet, and the words of the one email she gets when the helper is the first to learn that it is.
+ * The helper learns by itself when Stripe approves a host's payout account
+ * (plans/175-hours-live-when-stripe-approves.md): how often it asks Stripe about an account that is not ready yet,
+ * and the words of the one email she gets when the helper is the first to learn that it is. (Since
+ * plans/176-two-steps-to-start.md her hours are live before that; what Stripe's yes brings is that she can accept.)
  *
  * No database and no network.
  */
@@ -43,14 +44,14 @@ export function readPayoutsReadyKey(key: string): { accountId: string } | null {
 }
 
 /**
- * The email. The sentence is the founder's (24 December 2026). It says her hours are live only when they are: her page can be found and has hours open to everyone.
- * Otherwise it says only that the account is ready, and leads to her Hosting page.
+ * The email. The sentence is the founder's (24 December 2026), and it stands alone: people can ask her before
+ * Stripe approves her (plans/176-two-steps-to-start.md), so nothing about her hours changes at this moment.
+ * `link`: her requests when one is waiting for her answer, her Hosting page otherwise.
  *
  * Written for the host who receives it: `said` is her words (./payout-email-in.ts), English when left out
  * (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5h).
  */
-export function payoutsReadyWords(facts: { name: string; hoursLive: boolean; pageLink: string; hostingLink: string }, said: PayoutEmailSaid = PAYOUT_EMAIL_IN_ENGLISH): { subject: string; text: string } {
+export function payoutsReadyWords(facts: { name: string; link: string }, said: PayoutEmailSaid = PAYOUT_EMAIL_IN_ENGLISH): { subject: string; text: string } {
   const { email, language } = said;
-  const lines = facts.hoursLive ? [say(email.readyHoursLive, {}, language), "", facts.pageLink] : [say(email.ready, {}, language), "", facts.hostingLink];
-  return { subject: say(email.readySubject, {}, language), text: [said.frame.hi(facts.name), "", ...lines].join("\n") };
+  return { subject: say(email.readySubject, {}, language), text: [said.frame.hi(facts.name), "", say(email.ready, {}, language), "", facts.link].join("\n") };
 }

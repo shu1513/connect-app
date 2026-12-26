@@ -176,7 +176,8 @@ async function main() {
     console.log("\n3. She is told when it matters: the email about a new request names the check");
     await tellHostsAboutNewRequests(now, ana.id);
     const told = await requestEmail(ana);
-    check("the email about Ben's request says to confirm who she is, with the way there", Boolean(told?.body.includes(HOST_ID_WORDS.inEmail) && told.body.includes("/identity?next=%2Fhost%2Frequests") && told.body.includes("/host/requests")));
+    // (The one button for it is on her requests, whose address the email carries: plans/176-two-steps-to-start.md.)
+    check("the email about Ben's request says to confirm her ID, on her requests", Boolean(told?.body.includes(HOST_ID_WORDS.inEmail) && told.body.includes("/host/requests") && !told.body.includes("/identity")), told?.body);
 
     console.log("\n4. With the check passed, each of them works");
     await pass(ana);

@@ -44,7 +44,7 @@ import { stripePublishableKey } from "@/lib/payments/stripe";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
 import { namedInside } from "./people";
-import { acceptNeeds, answerFor, calendarZoneOf } from "./requests";
+import { acceptNeeds, answerFor, calendarZoneOf, setupFor } from "./requests";
 import { mayInApp } from "./rules";
 import { partOfferLine } from "@/lib/membership/part-words";
 import type { AppBooking, AppBookSummary, AppSwitches } from "./types";
@@ -211,7 +211,7 @@ async function hostPart(found: RequestPage, paused: boolean, language: Language)
     // request is not refused (it only tidies up), so she is still offered that. For a call asked for "now" she is
     // offered nothing: it is answered on "Available now", which a paused account cannot use, and whose list no
     // longer has the request. Proposing another time is refused to a paused host too, so it is not offered either.
-    answer: booking.stage !== "waiting" || (paused && booking.source === "now") ? null : { ...answerFor(booking, name, await calendarZoneOf(booking.hostId), paused ? null : await acceptNeeds(booking.hostId, language), booking.source !== "now" && (await requestsWithTimeTaken([booking.id])).has(booking.id), language), ...(paused ? { accept: null, propose: null, taken: null } : {}) },
+    answer: booking.stage !== "waiting" || (paused && booking.source === "now") ? null : { ...answerFor(booking, name, await calendarZoneOf(booking.hostId), paused ? null : await acceptNeeds(booking.hostId, language), booking.source !== "now" && (await requestsWithTimeTaken([booking.id])).has(booking.id), language, paused ? undefined : await setupFor(booking.hostId, language)), ...(paused ? { accept: null, propose: null, taken: null } : {}) },
   };
 }
 

@@ -1,11 +1,12 @@
 /**
- * A host's hours go live by themselves when Stripe approves her payout account
+ * The helper learns by itself when Stripe approves a host's payout account
  * (plans/175-hours-live-when-stripe-approves.md).
  *
  * Until this part the app learned of Stripe's yes only when the host opened her Hosting page (or the app's payout
  * screen) again. Now the always-on helper asks Stripe about every host whose account is not ready yet, often at
  * first and seldom later (payouts-ready-rules.ts). The answer is written down by the same function as always
- * (`refreshPayoutsReady`), so her page takes calls and she stands in "Hosts to explore" from that moment.
+ * (`refreshPayoutsReady`), so she can accept the requests she has from that moment. (Her page shows her times and
+ * she stands in "Hosts to explore" before it: plans/176-two-steps-to-start.md, part 2.)
  *
  * When the helper is the first to learn that her account is ready, she gets one email. A host who read "Your
  * payout account is ready" on a screen of hers first gets none. One email for one account, ever: the mark is
@@ -14,8 +15,6 @@
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { errorSummary, queueEmail } from "@/lib/email";
-import { findableWithOpenHours } from "@/lib/profiles/search";
-import { switches } from "@/lib/safety/switches";
 import { receiverLanguages } from "@/lib/receiver-language";
 import { refreshPayoutsReady, type ReadyStep } from "./hosts";
 import { payoutEmailSaid } from "./payout-email-said";
@@ -63,16 +62,15 @@ export async function refreshWaitingPayouts(now: Date, only?: { hostIds: string[
 async function writePayoutsReadyEmail(tx: ReadyStep, userId: string, accountId: string): Promise<void> {
   // Everything is read inside the step itself: it holds her settings, and must not wait for a second connection.
   const [host] = await tx
-    .select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, language: schema.user.language, handle: schema.hostProfiles.handle })
+    .select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, language: schema.user.language })
     .from(schema.user)
-    .leftJoin(schema.hostProfiles, eq(schema.hostProfiles.userId, schema.user.id))
     .where(eq(schema.user.id, userId));
   if (!host || host.closedAt) return;
-  // Her hours are not live while the founder's switch "No new requests for calls" is on: nobody can ask her then.
-  const hoursLive = host.handle !== null && !(await switches(tx)).requestsOff && (await findableWithOpenHours(userId, tx));
+  // The link opens her requests when one is waiting for her answer, and her Hosting page otherwise (plans/176).
+  const waiting = await tx.$count(schema.bookings, and(eq(schema.bookings.hostId, userId), eq(schema.bookings.stage, "waiting")));
   // Written in HER language (plans/171, piece 5h): the helper has no reader of its own. Asked inside the step, like the rest.
   const language = await receiverLanguages(tx).of(host);
-  const words = payoutsReadyWords({ name: host.name, hoursLive, pageLink: `${appUrl()}/h/${host.handle}`, hostingLink: `${appUrl()}/host` }, payoutEmailSaid(language));
+  const words = payoutsReadyWords({ name: host.name, link: `${appUrl()}${waiting > 0 ? "/host/requests" : "/host"}` }, payoutEmailSaid(language));
   await queueEmail(tx, { to: host.email, subject: words.subject, text: words.text, key: payoutsReadyKey(accountId) });
 }
 

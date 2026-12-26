@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, bytesOf, changeBody, consentKey, countryStartOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm } from "./hosting-rules";
+import { applyBody, bytesOf, changeBody, consentKey, countryStartOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -75,6 +75,33 @@ describe("the server's answer for the Hosting screens", () => {
     expect(shareUrl).toBe("https://connect.example/h/hana");
     expect(isHosting({ ...hosting(), profile: before })).toBe(true);
     expect(isHosting({ ...hosting(), profile: { ...profile, shareUrl: 7 } })).toBe(false);
+  });
+  // plans/176-two-steps-to-start.md: the two steps, her page's address, and the one button under step 2.
+  it("takes \"Getting started\" in two steps, with the one button; and still an answer without them", () => {
+    const agree = { line: "By continuing you agree to the <notice>Identity Check Notice</notice>.", name: "identity-check-notice", version: "2026-12-05", href: "/identity-notice?version=2026-12-05" };
+    const two = {
+      intro: "You need step 2 to accept a call.",
+      steps: [
+        { key: "page", done: false, line: "1. Set up your page.", note: null, missing: ["accounts", "calendar"] },
+        { key: "accept", done: false, line: "2. Confirm who you are and set up payouts.", note: null, missing: [] },
+      ],
+      link: null,
+      accept: { does: "both", button: "Confirm my ID and set up payouts", agree },
+      idNeeded: null,
+    };
+    const withTwo = (over: Record<string, unknown>) => ({ ...hosting(), start: { ...hosting().start, two: { ...two, ...over } } });
+    expect(isHosting(withTwo({}))).toBe(true);
+    expect(isHosting(hosting())).toBe(true);
+    expect(isHosting(withTwo({ link: "/h/maya", accept: { does: "payouts", button: "Set up payouts", agree: null }, idNeeded: { line: "Your ID check is still being looked at.", button: "See my check" } }))).toBe(true);
+    expect(isHosting(withTwo({ accept: null }))).toBe(true);
+    // A button that starts an ID check without its notice is no answer; nor is a step of another name, or a screen the app does not have.
+    expect(isHosting(withTwo({ accept: { does: "both", button: "Confirm my ID and set up payouts", agree: null } }))).toBe(false);
+    expect(isHosting(withTwo({ accept: { does: "identity", button: "Confirm my ID", agree: { ...agree, version: "" } } }))).toBe(false);
+    expect(isHosting(withTwo({ accept: { does: "other", button: "…", agree: null } }))).toBe(false);
+    expect(isHosting(withTwo({ steps: [{ ...two.steps[0], key: "profile" }] }))).toBe(false);
+    expect(isHosting(withTwo({ steps: [{ ...two.steps[0], missing: ["website"] }] }))).toBe(false);
+    expect(isHosting(withTwo({ link: 7 }))).toBe(false);
+    expect(isHosting(withTwo({ idNeeded: undefined }))).toBe(false);
   });
   it("is not taken when a part is missing or of another kind", () => {
     expect(isHosting(null)).toBe(false);
@@ -266,3 +293,12 @@ describe("the payout account at Stripe", () => {
   });
 });
 
+describe("the way back from Stripe's ID check that opens no screen (plans/176, part 3)", () => {
+  it("is the one fixed link, and nothing else", () => {
+    expect(isStayReturn("connect", "connect://stay")).toBe(true);
+    expect(isStayReturn("connect", "connect://stay?x=1")).toBe(true);
+    expect(isStayReturn("connect", "connect://stay/")).toBe(true);
+    for (const other of ["connect://identity", "connect://stayhere", "connect://hosting/stay", "https://stay", "other://stay", "", null, undefined]) expect(isStayReturn("connect", other)).toBe(false);
+    expect(isStayReturn("not a scheme", "not a scheme://stay")).toBe(false);
+  });
+});

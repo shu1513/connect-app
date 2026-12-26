@@ -10,7 +10,7 @@ import { AGREEMENT_REFUSALS } from "@/legal/refusal-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { FRAME_WORDS } from "@/lib/home/frame-words";
-import { ID_CHECK_WORDS } from "@/lib/home/id-check-words";
+import { ID_CHECK_WORDS, STRIPE_ID_HELP } from "@/lib/home/id-check-words";
 import { isRefusal, Refusal } from "@/lib/home/refusal";
 import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
 import { sentencesOf, translated } from "@/lib/home/translated";
@@ -20,6 +20,7 @@ import { refusalAreas, refusalSaid, saidIn } from "@/words/said";
 import { IdentityError } from "./identity";
 import { idCheckTitle, idNeededSaid } from "./identity-said";
 import {
+  agreePlain,
   agreeSaid,
   HOST_ID_WORDS,
   hostIdNeededWords,
@@ -33,6 +34,7 @@ import {
   refusalWords,
   startButton,
   triesSaid,
+  whatPlain,
 } from "./identity-words";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -59,14 +61,17 @@ describe("the identity check's areas (plans/171, part 3, piece 3g)", () => {
   });
 
   it("what a person agrees to is an area of its own, of exactly these four sentences, word for word", () => {
+    // plans/176-two-steps-to-start.md, part 4: one small line with a link to the notice; no box is ticked.
     expect(ID_CHECK_TERMS).toEqual({
-      agree: "By pressing the button you confirm that you have read this notice, and you agree that Stripe, for {app}, compares a picture of your face with your identity document as it describes.",
+      agree: "By continuing you agree to the <notice>Identity Check Notice</notice>.",
       own: "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me.",
-      start: "I agree, continue to Stripe",
-      startAgain: "I agree, start a new check at Stripe",
+      start: "Verify who I am",
+      startAgain: "Start a new check",
     });
-    expect(agreeSaid(ID_CHECK_TERMS, "en")).toBe(`By pressing the button you confirm that you have read this notice, and you agree that Stripe, for ${APP_NAME}, compares a picture of your face with your identity document as it describes.`);
-    expect([startButton(ID_CHECK_TERMS, false), startButton(ID_CHECK_TERMS, true)]).toEqual(["I agree, continue to Stripe", "I agree, start a new check at Stripe"]);
+    // With its marks for whoever draws the link; and plain, for a copy of the phone app from before then.
+    expect(agreeSaid(ID_CHECK_TERMS, "en")).toBe("By continuing you agree to the <notice>Identity Check Notice</notice>.");
+    expect(agreePlain(ID_CHECK_TERMS, "en")).toBe("By continuing you agree to the Identity Check Notice.");
+    expect([startButton(ID_CHECK_TERMS, false), startButton(ID_CHECK_TERMS, true)]).toEqual(["Verify who I am", "Start a new check"]);
     // None of them stands in an area a round of translating takes without the lawyer.
     const agreed = Object.values(ID_CHECK_TERMS) as string[];
     expect(sentencesOf(ID_CHECK_WORDS).filter((one) => agreed.includes(one.english))).toEqual([]);
@@ -76,7 +81,9 @@ describe("the identity check's areas (plans/171, part 3, piece 3g)", () => {
 describe('the page "Confirm who I am" reads in English as it always did', () => {
   it("the page's own sentences", () => {
     expect(ID_CHECK_WORDS.passed).toBe("Done. Your identity is confirmed.");
-    expect(ID_CHECK_WORDS.what).toBe("Stripe checks your photo ID and a selfie to confirm that you are 18 or older.");
+    expect(ID_CHECK_WORDS.what).toBe("To confirm who you are and that you are 18 or older, follow <stripe>Stripe</stripe>'s identity confirmation steps.");
+    expect(whatPlain(ID_CHECK_WORDS)).toBe("To confirm who you are and that you are 18 or older, follow Stripe's identity confirmation steps.");
+    expect(STRIPE_ID_HELP).toBe("https://support.stripe.com/questions/stripe-identity-faq");
     expect(ID_CHECK_WORDS.pending).toBe("Your last check is still being looked at. This usually takes a minute or two.");
     // The website wrote the second sentence after the first by hand.
     expect(ID_CHECK_WORDS.pendingReload).toBe(`${ID_CHECK_WORDS.pending} Reload this page to see the result.`);
@@ -131,7 +138,7 @@ describe('the page "Confirm who I am" reads in English as it always did', () => 
     );
     expect(ID_CHECK_EMAILS.holderEmail).not.toMatch(/@|name/i);
     expect([HOST_ID_WORDS.inEmail, HOST_ID_WORDS.inEmailPending, HOST_ID_WORDS.inEmailNoTries]).toEqual([
-      "Before you can accept it, confirm who you are with a photo of your ID and a selfie. It takes a few minutes:",
+      "Before you can accept it, confirm your ID. The button is on that page.",
       "Before you can accept it, your ID check has to be finished. See where it stands:",
       "Before you can accept it, you need to confirm who you are, and you have used all 3 tries of the ID check. Please write to us.",
     ]);
@@ -180,7 +187,6 @@ describe("the line a host reads until she has passed (plans/82)", () => {
 describe("what the server refuses with", () => {
   it("reads in English as it always did", () => {
     expect(ID_CHECK_REFUSALS).toEqual({
-      ownNeeded: "Please tick the box first: this check must be your own, with your own ID.",
       passedAlready: "You have already passed the identity check.",
       noTriesLeft: "You have used all your tries. Please write to us.",
       noStripePage: "Stripe did not return a page to go to. Please try again.",
@@ -217,7 +223,7 @@ describe("what the server refuses with", () => {
     for (const sentence of [...Object.values(ID_CHECK_REFUSALS), ...Object.values(AGREEMENT_REFUSALS)]) expect(all.filter((one) => one === sentence), sentence).toHaveLength(1);
     // Found there for a reader of another language (English until the founder says "translate").
     const german = saidIn(["id-check-refusals", "agreement-refusals"], "de");
-    expect(german.get(ID_CHECK_REFUSALS.ownNeeded)).toBeTruthy();
+    expect(german.get(ID_CHECK_REFUSALS.passedAlready)).toBeTruthy();
     expect(german.get(AGREEMENT_REFUSALS.changed)).toBeTruthy();
   });
 });
@@ -233,7 +239,7 @@ describe("another language orders a sentence its own way", () => {
     "needed.noTries": [ID_CHECK_WORDS.needed.noTries, "Die Ausweisprüfung: {tries, plural, one {# Versuch} other {alle # Versuche}} verbraucht. Schreib uns bitte."],
     "needed.buttonPending": [ID_CHECK_WORDS.needed.buttonPending, "Stand meiner Prüfung"],
   });
-  const terms = translated(ID_CHECK_TERMS, { agree: [ID_CHECK_TERMS.agree, "Für {app} vergleicht Stripe dein Gesicht mit deinem Ausweis, wie dieser Hinweis es beschreibt. Mit dem Knopf stimmst du zu."] });
+  const terms = translated(ID_CHECK_TERMS, { agree: [ID_CHECK_TERMS.agree, "Dem <notice>Identity Check Notice</notice> stimmst du zu, wenn du weitermachst."] });
 
   it("the page's sentences", () => {
     expect(triesSaid(german, 2, "de")).toBe("Von 3 Versuchen noch 2 übrig");
@@ -242,7 +248,8 @@ describe("another language orders a sentence its own way", () => {
     expect(noticeTitleSaid(german, "Identity Check Notice", true, "de")).toBe("Entwurf, noch nicht in Kraft: Identity Check Notice");
     expect(noticeTitleSaid(german, "Identity Check Notice", false, "de")).toBe("Identity Check Notice");
     expect(refusalWords(german, "same_id_gone", "de")).toBe(`Für ein neues Konto bei ${APP_NAME} kann dieser Ausweis nicht verwendet werden.`);
-    expect(agreeSaid(terms, "de")).toBe(`Für ${APP_NAME} vergleicht Stripe dein Gesicht mit deinem Ausweis, wie dieser Hinweis es beschreibt. Mit dem Knopf stimmst du zu.`);
+    expect(agreeSaid(terms, "de")).toBe("Dem <notice>Identity Check Notice</notice> stimmst du zu, wenn du weitermachst.");
+    expect(agreePlain(terms, "de")).toBe("Dem Identity Check Notice stimmst du zu, wenn du weitermachst.");
     // A sentence with no translation yet stays the English one.
     expect(refusalWords(german, "same_id", "de")).toBe(refusalWords(ID_CHECK_WORDS, "same_id", "en"));
     expect(german.passed).toBe(ID_CHECK_WORDS.passed);
@@ -265,6 +272,8 @@ describe("the pages, the door and the app's screen say nothing by themselves", (
     "../../app/identity/actions.ts",
     "../../app/identity/return/page.tsx",
     "../../app/identity/done/page.tsx",
+    "../../app/identity/done/stay/page.tsx",
+    "../../components/identity-done.tsx",
     "../../components/host-id-needed.tsx",
     "../app-door/identity.ts",
     "../../app/api/app/identity/route.ts",
@@ -289,7 +298,7 @@ describe("the pages, the door and the app's screen say nothing by themselves", (
   });
 
   it("each asks for the reader's language: a page the page's, a door address the asker's, the app its own", () => {
-    for (const page of ["../../app/identity/page.tsx", "../../app/identity/actions.ts", "../../app/identity/return/page.tsx", "../../app/identity/done/page.tsx", "../../components/host-id-needed.tsx"]) expect(read(page), page).toContain("await viewerLanguage()");
+    for (const page of ["../../app/identity/page.tsx", "../../app/identity/actions.ts", "../../app/identity/return/page.tsx", "../../app/identity/done/page.tsx", "../../app/identity/done/stay/page.tsx", "../../components/identity-done.tsx", "../../components/host-id-needed.tsx"]) expect(read(page), page).toContain("await viewerLanguage()");
     expect(read("../../app/api/app/identity/route.ts")).toContain("identityFor(asked.person!, asked.language)");
     const start = read("../../app/api/app/identity/start/route.ts");
     expect(start).toContain('refuseWith("not_valid", error, asked.language)');

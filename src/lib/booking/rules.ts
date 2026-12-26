@@ -496,3 +496,21 @@ export function noticeWords(minutes: number): string {
 const END_NOW_EARLY = "If you end it before its booked start, that is charged as cancelling it at that moment would be.";
 export const END_NOW_RULE = `If you end the call yourself with "End call now", you pay for your whole booked time: the time the host was in the call, and the rest of your booking. ${END_NOW_EARLY}`;
 export const MEMBER_END_NOW_RULE = `If you end the call yourself with "End call now", all the time you booked is used: the time the host was in the call, and the rest of your booking. ${END_NOW_EARLY}`;
+
+/**
+ * Who may be asked for a time, and who can make a call (plans/176-two-steps-to-start.md, part 2).
+ *
+ * `mayBeAsked`: people can ask a host for a time out of her open hours before Stripe has approved her payout
+ * account. `canMakeCalls`: everything that makes a call (her "Accept", a time she keeps or proposes, a call right
+ * now, a call with member time) still needs the approved account, because a call with nobody able to pay her must
+ * never start. `paid`: she charges. `paymentsOn`: payments are switched on in this environment at all.
+ */
+export const mayBeAsked = (host: { paid: boolean; paymentsOn: boolean }): boolean => !host.paid || host.paymentsOn;
+export const canMakeCalls = (host: { paid: boolean; paymentsOn: boolean; payoutsReady: boolean }): boolean => !host.paid || (host.paymentsOn && host.payoutsReady);
+
+/**
+ * Whether a request is an ordinary one: for a time out of her open hours, at her price, by card. The only kind that
+ * may reach a host whom Stripe has not approved yet. A call asked for right now, a time she keeps for one person (a
+ * time out of a proposal is one too) and a call with member time are not.
+ */
+export const isOrdinaryRequest = (request: { source: string; keptTimeId?: string | null; partMonthId?: string | null }): boolean => request.source === "customer" && !request.keptTimeId && !request.partMonthId;

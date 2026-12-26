@@ -3,6 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useCallback, useRef, useState } from "react";
 import { AppState, Platform } from "react-native";
 import type { AppIdentity, AppIdentityStart } from "../../../src/lib/app-door/types";
+import { STRIPE_ID_HELP } from "../../../src/lib/home/id-check-words";
 import { ask, unreachable } from "@/lib/api";
 import { isIdentity, isStripeCheckPage } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
@@ -10,7 +11,7 @@ import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { openOutside, openWebsite } from "@/lib/website";
 import { LegalText } from "@/ui/legal-text";
-import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Heading, Loading, MarkedWords, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 
 /** How long the app waits, after one answer has come, before it asks again while Stripe is still looking at a check. */
 const PENDING_SECONDS = 5;
@@ -22,13 +23,15 @@ const PENDING_SECONDS = 5;
  * the sheet, and nothing the sheet shows is believed: where the check stands is asked of the
  * server, for the person signed in to the app, and the server asks Stripe.
  *
- * Above the button stands the Identity Check Notice, in full, as on the website
- * (plans/46-agreements-live.md, decision 9). Pressing the button is the person's agreement to it:
- * the app says which version it showed, and the server writes that down before Stripe is asked for
- * anything. If the notice has changed meanwhile, nothing is started and the new one is shown.
+ * Under the button stands one small line, "By continuing you agree to the Identity Check Notice.", whose marked
+ * words open the notice (plans/176-two-steps-to-start.md, part 4; as on the website). Pressing the button is the
+ * person's agreement to it (plans/46-agreements-live.md, decision 9): the app says which version it was sent, and
+ * the server writes that down before Stripe is asked for anything. If the notice has changed meanwhile, nothing is
+ * started and the screen is read again. No box is ticked: the promise that the check is the person's own stands
+ * in the notice.
  *
- * Above the button is an unticked box (plans/62-stand-in-hosts.md, part 2, decision 23): "I am doing this check
- * myself, with my own ID." Without the tick no check is started: the button says so, and the server refuses too.
+ * A server from before plans/176 sends no such line and still asks for the tick: the notice in full and the box
+ * are then drawn as before.
  */
 export default function IdentityScreen() {
   const { refresh: askOpening } = useOpening();
@@ -41,7 +44,7 @@ export default function IdentityScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
-  /** The box above the button. It never outlives a press: it is ticked afresh for every check that is started. */
+  /** The box above the button, for a server from before plans/176. It never outlives a press: it is ticked afresh for every check that is started. */
   const [own, setOwn] = useState(false);
   const [pulling, setPulling] = useState(false);
   /** The question that is on its way, if one is: there is never a second one beside it. */
@@ -117,7 +120,9 @@ export default function IdentityScreen() {
     // The notice on the screen at this press is the one agreed to. Without one there is nothing to press.
     const notice = state?.notice;
     if (busy.current || !notice) return;
-    if (!own) {
+    // (A server from before plans/176 sends no small line, and asks for the tick.)
+    const ticks = typeof state?.agreeLine !== "string";
+    if (ticks && !own) {
       setSaid(screen.tickFirst);
       return;
     }
@@ -125,7 +130,7 @@ export default function IdentityScreen() {
     const still = watch();
     setStarting(true);
     setSaid(null);
-    const answer = await ask<AppIdentityStart>("/api/app/identity/start", { body: { agreements: [{ name: notice.name, version: notice.version }], own: true } });
+    const answer = await ask<AppIdentityStart>("/api/app/identity/start", { body: { agreements: [{ name: notice.name, version: notice.version }], ...(ticks ? { own: true } : {}) } });
     setOwn(false);
     if (answer.ok && isStripeCheckPage(answer.data.url)) {
       // Only Stripe's own page is ever opened here, whatever the answer says. And only on the screen it was asked
@@ -147,6 +152,8 @@ export default function IdentityScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   if (!state) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
+  const agreeLine = typeof state.agreeLine === "string" ? state.agreeLine : null;
+  const whatLine = typeof state.whatLine === "string" ? state.whatLine : null;
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />
@@ -154,20 +161,22 @@ export default function IdentityScreen() {
       {problem ? <Notice>{problem}</Notice> : null}
       {/* A check refused for its ID (plans/86-one-id-one-account.md): the server's sentence, in a box above the rest. */}
       {state.refused ? <Notice>{state.refused}</Notice> : null}
-      {state.words.map((words, index) => (
-        <Words key={index}>{words}</Words>
-      ))}
-      {state.button && state.notice ? (
+      {/* The first sentence names Stripe, and the name opens Stripe's own page about its ID check. */}
+      {state.words.map((words, index) =>
+        index === 0 && whatLine !== null ? <MarkedWords key={index} sentence={whatLine} links={{ stripe: () => void openOutside(STRIPE_ID_HELP) }} /> : <Words key={index}>{words}</Words>,
+      )}
+      {state.button && state.notice && agreeLine === null ? (
         <Card>
           <Heading>{state.notice.title}</Heading>
           <TextLink label={state.notice.open} onPress={() => void openWebsite(state.notice!.href)} />
           <LegalText blocks={state.notice.blocks} />
         </Card>
       ) : null}
-      {state.button && state.notice && state.own ? <Tick label={state.own} checked={own} onChange={setOwn} /> : null}
-      {state.button && state.notice ? <Words>{state.notice.agree}</Words> : null}
+      {state.button && state.notice && agreeLine === null && state.own ? <Tick label={state.own} checked={own} onChange={setOwn} /> : null}
+      {state.button && state.notice && agreeLine === null ? <Words>{state.notice.agree}</Words> : null}
       {said ? <Notice>{said}</Notice> : null}
       {state.button && state.notice ? <Button label={state.button} busy={starting} onPress={() => void start()} /> : null}
+      {state.button && state.notice && agreeLine !== null ? <MarkedWords soft sentence={agreeLine} links={{ notice: () => void openWebsite(state.notice!.href) }} /> : null}
       {state.tries ? <Words soft>{state.tries}</Words> : null}
       {state.passed ? <Button label={goOn} onPress={back} /> : null}
       <Words soft>{state.small}</Words>

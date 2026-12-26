@@ -8,6 +8,7 @@
  */
 import { isHostingIntro } from "./intro-rules";
 import type { AppAgreement, AppChoice, AppHosting, AppHostingPayouts, AppHostingPhoto, AppPart } from "../../../src/lib/app-door/types";
+import { isAcceptSetup, isIdNeeded } from "./book-rules";
 import { isCallsPauseOrNone } from "./home-rules";
 import { isVideosSlide } from "./post-rules";
 
@@ -72,6 +73,14 @@ function isMove(value: unknown): boolean {
 }
 
 /** Whether the server's answer for the Hosting screens is whole. Anything else is treated as not reached. */
+/** "Getting started" in two steps (plans/176-two-steps-to-start.md): the line above them, the steps, her page's address or none, and what stands under step 2. */
+function isTwoSteps(two: unknown): boolean {
+  if (!isThing(two) || !isText(two.intro) || !isTextOrNull(two.link) || !Array.isArray(two.steps)) return false;
+  const screens = ["profile", "accounts", "calendar"];
+  if (!two.steps.every((step) => isThing(step) && (step.key === "page" || step.key === "accept") && typeof step.done === "boolean" && isText(step.line) && isTextOrNull(step.note) && Array.isArray(step.missing) && step.missing.every((what) => screens.includes(what as string)))) return false;
+  return isIdNeeded(two.idNeeded) && (two.accept === null || isAcceptSetup(two.accept));
+}
+
 export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(value) || !isTextOrNull(value.paused)) return false;
   // (The box of a host who is not taking calls came with plans/99: a server from before it sends none.)
@@ -83,6 +92,8 @@ export function isHosting(value: unknown): value is AppHosting {
     if (!isThing(start) || !isText(start.title) || !isText(start.intro) || !isText(start.onWebsite) || !Array.isArray(start.steps)) return false;
     if (!start.steps.every((step) => isThing(step) && isText(step.key) && typeof step.done === "boolean" && isText(step.words) && isTextOrNull(step.note) && (step.where === null || step.where === "profile" || step.where === "identity" || step.where === "accounts" || step.where === "payouts" || step.where === "calendar" || step.where === "website"))) return false;
   }
+  // "Getting started" in two steps (plans/176): a server from before it sends none, and the six steps are drawn.
+  if (start !== null && start.two !== undefined && !isTwoSteps(start.two)) return false;
   if (!Array.isArray(agreements) || !agreements.every((one) => isThing(one) && isText(one.name) && isText(one.title) && isText(one.version) && isText(one.href))) return false;
   if (!Array.isArray(coming) || !coming.every((one) => isThing(one) && isText(one.version) && isText(one.words) && isText(one.link) && isText(one.href))) return false;
   if (box !== null && !(isThing(box) && isText(box.title) && isText(box.words))) return false;
@@ -235,6 +246,18 @@ export function tikTokStart(data: unknown): { url: string; tryId: string } | { s
   if (!isThing(data)) return null;
   if (isTikTokSignInPage(data.url) && isText(data.tryId)) return { url: data.url, tryId: data.tryId };
   return isText(data.said) ? { said: data.said } : null;
+}
+
+/**
+ * Whether a link into the app is the way back from Stripe's ID check that the one button "Confirm my ID and set up
+ * payouts" started (plans/176-two-steps-to-start.md, part 3): `<scheme>://stay`, the fixed link of the website's
+ * page /identity/done/stay. It opens no screen: the app stays where the button was pressed, which goes on to
+ * Stripe's payout form. It carries nothing, and nothing is read from it.
+ */
+export function isStayReturn(scheme: string, url: string | null | undefined): boolean {
+  if (typeof url !== "string" || !/^[a-z][a-z0-9+.-]*$/.test(scheme)) return false;
+  const rest = url.startsWith(`${scheme}://stay`) ? url.slice(`${scheme}://stay`.length) : null;
+  return rest !== null && (rest === "" || rest.startsWith("?") || rest.startsWith("/") || rest.startsWith("#"));
 }
 
 /**

@@ -21,9 +21,10 @@ import { say } from "@/lib/home/say";
 import { ENGLISH_SAFETY_EMAIL, type SafetyEmailWords } from "./email-words";
 
 /**
- * What a person AGREES to before a check is started, on the website's page and in the phone apps: the sentence
- * above the button, the box that must be ticked, and the button itself, whose press is the agreement
- * (plans/46-agreements-live.md, decision 9; plans/62-stand-in-hosts.md, part 2, decision 23).
+ * What a person AGREES to before a check is started, on the website and in the phone apps: the small line under
+ * every button that starts a check, and the button itself, whose press is the agreement (plans/46-agreements-live.md,
+ * decision 9; plans/176-two-steps-to-start.md, part 4: the notice is a link, no longer shown in full, and nothing
+ * is ticked).
  *
  * **An area of its own, holding only such sentences**, so that a round of translating can leave it out until a
  * lawyer has read it. What is written down when a person agrees is the VERSION of the Identity Check Notice that
@@ -37,18 +38,23 @@ import { ENGLISH_SAFETY_EMAIL, type SafetyEmailWords } from "./email-words";
  * Sentences only.
  */
 export const ID_CHECK_TERMS = {
-  /** Above the button, under the Identity Check Notice (plans/46-agreements-live.md, decision 9): pressing the button is the agreement. */
-  agree: "By pressing the button you confirm that you have read this notice, and you agree that Stripe, for {app}, compares a picture of your face with your identity document as it describes.",
   /**
-   * The unticked box above the button (plans/62-stand-in-hosts.md, part 2, decision 23). The page is the same for
-   * everyone, so the sentence fits a customer too. It stands word for word in the Identity Check Notice in effect
-   * (a test keeps watch), whose version is written on the check's own line: nothing more is stored for the tick.
+   * The one small line under every button that starts a check (plans/176, part 4; the founder, 25 December 2026:
+   * the notice box and the tick "can go"). Pressing the button is the agreement to the notice, in the version in
+   * effect, written down before Stripe is asked for anything. The marked words are the link to the notice, whose
+   * name is a legal document's and stays English.
+   */
+  agree: "By continuing you agree to the <notice>Identity Check Notice</notice>.",
+  /**
+   * The promise that the check is the person's own (plans/62-stand-in-hosts.md, part 2, decision 23). It was a box
+   * to tick until plans/176, part 4; now it is agreed to with the notice, in which it stands word for word (a test
+   * keeps watch). Still sent to copies of the phone app from before then, which show their button only with it.
    */
   own: "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me.",
-  /** The button that starts a check. */
-  start: "I agree, continue to Stripe",
+  /** The button that starts a check (the founder's own words, 25 December 2026; before: "Confirm my ID"). */
+  start: "Verify who I am",
   /** The same, while an earlier check of the person's is still open at Stripe. */
-  startAgain: "I agree, start a new check at Stripe",
+  startAgain: "Start a new check",
 } as const;
 
 export type IdCheckTerms = typeof ID_CHECK_TERMS;
@@ -56,7 +62,7 @@ export type IdCheckTerms = typeof ID_CHECK_TERMS;
 /**
  * What the server refuses with: a check that cannot be started, and a host's step that needs a passed check
  * (plans/82-id-check-before-the-first-call.md). Each is thrown as a refusal that knows its sentence
- * (`new IdentityError(ID_CHECK_REFUSALS.ownNeeded)`); the page or the phone apps' door that catches it says it in
+ * (`new IdentityError(ID_CHECK_REFUSALS.passedAlready)`); the page or the phone apps' door that catches it says it in
  * the reader's language (`refusalSaid`, src/words/said.ts).
  *
  * An area of its own, "id-check-refusals": only areas so named are looked in for a refusal's sentence, and the
@@ -65,8 +71,6 @@ export type IdCheckTerms = typeof ID_CHECK_TERMS;
  * Sentences only.
  */
 export const ID_CHECK_REFUSALS = {
-  /** Without the tick no check is started. */
-  ownNeeded: "Please tick the box first: this check must be your own, with your own ID.",
   passedAlready: "You have already passed the identity check.",
   noTriesLeft: "You have used all your tries. Please write to us.",
   noStripePage: "Stripe did not return a page to go to. Please try again.",
@@ -98,8 +102,8 @@ export const ID_CHECK_EMAILS = {
   holderEmail: holderLines(ENGLISH_SAFETY_EMAIL),
   // The three below in English, for the check script that looks for them. The email itself reads them in the host's
   // language from the area "booking-email-terms" (src/lib/booking/email-words.ts; a test there holds the two equal).
-  /** In the email about a new request, for a host who has not passed. The address of the check follows it. */
-  inEmail: "Before you can accept it, confirm who you are with a photo of your ID and a selfie. It takes a few minutes:",
+  /** In the email about a new request, for a host who has not passed. (The address of the check follows `inEmailPending` only.) */
+  inEmail: "Before you can accept it, confirm your ID. The button is on that page.",
   inEmailPending: "Before you can accept it, your ID check has to be finished. See where it stands:",
   inEmailNoTries: `Before you can accept it, you need to confirm who you are, and you have used all ${IDENTITY_TRIES} tries of the ID check. Please write to us.`,
 } as const;
@@ -124,8 +128,13 @@ export const triesSaid = (said: IdCheckWords, left: number, language: string): s
  */
 export const noticeTitleSaid = (said: IdCheckWords, title: string, draft: boolean, language: string): string => (draft ? say(said.noticeDraft, { notice: title }, language) : title);
 
-/** The sentence above the button. */
-export const agreeSaid = (terms: IdCheckTerms, language: string): string => say(terms.agree, { app: APP_NAME }, language);
+/** The page's sentence as plain words, for whoever cannot draw a link inside a sentence (an installed older copy of the phone app). */
+export const whatPlain = (said: IdCheckWords): string => said.what.replace(/<\/?stripe>/g, "");
+
+/** The small line under the button, with the marks around the notice's name left in for whoever draws the link. */
+export const agreeSaid = (terms: IdCheckTerms, language: string): string => say(terms.agree, {}, language);
+/** The same as plain words, for whoever cannot draw a link inside a sentence (a copy of the phone app from before plans/176). */
+export const agreePlain = (terms: IdCheckTerms, language: string): string => agreeSaid(terms, language).replace(/<\/?notice>/g, "");
 
 /** The button that starts a check. `pending`: an earlier check of the person's is still open. */
 export const startButton = (terms: IdCheckTerms, pending: boolean): string => (pending ? terms.startAgain : terms.start);

@@ -56,7 +56,7 @@ export async function gatherNextCall(viewer: { id: string }, results: CallResult
     if (times.length > 0 || typeof asked.mlength === "string") return { stand: "show" as const, profile, member: { lengths: memberView.lengths, chosen, times }, ordinary: null };
   }
   // The ordinary way, at her price.
-  if (offer && page.chosen && offer.canTakePaid) {
+  if (offer && page.chosen && offer.takesRequests) {
     let chosen = page.chosen;
     let starts = page.starts;
     if (starts.length === 0 && typeof asked.length !== "string") {

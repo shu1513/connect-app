@@ -183,25 +183,11 @@ function hoursOpenToEveryone(): SQL | undefined {
 }
 
 /**
- * Whether this host's page can be found, takes calls and has hours open to everyone: what `hostsWhoFit` asks of a
- * host, but for getting paid. Asked at the moment her payout account becomes ready (plans/175), to know whether
- * "Your available hours are now live" is true of her.
- */
-export async function findableWithOpenHours(userId: string, reader: Pick<typeof db, "select"> = db): Promise<boolean> {
-  const rows = await reader
-    .select({ userId: hostId })
-    .from(schema.hostProfiles)
-    .innerJoin(schema.user, eq(schema.user.id, hostId))
-    .where(and(eq(hostId, userId), canBeFound(null), isNull(schema.hostProfiles.callsPausedAt), hoursOpenToEveryone()))
-    .limit(1);
-  return rows.length > 0;
-}
-
-/**
  * Every host who could stand in "Hosts to explore" for this person, before anything is ordered or cut (plans/75,
  * choice Y): she can be found by the search, has weekly hours that are open to everyone, or a block for everyone on
- * a date with its own hours from today on (hours for members only do not count), and charges nothing or has getting paid set up (what `canTakePaid` in booking/bookings.ts goes by:
- * without it her page says she takes no calls). Never the person's own page.
+ * a date with its own hours from today on (hours for members only do not count), and can be asked for a time (what
+ * `takesRequests` in booking/bookings.ts goes by: she charges nothing, or payments are switched on; Stripe need not
+ * have approved her payout account yet, plans/176-two-steps-to-start.md, part 2). Never the person's own page.
  */
 export async function hostsWhoFit(viewerId: string | null): Promise<string[]> {
   const free = eq(schema.hostProfiles.pricePer15Cents, 0);
@@ -213,7 +199,7 @@ export async function hostsWhoFit(viewerId: string | null): Promise<string[]> {
       and(
         canBeFound(viewerId),
         hoursOpenToEveryone(),
-        stripeConfigured() ? or(free, sql`exists (select 1 from ${schema.hostSettings} hs where hs.user_id = ${hostId} and hs.payouts_ready)`) : free,
+        stripeConfigured() ? undefined : free,
         viewerId ? ne(hostId, viewerId) : undefined,
       ),
     );

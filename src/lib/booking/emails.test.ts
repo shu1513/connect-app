@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  *    another place), with the day written the German way, while the OTHER person of the call, who pressed the
  *    button, reads English. Each of the two gets their own language.
  */
-const set = vi.hoisted(() => ({ open: ["de"] as string[], files: false, calendarOpen: false, idStand: "passed" }));
+const set = vi.hoisted(() => ({ open: ["de"] as string[], files: false, calendarOpen: false, idStand: "passed", payoutsOpen: false }));
 
 // The emails count as translated into every language here (src/lib/written-in.ts): the made-up words below stand in for a round of translating.
 vi.mock("@/lib/written-in", () => ({ writtenIn: () => true }));
@@ -48,6 +48,12 @@ vi.mock("@/lib/safety/may-act", () => ({}));
 vi.mock("./pay-after", () => ({}));
 vi.mock("./bookings", () => ({ lockCalendars: async () => undefined }));
 vi.mock("@/lib/safety/identity", () => ({ identityState: async () => set.idStand, hostIdStand: (stand: string) => stand }));
+// What a host still needs before she can accept (plans/176): where she stands with the ID check and whether her
+// payouts are open, with the one button the real rule gives for the two.
+vi.mock("@/lib/profiles/accept-needs", async () => {
+  const { startButtonFor } = await import("@/lib/home/hosting-frame-words");
+  return { acceptNeedsOf: async () => ({ idStand: set.idStand, payoutsOpen: set.payoutsOpen, payoutsBegun: false, button: startButtonFor(set.idStand as "passed", set.payoutsOpen) }) };
+});
 
 import { schema } from "@/db";
 import type { Booking } from "@/db/schema";
@@ -131,6 +137,7 @@ beforeEach(() => {
   freshStep();
   set.open = ["de"];
   set.idStand = "passed";
+  set.payoutsOpen = false;
   german.terms = true;
 });
 
@@ -688,8 +695,9 @@ describe("the helper's email to a host about new requests", () => {
   const BY = new Date("2026-12-19T20:00:00Z");
   const BY_EN = "Saturday, December 19 at 12:00 PM PST";
   const BY_DE = momentWritten({ timeZone: "America/Los_Angeles" }, "de", BY);
-  const told = async (language: Kept, deadlines: Array<Date | null>, idStand = "passed") => {
+  const told = async (language: Kept, deadlines: Array<Date | null>, idStand = "passed", payoutsOpen = false) => {
     set.idStand = idStand;
+    set.payoutsOpen = payoutsOpen;
     answers(schema.bookings, [{ hostId: "h1" }], []);
     answers(schema.calls, []);
     answers(schema.emailOutbox, []);
@@ -715,9 +723,17 @@ describe("the helper's email to a host about new requests", () => {
     expect((await told(null, [new Date("2026-12-20T04:30:00Z"), BY]))[1]).toContain(`The first one needs your answer by ${BY_EN}.`);
   });
 
-  it("an English host who has not passed the identity check: the line for where she stands, to the letter", async () => {
+  // plans/176-two-steps-to-start.md: the email names what is missing of the two, her ID check and her payouts. The
+  // one button for it is on her requests, whose address stands right above.
+  it("an English host who cannot accept yet: the line for what is missing, to the letter", async () => {
     const before = ["Hi Maya L,", "", "Someone has asked you for a call.", "", "Several people may ask for the same time. You choose who you take.", "", `${SITE}/host/requests`, ""];
-    expect((await told(null, [null], "to_do"))[1]).toBe([...before, "Before you can accept it, confirm who you are with a photo of your ID and a selfie. It takes a few minutes:", ID_LINK].join("\n"));
+    expect((await told(null, [null], "to_do", true))[1]).toBe([...before, "Before you can accept it, confirm your ID and set up payouts. The button is on that page."].join("\n"));
+    expect((await told(null, [null], "to_do"))[1]).toBe([...before, "Before you can accept it, confirm your ID. The button is on that page."].join("\n"));
+    expect((await told(null, [null], "passed", true))[1]).toBe([...before, "Before you can accept it, your payout setup has to be finished. The button is on that page."].join("\n"));
+    // A check that is under way: the payout form is what she can do meanwhile; with her payouts done, where the check stands.
+    expect((await told(null, [null], "pending", true))[1]).toBe([...before, "Before you can accept it, your payout setup has to be finished. The button is on that page."].join("\n"));
+    // No tries left comes first: no button helps with that.
+    expect((await told(null, [null], "no_tries", true))[1]).toBe([...before, "Before you can accept it, you need to confirm who you are, and you have used all 3 tries of the ID check. Please write to us."].join("\n"));
     expect((await told(null, [null], "pending"))[1]).toBe([...before, "Before you can accept it, your ID check has to be finished. See where it stands:", ID_LINK].join("\n"));
     expect((await told(null, [null], "no_tries"))[1]).toBe([...before, "Before you can accept it, you need to confirm who you are, and you have used all 3 tries of the ID check. Please write to us."].join("\n"));
   });
@@ -741,7 +757,8 @@ describe("the helper's email to a host about new requests", () => {
         "Bevor du annehmen kannst, musst du bestätigen, wer du bist, und du hast alle 3 Versuche der Ausweisprüfung verbraucht. Bitte schreib uns.",
       ].join("\n"),
     ]);
-    expect((await told("de", [null], "to_do"))[1]).toContain(`\n\nBevor du annehmen kannst, bestätige mit einem Foto deines Ausweises und einem Selfie, wer du bist. Das dauert ein paar Minuten:\n${ID_LINK}`);
+    expect((await told("de", [null], "to_do"))[1]).toMatch(/\n\nBevor du annehmen kannst, bestätige deinen Ausweis\. Den Knopf dafür findest du auf dieser Seite\.$/);
+    expect((await told("de", [null], "to_do", true))[1]).toMatch(/\n\nBevor du annehmen kannst, bestätige deinen Ausweis und richte Auszahlungen ein\. Den Knopf dafür findest du auf dieser Seite\.$/);
     expect((await told("de", [null], "pending"))[1]).toContain(`\n\nBevor du annehmen kannst, muss deine Ausweisprüfung abgeschlossen sein. Sieh nach, wo sie steht:\n${ID_LINK}`);
   });
 
