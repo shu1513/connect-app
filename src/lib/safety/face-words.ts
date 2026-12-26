@@ -121,6 +121,12 @@ export function faceHostEmail(said: SafetyEmailWords, input: { name: string; app
  * logs, the check script and staff's emails; a screen reads the areas in its reader's language (`faceSaidIn`).
  * Never listed as an area: it holds functions.
  */
+/**
+ * Written on the booking of a call that Connect cancelled because its host did not pass the face check before it
+ * (face-check.ts, `cancelIfNotStarted`). Shown to nobody; the helper that counts missed calls reads it.
+ */
+export const KEPT_OUT_BY_FACE_CHECK = "the host did not pass the face check";
+
 export const FACE_WORDS = {
   title: FACE_CHECK_WORDS.title,
   /** At the door of a call, on the website and in the phone app: no entry until the check is done. */

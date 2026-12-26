@@ -103,9 +103,9 @@ export const SAFETY_EMAIL_TERMS = {
   faceSubject: "A face check before your next call",
   faceReported: "A customer told {app} that someone else took one of your calls.",
   faceCheck:
-    "You are asked for one quick face check before you enter your next call. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept. Please come two minutes early. Once it passes, you are not asked again.",
+    "You are asked for one quick face check before you enter your next call. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept. Please come two minutes early. Once it passes, you are not asked again because of this report.",
   /** `{url}`: the Face Check Notice. */
-  faceNotice: "Before the check you are shown a short notice and asked whether you agree. The notice says what happens if you do not: {url}",
+  faceNotice: "Before the check you are shown a short notice and, if you have not agreed to it before, asked whether you agree. The notice says what happens if you do not: {url}",
   /** In the place of the two sentences above, when Stripe no longer has the picture from her identity check. `{url}`: her ID page. */
   faceNewId: "The picture from your identity check is no longer there to compare with. Please do the identity check again before your next call: {url}",
 

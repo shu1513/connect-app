@@ -55,13 +55,16 @@ from your identity check is a different thing: it is kept by Stripe for the time
 - **Not passed:** you can try again, up to 3 times for each call. After the third time you
   cannot enter that call. If it has not started yet, it is cancelled. The customer is not
   charged for it and you are not paid for it, as when a host does not come, and our staff are
-  told. A booked call counts as a call you missed (the Host Agreement, section 17.2a). Your
-  account is not paused because of it. You are asked again before your next call.
+  told. A booked call that is cancelled this way counts as a call you missed. One that had
+  already started counts as missed if the customer was in it, like any booked call you do not
+  come to (the Host Agreement, section 17.2a). Your account is not paused because of it. You
+  are asked again before your next call.
 - **Stripe no longer has the picture from your identity check:** no face check can be made.
   You are asked to do the identity check again before your next call, as the
-  [Identity Check Notice](identity-check-notice.md) describes. If it shows the same ID as your
-  first check, it stands for the face check and the report is closed. If it shows another ID
-  (a renewed passport, for example), a person at Connect compares the pictures by eye first,
+  [Identity Check Notice](identity-check-notice.md) describes. If the Service can tell that it
+  shows the same ID as your first check, it stands for the face check and the report is closed.
+  If it cannot (you showed another ID, a renewed passport for example, or your first check was
+  made before the Service marked IDs), a person at Connect compares the pictures by eye first,
   and you cannot enter your calls until then.
 - **The check cannot be made for another reason** (for example because Stripe or AWS does not
   answer): you cannot enter the call until it can be made or our staff have looked. No try is

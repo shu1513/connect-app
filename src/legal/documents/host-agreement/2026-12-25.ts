@@ -1300,13 +1300,14 @@ We may also stop offering hosting in your country, or altogether. Section 24.2a 
 of Service says what then happens.
 
 17.2a **Two missed calls in a row.** The Service also stops your hosting by itself, without a
-person deciding, when you are not there at all for two booked calls in a row while the customer
-or member was in the call. A call you joined during its booked time, however late, does not count as missed, and it
+person deciding, when you miss two booked calls in a row. You miss a booked call when you are
+not there at all while the customer or member was in the call. A call you joined during its booked time, however late, does not count as missed, and it
 starts the count again. A call that was cancelled, a call nobody came to and a "call now" do
-not count either way. A booked call that you did not enter because a face check was not
-passed or not taken (section 2.7) counts as missed if it was not cancelled and the customer
-was in it. It also counts as missed if the Service cancelled it because you did not pass the
-face check in three tries. That is a stop of your hosting for missed calls, as this section says; your account
+not count either way, with one exception: a booked call that the Service cancelled because you
+did not pass the face check in three tries (section 2.7) counts as missed, whether or not the
+customer would have come. A booked call that was not cancelled and that you did not enter
+because a face check was not passed or not taken counts as missed if the customer was in it,
+like any other. That is a stop of your hosting for missed calls, as this section says; your account
 is not paused because of a face check (the Face Check Notice). While your hosting is stopped
 nobody can book you or ask you for a call,
 requests waiting for your answer end, calls that have not started are cancelled at no charge to

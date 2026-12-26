@@ -18,6 +18,7 @@ import { openReports, reportByNumber, REPORT_REASONS } from "@/lib/safety/report
 import { KeptForCase } from "@/components/kept-for-case";
 import { keptAmong, keptFor, keptRecords } from "@/lib/kept-for-case";
 import { standInCard, standInCompare, standInRecord } from "@/lib/safety/stand-in";
+import { newIdMarks } from "@/lib/safety/new-id";
 import { byHandReports } from "@/lib/safety/stand-in-money";
 import { STAND_IN, STAND_IN_WORDS, type StandInMoney } from "@/lib/safety/stand-in-words";
 import { switches } from "@/lib/safety/switches";
@@ -109,6 +110,9 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
   // together and where the call's money stands, worked out now, when the card is opened.
   const opened = new Date();
   const standIns = new Map(await Promise.all(reports.filter(({ report }) => report.reason === STAND_IN).map(async ({ report }) => [report.id, await standInCard(report.contextId, opened)] as const)));
+  // A host's new ID check that showed another ID than her first waits for staff's eye (plans/179, part 2): the card
+  // says so, and the button carries which check staff looked at.
+  const newIds = new Map(await Promise.all(reports.filter(({ report }) => report.reason === STAND_IN).map(async ({ report }) => [report.id, (await newIdMarks(db, report.reportedId)).byEyeAt] as const)));
   // Part 2, decision 20: the three things to compare. The picture the reporter added (any report about a person may
   // have one), the host's confirmed accounts, and a link to her identity check in Stripe's own dashboard.
   const withPicture = await reportsWithPicture(reports.map(({ report }) => report.id));
@@ -485,6 +489,11 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                     <span data-stand-in-money>{report.moneyOutcome ? STAND_IN_WORDS.money[report.moneyOutcome as StandInMoney] : "The charge is not decided yet."}</span>
                   </p>
                 )}
+                {newIds.get(report.id) && (
+                  <p className="mt-1 font-medium" data-new-id-waits>
+                    The host did the ID check again: compare by eye.
+                  </p>
+                )}
                 {withPicture.has(report.id) && (
                   <div className="mt-2" data-report-picture>
                     <p className="opacity-70">
@@ -631,6 +640,7 @@ export default async function AdminReportsPage(props: PageProps<"/admin/reports"
                   // The app closes this report by itself. Staff's one button is for a host who was compared by eye (plans/179, decision 10).
                   <form action={comparedByEyeAction} className="mt-3" data-stand-in-decision>
                     <input type="hidden" name="reportId" value={report.id} />
+                    <input type="hidden" name="seenNewId" value={newIds.get(report.id)?.toISOString() ?? ""} />
                     <button type="submit" className={button}>
                       {STAND_IN_WORDS.buttonByEye}
                     </button>

@@ -393,12 +393,16 @@ building, all of them mine:
 7. *The same ID* (the same mark, plans/86) closes the report with its reason. *Another ID,* or a first check from
    before IDs were marked: the check passes as an ID check, staff get one email, and until staff press "I compared:
    it is her" she cannot enter her calls and no face check is made with the new picture. After that press the new
-   picture is the one a face check compares with.
+   picture is the one a face check compares with. This holds for every further ID check of a host that passes,
+   asked for or not: one that was still open at Stripe and finishes after the report closed, with another person's
+   ID, never becomes the picture by itself. And a check she began before she was asked is no new proof: it closes
+   nothing, also with the same ID.
 8. *The ask ends with the report.* When no report of this kind about her is open any more (the record showed the
    two never met, or staff compared by eye), a new ID check is no longer asked of her.
 9. *The call Connect cancels after her third failed try* (B, Astra's point 10): its reason is not a new column.
-   Connect cancelled it, and her three failed lines for that call are written down already; the missed-call rule
-   reads exactly that. A booked call of this kind counts as missed; a "call now" still counts neither way.
+   The step that cancels writes the reason on the call's booking ("the host did not pass the face check", shown to
+   nobody), and the missed-call rule reads exactly that. A booked call of this kind counts as missed; a "call now"
+   still counts neither way; a call Connect cancelled for another reason says nothing, whatever her tries were.
 10. *The words.* The door says: "Before you enter this call, please do a quick face check. A customer told us that
     someone else took one of your calls. One check that passes is enough." The email's subject is "A face check
     before your next call". All of it is English only, like every new sentence.
@@ -411,6 +415,29 @@ building, all of them mine:
 12. *The phone apps* needed no change of their own: they get the door's sentence and the page to open from the
     website's server. Their button still reads "Do the face check" when what waits is the ID check; it opens the
     website's page, which leads on.
+
+13. *The last failed try stands for that call.* A pass at the door of another call closes the report and does not
+    open the call she used her three tries on.
+14. *A report the finished record disproves does not count,* also when her own passed check had closed it first:
+    it gets the reason "the two were never in the call together" in the place of the pass.
+15. *Staff's press "I compared: it is her" counts for the new ID check their page showed.* If she did another one
+    since, the press is refused and staff compare again.
+
+**Astra's reading of the code (25 December 2026): "not yet", 14 points.** Taken, 11: a second ID check with
+another ID that finishes after the report closed (point 7 above); a check begun before she was asked; no picture
+is fetched for a report, and Stripe is asked only for a report that will be taken; a disproved report that a pass
+had closed; a pass counts only while the picture it was compared with is still that of her newest passed ID
+check; a late answer from Stripe asks nothing of her once no report is open; the last failed try stands; the
+cancel reason on the booking; a missed call waits while an earlier call of hers is still running; the new check
+keeps its own three tries when staff set her first check aside; the face check's page reads itself anew when what
+is asked of her changed. Not taken, 3: a report that opens in the very moment she enters a call (that gap was
+there before this plan, lasts a moment, and she is asked at the call after); a new ID that Stripe refuses as
+"already linked to another account" (staff's case, as for any host); an email to staff for each time Stripe does
+not answer (an outage passes by itself). Its five points on wording are all taken, and four of its six points on
+the check script; the two that need Stripe's real form or a real browser on Amazon's screen are not.
+**The automatic security check on the commit: 5 points,** four of them the same as Astra's and taken, the fifth
+(a new ID that waits for staff when no report is open) taken as far as it matters: staff are emailed when a
+report opens while it waits, and the report's card says so.
 
 Where: `src/lib/safety/new-id.ts` (the marks, the closing, the new ID check's result), `face-check.ts`,
 `face-services.ts`, `identity.ts`, `reports.ts`, `stand-in.ts`, `stand-in-money.ts`, the words in
@@ -434,10 +461,14 @@ Where: `src/lib/safety/new-id.ts` (the marks, the closing, the new ID check's re
 - **Part 3:** the second report with a hold that cancels nothing. It is built next, in a pull request of its own
   (E above). Until then a second customer's report pauses the host's account the old way, and a report her own
   check closed counts for it.
-- **A new ID that waits for staff's eye, when its report closes another way first.** The mark stays, because nobody
-  has compared the new picture. If a later report comes, she cannot enter her calls until staff press "I compared:
-  it is her" on that report, and staff get the ordinary urgent email about the report, not a second one about the
-  ID. A rare case of a rare case; a line on staff's card would settle it if it ever happens.
+- **A way for staff to clear a new ID that waits for their eye while no report is open.** The mark stays, because
+  nobody has compared the new picture, and it changes nothing for her until a report of this kind opens. Then she
+  cannot enter her calls until staff press "I compared: it is her" on that report; staff are emailed with it, and
+  its card says "The host did the ID check again: compare by eye."
+- **A report that opens in the very moment a host enters a call** does not stop that entry: she is asked at the
+  call after. (Astra's point; the gap was there before this plan.)
+- **An email to staff when Stripe does not answer during a face check.** She is told to try again; an outage
+  passes by itself.
 - **The Privacy Policy and the Terms of Service** say nothing yet about a report closing by itself or about doing
   the ID check again. They get it with part 3 (point 11 of "Part 2 as built").
 - **No email to the host about the money of one call.** The call's page shows her the reason once the app has let

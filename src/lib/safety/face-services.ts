@@ -49,6 +49,11 @@ export type FaceServices = {
    * loaded: that is tried again.
    */
   idPicture(stripeSessionId: string): Promise<Uint8Array | "gone" | null>;
+  /**
+   * Stripe: whether it clearly no longer has the picture of the face from this identity check. Only the check's own
+   * record is read: no link to the picture is made and the picture is not loaded. For the look when a report is saved.
+   */
+  idPictureLost(stripeSessionId: string): Promise<boolean>;
   /** Amazon: how alike the face in the live picture and the face in the ID picture are, 0 to 100. Null when the two cannot be compared at all (Amazon finds no face in one of them, or the ID picture is too large or not a picture Amazon reads): that is not a failed try. */
   similarity(live: Uint8Array, idPicture: Uint8Array): Promise<number | null>;
 };
@@ -134,6 +139,18 @@ export const amazonAndStripe: FaceServices = {
       // can be made, and staff are told. Anything else (Stripe could not be reached) is not known, and is tried again.
       if (error instanceof Stripe.errors.StripeInvalidRequestError && error.code === "resource_missing") return "gone";
       if (isDefiniteRefusal(error)) return null;
+      throw error;
+    }
+  },
+
+  async idPictureLost(stripeSessionId) {
+    try {
+      const session = await identityResults().identity.verificationSessions.retrieve(stripeSessionId, { expand: ["last_verification_report"] });
+      if (session.redaction) return true;
+      const report = session.last_verification_report;
+      return typeof report !== "string" && !report?.selfie?.selfie;
+    } catch (error) {
+      if (error instanceof Stripe.errors.StripeInvalidRequestError && error.code === "resource_missing") return true;
       throw error;
     }
   },

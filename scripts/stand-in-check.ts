@@ -298,6 +298,9 @@ async function main() {
       // (As if Stripe had no picture of her face any more: a new ID check is asked of her while this report is open. plans/179, part 2.)
       await db.update(schema.hostProfiles).set({ newIdAskedAt: new Date() }).where(eq(schema.hostProfiles.userId, host.id));
       check("the host's \"disconnected\" is late: a customer who never met her is let through meanwhile, and the money waits", through.standIn === "later" && (await pay(late.id)).needsReview && (await pay(late.id)).reviewReason === standInReviewReason(through.reference), `${through.standIn}`);
+      // And as if the host's own passed face check had closed this report meanwhile (plans/179, part 2): the finished
+      // record still has the last word, and a report it disproves does not count.
+      await db.update(schema.reports).set({ status: "closed", passedCheck: "face", adminNote: "passed a face check", closedAt: new Date() }).where(eq(schema.reports.reference, through.reference));
       await db.insert(schema.attendanceEvents).values({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: late.id, type: "participant_left", roomSessionId: "RM_standin", participantIdentity: host.id, participantSessionId: hostSession, providerTime: new Date(late.startsAt.getTime() + 100_000), payload: "{}" });
       const card = await S.standInCard(late.id, new Date());
       check("once it is in, the record is final and shows no time together", card?.togetherSeconds === 0 && card.final && card.addsUp, JSON.stringify(card));
@@ -306,7 +309,7 @@ async function main() {
       const unmarked = await pay(late.id);
       check("another such report about her is still open, so the new ID check stays asked", (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id)))[0].newIdAskedAt !== null);
       await db.update(schema.hostProfiles).set({ newIdAskedAt: null }).where(eq(schema.hostProfiles.userId, host.id));
-      check("the app then closes the report by itself, with its reason, and nobody is named as the one who closed it", closed.status === "closed" && closed.adminNote === STAND_IN_NEVER_TOGETHER && closed.adminNote === "The call's record shows that the two were never in the call together." && closed.closedBy === null && closed.closedAt !== null, `${closed.status} ${closed.adminNote}`);
+      check("the app then closes the report by itself, with its reason, and nobody is named as the one who closed it", closed.status === "closed" && closed.adminNote === STAND_IN_NEVER_TOGETHER && closed.adminNote === "The call's record shows that the two were never in the call together." && closed.passedCheck === null && closed.closedBy === null && closed.closedAt !== null, `${closed.status} ${closed.adminNote}`);
       check("the call is charged as usual: the report's mark comes off the money", found === "charged" && closed.moneyOutcome === "charged" && unmarked.status === "held" && !unmarked.needsReview && unmarked.reviewReason === null, `${found} ${unmarked.needsReview}`);
       check('the customer is emailed "This call is charged as usual."', (await moneyMail(fan, through.reference)).some((body) => body.includes(`Thank you for your report R-${through.reference}. This call is charged as usual.`)));
       check("and it does not count toward the pause", (await S.standInReporters(host.id)) === 0);

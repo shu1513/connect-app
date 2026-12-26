@@ -25565,7 +25565,13 @@ second customer's report still pauses the host's account as before.
 - A new check with the same ID closes the report ("Maya Lee passed a new ID check on …"). A new check with another
   ID passes as an ID check, but the app cannot tell her from someone else with their own ID: staff get one email,
   and until they press "I compared: it is her" she cannot enter her calls and no face check is made with the new
-  picture.
+  picture. The same holds for any further ID check of a host that passes with another ID, asked for or not. A check
+  she began before she was asked closes nothing. Staff's press counts for the new ID check their page showed.
+- The last failed try stands for that call: a pass for another call closes the report and does not open it again.
+- A report the finished record disproves ("the two were never in the call together") does not count, also when her
+  own passed check had closed it first.
+- For a report, Stripe is asked only whether it still has the picture; the picture itself is fetched only for a
+  face check. Stripe is not asked at all for a report that is refused.
 - Her email when a report opens now says "before your next call"; its subject is "A face check before your next
   call".
 - The phone apps changed nothing of their own: they show the sentence the website's server sends and open the
@@ -25586,16 +25592,26 @@ lawyer's section 126 has five new questions (13 to 17).
 **Tried for real.** On the private database (`influencer_app_p179_check`), a test website on this computer and
 Stripe's test area, with Amazon's and Stripe's answers about a face pretended:
 
-- `scripts/face-check-check.ts`, all 113 checks: a pass closes the report with its reason and she is not asked at
+- `scripts/face-check-check.ts`, all 122 checks: a pass closes the report with its reason and she is not asked at
   her next call; a new report asks her again; three failed tries cancel a call with a real hold of $40.00, which is
   let go at Stripe, and that booked call is then counted as missed by the missed-call round; the picture found gone
   at the door and at the report; her identity page showing the check again; the same ID closing the report; another
   ID waiting for staff, and staff's button letting her in; and afterwards a face check that uses the new picture.
+  Added after Astra's reading: a call Connect cancelled for another reason does not count as missed; three failed
+  tries for one call stand after a pass for another; a check begun before she was asked closes nothing; a further
+  check with another ID after the report closed waits for staff, who are emailed when the next report opens; and a
+  press from a page that did not show her new ID check is refused.
 - `scripts/stand-in-check.ts`, all 194 checks: among them that a report her own check closed still counts, so a
-  second customer's report pauses her, and that the ask for a new ID check ends when no such report is open.
+  second customer's report pauses her, that the ask for a new ID check ends when no such report is open, and that
+  a report her pass had closed stops counting once the record shows the two never met.
 - `scripts/app-room-check.ts` passes with the change.
 
-**Not tried for real.** The real face check has still never run with real keys. What Stripe answers for a check
+**Read by Astra and by the automatic security check** before the pull request: Astra said "not yet" with 14
+points, of which 11 were taken, and the security check raised 5, all taken (the plan's section "Part 2 as built"
+lists them and says why three were not taken).
+
+**Not tried for real.** The face check's page reading itself anew after a refusal was not walked in a browser
+(Amazon's screen cannot run without real keys). The real face check has still never run with real keys. What Stripe answers for a check
 whose picture it has deleted is taken from Stripe's own pages (a redacted check keeps placeholders and is marked
 "redacted"), not from a real deleted picture. A real second identity check at Stripe was not walked through: its
 result was written the way the app writes it when it reads Stripe's answer.

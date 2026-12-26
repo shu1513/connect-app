@@ -8263,3 +8263,10 @@ changed with the last part. More questions from the build:
 17. The new draft of the Face Check Notice is a new version, so a host who ticked the earlier
     draft is asked to tick again. No host has ticked a version in force yet. Is that the right
     way to carry the change (question 5 above)?
+18. The scrambled mark of her ID document (Identity Check Notice, section 3) is now used for a
+    second thing: to tell whether a new identity check shows the same document as her earlier
+    one. The notice's new draft says so. A check she began before she was asked does not count
+    as new proof. And any later identity check of a host that passes with another ID waits for
+    a person's look before its picture is used for a face check. Is the second use of the mark
+    covered by what she agreed to at her first check, for hosts who did that check under the
+    earlier notice?

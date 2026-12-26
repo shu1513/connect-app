@@ -44,7 +44,7 @@ import { amazonAndStripe, faceCheckConfigured, passMarks, type FaceServices } fr
 import { identityResultsKeyConfigured } from "./identity";
 import { askForNewId, closeStandInsForPass, newIdMarks } from "./new-id";
 import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS } from "./face-sentences";
-import { FACE_TRIES, FACE_WORDS, faceHostEmail, mayDeclineFaceCheck, type StaffNote } from "./face-words";
+import { FACE_TRIES, FACE_WORDS, faceHostEmail, KEPT_OUT_BY_FACE_CHECK, mayDeclineFaceCheck, type StaffNote } from "./face-words";
 import { STAND_IN } from "./stand-in-words";
 import { switches } from "./switches";
 
@@ -96,13 +96,16 @@ const keptOut = (state: FaceState): boolean => state.kind === "needed" || state.
 
 /** Where this host stands for this call. The caller knows that the call is hers to host. */
 export async function faceCheckState(hostId: string, callId: string, reader: Reader = db): Promise<FaceState> {
+  const lines = await reader.select({ outcome: schema.faceChecks.outcome }).from(schema.faceChecks).where(and(eq(schema.faceChecks.userId, hostId), eq(schema.faceChecks.callId, callId)));
+  const letIn = lines.some((line) => line.outcome === "passed" || line.outcome === "by_eye");
+  const failed = lines.filter((line) => line.outcome === "failed").length;
+  // The last failed try stands for THIS call, whatever happened to the report since (decision 7): a pass at the door
+  // of her next call closes the report and does not open this call to her again. Staff's switch still lets her in.
+  if (!letIn && failed >= FACE_TRIES) return (await switches(reader)).faceCheckOff ? { kind: "not_needed" } : { kind: "no_tries" };
   // (The question nearly everyone is done after: no such report is open.)
   if ((await openStandIns(hostId, reader)).length === 0) return { kind: "not_needed" };
   if ((await switches(reader)).faceCheckOff) return { kind: "not_needed" };
-  const lines = await reader.select({ outcome: schema.faceChecks.outcome }).from(schema.faceChecks).where(and(eq(schema.faceChecks.userId, hostId), eq(schema.faceChecks.callId, callId)));
-  if (lines.some((line) => line.outcome === "passed" || line.outcome === "by_eye")) return { kind: "done" };
-  const failed = lines.filter((line) => line.outcome === "failed").length;
-  if (failed >= FACE_TRIES) return { kind: "no_tries" };
+  if (letIn) return { kind: "done" };
   const marks = await newIdMarks(reader, hostId);
   if (marks.byEyeAt) return { kind: "by_eye_waits" };
   if (marks.askedAt) return { kind: "new_id" };
@@ -156,7 +159,7 @@ async function tellStaff(writer: Writer, hostId: string, call: Pick<Call, "id" |
  * new ID check, and her one email says so. Any doubt is "no": a look that cannot be made (no key, Stripe does not
  * answer, the key may not read it) is left to the door of her next call, which finds it out as before.
  */
-export async function idPictureGone(hostId: string, services: Pick<FaceServices, "idPicture"> = amazonAndStripe): Promise<boolean> {
+export async function idPictureGone(hostId: string, services: Pick<FaceServices, "idPictureLost"> = amazonAndStripe): Promise<boolean> {
   try {
     if ((await switches(db)).faceCheckOff) return false;
     // (The check script hands in its own Stripe; the real one needs its key.)
@@ -167,7 +170,8 @@ export async function idPictureGone(hostId: string, services: Pick<FaceServices,
       .where(and(eq(schema.identityChecks.userId, hostId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)))
       .orderBy(desc(schema.identityChecks.createdAt))
       .limit(1);
-    return check ? (await services.idPicture(check.stripeSessionId)) === "gone" : false;
+    // (Only the check's record at Stripe is read here: the picture itself is not fetched for a report.)
+    return check ? await services.idPictureLost(check.stripeSessionId) : false;
   } catch (error) {
     console.error(`[face check] whether Stripe still has the ID picture of ${hostId} could not be looked up (${errorSummary(error)}); the door of the next call finds it out`);
     return false;
@@ -295,6 +299,8 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
   if (!faceCheckConfigured()) throw new FaceCheckError(FACE_CHECK_REFUSALS.notSetUp, { supportEmail: SUPPORT_EMAIL });
 
   let outcome: "passed" | "failed" | "no_id_picture" | "id_picture_gone";
+  /** The identity check whose picture was compared with: a pass counts only while it is still her newest passed one. */
+  let comparedWith: string | null = null;
   try {
     const marks = passMarks();
     const live = await services.livenessResult(input.sessionId);
@@ -304,11 +310,12 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
       if (!live.picture) throw new Error("Amazon gave no picture to compare.");
       // Her newest passed identity check: the picture of her face that Stripe keeps for it, fetched now.
       const [check] = await db
-        .select({ stripeSessionId: schema.identityChecks.stripeSessionId })
+        .select({ id: schema.identityChecks.id, stripeSessionId: schema.identityChecks.stripeSessionId })
         .from(schema.identityChecks)
         .where(and(eq(schema.identityChecks.userId, input.userId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)))
         .orderBy(desc(schema.identityChecks.createdAt))
         .limit(1);
+      comparedWith = check?.id ?? null;
       // (No passed check at all, because staff set hers aside: there is no picture either.)
       const idPicture = check ? await services.idPicture(check.stripeSessionId) : "gone";
       if (idPicture === "gone") outcome = "id_picture_gone";
@@ -325,7 +332,7 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
   // Stripe no longer has the picture of her face: she is asked to do the ID check again, which stands for this
   // check (plans/179, decision 8). Not a failed try, and nothing for staff to decide.
   if (outcome === "id_picture_gone") {
-    await askForNewId(db, input.userId, input.now);
+    await db.transaction((tx) => askForNewId(tx, input.userId, input.now));
     throw new FaceCheckError(FACE_CHECK_REFUSALS.newIdNeeded);
   }
   // Stripe will not hand the picture out, or Amazon cannot read it: nothing can be compared by machine. That is
@@ -334,7 +341,7 @@ export async function finishFaceCheck(input: { userId: string; callId: string; s
     await tellStaff(db, input.userId, found.call, "no_id_picture");
     throw new FaceCheckError(FACE_CHECK_REFUSALS.noIdPicture, { supportEmail: SUPPORT_EMAIL });
   }
-  const { result, lastTryFailed } = await writeLine({ id: input.attempt, userId: input.userId, call: found.call, outcome });
+  const { result, lastTryFailed } = await writeLine({ id: input.attempt, userId: input.userId, call: found.call, outcome, comparedWith });
   // Only the request that wrote the last failed line cancels: a try whose result is asked for again changes nothing.
   if (lastTryFailed) await cancelIfNotStarted(found.call.id);
   return result;
@@ -370,7 +377,7 @@ async function resultOf(attempt: string, userId: string, callId: string, reader:
 }
 
 /** Writes the one line of a try, one at a time for each host and call, and emails staff where the plan says so: once after the last failed try, and once when a host says no. */
-async function writeLine(input: { id: string; userId: string; call: Call; outcome: "passed" | "failed" | "by_eye" }): Promise<{ result: FaceResult; /** This very write was the last failed try she had. */ lastTryFailed: boolean }> {
+async function writeLine(input: { id: string; userId: string; call: Call; outcome: "passed" | "failed" | "by_eye"; /** For "passed": the identity check whose picture was compared with. */ comparedWith?: string | null }): Promise<{ result: FaceResult; /** This very write was the last failed try she had. */ lastTryFailed: boolean }> {
   const { userId, call, outcome } = input;
   const only = (result: FaceResult) => ({ result, lastTryFailed: false });
   return db.transaction(async (tx) => {
@@ -382,6 +389,18 @@ async function writeLine(input: { id: string; userId: string; call: Call; outcom
     const state = await faceCheckState(userId, call.id, tx);
     if (state.kind === "done") return only({ outcome: "passed" });
     if (state.kind !== "needed") throw whyNot(state);
+    // A pass counts only if the picture it was compared with is still that of her newest passed identity check:
+    // staff may have set that check aside while Amazon compared, or a new one may have come in. Nothing is written,
+    // and she tries again.
+    if (outcome === "passed") {
+      const [newest] = await tx
+        .select({ id: schema.identityChecks.id })
+        .from(schema.identityChecks)
+        .where(and(eq(schema.identityChecks.userId, userId), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true)))
+        .orderBy(desc(schema.identityChecks.createdAt))
+        .limit(1);
+      if (!newest || newest.id !== input.comparedWith) throw new FaceCheckError(FACE_CHECK_REFUSALS.couldNot);
+    }
     await tx.insert(schema.faceChecks).values({ id: input.id, userId, callId: call.id, outcome });
     if (outcome === "by_eye") await tellStaff(tx, userId, call, "declined");
     // A pass closes the report by itself, with the reason written on it (plans/179, decision 6): she is not asked again.
@@ -407,7 +426,7 @@ async function cancelIfNotStarted(callId: string): Promise<void> {
     if (!call || call.cancelledAt || call.safetyEndedAt || call.startsAt <= now) return;
     const { cancelCall } = await import("@/lib/payments/cancel");
     const { ownPaymentOf } = await import("@/lib/payments/own");
-    await cancelCall({ call, payment: await ownPaymentOf(call.id), by: "admin", now });
+    await cancelCall({ call, payment: await ownPaymentOf(call.id), by: "admin", now, reason: KEPT_OUT_BY_FACE_CHECK });
   } catch (error) {
     // She cannot enter either way, and staff were told of the failed check in its own step.
     console.error(`[face check] call ${callId} could not be cancelled after the last failed try (${errorSummary(error)})`);

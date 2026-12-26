@@ -91,7 +91,8 @@ export async function identityState(userId: string, reader: Reader = db): Promis
  */
 export async function idPageState(userId: string, reader: Reader = db): Promise<IdentityState> {
   const state = await identityState(userId, reader);
-  const { askedAt } = state.passed ? await newIdMarks(reader, userId) : { askedAt: null };
+  // (Also when staff set her first check aside meanwhile: the new check keeps its own three tries.)
+  const { askedAt } = await newIdMarks(reader, userId);
   if (!askedAt) return state;
   const since = await reader.select().from(schema.identityChecks).where(and(eq(schema.identityChecks.userId, userId), gt(schema.identityChecks.createdAt, askedAt))).orderBy(desc(schema.identityChecks.createdAt));
   return stateFrom(since, userId, reader);

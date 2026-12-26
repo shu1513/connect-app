@@ -8,7 +8,7 @@
  * record is final and nothing of the call's money is in between. Only then is the outcome written
  * on the report, and the customer emailed it. Every step can be run again.
  */
-import { and, eq, gt, inArray, isNull, like, ne } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, like, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
 import { errorSummary, queueEmail } from "@/lib/email";
@@ -199,7 +199,12 @@ async function write(report: Report, outcome: StandInMoney, neverMet: boolean, t
       return (again?.outcome as StandInMoney | null) ?? outcome;
     }
     if (neverMet) {
-      await tx.update(schema.reports).set({ status: "closed", adminNote: STAND_IN_NEVER_TOGETHER, closedAt: now }).where(and(eq(schema.reports.id, report.id), eq(schema.reports.status, "open")));
+      // Also a report the host's own passed check closed meanwhile (plans/179, part 2): the record has disproved it, so
+      // it gets this reason in the place of that one and no longer counts toward a second report. One staff closed stays.
+      await tx
+        .update(schema.reports)
+        .set({ status: "closed", adminNote: STAND_IN_NEVER_TOGETHER, passedCheck: null, closedAt: sql`coalesce(${schema.reports.closedAt}, ${now.toISOString()}::timestamptz)` })
+        .where(and(eq(schema.reports.id, report.id), or(eq(schema.reports.status, "open"), isNotNull(schema.reports.passedCheck))));
       // (With no such report open any more, a new ID check is no longer asked of the host: ./new-id.ts.)
       await dropNewIdAskIfSettled(tx, report.reportedId);
     }

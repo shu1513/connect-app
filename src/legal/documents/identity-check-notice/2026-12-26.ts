@@ -46,8 +46,9 @@ driving licence, also the state or province on it).
   which only our own staff can see.
 - **We do not keep the number of your document.** We use it for one thing: our server makes a
   scrambled mark from it with a secret key, and forgets the number. We keep the mark. It cannot
-  be turned back into the number. It tells us one thing only: whether the same document was
-  already used for another account.
+  be turned back into the number. It tells us two things only: whether the same document was
+  already used for another account, and, when you do the check again, whether you showed the
+  same document as before.
 - **One ID is linked to one account.** If the ID you show is already linked to another
   account, the Service refuses the check by itself, and tells you so. It counts as one of your
   tries. If the other account is open, we also send it a short email, which says that someone
@@ -89,9 +90,10 @@ host passes, the host is asked before entering each call:
 - **If Stripe no longer has the picture of the host's face,** no face check can be made. The
   host is asked to do the identity check of section 2 again before the next call, and
   everything this notice says about the identity check holds for that check too. A new check
-  with the same ID stands for the face check and closes the report. A new check with another
-  ID is compared by eye by a member of our staff first, as section 3 describes, and the host
-  cannot enter calls until then.
+  that the Service can tell shows the same ID stands for the face check and closes the report.
+  Where it cannot tell (another ID, or a first check from before the Service marked IDs), a
+  member of our staff compares by eye first, as section 3 describes, and the host cannot enter
+  calls until then.
 
 ## 4. What is not done with it
 
