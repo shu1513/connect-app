@@ -35,7 +35,7 @@ describe("the Hosting screen's own words (the area \"hosting\")", () => {
 
   it("the screen says none of its rows in English of its own", () => {
     // As a button's or a link's words, as a heading, or inside a choice of two labels: never typed here any more.
-    for (const words of ["Hosting", "Confirm who I am", "Getting paid", "Available hours", "My host profile", "Change my profile", "Apply to host", "About hosting", "None yet.", "My accounts", "How to connect an account", "About my photo", "Change or remove my photo", "Choose a photo", "Requests for calls", "Getting paid: my payout account", "My earnings", "Save"]) {
+    for (const words of ["Hosting", "Verify who I am", "Getting paid", "Available hours", "My host profile", "Change my profile", "Apply to host", "About hosting", "None yet.", "My accounts", "How to connect an account", "About my photo", "Change or remove my photo", "Choose a photo", "Requests for calls", "Getting paid: my payout account", "My earnings", "Save"]) {
       for (const typed of [`label="${words}"`, `>${words}<`, `? "${words}"`, `: "${words}"`]) expect(screen).not.toContain(typed);
     }
     expect(screen).not.toContain("We could not tell");
@@ -46,7 +46,7 @@ describe("the Hosting screen's own words (the area \"hosting\")", () => {
   it("the words it reads are the English it has always said", () => {
     const own = wordsIn("en", "hosting");
     expect([own.requests, own.app.hours, own.jump.paid, own.app.payouts, own.app.earnings]).toEqual(["Requests for calls", "Available hours", "Getting paid", "Getting paid: my payout account", "My earnings"]);
-    expect([wordsIn("en", "frame").hosting, wordsIn("en", "following").save, wordsIn("en", "booking").confirmId.button, wordsIn("en", "app").notKnown]).toEqual(["Hosting", "Save", "Confirm who I am", "We could not tell whether that was saved. Look at what the screen shows now."]);
+    expect([wordsIn("en", "frame").hosting, wordsIn("en", "following").save, wordsIn("en", "booking").confirmId.button, wordsIn("en", "app").notKnown]).toEqual(["Hosting", "Save", "Verify who I am", "We could not tell whether that was saved. Look at what the screen shows now."]);
   });
 
   it("an answer with the new fields is whole, and so is one without them", () => {

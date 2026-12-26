@@ -1,5 +1,5 @@
 /**
- * The sentences of the identity check ("Confirm who I am"): its own page on the website and its screen in the
+ * The sentences of the identity check ("Verify who I am"): its own page on the website and its screen in the
  * phone apps, the two pages Stripe sends a person back to, and the line a host reads where a button would be
  * until she has passed (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3g; the area "id-check").
  *
@@ -7,7 +7,7 @@
  * call, a customer when a host only takes calls from people who have.
  *
  * Not here, on purpose:
- *  - "Confirm who I am", the page's name and the words of every way to it: the request box already says it
+ *  - "Verify who I am", the page's name and the words of every way to it: the request box already says it
  *    (`BOOKING_WORDS.confirmId.button`, the area "booking"), and a sentence stands once.
  *  - "My account" (the area "frame") and the apps' "Continue" (the area "sign-in"): the same.
  *  - What a person agrees to before a check is started (the sentence above the button, the box that is ticked,
@@ -24,7 +24,7 @@
  * In this folder, importing nothing, because the phone app reads it too (mobile/metro.config.js).
  */
 export const ID_CHECK_WORDS = {
-  // The page "Confirm who I am", on the website and (sent by the server) in the phone apps.
+  // The page "Verify who I am", on the website and (sent by the server) in the phone apps.
   passed: "Done. Your identity is confirmed.",
   /**
    * Why, and what she does next (the founder, 25 December 2026, in his words but for "you" in the place of his
@@ -59,7 +59,7 @@ export const ID_CHECK_WORDS = {
   backWhere: "Back to where I was",
   goOnWhere: "Continue where I was",
 
-  // Back from Stripe's pages, on the website: what the page "Confirm who I am" then says at its top.
+  // Back from Stripe's pages, on the website: what the page "Verify who I am" then says at its top.
   backPassed: "Thank you. Your identity is confirmed.",
   backPending: "Thank you. Stripe is still checking; this usually takes a minute or two. Reload this page in a moment.",
   backNotThrough: "The check did not go through. You can try again.",
@@ -75,7 +75,7 @@ export const ID_CHECK_WORDS = {
   },
 
   // For a host who has not passed yet (plans/82-id-check-before-the-first-call.md): the line where a button would be,
-  // or beside something greyed out. The way to the check beside it reads "Confirm who I am" (see above).
+  // or beside something greyed out. The way to the check beside it reads "Verify who I am" (see above).
   needed: {
     /** In the place of the Accept button. */
     toAccept: "Confirm who you are to accept this request.",
@@ -100,7 +100,7 @@ export type IdCheckWords = typeof ID_CHECK_WORDS;
 
 /**
  * Stripe's own page for people who are asked to confirm their ID ("Stripe Identity FAQ", read on 25 December
- * 2026): what the word "Stripe" opens on "Confirm who I am". Fixed here, so that the phone apps open this address
+ * 2026): what the word "Stripe" opens on "Verify who I am". Fixed here, so that the phone apps open this address
  * and no address a server sends.
  */
 export const STRIPE_ID_HELP = "https://support.stripe.com/questions/stripe-identity-faq";

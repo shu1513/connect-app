@@ -84,7 +84,7 @@ describe("what a customer reads before asking", () => {
     expect(isBookSummary({ ...summary, part: { memberMinutes: 10 } })).toBe(false);
     expect(isBookSummary({ kind: "gone", title: "That time is no longer open", button: "Choose another time" })).toBe(true);
     expect(isBookSummary({ kind: "own", title: "This is your own page", words: "You cannot book a call with yourself." })).toBe(true);
-    expect(isBookSummary({ kind: "confirm_id", title: "One thing first", words: "…", small: "…", button: "Confirm who I am" })).toBe(true);
+    expect(isBookSummary({ kind: "confirm_id", title: "One thing first", words: "…", small: "…", button: "Verify who I am" })).toBe(true);
   });
   it("refuses an answer with a part missing or of the wrong kind", () => {
     expect(isBookSummary(null)).toBe(false);
@@ -327,9 +327,9 @@ describe("a request's page for its host, and her list", () => {
     // A host who has not passed the identity check gets a line and the way to the check in Accept's place (plans/82,
     // part 2): the line is never empty, and the button may be missing only as a plain "none".
     const needed = { ...host.answer, accept: null, propose: null };
-    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "Confirm who you are to accept this request.", button: "Confirm who I am" } } } })).toBe(true);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "Confirm who you are to accept this request.", button: "Verify who I am" } } } })).toBe(true);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "You have used all 3 tries of the ID check. Please write to us.", button: null } } } })).toBe(true);
-    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "", button: "Confirm who I am" } } } })).toBe(false);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "", button: "Verify who I am" } } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: { line: "Confirm who you are to accept this request." } } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, idNeeded: undefined } } })).toBe(false);
     // The one button in the place of Accept (plans/176): a server from before it sends none; one that starts an ID check comes with its notice.
@@ -406,7 +406,7 @@ describe("what the card sheet is given", () => {
 describe("where an identity check stands", () => {
   it("takes the answer, and refuses one with a part missing", () => {
     const notice = { name: "identity-check-notice", version: "2026-11-20", title: "Identity Check Notice", href: "/identity-notice?version=2026-11-20", open: "open it on its own page", blocks: [{ t: "paragraph", c: [{ t: "text", v: "…" }] }], agree: "By pressing the button you agree." };
-    const identity = { passed: false, pending: true, title: "Confirm who I am", words: ["…"], button: "I agree, start a new check at Stripe", tries: "2 of 3 tries left", notice, own: "I am doing this check myself, with my own ID.", small: "…" };
+    const identity = { passed: false, pending: true, title: "Verify who I am", words: ["…"], button: "I agree, start a new check at Stripe", tries: "2 of 3 tries left", notice, own: "I am doing this check myself, with my own ID.", small: "…" };
     // The button is the agreement to the notice: one without the other is no answer.
     expect(isIdentity({ ...identity, notice: null })).toBe(false);
     expect(isIdentity({ ...identity, notice: { ...notice, blocks: [] } })).toBe(false);

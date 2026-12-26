@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * "Confirm who I am": the identity check. Needed to host, before a first free call, and by
+ * "Verify who I am": the identity check. Needed to host, before a first free call, and by
  * hosts who only take people who have passed it; anyone may also do it by choice.
  *
  * A short page (plans/176-two-steps-to-start.md, part 4; the founder, 25 December 2026): its title, one sentence,
@@ -110,7 +110,7 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
               {next && <input type="hidden" name="next" value={next} />}
               <input type="hidden" name="shown" value={shownValue([{ name: agreement.name, version: agreement.version }])} />
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                {startButton(terms, state.pending)}
+                {startButton(terms, state.pending, idCheckTitle(language))}
               </button>
               {/* Only once a try is used: someone who comes for the first time reads no count. */}
               {state.triesLeft < IDENTITY_TRIES && (

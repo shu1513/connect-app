@@ -311,7 +311,7 @@ export const AREAS = {
   lists: LIST_WORDS,
   /** What a person is called where a name cannot be said ("this customer", "The other person"), beside the stand-ins part 2 already has, and the heading "My notes with Sam" (piece 3a). The phone apps say it too. */
   person: PERSON_WORDS,
-  /** The identity check, "Confirm who I am", for a host and a customer alike: its page, the two pages Stripe sends a person back to, and the line a host reads where a button would be until she has passed (piece 3g). Its name, "Confirm who I am", is the request box's word (the area "booking"). The phone apps say it too. */
+  /** The identity check, "Verify who I am", for a host and a customer alike: its page, the two pages Stripe sends a person back to, and the line a host reads where a button would be until she has passed (piece 3g). Its name, "Confirm who I am", is the request box's word (the area "booking"). The phone apps say it too. */
   "id-check": ID_CHECK_WORDS,
   /** What a person agrees to before an identity check is started: the sentence above the button, the box that is ticked, the button itself (piece 3g). An area of its own, so that a round of translating can leave it out. The Identity Check Notice itself stays English. Only the server says it. */
   "id-check-terms": ID_CHECK_TERMS,

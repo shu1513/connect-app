@@ -30,7 +30,7 @@ export default function HostingScreen() {
   // "Share my link" in the reader's language (plans/171, piece 3b).
   const shareLabel = useWords("share-link").button;
   // The screen's own rows and headings (piece 3c). Its title is the top bar's word, "Save" the Following screen's,
-  // "Confirm who I am" the request box's, "Getting paid" the website's jump link: a sentence stands once.
+  // "Verify who I am" the request box's, "Getting paid" the website's jump link: a sentence stands once.
   // Everything else is the server's.
   const language = useLanguage();
   const title = useWords("frame").hosting;

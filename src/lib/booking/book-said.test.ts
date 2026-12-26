@@ -63,7 +63,7 @@ describe("the request box, in English as before", () => {
     expect(CONFIRM_ID_FIRST.words("free", "Maya")).toBe("Before your first free call, please confirm who you are: a photo of your ID and a selfie on Stripe's own pages. We never keep the photos. It takes a couple of minutes and is needed once.");
     expect(CONFIRM_ID_FIRST.words("host", "Maya")).toBe("Maya only takes calls from people who have confirmed their ID. Please confirm who you are: a photo of your ID and a selfie on Stripe's own pages. We never keep the photos. It takes a couple of minutes and is needed once.");
     expect(CONFIRM_ID_FIRST.small("Maya")).toBe("Maya will see only that your ID is confirmed, never your ID or the name on it.");
-    expect(CONFIRM_ID_FIRST.button).toBe("Confirm who I am");
+    expect(CONFIRM_ID_FIRST.button).toBe("Verify who I am");
     expect(confirmIdWordsSaid(ENGLISH_BOOK, "host", "Maya")).toBe(CONFIRM_ID_FIRST.words("host", "Maya"));
   });
 

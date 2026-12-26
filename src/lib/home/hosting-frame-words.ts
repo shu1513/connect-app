@@ -4,7 +4,7 @@
  * "Getting started", what applying answers with, and the rows of the apps' screen that lead to its other screens.
  *
  * Not here: the title "Hosting" (the top bar's word, ./frame-words.ts); "Save" and "Something went wrong. …" (the
- * Following page's words, ./following-words.ts); "Confirm who I am" (the request box's word, ./booking-words.ts);
+ * Following page's words, ./following-words.ts); "Verify who I am" (the request box's word, ./booking-words.ts);
  * what a host AGREES to when she applies, the tick and the seller question (the area "host-terms", which only the
  * server says); "My host profile" with where a profile stands, its form and the two rules (the area
  * "host-profile", ./host-profile-words.ts); her accounts (the area "accounts", ./accounts-words.ts); her photo,
@@ -75,7 +75,7 @@ export const HOSTING_FRAME_WORDS = {
   /**
    * The one button for the ID check and the payout set-up together (plans/176, part 3): Stripe's ID check opens at
    * once, and Stripe's payout form after it. When one of the two is done already the button does only the other,
-   * and reads as that one's own button does ("Verify who I am", the area "id-check-terms"; "Set up payouts", the
+   * and reads as that one's own button does ("Verify who I am", the page's name, the area "booking"; "Set up payouts", the
    * area "payouts").
    */
   startBoth: "Confirm my ID and set up payouts",

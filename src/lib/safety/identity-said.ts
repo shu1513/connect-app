@@ -11,7 +11,7 @@ import type { HostIdStand } from "./identity-rules";
 import { idNeededWith, type IdNeeded, type IdNeededLine } from "./identity-words";
 
 /**
- * "Confirm who I am": the name of the check's page, and the words of every way to it. The request box says it
+ * "Verify who I am": the name of the check's page, and the words of every way to it. The request box says it
  * already (the area "booking"), and a sentence stands once.
  */
 export const idCheckTitle = (language: Language): string => words(language, "booking").confirmId.button;

@@ -8082,6 +8082,11 @@ checks your photo ID and a selfie to confirm that you are 18 or older." (section
 The count of tries ("2 of 3 tries left") is shown only once a try is used, here and on the
 page of the face check before a call.
 
+Since 26 December 2026 the page itself and every button that leads to it are named "Verify
+who I am" (the founder; before: "Confirm who I am"). Older sections of this file name the
+page by its old name. The sentences that ask for the check ("Confirm who you are to accept
+this request." and the like) are unchanged.
+
 *The promise that the check is her own.* The sentence of the old tick stands word for word in
 section 6 of the Identity Check Notice, which now says: "By pressing the button you also
 promise: ...". So she still agrees to it, with the notice; she no longer ticks it by itself.

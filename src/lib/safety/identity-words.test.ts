@@ -52,33 +52,33 @@ describe("the identity check's areas (plans/171, part 3, piece 3g)", () => {
     }
   });
 
-  it('a sentence stands once: "Confirm who I am", "My account" and "Continue" are other areas\' words', () => {
+  it('a sentence stands once: "Verify who I am", "My account" and "Continue" are other areas\' words', () => {
     const mine = [ID_CHECK_WORDS, ID_CHECK_TERMS, ID_CHECK_REFUSALS, AGREEMENT_REFUSALS].flatMap((area) => sentencesOf(area).map((one) => one.english));
     expect(new Set(mine).size).toBe(mine.length);
     for (const elsewhere of [BOOKING_WORDS.confirmId.button, FRAME_WORDS.account, SIGN_IN_WORDS.goOn]) expect(mine).not.toContain(elsewhere);
-    expect([BOOKING_WORDS.confirmId.button, FRAME_WORDS.account, SIGN_IN_WORDS.goOn]).toEqual(["Confirm who I am", "My account", "Continue"]);
-    expect(idCheckTitle("en")).toBe("Confirm who I am");
+    expect([BOOKING_WORDS.confirmId.button, FRAME_WORDS.account, SIGN_IN_WORDS.goOn]).toEqual(["Verify who I am", "My account", "Continue"]);
+    expect(idCheckTitle("en")).toBe("Verify who I am");
   });
 
-  it("what a person agrees to is an area of its own, of exactly these four sentences, word for word", () => {
+  it("what a person agrees to is an area of its own, of exactly these three sentences, word for word", () => {
     // plans/176-two-steps-to-start.md, part 4: one small line with a link to the notice; no box is ticked.
     expect(ID_CHECK_TERMS).toEqual({
       agree: "By continuing you agree to the <notice>Identity Check Notice</notice>.",
       own: "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me.",
-      start: "Verify who I am",
       startAgain: "Start a new check",
     });
     // With its marks for whoever draws the link; and plain, for a copy of the phone app from before then.
     expect(agreeSaid(ID_CHECK_TERMS, "en")).toBe("By continuing you agree to the <notice>Identity Check Notice</notice>.");
     expect(agreePlain(ID_CHECK_TERMS, "en")).toBe("By continuing you agree to the Identity Check Notice.");
-    expect([startButton(ID_CHECK_TERMS, false), startButton(ID_CHECK_TERMS, true)]).toEqual(["Verify who I am", "Start a new check"]);
+    // The button that starts a check reads as the page is named: a sentence stands once.
+    expect([startButton(ID_CHECK_TERMS, false, idCheckTitle("en")), startButton(ID_CHECK_TERMS, true, idCheckTitle("en"))]).toEqual(["Verify who I am", "Start a new check"]);
     // None of them stands in an area a round of translating takes without the lawyer.
     const agreed = Object.values(ID_CHECK_TERMS) as string[];
     expect(sentencesOf(ID_CHECK_WORDS).filter((one) => agreed.includes(one.english))).toEqual([]);
   });
 });
 
-describe('the page "Confirm who I am" reads in English as it always did', () => {
+describe('the page "Verify who I am" reads in English as it always did', () => {
   it("the page's own sentences", () => {
     expect(ID_CHECK_WORDS.passed).toBe("Done. Your identity is confirmed.");
     expect(ID_CHECK_WORDS.what).toBe("To confirm who you are and that you are 18 or older, follow <stripe>Stripe</stripe>'s identity confirmation steps.");
@@ -154,8 +154,8 @@ describe('the page "Confirm who I am" reads in English as it always did', () => 
 
 describe("the line a host reads until she has passed (plans/82)", () => {
   it("reads in English as it always did, for each place she stands", () => {
-    expect(hostIdNeededWords("to_do", HOST_ID_WORDS.toAccept)).toEqual({ line: "Confirm who you are to accept this request.", button: "Confirm who I am" });
-    expect(hostIdNeededWords("to_do", HOST_ID_WORDS.toUse)).toEqual({ line: "Confirm who you are to use this.", button: "Confirm who I am" });
+    expect(hostIdNeededWords("to_do", HOST_ID_WORDS.toAccept)).toEqual({ line: "Confirm who you are to accept this request.", button: "Verify who I am" });
+    expect(hostIdNeededWords("to_do", HOST_ID_WORDS.toUse)).toEqual({ line: "Confirm who you are to use this.", button: "Verify who I am" });
     for (const line of [HOST_ID_WORDS.toAccept, HOST_ID_WORDS.toUse]) {
       expect(hostIdNeededWords("pending", line)).toEqual({ line: "Your ID check is not finished yet.", button: "See where my check stands" });
       expect(hostIdNeededWords("no_tries", line)).toEqual({ line: "You have used all 3 tries of the ID check. Please write to us.", button: null });
@@ -253,7 +253,7 @@ describe("another language orders a sentence its own way", () => {
     // A sentence with no translation yet stays the English one.
     expect(refusalWords(german, "same_id", "de")).toBe(refusalWords(ID_CHECK_WORDS, "same_id", "en"));
     expect(german.passed).toBe(ID_CHECK_WORDS.passed);
-    expect(startButton(terms, false)).toBe(ID_CHECK_TERMS.start);
+    expect(startButton(terms, true, "x")).toBe(ID_CHECK_TERMS.startAgain);
   });
 
   it("the host's line, with the way to the check in the same language", () => {
@@ -292,8 +292,8 @@ describe("the pages, the door and the app's screen say nothing by themselves", (
         expect(code, `${file}: "${start}"`).not.toContain(`\`${start}`);
         expect(code, `${file}: "${start}"`).not.toContain(`>${start}`);
       }
-      // (The pages' own comments name the page: "Confirm who I am". As a title or a label it is not typed.)
-      for (const label of ['"Thank you"', 'label="Continue"', 'title: "Confirm who I am"', 'label="Confirm who I am"', '"My account"', ">Thank you<", "Continue where I was\n", "Reload this page"]) expect(code, `${file}: ${label}`).not.toContain(label);
+      // (The pages' own comments name the page: "Verify who I am". As a title or a label it is not typed.)
+      for (const label of ['"Thank you"', 'label="Continue"', 'title: "Verify who I am"', 'label="Verify who I am"', '"My account"', ">Thank you<", "Continue where I was\n", "Reload this page"]) expect(code, `${file}: ${label}`).not.toContain(label);
     }
   });
 

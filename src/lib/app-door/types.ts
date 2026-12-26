@@ -946,7 +946,7 @@ export type AppPart = string | { bold: string } | { time: string; written?: stri
 /**
  * For a host who has not passed the identity check yet (plans/82-id-check-before-the-first-call.md, part 2): the
  * line that stands where a button would be, or beside something drawn greyed out, and the words of the button to
- * the app's own "Confirm who I am" screen. `button` is null once she has used every try: the line then says
+ * the app's own "Verify who I am" screen. `button` is null once she has used every try: the line then says
  * to write to us. The server refuses the press anyway; this says so before it.
  */
 export type AppIdNeeded = { line: string; button: string | null };

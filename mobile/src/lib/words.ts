@@ -123,7 +123,7 @@ export const APP_AREAS = {
   lists: LIST_WORDS,
   /** "My notes with Sam", and what a person is called where a name cannot be said (piece 3a): the same. */
   person: PERSON_WORDS,
-  /** The identity check, "Confirm who I am" (piece 3g): the same. The server sends its screen's sentences; the app says from here what it says by itself (the box not ticked, Stripe's page that could not be opened). What a person agrees to and what a check is refused with are the server's to say (the areas "id-check-terms" and "id-check-refusals"), and are not carried here. */
+  /** The identity check, "Verify who I am" (piece 3g): the same. The server sends its screen's sentences; the app says from here what it says by itself (the box not ticked, Stripe's page that could not be opened). What a person agrees to and what a check is refused with are the server's to say (the areas "id-check-terms" and "id-check-refusals"), and are not carried here. */
   "id-check": ID_CHECK_WORDS,
   /** The form of "Propose another time": the line of one marked time, the question before its screen is left (piece 3p): the same. Everything else on its screens is the server's to say (the areas "proposal", "move-call", "move-terms" and "proposal-refusals"), and is not carried here. */
   "propose-form": PROPOSE_FORM_WORDS,

@@ -17,7 +17,7 @@ import { BackLink, Button, Card, Heading, Loading, MarkedWords, Notice, Page, Pr
 const PENDING_SECONDS = 5;
 
 /**
- * "Confirm who I am": the identity check (plans/45-phone-apps/06-asking-for-a-call.md,
+ * "Verify who I am": the identity check (plans/45-phone-apps/06-asking-for-a-call.md,
  * decision 6). The check itself happens on Stripe's own page, in the phone's browser sheet over
  * the app; the app opens that page and nothing else there. Nothing of the app's sign-in goes into
  * the sheet, and nothing the sheet shows is believed: where the check stands is asked of the
