@@ -568,14 +568,14 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
         .select({ total: sql<number>`coalesce(sum(${schema.refunds.amountCents}), 0)::int` })
         .from(schema.refunds)
         .where(and(eq(schema.refunds.paymentId, payment.id), eq(schema.refunds.status, "in_progress")));
-      // A support person's refund (plans/178-admin-for-a-support-team.md, part 3; src/lib/admin/levels.ts): never after the host has collected, and at most $100 of one payment, counting what was given back of it and what is on its way. Looked at here, with the payment held, so that two presses at once cannot pass it together.
-      const supportNo = input.bySupport ? supportRefundRefusal({ role: "support", collected, alreadyRefundedCents: payment.refundedCents + pending.total, amountCents: input.amountCents }) : null;
-      if (supportNo) throw new MoneyError(supportNo);
       const available = payment.chargedCents - payment.refundedCents - pending.total;
       if (!Number.isInteger(input.amountCents) || input.amountCents < 1) throw new MoneyError("Enter an amount to refund.");
       if (input.amountCents > available) throw new MoneyError(REFUND_REFUSALS.moreThanLeftRefund);
       const [seen] = await tx.select({ id: schema.refunds.id }).from(schema.refunds).where(eq(schema.refunds.id, refundId));
       if (seen) throw new MoneyError("This refund request did not go through. Reload the page to try again.");
+      // A support person's refund (plans/178-admin-for-a-support-team.md, part 3; src/lib/admin/levels.ts): never after the host has collected, and at most $100 of one payment, counting what was given back of it and what is on its way. Looked at here, with the payment held, so that two presses at once cannot pass it together.
+      const supportNo = input.bySupport ? supportRefundRefusal({ role: "support", collected, alreadyRefundedCents: payment.refundedCents + pending.total, amountCents: input.amountCents }) : null;
+      if (supportNo) throw new MoneyError(supportNo);
       await tx.insert(schema.refunds).values({
         id: refundId,
         paymentId: payment.id,

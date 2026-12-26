@@ -25849,3 +25849,11 @@ source for "requireAdmin" in each Projects action and now accepts a master's log
 this work: one point of `dispute-answers-check` counts lines in `src/lib/membership/join.ts`, which this change does
 not touch; `pay-back-by-hand-check` cannot be started with `tsx` (it imports a file marked "server-only");
 `dispute-takeback-check` and `quality-member-check` need a Stripe host and a secret the private database has not.
+
+**CodeRabbit** (pull request 703) did not review: it answered that its limit was reached (the next review in 45
+minutes). By the build flow I read the change myself instead, the part written after Astra's read above all. One
+thing found and fixed: in a card refund the support limit was looked at before the look for "the same press sent
+again", so a double press by a support person was answered with the limit's sentence and not with the usual one; the
+limit comes after that look now. The merge of main in between brought one more alert email (a host's new ID,
+`src/lib/safety/new-id.ts`), which goes to masters only too, and took the number 0160 for its own database change,
+so the admin level is `0161_admin_role.sql`.
