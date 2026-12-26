@@ -116,13 +116,15 @@ export default async function BecomeAHostPage() {
   // The pictures' days begin on the reader's own today, in their own time zone. The server can only guess both: a signed-in person's time zone, otherwise Maya's. The browser then puts its own in.
   const zone = person?.timeZone ?? "America/New_York";
   const today = dayOf(new Date(), zone);
+  // The zone's short name ("EST") is written here, once: the browser may write the same zone another way.
+  const zoneName = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" }).formatToParts(new Date()).find((part) => part.type === "timeZoneName")?.value ?? "";
   // One picture beside each step, in the steps' order. Two pictures in one step made the words beside them stand under a tall empty space.
   const pictures = [
     <Shot key="week" shot={BECOME_SHOTS.week}>
       <WeekDates today={today} />
     </Shot>,
     <Shot key="request" shot={BECOME_SHOTS.request}>
-      <RequestDates today={today} zone={zone} />
+      <RequestDates today={today} zoneName={zoneName} />
     </Shot>,
     <CallPicture key="call" alt={say(said.callPicture, { host: BECOME_STORY.host, follower: BECOME_STORY.follower }, language)} />,
     <Shot key="earnings" shot={BECOME_SHOTS.earnings} />,

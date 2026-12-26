@@ -12,8 +12,9 @@ import { addDays } from "@/lib/home/calendar";
  * The words are measured in a picture's own dots (each is 750 wide) and grow and shrink with it. They are English
  * and written from the left, like the pictures, and in the way the real screens write them.
  *
- * `today` (and `zone`): the server's guess at the reader's date and time zone, for the first moment and for a
- * browser without scripts. The browser then puts its own in.
+ * `today` (and `zoneName`): the server's guess at the reader's date and time zone, for the first moment and for a
+ * browser without scripts. The browser then puts its own in. The zone comes as its finished short name: the
+ * browser never writes the server's zone itself, because it may write it another way ("GMT", "GMT+0") or not know it.
  */
 const subscribe = () => () => {};
 /** Today's date on the reader's own device, as "2026-12-25". */
@@ -25,8 +26,8 @@ const useToday = (guess: string) => useSyncExternalStore(subscribe, browserDay, 
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plainDay = (day: string) => new Date(`${day}T12:00:00Z`);
 const written = (day: string, how: Intl.DateTimeFormatOptions) => plainDay(day).toLocaleDateString("en-US", { ...how, timeZone: "UTC" });
-/** A time zone's short name on a day, as the real screens write it after a time: "EST", "PDT", "GMT+1". Without a zone: the browser's own. */
-const zoneOn = (day: string, timeZone: string | undefined) => new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "short" }).formatToParts(plainDay(day)).find((part) => part.type === "timeZoneName")?.value ?? "";
+/** The short name of the browser's own time zone on a day, as the real screens write it after a time: "EST", "PDT", "GMT+1". */
+const ownZoneOn = (day: string) => new Intl.DateTimeFormat("en-US", { timeZoneName: "short" }).formatToParts(plainDay(day)).find((part) => part.type === "timeZoneName")?.value ?? "";
 /** Over the top of a picture, as wide as it is. */
 const OVER = "pointer-events-none absolute inset-x-0 top-0 block h-auto w-full";
 /** The page's own background, which is the calendar picture's too. */
@@ -62,15 +63,14 @@ export function WeekDates({ today }: { today: string }) {
  * picture's third day opens: a time that is still ahead whenever the page is read. Maya has until tomorrow, just
  * after midnight, to answer. Both are followed by the short name of the reader's own time zone.
  */
-export function RequestDates({ today, zone }: { today: string; zone: string }) {
+export function RequestDates({ today, zoneName }: { today: string; zoneName: string }) {
   const first = useToday(today);
   const inBrowser = useSyncExternalStore(
     subscribe,
     () => true,
     () => false,
   );
-  const timeZone = inBrowser ? undefined : zone;
-  const line = (day: string, time: string) => `${written(day, { month: "short", day: "numeric" })}, ${time} ${zoneOn(day, timeZone)}`;
+  const line = (day: string, time: string) => `${written(day, { month: "short", day: "numeric" })}, ${time} ${inBrowser ? ownZoneOn(day) : zoneName}`;
   return (
     <svg viewBox="0 0 750 250" aria-hidden="true" className={OVER} style={{ direction: "ltr" }} data-request-dates={first}>
       <rect x="60" y="60" width="648" height="50" fill="#ffffff" />
