@@ -57,6 +57,7 @@ import { accountsSaid } from "@/lib/profiles/accounts-said";
 import { identityState } from "@/lib/safety/identity";
 import { requireUser } from "@/lib/session";
 import { CallsPauseBox } from "@/components/calls-pause-box";
+import { HoldBox } from "@/components/hold-box";
 import {
   answerHostBoxAction,
   cancelMoveAction,
@@ -307,6 +308,7 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       {/* Paused for missed calls (plans/99-host-misses-calls.md): why, and the way back. */}
       {profile && !user.paused && <CallsPauseBox hostId={user.id} from="hosting" />}
+      {profile && !user.paused && <HoldBox hostId={user.id} />}
 
       {startOpen && (
         <section className="mt-6 rounded border border-blue-600 p-4 text-sm" data-getting-started>

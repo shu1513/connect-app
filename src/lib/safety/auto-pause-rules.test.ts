@@ -89,12 +89,4 @@ describe("the pause at the second report that someone else took a call (plan 62)
     }
     expect(because(AUTO_PAUSE_WORDS.standIn.because)).toContain(`The app made this pause by itself, without a person at ${APP_NAME} deciding it`);
   });
-  it("staff are told what happened, where the reports are, and that the calls are being ended", () => {
-    const text = AUTO_PAUSE_WORDS.standIn.founderText({ name: "Mia", email: "mia@example.com" }, "https://x/admin/reports");
-    expect(text).toContain("Mia (mia@example.com)");
-    expect(text).toContain("2 or more different customers reported that someone else took their paid call");
-    expect(text).toContain("are being ended");
-    expect(text).toContain("https://x/admin/reports");
-    expect(AUTO_PAUSE_WORDS.standIn.founderAlready({ name: "Mia", email: "mia@example.com" }, "https://x")).toContain("paused already");
-  });
 });

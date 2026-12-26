@@ -57,7 +57,7 @@ export function faceSaidIn(language: Language): FaceSaid {
     own: words(language, "face-check"),
     terms: words(language, "face-check-terms"),
     refusals: words(language, "face-check-refusals"),
-    shared: { noticeDraft: notice.noticeDraft, noticeOpen: notice.noticeOpen, unreachable: words(language, "app").unreachable, button: words(language, "safety-app").faceCheck },
+    shared: { noticeDraft: notice.noticeDraft, noticeOpen: notice.noticeOpen, unreachable: words(language, "app").unreachable, button: words(language, "safety-app").faceCheck, backToHosting: words(language, "host-profile").backToHosting },
     language,
   };
 }

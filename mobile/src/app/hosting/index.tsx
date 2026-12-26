@@ -10,6 +10,7 @@ import { AccountsCard } from "@/hosting/accounts-card";
 import { AcceptSetup } from "@/requests/accept-setup";
 import { IdNeeded } from "@/requests/id-needed";
 import { CallsPauseBox } from "@/hosting/calls-pause-box";
+import { HoldBox } from "@/hosting/hold-box";
 import { useOpening } from "@/lib/opening";
 import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
 import { Photo } from "@/ui/photo";
@@ -138,6 +139,8 @@ export default function HostingScreen() {
       {problem ? <Notice>{problem}</Notice> : null}
       {/* Not taking calls after missed calls (plans/99-host-misses-calls.md): why, and the way back, as on the website's Hosting page. */}
       {page.callsPause ? <CallsPauseBox box={page.callsPause} busy={busy === "take-calls-again"} onPress={() => void step("take-calls-again", {})} /> : null}
+      {/* On hold after reports that someone else took her calls (plans/179, part 3): why, and the way to the face check. */}
+      {page.hold ? <HoldBox box={page.hold} onBack={() => void read()} /> : null}
 
       {/* "Getting started" in two steps (plans/176-two-steps-to-start.md): what step 1 still lacks has a button each
           under it, and her page's address with "Share" once it is done; under step 2 stands the one button. */}

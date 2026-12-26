@@ -45,6 +45,11 @@ describe("the server's answer for the Hosting screens", () => {
     expect(isHosting(hosting({ profile, callsPause: null }))).toBe(true);
     expect(isHosting({ ...hosting({ profile }), callsPause: { ...callsPause, paragraphs: [] } })).toBe(false);
     expect(isHosting({ ...hosting({ profile }), callsPause: "paused" })).toBe(false);
+    // The box of a host who is on hold (plans/179): whole or not there.
+    const hold = { sentence: "Customers told us that someone other than you took their calls. Nobody can book you until you pass a face check.", button: "Do the face check", page: "/face-check" };
+    expect(isHosting({ ...hosting({ profile }), hold })).toBe(true);
+    expect(isHosting({ ...hosting({ profile }), hold: null })).toBe(true);
+    expect(isHosting({ ...hosting({ profile }), hold: { ...hold, page: "/account" } })).toBe(false);
   });
   it("is taken with a host's accounts, each with its sentence and its buttons", () => {
     const accounts = {

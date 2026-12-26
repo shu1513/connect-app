@@ -55,6 +55,7 @@ import { YOUTUBE_CHANNEL } from "@/lib/posts/rules";
 import { identityState } from "@/lib/safety/identity";
 import { shownFrom } from "./shown";
 import { callsPauseFor } from "./calls-pause";
+import { holdBoxFor } from "./hold";
 import { videoSlidesFor } from "./posts";
 import type { AppHosting, AppHostingAccounts, AppHostingIntro, AppHostingPhoto, AppHostingStep, AppHostVideosSlide, AppVideosSlide } from "./types";
 import { canShowVideos, saidYes } from "@/lib/customer-videos/shown";
@@ -147,6 +148,7 @@ export async function hostingFor(
     // (The website's sentence without its link "Why, and what to do", which the apps do not have here.)
     paused: person.paused ? withoutStretches(said.paused, ["why"]) : null,
     callsPause: profile ? await callsPauseFor(person, membersNamed, language) : null,
+    hold: profile ? await holdBoxFor(person, language) : null,
     start: !startOpen
       ? null
       : {

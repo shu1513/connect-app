@@ -1,7 +1,8 @@
 import { errorSummary } from "@/lib/email";
 import { viewerLanguage } from "@/lib/language";
 import { FaceCheckError, finishFaceCheck } from "@/lib/safety/face-check";
-import { faceFailedSaid, faceNoTriesSaid, faceTriesSaid } from "@/lib/safety/face-words";
+import { FACE_TRIES, faceFailedSaid, faceNoTriesSaid, faceTriesSaid, NO_CALL } from "@/lib/safety/face-words";
+import { say } from "@/lib/home/say";
 import { faceSaidIn } from "@/lib/safety/said";
 import { getUser } from "@/lib/session";
 import { SUPPORT_EMAIL } from "@/lib/terms";
@@ -21,10 +22,17 @@ export async function POST(request: Request) {
   const said = faceSaidIn(language);
   const body = (await request.json().catch(() => null)) as { callId?: unknown; sessionId?: unknown; attempt?: unknown; proof?: unknown } | null;
   try {
-    const result = await finishFaceCheck({ userId: user.id, callId: String(body?.callId ?? ""), sessionId: String(body?.sessionId ?? ""), attempt: String(body?.attempt ?? ""), proof: String(body?.proof ?? ""), now: new Date() });
-    if (result.outcome === "failed") return Response.json({ outcome: "failed", triesLeft: result.triesLeft, message: result.triesLeft > 0 ? faceFailedSaid(said, result.triesLeft) : faceNoTriesSaid(said, SUPPORT_EMAIL), tries: faceTriesSaid(said, result.triesLeft) });
+    const callId = String(body?.callId ?? "");
+    const result = await finishFaceCheck({ userId: user.id, callId, sessionId: String(body?.sessionId ?? ""), attempt: String(body?.attempt ?? ""), proof: String(body?.proof ?? ""), now: new Date() });
+    // (No call: the check a host on hold starts from her own pages, plans/179, part 3. Its tries are a day's, and a pass lifts the hold.)
+    const hold = callId === NO_CALL;
+    if (result.outcome === "failed") {
+      const noTries = hold ? say(said.refusals.holdNoTries, { tries: FACE_TRIES, supportEmail: SUPPORT_EMAIL }, language) : faceNoTriesSaid(said, SUPPORT_EMAIL);
+      const tries = hold ? say(said.own.holdTries, { left: result.triesLeft, tries: FACE_TRIES }, language) : faceTriesSaid(said, result.triesLeft);
+      return Response.json({ outcome: "failed", triesLeft: result.triesLeft, message: result.triesLeft > 0 ? faceFailedSaid(said, result.triesLeft) : noTries, tries });
+    }
     if (result.outcome === "not_finished") return Response.json({ outcome: "not_finished", message: said.refusals.notFinished });
-    return Response.json({ outcome: "done", message: said.refusals.done });
+    return Response.json({ outcome: "done", message: hold ? said.refusals.holdDone : said.refusals.done });
   } catch (error) {
     if (error instanceof FaceCheckError) return Response.json({ error: refusalSaid(error, language) }, { status: 409 });
     console.error(`[face check] finishing a check failed (${errorSummary(error)})`);

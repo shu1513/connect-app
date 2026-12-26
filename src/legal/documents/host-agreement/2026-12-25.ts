@@ -26,8 +26,9 @@ This box is a summary to help you. It is not the agreement; the numbered section
   earnings; if it is still unpaid after we ask, it carries interest and what collecting it
   costs: section 9.4.
 - **Some steps are taken by the Service itself,** without a person: a pause after several
-  reports or a very low star average, and a refund when your connection was clearly bad. You
-  can always ask a person to look.
+  reports or a very low star average, a hold on new bookings until you pass a face check when
+  two customers have told us that someone else took your calls, and a refund when your
+  connection was clearly bad. You can always ask a person to look.
 - **Be there for your booked calls.** If you are not there at all for two booked calls in a
   row, your hosting is stopped until you start it again yourself. If you then miss your next
   booked call, only we can start it again: section 17.2a.
@@ -216,6 +217,15 @@ are asked for one face check before the next call you enter, as the
 has the picture from your identity check, you are asked to do the identity check again
 instead. A call you cannot enter because the check was not passed or not taken is treated as a
 call you did not come to: the customer is not charged and you are not paid.
+
+**On hold.** If another customer tells us the same within your next 10 calls or within 90 days,
+whichever ends first, the Service puts you on hold by itself, without a person deciding: nobody
+can book you, send you a request, ask you for a call now or become your member until you pass a
+face check, which you can start at any time from your own pages. Your account is not paused.
+The calls you have booked, your members and the monthly contributions to your project stay as
+they are, and no money moves because of the hold. After that check you are asked for one more
+face check, before the next call you enter. If you think the hold is a mistake, write to
+[HOST COMPLAINTS EMAIL] and a person looks at it.
 
 ## 3. You are self-employed
 

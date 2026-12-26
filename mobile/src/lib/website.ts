@@ -27,6 +27,11 @@ const REPORT_PAGE = /^\/report\/saved\/[0-9]{1,12}$/;
  * too, and exists only for the host of the call in its address.
  */
 const FACE_CHECK_PAGE = /^\/face-check\?call=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/**
+ * The same page with no call: the face check a host on hold starts from her own screens
+ * (plans/179-someone-else-took-my-call-without-staff.md, part 3). It needs the website's sign-in too.
+ */
+export const HOLD_CHECK_PAGE = "/face-check";
 
 /**
  * The website's page "Become a host" (plans/108-become-a-host-page.md): what hosting is, for anyone, with example
@@ -36,7 +41,7 @@ const FACE_CHECK_PAGE = /^\/face-check\?call=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}
 export const BECOME_A_HOST_PAGE = "/become-a-host";
 
 export function isWebsitePage(page: string): boolean {
-  return page === BECOME_A_HOST_PAGE || READABLE.test(page) || REPORT_PAGE.test(page) || FACE_CHECK_PAGE.test(page);
+  return page === BECOME_A_HOST_PAGE || page === HOLD_CHECK_PAGE || READABLE.test(page) || REPORT_PAGE.test(page) || FACE_CHECK_PAGE.test(page);
 }
 
 /** Whether this is the page of a face check before a call: the only page the call's screen opens. */

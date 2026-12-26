@@ -541,6 +541,11 @@ export type AppDatedNoteDone = { said: string };
  * the pause. The press goes to POST /api/app/hosting/take-calls-again.
  */
 export type AppCallsPause = { title: string; paragraphs: AppPart[][]; button: string | null };
+/**
+ * The box of a host who is on hold (plans/179, part 3): one sentence, the button's label, and the website's page of
+ * the face check that lifts the hold, which the app opens.
+ */
+export type AppHold = { sentence: string; button: string; page: string };
 
 /** The answer of GET /api/app/home: the home page of someone who is signed in. No diary, no project, no tip. */
 /** A followed host's week bars (plans/154): what a screen reader says, and seven days, today first. */
@@ -587,7 +592,7 @@ export type AppHome = {
    * nobody follows her. `callsPause`: the box of a host who is not taking calls after missed calls (plans/99, part 2);
    * null for everyone else, and for a paused account (its own notice stands in its place, as on the website).
    */
-  hosting: { page: string | null; shareUrl: string | null; visits: string[] | null; followers: string | null; /** "4 people are waiting for a time with you", the way to her hours (plans/149, part 3). Null at none; a server from before sends none. */ waiting?: string | null; /** "4 people": how `waiting` begins, drawn in bold by the app's row (24 December 2026). Null at none; a server from before sends none, and nothing is bold. */ waitingLead?: string | null; /** The same sentence in parts, the count marked for bold wherever in the sentence a language puts it (plans/171, piece 3r). An app that knows them draws these; a server from before sends none. */ waitingParts?: (string | { bold: string })[] | null; callsPause?: AppCallsPause | null; /** "Insights", the way to her numbers (plans/161-post-results.md, part 4), for a host with followers or a post people can see. Null otherwise; a server from before sends none. A copy of the app that knows it shows the lines about visits there, not on Home. */ insights?: string | null } | null;
+  hosting: { /** The box of a host who is on hold (plans/179, part 3). Null for everyone else; a server from before sends none. */ hold?: AppHold | null; page: string | null; shareUrl: string | null; visits: string[] | null; followers: string | null; /** "4 people are waiting for a time with you", the way to her hours (plans/149, part 3). Null at none; a server from before sends none. */ waiting?: string | null; /** "4 people": how `waiting` begins, drawn in bold by the app's row (24 December 2026). Null at none; a server from before sends none, and nothing is bold. */ waitingLead?: string | null; /** The same sentence in parts, the count marked for bold wherever in the sentence a language puts it (plans/171, piece 3r). An app that knows them draws these; a server from before sends none. */ waitingParts?: (string | { bold: string })[] | null; callsPause?: AppCallsPause | null; /** "Insights", the way to her numbers (plans/161-post-results.md, part 4), for a host with followers or a post people can see. Null otherwise; a server from before sends none. A copy of the app that knows it shows the lines about visits there, not on Home. */ insights?: string | null } | null;
   /** Every call the page speaks of: the soonest few that are not over, and the ones around the day in view. */
   calls: AppCall[];
   /**
@@ -2768,6 +2773,8 @@ export type AppHosting = {
   paused: string | null;
   /** The box of a host who is not taking calls after missed calls (plans/99-host-misses-calls.md, part 2); null or absent for everyone else. */
   callsPause?: AppCallsPause | null;
+  /** The box of a host who is on hold (plans/179, part 3); null or absent for everyone else. */
+  hold?: AppHold | null;
   /**
    * "Getting started", while a step is still to do. `two`: the list as it reads since plans/176 (two steps; her
    * page's address under step 1 once it can be shared; the one button, or the line about an ID check that is under

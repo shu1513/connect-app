@@ -19,6 +19,7 @@ import { HostsYouFollow, MemberTime, RequestsForYou, SuggestedHosts } from "@/ho
 import { useHome } from "@/home/use-home";
 import { useHomeNumbers } from "@/home/use-numbers";
 import { CallsPauseBox } from "@/hosting/calls-pause-box";
+import { HoldBox } from "@/hosting/hold-box";
 import { HomeFeed, KeptFeedCards } from "@/posts/home-feed";
 import { WritePost } from "@/posts/write-post";
 import { takeHostPage } from "@/lib/after-sign-in";
@@ -150,7 +151,7 @@ export default function HomePlace() {
   // "available now" is switched off for the apps, to a paused person, or to someone whose host profile is not approved.
   // (Pulling the page down asks for it again as well: after a reading that failed, that is her way to try again.)
   // Nor to a host who is not taking calls after missed calls: her box stands in its place, as on the website (plans/99).
-  const slide = Boolean(start?.switches.availableNow && me?.host?.status === "approved" && !me.paused && !home.hosting?.callsPause);
+  const slide = Boolean(start?.switches.availableNow && me?.host?.status === "approved" && !me.paused && !home.hosting?.callsPause && !home.hosting?.hold);
   return (
     <Page title={slide ? undefined : greeting} said={sentWords} refreshing={pulling} onRefresh={() => (void askOpening(), void pull(), void numbers.read(), slide ? void lookNow() : undefined)}>
       {slide ? <GreetingWithNow greeting={greeting} /> : null}
@@ -171,6 +172,8 @@ export default function HomePlace() {
       ) : null}
       {liftSaid ? <Notice>{liftSaid}</Notice> : null}
       {home.hosting?.callsPause ? <CallsPauseBox box={home.hosting.callsPause} busy={lifting} onPress={() => void takeCallsAgain()} /> : null}
+      {/* On hold after reports that someone else took her calls (plans/179, part 3): why, and the way to the face check. */}
+      {home.hosting?.hold ? <HoldBox box={home.hosting.hold} onBack={() => void reload()} /> : null}
       {/* "Share my link", "5 followers" and "Insights" stood here until plans/161, part 5: they are in her numbers' part now, under her calendar. */}
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
       {/* "Maya Chen is available now": a host he asked about, in the hours he marked (plans/160, part 2). An older server sends none. */}

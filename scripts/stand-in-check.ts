@@ -93,7 +93,6 @@ async function main() {
   const S = await import("../src/lib/safety/stand-in");
   const SM = await import("../src/lib/safety/stand-in-money");
   const { STAND_IN, STAND_IN_BY_EYE, STAND_IN_CONFIRMED, STAND_IN_NEVER_TOGETHER, STAND_IN_WORDS, standInReferenceOf, standInReviewReason } = await import("../src/lib/safety/stand-in-words");
-  const { AUTO_PAUSE_WORDS } = await import("../src/lib/safety/auto-pause-rules");
   const { countedReporters } = await import("../src/lib/safety/auto-pause");
   const { END_WORDS } = await import("../src/lib/call-page/end-words");
   const { reportNotice } = await import("../src/lib/safety/report-words");
@@ -131,6 +130,8 @@ async function main() {
   const fakeCharged: string[] = [];
   const direct: string[] = [];
   const before = await switches();
+  // No hold is placed while staff have the face check switched off: on for this run, put back at the end.
+  await setSwitches({ faceCheckOff: false });
   async function person(name: string): Promise<Person> {
     const id = `si-${RUN}-${name}`;
     const email = `standincheck-${RUN}-${name}@example.test`;
@@ -577,11 +578,30 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n6. The second customer pauses the host");
+    console.log("\n6. The second customer puts the host on hold, and nothing she has is touched");
     {
       const host = await hostPerson("h6");
       const [ann, ben, cat, dan, eve] = [await person("a6"), await person("b6"), await person("c6"), await person("d6"), await person("e6")];
-      const paused = async () => (await userOf(host.id)).pausedAt !== null;
+      const profileOf = async (id: string) => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, id)))[0];
+      const onHold = async (id: string) => (await profileOf(id)).onHoldAt !== null;
+      /** On hold, or her account paused: neither may follow from one customer. */
+      const paused = async () => (await userOf(host.id)).pausedAt !== null || (await onHold(host.id));
+      const { FACE_WORDS } = await import("../src/lib/safety/face-words");
+      const { liftHoldIn } = await import("../src/lib/safety/hold");
+      // Two more people, and calls at times of their own (minutes ago, nearer than the row `pastCall` takes its
+      // times from): so the calls further down keep the times they always had, and nobody has two calls at once.
+      const [fay, gus] = [await person("f6"), await person("g6")];
+      const callAt = async (h: Person, cust: Person, minutesAgo: number) => {
+        const startsAt = new Date(Math.ceil((Date.now() - minutesAgo * MIN) / 1000) * 1000);
+        const { callId } = await B.createTestCall({ hostId: h.id, customerId: cust.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), pricePer15Cents: PRICE, freeCancelMinutes: 0 });
+        return callOf(callId);
+      };
+      const seenAt = async (h: Person, cust: Person, minutesAgo: number) => {
+        const call = await callAt(h, cust, minutesAgo);
+        await pretendHeld(call);
+        await bothThere(call);
+        return call;
+      };
       /** A paid call the two were in, with a hold in our own record only. `charged`: written down as really paid for (what plan 52's count asks for). */
       const seen = async (cust: Person, options: { price?: number; charged?: boolean } = {}) => {
         const call = await pastCall(host, cust, options.price ?? PRICE);
@@ -595,33 +615,78 @@ async function main() {
       };
       const first = await seen(ann, { charged: true });
       await report(ann, first.id);
-      check("one customer's report does not pause the host", (await S.standInReporters(host.id)) === 1 && !(await paused()));
+      check("one customer's report puts the host on no hold, and pauses nothing", (await S.standInReporters(host.id)) === 1 && !(await paused()));
       await report(ann, (await seen(ann)).id);
-      check("the same customer again, from another call: still one customer, no pause", (await S.standInReporters(host.id)) === 1 && !(await paused()));
+      check("the same customer again, from another call: still one customer, no hold", (await S.standInReporters(host.id)) === 1 && !(await paused()));
       await report(dan, (await seen(dan, { price: 0 })).id);
-      check("a report from a call with no price does not count toward this pause", (await S.standInReporters(host.id)) === 1 && !(await paused()));
+      check("a report from a call with no price does not count toward a hold", (await S.standInReporters(host.id)) === 1 && !(await paused()));
 
-      // The host reports the customer back, from the same call. And, to compare, the same with another reason.
-      await report(host, first.id, "other");
+      // Plan 52's count of complaints, before the host reports anyone back: a report for another reason is in it,
+      // a report "Someone else took my call" is not (it has the hold as its own rule).
       const other = await seen(cat, { charged: true });
       await report(cat, other.id, "other");
+      const before = (await countedReporters(new Date(), host.id)).get(host.id) ?? new Set<string>();
+      check("plan 52's count of complaints leaves such a report out altogether, and counts a report for any other reason", !before.has(ann.id) && before.has(cat.id), [...before].join());
+      // The host reports the customer back, from the same call. And, to compare, the same with another reason.
+      await report(host, first.id, "other");
       await report(host, other.id, "other");
       const counted = (await countedReporters(new Date(), host.id)).get(host.id) ?? new Set<string>();
       check("the host's report back cancels nothing here: the count is as it was", (await S.standInReporters(host.id)) === 1);
-      check("and in plan 52's count such a report stays in, where a report for any other reason is left out when the host reported back", counted.has(ann.id) && !counted.has(cat.id), [...counted].join());
+      check("a report for any other reason is left out of plan 52's count when the host reported back", !counted.has(ann.id) && !counted.has(cat.id), [...counted].join());
 
+      // What she has before the hold: a booked call still to come, with its hold on a card.
+      const booked = await B.createTestCall({ hostId: host.id, customerId: eve.id, startsAt: new Date(Date.now() + 3 * DAY), endsAt: new Date(Date.now() + 3 * DAY + 30 * MIN), pricePer15Cents: PRICE, freeCancelMinutes: 0 });
+      await pretendHeld(await callOf(booked.callId));
       const second = await report(ben, (await seen(ben)).id);
       const now6 = await userOf(host.id);
-      check("a second customer with such a report: the host is paused at once", (await S.standInReporters(host.id)) === 2 && now6.pausedAt !== null && now6.pausedReason === AUTO_PAUSE_WORDS.standIn.reason, `${now6.pausedReason}`);
-      check("the report that paused her counts whatever became of its money: 30 minutes together, charged as usual", second.standIn === "charged");
-      const told = (await emailsTo(host.email, `Your ${APP_NAME} account is paused`)).join("\n");
-      check("she is told in general words, never who or how many", told.includes("customers told us that someone other than you took their calls") && !/Check a6|Check b6|\b(2|two|second)\b/i.test(told), told.slice(0, 200));
-      check("staff get the email about the pause", (await emailsTo(admin.email, AUTO_PAUSE_WORDS.standIn.founderSubject)).some((body) => body.includes(host.email)));
+      check("a second customer with such a report: the host is on hold at once, and her account is NOT paused", (await S.standInReporters(host.id)) === 2 && (await onHold(host.id)) && now6.pausedAt === null, `${now6.pausedReason}`);
+      check("the report that put her on hold counts whatever became of its money: 30 minutes together, charged as usual", second.standIn === "charged");
+      check("nothing she has is touched: her booked call stays, with its hold", (await callOf(booked.callId)).cancelledAt === null && (await pay(booked.callId)).status === "held");
+      const told = (await emailsTo(host.email, FACE_WORDS.holdSubject)).join("\n");
+      check("she is told once, in general words, never who or how many, with the way to the face check", (await emailsTo(host.email, FACE_WORDS.holdSubject)).length === 1 && told.includes("someone other than you took their calls") && told.includes("/face-check") && !/Check a6|Check b6|\b(2|two|second)\b/i.test(told), told.slice(0, 300));
+      check("she gets no email about a paused account", (await emailsTo(host.email, `Your ${APP_NAME} account is paused`)).length === 0);
+      const staffTold = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, admin.email), like(schema.emailOutbox.dedupeKey, `hold:${host.id}:%`)));
+      check("staff get one email about the hold, with nothing to decide", staffTold.length === 1 && staffTold[0].subject === FACE_WORDS.holdStaffSubject(host.name) && staffTold[0].body.includes(host.email) && staffTold[0].body.includes("No call and no membership was cancelled"), staffTold[0]?.body.slice(0, 200));
+      await report(fay, (await seenAt(host, fay, 190)).id);
+      check("a third customer changes nothing: one hold, one email to her", (await onHold(host.id)) && (await emailsTo(host.email, FACE_WORDS.holdSubject)).length === 1);
 
-      const lifted = await R.liftPause({ adminId: admin.id, userId: host.id });
-      check("staff can lift it, and what was reported before no longer counts", lifted && !(await paused()) && (await S.standInReporters(host.id)) === 0);
+      // The hold is lifted (here by the step a passed face check runs): what was reported before no longer counts.
+      const lifted = await db.transaction((tx) => liftHoldIn(tx, host.id, new Date()));
+      check("when the hold is lifted, what was reported before no longer counts", lifted && !(await onHold(host.id)) && (await S.standInReporters(host.id)) === 0);
       await report(eve, (await seen(eve)).id);
-      check("after the lift one new report does not pause her again", (await S.standInReporters(host.id)) === 1 && !(await paused()));
+      check("after the lift one new report puts her on no hold again", (await S.standInReporters(host.id)) === 1 && !(await paused()));
+
+      // The window (decision 12): a second customer counts only within her next 10 calls and 90 days after the first report.
+      const hostW = await hostPerson("h6w");
+      const firstW = await seenAt(hostW, gus, 150);
+      // (Reported while the call was a day old at most, as the rule asks; then both are moved back in time.)
+      const madeW = await report(gus, firstW.id);
+      await moveTo(firstW, new Date(Date.now() - 20 * DAY));
+      await db.update(schema.reports).set({ createdAt: new Date(Date.now() - 20 * DAY + 60 * MIN) }).where(eq(schema.reports.reference, madeW.reference));
+      // Ten calls she really took, with other people, after the reported one.
+      for (let i = 0; i < 10; i++) {
+        await bothThere(await callAt(hostW, fay, (19 - i) * 24 * 60));
+      }
+      const lateW = await seenAt(hostW, fay, 110);
+      await report(fay, lateW.id);
+      check("a second customer whose call was her 11th after the first report is outside the window: no hold, and his report is a new first one", (await S.standInReporters(hostW.id)) === 1 && !(await onHold(hostW.id)));
+      const soonW = await seenAt(hostW, gus, 70);
+      await report(gus, soonW.id);
+      check("the next customer, within the window of that new first report: on hold", (await S.standInReporters(hostW.id)) === 2 && (await onHold(hostW.id)));
+
+      // The record disproves the report that made the hold: the hold is taken back by itself.
+      const hostN = await hostPerson("h6n");
+      const realN = await seenAt(hostN, fay, 150);
+      await report(fay, realN.id);
+      // (Let in on a guess, as in part 1 above: her "disconnected" arrives late. She had left before he came.)
+      const emptyN = await callAt(hostN, gus, 110);
+      await pretendHeld(emptyN);
+      const [sessionN] = await attend(emptyN, [["host", 0, null], ["customer", 200, 600]]);
+      const guessN = await report(gus, emptyN.id);
+      const heldN = await onHold(hostN.id);
+      await db.insert(schema.attendanceEvents).values({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: emptyN.id, type: "participant_left", roomSessionId: "RM_standin", participantIdentity: hostN.id, participantSessionId: sessionN, providerTime: new Date(emptyN.startsAt.getTime() + 100_000), payload: "{}" });
+      await decide(guessN.reference);
+      check("a second report whose call's record then shows the two never met: the hold it made is taken back", heldN && (await reportOf(guessN.reference)).adminNote === STAND_IN_NEVER_TOGETHER && !(await onHold(hostN.id)) && (await S.standInReporters(hostN.id)) === 1, `${heldN} ${(await reportOf(guessN.reference)).adminNote}`);
 
       // A report staff confirmed before plan 179 still counts; one staff closed with "I compared: it is her" does not.
       const hostB = await hostPerson("h6b");
@@ -634,15 +699,15 @@ async function main() {
       };
       const confirmed = await report(ann, (await callWith(hostB, ann)).id);
       await db.update(schema.reports).set({ status: "closed", adminNote: STAND_IN_CONFIRMED, closedBy: admin.id, closedAt: new Date() }).where(eq(schema.reports.reference, confirmed.reference));
-      check("a report staff confirmed the earlier way alone pauses nobody (Pause and Suspend stay staff's own buttons)", (await userOf(hostB.id)).pausedAt === null && (await S.standInReporters(hostB.id)) === 1);
+      check("a report staff confirmed the earlier way alone does nothing by itself (Pause and Suspend stay staff's own buttons)", (await userOf(hostB.id)).pausedAt === null && !(await onHold(hostB.id)) && (await S.standInReporters(hostB.id)) === 1);
       await report(ben, (await callWith(hostB, ben)).id);
-      check("such a first report, then a second customer: paused", (await userOf(hostB.id)).pausedAt !== null);
+      check("such a first report, then a second customer: on hold", (await onHold(hostB.id)) && (await userOf(hostB.id)).pausedAt === null);
       const notHer = await report(ann, (await callWith(hostC, ann)).id);
       await R.comparedByEye({ reportId: (await reportOf(notHer.reference)).id, adminId: admin.id });
       const byEye = await reportOf(notHer.reference);
       check('"I compared: it is her" closes the report with that reason; the customer gets no email about it, and the call\'s money is not touched', byEye.status === "closed" && byEye.adminNote === STAND_IN_BY_EYE && byEye.closedBy === admin.id && byEye.moneyOutcome === "charged" && (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, ann.email), like(schema.emailOutbox.subject, `%R-${notHer.reference}%`)))).length === 0);
       await report(ben, (await callWith(hostC, ben)).id);
-      check('a first report closed with "I compared: it is her", then a second customer: not paused', (await userOf(hostC.id)).pausedAt === null && (await S.standInReporters(hostC.id)) === 1);
+      check('a first report closed with "I compared: it is her", then a second customer: no hold', !(await onHold(hostC.id)) && (await userOf(hostC.id)).pausedAt === null && (await S.standInReporters(hostC.id)) === 1);
       // plans/179, decision 9: a report the host's own passed check closed still counts. A pass says nothing about the earlier call.
       const hostD = await hostPerson("h6p");
       const passedOne = await report(ann, (await callWith(hostD, ann)).id);
@@ -651,14 +716,17 @@ async function main() {
       const byPass = await reportOf(passedOne.reference);
       check("a report closed by the host's own passed face check still counts, and its money is not touched", byPass.status === "closed" && byPass.passedCheck === "face" && byPass.closedBy === null && byPass.moneyOutcome === "charged" && (await S.standInReporters(hostD.id)) === 1 && (await userOf(hostD.id)).pausedAt === null, `${byPass.status} ${byPass.moneyOutcome}`);
       const secondOne = await report(ben, (await callWith(hostD, ben)).id);
-      check("then a second customer: that makes two, and the host is paused", (await S.standInReporters(hostD.id)) === 2 && (await userOf(hostD.id)).pausedAt !== null);
+      check("then a second customer: that makes two, and the host is on hold", (await S.standInReporters(hostD.id)) === 2 && (await onHold(hostD.id)) && (await userOf(hostD.id)).pausedAt === null);
+      // Staff compared by eye, "it is her", on the open report: that lifts the hold too (decision 18).
+      await R.comparedByEye({ reportId: (await reportOf(secondOne.reference)).id, adminId: admin.id, seenNewId: "" });
+      check('"I compared: it is her" lifts the hold', !(await onHold(hostD.id)) && (await S.standInReporters(hostD.id)) === 0);
       // A new ID check that was asked of her is asked for as long as such a report is open, and no longer.
       const { dropNewIdAskIfSettled } = await import("../src/lib/safety/new-id");
       const askedOf = async () => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostD.id)))[0].newIdAskedAt;
+      const thirdOne = await report(gus, (await seenAt(hostD, gus, 190)).id);
       await db.update(schema.hostProfiles).set({ newIdAskedAt: new Date() }).where(eq(schema.hostProfiles.userId, hostD.id));
-      await db.transaction((tx) => dropNewIdAskIfSettled(tx, hostD.id));
       const whileOpen = await askedOf();
-      await db.update(schema.reports).set({ status: "closed", closedAt: new Date() }).where(eq(schema.reports.reference, secondOne.reference));
+      await db.update(schema.reports).set({ status: "closed", closedAt: new Date() }).where(eq(schema.reports.reference, thirdOne.reference));
       await db.transaction((tx) => dropNewIdAskIfSettled(tx, hostD.id));
       check("a new ID check stays asked of her while such a report is open, and is no longer asked once none is", whileOpen !== null && (await askedOf()) === null);
       await closePretend();
@@ -743,6 +811,21 @@ async function main() {
       await stripe().paymentIntents.confirm((await monthOf(started.monthId)).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
       await C.syncMonth(started.monthId, new Date());
       await C.takeMonth(started.monthId, new Date());
+      // On hold (part 3), nothing a member has is touched: he can stop his renewal and keep his membership after all,
+      // as on any day. Only what is NEW is refused: she cannot invite anyone.
+      {
+        const E = await import("../src/lib/membership/ending");
+        const membershipOf = async () => (await db.select().from(schema.memberships).where(eq(schema.memberships.id, invitation.membershipId)))[0];
+        await db.update(schema.hostProfiles).set({ onHoldAt: new Date() }).where(eq(schema.hostProfiles.userId, host.id));
+        await E.stopRenewal({ membershipId: invitation.membershipId, by: "member", actorId: fan.id, now: new Date() });
+        const stopped = await membershipOf();
+        const kept = await E.undoStop({ membershipId: invitation.membershipId, by: "member", actorId: fan.id, now: new Date() }).then(() => "kept", (error: Error) => error.message);
+        const after = await membershipOf();
+        check("while his host is on hold a member can still take back his stop and keep his membership", stopped.memberStoppedAt !== null && kept === "kept" && after.memberStoppedAt === null && after.status === "active", `${kept} ${after.status}`);
+        const invited = await J.invite({ hostId: host.id, customerId: (await person("g7")).id, now: new Date() }).then(() => "invited", (error: Error) => error.message);
+        check("and she cannot invite a new member while on hold", invited === "You are not taking calls at the moment, so nobody can become your member.", invited);
+        await db.update(schema.hostProfiles).set({ onHoldAt: null }).where(eq(schema.hostProfiles.userId, host.id));
+      }
       /** A member's call of 30 minutes ($15.00 of his month), moved some hours into the past, with the room's record. */
       const memberCall = async (nth: number, hoursAgo: number, visits: Array<["host" | "customer", number, number | null]>): Promise<CallRow> => {
         const view = await M.memberBookingView(fan.id, host.id, new Date());
@@ -792,7 +875,7 @@ async function main() {
       const madeThree = await report(fan, three.id);
       const waitThree = await pay(three.id);
       check("a record that does not add up: the member's time waits, as a card hold does", madeThree.standIn === "later" && waitThree.status === "held" && waitThree.needsReview && waitThree.reviewReason === standInReviewReason(madeThree.reference));
-      check("one member with four such reports is one customer: no pause", (await S.standInReporters(host.id)) === 1 && (await userOf(host.id)).pausedAt === null);
+      check("one member with four such reports is one customer: no hold", (await S.standInReporters(host.id)) === 1 && (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id)))[0].onHoldAt === null && (await userOf(host.id)).pausedAt === null);
 
       await dayOld(two);
       await moveTo(three, new Date(Date.now() - DAY - 45 * MIN));
@@ -1164,9 +1247,9 @@ async function main() {
       const plainCard = cardOf(plain.reference);
       check("a report with another reason shows neither sentence, and counts its paid calls together the same way", !plainCard.includes("data-stand-in-record") && !words(plainCard).includes("different people in the last 90 days") && !words(plainCard).includes("of this kind") && words(plainCard).includes("They have had 1 paid call together."), words(plainCard).slice(0, 300));
       check("nothing on the card is decided, sorted or coloured by the numbers: it still has its one button, and Mia is not paused by one customer", firstCard.includes(STAND_IN_WORDS.buttonByEye) && (await userOf(mia.id)).pausedAt === null);
-      // The founder's rule stays as it is: two different customers pause the host at once, whatever the numbers are.
+      // The founder's rule stays as it is: two different customers put the host on hold at once, whatever the numbers are.
       await report(cat, catWithMia.id);
-      check("the second customer still pauses Mia at once, although three people paid her", (await S.standInReporters(mia.id)) === 2 && (await userOf(mia.id)).pausedAt !== null && (await recordOf(first.reference)).paidBy === 3);
+      check("the second customer still puts Mia on hold at once, although three people paid her", (await S.standInReporters(mia.id)) === 2 && (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, mia.id)))[0].onHoldAt !== null && (await userOf(mia.id)).pausedAt === null && (await recordOf(first.reference)).paidBy === 3);
       await closePretend();
     }
 
@@ -1238,7 +1321,7 @@ async function main() {
     failures++;
   } finally {
     await closePretend();
-    await setSwitches({ memberships: before.memberships, membershipsHosts: before.membershipsHosts });
+    await setSwitches({ memberships: before.memberships, membershipsHosts: before.membershipsHosts, faceCheckOff: before.faceCheckOff });
     const ids = made.length ? made : ["-"];
     // A real hold that a failed check left behind is let go at Stripe.
     const left = await db.select({ id: schema.payments.id }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(and(inArray(schema.calls.customerId, ids), eq(schema.payments.status, "held"), eq(schema.payments.kind, "card")));
@@ -1261,6 +1344,8 @@ async function main() {
     const mine = await db.select({ id: schema.reports.id, reference: schema.reports.reference }).from(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids)));
     for (const one of mine) await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `report:${one.id}:%`));
     for (const id of made) await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `paused:${id}:%`));
+    // (Staff's emails about a hold go to the admins: found by the host's id in their key.)
+    for (const id of made) await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `hold:${id}:%`));
     if (mine.length > 0) await db.delete(schema.adminActions).where(inArray(schema.adminActions.targetId, mine.map((one) => one.id)));
     await db.delete(schema.adminActions).where(inArray(schema.adminActions.targetUserId, ids));
     await db.delete(schema.reports).where(or(inArray(schema.reports.reporterId, ids), inArray(schema.reports.reportedId, ids)));

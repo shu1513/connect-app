@@ -109,6 +109,13 @@ export const SAFETY_EMAIL_TERMS = {
   /** In the place of the two sentences above, when Stripe no longer has the picture from her identity check. `{url}`: her ID page. */
   faceNewId: "The picture from your identity check is no longer there to compare with. Please do the identity check again before your next call: {url}",
 
+  // ---- A host on hold (plans/179, part 3): a second customer reported the same. In general words: never who, never how many.
+  holdSubject: "A face check before you can be booked again",
+  holdReported: "Customers told {app} that someone other than you took their calls.",
+  holdWhat: "Until you pass one quick face check, nobody can book you, send you a request or become a member. The calls you have booked and your members stay as they are.",
+  /** `{url}`: the page of the check. */
+  holdCheck: "You can do the check now: {url}",
+
   // ---- One ID, one account: to the account that already has the ID. It names nobody.
   idSubject: "Someone tried to use your ID for another {app} account",
   idRefused: "Someone tried to use the ID on your {app} account to confirm a new account. That check was refused: one ID can be linked to one account only.",

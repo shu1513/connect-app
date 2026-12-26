@@ -43,6 +43,7 @@ import { SUGGEST } from "@/lib/suggestions/rules";
 import { visitLinesFor } from "@/lib/visits/line";
 import { detailsWithheld } from "./booking";
 import { callsPauseFor } from "./calls-pause";
+import { holdBoxFor } from "./hold";
 import { waitingDisputeFor } from "./disputes";
 import { contactKey, named } from "./people";
 import { autoRefundRowLead, REFUND_ROW_HALVES, refundRowAnswerBy, refundRowCall, refundRowLead } from "@/lib/home/refund-row";
@@ -159,6 +160,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   // The box of a host who is not taking calls after missed calls, as on the website's home page (plans/99): for
   // whoever has a host profile, also one whose page is not approved at the moment and who has nothing else to host.
   const callsPause = home.ownProfile ? await callsPauseFor(person, switches.memberships !== "off", language) : null;
+  // And the box of a host who is on hold, with the way to the face check that lifts it (plans/179, part 3).
+  const hold = home.ownProfile ? await holdBoxFor(person, language) : null;
   // The lines about visits to her page are the website's own, for the same hosts (plans/72-page-visits.md, part 2): nothing
   // while the founder's switch for counting is off, and no members named while memberships are off for the apps.
   const visits = ownPage ? await visitLinesFor(person.id, home.drawn, { membersNamed: switches.memberships !== "off" }, insightsSaid(language)) : null;
@@ -168,8 +171,9 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     // The full address is the one the website's "Share my link" gives (choice N2). The lines about visits to her page
     // are the website's own, for the same hosts (plans/72-page-visits.md, part 2): nothing while the founder's switch for
     // counting is off, and no members named while memberships are off for the apps, as with "My member time".
-    hosting: home.hosts || callsPause
+    hosting: home.hosts || callsPause || hold
       ? {
+          hold,
           page: ownPage,
           shareUrl: ownPage ? hostPageAddress(ownPage) : null,
           visits,
