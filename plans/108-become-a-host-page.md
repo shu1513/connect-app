@@ -456,6 +456,8 @@ changed, and what was not looked at:
   calendar, "Dec 15, 3:00 PM" on the request, "1 call before, on Dec 7, 2026". They are the
   days around the day the command was run. Nothing on the page depends on them, but in a
   year they will look old. Running the command again takes a minute and gives fresh ones.
+  (Since 25 December 2026 the calendar's month and three days are no longer the picture's:
+  see "The calendar's days follow today" at the end.)
 - **The picture for a pasted link** is not a saved file. The address
   /become-a-host/preview draws it when it is asked for (two circles, "Get paid to talk with
   your followers", "Connect"), the same way a host page's picture is drawn.
@@ -771,3 +773,25 @@ found it right.
 The founder asked to take off "Example screen" and "Example picture" under the four pictures.
 Both are gone, and nothing stands in their place. The sentences read aloud for each picture
 stay. What this means for the law is in docs/for-the-lawyer.md, sections 61 and 72.
+
+## The calendar's days follow today (the founder, 25 December 2026)
+
+The picture of Maya's calendar said "December 2026" and "17 Thu, 18 Fri, 19 Sat", days that
+are soon over. The founder: the month and the days should be those of whoever is looking,
+with the same picture ("just have the same sample picture but only those text dates are
+dynamic").
+
+- **What changed.** The saved picture stays. The page writes the month and the three days
+  over it: the reader's own today and the two days after it, in the way the real calendar
+  writes them ("December 2026", "25 Fri"). Her green hours are made up and stay where they
+  are, so the first day is always the one open from 2:00 to 4:00 PM.
+- **Whose today.** The date of the reader's own phone or computer. The server writes its
+  best guess first (a signed-in person's time zone, otherwise New York), and the browser
+  puts its own date in a moment later.
+- **What is read aloud** for the picture no longer names Thursday, Friday and Saturday: it
+  says "the first day", "the second" and "the third".
+- **Not built.** Today's name is not bold and orange as on the real calendar, and the "‹"
+  is not greyed out: only the words changed, as asked. When the three days reach into the
+  next month, the month shown is today's (the real calendar writes both, which has no room
+  in the picture). The picture of Sam's request still says "Dec 17" and "Answer by Dec 15":
+  the founder asked about the calendar only.

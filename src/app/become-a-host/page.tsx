@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { LanguageLink } from "@/components/language-link";
 import { anyLanguageOpen, LEGAL_LINKS } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
@@ -17,10 +17,12 @@ import { youtubeSignInOn } from "@/lib/profiles/youtube";
 import { sixCountriesOpen } from "@/lib/safety/switches";
 import { getSignedIn } from "@/lib/session";
 import { APP_NAME } from "@/lib/home/app-name";
+import { dayOf } from "@/lib/home/rules";
 import { say } from "@/lib/home/say";
 import { ENGLISH } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
+import { WeekDates } from "./week-dates";
 
 /**
  * The card a chat app makes from this page's address (plans/108, "When the link is pasted into a message"). The
@@ -47,13 +49,16 @@ const DARK = "bg-[#1c1917] text-white hover:bg-[#44403c]";
  * The picture is a screen in English, and what is read aloud for it (`shot.alt`) says what that picture shows, with
  * its hours, amounts and buttons as they are drawn there: it stays English with the picture. No line stands under
  * a picture (the founder, 25 December 2026).
+ *
+ * `children`: what the page writes over the picture: the days on Maya's calendar, which follow the reader's today.
  */
-function Shot({ shot }: { shot: BecomeShot }) {
+function Shot({ shot, children }: { shot: BecomeShot; children?: ReactNode }) {
   return (
     <figure className="mx-auto w-full max-w-[340px]">
-      <div className="overflow-hidden rounded-[26px] border-[6px] border-[#1c1917] bg-white">
+      <div className="relative overflow-hidden rounded-[26px] border-[6px] border-[#1c1917] bg-white">
         {/* eslint-disable-next-line @next/next/no-img-element -- a small saved picture; nothing to resize on the way */}
         <img src={`/become-a-host/${shot.file}`} width={shot.width} height={shot.height} alt={shot.alt} loading="lazy" decoding="async" className="block h-auto w-full" />
+        {children}
       </div>
     </figure>
   );
@@ -110,7 +115,10 @@ export default async function BecomeAHostPage() {
   const footerLink = `inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-[#9a3412] ${focus}`;
   // One picture beside each step, in the steps' order. Two pictures in one step made the words beside them stand under a tall empty space.
   const pictures = [
-    <Shot key="week" shot={BECOME_SHOTS.week} />,
+    // Her calendar begins on the reader's own today. The server can only guess that day: a signed-in person's time zone, otherwise Maya's. The browser then puts its own in.
+    <Shot key="week" shot={BECOME_SHOTS.week}>
+      <WeekDates today={dayOf(new Date(), person?.timeZone ?? "America/New_York")} />
+    </Shot>,
     <Shot key="request" shot={BECOME_SHOTS.request} />,
     <CallPicture key="call" alt={say(said.callPicture, { host: BECOME_STORY.host, follower: BECOME_STORY.follower }, language)} />,
     <Shot key="earnings" shot={BECOME_SHOTS.earnings} />,
