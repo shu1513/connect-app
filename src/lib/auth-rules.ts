@@ -32,8 +32,9 @@ export function isSwitchedOffLoginPath(path: string): boolean {
  *
  * Not "x-forwarded-for", the login tool's own choice. Render adds the visitor's address to whatever the visitor
  * sent, so it arrives with several addresses, and the first can be made up. The login tool believes a header of
- * several only once the machines in front are named, and those are Cloudflare's and Render's, which change. So it
- * believed none, and every visitor of the real site shared one count.
+ * several only once the machines in front are named, and those are Cloudflare's and Render's, which change. A
+ * visitor whose header it does not believe is counted together with all others like them: the real site's log
+ * showed that happening (the login tool's warning about "a single shared per-path bucket").
  *
  * A request without the header is still counted, together with all others without it: on the real site that is
  * only Render's private network, which nothing but our own parts can reach; on the builder's computer it is

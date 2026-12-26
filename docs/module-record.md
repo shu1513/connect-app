@@ -25193,9 +25193,10 @@ new build to show the two lines and the one button; until then an installed copy
 ## Every visitor has a count of their own for sign-in tries (26 December 2026)
 
 **What was wrong.** The live website's log at Render showed the login tool's warning "Rate limiting could not
-determine a client IP and is falling back to a single shared per-path bucket". All visitors of the real site shared
-one count for each limit: 10 sign-in tries in 5 minutes and 10 sign-ups an hour for the whole site, not for each
-person. A few people signing up in the same hour, or one person guessing passwords, could lock everybody else out.
+determine a client IP and is falling back to a single shared per-path bucket". Every visitor whose address the
+login tool cannot read shares one count for each limit: 10 sign-in tries in 5 minutes and 10 sign-ups an hour for
+all of them together, not for each person. A few people signing up in the same hour, or one person guessing
+passwords, could lock the others out.
 
 **What was found.**
 - The login tool (better-auth 1.7.18, `@better-auth/core/dist/utils/ip.mjs`) reads the header `x-forwarded-for`
@@ -25204,10 +25205,14 @@ person. A few people signing up in the same hour, or one person guessing passwor
   "no-trusted-ip", and writes the warning once for each start of the website.
 - Render adds the visitor's address to whatever `x-forwarded-for` the visitor sent, so the header arrives with
   several addresses (Render's own pages: "Host PocketBase on Render", "How to proxy analytics through your own
-  domain", read on 25 December 2026). So the login tool never had an address on the real site.
+  domain", read on 25 December 2026). Not known: whether that was so for every request or only for some. The
+  warning is written once for each start of the website, at the first request without a believable address, and
+  says nothing about the others. The live database would tell (its counters and sign-in records), but it takes
+  connections only from the addresses on its allow list at Render, and this computer is not on it; that was left
+  as it is.
 - The log holds the warning on 20, 22 and 26 December (UTC), each a few minutes after the website started; older
-  log lines are no longer kept. So it did not begin with #692: it was there at every start, and most likely since
-  the site went online on 10 December.
+  log lines are no longer kept. So it did not begin with #692: it was there after every start the log still
+  holds, and most likely since the site went online on 10 December.
 - Cloudflare stands in front of every website at Render and writes the visitor's address into `cf-connecting-ip`.
   Tried on the real site, under both names (creatorblvd.com and the onrender.com one): a request that brings its own
   `cf-connecting-ip` is refused by Cloudflare with 403, "error code: 1000", and never reaches the app. A made-up
@@ -25221,15 +25226,18 @@ for `x-forwarded-for` (their addresses change, and Render names none), and readi
 - A request without the header is still limited, together with all others without it. On the real site that is
   only Render's private network, which nothing but our own parts can reach (the call-quality part). On the
   builder's computer it is every request: the login tool lets the local address stand in there, as before.
-- The phone apps reach the website through Cloudflare like a browser, so each phone has its own count. The limit is
-  taken before the app's own "where from" is filled in, so that step changes nothing.
+- The phone apps reach the website through Cloudflare like a browser, so a phone is counted by its address too. The
+  limit is taken before the app's own "where from" is filled in, so that step changes nothing.
+- "Their own address" is the network's: people behind one home or office connection share a count, and so do the
+  devices of one home with a long (IPv6) address, which the login tool cuts to its network part. Someone who
+  changes network starts a new count. Both are what a limit by address always does.
 - **The count of visits to a host's page** (`visitorAddress` in `src/lib/visits/rules.ts`) is handed the same
   setting by both of its addresses, so it now reads `cf-connecting-ip` too. Its switch is a line in the database
   and was not touched: it stays off until the lawyer has answered. `scripts/visits-check.ts` sent its made-up
   visitors in `x-forwarded-for` and now sends them in `cf-connecting-ip`.
 - **Sign-in records.** The login tool writes the same address into each sign-in's record (`session.ip_address`).
-  On the real site that field was empty until now; from this change on it holds the visitor's address, which is
-  what the privacy policy has said all along ("Sign-in records: when you signed in, and the internet address and
+  On the real site that field was empty whenever the address could not be read; from this change on it holds the
+  visitor's address, which is what the privacy policy has said all along ("Sign-in records: when you signed in, and the internet address and
   browser type used"). The counters hold it too, as docs/for-the-lawyer.md already says. No new point for the lawyer.
 
 **Tests.** `src/lib/attempt-limits.test.ts` runs the login tool itself, told that it is on the real site, with the
@@ -25241,8 +25249,15 @@ ten wrong sign-ins as one visitor are answered, the eleventh is turned away, mad
 second visitor and a request sent the phone app's way are answered, and the database holds one counter for each
 address; `visits-check` passes whole.
 
+**Astra** (gpt-6.3-astra, effort high, on commit 3dc8536a) found no serious fault and no way around the limit, and
+four small points. Taken: this record and the comment beside the setting said more than the warning proves ("every
+visitor", "never"), and now say what is known; the line about people who share a network; the test now takes only
+the login tool's own two answers (a wrong password, and one try too many) and fails on anything else, and looks for
+the setting as a line of its own. Not taken: `visits-check` run against a built copy of the website (`next start`)
+on this computer no longer counts its Chrome visit, because nothing there writes the header; the script's own
+instructions start the website with `next dev`, where the local address stands in.
+
 **What could not be tried before going online.** That Render really hands the app `cf-connecting-ip` on every
 request: Render's pages say so, and this computer has no Cloudflare in front. If it did not, nothing would be worse
 than today (one shared count, and the same warning in the log). **To do when it goes online:** "Manual Deploy" at
-Render, then one sign-in try, and the warning must not be in the website's log; the newest counter in `rate_limit`
-must begin with an address and not with "no-trusted-ip".
+Render, then one sign-in try, and the warning must not be in the website's log.

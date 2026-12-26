@@ -28,6 +28,10 @@ const login = betterAuth({
   logger: { disabled: true },
 });
 
+/** How the login tool answers a try it looked at (wrong email or password), and one try too many. */
+const LOOKED_AT = 401;
+const TOO_MANY = 429;
+
 /** One sign-in try with a wrong password, with the headers given. Whether it was turned away as one try too many. */
 async function turnedAway(headers: Record<string, string>): Promise<boolean> {
   const answer = await login.handler(
@@ -37,7 +41,9 @@ async function turnedAway(headers: Record<string, string>): Promise<boolean> {
       body: JSON.stringify({ email: "nobody@connect.example", password: "not the password" }),
     }),
   );
-  return answer.status === 429;
+  // Anything else (an error of the login tool's own, say) is neither, and fails the test here.
+  expect([LOOKED_AT, TOO_MANY]).toContain(answer.status);
+  return answer.status === TOO_MANY;
 }
 
 /** Uses up every try the headers' visitor has. True when none of them was turned away. */
@@ -53,7 +59,8 @@ describe("the limit on sign-in tries, on the real site", () => {
   it("runs as the real site, and the login setup uses the setting tested here", () => {
     expect(isProduction).toBe(true);
     expect(isTest()).toBe(false);
-    expect(readFileSync(new URL("./auth.ts", import.meta.url), "utf8")).toContain("advanced: { ipAddress: VISITOR_ADDRESS },");
+    // A line of its own in the setup, not one inside a comment.
+    expect(readFileSync(new URL("./auth.ts", import.meta.url), "utf8")).toMatch(/^  advanced: \{ ipAddress: VISITOR_ADDRESS \},$/m);
   });
 
   it("two visitors get separate counts", async () => {
