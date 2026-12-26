@@ -207,7 +207,7 @@ async function main() {
     check("under it stands her link, with the \"Share\" button", partOf(hosting.text, "data-start-link", "</p>").includes(`/h/${handle}`) && /<button/.test(partOf(hosting.text, "data-start-link", "</p>")), partOf(hosting.text, "data-start-link", "</p>").slice(0, 300));
     // Her link stands once on the page (the founder, 25 December 2026: "there are 2 share my links. shouldn't we only have 1?").
     check("and while it stands there, the line \"Your page is public: …\" with a second button is not under \"My host profile\"", !said.includes("Your page is public:"), said.slice(0, 200));
-    check("step 2 is to do, and reads as the plan writes it", stepTwo.includes('data-start-done="no"') && words(stepTwo).includes("2. Confirm who you are and set up payouts with Stripe."), words(stepTwo));
+    check("step 2 is to do, and reads as the plan writes it", stepTwo.includes('data-start-done="no"') && words(stepTwo).includes("2. Confirm who you are and set up how you get paid with Stripe."), words(stepTwo));
     check("under it stands the one button, \"Confirm my ID and set up payouts\"", stepTwo.includes('data-accept-setup="both"') && words(stepTwo).includes("Confirm my ID and set up payouts"));
     check("and one small line with the link to the Identity Check Notice in effect; nothing to tick", AGREE.test(words(stepTwo)) && stepTwo.includes(`/identity-notice?version=${noticeNow}`) && !/<input type="checkbox"/.test(stepTwo));
     check("the old six lines are gone", !said.includes("Fill in your profile.") && !said.includes("Your page goes live.") && !said.includes("People can ask you for a call once these steps are done."));

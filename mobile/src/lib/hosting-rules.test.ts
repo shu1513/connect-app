@@ -83,7 +83,7 @@ describe("the server's answer for the Hosting screens", () => {
       intro: "",
       steps: [
         { key: "page", done: false, line: "1. Set up your page.", note: null, missing: ["accounts", "calendar"] },
-        { key: "accept", done: false, line: "2. Confirm who you are and set up payouts with Stripe.", note: null, missing: [] },
+        { key: "accept", done: false, line: "2. Confirm who you are and set up how you get paid with Stripe.", note: null, missing: [] },
       ],
       link: null,
       accept: { does: "both", button: "Confirm my ID and set up payouts", agree },

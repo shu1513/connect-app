@@ -34,12 +34,12 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
     expect(steps.map((step) => step.key)).toEqual(["page", "accept"]);
     expect(steps.map((step) => read(step.said))).toEqual([
       "To do: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.",
-      "To do: 2. Confirm who you are and set up payouts with Stripe.",
+      "To do: 2. Confirm who you are and set up how you get paid with Stripe.",
     ]);
     // What only a screen reader is told is a marked stretch of the sentence.
-    expect(partsOf(steps[1].said)).toEqual([{ mark: "sr", text: "To do:" }, " 2. Confirm who you are and set up payouts with Stripe."]);
+    expect(partsOf(steps[1].said)).toEqual([{ mark: "sr", text: "To do:" }, " 2. Confirm who you are and set up how you get paid with Stripe."]);
     // Someone with no profile yet has no price yet, and will have one: step 2 names both, also after an ID check as a customer.
-    expect(startReadings(nobody, W.steps, "en").map((step) => read(step.said))[1]).toBe("To do: 2. Confirm who you are and set up payouts with Stripe.");
+    expect(startReadings(nobody, W.steps, "en").map((step) => read(step.said))[1]).toBe("To do: 2. Confirm who you are and set up how you get paid with Stripe.");
     expect(startReadings({ ...nobody, identityPassed: true }, W.steps, "en")[1]).toMatchObject({ done: false, open: { identity: false, payouts: true } });
     expect(steps[0].missing).toEqual(["account", "calendar"]);
     expect(steps[1].open).toEqual({ identity: true, payouts: true });
@@ -54,7 +54,7 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
     const steps = startReadings(host, W.steps, "en");
     expect(steps.map((step) => read(step.said))).toEqual([
       "Done: 1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.",
-      "To do: 2. Confirm who you are and set up payouts with Stripe.",
+      "To do: 2. Confirm who you are and set up how you get paid with Stripe.",
     ]);
     expect(steps.map((step) => step.done)).toEqual([true, false]);
     expect(startReadings({ ...host, identityPassed: true, payoutsReady: true }, W.steps, "en").map((step) => step.done)).toEqual([true, true]);
@@ -87,7 +87,7 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
   it("the phone apps say a step after their tick or ring: the counted sentence without what a screen reader is told", () => {
     expect(startReadings(host, W.steps, "en").map((step) => startLine(step.said))).toEqual([
       "1. Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.",
-      "2. Confirm who you are and set up payouts with Stripe.",
+      "2. Confirm who you are and set up how you get paid with Stripe.",
     ]);
   });
 

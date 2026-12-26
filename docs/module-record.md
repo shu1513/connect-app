@@ -25331,8 +25331,8 @@ the empty text and draws no empty line, and the new marks are sound for a screen
   line "Your page is public: …" with its own "Share my link" is not drawn under "My host profile" (website:
   `linkInStart` in `src/app/host/page.tsx`; apps: `mobile/src/app/hosting/index.tsx`). Once the box is gone, the
   line under her profile is her one link again, as before.
-- Step 2 reads "Confirm who you are and set up payouts with Stripe." (his words: "how about \"Confirm who you are
-  and set up payouts with Stripe\""). The line for a host with no price, "Confirm who you are.", is as it was.
+- Step 2 reads "Confirm who you are and set up how you get paid with Stripe." (his words; before, the same day: "…and
+  set up payouts with Stripe"). The line for a host with no price, "Confirm who you are.", is as it was.
 
 **Tried for real** again after these two: `two-steps-check` (two new checks: no second link while the box shows
 one; the link under her profile once the box is gone), `app-hosting-check` and `journey-check` (from a copy with

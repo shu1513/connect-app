@@ -61,8 +61,8 @@ describe("the words of the Hosting page, as the website and the app both say the
     // Before her profile there is nowhere to go for her accounts or her hours.
     expect(steps[0]).toEqual({ key: "page", done: false, text: "Set up your page: your profile, your price, your hours, and one Instagram, TikTok or YouTube account.", missing: ["profile"] });
     // She has no price yet, and will have one (no price of zero can be set): the line names both.
-    expect(steps[1]).toEqual({ key: "accept", done: false, text: "Confirm who you are and set up payouts with Stripe.", open: { identity: true, payouts: true } });
-    expect(gettingStarted({ ...nobody, status: "pending", paid: true })[1]).toEqual({ key: "accept", done: false, text: "Confirm who you are and set up payouts with Stripe.", open: { identity: true, payouts: true } });
+    expect(steps[1]).toEqual({ key: "accept", done: false, text: "Confirm who you are and set up how you get paid with Stripe.", open: { identity: true, payouts: true } });
+    expect(gettingStarted({ ...nobody, status: "pending", paid: true })[1]).toEqual({ key: "accept", done: false, text: "Confirm who you are and set up how you get paid with Stripe.", open: { identity: true, payouts: true } });
     // A host whose price is zero (a few old test hosts have one): the ID check alone.
     expect(gettingStarted({ ...nobody, status: "pending" })[1]).toEqual({ key: "accept", done: false, text: "Confirm who you are.", open: { identity: true, payouts: false } });
   });
