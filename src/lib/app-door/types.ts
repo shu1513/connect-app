@@ -559,10 +559,25 @@ export type AppWeek = { label: string; days: Array<{ letter: string; open: boole
  */
 export type AppRefundRow = { callId: string; lead: string; callAt: string; call: string; callSaid?: AppPart[]; answerBy: { words: string; at: string; said?: AppPart[] } | null };
 
+/**
+ * One row "Sam requested and got an automatic refund · Dec 24 call" on a host's home screen
+ * (plans/177-automatic-refund-row-and-my-calls.md, part 1): a notice, nothing waits for her. `lead`, `callAt`, `call`
+ * and `callSaid` as in `AppRefundRow`; `away` is what a screen reader says for its "×". A touch opens the call's
+ * screen; "×" is POST /api/app/refund-notices { away: callId }, and a look at the home screen with the rows on it is
+ * POST /api/app/refund-notices { shown: [callId, …] }.
+ */
+export type AppAutoRefundRow = { callId: string; lead: string; callAt: string; call: string; callSaid: AppPart[]; away: string };
+
 export type AppHome = {
   /** The server's clock when this was put together: what the countdown counts from. */
   serverNow: string;
   firstName: string;
+  /**
+   * "Sam requested and got an automatic refund": the requests about her own calls that the app answered by itself, as
+   * notices, the newest first, under the rows of `refundRequests`. A list of its own, so that an app from before it
+   * shows nothing (and never "asked for a refund" for a request that is answered). Left out by a server from before it.
+   */
+  autoRefunds?: AppAutoRefundRow[];
   /**
    * Null for someone with no hosting to do. `page`: her page's handle while it is open to everyone. `shareUrl`: that
    * page's full address on the web, for "Share my link" (plans/70-open-times-calendar.md, choice R); null with `page`.
@@ -2286,6 +2301,12 @@ export type AppRefund = {
     /** What the customer wrote. */
     note: string | null;
     decided: { head: AppPart[]; lines: string[]; small: string | null } | null;
+    /**
+     * Only for the call's host, on a request the app answered by itself, while her home row for it is still out
+     * (plans/177, part 1): once this answer is on her screen the app sends POST /api/app/refund-notices { away }.
+     * Left out otherwise, and by a server from before it.
+     */
+    autoNotice?: true;
     /** The host's message with her answer; for a decision by Connect, where to read the reason. */
     message: string | null;
     standing: AppPart[] | null;

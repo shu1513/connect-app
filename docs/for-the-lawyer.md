@@ -8027,3 +8027,19 @@ advertising emails (section 115).
 from, or could the sentence "Your available hours are now live" with the link to her page
 make it advertising somewhere? If so, should that email be left to the United States, or
 carry the lines an advertising email carries?
+
+## 123. A notice on a host's home page for an automatic refund (new, plan 177, 25 December 2026; asked for by the founder; built on the website and in the phone apps)
+
+**What we do.** When the app answers a refund request by itself (section 42), the host already gets one email and a
+notice on her phone. Now her home page also shows a row: "Sam Park requested and got an automatic refund · Dec 24
+call". It opens the call's page at the notice, which is unchanged (section 42, point 25). She can put the row away
+with an "×"; it also leaves once the notice itself has been on her screen, or after she has looked at her home page
+twice with the row on it. The customer is told nothing new.
+
+**What we keep for it.** On the refund request, three facts about the host: on how many looks at her home page the
+row was shown (0, 1 or 2), when the last of them began, and when she put it away. Nothing else about what she looks
+at is recorded, and nobody but our own app reads them.
+
+**The questions.** Do the three facts need a line in the privacy notice (they say that, and roughly when, a host
+looked at her home page)? Is "got an automatic refund" a fair short form when nothing was charged in the first place
+(the hold on the card was let go, so no money came back)?

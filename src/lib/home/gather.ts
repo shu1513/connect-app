@@ -30,8 +30,9 @@ import { keptTimeOver, keptTimesOfHost } from "@/lib/booking/kept-times";
 import { choicesWaitingFor } from "@/lib/booking/waiting-choices";
 import { followerCountOf } from "@/lib/follows/followers";
 import { waitingCountOf } from "@/lib/waits/numbers";
+import { autoRefundRowsOf } from "@/lib/refunds/auto-notice";
 import { requestsToAnswerOf } from "@/lib/refunds/requests";
-import type { RefundRow } from "./refund-row";
+import type { AutoRefundRow, RefundRow } from "./refund-row";
 import { availableNowFor } from "@/lib/waits/waits";
 import { diaryNews, followedHosts } from "@/lib/follows/follows";
 import { weeksOf } from "@/lib/follows/week";
@@ -178,7 +179,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount, waitingCount, reminders, lately, nowForYou, followUps, refundRows] = await Promise.all([
+  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount, waitingCount, reminders, lately, nowForYou, followUps, refundRows, autoRefundRows] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
@@ -233,6 +234,13 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     requestsToAnswerOf(user.id, now).catch((error: unknown) => {
       console.error('The rows "asked for a refund" could not be read:', error instanceof Error ? error.name : "unknown error");
       return [] as RefundRow[];
+    }),
+    // "Sam requested and got an automatic refund" (plans/177, part 1): the requests about her own calls that the app
+    // answered by itself, as a notice. One short question for someone with none. If reading it fails, the home page is
+    // drawn without the rows: her email and the call's page still tell her.
+    autoRefundRowsOf(user.id, now).catch((error: unknown) => {
+      console.error('The rows "got an automatic refund" could not be read:', error instanceof Error ? error.name : "unknown error");
+      return [] as AutoRefundRow[];
     }),
   ]);
   const keptTimes: KeptBlock[] = openKept.map((kept) => ({ id: kept.id, name: kept.name, startsAt: kept.startsAt.toISOString(), endsAt: new Date(kept.startsAt.getTime() + kept.lengthMinutes * 60_000).toISOString() }));
@@ -333,6 +341,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     followUps,
     /** "Sam asked for a refund": the refund requests she can answer right now, in the page's order. Whatever her page's state. */
     refundRows,
+    /** "Sam requested and got an automatic refund" (plans/177, part 1): notices, the newest first. Nothing waits for her. */
+    autoRefundRows,
     /** The day where she is: the row says a day of another year with its year. */
     today: checkInToday(user.timeZone, now),
     hasCalls,

@@ -353,7 +353,8 @@ export async function askForRefund(input: { callId: string; customerId: string; 
         summary: record.json,
         askedAt: now,
         // Decided by Connect, with no person named: nobody at Connect took part.
-        ...(auto ? { status: "answered", decidedAs: "admin", decidedAt: now, autoRecord: JSON.stringify(auto) } : {}),
+        // (`autoNoticeShown: 0`: her home page gets the row "… requested and got an automatic refund", plans/177, part 1.)
+        ...(auto ? { status: "answered", decidedAs: "admin", decidedAt: now, autoRecord: JSON.stringify(auto), autoNoticeShown: 0 } : {}),
       })
       .returning();
     if (auto) {

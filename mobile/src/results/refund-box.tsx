@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState, type ComponentRef } from "react";
+import { AppState, Dimensions, Pressable, StyleSheet, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppRefund, AppRefundAsked, AppRefundLook, AppRefundPayment, AppRefundRecord, AppRefundStep } from "../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
@@ -36,6 +37,31 @@ type Said = { about: string; words: string; again: boolean };
  * again. It never says "refunded" by itself, and a second try of giving back goes out with the
  * same request number as the first, so that it can only count once.
  */
+/**
+ * Stands under the answer of a request the app answered by itself, for the call's host. Once the answer itself is on
+ * her screen (not merely further down a long screen), while this screen is in front and the app is open, the server
+ * is told once, and her home row for it is put away. It draws nothing.
+ */
+function AutoRefundSeen({ callId }: { callId: string }) {
+  const mark = useRef<ComponentRef<typeof View>>(null);
+  const told = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      const look = () => {
+        if (told.current || AppState.currentState !== "active") return;
+        mark.current?.measureInWindow((_x, y) => {
+          if (told.current || !(y > 0 && y < Dimensions.get("window").height - 40)) return;
+          told.current = true;
+          void ask<unknown>("/api/app/refund-notices", { body: { away: callId } });
+        });
+      };
+      const timer = setInterval(look, 1000);
+      return () => clearInterval(timer);
+    }, [callId]),
+  );
+  return <View ref={mark} collapsable={false} style={{ height: 1 }} />;
+}
+
 export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked = false, asked = 0 }: { /** The way to ask is behind the screen's three dots: the closed line is not drawn here, and the box opens when `asked` counts up (plans/157, part 3). */ tucked?: boolean; asked?: number; id: string; refund: AppRefund; onSettled: () => Promise<void>; /** Which part is drawn (plans/153): the request and its answer stand on the screen; the host's own refund of a payment is under "Details", as on the website. */ show?: "all" | "request" | "payments" | "none"; /** Where the box is drawn in two places: one guard for both, so that one step at a time holds across them. `take` says whether the step may start. */ guard?: { take: () => boolean; free: () => void } }) {
   const colors = useColors();
   const watch = useWatch();
@@ -323,6 +349,8 @@ export function RefundBox({ id, refund, onSettled, show = "all", guard, tucked =
           {request.note ? <Words>{request.note}</Words> : null}
           {request.decided ? (
             <View>
+              {/* An automatic answer on the host's own screen (the mark stands at its beginning): her home row for it has done its work (plans/177, part 1). */}
+              {request.autoNotice ? <AutoRefundSeen callId={id} /> : null}
               <Sentence parts={request.decided.head} />
               {request.decided.lines.map((line, index) => (
                 <Words key={index}>• {line}</Words>

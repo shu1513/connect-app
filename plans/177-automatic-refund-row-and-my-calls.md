@@ -9,7 +9,7 @@ how about just "My calls"". Told that such a list exists already and holds only 
 this plan: "The home row and "My calls" with coming calls on top, in one plan".
 
 **Being built, part by part** (the founder, 25 December 2026: "build it part carefully by part using the build flow").
-Part 2, "My calls", is built (25 December 2026; docs/module-record.md). Part 1, the row, comes next.
+Both parts are built (25 December 2026; docs/module-record.md): part 2, "My calls", first, then part 1, the row.
 Maya is the host and Sam the customer.
 
 ## Today
@@ -94,12 +94,15 @@ Maya is the host and Sam the customer.
 ## How it is built
 
 **Part 1.**
-- Three new facts on a refund request, all empty at first: when its row was put away for good (the "×", or the
-  notice on her screen); how often the row was shown (0, 1 or 2); and when it was last shown.
+- Three new facts on a refund request: when its row was put away for good (the "×", or the notice on her screen);
+  how often the row was shown (0, 1 or 2); and when it was last shown. The count is written as 0 together with the
+  automatic answer and is empty on every other request.
 - `src/lib/refunds/requests.ts`: beside `requestsToAnswerOf`, the rows still to show: status "answered", decided as
   Connect with no person named, the app's record saved, on a call she hosted, not put away, and either shown fewer
   than two times or shown the second time less than an hour ago. Newest first, after the rows that wait for her.
-  Answers the app gave before this part is online are marked as put away, so no old row appears on its first day.
+  Answers the app gave before this part is online have an empty count and never get a row, so no old row appears on
+  its first day (built this way after Astra's second check, below: nothing has to be marked afterwards). The rule
+  file is `src/lib/refunds/auto-notice.ts`.
 - A showing is counted by the browser's own small request once the row is on her screen (in the apps: once Home is
   in front with the row on it), never by drawing the page. A request less than an hour after the last counted
   showing counts nothing.
@@ -161,6 +164,43 @@ little about when the app answers by itself, and too much about the link at the 
 carrying the way-back mark through every further step (rule 11 says why); a new rule for the name of a customer who
 closed his account (the row shows a name as the row beside it does); opening a past call's results straight from
 the apps' list, and cutting the apps' lines, which nobody asked for (the second is the last question below).
+
+## Astra's second check, of the row's build (GPT-6.3 Astra, high, 25 December 2026)
+
+Asked after the founder's three decisions (the "×", shown twice at most, "automatic refund" always in sight), which
+were not for it to question. Nine points.
+
+Taken:
+1. A showing is counted by one statement that asks its conditions of the very rows it writes (her call, answered by
+   the app, not put away, fewer than two showings, the last one an hour or more ago). Two tabs, or the website and
+   the app at the same moment, count once.
+2. A look, not an open page: the website tells of a look when Home opens in a tab she is looking at and when she
+   comes back to the tab; the apps when Home comes in front and when the app comes back to the front. Never on a
+   timer, and never by the apps' own reading every half minute.
+3. No marking of old answers afterwards: the count is written only with a new automatic answer, and an empty count
+   means "never a row" (the new online version is prepared before it runs, so an answer given in between is safe too).
+4. The row does not need the saved connection record, which is removed after a year: the mark alone decides.
+5. Only the signed-in person's own id is used, for the count and for both ways of putting away; never an id that was
+   sent, and never the founder's wider rights.
+6. "The notice was on her screen" is asked of the screen: on the website a mark inside the notice that the browser
+   watches; in the apps the place of the answer on the screen, looked at once a second while the screen is in front.
+7. The apps get the rows as a list of their own with every part checked, treat a missing list as none, and an older
+   server's "not found" changes nothing.
+8. After "×" the row is gone at once on that device, before the next reading.
+
+Not taken:
+- Trying again when the telling of a look fails, and a promise that the row is never shown a third time: a look
+  that could not be told is simply not counted, so in the worst case she sees the notice once more.
+- Taking the row off a second device at the very moment the hour ends: the next reading does it.
+
+Its check of the code afterwards found one real fault, mended: a row that arrived while her home page stayed open
+made the page tell of every row again, so an older row could use up its second showing without a second look. Now
+only the new row is told of. Also taken: the mark of "the notice was on her screen" stands at the beginning of the
+answer, not at its end; a page opened in a tab behind another is told once she comes to it; a step that names no
+call is refused; five checks made stricter. Not taken: the phone's keyboard covering the answer while it counts as
+on the screen. **Not built in the apps, against rule 4 above:** the row opens the call's screen at its top, not
+scrolled to the answer; the apps' screens have no way to scroll to a part yet, and the answer puts the row away
+only once it is really on her screen.
 
 ## For the founder to say yes or no
 

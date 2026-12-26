@@ -170,6 +170,14 @@ export const REFUND_WORDS = {
   /** After it, the call's day: "Dec 24 call". */
   rowCall: "<when></when> call",
   // (Under it, "Answer by Dec 25, 11:02 AM" is the sentence her list of requests already says: the area "host-requests", `answerBy`.)
+  /**
+   * The bold beginning of the row for a request the app answered by itself (plans/177-automatic-refund-row-and-my-calls.md,
+   * part 1; the founder's own words, 25 December 2026). A notice: nothing waits for her. "automatic refund" is always
+   * in sight: the row wraps and is never cut short.
+   */
+  rowAutoLead: "{name} requested and got an automatic refund",
+  /** What a screen reader says for that row's "×". */
+  rowAutoAway: "Put this notice away",
 
   // ---- "Call connection": the call's connection record
   record: {

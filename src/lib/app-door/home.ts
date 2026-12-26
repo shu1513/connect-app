@@ -45,7 +45,7 @@ import { detailsWithheld } from "./booking";
 import { callsPauseFor } from "./calls-pause";
 import { waitingDisputeFor } from "./disputes";
 import { contactKey, named } from "./people";
-import { REFUND_ROW_HALVES, refundRowAnswerBy, refundRowCall, refundRowLead } from "@/lib/home/refund-row";
+import { autoRefundRowLead, REFUND_ROW_HALVES, refundRowAnswerBy, refundRowCall, refundRowLead } from "@/lib/home/refund-row";
 import { isBellKind, type Reminder } from "@/lib/home/check-in";
 import { aboutLines, callLineSaid, hideSaid, messageLineSaid, messageToSaid, seeAllRequestsSaid } from "@/lib/home/home-host-words";
 import { dueSaid } from "@/lib/home/reminder-words";
@@ -383,6 +383,20 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
         call: REFUND_ROW_HALVES.call,
         callSaid: refundRowCall(row.startsAt, refund, language),
         answerBy: row.answerBy ? { words: REFUND_ROW_HALVES.answerBy, at: row.answerBy, said: refundRowAnswerBy(row.answerBy, words(language, "host-requests"), language) } : null,
+      };
+    }),
+    // "Sam requested and got an automatic refund" (plans/177, part 1): the notices, as on the website's home page, in
+    // a list of their own. The name as in the rows above.
+    autoRefunds: home.autoRefundRows.map((row) => {
+      const who = named(row.name, "customer", language);
+      const refund = words(language, "refund");
+      return {
+        callId: row.callId,
+        lead: autoRefundRowLead(who.nameless ? { said: standIns(language).customer.thisFirst, english: standIns(ENGLISH).customer.thisFirst } : who.inWords, refund, language),
+        callAt: row.startsAt,
+        call: REFUND_ROW_HALVES.call,
+        callSaid: refundRowCall(row.startsAt, refund, language),
+        away: refund.rowAutoAway,
       };
     }),
     // "Maya Chen is available now" (plans/160, part 2): only while "available now" is on for the apps, as everything of it.
