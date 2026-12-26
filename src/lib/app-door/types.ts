@@ -2775,7 +2775,7 @@ export type AppHosting = {
    * draws; a server from before then sends no `two`. `two.intro` was one sentence above the two steps; it is gone
    * (the founder, 25 December 2026) and sent empty, for a copy of the app that still asks for a text there.
    */
-  start: { title: string; intro: string; steps: AppHostingStep[]; onWebsite: string; two?: { intro: string; steps: AppStartStep[]; link: string | null; accept: AppAcceptSetup | null; idNeeded: AppIdNeeded | null } } | null;
+  start: { title: string; intro: string; steps: AppHostingStep[]; onWebsite: string; two?: { intro?: string; steps: AppStartStep[]; link: string | null; accept: AppAcceptSetup | null; idNeeded: AppIdNeeded | null } } | null;
   /**
    * The Host Agreement as it is accepted today: opened on the website, and sent back with its version. For a host
    * who passed the identity check under an earlier Identity Check Notice, the notice in effect is in the list too:

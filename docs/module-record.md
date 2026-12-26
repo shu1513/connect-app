@@ -25319,3 +25319,8 @@ if both steps are completed, maybe we don't need to show those steps again."
 the sentence being gone), `scripts/app-hosting-check.ts`, and `scripts/journey-check.ts` from a copy with this
 website's port. All checks passed. A picture of the box with step 1 done was looked at by eye. The phone apps' own
 tests, lint and type check passed; the screen was not walked on a phone.
+
+**Astra** (gpt-6.3-astra, effort medium, on commit 9d1f66e2) found one small point, taken: the type of what the apps
+are sent still said the empty text must be there, while the app accepts an answer without it; the type now says it
+may be left out. It found nothing else: no page or script still reads the sentence, an older copy of the app takes
+the empty text and draws no empty line, and the new marks are sound for a screen reader.
