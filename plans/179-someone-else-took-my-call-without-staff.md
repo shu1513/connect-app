@@ -348,11 +348,18 @@ button "I finished the money" stands in a list of its own on staff's page, "Mone
 is still there when staff closed the report first, and staff's email links to it; it is refused while a charge or
 a refund of the call is on its way; pressing it sends the customer his one email. A refund has an email of its
 own, so "you are not charged" is not emailed a second time beside it. A refund that fails because the customer
-went to his bank meanwhile is "with his bank", not staff's. The database change takes the mark off a part with no
-hold that an old report had marked (only staff's two buttons could decide it). Both agreement drafts and their
+went to his bank meanwhile is "with his bank", not staff's. A part with no hold that an old report had marked
+(only staff's two buttons could decide it) is closed without a charge by the helper's hourly round. Both agreement drafts and their
 summaries now say that a person finishes a refund the app cannot make. Not taken: old and new code running on
 one database at once (the site runs one copy); a thank-you lost on its way after the money was decided (the
 call's page says the outcome); a second sentence on the thank-you for "with his bank" (he hears from his bank).
+
+**The automatic security check on the commits: four points, all taken.** The time together is one measure from
+the room's opening (point 9 above). A report that says "by hand" keeps the host's share held. Staff SAY how they
+finished it, and the app checks it against the call's payments: "I finished the money" is taken only when nothing
+of the call is taken any more, and "The charge stands" only while money is taken; so a refund that failed is
+never turned into "charged" by one press, and money staff gave back outside the app leaves the share held. And
+no mark is taken off a payment in bulk by the database change: such a part is closed without a charge.
 
 Where: `src/lib/safety/stand-in-rules.ts` (the rule, with its tests), `stand-in-money.ts` (the step and the helper's
 round), `stand-in.ts`, `reports.ts`, `worker/closer.ts`; `drizzle/0159_stand_in_money.sql`;

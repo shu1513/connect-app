@@ -70,7 +70,7 @@ export async function finishedByHandAction(formData: FormData) {
   const admin = await requireAdmin();
   let notice = "Saved.";
   try {
-    await finishedByHand({ reportId: String(formData.get("reportId") ?? ""), adminId: admin.id });
+    await finishedByHand({ reportId: String(formData.get("reportId") ?? ""), adminId: admin.id, stands: formData.get("stands") === "charged" ? "charged" : "not_charged" });
   } catch (error) {
     notice = problem(error);
   }

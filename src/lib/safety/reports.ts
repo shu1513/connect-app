@@ -435,20 +435,27 @@ export async function comparedByEye(input: { reportId: string; adminId: string }
 }
 
 /**
- * "I finished the money" (plans/179, part 1): staff's word that the money of a reported call, which the app could
- * not finish by itself ("by hand"), is finished now: given back by staff's refund page, or left as it stands. Until
- * then the host cannot collect a charge of that call (payments/collect.ts). What is written is what stands on the
- * call's payments at that moment.
+ * "I finished the money" and "The charge stands" (plans/179, part 1): staff's word that the money of a reported
+ * call, which the app could not finish by itself ("by hand"), is finished now. Until then the host cannot collect
+ * a charge of that call (payments/collect.ts).
+ *
+ * Staff SAY which it is, and the app only checks it against the call's payments: "not_charged" is taken only once
+ * nothing of the call is taken any more (staff gave it back on their refund page), and "charged" only while money
+ * is taken. So a refund that failed is never turned into "charged", with the host's share set free, by a press on
+ * a button that says something else. Money staff gave back outside the app leaves the report "by hand", and the
+ * host's share held: by the rule that call earned nothing.
  */
-export async function finishedByHand(input: { reportId: string; adminId: string }): Promise<void> {
+export async function finishedByHand(input: { reportId: string; adminId: string; stands: "charged" | "not_charged" }): Promise<void> {
   const [report] = /^[0-9a-f-]{36}$/i.test(input.reportId) ? await db.select().from(schema.reports).where(eq(schema.reports.id, input.reportId)) : [];
   if (!report || report.reason !== STAND_IN || report.context !== "call") throw new ReportError("Report not found.");
   if (report.moneyOutcome !== "by_hand") throw new ReportError("This report's money is not waiting for you.");
   // (A refund staff made a minute ago may still be on its way: what stands is only known once it is through.)
   const { moving, taken } = await handStands(report.contextId);
   if (moving) throw new ReportError("A charge or a refund of this call is still on its way. Try again when it is through.");
+  if (input.stands === "not_charged" && taken) throw new ReportError("Money of this call is still taken. Give it back on the refund page first.");
+  if (input.stands === "charged" && !taken) throw new ReportError("Nothing of this call is taken any more.");
   await db.transaction(async (tx) => {
-    const stands: StandInMoney = taken ? "charged" : "not_charged";
+    const stands: StandInMoney = input.stands;
     const [written] = await tx.update(schema.reports).set({ moneyOutcome: stands }).where(and(eq(schema.reports.id, report.id), eq(schema.reports.moneyOutcome, "by_hand"))).returning({ id: schema.reports.id });
     if (!written) throw new ReportError("This report's money is not waiting for you.");
     await recordAdminAction({ adminId: input.adminId, action: "report money finished by hand", targetUserId: report.reportedId, targetId: report.id, detail: STAND_IN_WORDS.money[stands] }, tx);

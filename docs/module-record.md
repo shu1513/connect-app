@@ -25482,8 +25482,9 @@ account as before, and staff close such a report with one button, "I compared: i
   customer reported that someone else took this call, and the two were in it together for 3 minutes or less."
 - When the app cannot finish the money by itself (Stripe will not make a refund, or a step has no answer a week
   after the call), the report says "by hand", every admin gets one email with a link, and the app stops trying.
-  The host's share of that call stays held until staff press "I finished the money" on the report's card, which
-  writes what then stands on the call's payments. (The second point of the automatic security check.)
+  The host's share of that call stays held until staff finish it in the list "Money the app could not finish" on
+  the reports page: "I finished the money" once nothing of the call is taken any more, or "The charge stands"
+  while money is taken. The app checks the press against the call's payments. (From the automatic security check.)
 - The money step runs after the block that follows the report, so it sees a membership the block ended and a call
   the block cancelled. The host cannot collect a charge of the reported call while its money is undecided.
 - The host gets no email. Once money was let go or given back, the call's page shows both people why.
@@ -25507,7 +25508,7 @@ about a new version. The lawyer's section 126 has five new questions (8 to 12).
 **Tried for real.** On a private database (`influencer_app_p179_check`), a test website on this computer and
 Stripe's test area:
 
-- `scripts/stand-in-check.ts`, all 188 checks: real holds of $40.00 let go at Stripe for a call of 2 minutes 10
+- `scripts/stand-in-check.ts`, all 190 checks: real holds of $40.00 let go at Stripe for a call of 2 minutes 10
   seconds together, and taken in full for one of 30 minutes; a call already charged given back in full at Stripe;
   exactly 3 minutes not charged, and 3 minutes 1 second charged; four minutes together before the start charged, one
   minute not; a record that never adds up let go at the cut-off;

@@ -8,7 +8,7 @@
  * record is final and nothing of the call's money is in between. Only then is the outcome written
  * on the report, and the customer emailed it. Every step can be run again.
  */
-import { and, eq, gt, inArray, isNull, ne } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, like, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
 import { errorSummary, queueEmail } from "@/lib/email";
@@ -22,7 +22,7 @@ import { safetyEmailSaid } from "./email-said";
 import { reportMoneyEmail, type ReportFound } from "./person-emails";
 import { chargeAsUsual, giveCallBack, RefundFailedError, togetherInRoom } from "./stand-in";
 import { standInGivesUp, standInOutcome, standInStep, type StandInStep } from "./stand-in-rules";
-import { STAND_IN, STAND_IN_NEVER_TOGETHER, STAND_IN_WORDS, standInReferenceOf, type StandInMoney } from "./stand-in-words";
+import { STAND_IN, STAND_IN_NEVER_TOGETHER, STAND_IN_REVIEW_START, STAND_IN_WORDS, standInReferenceOf, type StandInMoney } from "./stand-in-words";
 
 type Report = typeof schema.reports.$inferSelect;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -97,13 +97,14 @@ export async function tellReporter(tx: Pick<typeof db, "select" | "insert">, rep
 }
 
 /** The reports whose money waits for staff ("by hand"), open or closed, for the list on staff's page. */
-export async function byHandReports(): Promise<Array<{ id: string; reference: number; hostName: string }>> {
-  return db
-    .select({ id: schema.reports.id, reference: schema.reports.reference, hostName: schema.user.name })
+export async function byHandReports(): Promise<Array<{ id: string; reference: number; hostName: string; /** Money of the call is taken and not given back. */ taken: boolean }>> {
+  const rows = await db
+    .select({ id: schema.reports.id, reference: schema.reports.reference, hostName: schema.user.name, callId: schema.reports.contextId })
     .from(schema.reports)
     .innerJoin(schema.user, eq(schema.user.id, schema.reports.reportedId))
     .where(and(eq(schema.reports.reason, STAND_IN), eq(schema.reports.context, "call"), eq(schema.reports.moneyOutcome, "by_hand")))
     .orderBy(schema.reports.reference);
+  return Promise.all(rows.map(async ({ callId, ...row }) => ({ ...row, taken: (await handStands(callId)).taken })));
 }
 
 /** What stands on the call's payments right now, for `standInOutcome`. */
@@ -233,5 +234,27 @@ export async function runStandInMoney(now: Date, only?: string[], freshOnly = fa
     .orderBy(schema.reports.createdAt);
   for (const report of waiting) {
     await settleStandInMoney(report.id, now).catch((error) => console.error(`[safety] deciding the money of report R-${report.reference} ran into an error (${errorSummary(error)}); will retry`));
+  }
+  if (!only && !freshOnly) await closeLeftoverParts().catch((error) => console.error(`[safety] closing parts left marked by a decided report failed (${errorSummary(error)}); will retry`));
+}
+
+/**
+ * A part of a call that is paid for afterwards and has no hold, still marked for a report whose money is decided:
+ * nothing would ever decide it, and the customer could not book meanwhile. It is closed without a charge, like
+ * every such part that is undecided at the cut-off. (A report from before plans/179, which only staff's two
+ * buttons could decide; or a part left behind when staff finished a report's money by hand.) Not while the money
+ * waits for staff ("by hand").
+ */
+async function closeLeftoverParts(): Promise<void> {
+  const parts = await db
+    .select({ id: schema.payments.id, reviewReason: schema.payments.reviewReason })
+    .from(schema.payments)
+    .where(and(eq(schema.payments.status, "awaiting_payment"), eq(schema.payments.payAfter, true), eq(schema.payments.needsReview, true), like(schema.payments.reviewReason, `${STAND_IN_REVIEW_START}%`)));
+  for (const part of parts) {
+    const reference = standInReferenceOf(part.reviewReason);
+    if (reference === null) continue;
+    const [report] = await db.select({ outcome: schema.reports.moneyOutcome }).from(schema.reports).where(eq(schema.reports.reference, reference));
+    if (!report || report.outcome === null || report.outcome === "by_hand") continue;
+    await releasePayment({ paymentId: part.id, note: STAND_IN_WORDS.letGoUnclear }).catch((error) => console.error(`[safety] a part left marked by report R-${reference} could not be closed (${errorSummary(error)}); will retry`));
   }
 }

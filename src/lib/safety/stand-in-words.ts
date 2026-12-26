@@ -39,7 +39,7 @@ export type StandInMoney = "not_charged" | "charged" | "nothing_left" | "with_ba
  * read again from there: so it is written and read with this one beginning, and never changes with a reader's
  * language (plans/171, part 4, piece 4a).
  */
-const STAND_IN_REVIEW_START = "A customer reported that someone else took this call (R-";
+export const STAND_IN_REVIEW_START = "A customer reported that someone else took this call (R-";
 
 /**
  * The sentence written on a payment that waits because of such a report. It is how the money is
@@ -157,6 +157,8 @@ export const STAND_IN_WORDS = {
   money: { not_charged: "Not charged.", charged: "Charged as usual.", nothing_left: "Nothing was left to charge.", with_bank: "The customer's bank has disputed the charge and decides it.", by_hand: "The app could not finish this call's money. Finish it by hand." } satisfies Record<StandInMoney, string>,
   /** Staff's button on such a report once they have finished its money by hand: from then on the host can collect what is hers. */
   buttonFinished: "I finished the money",
+  /** The same step where money of the call is still taken: staff say in so many words that it stays taken. */
+  buttonStands: "The charge stands",
   /** The heading of staff's list of such reports. */
   byHandHeading: "Money the app could not finish",
   /** The one email to staff when the app could not finish the money of a reported call by itself. */
