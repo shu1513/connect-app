@@ -674,7 +674,7 @@ async function main() {
         const formAfter = await send(`/report?call=${row.id}`, { jar: coryJar });
         check("once reported, the form is still there with its other reasons, and no longer offers this one for that call", formAfter.status === 200 && formAfter.text.includes('value="impersonation"') && !formAfter.text.includes(`value="${STAND_IN}"`));
 
-        const adminHome = (await send("/admin", { jar: adminJar })).text;
+        const adminHome = (await send("/admin/payments", { jar: adminJar })).text;
         const payment = await pay(row.id);
         check('the review list shows "Decide on report R-…" with a link, in place of the amount and release forms', adminHome.includes(`href="/admin/reports#R-${filed.reference}"`) && words(adminHome).includes(`Decide on report R-${filed.reference}`) && !adminHome.includes(`name="paymentId" value="${payment.id}"`));
         const reportsPage = (await send("/admin/reports", { jar: adminJar })).text;
@@ -945,7 +945,7 @@ async function main() {
         return { html, row: html.slice(html.indexOf(`data-host-row="${handle}"`)).split("</tr>")[0] };
       };
       const before13 = await rowOf();
-      check("the list of profiles waiting for approval is gone, with its sentence about checking the name and its \"Decline\" button", !/waiting for approval/i.test(words(before13.html)) && !words(before13.html).includes("do the name and the handle fit") && !before13.html.includes('value="declined"') && words(before13.html).includes("Nobody approves a host page."));
+      check("the list of profiles waiting for approval is gone, with its sentence about checking the name and its \"Decline\" button", !/waiting for approval/i.test(words(before13.html)) && !words(before13.html).includes("do the name and the handle fit") && !before13.html.includes('value="declined"') && !words(before13.html).includes("Nobody approves a host page.") && readFileSync("docs/admin-handbook.md", "utf8").includes("Nobody approves a host page."));
       check("a live page is listed with \"Suspend\", and without \"Approve\"", words(before13.row).includes("Approved") && before13.row.includes('value="suspended"') && !before13.row.includes('value="approved"'));
 
       // Staff take her last confirmed account off, through the page's own form.

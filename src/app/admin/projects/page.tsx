@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
-import { inArray } from "drizzle-orm";
 import Link from "next/link";
 import { DiaryPicture } from "@/components/diary-picture";
 import { LocalTime } from "@/components/local-time";
 import { AdminFrame } from "../admin-frame";
-import { db, schema } from "@/db";
 import { readNotice } from "@/lib/notice";
 import type { ProjectPicture } from "@/db/schema";
 import { ATTENTION, forFounder, projectPaymentsForFounder, stateOf, tipPaymentsForFounder, type FounderRow } from "@/lib/contributions/views";
@@ -20,11 +18,11 @@ import { allProjects } from "@/lib/projects/projects";
 import { firstLines, linksOf } from "@/lib/projects/rules";
 import { projectsCover, switches } from "@/lib/safety/switches";
 import { requireAdmin } from "@/lib/session";
-import { hidePostAction, holdPictureAction, liftPictureAction, lockPictureAction, projectsSwitchAction, removePictureAction, reportMadeAction, showPostAction, tipsSwitchAction } from "./actions";
+import { hidePostAction, holdPictureAction, liftPictureAction, lockPictureAction, removePictureAction, reportMadeAction, showPostAction } from "./actions";
 import { APP_NAME } from "@/lib/home/app-name";
 import { ENGLISH } from "@/lib/home/languages";
 
-export const metadata: Metadata = { title: "Admin: projects" };
+export const metadata: Metadata = { title: "Projects" };
 
 const field = "mt-1 rounded border border-neutral-400 bg-transparent px-2 py-1";
 const button = "rounded border border-neutral-500 px-3 py-1.5";
@@ -57,9 +55,6 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
   const kept = new Set(pictures.locked.map(({ picture }) => picture.postId));
   const noService = checking.services.every((service) => !service.hasKey);
   const chosen = ofProject ? projects.find(({ project }) => project.id === query.project) : undefined;
-  const namedHosts = current.projectsHosts.length
-    ? await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, current.projectsHosts))
-    : [];
   const counts = new Map(await Promise.all(projects.map(async ({ project }) => [project.id, await publicPostCount(project.id)] as const)));
   // What each project has received, and the payments that need a look.
   const money = await forFounder();
@@ -72,16 +67,8 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
   const tipPayments = query.tips === "1" ? await tipPaymentsForFounder(tipsPage) : null;
 
   return (
-    <AdminFrame className="mx-auto w-full max-w-4xl px-4 py-10">
-      <p className="text-sm">
-        <Link href="/admin" className="underline underline-offset-2">
-          ← Admin
-        </Link>
-        <Link href="/admin/reports" className="ml-4 underline underline-offset-2">
-          Reports and safety
-        </Link>
-      </p>
-      <h1 className="mt-4 text-2xl font-semibold">Admin: projects</h1>
+    <AdminFrame>
+      <h1 className="text-2xl font-semibold">Projects</h1>
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -145,48 +132,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
         </section>
       )}
 
-      <h2 className="mt-10 text-lg font-semibold">The switch</h2>
-      <p className="mt-1 text-sm opacity-70">
-        Off is where this switch starts. Off: no host can start a project, write or change a post, and nothing of a project is shown to
-        anyone but you: no diary, no box on a host&apos;s page, no news, and not the host&apos;s own project pages. Nothing is deleted, and you can still
-        look at posts and pictures here and hide them. One thing stays: someone who has already contributed still sees their own contribution, with the project&apos;s name, on its
-        page and on their account page. A host who is not named is treated as if this were off; a named host&apos;s project shows as before.
-      </p>
-      <form action={projectsSwitchAction} className="mt-2 space-y-2 text-sm">
-        <label className="block">
-          Projects are
-          <select name="projects" defaultValue={current.projects} className={`${field} ml-2`}>
-            <option value="off">off</option>
-            <option value="named">on for the hosts named below</option>
-            <option value="everyone">on for everyone</option>
-          </select>
-        </label>
-        <label className="block">
-          Named hosts, by their handle, with commas between
-          <input name="hosts" defaultValue={namedHosts.map((host) => host.handle).join(", ")} className={`${field} block w-full max-w-md`} />
-        </label>
-        <button type="submit" className={button}>
-          Save projects switch
-        </button>
-      </form>
-
       <h2 className="mt-10 text-lg font-semibold">Tips</h2>
-      <p className="mt-1 text-sm opacity-70">
-        A customer can give a host a tip after a call. Off: nobody is asked, no tip can be started or paid, and tips that are only held are let go.
-        Tips whose money was taken stay as they are.
-      </p>
-      <form action={tipsSwitchAction} className="mt-2 space-y-2 text-sm" data-tips-switch>
-        <label className="block">
-          Tips are
-          <select name="tips" defaultValue={current.tipsOff ? "off" : "on"} className={`${field} ml-2`}>
-            <option value="on">on</option>
-            <option value="off">off</option>
-          </select>
-        </label>
-        <button type="submit" className={button}>
-          Save tips switch
-        </button>
-      </form>
       <p className="mt-2 text-sm">
         <Link href="/admin/projects?tips=1" className="underline underline-offset-2">
           Every tip
@@ -195,7 +141,6 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
       {tipPayments && (
         <section className="mt-4" data-tip-payments>
           <h3 className="font-medium">Every tip</h3>
-          <p className="mt-1 text-sm opacity-70">The newest first. Each thing you do here needs a reason, which is kept.</p>
           {tipPayments.rows.length === 0 ? (
             <p className="mt-2 text-sm opacity-70">{tipsPage > 1 ? "There are no older tips." : "Nobody has given a tip."}</p>
           ) : (
@@ -221,11 +166,6 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
       )}
 
       <h2 className="mt-10 text-lg font-semibold">Picture checking</h2>
-      <p className="mt-1 text-sm opacity-70">
-        Every picture is checked before anyone but its host can see it. A picture a checker flags is refused by itself and not kept; you
-        do not have to decide those. The services are asked in this order; the next one is only asked when the one before is used up or
-        cannot be reached.
-      </p>
       {noService && (
         <p className="mt-2 rounded border border-red-600 p-3 text-sm text-red-700" data-no-service>
           No checking service is set up. Until at least one of the three has its key in the settings, every new picture waits and is shown to nobody but its host.
@@ -271,17 +211,12 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
       <PictureList
         title="Shown after a check for nudity only"
         empty="None. Every picture that is shown has had its full check."
-        note={`Every outside service was out when these were uploaded, so only ${APP_NAME}'s own checker has looked at them. Each gets its full check as soon as a service answers again.`}
         entries={pictures.nudityOnly}
       />
-      <PictureList title="Waiting for a check" empty="No picture is waiting." note="Only their hosts can see these. Each is tried again by itself." entries={pictures.waiting} />
-      <PictureList title="Held by you" empty="You hold no picture." note="Nobody but you can see these, and no checking service is sent them, until you lift the hold." entries={pictures.held} />
+      <PictureList title="Waiting for a check" empty="No picture is waiting." entries={pictures.waiting} />
+      <PictureList title="Held by staff" empty="No picture is held." entries={pictures.held} />
 
       <h2 className="mt-10 text-lg font-semibold">Removed and reported ({pictures.locked.length})</h2>
-      <p className="mt-1 text-sm opacity-70">
-        These pictures are kept exactly as they were and shown by nothing in the app. Report each to the authorities the way your lawyer has told you to, then write
-        down here when you did. (Your lawyer&apos;s exact steps will be put on this page when you have them.)
-      </p>
       {pictures.locked.length === 0 ? (
         <p className="mt-2 text-sm opacity-70">None.</p>
       ) : (
@@ -295,13 +230,13 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
               </p>
               {picture.reportMadeAt ? (
                 <p className="mt-1">
-                  You made the report <LocalTime iso={picture.reportMadeAt.toISOString()} />.
+                  The report was made <LocalTime iso={picture.reportMadeAt.toISOString()} />.
                 </p>
               ) : (
                 <form action={reportMadeAction} className="mt-2 flex flex-wrap items-end gap-3">
                   <input type="hidden" name="pictureId" value={picture.id} />
                   <label>
-                    When you made the report ({admin.timeZone ?? "UTC"} time)
+                    When the report was made ({admin.timeZone ?? "UTC"} time)
                     <input name="madeAt" type="datetime-local" required className={`${field} block`} />
                   </label>
                   <button type="submit" className={button}>
@@ -314,7 +249,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
         </ul>
       )}
 
-      <h2 className="mt-10 text-lg font-semibold">Posts hidden by you ({lists.hidden.length})</h2>
+      <h2 className="mt-10 text-lg font-semibold">Posts hidden by staff ({lists.hidden.length})</h2>
       {lists.hidden.length === 0 ? (
         <p className="mt-2 text-sm opacity-70">No post is hidden.</p>
       ) : (
@@ -332,7 +267,6 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
           <h2 className="text-lg font-semibold">
             Every payment of &ldquo;{paymentsOf.project.name}&rdquo;, by {paymentsOf.hostName}
           </h2>
-          <p className="mt-1 text-sm opacity-70">The newest first. Each thing you do here needs a reason, which is kept.</p>
           {projectPayments.rows.length === 0 ? (
             <p className="mt-2 text-sm opacity-70">{paymentsPage > 1 ? "There are no older payments." : "Nobody has contributed to this project."}</p>
           ) : (
@@ -358,10 +292,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
       )}
 
       <h2 className="mt-10 text-lg font-semibold">Contributions and tips that need a look ({money.rows.length})</h2>
-      <p className="mt-1 text-sm opacity-70">
-        Payments with a problem, payments of one person who has given a host more than $1,000 in 30 days, single payments over $1,000, payments you hold back or released, and payments whose charge is disputed. Each thing you do here needs a reason, which is kept. {money.rows.length >= ATTENTION ? `Only the newest ${ATTENTION} are listed here. ` : ""}Every other payment is reached through its project, under
-        &ldquo;Every project&rdquo; below, or under &ldquo;Every tip&rdquo; above.
-      </p>
+      {money.rows.length >= ATTENTION && <p className="mt-1 text-sm opacity-70">{`The newest ${ATTENTION}`}</p>}
       {money.rows.length === 0 ? (
         <p className="mt-2 text-sm opacity-70">Nothing needs a look.</p>
       ) : (
@@ -475,7 +406,7 @@ function PostCard({ entry, full = false, kept = false }: { entry: AdminPost; ful
 }
 
 /** One of the founder's lists of pictures. */
-function PictureList({ title, empty, note, entries }: { title: string; empty: string; note: string; entries: AdminPicture[] }) {
+function PictureList({ title, empty, entries }: { title: string; empty: string; entries: AdminPicture[] }) {
   return (
     <>
       <h2 className="mt-10 text-lg font-semibold">
@@ -485,7 +416,6 @@ function PictureList({ title, empty, note, entries }: { title: string; empty: st
         <p className="mt-2 text-sm opacity-70">{empty}</p>
       ) : (
         <>
-          <p className="mt-1 text-sm opacity-70">{note}</p>
           <ul className="mt-3 space-y-3">
             {entries.map(({ picture, projectName, hostName, handle }) => (
               <li key={picture.id}>
@@ -526,11 +456,11 @@ function PictureCard({ picture, where, postId }: { picture: ProjectPicture; wher
           <DiaryPicture id={picture.id} width={picture.width} height={picture.height} small language={ENGLISH} />
         </div>
       ) : (
-        <p className="mt-2 text-amber-700">Not shown to anyone, you included, until the check against known pictures of child abuse has answered for it.</p>
+        <p className="mt-2 text-amber-700">Not shown to anyone, staff included, until the check against known pictures of child abuse has answered for it.</p>
       )}
       <p className="mt-2">
         {picture.state === "shown" ? (picture.level === "nudity_only" ? "Shown, checked for nudity only." : "Shown, fully checked.") : "Waiting for a check; only its host sees it."} Uploaded{" "}
-        <LocalTime iso={picture.uploadedAt.toISOString()} />.{picture.suspectedByFounder ? " Held by you." : ""}
+        <LocalTime iso={picture.uploadedAt.toISOString()} />.{picture.suspectedByFounder ? " Held by staff." : ""}
         {picture.suspectedByReport ? " A report for \"someone under 18\" is open on its post, so no checking service is sent it." : ""}
       </p>
       {picture.checkDetail && <p className="mt-1 opacity-70">The last check said: {picture.checkDetail}</p>}
@@ -623,11 +553,11 @@ function ContributionRow({ row }: { row: FounderRow }) {
         )}
       </p>
       {payment.problem && <p className="mt-1 text-red-700">Problem: {payment.problem}</p>}
-      {payment.thirtyDayMark && <p className="mt-1">{payment.founderHold === "released" ? "It was counted over the $1,000 line; you released it." : "Counted over the $1,000 line: its share waits 30 days from its taking."}</p>}
+      {payment.thirtyDayMark && <p className="mt-1">{payment.founderHold === "released" ? "It was counted over the $1,000 line; staff released it." : "Counted over the $1,000 line: its share waits 30 days from its taking."}</p>}
       {(payment.dispute === "open" || payment.dispute === "lost") && <p className="mt-1">The contributor&apos;s bank has disputed this charge ({payment.dispute}). Nothing can be collected or refunded from it.</p>}
       {payment.founderHold !== "none" && (
         <p className="mt-1">
-          {payment.founderHold === "held" ? "Held back by you" : "Released by you"}
+          {payment.founderHold === "held" ? "Held back by staff" : "Released by staff"}
           {payment.founderNote ? `: "${payment.founderNote}"` : ""}.
         </p>
       )}

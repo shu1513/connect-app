@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { desc, sql } from "drizzle-orm";
-import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
 import { methodOf } from "@/lib/calendar/ics";
@@ -35,13 +34,8 @@ export default async function OutboxPage(props: PageProps<"/admin/outbox">) {
     .from(schema.emailOutbox);
 
   return (
-    <AdminFrame className="mx-auto w-full max-w-3xl px-4 py-10">
-      <p className="text-sm">
-        <Link href="/admin" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Admin
-        </Link>
-      </p>
-      <h1 className="mt-4 text-2xl font-semibold">Emails</h1>
+    <AdminFrame>
+      <h1 className="text-2xl font-semibold">Emails</h1>
       <p className="mt-2 text-sm opacity-70">
         {deliveryConfigured()
           ? `Sending is on. Waiting to be sent: ${counts.queued}. Failed in the last 7 days: ${counts.failed}.`

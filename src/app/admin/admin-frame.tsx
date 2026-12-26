@@ -1,17 +1,22 @@
 import type { ReactNode } from "react";
 import { SitePage } from "@/components/site-page";
+import { AdminMenu } from "./admin-menu";
 import { AdminSearch } from "./search-box";
 
 /**
- * The frame of every admin page (plans/178-admin-for-a-support-team.md, part 1): the site's own frame with the
- * search box on top. Only for a page that has already asked who is looking (`requireAdmin`): the box's own action
- * asks again, but the box itself is drawn for whoever gets this far.
+ * The frame of every admin page (plans/178-admin-for-a-support-team.md, parts 1 and 2): the site's own frame with
+ * the admin menu beside the page (on top on a phone) and the search box over it. Only for a page that has already
+ * asked who is looking (`requireAdmin`): the box's own action asks again, but the menu and the box themselves are
+ * drawn for whoever gets this far.
  */
-export function AdminFrame({ className, children }: { className: string; children: ReactNode }) {
+export function AdminFrame({ children }: { children: ReactNode }) {
   return (
-    <SitePage className={className}>
-      <AdminSearch />
-      {children}
+    <SitePage className="mx-auto w-full max-w-7xl px-4 py-10 lg:flex lg:items-start lg:gap-10">
+      <AdminMenu />
+      <div className="min-w-0 max-w-5xl flex-1">
+        <AdminSearch />
+        {children}
+      </div>
     </SitePage>
   );
 }

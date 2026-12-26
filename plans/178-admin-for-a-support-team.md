@@ -196,6 +196,37 @@ Three one-press buttons get one: "Release the hold, charge nothing", "Close this
 the customer's held money in full), and "Run a final collection". *(Astra listed fourteen such buttons and asked for a
 review page for each. Taken: these three.)*
 
+**Built on 25 December 2026.** What came out differently from the sketch above, and why:
+
+- **The menu shows all its lines to every admin for now**: To do, People, Payments, Reports, Posts, Memberships,
+  Projects, Emails, History, Money owed, Settings. Every admin there is today is a master. Hiding "Money owed" and
+  "Settings" from a support person, and the line "Team", come with part 3, when the two levels exist.
+- **"History" is a first page already**: every step that was written down, newest first, 50 a page, each with the
+  person it was done to as a link. The list had to go somewhere when it left "Reports", and it no longer stops at 50.
+  The two choices (which staff member, which person) and the closed gaps stay part 3.
+- **"Refund a call", "Earnings that still wait" and "Connection record"** have no menu line. They are three links at
+  the top of "Payments", and the menu marks "Payments" while one of them is open.
+- **"People" is the page that was "Hosts and accounts"**, with the lists it had.
+- **A page says who did something only where it knows.** "Held by you", "Posts hidden by you" and "You made the
+  report" became "Held by staff", "Posts hidden by staff" and "The report was made": with more than one admin, "you"
+  would be wrong for everyone but one. A sentence that speaks to the person reading ("until you decide", "Your note")
+  stays.
+- **A picture on a report has a three-word label**, "The reporter's picture", where its paragraph was.
+- **"Take down" and "Restore" on a report about a text post answer on "Posts"**, in the section of text posts, as
+  they answered in that section of the long page before.
+
+**Not built in this part, and why:**
+
+- **"Nothing to do" is proved by a test of the rows' rule, not on a page**: the test database always has something
+  waiting.
+- **The pages "Secure your admin login"** keep their sentences and have no menu: an admin reads them once, before
+  the first login with a code, and needs them to do it.
+- **The rows of a report keep their sentences.** They say what happened in that report (what was reported, where the
+  money stands). The paragraphs that explained a rule are gone from them too.
+- **The other eleven one-press buttons Astra listed** get no tick (see above: three were taken).
+- **Releasing a hold, closing a request and a final collection WITH the tick** are the steps they were. No test
+  presses them: they need Stripe to answer.
+
 ## Part 3: the two levels, the team, the whole history
 
 - **The level** is one new fact on an admin: master or support. Every admin there is today becomes a master. Every

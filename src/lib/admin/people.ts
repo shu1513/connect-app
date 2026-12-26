@@ -1,6 +1,6 @@
 /**
  * Finding people for staff (plans/178-admin-for-a-support-team.md, part 1): the search box on every admin page, and
- * the list of everybody on "Hosts and accounts". A person is one short line here; everything about them is on their
+ * the list of everybody on "People". A person is one short line here; everything about them is on their
  * own page (person.ts). Nothing here checks who asks: the pages and actions that call it do (`requireAdmin`).
  */
 import { and, asc, count, eq, ilike, isNotNull, or, sql, type SQL } from "drizzle-orm";

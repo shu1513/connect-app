@@ -37,16 +37,10 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
   const box = "mt-1 block w-full rounded border border-neutral-400 p-2";
 
   return (
-    <AdminFrame className="mx-auto w-full max-w-3xl px-4 py-10">
-      <p className="text-sm">
-        <Link href="/admin" className="inline-flex min-h-11 items-center underline underline-offset-2">
-          ← Admin
-        </Link>
-      </p>
-      <h1 className="mt-4 text-2xl font-semibold">Refund a call</h1>
-      <p className="mt-2 text-sm opacity-80">
-        {`Also for a call whose host has already collected. Then the customer is paid back from ${APP_NAME}'s money, and the host owes what their share shrinks by; they are told, with the reason you give here.`}{" "}
-        <Link href="/admin/debts" className="underline underline-offset-2">
+    <AdminFrame>
+      <h1 className="text-2xl font-semibold">Refund a call</h1>
+      <p className="mt-2 text-sm">
+        <Link href="/admin/debts" className="inline-flex min-h-11 items-center underline underline-offset-2">
           Money hosts owe back
         </Link>
       </p>
@@ -85,7 +79,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
               </p>
               {one.memberCall && (
                 <p className="mt-1 opacity-80" data-member-call>
-                  Paid from a membership. What is given back is the call&apos;s time: before the host has collected it goes back into the membership (or to the member&apos;s card, if they can no longer book from that month); after she has collected, its money always goes back to the member&apos;s card.
+                  Paid from a membership
                 </p>
               )}
               {one.frozen ? (

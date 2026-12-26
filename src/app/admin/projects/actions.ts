@@ -48,6 +48,11 @@ export async function showPostAction(formData: FormData) {
   back(notice, postId);
 }
 
+/** Back to "Settings", where the two switches stand (plans/178-admin-for-a-support-team.md, part 2). */
+function backToSettings(text: string): never {
+  redirect(withNotice("/admin/settings", text));
+}
+
 /** The projects switch: off, on for the hosts named by their handle, or on for everyone. The same form as the memberships switch. */
 export async function projectsSwitchAction(formData: FormData) {
   const admin = await requireAdmin();
@@ -58,15 +63,15 @@ export async function projectsSwitchAction(formData: FormData) {
     const plain = position === "off" ? "off" : "on for everyone";
     // The change, its line in the record of the founder's actions, and what it means for contributions are saved together, or none is.
     await saveProjectsSwitch({ adminId: admin.id, values: { projects: position }, detail: plain });
-    back(`Projects are ${plain}.`);
+    backToSettings(`Projects are ${plain}.`);
   }
   const handles = [...new Set(String(formData.get("hosts") ?? "").split(/[\s,]+/).map((handle) => handle.replace(/^@/, "").toLowerCase()).filter(Boolean))];
   const found = handles.length ? await db.select({ userId: schema.hostProfiles.userId, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.handle, handles)) : [];
   const unknown = handles.filter((handle) => !found.some((host) => host.handle === handle));
-  if (unknown.length > 0) back(`No host has the handle ${unknown.join(", ")}. Nothing was changed.`);
+  if (unknown.length > 0) backToSettings(`No host has the handle ${unknown.join(", ")}. Nothing was changed.`);
   const words = `on for ${found.length === 0 ? "nobody yet" : found.map((host) => host.handle).join(", ")}`;
   await saveProjectsSwitch({ adminId: admin.id, values: { projects: position, projectsHosts: found.map((host) => host.userId) }, detail: words });
-  back(`Projects are ${words}.`);
+  backToSettings(`Projects are ${words}.`);
 }
 
 /** Where a picture's form was pressed: on one post's view (`postId`), or on the lists. The browser comes back to the same place. */
@@ -142,5 +147,5 @@ export async function tipsSwitchAction(formData: FormData) {
   // Read strictly: anything that is not "on" counts as off, the safe side, as for the other switches.
   const off = formData.get("tips") !== "on";
   await saveTipsSwitch({ adminId: admin.id, off });
-  back(off ? "Tips are off. Tips that were only held are being let go." : "Tips are on.");
+  backToSettings(off ? "Tips are off. Tips that were only held are being let go." : "Tips are on.");
 }

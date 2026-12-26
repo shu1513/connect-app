@@ -12,7 +12,7 @@
  *     pause", "Close account" and "Open again"; each is in the page's History list and in the database;
  *   - a host's page has her host part, and "Suspend her page" answers there;
  *   - an admin's own page has no such buttons;
- *   - the list of everybody on "Hosts and accounts" has the person, and its "Paused" choice only paused people;
+ *   - the list of everybody on "People" has the person, and its "Paused" choice only paused people;
  *   - phone-sized, the person's page is no wider than the window;
  *   - somebody who is not signed in, and a signed-in customer, get none of it.
  *
@@ -301,7 +301,7 @@ async function main() {
       // A form with an address of another kind in "from" goes back to its own list: the field cannot send staff anywhere else.
       await inPage(`document.querySelector("[data-person-pause] input[name=from]").value = "https://example.test/admin/people/x"`);
       const elsewhere = await press("[data-person-pause] button[type=submit]", `location.pathname === "/admin/reports" && document.querySelector("[role=status]") !== null`);
-      check('a form whose "from" is not a person\'s page answers on "Reports and safety"', elsewhere && (await userRow(sam.id)).pausedAt !== null, await inPage<string>("location.pathname"));
+      check('a form whose "from" is not a person\'s page answers on "Reports"', elsewhere && (await userRow(sam.id)).pausedAt !== null, await inPage<string>("location.pathname"));
     }
 
     // ----------------------------------------------------------------------
@@ -332,6 +332,28 @@ async function main() {
       check("phone-sized, the person's page is no wider than the window", widths.page <= widths.window, `${widths.page} in ${widths.window}`);
 
       check("no account has that number: not found", (await send(`/admin/people/apb-${RUN}-nobody`, { jar: staff })).status === 404);
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n6. The menu (plans/178, part 2): beside the page on a wide screen, on top on a phone");
+    {
+      /** Where the menu and the page's title stand, and whether the menu's lines are side by side or under each other. */
+      const layout = () =>
+        inPage<{ menuRight: number; menuBottom: number; titleLeft: number; titleTop: number; firstTop: number; lastTop: number; page: number; window: number; open: string }>(
+          `(() => { const menu = document.querySelector("[data-admin-menu]"); const links = [...menu.querySelectorAll("a")]; const m = menu.getBoundingClientRect(); const t = document.querySelector("h1").getBoundingClientRect(); return { menuRight: m.right, menuBottom: m.bottom, titleLeft: t.left, titleTop: t.top, firstTop: links[0].getBoundingClientRect().top, lastTop: links.at(-1).getBoundingClientRect().top, page: document.documentElement.scrollWidth, window: window.innerWidth, open: menu.querySelector("[aria-current=page]")?.textContent ?? "" }; })()`,
+        );
+      for (const [path, name, title] of [["/admin", "8-to-do", "To do"], ["/admin/payments", "9-payments", "Payments"], ["/admin/settings", "10-settings", "Settings"], ["/admin/posts", "11-posts", "Posts"], ["/admin/history", "12-history", "History"], ["/admin/reports", "13-reports", "Reports"]] as const) {
+        await open(path, "[data-admin-menu]");
+        await picture(name);
+        const wide = await layout();
+        check(`${title}, wide: the menu is a column left of the page, with its own line marked`, wide.menuRight <= wide.titleLeft && wide.lastTop > wide.firstTop + 200 && wide.open === title && wide.page <= wide.window, JSON.stringify(wide));
+      }
+      for (const [path, name] of [["/admin", "14-to-do-phone"], ["/admin/payments", "15-payments-phone"], ["/admin/settings", "16-settings-phone"]] as const) {
+        await open(path, "[data-admin-menu]", 375);
+        await picture(name);
+        const narrow = await layout();
+        check(`${path}, phone-sized: the menu is rows on top of the page, and the page is no wider than the window`, narrow.menuBottom <= narrow.titleTop && narrow.lastTop < narrow.firstTop + 200 && narrow.page <= narrow.window, JSON.stringify(narrow));
+      }
     }
     socket.close();
   } finally {

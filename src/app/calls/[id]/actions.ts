@@ -116,7 +116,8 @@ export async function refundAction(formData: FormData) {
   // A refund by the founder needs a full admin login (second step included).
   const admin = await isAdminSession(await getSignedIn());
   const access = await callForParticipant(callId, user.id);
-  const back = admin && !access ? "/admin" : `/calls/${callId}/results`;
+  // (Staff who are not in the call get the answer on "Payments": the first admin page, "To do", shows no answers.)
+  const back = admin && !access ? "/admin/payments" : `/calls/${callId}/results`;
 
   let notice: string;
   try {
@@ -271,6 +272,8 @@ export async function closeRequestAction(formData: FormData) {
   let notice: string;
   try {
     if (who?.as !== "admin") throw new RequestError(`Only ${APP_NAME} can close a request.`);
+    // Closing takes the customer's held money in full and has no way back, so the form has a box to tick (plans/178, part 2).
+    if (formData.get("sure") !== "on") throw new RequestError("Tick the box to close this request. Nothing was changed.");
     await recordAdminAction({ adminId: who.userId, action: "refund request closed", targetId: callId });
     await closeRequest({ callId, adminId: who.userId });
     notice = "The request was closed and the customer has been told.";
