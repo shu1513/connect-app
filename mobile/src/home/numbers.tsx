@@ -27,7 +27,7 @@ export function HomeNumbers({ hosting, answer, failed, stale, paused }: { /** He
   // Her page's full address, into the phone's own share sheet (plans/70-open-times-calendar.md, choice R).
   const shareUrl = hosting?.shareUrl ?? null;
   const shareLabel = useWords("share-link").button;
-  const share = shareUrl ? <Button label={shareLabel} kind="good" onPress={() => void Share.share({ message: shareUrl }).catch(() => {})} /> : null;
+  const share = shareUrl ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: shareUrl }).catch(() => {})} /> : null;
   if (kind !== "new" || !answer?.home) {
     const links =
       kind === "old" ? (

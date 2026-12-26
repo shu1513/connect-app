@@ -156,9 +156,9 @@ export default function HostingScreen() {
               {one.key === "page" && one.missing.includes("accounts") && page.accounts ? <Button label={page.accounts.title} kind="plain" onPress={() => router.push("/hosting/accounts")} /> : null}
               {one.key === "page" && one.missing.includes("calendar") ? <Button label={own.hours} kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
               {one.key === "page" && start.two!.link ? <Words soft>{start.two!.link}</Words> : null}
-              {one.key === "page" && start.two!.link && profile?.shareUrl ? <Button label={shareLabel} kind="good" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
+              {one.key === "page" && start.two!.link && profile?.shareUrl ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
               {one.key === "accept" && start.two!.idNeeded ? <IdNeeded needed={start.two!.idNeeded} /> : null}
-              {one.key === "accept" && start.two!.accept ? <AcceptSetup setup={start.two!.accept} disabled={Boolean(page.paused) || busy !== null} onDone={() => read()} /> : null}
+              {one.key === "accept" && start.two!.accept ? <AcceptSetup setup={start.two!.accept} good disabled={Boolean(page.paused) || busy !== null} onDone={() => read()} /> : null}
             </View>
           ))}
         </Card>
@@ -212,7 +212,7 @@ export default function HostingScreen() {
               </Words>
             )}
             {/* Her page's full address, into the phone's own share sheet ("Copy", Instagram, Messages and the rest). Only for a page anyone can open. */}
-            {profile.shareUrl && !start?.two?.link ? <Button label={shareLabel} kind="good" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
+            {profile.shareUrl && !start?.two?.link ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
             {profile.reason ? <Words>{profile.reason}</Words> : null}
             <Words soft>{profile.summary ?? say(profileSaid.summary, { name: profile.displayName, app: APP_NAME, handle: profile.handle, country: profile.country }, language)}</Words>
             <Button label={profileSaid.change} kind="plain" onPress={() => router.push("/hosting/profile")} />

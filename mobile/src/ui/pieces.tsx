@@ -227,7 +227,7 @@ type ButtonKind = "main" | "plain" | "danger" | "good";
 
 /**
  * A button. "main" is the one thing to do on a screen; "plain" is everything else; "good" is the green of
- * "Share my link" (the founder, 25 December 2026), as on the website; "danger" is
+ * the button under step 2 of "Getting started" (the founder, 25 December 2026), as on the website; "danger" is
  * for what cannot be undone. While `busy` it cannot be pressed again and says so. `says` is what a screen reader
  * reads in place of the label, where two buttons on a screen carry the same word.
  */

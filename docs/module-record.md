@@ -25448,22 +25448,29 @@ three seconds for the refund's record; and the browser check waited twenty secon
 taken, for the reason given under Astra: a refund whose line cannot be written at that moment has no line in the
 record.
 
-## "Share my link" is a green button (25 December 2026)
+## The button under step 2 is green, and the box's two buttons are a little smaller (25 December 2026)
 
-The founder, on the Hosting page: "shouldn't the button be green?", then "I meant the share link button for the hosts
-to share their one-pager". The "Share my link" button is now a filled green button with white words wherever it
-stands: on the website the one shared button (`src/components/copy-link.tsx`: Hosting, Home, Insights), in the phone
-apps a new button kind "good" (`mobile/src/ui/pieces.tsx`, with a pressed green `goodDeep` in `mobile/src/ui/theme.ts`)
-on Hosting, Home and Insights. In the apps' dark look it is the light green with dark words, as the main button is
-light orange with dark words. The green dot with a white tick for a done step stays (asked again the same evening,
-he said "I want that"). Not changed: "Share" on a host's public page in the apps, which is a link for a visitor, not
-her own button.
+The founder, on the "Getting started" box of the Hosting page: first "shouldn't the button be green?" about "Share my
+link", and, seeing it green: "share my link button a bit too big, maybe the other button too? actually the other
+button \"confirm my id and set up payouts could be green maybe, and share my link can be just white as before?"
 
-**Astra** (gpt-6.3-astra, effort medium, on commit c36e4678) found one real point, taken: the two "Share my link"
-buttons on the apps' Insights screen were still plain. **CodeRabbit** is asked on the pull request; if it is at its
-limit again, the change was read line by line by me, Fable, who wrote it.
+- "Share my link" is white, as before, everywhere.
+- The button under step 2 of the box ("Confirm my ID and set up payouts", or the one of the two that is left) is a
+  filled green button with white words: on the website (`src/components/accept-setup.tsx`, where it is not the small
+  one of a request) and in the phone apps (a new button kind "good" in `mobile/src/ui/pieces.tsx`, with a pressed
+  green `goodDeep` in `mobile/src/ui/theme.ts`; `AcceptSetup` takes `good` on the Hosting screen). In the apps' dark
+  look it is the light green with dark words, as the main button is light orange with dark words. The same button on
+  a request ("Requests for calls") is as it was.
+- On the website both buttons of the box are 36 high where every other button is 44 (`src/components/warm-ui.css`).
+  The size is my choice of "a bit". The apps' buttons keep their size.
+- The green dot with a white tick for a done step stays (asked again the same evening, he said "I want that").
+
+**Astra** (gpt-6.3-astra, effort medium) read the first version (a green "Share my link", commit c36e4678) and found
+one missed button, which fell away with that version; it then read this version, with the result written in the pull
+request. **CodeRabbit** was at its limit ("Review limit reached", pull request 699), so by the founder's rule the
+change was read line by line by me, Fable, who wrote it.
 
 **Tried for real** on a private database with my own test site: `scripts/two-steps-check.ts`,
-`scripts/app-hosting-check.ts` and `scripts/share-link-check.ts` all pass, and the Hosting page was looked at in a
-picture at a phone's width. Type check, lint and the phone apps' 703 tests pass. The phone apps' screens were not
-looked at on a phone.
+`scripts/app-hosting-check.ts` and `scripts/share-link-check.ts` pass, and the box was looked at in a picture at a
+phone's width, with both buttons measured at 36 high. Type check, lint and the phone apps' 703 tests pass. The phone
+apps' screens were not looked at on a phone.

@@ -37,7 +37,7 @@ export type Colors = {
   danger: string;
   /** A good sign beside a person or a thing ("ID confirmed"). */
   good: string;
-  /** The same, pressed, where it fills a button ("Share my link"). */
+  /** The same, pressed, where it fills a button (step 2 of "Getting started"). */
   goodDeep: string;
   /** A day with a time to book, in a followed host's week bars (plans/154): the website's teal. */
   open: string;
