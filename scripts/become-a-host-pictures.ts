@@ -11,6 +11,11 @@
  *      Pictures: three days of her calendar from a Thursday, 9 AM to 5 PM, with her open hours; the request.
  *   2. The call has happened and is paid. Pictures: her earnings ("Ready to collect").
  *
+ * The days in the two pictures of step 1 are not what the page shows (the founder, 25 December 2026): the page writes
+ * the reader's own days over the calendar's month and three days, and over the request's two times
+ * (src/app/become-a-host/picture-dates.tsx). After new pictures, look at the page: the words must still stand
+ * exactly over the pictures'.
+ *
  * Run it again whenever a pictured screen or a money rule changes, in the same change, and copy the sizes it prints
  * into src/lib/profiles/become-shots.ts. The made-up names, times and amounts are in this file and nowhere else.
  *

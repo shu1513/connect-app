@@ -22,7 +22,7 @@ import { say } from "@/lib/home/say";
 import { ENGLISH } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
-import { WeekDates } from "./week-dates";
+import { RequestDates, WeekDates } from "./picture-dates";
 
 /**
  * The card a chat app makes from this page's address (plans/108, "When the link is pasted into a message"). The
@@ -50,7 +50,7 @@ const DARK = "bg-[#1c1917] text-white hover:bg-[#44403c]";
  * its hours, amounts and buttons as they are drawn there: it stays English with the picture. No line stands under
  * a picture (the founder, 25 December 2026).
  *
- * `children`: what the page writes over the picture: the days on Maya's calendar, which follow the reader's today.
+ * `children`: what the page writes over the picture: its days, which follow the reader's today (picture-dates.tsx).
  */
 function Shot({ shot, children }: { shot: BecomeShot; children?: ReactNode }) {
   return (
@@ -113,13 +113,17 @@ export default async function BecomeAHostPage() {
   const focus = warm.focus;
   const big = `inline-flex min-h-12 items-center justify-center rounded-full px-7 py-3 text-[17px] font-semibold ${DARK} ${focus}`;
   const footerLink = `inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-[#9a3412] ${focus}`;
+  // The pictures' days begin on the reader's own today, in their own time zone. The server can only guess both: a signed-in person's time zone, otherwise Maya's. The browser then puts its own in.
+  const zone = person?.timeZone ?? "America/New_York";
+  const today = dayOf(new Date(), zone);
   // One picture beside each step, in the steps' order. Two pictures in one step made the words beside them stand under a tall empty space.
   const pictures = [
-    // Her calendar begins on the reader's own today. The server can only guess that day: a signed-in person's time zone, otherwise Maya's. The browser then puts its own in.
     <Shot key="week" shot={BECOME_SHOTS.week}>
-      <WeekDates today={dayOf(new Date(), person?.timeZone ?? "America/New_York")} />
+      <WeekDates today={today} />
     </Shot>,
-    <Shot key="request" shot={BECOME_SHOTS.request} />,
+    <Shot key="request" shot={BECOME_SHOTS.request}>
+      <RequestDates today={today} zone={zone} />
+    </Shot>,
     <CallPicture key="call" alt={say(said.callPicture, { host: BECOME_STORY.host, follower: BECOME_STORY.follower }, language)} />,
     <Shot key="earnings" shot={BECOME_SHOTS.earnings} />,
   ];

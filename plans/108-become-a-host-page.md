@@ -793,5 +793,22 @@ dynamic").
 - **Not built.** Today's name is not bold and orange as on the real calendar, and the "‹"
   is not greyed out: only the words changed, as asked. When the three days reach into the
   next month, the month shown is today's (the real calendar writes both, which has no room
-  in the picture). The picture of Sam's request still says "Dec 17" and "Answer by Dec 15":
-  the founder asked about the calendar only.
+  in the picture).
+
+### The request's times too (the founder, 25 December 2026)
+
+The founder, the same day: "make the request picture's dates live too", with the time zone
+of the reader's own phone or browser.
+
+- **What changed.** The saved picture of Sam's request stays. The page writes its two
+  times over it. The call: the day after tomorrow at 10:00 AM. "Answer by": tomorrow at
+  12:24 AM. Both end with the short name of the reader's own time zone ("PST", "GMT+1"),
+  where the picture said "EST".
+- **Why 10:00 AM and not 2:00 PM (my choice).** The calendar picture now begins today, and
+  its 2:00 PM hours are today's: by the afternoon they are over, and Maya could not be
+  given until "tomorrow" to answer. The third day's green hours begin at 10:00 AM, so that
+  is the time Sam asks for: always ahead, and inside her hours. The saved picture still
+  holds 2:00 PM underneath, and the tool that takes the pictures still plays that story.
+- **What is read aloud** for the picture says 10:00 AM.
+- **Not built.** A time zone with a very long short name ("GMT+12:45") makes the "Answer
+  by" line reach close to the box's edge; it does not wrap as the real screen would.
