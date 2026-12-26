@@ -3,8 +3,8 @@
  * jumps to its section can only be seen in a browser, so this tool opens the pages in a hidden Chrome, steered over
  * Chrome's own debugging port (as scripts/home-browser-check.ts does), and looks at:
  *
- *   - the Hosting page's row of jump links: one for each section that is drawn, and a press on each lands on its
- *     section, on a computer and on a phone;
+ *   - the Hosting page: no row of links that jump to its parts (taken out on 25 December 2026), three links under
+ *     its heading, and the parts other pages lead to still there, on a computer and on a phone;
  *   - the names: the page of weekly hours is "Available hours" in its title and in every link that leads to it,
  *     and the home page's shortcut to Hosting is "Hosting settings";
  *   - two customers with one name: each stands in "A time set aside for one person" with the day of their own last call, in
@@ -181,33 +181,16 @@ async function main() {
 
     // ----------------------------------------------------------------------
     for (const [width, where] of [[1280, "a computer"], [390, "a phone"]] as const) {
-      console.log(`\nThe Hosting page on ${where}: the row of jump links`);
-      await open(width, "/host", "[data-jump-links]");
-      const jumps = await inPage<Array<{ href: string; words: string; height: number }>>(`[...document.querySelectorAll("[data-jump-links] a")].map((a) => ({ href: a.getAttribute("href"), words: a.textContent.trim(), height: a.getBoundingClientRect().height }))`);
-      const sections = await inPage<string[]>(`[...document.querySelectorAll("section[id]")].map((s) => "#" + s.id)`);
-      check("there is one link for each section that is drawn, in the order the sections stand, and none that leads nowhere", jumps.length >= 7 && jumps.map((one) => one.href).join() === sections.join(), `${jumps.map((one) => one.href).join()} / ${sections.join()}`);
-      check("the links say what their sections are, and each is high enough for a finger", ["Profile", "Social accounts", "Photo", "Getting paid", "Membership", "Cancelling rule", "Who can ask"].every((words) => jumps.some((one) => one.words === words)) && jumps.every((one) => one.height >= 44), jumps.map((one) => `${one.words}:${one.height}`).join());
-      check("the row does not make the page wider than the window", await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth"));
-      const missed: string[] = [];
-      for (const jump of jumps) {
-        await inPage(`document.querySelector('[data-jump-links] a[href="${jump.href}"]').click()`);
-        // Landed: the section's top stands at the top of the window, or as near to it as the end of the page lets it come.
-        // (Looked at again for up to three seconds: the page's own script moves the page, and on a busy computer that can take longer than one look.)
-        let at = { hash: "", top: 0, inner: 0, atEnd: false };
-        let landed = false;
-        for (let look = 0; look < 10 && !landed; look++) {
-          await pause(300);
-          at = await inPage<{ hash: string; top: number; inner: number; atEnd: boolean }>(
-            `(() => { const top = document.getElementById(${JSON.stringify(jump.href.slice(1))}).getBoundingClientRect().top; return { hash: location.hash, top, inner: window.innerHeight, atEnd: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2 }; })()`,
-          );
-          landed = at.hash === jump.href && at.top >= 0 && at.top < at.inner && (at.top <= 20 || at.atEnd);
-        }
-        if (!landed) missed.push(`${jump.href} top ${Math.round(at.top)}${at.atEnd ? " at the end" : ""}`);
-      }
-      check("a press on each link lands on its section", missed.length === 0, missed.join("; "));
-      // Two things have no link on purpose: they stand right under the row. Anything else without one would be a section the row forgot.
-      const unlinked = await inPage<string[]>(`[...document.querySelectorAll("section:not([id])")].filter((s) => !s.parentElement.closest("section") && !s.hasAttribute("data-host-box") && s.querySelector("h2")?.textContent.trim() !== "Getting started").map((s) => s.querySelector("h2")?.textContent.trim() ?? "?")`);
-      check('only "Getting started" and the box for an agreement she owes, which stand right under the row, have no link', unlinked.length === 0, unlinked.join("; "));
+      console.log(`\nThe Hosting page on ${where}: no row of links above her first step`);
+      await open(width, "/host", "section#paid");
+      // The row "On this page:" is gone (the founder, 25 December 2026: "way too much stuff on there").
+      const top = await inPage<{ row: boolean; lead: boolean; links: string[] }>(`({ row: document.querySelector("[data-jump-links]") !== null, lead: document.body.innerText.includes("On this page"), links: [...document.querySelectorAll("h1 + p a")].map((a) => a.textContent.trim()) })`);
+      check("there is no row of links that jump to the page's parts", !top.row && !top.lead);
+      check("under the heading stand the three links that lead to other pages, and nothing else", top.links.join(" | ") === "Requests for calls | Available hours (and call lengths) | Test my connection", top.links.join(" | "));
+      // Links on other pages still lead to these parts by name (Home to "paid", the membership page to "membership", "Getting started" to "profile" and "social").
+      const sections = await inPage<string[]>(`[...document.querySelectorAll("section[id]")].map((s) => s.id)`);
+      check("the parts other pages lead to keep their names", ["profile", "social", "paid", "membership"].every((id) => sections.includes(id)), sections.join());
+      check("the page is not wider than the window", await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth"));
     }
 
     console.log("\nThe names");
