@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { Share } from "react-native";
 import type { AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
-import { isHosting, shownOf } from "@/lib/hosting-rules";
+import { firstMissing, isHosting, shownOf } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { PressLine } from "@/hosting/press-line";
@@ -124,12 +124,12 @@ export default function HostingScreen() {
   const chosenMinutes = minutes ?? rules.cancel.chosen;
   const chosenVerified = verified ?? rules.verified.on;
   // What is left of "Getting started" (plans/183): one green button for the step she is on, and nothing once both
-  // are done. While her profile, an account or her hours are missing it leads to the screen for the first of them;
+  // are done. While her profile, her hours or an account are missing it leads to the screen for the first of them;
   // after that it is the one button for her ID check and her payouts (plans/176, part 3).
   const two = start?.two ?? null;
   const pageStep = two?.steps.find((one) => one.key === "page") ?? null;
   const acceptStep = two?.steps.find((one) => one.key === "accept") ?? null;
-  const missing = pageStep && !pageStep.done ? pageStep.missing.find((what) => what !== "accounts" || page.accounts) ?? null : null;
+  const missing = pageStep && !pageStep.done ? firstMissing(pageStep.missing, Boolean(page.accounts)) : null;
   const stepName = (key: "page" | "accept") => start?.three?.find((one) => one.key === key)?.name;
   const share = () => void Share.share({ message: profile?.shareUrl ?? "" }).catch(() => {});
 

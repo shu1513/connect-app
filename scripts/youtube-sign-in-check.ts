@@ -405,6 +405,9 @@ async function main() {
         return { from: body.get("from"), to: new URL(pressed.headers.get("location") ?? "about:blank", APP), lines, note: valueOf(Y.YOUTUBE_COOKIE), startNote: lines.find((line) => line.startsWith(`${START_NOTE}=`)) ?? "" };
       };
       const startNoteRemoved = (lines: string[]) => lines.some((line) => line.startsWith(`${START_NOTE}=;`) && /;\s*path=\/api\/social\/youtube(;|$)/i.test(line) && (/;\s*max-age=0(;|$)/i.test(line) || /;\s*expires=thu, 01 jan 1970/i.test(line)));
+      // "Connect one account" comes after her hours (the founder, 27 December 2026): she has hours, so `/start` is on it.
+      await db.insert(schema.hostCalendars).values({ userId: row.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 4, breakMinutes: 5 }).onConflictDoNothing();
+      for (let weekday = 1; weekday <= 7; weekday++) await db.insert(schema.weeklyHours).values({ hostId: row.id, weekday, startMinute: 540, endMinute: 720 });
       const startPage = await send("/start", { jar: login.jar });
       if (!hasButton) {
         check("with YouTube's sign-in switched off in the app, `/start` offers no YouTube button", !startPage.text.includes('data-connect="youtube"'), `${startPage.status}`);
