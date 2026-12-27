@@ -19,7 +19,8 @@ export function feeSaidIn(language: Language) {
     /** The one line under the price field of a host who has a profile. */
     short: (pricePer15Cents: number, view?: FeeWordsView): string => feeShortSaid(terms, pricePer15Cents, view, language),
     /** The money a host outside the United States is paid in, or null for a host there. */
-    ownCurrency: (country: string): string | null => ownCurrencySaid(terms, country, language),
+    /** `priceCurrency`: the money her price is in; in her own money nothing is converted, and nothing is said. */
+    ownCurrency: (country: string, priceCurrency: string = "usd"): string | null => ownCurrencySaid(terms, country, language, priceCurrency),
     /** What a list of countries shows under itself once a country is picked, by the country's two letters. */
     countryNotes: (sixOpen: boolean): Record<string, string> => signUpCountryNotesSaid(terms, sixOpen, language),
   };
