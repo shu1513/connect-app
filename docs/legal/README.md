@@ -98,7 +98,7 @@ Where it stops, said plainly:
 
 **The founder's choice (20 November 2026): acceptance of the general terms is implicit, as on
 ElectionsSimplified.** One sentence sits right beside the button of the last step of sign-up
-(an account already exists before that step, so the words are "By finishing sign-up..."),
+(an account already exists before that step, so the words were "By finishing sign-up..." and now name the button),
 naming and linking each document, and pressing the button is the yes. The version accepted is saved.
 What makes this hold is that the sentence is at the button and the documents are linked there:
 it may never move to the footer or shrink to a bare "Terms" link. As settled on that site, the
@@ -117,7 +117,7 @@ Sentences marked "today" are already in the app.
 | Moment | Sentence |
 |---|---|
 | Sign-up, the box (today) | "I am 18 or older." |
-| The last step of sign-up, beside the button (built, plan 46) | "By finishing sign-up you agree to the Terms of Service, the Payment Terms and the Community Rules." Each name is a link to that exact version. The same paragraph ends with a sentence of its own, "See our Privacy Policy." (since 26 December 2026). A person asked again after a change reads "By pressing the button you agree to the updated..." |
+| The last step of sign-up, beside the button (built, plan 46) | 'By pressing "Finish sign-up" you agree to the Terms of Service, the Payment Terms and the Community Rules.' Each name is a link to that exact version. The same paragraph ends with a sentence of its own, "See our Privacy Policy." (since 26 December 2026). A person asked again after a change reads 'By pressing "Accept the updated terms" you agree to the updated...' |
 | Applying to host, a box (built, plan 46) | "I have read and accept the Host Agreement." |
 | Asking for a paid call with a card (since plan 121, 14 December 2026: no box, the press on the button is the agreement, the words stand under "Card terms" right above it) | A card typed now: 'By pressing "Request to book" you allow Connect to save this card for your future calls and, if your request is accepted, to charge up to $X after the call. …' A saved card: 'By pressing "Request to book" you allow Connect, if your request is accepted, to charge your Visa ending 4242 up to $X after the call. …' The whole wording is `cardTermsMore` in `src/lib/booking/book-words.ts`; docs/for-the-lawyer.md, section 76. |
 | Booking a call inside 14 days, UK and Europe (new) | "I ask for this call to take place within 14 days of today. I understand that once it has taken place I can no longer cancel it under the 14-day rule." |
