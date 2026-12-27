@@ -221,9 +221,15 @@ async function main() {
       await db.update(schema.hostProfiles).set({ pricePer15Cents: 0 }).where(eq(schema.hostProfiles.userId, host.id));
       const sent = await page("/host", host.jar);
       // plans/82-id-check-before-the-first-call.md: a page goes live with a proven account alone; the ID check comes before the first call.
-      // Two steps since plans/176-two-steps-to-start.md: under step 1 stand the ways to what is still missing.
-      check("with the profile sent, step 1 leads to what is missing, and her profile says that the page is not public yet", sent.words.includes("To do: Set up my profile My social media accounts Available hours") && sent.words.includes("Your page is not public yet.") && !sent.words.includes("It goes live by itself"));
-      check("a free host is not asked to set up payouts", sent.words.includes("To do: Verify who I am Verify who I am") && !sent.words.includes("Confirm my ID and set up payouts"));
+      // No "Getting started" box since plans/183-hosting-rows-open-in-place.md: one green button for the step she is on.
+      const nextStep = (html: string) => /data-next-step="(page|accept)"/.exec(html)?.[1] ?? "none";
+      // Which button it is depends on this copy of the app: "Set up my profile" where an account can be connected (it leads to that screen), and
+      // otherwise the next thing she can do herself, "Verify who I am". The script reads the same switches as the app it asks.
+      const canConnect = (await import("../src/lib/profiles/tiktok")).tiktokSignInOn() || (await import("../src/lib/profiles/instagram")).instagramSignInOn() || (await import("../src/lib/profiles/youtube")).youtubeSignInOn();
+      const setUpLink = (html: string) => /data-next-step="page"[^>]*><a[^>]*href="\/start"[^>]*>Set up my profile</.test(html);
+      const verifyButton = (html: string) => /data-next-step="accept"[\s\S]*?<form[^>]*data-accept-setup="identity"[\s\S]*?<button[^>]*type="submit"[^>]*>Verify who I am</.test(html);
+      check(`with the profile sent there is no "Getting started" box: one button for her next step (${canConnect ? '"Set up my profile"' : '"Verify who I am", as no account can be connected here'}), and the page says that it is not public yet`, (canConnect ? setUpLink(sent.text) && nextStep(sent.text) === "page" : verifyButton(sent.text) && !setUpLink(sent.text)) && !sent.words.includes("Getting started") && !sent.text.includes("data-start-step") && sent.words.includes("Your page is not public yet."), nextStep(sent.text));
+      check("a free host is not asked to set up payouts", !sent.words.includes("Confirm my ID and set up payouts") && !sent.words.includes("Verify who I am and set up payouts"));
       check("the page is not public yet", (await page(`/h/${handle}`)).status === 404);
 
       const [admin] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, "admin@test.local"));
@@ -241,14 +247,14 @@ async function main() {
       const identity = await import("../src/lib/safety/identity");
       check("with the account confirmed, the page is live at once: no person approved it, and the ID check is not done yet", live.status === "approved" && live.decidedBy === null && (await page(`/h/${handle}`)).status === 200 && !(await identity.identityState(host.id)).passed, live.status);
       const beforeId = await page("/host", host.jar);
-      check("the list still asks her to confirm who she is, with its button", beforeId.words.includes("To do: Verify who I am Verify who I am") && beforeId.words.includes("To do: Set up my profile Available hours"));
+      check("her hours are still missing: the one button is still \"Set up my profile\"", setUpLink(beforeId.text) && !beforeId.text.includes('data-next-step="accept"'), nextStep(beforeId.text));
       await passIdCheck(host);
       await approve(); // staff press "Approve" on a page that is live already: nothing changes
       const mail = await emailTo(host.email, `Your ${APP_NAME} page is approved`);
       check("going live sends the host one email, with the address of their page", mail?.count === 1 && mail.body.includes(`/h/${handle}`), String(mail?.count));
 
       const approved = await page("/host", host.jar);
-      check("with the ID confirmed, the list has one step left: her hours", approved.words.includes("Getting started") && approved.words.includes("To do: Set up my profile Available hours") && approved.words.includes("Done: Verify who I am ") && !approved.words.includes("Confirm my ID"));
+      check("with the ID confirmed, one thing is left: her hours, behind the same button", setUpLink(approved.text) && !approved.text.includes('data-next-step="accept"') && !approved.words.includes("Confirm my ID"), nextStep(approved.text));
       const noHours = await page(`/h/${handle}`);
       check("the page is public, and says the host is not taking calls yet", noHours.status === 200 && noHours.words.includes("is not taking calls at the moment."), String(noHours.status));
       check("a visitor sees the top bar with the ways in", barOf(noHours.text) === "visitor" && linksOf(noHours.text).includes("/signup") && linksOf(noHours.text).includes("/login"));
@@ -260,8 +266,8 @@ async function main() {
       // The address in full, as "Share my link" hands it on (plans/70, choice N2: the public address first; plans/74-share-your-link.md), and it leads to her page.
       const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
       check(
-        "with hours set, the list is gone and the page gives the public address in full, as a link to that very address, with the button to share it and no line about bios under it",
-        !ready.words.includes("Getting started") && ready.words.includes(`Your page is public: ${site}/h/${handle} Share my link`) && !ready.words.includes("copy your link and paste it there") && linksOf(ready.text).includes(`${site}/h/${handle}`),
+        "with hours set, no button is left and the top of the page gives the public address, as a link to that very address, with the button to share it and no line about bios under it",
+        nextStep(ready.text) === "none" && !ready.words.includes("Getting started") && ready.words.includes(`${site.replace(/^https?:\/\//, "")}/h/${handle} Share my link`) && !ready.words.includes("Your page is public:") && !ready.words.includes("copy your link and paste it there") && linksOf(ready.text).includes(`${site}/h/${handle}`),
       );
     }
 

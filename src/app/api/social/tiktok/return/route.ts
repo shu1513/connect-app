@@ -14,8 +14,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
-import { withNotice } from "@/lib/notice";
 import { TIKTOK_BACK_COOKIE, TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings } from "@/lib/profiles/tiktok";
+import { hostPartAddress } from "@/lib/profiles/host-part";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { finishTikTokLogin } from "@/lib/profiles/tiktok-login";
 import { isAppPhotoNote } from "@/lib/profiles/login-note";
@@ -65,5 +65,5 @@ export async function GET(request: NextRequest) {
   if (fromStart && host) redirect(afterStartSignIn(said, provenBefore, await provenCount(user.id)));
   // Where to is decided afterwards: someone who became a host while TikTok was answering finds the account in the list
   // on the Hosting page (the Account page of a host has no such list).
-  redirect(host || (await isHost(user.id)) ? `${withNotice("/host", said)}#social` : photoAddress("/account", said));
+  redirect(host || (await isHost(user.id)) ? hostPartAddress("social", said) : photoAddress("/account", said));
 }

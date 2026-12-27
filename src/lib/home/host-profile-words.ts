@@ -86,6 +86,13 @@ export const HOST_PROFILE_WORDS = {
   change: "Change my profile",
   backToHosting: "Back to Hosting",
 
+  // The grey words on a row of the Hosting page, which say what is set now (plans/183-hosting-rows-open-in-place.md).
+  /** On "My host profile". `{price}`: her price, "$20.00". */
+  rowPrice: "{price} for 15 minutes",
+  /** On "Who can ask me for a call". */
+  rowAnyone: "Anyone",
+  rowConfirmed: "ID confirmed only",
+
   // Hiding her page.
   hide: "Hide my profile (calls already booked still happen)",
   stopHiding: "Stop hiding my profile",

@@ -1013,9 +1013,15 @@
   color: white;
 }
 
-/* The two buttons of "Getting started" on the Hosting page are a little smaller than every other button (the
-   founder, 25 December 2026: "a bit too big"): 36 high where the rule above keeps 44. */
-.warm-page [data-getting-started] :is(button, a)[class~="rounded"] {
+/* A green link keeps its white words under the pointer (a plain link turns dark orange there). */
+.warm-page a[class~="bg-green-700"]:hover {
+  color: white;
+}
+
+/* The green button for the step a new host is on, at the top of the Hosting page (plans/183; it stood in "Getting
+   started" before), is a little smaller than every other button (the founder, 25 December 2026: "a bit too big"):
+   36 high where the rule above keeps 44. */
+.warm-page [data-next-step] :is(button, a)[class~="rounded"] {
   min-height: 36px;
   padding: 6px 14px;
   font-size: 14px;
@@ -1131,6 +1137,78 @@
 .warm-row :is(a, button, summary, input, select, textarea):not(.warm-rowLink) {
   position: relative;
   z-index: 1;
+}
+
+/* The Hosting page's parts (plans/183-hosting-rows-open-in-place.md): a short list of rows in white cards. A row
+   opens in place when it is pressed (`FoldPart`); closed, the whole page fits on one screen. */
+.warm-parts {
+  margin-top: 20px;
+  border: 1px solid #e7e5e4;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 2px 8px rgb(28 25 23 / 3%);
+  overflow: hidden;
+}
+.warm-part {
+  scroll-margin-top: 16px;
+}
+.warm-part + .warm-part {
+  border-top: 1px solid #f0eeec;
+}
+/* The row: the part's name, and at its end a few grey words that say what is set now. Where the two do not fit on
+   one line (a phone), the grey words stand under the name. The sign at the very end turns when the part is open. */
+.warm-partHead {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-height: 58px;
+  padding-block: 10px;
+  padding-inline: 20px 52px;
+  cursor: pointer;
+  list-style: none;
+}
+.warm-partHead::-webkit-details-marker {
+  display: none;
+}
+.warm-partHead::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 24px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -7px;
+  border-right: 2px solid #a8a29e;
+  border-bottom: 2px solid #a8a29e;
+  transform: rotate(45deg);
+}
+details[open] > .warm-partHead::after {
+  margin-top: -2px;
+  transform: rotate(-135deg);
+}
+@media (hover: hover) {
+  .warm-partHead:hover {
+    background: #fafaf9;
+  }
+}
+/* Inside the card's rounded edge, which would cut a line drawn around the row. */
+.warm-page .warm-partHead:focus-visible {
+  outline-offset: -3px;
+  border-radius: 20px;
+}
+.warm-partName {
+  font-size: 16px;
+  font-weight: 600;
+}
+.warm-partValue {
+  color: #57534e;
+  font-size: 15px;
+}
+.warm-partBody {
+  padding: 0 20px 20px;
 }
 
 /* The small screens of /start (plans/181-steps-on-their-own-pages.md): steps 2 and 3 of starting out, each a card

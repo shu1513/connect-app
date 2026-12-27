@@ -7,6 +7,7 @@ import { viewerLanguage } from "@/lib/language";
 import { hostRefusalSaid } from "@/lib/membership/host-said";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
+import { hostPartAddress } from "@/lib/profiles/host-part";
 import { personPage } from "@/lib/home/we-talked";
 import { requireActiveUser } from "@/lib/session";
 import { words } from "@/words/areas";
@@ -25,7 +26,7 @@ import { words } from "@/words/areas";
  */
 
 /** Back to the "Membership" part of Hosting, with a sentence to show there. (The notice is signed for the page; the part is only where the browser scrolls to.) */
-const toPart = (text: string): string => withNotice("/host", text) + "#membership";
+const toPart = (text: string): string => hostPartAddress("membership", text);
 
 /**
  * Where a press on a member's row sends the browser: back to the "Membership" part of Hosting, or, for a row drawn

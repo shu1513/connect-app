@@ -7,9 +7,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
-import { withNotice } from "@/lib/notice";
 import { YOUTUBE_COOKIE, YOUTUBE_COOKIE_PATH, youtubeSettings } from "@/lib/profiles/youtube";
 import { finishYouTubeLogin } from "@/lib/profiles/youtube-login";
+import { hostPartAddress } from "@/lib/profiles/host-part";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { isHost } from "@/lib/profiles/profiles";
 import { afterStartSignIn, provenCount, takeStartBack } from "@/lib/profiles/start-back";
@@ -52,5 +52,5 @@ export async function GET(request: NextRequest) {
   // on the Hosting page (the Account page of a host has no such list).
   // Started on `/start` by a host: on to her next screen with one account more, otherwise back to "Connect one account".
   if (fromStart && host) redirect(afterStartSignIn(message, provenBefore, await provenCount(user.id)));
-  redirect(host || (await isHost(user.id)) ? `${withNotice("/host", message)}#social` : photoAddress("/account", message));
+  redirect(host || (await isHost(user.id)) ? hostPartAddress("social", message) : photoAddress("/account", message));
 }
