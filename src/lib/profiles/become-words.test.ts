@@ -4,7 +4,7 @@ import { say } from "@/lib/home/say";
 import { sentencesOf, translated } from "@/lib/home/translated";
 import { faultsOfEnglish } from "@/lib/home/translation-rules";
 import { AREAS } from "@/words/areas";
-import { afterSaid, BECOME, BECOME_CARD, BECOME_SIGN_UP, BECOME_STORY, becomeAnswers, becomeButton, countriesLine, leadsToHosting, networkNames, whoCreator, type NetworksOn } from "./become-words";
+import { afterSaid, BECOME, BECOME_CARD, BECOME_SIGN_UP, BECOME_STORY, becomeAnswers, becomeButton, countriesLine, networkNames, whoCreator, type NetworksOn } from "./become-words";
 import { hostCountries } from "./countries";
 import { FRONT_WORDS } from "./front-words";
 
@@ -49,12 +49,6 @@ describe("the words", () => {
     expect(answers[0].a).toContain("4.9% plus 30 cents in all");
     expect(answers[0].a).toContain("costs 25 cents each time");
     expect(answers[5].a).toBe("Yes, from $1.00 for 15 minutes, in US dollars.");
-  });
-
-  it("know the one page after which sign-up says what comes next", () => {
-    expect(leadsToHosting("/host")).toBe(true);
-    expect(leadsToHosting("/")).toBe(false);
-    expect(leadsToHosting("/h/maya/book")).toBe(false);
   });
 
   it("says \"an Instagram account\" but \"a YouTube account\"", () => {

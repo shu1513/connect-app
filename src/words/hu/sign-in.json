@@ -13,7 +13,6 @@
   "slowEmail": ["It can take a minute to arrive. Look in your spam or junk folder too.", "Akár egy percig is eltarthat, mire megérkezik. Nézd meg a spam vagy a levélszemét mappát is."],
   "notArrived": ["Did not get it?", "Nem kaptad meg?"],
   "backToSignIn": ["Back to sign in", "Vissza a bejelentkezéshez"],
-  "hostingNext": ["First create your {app} account. Then you set up your host page.", "Először hozd létre a fiókodat a {app} felületén. Utána beállítod a házigazdai oldaladat."],
   "passwordChanged": ["Your password was changed. Sign in with the new one.", "A jelszavad megváltozott. Jelentkezz be az újjal."],
   "linkGoneSignIn": ["That link has expired or was already used. Sign in to get a new one.", "Ez a link lejárt, vagy már felhasználták. Jelentkezz be, hogy újat kapj."],
   "secondStepReady": ["Your second step is set up. Sign in with your password and a code from your app.", "A második lépésed be van állítva. Jelentkezz be a jelszavaddal és a hitelesítő alkalmazásod egy kódjával."],

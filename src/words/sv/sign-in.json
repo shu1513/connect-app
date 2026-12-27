@@ -13,7 +13,6 @@
   "slowEmail": ["It can take a minute to arrive. Look in your spam or junk folder too.", "Det kan ta en minut innan det kommer fram. Titta i skräpposten också."],
   "notArrived": ["Did not get it?", "Fick du inget?"],
   "backToSignIn": ["Back to sign in", "Tillbaka till inloggningen"],
-  "hostingNext": ["First create your {app} account. Then you set up your host page.", "Skapa först ditt konto hos {app}. Sedan gör du i ordning din värdsida."],
   "passwordChanged": ["Your password was changed. Sign in with the new one.", "Ditt lösenord har ändrats. Logga in med det nya."],
   "linkGoneSignIn": ["That link has expired or was already used. Sign in to get a new one.", "Den länken har gått ut eller har redan använts. Logga in för att få en ny."],
   "secondStepReady": ["Your second step is set up. Sign in with your password and a code from your app.", "Ditt andra steg är aktiverat. Logga in med ditt lösenord och en kod från din app."],

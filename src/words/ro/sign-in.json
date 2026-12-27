@@ -13,7 +13,6 @@
   "slowEmail": ["It can take a minute to arrive. Look in your spam or junk folder too.", "Poate dura un minut până ajunge. Uită-te și în dosarul de spam sau de mesaje nedorite."],
   "notArrived": ["Did not get it?", "Nu l-ai primit?"],
   "backToSignIn": ["Back to sign in", "Înapoi la conectare"],
-  "hostingNext": ["First create your {app} account. Then you set up your host page.", "Mai întâi creează-ți contul pe {app}. Apoi îți configurezi pagina de gazdă."],
   "passwordChanged": ["Your password was changed. Sign in with the new one.", "Parola ta a fost schimbată. Conectează-te cu cea nouă."],
   "linkGoneSignIn": ["That link has expired or was already used. Sign in to get a new one.", "Acel link a expirat sau a fost deja folosit. Conectează-te ca să primești unul nou."],
   "secondStepReady": ["Your second step is set up. Sign in with your password and a code from your app.", "Al doilea pas este configurat. Conectează-te cu parola ta și cu un cod din aplicația ta."],

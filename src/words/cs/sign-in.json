@@ -13,7 +13,6 @@
   "slowEmail": ["It can take a minute to arrive. Look in your spam or junk folder too.", "Může trvat minutu, než dorazí. Podívejte se i do spamu nebo nevyžádané pošty."],
   "notArrived": ["Did not get it?", "Nic nepřišlo?"],
   "backToSignIn": ["Back to sign in", "Zpět na přihlášení"],
-  "hostingNext": ["First create your {app} account. Then you set up your host page.", "Nejdřív si vytvořte účet {app}. Potom si nastavíte svou stránku hostitele."],
   "passwordChanged": ["Your password was changed. Sign in with the new one.", "Vaše heslo bylo změněno. Přihlaste se novým."],
   "linkGoneSignIn": ["That link has expired or was already used. Sign in to get a new one.", "Platnost toho odkazu vypršela, nebo už byl použit. Přihlaste se a dostanete nový."],
   "secondStepReady": ["Your second step is set up. Sign in with your password and a code from your app.", "Váš druhý krok je nastavený. Přihlaste se heslem a kódem ze své aplikace."],

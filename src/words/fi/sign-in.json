@@ -13,7 +13,6 @@
   "slowEmail": ["It can take a minute to arrive. Look in your spam or junk folder too.", "Viestin saapuminen voi kestää minuutin. Katso myös roskapostikansiosta."],
   "notArrived": ["Did not get it?", "Etkö saanut viestiä?"],
   "backToSignIn": ["Back to sign in", "Takaisin kirjautumiseen"],
-  "hostingNext": ["First create your {app} account. Then you set up your host page.", "Luo ensin tili palveluun {app}. Sitten luot isäntäsivusi."],
   "passwordChanged": ["Your password was changed. Sign in with the new one.", "Salasanasi on vaihdettu. Kirjaudu sisään uudella."],
   "linkGoneSignIn": ["That link has expired or was already used. Sign in to get a new one.", "Tuo linkki on vanhentunut tai se on jo käytetty. Kirjaudu sisään, niin saat uuden."],
   "secondStepReady": ["Your second step is set up. Sign in with your password and a code from your app.", "Kirjautumisen toinen vaihe on käytössä. Kirjaudu sisään salasanallasi ja sovelluksesi koodilla."],
