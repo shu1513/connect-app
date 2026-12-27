@@ -12,7 +12,8 @@ type Agreements = AppHosting["agreements"];
 
 /**
  * The sentence beside the tick: the server's whole sentence, with each document's own name at its marked place.
- * (The names are no links here: each document has its link above the tick.) A sentence that does not mark every
+ * (The names are no links here: each document has its link above the tick. A tick is only drawn any more for a
+ * server from before the line by the button, `pressParts`.) A sentence that does not mark every
  * document exactly once is not used, and a server from before the piece sends none: then the sentence's English
  * beginning with the documents' names after it, as before.
  */
@@ -30,13 +31,24 @@ export function tickSaid(form: Pick<AppHosting["form"], "tick" | "tickWhole">, a
  * would name a document that has no title. The tick is then shown, as before.
  */
 export function pressSaid(form: Pick<AppHosting["form"], "pressWhole">, button: string, agreements: Agreements): string | null {
+  const parts = pressParts(form, button, agreements);
+  return parts ? parts.map((part) => (typeof part === "string" ? part : agreements[part.document].title)).join("") : null;
+}
+
+/**
+ * The same line in its parts, for drawing it: plain words (the button's own words already put in), and for each
+ * document its place, which the screen draws as that document's name and as the link that opens its exact
+ * version (the founder, 27 December 2026: the name inside the line is the link, as on the website, and no
+ * separate "Read the Host Agreement" stands above it). Null exactly when `pressSaid` is null.
+ */
+export function pressParts(form: Pick<AppHosting["form"], "pressWhole">, button: string, agreements: Agreements): (string | { document: number })[] | null {
   const whole = form.pressWhole;
   if (typeof whole !== "string" || whole.split(BUTTON).length !== 2 || button.trim() === "") return null;
   const pieces = agreementPieces(whole, agreements.length);
   if (!pieces || agreements.some((one) => typeof one.title !== "string" || one.title.trim() === "")) return null;
   // (Counted piece by piece, as it is put in: two halves of the place on either side of a mark are no place.)
   if (pieces.reduce((count, piece) => count + (typeof piece === "string" ? piece.split(BUTTON).length - 1 : 0), 0) !== 1) return null;
-  return pieces.map((piece) => (typeof piece === "string" ? piece.split(BUTTON).join(button) : agreements[piece.document].title)).join("");
+  return pieces.map((piece) => (typeof piece === "string" ? piece.split(BUTTON).join(button) : { document: piece.document }));
 }
 const BUTTON = "{button}";
 

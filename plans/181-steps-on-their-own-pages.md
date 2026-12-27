@@ -420,6 +420,8 @@ the box with two documents, pressed by a paused host, with "Save" and no tick.
   server from before this** gets no such sentence and shows the tick, as before. The line is not used either
   when it does not name the button, or does not mark every document once: then the tick.
 - The names in the app's line are no links, as beside the tick before: the link stands on the line above.
+  (Changed on 27 December 2026, asked for by the founder: the name inside the line is the link now, and "Read
+  the Host Agreement" above it is gone. `docs/module-record.md`, '"Business or private" in one short line'.)
 
 **Checked.** The phone project's types, lint and tests (with new ones for the line); the website's types;
 `app-hosting-check` (the sentence is sent, the tick's sentence too; an unticked form of an older app is still

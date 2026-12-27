@@ -74,10 +74,11 @@ describe("what a host agrees to when she applies (the area \"host-terms\", plans
   });
 
   it("\"business or private\", and the link that opens a document, to the letter", () => {
-    expect(HOST_TERMS.sellerQuestion).toBe("Do you offer calls as a business, or as a private person?");
-    expect(HOST_TERMS.sellerPrivate).toBe("As a private person");
-    expect(HOST_TERMS.sellerBusiness).toBe("As a business (it is part of your work or trade, or you do it regularly to earn money)");
-    expect(HOST_TERMS.sellerHint).toBe("People can see this where they ask you for a call. In some countries a customer has more rights when buying from a business.");
+    // One short line with two choices, neither marked as the usual one, and no sentence under it (the founder, 27 December 2026).
+    expect(HOST_TERMS.sellerQuestion).toBe("How do you offer paid calls?");
+    expect(HOST_TERMS.sellerPrivate).toBe("Privately");
+    expect(HOST_TERMS.sellerBusiness).toBe("As a business");
+    expect(Object.keys(HOST_TERMS)).not.toContain("sellerHint");
     expect(HOST_TERMS.read).toBe("Read the {document}");
   });
 
