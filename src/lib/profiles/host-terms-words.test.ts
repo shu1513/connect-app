@@ -90,6 +90,13 @@ describe("what a host agrees to when she applies (the area \"host-terms\", plans
     const too = `The Identity Check Notice has a new version too. ${NOTICE} You accept both together below.`;
     expect(box({ agreementOnly: true, acceptedBefore: true, notice: "also" })).toEqual({ title: "The Host Agreement has a new version", text: `Please read the new version and accept it below. ${KEPT} ${too}` });
     expect(box({ agreementOnly: false, acceptedBefore: false, notice: "also" }).text).toBe(`Hosts on ${APP_NAME} accept the Host Agreement and say how they offer their calls. ${too}`);
+    // The phone apps' box that asks for both: no sentence under its title; the notice's sentence alone when that is owed too.
+    expect(box({ agreementOnly: false, acceptedBefore: false, short: true })).toEqual({ title: "Two things we need from you", text: "" });
+    expect(box({ agreementOnly: false, acceptedBefore: false, notice: "also", short: true }).text).toBe(too);
+    // The other boxes say what they said.
+    expect(box({ agreementOnly: true, acceptedBefore: true, short: true })).toEqual(box({ agreementOnly: true, acceptedBefore: true }));
+    expect(box({ agreementOnly: true, acceptedBefore: false, short: true })).toEqual(box({ agreementOnly: true, acceptedBefore: false }));
+    expect(box({ agreementOnly: false, acceptedBefore: false, notice: "only", short: true })).toEqual(box({ agreementOnly: false, acceptedBefore: false, notice: "only" }));
     expect(box({ agreementOnly: true, acceptedBefore: false, notice: "also" }).title).toBe("One thing we need from you");
     // The English copy the check scripts read is the same thing.
     for (const agreementOnly of [true, false]) for (const acceptedBefore of [true, false]) for (const notice of [undefined, "also", "only"] as const) expect(hostBoxWords({ agreementOnly, acceptedBefore, notice })).toEqual(box({ agreementOnly, acceptedBefore, notice }));

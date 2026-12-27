@@ -167,7 +167,7 @@ export default function HostAccountsScreen() {
       {intro ? (
         <Card>
           <Heading>{intro.title}</Heading>
-          <Words soft>{intro.about}</Words>
+          {intro.about.trim() !== "" ? <Words soft>{intro.about}</Words> : null}
           {intro.note ? <Words>{intro.note}</Words> : null}
           {intro.form ? (
             <>

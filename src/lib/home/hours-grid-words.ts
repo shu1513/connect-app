@@ -33,7 +33,7 @@ export const HOURS_GRID_WORDS = {
   zone: "Times are in your calendar's time zone ({zone}).",
   how: "Press and drag on the calendar to add hours. Press a block to change or remove it. On a phone, tap an empty time.",
   /** The same for the phone app, where a finger taps and drags an edge. */
-  howPhone: "Tap an empty time to add an hour. Tap a block to change or remove it, or drag its upper or lower edge.",
+  howPhone: "Tap an empty time to add an hour.",
   unsaved: "You have changes that are not saved.",
   /** Under the calendar, only while something is not saved (the founder, 22 December 2026: no sentence, "Save changes" and "Cancel"; "Cancel" is the area "notify"'s). */
   save: "Save changes",
