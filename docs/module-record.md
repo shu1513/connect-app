@@ -26308,3 +26308,11 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
 - Tried for real on a private test site: in a hidden browser at computer and phone width (word after about 0.45
   seconds, six times in a row), and in the iPhone simulator's app. `scripts/app-hosting-check.ts` has four new
   checks. Not looked at on the Android test phone.
+- Astra checked it (ready with changes). Taken from it: no word for what is not an address exactly as typed
+  ("@mia", a space, a text far too long), since "Continue" refuses those; a refusal at "Continue" or when she
+  applies takes a "Free" away; in the app every letter takes the word away, so an old answer cannot come back; the
+  website asks about what stands in the field when the page comes alive, and measures the word's room again when
+  the first part comes back; an iPhone's screen reader is told the word; stricter checks in the script. Not taken:
+  a limit on how often one account may ask (the steps beside it have none, and "Continue" told the same before),
+  and a way of its own for the question so that it can never stand in line before "Continue" (one question takes
+  about a hundredth of a second, and only one is on its way at a time).

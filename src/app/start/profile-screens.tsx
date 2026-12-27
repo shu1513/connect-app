@@ -148,9 +148,18 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
   // The room kept for the word inside the field is the word's own width, as for "Show" in a password field.
   const standWord = useRef<HTMLSpanElement>(null);
   const [standRoom, setStandRoom] = useState(0);
+  // (Measured again when the first part comes back into sight: while it is hidden the word has no width.)
   useLayoutEffect(() => {
     setStandRoom(stand ? (standWord.current?.offsetWidth ?? 0) : 0);
-  }, [stand, said.addressFree, said.addressTaken]);
+  }, [stand, part, said.addressFree, said.addressTaken]);
+  const handleField = useRef<HTMLInputElement>(null);
+  /** What was said of the address no longer holds, and an answer still on its way is not shown. */
+  function dropStand() {
+    typedCount.current += 1;
+    if (waiting.current) clearTimeout(waiting.current);
+    waiting.current = null;
+    setStand(null);
+  }
 
   /** Asks whether an address is free, `after` that many milliseconds without another letter. One too short to be an address is not asked about. */
   function askStand(handle: string, after: number) {
@@ -161,7 +170,9 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
     waiting.current = setTimeout(() => {
       // An answer that failed says nothing: "Continue" asks again.
       void addressStand({ owner, handle }).then(
-        (answer) => (mine === typedCount.current ? setStand(answer === "free" || answer === "taken" ? answer : null) : undefined),
+        // Shown only for what stands in the field now: not for an address typed over since, nor for one she typed
+        // before this page had come alive.
+        (answer) => (mine === typedCount.current && handleField.current?.value === handle ? setStand(answer === "free" || answer === "taken" ? answer : null) : undefined),
         () => undefined,
       );
     }, after);
@@ -170,7 +181,8 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
   const startHandle = useRef(start.handle);
   const askFirst = useRef(askStand);
   useEffect(() => {
-    askFirst.current(startHandle.current, 0);
+    // (What stands in the field, which on a slow page she may have typed over already.)
+    askFirst.current(handleField.current?.value ?? startHandle.current, 0);
     const count = typedCount;
     return () => {
       count.current += 1;
@@ -208,11 +220,18 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
     setProblem(null);
     if (!made && form.current) {
       const sent = new FormData(form.current);
+      // An address typed over while the answer is on its way was not the one checked: she presses "Continue" again.
+      const typedBefore = typedCount.current;
       setAsking(true);
       // The answer is a sentence in her language, or nothing: the first part is fine.
       const wrong = await checkFirstPart({ owner, handle: text(sent.get("handle")), displayName: text(sent.get("displayName")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text) }).catch(() => said.wentWrong);
       setAsking(false);
-      if (wrong) return setProblem(wrong);
+      if (typedCount.current !== typedBefore) return;
+      if (wrong) {
+        // "Continue" has the last word: a "Free" from a moment ago does not stay beside its refusal.
+        dropStand();
+        return setProblem(wrong);
+      }
     }
     show("price");
   }
@@ -256,6 +275,7 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
               <span dir="ltr">{addressStart}</span>
               <div dir="ltr" className={warm.startAddressField}>
                 <input
+                  ref={handleField}
                   id="start-handle"
                   dir="ltr"
                   name="handle"

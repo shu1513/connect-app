@@ -17,7 +17,7 @@ import { RULES } from "@/lib/terms";
 import { sixCountriesOpen, switches } from "@/lib/safety/switches";
 import { HOME_COUNTRY, isHostCountry } from "./countries";
 import { queueAccountTakenOffEmail, queueProfileDecisionEmail, queueTopPriceEmail } from "./emails";
-import { handleKey, handleProblem, suggestedHandle, tidyHandle } from "./handles";
+import { HANDLE_MAX, HANDLE_MIN, handleKey, handleProblem, suggestedHandle, tidyHandle } from "./handles";
 import { noteHostActive } from "./last-active";
 import { chooseAccount, type SharedAccount } from "./instagram";
 import { chosenLanguages } from "./languages";
@@ -206,6 +206,9 @@ export async function firstPartProblem(input: { handle: string; displayName: str
  */
 export type HandleStand = "free" | "taken";
 export async function handleStand(typed: string): Promise<HandleStand | null> {
+  // Exactly as typed, as the forms themselves ask: "@mia" or " mia " is refused by "Continue", so no word for it
+  // (Astra's check). The same test says no to a text of any length before it is looked at further.
+  if (typeof typed !== "string" || typed.length > HANDLE_MAX || !new RegExp(`^[A-Za-z0-9_]{${HANDLE_MIN},}$`).test(typed)) return null;
   const handle = tidyHandle(typed);
   const problem = handleProblem(handle);
   if (problem) return problem.sentence === HOST_PROFILE_REFUSALS.handleTaken ? "taken" : null;

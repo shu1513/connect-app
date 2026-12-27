@@ -289,7 +289,7 @@ export function Field({ label, problem, end, ...input }: { label: string; proble
         ) : null}
         {ends ? (
           <View pointerEvents="none" onLayout={(event) => setEndRoom(Math.ceil(event.nativeEvent.layout.width) + 4)} style={styles.fieldEnd}>
-            {/* Read out when it comes or changes; it grows with the phone's text size only as far as the room kept for it. */}
+            {/* Android reads it out when it comes or changes (an iPhone does not: the screen that sets the word says it there). It grows with the phone's text size only as far as the room kept for it. */}
             <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.3} style={[styles.peekWords, { color: end.tone === "good" ? colors.good : colors.danger }]}>
               {end.words}
             </Text>

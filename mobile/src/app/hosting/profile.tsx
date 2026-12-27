@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as WebBrowser from "expo-web-browser";
-import { AppState, Platform } from "react-native";
+import { AccessibilityInfo, AppState, Platform } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
@@ -124,29 +124,36 @@ export default function HostProfileScreen() {
     }, [read]),
   );
 
-  // "Free" or "Taken" for the handle in the field, kept with the handle it was said of: a word for what she has
-  // typed over since is not shown.
-  const [stand, setStand] = useState<{ handle: string; stand: "free" | "taken"; said: string } | null>(null);
+  // "Free" or "Taken" for the handle in the field. Every letter typed, and a refusal when she applies, takes the
+  // word away and makes an answer still on its way count for nothing (`standTurn`).
+  const [stand, setStand] = useState<{ stand: "free" | "taken"; said: string } | null>(null);
+  const standTurn = useRef(0);
+  const dropStand = () => {
+    standTurn.current += 1;
+    setStand(null);
+  };
   const handleTyped = page && form && page.profile === null ? form.handle : null;
   const handleMin: unknown = page?.form.handle.min;
   const askedOnce = useRef(false);
   useEffect(() => {
-    if (handleTyped === null || !worthAskingAbout(handleTyped, handleMin)) return;
-    let stale = false;
-    // At once for the handle the field starts with; after that a moment after the last letter.
+    if (handleTyped === null) return;
+    // At once only for the handle the field starts with; after that a moment after the last letter.
+    const first = !askedOnce.current;
+    askedOnce.current = true;
+    if (!worthAskingAbout(handleTyped, handleMin)) return;
+    const turn = standTurn.current;
     const timer = setTimeout(
       () =>
         void ask<unknown>("/api/app/hosting/address", { body: { handle: handleTyped } }).then((answer) => {
           const now = answer.ok ? addressStandOf(answer.data) : null;
-          if (!stale) setStand(now ? { handle: handleTyped, ...now } : null);
+          if (turn !== standTurn.current || !now) return;
+          setStand(now);
+          // An iPhone's screen reader does not say a word that comes by itself; Android's does (the word is marked for it).
+          if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(now.said);
         }),
-      askedOnce.current ? 400 : 0,
+      first ? 0 : 400,
     );
-    askedOnce.current = true;
-    return () => {
-      stale = true;
-      clearTimeout(timer);
-    };
+    return () => clearTimeout(timer);
   }, [handleTyped, handleMin]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
@@ -219,6 +226,8 @@ export default function HostProfileScreen() {
         void read(true);
       }
     } else {
+      // The refusal has the last word: a "Free" from a moment ago does not stay beside it.
+      dropStand();
       setSaid(answer.ok ? unreachable() : answer.message);
       // The tick is cleared at once: it was for the documents as they were shown. What is allowed and which
       // documents are current is read again (what was typed stays); until that has worked, nothing can be sent.
@@ -297,7 +306,16 @@ export default function HostProfileScreen() {
 
       {applying ? (
         <>
-          <Field label={own.handle} value={form.handle} onChangeText={(handle) => change({ handle })} editable={!sending} maxLength={rules.handle.max} autoCapitalize="none" autoCorrect={false} end={stand && stand.handle === form.handle ? { words: stand.said, tone: stand.stand === "free" ? "good" : "danger" } : undefined} />
+          <Field label={own.handle} value={form.handle} onChangeText={(handle) => {
+              dropStand();
+              change({ handle });
+            }}
+            editable={!sending}
+            maxLength={rules.handle.max}
+            autoCapitalize="none"
+            autoCorrect={false}
+            end={stand ? { words: stand.said, tone: stand.stand === "free" ? "good" : "danger" } : undefined}
+          />
         </>
       ) : (
         <>
