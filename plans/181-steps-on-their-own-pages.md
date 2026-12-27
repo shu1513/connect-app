@@ -148,6 +148,13 @@ empty as today). She presses "Continue" and has done nothing extra; a creator kn
 instead. The sentence under the field goes. Everything else about an address stays as it is, and both legal
 texts stay true (the Host Agreement's 2.4b and the Terms of Service's 4.5 say she chooses it herself).
 
+**Is it taken?** (asked by the founder, 26 December 2026). The address the field starts with is one that is free
+at that moment. If she types her own, "Continue" on this first screen asks the server whether it is free and
+allowed, and a taken one is said right there, under the field, before she goes on to "My price". (Today the
+check happens only when the whole form is sent; with two screens that would be one screen too late.) The check
+when her profile is made stays as it is, for the rare case that someone else took the address in between: she is
+then put back on the first screen with the same sentence.
+
 **What was looked at and dropped.**
 
 - *No field at all, the address made for her and fixed.* Astra and the builder both advise against it: the
