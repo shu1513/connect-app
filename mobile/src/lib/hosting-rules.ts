@@ -124,6 +124,14 @@ export function isHosting(value: unknown): value is AppHosting {
 }
 
 /** What the form holds while it is being filled in. Everything as typed: the server tidies and judges it. */
+/**
+ * Whether the two answers to "business or private" stand beside each other, as the website draws them: only when
+ * there are exactly two and both are short. A server from before sends long ones, and another language may have
+ * long words: then they stand under each other, each on a row of its own.
+ */
+export const besideEachOther = (choices: readonly { label: string }[]): boolean => choices.length === 2 && choices.every((one) => one.label.trim().length <= BESIDE_AT_MOST);
+const BESIDE_AT_MOST = 16;
+
 export type ProfileForm = { displayName: string; handle: string; about: string; price: string; country: string; languages: string[]; sellerKind: string | null; agreed: boolean };
 
 /**

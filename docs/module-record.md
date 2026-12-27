@@ -26194,3 +26194,24 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
   `agreed: true` with the versions shown.
 - The door's rule has not changed: a form with `agreed` not true is refused ("Please tick the box…"), which only
   an older copy of the app can still send.
+
+## "Business or private" in one short line (27 December 2026)
+
+- The founder wanted a new host to choose less. Four ideas of his and one of the builder's (cover "both"; ask only
+  outside Europe; every host private; "(most common)"; every host a business) were checked against the law by Astra
+  before anything was built, and none was built: `docs/for-the-lawyer.md`, point 131, says why.
+- Built: the words only (`src/lib/profiles/host-terms-words.ts`). "How do you offer paid calls?", "Privately",
+  "As a business". The sentence under the choices (`sellerHint`) is gone.
+- Website: the two choices stand beside each other on `/start` ("My price") and on the Hosting page (the box and
+  her profile's form), inside `data-seller-choices`.
+- Phone apps: `mobile/src/hosting/seller-choice.tsx` draws the question for the form and for the box, as two round
+  choices. Beside each other when both are short (`besideEachOther` in `mobile/src/lib/hosting-rules.ts`, tested),
+  under each other when not. The door still sends `seller.hint`, empty, because installed copies ask for a text.
+- Not changed: that she must answer, what the customer is told, the agreements, the refusal "Please say whether
+  you offer calls as a business or as a private person."
+- Not built, and why: the two answers as two buttons (a lawyer's question first); the customer's line in plain
+  view beside the price (the founder's decision of section 74 stands until he changes it); the 14-day promise of
+  Payment Terms 12.2 in the cancelling rules; a business host's name and address (the founder will not show
+  them); tax reporting. All are questions in point 131.
+- Other languages show these three sentences in English until the next round of translating.
+

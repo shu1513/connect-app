@@ -46,7 +46,6 @@ export const HOSTING_WORDS = {
   sellerQuestion: HOST_TERMS.sellerQuestion,
   sellerPrivate: HOST_TERMS.sellerPrivate,
   sellerBusiness: HOST_TERMS.sellerBusiness,
-  sellerHint: HOST_TERMS.sellerHint,
 
   // The forms.
   // English copies (the area "hosting").

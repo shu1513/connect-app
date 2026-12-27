@@ -9,6 +9,7 @@ import { useWatch } from "@/lib/here";
 import { applyBody, changeBody, countryStartOf, guidedAfter, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
 import { pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
+import { SellerChoice } from "@/hosting/seller-choice";
 import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
 import { openOutside, openWebsite } from "@/lib/website";
@@ -375,11 +376,7 @@ export default function HostProfileScreen() {
       ) : null}
 
       <Card>
-        <Words>{seller.question}</Words>
-        {seller.choices.map((choice) => (
-          <Tick key={choice.value} label={choice.label} checked={form.sellerKind === choice.value} onChange={() => change({ sellerKind: choice.value })} />
-        ))}
-        <Words soft>{seller.hint}</Words>
+        <SellerChoice seller={seller} chosen={form.sellerKind} onChoose={(sellerKind) => change({ sellerKind })} />
       </Card>
 
       {applying ? (

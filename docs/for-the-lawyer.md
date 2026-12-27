@@ -8551,3 +8551,102 @@ Nothing changes until the plan is built, and the agreements stay as they are unt
    card is known, and not on the summary before it. Payment Terms, section 11 says the page shows what the host
    receives before the customer pays: is an amount first shown at the card step, before the last press, good
    for that sentence, and is that step the right moment of agreement?
+
+## 131. "Business or private" is one short line now, and what a check of the law found (new, 27 December 2026; the founder's decision; built on the website and in the phone apps)
+
+**What the founder asked.** Looking at the box "Two things we need from you", the founder wanted a new
+host to have less to do, and asked four things one after the other: whether the Host Agreement could
+simply cover "both" a private person and a business, so that she does not choose; whether the box could
+at least stay away outside the European Union; whether the agreement could say that all hosts are
+"individuals and not businesses"; and whether "(most common)" could stand beside the private choice.
+The builder had proposed a fifth: every host counts as a business. The founder had the idea and the law
+checked by a second AI model (GPT-6.3 Astra, with web search) before anything was built. None of the
+five was built. Neither model is a lawyer.
+
+**What was built.** Only the words. The question was "Do you offer calls as a business, or as a private
+person?", with the choices "As a private person" and "As a business (it is part of your work or trade,
+or you do it regularly to earn money)" and, on the Hosting page and in the apps, the sentence "People
+can see this where they ask you for a call. In some countries a customer has more rights when buying
+from a business." Now it is "How do you offer paid calls?" with the two choices "Privately" and "As a
+business", beside each other, and no sentence under them. She still has to pick one herself; nothing is
+chosen for her and neither is marked as the usual one. What a customer is told (section 74) and the
+agreements (Host Agreement 2.4a, Terms 22.7, Payment Terms 12) have not changed.
+
+**The law that was read** (the texts themselves, on 27 December 2026, by Astra; the quotes marked * were
+read again by the builder on eur-lex.europa.eu and legislation.govt.nz):
+
+- Directive 2011/83/EU, Article 6a(1)(b) and (c), and Directive 2005/29/EC, Article 7(4)(f): as in
+  section 74. Both rest on "the declaration of that third party".
+- Directive (EU) 2019/2161, recital 28*: "providers of online marketplaces should not be required to
+  verify the legal status of third-party suppliers. Instead, providers of online marketplaces should
+  require third-party suppliers on the online marketplace to indicate their status as traders or
+  non-traders for the purposes of consumer protection law".
+- The Commission's guidance on Directive 2011/83/EU (2021/C 525/01), section 3.4*: the marketplace "may
+  rely primarily on the declaration"; the declaration "does not replace the definition of a 'trader'";
+  and the information that European Union consumer rights do not apply "must accompany, in a concise
+  and as prominent manner as possible, the information that the third party supplier has declared its
+  status as non-trader".
+- Directive 2005/29/EC, Annex I, point 22: falsely creating the impression that a trader is not acting
+  for purposes of his trade is always unfair. United Kingdom: Digital Markets, Competition and Consumers
+  Act 2024, Schedule 20, paragraph 25, the same. Case C-105/17 (Kamenova): who is a trader is decided
+  by what the person really does; wanting a profit is "not sufficient, by itself".
+- Norway (Withdrawal Act, section 9a) and Liechtenstein (FAGG, Article 5a) have the European rule in
+  their own law. New Zealand, Fair Trading Act 1986, section 28B* ("Disclosure of trader status on
+  Internet"): a seller in trade who offers services online must say so. New Zealand is one of the six
+  further host countries of plan 78.
+
+**Why none of the five ideas was built** (Astra's reasons, which the builder shares):
+
+- "Both": an agreement about which rules apply gives us no answer to pass on to the customer.
+- Outside the European Union only: the rule protects the customer where he lives. A host in the United
+  States can be booked by a customer in Germany.
+- Every host a private person: a host who takes paid calls regularly is a trader in Europe whatever an
+  agreement calls her, and showing her as private is the practice Annex I, point 22 forbids.
+- Every host a business: a real hobbyist would be shown as a business, and the customer would be told
+  of rights he does not have. (A marketplace that truly admits only businesses could do it; this one
+  does not want to turn private people away.)
+- "(most common)" beside "Privately": it steers hosts to the answer that is forbidden when it is wrong,
+  and we do not know that it is the most common.
+
+**To decide:**
+
+1. Are "How do you offer paid calls?", "Privately" and "As a business" clear enough to be her
+   "declaration"? The words in brackets that said what a business is ("part of your work or trade, or
+   you do it regularly to earn money") are gone from the form and stand only in the Host Agreement,
+   2.4a. Must a short form of them stand on the form?
+2. Astra proposed that the two answers be the two buttons that go on ("Continue privately", "Continue
+   as a business"), so that one press is both her declaration and her acceptance of the Host Agreement.
+   Would that be allowed? (Not built.)
+3. Section 74, question 1, again, now with the guidance's words "as prominent manner as possible": is
+   the line under the closed "Full details" enough, or must the private-seller warning stand in plain
+   view beside the price? Astra would move it into view, and would replace "may then not apply" by a
+   firmer sentence.
+4. Payment Terms 12.2 promise that where the leisure exception does not apply, a customer who cancels
+   within the 14 days and before the call starts "is not charged, whatever section 6 says". The app's
+   cancelling rules (`cancellationOutcome` in `src/lib/payments/rules.ts`) know only the cancelling rule
+   shown when booking, and nothing in the money rules looks at "business or private". Which calls fall
+   under the leisure exception (Article 16(l)): a fan call, a lesson, advice, a "Call now"? Until that
+   is known, should the promise be built, or the sentence taken out?
+5. A host who is a business owes the customer her identity, her geographical address and her contact
+   details (Directive 2011/83/EU, Article 6(1)(b) and (c); in Germany also section 5 DDG, the imprint).
+   The app has no place for these and shows only her display name. **The founder will not give a host's
+   real name and home address to customers.** What is the least that must be shown, by whom (the host
+   or us), and may it be a business or mail address that is not her home? Is our own duty to collect
+   and show them (Regulation (EU) 2022/2065, Articles 30 to 32) lifted by Article 29 because we are a
+   micro enterprise?
+6. Directive 2011/83/EU, Article 11a (from 19 June 2026): an online withdrawal function that is
+   "continuously available". Is it needed here, for calls and for memberships, and is our "Cancel"
+   enough?
+7. Tax reporting by platforms (Directive (EU) 2021/514, "DAC7"; in the United Kingdom the Platform
+   Operators Regulations 2023): a paid call looks like a "personal service". What must we collect and
+   report, from which host, from when? Nothing is built for it.
+8. Regulation (EU) 2019/1150 (for business users): changes to terms are told "on a durable medium"
+   with at least 15 days' notice. Host Agreement 19.2 says we show a notice on the page 30 days ahead
+   and "do not send an email about it" (the founder's rule: no email about a changed agreement). Is
+   the screen she must accept on enough, or does a host who is a business need an email?
+9. The answer is kept on her profile only: nothing records what she had declared, and what the
+   customer was shown, at the moment of each booking. Is that needed?
+10. Host Agreement, section 3 ("You are self-employed … in a business of your own") beside a host who
+    answers "Privately": do the two fit together, and does 19.1 (different courts for a host who is a
+    business) need the answer to be right?
+

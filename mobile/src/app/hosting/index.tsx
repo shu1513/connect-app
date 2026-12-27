@@ -7,6 +7,7 @@ import { isHosting, shownOf } from "@/lib/hosting-rules";
 import { pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { AccountsCard } from "@/hosting/accounts-card";
+import { SellerChoice } from "@/hosting/seller-choice";
 import { AcceptSetup } from "@/requests/accept-setup";
 import { IdNeeded } from "@/requests/id-needed";
 import { CallsPauseBox } from "@/hosting/calls-pause-box";
@@ -221,11 +222,7 @@ export default function HostingScreen() {
         <Card>
           <Heading>{box.title}</Heading>
           <Words>{box.words}</Words>
-          <Words>{page.seller.question}</Words>
-          {page.seller.choices.map((choice) => (
-            <Tick key={choice.value} label={choice.label} checked={seller === choice.value} onChange={() => setSeller(choice.value)} />
-          ))}
-          <Words soft>{page.seller.hint}</Words>
+          <SellerChoice seller={page.seller} chosen={seller} onChoose={setSeller} />
           {agreements.map((one) => (
             <TextLink key={one.name} label={readSaid(one)} onPress={() => void openWebsite(one.href)} />
           ))}

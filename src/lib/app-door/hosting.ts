@@ -186,7 +186,9 @@ export async function hostingFor(
         { value: "private", label: terms.sellerPrivate },
         { value: "business", label: terms.sellerBusiness },
       ],
-      hint: terms.sellerHint,
+      // No sentence under the two choices any more (the founder, 27 December 2026). The place stays, empty, for
+      // copies of the app that are already installed: they ask for a text here.
+      hint: "",
       chosen: sellerKind,
     },
     profile: profile

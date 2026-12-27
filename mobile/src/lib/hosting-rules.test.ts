@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, bytesOf, changeBody, consentKey, countryStartOf, guidedAfter, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn } from "./hosting-rules";
+import { applyBody, besideEachOther, bytesOf, changeBody, consentKey, countryStartOf, guidedAfter, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -131,6 +131,17 @@ describe("the server's answer for the Hosting screens", () => {
     expect(isHosting({ ...hosting(), start: { ...hosting().start, steps: [{ key: "x", done: false, words: "…", note: null, where: "elsewhere" }] } })).toBe(false);
     expect(isHosting({ ...hosting(), rules: { cancel: hosting().rules.cancel } })).toBe(false);
     expect(isHosting({ ...hosting(), form: { ...hosting().form, price: { label: "Price" } } })).toBe(false);
+  });
+});
+
+describe("\"business or private\": two short answers beside each other", () => {
+  it("beside each other only when there are two and both are short", () => {
+    expect(besideEachOther([{ label: "Privately" }, { label: "As a business" }])).toBe(true);
+    // A server from before the short words, and a language with long ones: under each other.
+    expect(besideEachOther([{ label: "As a private person" }, { label: "As a business (it is part of your work or trade, or you do it regularly to earn money)" }])).toBe(false);
+    expect(besideEachOther([{ label: "Privately" }, { label: "Als Unternehmerin oder Unternehmer" }])).toBe(false);
+    expect(besideEachOther([{ label: "Privately" }])).toBe(false);
+    expect(besideEachOther([{ label: "A" }, { label: "B" }, { label: "C" }])).toBe(false);
   });
 });
 

@@ -146,15 +146,17 @@ export default async function HostPage(props: PageProps<"/host">) {
   const sellerChoice = (chosen: string | null) => (
     <fieldset className="text-sm">
       <legend>{terms.sellerQuestion}</legend>
-      <label className="mt-1 flex items-start gap-2">
-        <input type="radio" name="sellerKind" value="private" required defaultChecked={chosen === "private"} className="mt-1" />
-        <span>{terms.sellerPrivate}</span>
-      </label>
-      <label className="mt-1 flex items-start gap-2">
-        <input type="radio" name="sellerKind" value="business" required defaultChecked={chosen === "business"} className="mt-1" />
-        <span>{terms.sellerBusiness}</span>
-      </label>
-      <span className="mt-1 block opacity-70">{terms.sellerHint}</span>
+      {/* The two short choices beside each other, and no sentence under them (the founder, 27 December 2026). */}
+      <div className="flex flex-wrap gap-x-6" data-seller-choices>
+        <label className="mt-1 flex items-start gap-2">
+          <input type="radio" name="sellerKind" value="private" required defaultChecked={chosen === "private"} className="mt-1" />
+          <span>{terms.sellerPrivate}</span>
+        </label>
+        <label className="mt-1 flex items-start gap-2">
+          <input type="radio" name="sellerKind" value="business" required defaultChecked={chosen === "business"} className="mt-1" />
+          <span>{terms.sellerBusiness}</span>
+        </label>
+      </div>
     </fieldset>
   );
   // No box is ticked for an agreement (the founder, 26 December 2026): one line right above the button names the
