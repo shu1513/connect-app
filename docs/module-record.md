@@ -25994,15 +25994,19 @@ Taken:
 - *Reset codes were made after the allowance was used up* (point 4). The login tool made a code before the place
   where emails are written refused the email. The allowance is looked at first now; past it, nothing is asked of
   the login tool.
-- *Two members of staff pressing at the same moment* (point 1) could both be told "sent", with two lines in the
-  history, for one email. One press at a time for one address and kind now. A failure where emails are written is no
-  longer called "this address has had 5 of these emails": it says "The email could not be written. Nothing was sent.
-  Try again in a moment."
+- *A failure where emails are written was called a used-up allowance* (part of point 1). It now says "The email
+  could not be written. Nothing was sent. Try again in a moment."
 - *The check of one's own page used an account with no notes* (point 6). It now puts a note about the test admin
   there first, written by somebody else, and reads that the admin's own page has nothing of it.
 
 Not taken:
 
+- *Two members of staff pressing at the very same moment, with one email left in the allowance, are both told
+  "sent", with two lines in the history, for one email* (point 1). First taken, with one press at a time for one
+  address, held by a lock in the database. The automatic security check then showed what that cost: the press kept
+  a database connection while the login tool waited for another, and many presses sent at once could have brought
+  the app to a stop. The lock is out again. A second line in the history for one email, in a case that needs two
+  people and the same split second, is the smaller harm.
 - *A request number in each of the two email forms, the email's outcome passed back through the login tool, the
   history line in the same step as the email* (the rest of point 1). A double press sends two emails, as the
   person's own button does; the look after the sending is enough to say truthfully whether an email was written.
