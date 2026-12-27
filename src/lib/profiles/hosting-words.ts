@@ -216,7 +216,6 @@ export const ACCOUNT_WORDS = {
   asHeading: ACCOUNTS_WORDS.asHeading,
   isHeading: ACCOUNTS_WORDS.isHeading,
   headingChanged: ACCOUNTS_WORDS.headingChanged,
-  onePer: ACCOUNTS_WORDS.onePer,
   removed: ACCOUNTS_WORDS.removed,
   /** The website's three buttons, and the lines under each. */
   connectYouTube: say(ACCOUNTS_WORDS.connect, { network: "YouTube" }, "en"),

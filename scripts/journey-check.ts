@@ -222,7 +222,7 @@ async function main() {
       const sent = await page("/host", host.jar);
       // plans/82-id-check-before-the-first-call.md: a page goes live with a proven account alone; the ID check comes before the first call.
       // Two steps since plans/176-two-steps-to-start.md: under step 1 stand the ways to what is still missing.
-      check("with the profile sent, step 1 leads to what is missing, and her profile says that a proven account is what the page waits for", sent.words.includes("To do: Set up my profile My social media accounts Available hours") && sent.words.includes("Your page is not public yet. It goes live by itself once you have proven one Instagram, TikTok or YouTube account."));
+      check("with the profile sent, step 1 leads to what is missing, and her profile says that the page is not public yet", sent.words.includes("To do: Set up my profile My social media accounts Available hours") && sent.words.includes("Your page is not public yet.") && !sent.words.includes("It goes live by itself"));
       check("a free host is not asked to set up payouts", sent.words.includes("To do: Verify who I am Verify who I am") && !sent.words.includes("Confirm my ID and set up payouts"));
       check("the page is not public yet", (await page(`/h/${handle}`)).status === 404);
 
