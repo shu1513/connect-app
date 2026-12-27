@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { withNotice } from "@/lib/notice";
+import { hostPartAddress } from "@/lib/profiles/host-part";
 import { profileCountry } from "@/lib/payments/hosts";
 import { countrySaid } from "@/lib/profiles/country-said";
 import { finishMove, lastSwitchOf } from "@/lib/profiles/move";
@@ -24,5 +24,5 @@ export default async function MoveReturnPage() {
     console.error("[profiles] a move could not be checked with Stripe", error instanceof Error ? error.name : "error");
     notice = mine.said.notChecked;
   }
-  redirect(notice ? withNotice("/host", notice) : "/host");
+  redirect(notice ? hostPartAddress("profile", notice) : "/host");
 }

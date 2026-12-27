@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { withNotice } from "@/lib/notice";
+import { hostPartAddress } from "@/lib/profiles/host-part";
 import { refreshPayoutsReady } from "@/lib/payments/hosts";
 import { requireUser } from "@/lib/session";
 import { viewerLanguage } from "@/lib/language";
@@ -22,5 +22,5 @@ export default async function PayoutsReturnPage() {
     console.error("[payments] could not check a payout account with Stripe", error);
     notice = said.notCheckedOnReturn;
   }
-  redirect(withNotice("/host", notice));
+  redirect(hostPartAddress("paid", notice));
 }

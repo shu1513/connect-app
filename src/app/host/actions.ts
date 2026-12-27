@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { setVerifiedOnly } from "@/lib/booking/bookings";
 import { withNotice } from "@/lib/notice";
+import { hostPartAddress, type HostPart } from "@/lib/profiles/host-part";
 import { collectEarnings } from "@/lib/payments/collect";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { payoutSetupLink, PayoutSetupError, publicAppUrl, websitePayoutForm } from "@/lib/payments/hosts";
@@ -56,8 +57,9 @@ import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 
-function back(text: string): never {
-  redirect(withNotice("/host", text));
+/** Back to the Hosting page with what the step has to say: in the part the button stands in, which is then drawn open (plans/183), or at the top of the page. */
+function back(text: string, part?: HostPart): never {
+  redirect(part ? hostPartAddress(part, text) : withNotice("/host", text));
 }
 
 /**
@@ -65,7 +67,7 @@ function back(text: string): never {
  * else connects in the photo part of the Account page, and is told there (plans/129-customers-connect-accounts.md).
  */
 async function notConnected(userId: string, text: string): Promise<never> {
-  redirect((await isHost(userId)) ? withNotice("/host", text) : photoAddress("/account", text));
+  redirect((await isHost(userId)) ? hostPartAddress("social", text) : photoAddress("/account", text));
 }
 
 /**
@@ -180,7 +182,7 @@ export async function collectEarningsAction(formData: FormData) {
       notice = said.terms.notConfirmed;
     }
   }
-  redirect(`${withNotice("/host", notice)}#paid`);
+  redirect(hostPartAddress("paid", notice));
 }
 
 /** The host chooses how long before the start cancelling is free. Applies to calls created from now on. */
@@ -188,8 +190,8 @@ export async function saveCancelRule(formData: FormData) {
   const user = await requireActiveUser();
   // Said in the reader's language (plans/171, piece 3d), as the three steps below.
   const mine = await hostProfileSaid();
-  if (!(await saveCancelRuleFor(user.id, Number(formData.get("freeCancelMinutes"))))) back(words(mine.language, "host-profile-refusals").cancelRuleChoose);
-  back(mine.said.cancelRuleSaved);
+  if (!(await saveCancelRuleFor(user.id, Number(formData.get("freeCancelMinutes"))))) back(words(mine.language, "host-profile-refusals").cancelRuleChoose, "cancelling");
+  back(mine.said.cancelRuleSaved, "cancelling");
 }
 
 /** The host chooses whether only people who have confirmed their ID can ask for a call. Applies to new requests. */
@@ -198,7 +200,7 @@ export async function saveVerifiedOnly(formData: FormData) {
   const on = formData.get("verifiedOnly") === "on";
   await setVerifiedOnly(user.id, on);
   const mine = await hostProfileSaid();
-  back(on ? mine.said.verifiedOn : mine.said.verifiedOff);
+  back(on ? mine.said.verifiedOn : mine.said.verifiedOff, "who-can-ask");
 }
 
 /** Every language box that was ticked, as the form sent it. What is allowed is decided where the profile is written. */
@@ -233,7 +235,7 @@ export async function changeCountry(formData: FormData) {
     notice = countryProblemSaid(error, mine.language);
   }
   if (stripePage) redirect(stripePage);
-  back(notice);
+  back(notice, "profile");
 }
 
 /** Where Stripe sends a host back after the form for the new account of her move. */
@@ -250,9 +252,9 @@ export async function continueMove() {
   try {
     stripePage = await moveLink(user, moveReturn());
   } catch (error) {
-    if (error instanceof ProfileError || error instanceof PayoutSetupError) back(countryRefusalSaid(error, language));
+    if (error instanceof ProfileError || error instanceof PayoutSetupError) back(countryRefusalSaid(error, language), "profile");
     console.error("[profiles] Stripe's form for a move could not be opened", error instanceof Error ? error.name : "error");
-    back(words(language, "payout-refusals").notStarted);
+    back(words(language, "payout-refusals").notStarted, "profile");
   }
   redirect(stripePage);
 }
@@ -267,7 +269,7 @@ export async function cancelMoveAction() {
   } catch (error) {
     notice = countryProblemSaid(error, mine.language);
   }
-  back(notice);
+  back(notice, "profile");
 }
 
 /**
@@ -280,13 +282,13 @@ export async function openEarlierAccount(formData: FormData) {
   const notStarted = words(await viewerLanguage(), "payout-refusals").notStarted;
   const id = String(formData.get("earlier") ?? "");
   const earlier = (await earlierAccountsOf(user.id)).find((one) => one.id === id);
-  if (!earlier) back(notStarted);
+  if (!earlier) back(notStarted, "paid");
   const base = publicAppUrl();
   const stripePage = await payoutSetupLink(earlier.accountId, { returnUrl: `${base}/host`, refreshUrl: `${base}/host` }).catch((error) => {
     console.error("[profiles] Stripe's form for an earlier payout account could not be opened", error instanceof Error ? error.name : "error");
     return null;
   });
-  if (!stripePage) back(notStarted);
+  if (!stripePage) back(notStarted, "paid");
   redirect(stripePage);
 }
 
@@ -307,7 +309,7 @@ export async function saveProfile(formData: FormData) {
   } catch (error) {
     notice = problemSaid(error, mine.language);
   }
-  back(notice);
+  back(notice, "profile");
 }
 
 /**
@@ -355,7 +357,7 @@ export async function setHidden(formData: FormData) {
   const hidden = formData.get("hidden") === "yes";
   await setProfileHidden(user.id, hidden);
   const mine = await hostProfileSaid();
-  back(hidden ? mine.said.nowHidden : mine.said.nowShown);
+  back(hidden ? mine.said.nowHidden : mine.said.nowShown, "profile");
 }
 
 /** The slide "Show my new videos on Connect" under a confirmed account (plans/103-new-videos-as-posts.md). */
@@ -375,7 +377,7 @@ export async function setVideos(formData: FormData) {
   } catch (error) {
     notice = problemSaid(error, mine.language);
   }
-  back(notice);
+  back(notice, "social");
 }
 
 /** "Save" in the part "My intro video" (plans/136-host-intro-video.md). Everything is decided in saveIntroVideo. */
@@ -389,7 +391,7 @@ export async function saveIntro(formData: FormData) {
   } catch (error) {
     notice = problemSaid(error, mine.language);
   }
-  back(notice);
+  back(notice, "intro");
 }
 
 /** "Remove" there. */
@@ -403,7 +405,7 @@ export async function removeIntro() {
   } catch (error) {
     notice = problemSaid(error, mine.language);
   }
-  back(notice);
+  back(notice, "intro");
 }
 
 export async function removeSocial(formData: FormData) {
@@ -416,7 +418,7 @@ export async function removeSocial(formData: FormData) {
   } catch (error) {
     notice = problemSaid(error, mine.language);
   }
-  back(notice);
+  back(notice, "social");
 }
 
 /** "Use as my heading": which account counts, and that it is hers, is decided in chooseHeading. */
@@ -430,7 +432,7 @@ export async function pickHeading(formData: FormData) {
   } catch (error) {
     notice = problemSaid(error, mine.language);
   }
-  back(notice);
+  back(notice, "social");
 }
 
 /**
