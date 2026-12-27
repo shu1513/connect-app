@@ -26005,14 +26005,38 @@ Not taken:
   "sent", with two lines in the history, for one email* (point 1). First taken, with one press at a time for one
   address, held by a lock in the database. The automatic security check then showed what that cost: the press kept
   a database connection while the login tool waited for another, and many presses sent at once could have brought
-  the app to a stop. The lock is out again. A second line in the history for one email, in a case that needs two
-  people and the same split second, is the smaller harm.
-- *A request number in each of the two email forms, the email's outcome passed back through the login tool, the
-  history line in the same step as the email* (the rest of point 1). A double press sends two emails, as the
-  person's own button does; the look after the sending is enough to say truthfully whether an email was written.
+  the app to a stop. The lock is out again. (Put right after all, another way, when CodeRabbit raised it too: see
+  below.)
+- *A request number in each of the two email forms, and the history line in the same step as the email* (the rest
+  of point 1). A double press sends two emails, as the person's own button does.
 - *An account closed in the moment between the look and the sending still gets the reset email* (point 2). The
   person's own "Forgot password?" sends that email to a closed account at any time, and it opens nothing: a closed
   account cannot log in with any password.
 - *"Signs in with a password and Google" for an admin, whom the app does not let in with Google* (point 5). The
   line says which ways the account has. Working out which of them would be let in today, for whom, is more than
   the line is for.
+
+**CodeRabbit** (pull request 709) first answered that its limit was reached. The founder had said to wait for it
+this time, so nothing was reviewed in its place: it was asked again a quarter of an hour later and reviewed commit
+22e48648. Four points, all "minor".
+
+Taken:
+
+- *"Sent" for an email the press did not write* (`src/lib/admin/login-help.ts`), Astra's point 1 again: the look
+  "is there a newer email to this address" is true for a press whose own email was dropped when another press, or
+  the person, took the last of the allowance in the same moment. The step that writes an email now tells the caller
+  what became of the emails written inside its own call (`writtenEmails` in `src/lib/email.ts`, a list that
+  travels with the call). A press is told "sent", and written into the history, only for its own email. No lock, and
+  no database step held open.
+- *The check accepted a database address that only ends in "_check"* (`…/connect?application_name=notes_check`).
+  `scripts/admin-notes-check.ts` and `scripts/admin-levels-check.ts` ask the database for its own name now.
+- *A run that did not find a master still made the test admin one when it tidied up.* In both checks the look "is
+  the test admin a master" stands before the part that tidies up.
+
+Not taken:
+
+- *An email written and the history line lost when the app stops between the two.* The email is in the person's
+  list of emails either way; a line written first would stand there for an email that was never written. Rare, and
+  neither order is right every time.
+
+The real check, the levels check, the People checks and the unit tests were run again after these changes.

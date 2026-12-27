@@ -25,7 +25,7 @@ config({ path: ".env.local", quiet: true });
 
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { and, eq, gte, inArray, like, or } from "drizzle-orm";
+import { and, eq, gte, inArray, like, or, sql } from "drizzle-orm";
 import { OWN_REFUSAL } from "../src/lib/admin/levels";
 import { NOTE_MAX } from "../src/lib/admin/notes-rules";
 import { DELETED_NAME } from "../src/lib/profiles/wiped-names";
@@ -97,6 +97,9 @@ async function main() {
   if (!/_check(\?|$)/.test(process.env.DATABASE_URL ?? "")) throw new Error("This check changes an admin's level: run it against a private database whose name ends in _check.");
   if ((await fetch(`${BASE}/login`).catch(() => null))?.status !== 200) throw new Error(`The app is not running at ${BASE}.`);
   const { db, schema: s } = await import("../src/db");
+  // The database itself is asked for its name: an address can end in "_check" and still name another database.
+  const [{ name: database }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
+  if (!database.endsWith("_check")) throw new Error(`This check changes an admin's level: the database "${database}" is not a private one whose name ends in _check.`);
 
   const lines = readFileSync("test-accounts.local.md", "utf8").split("\n");
   const passwordOf = (email: string) => lines.find((l) => l.includes(email))?.split("|").map((c) => c.trim())[3] ?? "";
@@ -129,8 +132,9 @@ async function main() {
   const emailsTo = (email: string, kind: string) => db.select().from(s.emailOutbox).where(and(eq(s.emailOutbox.to, email), eq(s.emailOutbox.kind, kind)));
   const stepsAbout = (userId: string, action: string) => db.select().from(s.adminActions).where(and(gte(s.adminActions.createdAt, now), eq(s.adminActions.targetUserId, userId), eq(s.adminActions.action, action)));
 
+  // Before anything is changed, and outside the tidying up below: a run that did not find a master puts no level back.
+  if ((await levelNow(admin.id)) !== "master") throw new Error("The test admin is not a master. Put that right first: this check turns them into a support person and back.");
   try {
-    if ((await levelNow(admin.id)) !== "master") throw new Error("The test admin is not a master. Put that right first: this check turns them into a support person and back.");
     const sam = await person("sam");
     const una = await person("una", false);
     const gone = await person("gone");

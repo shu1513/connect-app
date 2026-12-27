@@ -1,8 +1,8 @@
 import "server-only";
-import { and, count, desc, eq, gt } from "drizzle-orm";
+import { and, count, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { auth } from "@/lib/auth";
-import { EMAIL_LIMITS } from "@/lib/email";
+import { EMAIL_LIMITS, writtenEmails, type EmailKind } from "@/lib/email";
 import { Refusal } from "@/lib/home/refusal";
 import { recordAdminAction } from "@/lib/safety/audit";
 
@@ -26,25 +26,13 @@ export function isLoginEmail(kind: string): kind is LoginEmail {
   return kind === "confirm" || kind === "reset";
 }
 
-/** When the newest email of this kind to this address was written, by the database's clock. */
-async function newestWritten(to: string, kind: LoginEmail): Promise<Date | null> {
-  const [row] = await db
-    .select({ createdAt: schema.emailOutbox.createdAt })
-    .from(schema.emailOutbox)
-    .where(and(eq(schema.emailOutbox.to, to), eq(schema.emailOutbox.kind, kind)))
-    .orderBy(desc(schema.emailOutbox.createdAt))
-    .limit(1);
-  return row?.createdAt ?? null;
-}
-
 /**
  * Sends one of the two emails to the person's own address. Returns the sentence for staff.
  *
- * No database step is held open here while the login tool works: it needs connections of its own, and a press
- * that kept one while it waited for another could bring the app to a stop when many are sent at once (the
- * automatic security check's point). So two members of staff who press at the very same moment are each told
- * "sent" when one email more went out than before: each press sends its own email, as the person's own button
- * does, and the allowance of the address is kept where emails are written.
+ * Whether THIS press's email was written is told by the step that writes it (`writtenEmails` in src/lib/email.ts),
+ * so a press is told "sent", and written into the history, only for an email of its own: not for one that another
+ * member of staff, or the person, caused in the same moment (Astra's and CodeRabbit's point). No database step is
+ * held open while the login tool works: it needs connections of its own (the automatic security check's point).
  */
 export async function sendLoginEmail(input: { adminId: string; userId: string; kind: LoginEmail }): Promise<string> {
   const [person] = await db.select({ id: schema.user.id, email: schema.user.email, emailVerified: schema.user.emailVerified, closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.userId));
@@ -53,22 +41,25 @@ export async function sendLoginEmail(input: { adminId: string; userId: string; k
   if (input.kind === "confirm" && person.emailVerified) throw new LoginHelpError("This email address is confirmed already. Nothing was sent.");
   const to = person.email.trim().toLowerCase();
   const limit = EMAIL_LIMITS[input.kind];
+  const usedUp = `This address has had ${limit.max} of these emails in the last hour. Nothing was sent.`;
   // The allowance of one address, looked at before the login tool is asked: once it is used up, no further
   // link or code is made that no email would carry (Astra's point). Where emails are written it is kept again.
   const [recent] = await db
     .select({ count: count() })
     .from(schema.emailOutbox)
     .where(and(eq(schema.emailOutbox.to, to), eq(schema.emailOutbox.kind, input.kind), gt(schema.emailOutbox.createdAt, new Date(Date.now() - limit.hours * 3_600_000))));
-  if ((recent?.count ?? 0) >= limit.max) throw new LoginHelpError(`This address has had ${limit.max} of these emails in the last hour. Nothing was sent.`);
-  const before = await newestWritten(to, input.kind);
+  if ((recent?.count ?? 0) >= limit.max) throw new LoginHelpError(usedUp);
   // Without the request of the member of staff: the login tool then finds no login of theirs, and the email is
   // written in the account's own language (src/lib/language-kept.ts).
-  if (input.kind === "confirm") await auth.api.sendVerificationEmail({ body: { email: person.email, callbackURL: "/welcome" } });
-  else await auth.api.requestPasswordReset({ body: { email: person.email, redirectTo: "/reset-password" } });
-  // Where emails are written, a failure is kept from the caller and so is a used-up allowance: so look whether
-  // an email was written, and say nothing was sent when none was.
-  const after = await newestWritten(to, input.kind);
-  if (!after || (before && after.getTime() <= before.getTime())) throw new LoginHelpError("The email could not be written. Nothing was sent. Try again in a moment.");
+  const written: { to: string; kind: EmailKind; saved: boolean }[] = [];
+  await writtenEmails.run(written, async () => {
+    if (input.kind === "confirm") await auth.api.sendVerificationEmail({ body: { email: person.email, callbackURL: "/welcome" } });
+    else await auth.api.requestPasswordReset({ body: { email: person.email, redirectTo: "/reset-password" } });
+  });
+  const mine = written.find((email) => email.to === to && email.kind === input.kind);
+  // None: the login tool wrote no email (it found nothing to send), or writing it failed.
+  if (!mine) throw new LoginHelpError("The email could not be written. Nothing was sent. Try again in a moment.");
+  if (!mine.saved) throw new LoginHelpError(usedUp);
   await recordAdminAction({ adminId: input.adminId, action: LOGIN_EMAILS[input.kind].action, targetUserId: person.id });
   return LOGIN_EMAILS[input.kind].done;
 }
