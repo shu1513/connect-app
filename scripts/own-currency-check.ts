@@ -31,15 +31,29 @@ class Undo extends Error {}
 
 async function main() {
   requireLocalDatabase();
-  const database = new URL(process.env.DATABASE_URL ?? "").pathname.replace(/^\//, "");
-  if (!database.endsWith("_check")) throw new Error(`This script only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
+  const address = new URL(process.env.DATABASE_URL ?? "");
+  const database = address.pathname.replace(/^\//, "");
+  // (The database driver lets "?database=" in the address win over the name in it, so an address that carries one is refused.)
+  if (!database.endsWith("_check") || address.searchParams.has("database")) throw new Error(`This script only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
   const { db, schema } = await import("../src/db");
-  const { eq } = await import("drizzle-orm");
+  const { eq, sql } = await import("drizzle-orm");
   const { addLedgerEntry } = await import("../src/lib/payments/operations");
   const now = new Date();
 
   await db
     .transaction(async (tx) => {
+      // Asked of the database itself, before the first write: the name it answers to, not the one in the address.
+      const [{ name: connected }] = (await tx.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
+      if (!String(connected).endsWith("_check")) throw new Error(`Connected to "${connected}", which is not a database made for checking.`);
+
+      console.log("\n0. Every new column is there, and fills in US dollars by itself (part 2)");
+      const NEW_COLUMNS = ["host_profiles.price_currency", "host_price_changes.currency", "bookings.currency", "calls.currency", "call_extensions.currency", "membership_offers.currency", "membership_agreements.currency", "membership_months.currency", "contributions.currency", "contribution_agreements.currency", "contribution_payments.currency", "owed_by_hand.currency"];
+      const columns = (await tx.execute(sql`select table_name || '.' || column_name as name, column_default as fills, is_nullable as empty_allowed, data_type as kind from information_schema.columns where table_schema = 'public' and column_name in ('currency', 'price_currency')`)) as unknown as { name: string; fills: string | null; empty_allowed: string; kind: string }[];
+      for (const name of NEW_COLUMNS) {
+        const found = columns.find((column) => column.name === name);
+        check(name, found?.fills === "'usd'::text" && found.empty_allowed === "NO" && found.kind === "text", found ?? "missing");
+      }
+
       const person = async (name: string) => {
         const id = `occ-${RUN}-${name}`;
         await tx.insert(schema.user).values({ id, name, email: `${id}@example.test`, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "Australia/Sydney" });
@@ -95,14 +109,19 @@ async function main() {
       await addLedgerEntry(tx, { contributionPaymentId: tipPayment.id, kind: "customer_charge", amountCents: 1000 });
       check("a tip in Australian dollars: its line too", (await linesOf(schema.ledgerEntries.contributionPaymentId, tipPayment.id)).join() === "customer_charge 1000 aud", await linesOf(schema.ledgerEntries.contributionPaymentId, tipPayment.id));
 
-      let refused = "";
-      try {
-        // (Tried in a piece of its own, so that the refusal does not end the whole work.)
-        await tx.transaction(async (inner) => addLedgerEntry(inner, { paymentId: randomUUID(), kind: "customer_charge", amountCents: 100 }));
-      } catch (error) {
-        refused = String((error as { cause?: { message?: string } }).cause?.message ?? (error as Error).message);
+      // A line whose owner does not exist finds no money to take: the database refuses it for the missing money
+      // (its code 23502, on the column "currency"), before it even looks whether the owner exists.
+      for (const [what, owner] of [["payment", { paymentId: randomUUID() }], ["member month", { monthId: randomUUID() }], ["tip", { contributionPaymentId: randomUUID() }]] as const) {
+        let refused: { code?: string; column?: string; message?: string } = {};
+        try {
+          // (Tried in a piece of its own, so that the refusal does not end the whole work.)
+          await tx.transaction(async (inner) => addLedgerEntry(inner, { ...owner, kind: "customer_charge", amountCents: 100 }));
+        } catch (error) {
+          const cause = (error as { cause?: { code?: string; column_name?: string; message?: string } }).cause ?? (error as { code?: string; column_name?: string; message?: string });
+          refused = { code: cause.code, column: cause.column_name, message: cause.message };
+        }
+        check(`a line for a ${what} that does not exist is refused for its missing money, not written in US dollars`, refused.code === "23502" && refused.column === "currency", refused);
       }
-      check("a line for a payment that does not exist is refused, not written in US dollars", refused !== "", refused.slice(0, 120));
 
       throw new Undo();
     })

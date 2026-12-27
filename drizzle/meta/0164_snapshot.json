@@ -1,5 +1,5 @@
 {
-  "id": "7e5cf3c6-f137-4875-9079-55ad77051c4a",
+  "id": "e2435563-8ae6-4200-b478-2f75092f54c9",
   "prevId": "a93d6f17-72ec-4935-bb62-9446c20984db",
   "version": "7",
   "dialect": "postgresql",
@@ -10187,6 +10187,13 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'usd'"
         },
         "payment_id": {
           "name": "payment_id",

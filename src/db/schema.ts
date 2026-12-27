@@ -3992,6 +3992,11 @@ export const owedByHand = pgTable(
     reason: text("reason").notNull(),
     /** The amount as the app told it to the founder, to read. Nothing is worked out from it. */
     amountCents: integer("amount_cents").notNull(),
+    /**
+     * The money of that amount (plans/182): a line can stand without a payment, a take-back or a refund beside
+     * it, so it carries its own. Old rows are US dollars.
+     */
+    currency: text("currency").notNull().default("usd"),
     /** What it is about: the share's payment, and the take-back or the refund where there is one. */
     paymentId: uuid("payment_id").references(() => payments.id, { onDelete: "cascade" }),
     debtId: uuid("debt_id").references(() => hostDebts.id, { onDelete: "cascade" }),

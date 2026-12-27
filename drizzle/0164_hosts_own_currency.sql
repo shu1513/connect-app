@@ -8,4 +8,5 @@ ALTER TABLE "host_price_changes" ADD COLUMN "currency" text DEFAULT 'usd' NOT NU
 ALTER TABLE "host_profiles" ADD COLUMN "price_currency" text DEFAULT 'usd' NOT NULL;--> statement-breakpoint
 ALTER TABLE "membership_agreements" ADD COLUMN "currency" text DEFAULT 'usd' NOT NULL;--> statement-breakpoint
 ALTER TABLE "membership_months" ADD COLUMN "currency" text DEFAULT 'usd' NOT NULL;--> statement-breakpoint
-ALTER TABLE "membership_offers" ADD COLUMN "currency" text DEFAULT 'usd' NOT NULL;
+ALTER TABLE "membership_offers" ADD COLUMN "currency" text DEFAULT 'usd' NOT NULL;--> statement-breakpoint
+ALTER TABLE "owed_by_hand" ADD COLUMN "currency" text DEFAULT 'usd' NOT NULL;
