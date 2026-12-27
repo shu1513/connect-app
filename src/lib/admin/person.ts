@@ -11,6 +11,7 @@ import { unsentEarnings } from "@/lib/payments/collect";
 import { photosForAdmin } from "@/lib/profiles/photo";
 import { callIsOver } from "@/lib/ratings/rules";
 import { identityState } from "@/lib/safety/identity";
+import { signInWaysOf } from "@/lib/facebook-sign-in-store";
 import { PERSON_LIST_PAGE, PERSON_LIST_SHORT, type PersonList } from "./search-rules";
 
 export type PersonFacts = {
@@ -18,6 +19,8 @@ export type PersonFacts = {
   name: string;
   email: string;
   emailConfirmed: boolean;
+  /** The ways this account signs in, by the login tool's names: "credential" (a password), "google", "facebook". */
+  signInWays: string[];
   joinedAt: Date;
   pausedAt: Date | null;
   pausedReason: string | null;
@@ -25,6 +28,8 @@ export type PersonFacts = {
   closedReason: string | null;
   /** The person deleted the account themselves: it is never opened again. */
   deletedByOwner: boolean;
+  /** The person deleted the account and their details were removed: nothing about them is written down any more. */
+  detailsRemoved: boolean;
   /** An admin's own account can be neither paused nor closed here. */
   admin: boolean;
   host: HostFacts | null;
@@ -57,9 +62,10 @@ export type HostFacts = {
 export async function personFacts(id: string, now: Date): Promise<PersonFacts | null> {
   const [person] = await db.select().from(schema.user).where(eq(schema.user.id, id));
   if (!person) return null;
-  const [[admin], [profile]] = await Promise.all([
+  const [[admin], [profile], signInWays] = await Promise.all([
     db.select({ userId: schema.admins.userId }).from(schema.admins).where(eq(schema.admins.userId, id)),
     db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, id)),
+    signInWaysOf(id),
   ]);
   let host: HostFacts | null = null;
   if (profile) {
@@ -96,12 +102,14 @@ export async function personFacts(id: string, now: Date): Promise<PersonFacts | 
     name: person.name,
     email: person.email,
     emailConfirmed: person.emailVerified,
+    signInWays,
     joinedAt: person.createdAt,
     pausedAt: person.pausedAt,
     pausedReason: person.pausedReason,
     closedAt: person.closedAt,
     closedReason: person.closedReason,
     deletedByOwner: person.deletedByOwnerAt !== null,
+    detailsRemoved: person.wipeFinishedAt !== null,
     admin: Boolean(admin),
     host,
   };

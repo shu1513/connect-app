@@ -159,6 +159,21 @@ page, and that video cannot be saved again. She is not told, and she can save an
 
 ## People
 
+**Notes.** On a person's page, under their name. Write down what the next member of staff should know before they
+answer this person: what the person asked, what was done, what was promised. A note is saved with your name and the
+time. Nobody can change or remove one, so write only facts, in words the person could read: they may one day ask for
+a copy. The person never sees the notes, and you never see the notes about your own account. The newest five stand
+open; the older ones are folded under them. When a person has deleted their account, the notes about them are removed
+together with their name.
+
+**Help with logging in.** A person's page says whether their email address is confirmed and how they sign in (a
+password, Google, Facebook). "Send the confirmation email again" stands only while the address is not confirmed.
+"Send a password reset email" sends the person the same email they get from "Forgot password?": they choose the new
+password themselves, by the link in it, within one hour. You never see the link and never see or set a password. Both
+are the person's own buttons pressed for them, so they count against the same allowance: five of each kind to one
+address in an hour. When that is used up, the page says so and nothing is sent. A closed account has neither button.
+The email only ever goes to the address of the account, whoever asked you for it. "Emails" on the same page shows whether it was sent, is waiting, or failed.
+
 **Host profiles.** Nobody approves a host page. It goes live by itself once the host has connected one Instagram,
 YouTube or TikTok account by signing in there. The identity check comes later: a host must pass it before she can
 accept a call, be available now, offer a membership, or keep or propose a time. A page that is not live yet says what

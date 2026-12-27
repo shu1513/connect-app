@@ -25940,3 +25940,103 @@ again", so a double press by a support person was answered with the limit's sent
 limit comes after that look now. The merge of main in between brought one more alert email (a host's new ID,
 `src/lib/safety/new-id.ts`), which goes to masters only too, and main took the numbers 0160 and 0161 for its own database changes
 while this was built, so the admin level is `0162_admin_role.sql`.
+
+## Plan 178, part 4: notes about a person, how they sign in, help with logging in (25 December 2026)
+
+The last of the four parts of `plans/178-admin-for-a-support-team.md`.
+
+**What was built.**
+
+- A table `admin_notes` (`drizzle/0163_admin_notes.sql`): whom the note is about, who wrote it, the text, the time.
+  Its number comes from the form, so the same press sent twice writes one note. `src/lib/admin/notes-rules.ts`
+  (the limits, and a line break kept as one character), `src/lib/admin/notes.ts` (`notesOf`, `addNote`), the
+  action `addNoteAction`, and the section "Notes" on `src/app/admin/people/[id]/page.tsx`: the box, the newest
+  five, the older ones folded.
+- Nobody reads or writes the notes about their own account.
+- The step that removes a deleted person's details (`src/lib/profiles/wiping.ts`) removes the notes about them
+  together with their name.
+- `personFacts` reads how the account signs in; the page says "Signs in with a password and Google"
+  (`signInWords` in `src/lib/admin/words.ts`).
+- `src/lib/admin/login-help.ts` (`sendLoginEmail`) and `sendLoginEmailAction`: "Send the confirmation email
+  again" and "Send a password reset email" call the login tool's own two steps without the member of staff's
+  request, then look whether an email was written (the allowance of one address says nothing when it is used up),
+  and write the step into the history.
+- Left over from part 3, found by the automatic security check after the merge: "I compared: it is her" closed the
+  other open reports of that kind about the host, also one the member of staff had made. It leaves that one open
+  now (`src/lib/safety/reports.ts`), with a point in `scripts/admin-levels-check.ts`.
+- The handbook ("Notes", "Help with logging in"), the plan ("Built" notes, five more lines under what is not built),
+  and the lawyer file (section 125: what is built, question 2 widened).
+
+**Real check.** `scripts/admin-notes-check.ts` against a private database and the running app: 32 points, all
+pass. The first run found one fault: a form sends a line break as two characters, so a note was kept with them and
+a note of exactly 2,000 characters with a line break would have been refused; a line break is kept as one character
+now. `scripts/app-delete-check.ts` got points for the notes of a deleted person (kept while a case holds the name,
+gone with it).
+
+**Not tried:** the emails leaving through the sending service (the check reads them where they are written).
+
+**The automatic security check** read the first commit and found two things, both right, both fixed. A note could
+still be written about a person whose details had been removed after they deleted their account, and it would have
+stayed for ever: `addNote` now holds the person's row, as the removing step does, and refuses with "This person
+deleted their account and their details were removed. Nothing was added."; such a person's page has no notes box.
+And a note the database refused would have been written into the server's log with its text: the action logs only
+the kind of error now, and the one character the database refuses is left out of a note.
+
+**Astra** (GPT-6.3 Astra, high effort, read-only) read commit d9b29c34 and made six points. It found no leak of a
+login link, a password or a note, and called the lock between adding a note and the removing step sound.
+
+Taken:
+
+- *A different note could disappear in silence* (point 3). Anna adds a note, goes back to an old copy of the form
+  with the browser's "Back", writes another text and sends it: the form's number was taken, so nothing was written,
+  and the page said "The note was added." Now the same note sent again is still fine, and anything else is refused
+  with "That form is out of date. Reload the page and write the note again. Nothing was added."
+- *Reset codes were made after the allowance was used up* (point 4). The login tool made a code before the place
+  where emails are written refused the email. The allowance is looked at first now; past it, nothing is asked of
+  the login tool.
+- *A failure where emails are written was called a used-up allowance* (part of point 1). It now says "The email
+  could not be written. Nothing was sent. Try again in a moment."
+- *The check of one's own page used an account with no notes* (point 6). It now puts a note about the test admin
+  there first, written by somebody else, and reads that the admin's own page has nothing of it.
+
+Not taken:
+
+- *Two members of staff pressing at the very same moment, with one email left in the allowance, are both told
+  "sent", with two lines in the history, for one email* (point 1). First taken, with one press at a time for one
+  address, held by a lock in the database. The automatic security check then showed what that cost: the press kept
+  a database connection while the login tool waited for another, and many presses sent at once could have brought
+  the app to a stop. The lock is out again. (Put right after all, another way, when CodeRabbit raised it too: see
+  below.)
+- *A request number in each of the two email forms, and the history line in the same step as the email* (the rest
+  of point 1). A double press sends two emails, as the person's own button does.
+- *An account closed in the moment between the look and the sending still gets the reset email* (point 2). The
+  person's own "Forgot password?" sends that email to a closed account at any time, and it opens nothing: a closed
+  account cannot log in with any password.
+- *"Signs in with a password and Google" for an admin, whom the app does not let in with Google* (point 5). The
+  line says which ways the account has. Working out which of them would be let in today, for whom, is more than
+  the line is for.
+
+**CodeRabbit** (pull request 709) first answered that its limit was reached. The founder had said to wait for it
+this time, so nothing was reviewed in its place: it was asked again a quarter of an hour later and reviewed commit
+22e48648. Four points, all "minor".
+
+Taken:
+
+- *"Sent" for an email the press did not write* (`src/lib/admin/login-help.ts`), Astra's point 1 again: the look
+  "is there a newer email to this address" is true for a press whose own email was dropped when another press, or
+  the person, took the last of the allowance in the same moment. The step that writes an email now tells the caller
+  what became of the emails written inside its own call (`writtenEmails` in `src/lib/email.ts`, a list that
+  travels with the call). A press is told "sent", and written into the history, only for its own email. No lock, and
+  no database step held open.
+- *The check accepted a database address that only ends in "_check"* (`…/connect?application_name=notes_check`).
+  `scripts/admin-notes-check.ts` and `scripts/admin-levels-check.ts` ask the database for its own name now.
+- *A run that did not find a master still made the test admin one when it tidied up.* In both checks the look "is
+  the test admin a master" stands before the part that tidies up.
+
+Not taken:
+
+- *An email written and the history line lost when the app stops between the two.* The email is in the person's
+  list of emails either way; a line written first would stand there for an email that was never written. Rare, and
+  neither order is right every time.
+
+The real check, the levels check, the People checks and the unit tests were run again after these changes.

@@ -5,6 +5,7 @@
  * there through the sending service (see notifications/delivery.ts); while no service is set
  * up, nothing leaves, and the messages can be read on the founder's "Emails" page.
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { withoutSigns } from "@/lib/home/translated";
@@ -27,6 +28,14 @@ export const EMAIL_LIMITS: Record<EmailKind, { max: number; hours: number }> = {
 };
 
 type Email = { to: string; kind: EmailKind; subject: string; text: string };
+
+/**
+ * For a caller that has to know what became of the emails written inside its own call, when something in between
+ * (the login tool) keeps the answer from it: staff's "Send a password reset email" (admin/login-help.ts). Run the
+ * call inside `writtenEmails.run(list, …)`; each email that `sendEmail` deals with in that call is added to the
+ * list: `saved` false when the address's allowance was used up. One that failed is not in the list.
+ */
+export const writtenEmails = new AsyncLocalStorage<{ to: string; kind: EmailKind; saved: boolean }[]>();
 
 /**
  * Writes an email to the outbox. The helper's delivery job sends what is in
@@ -62,6 +71,7 @@ export async function sendEmail(message: Email): Promise<void> {
     });
     return true;
   });
+  writtenEmails.getStore()?.push({ to, kind: message.kind, saved });
   if (!saved) console.warn(`[email] not sent: this address has had too many "${message.kind}" emails recently`);
 }
 

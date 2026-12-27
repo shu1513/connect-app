@@ -7,7 +7,7 @@ import { ACCOUNT_PAUSE, queueCanResumeEmail } from "@/lib/membership/emails";
 import { cleanUpEndedMemberships, pauseMembershipsOf } from "@/lib/membership/state";
 import { pauseContributionsOf, resumeContributionsOf } from "@/lib/contributions/account-pause";
 import { letGoAll } from "@/lib/contributions/ending";
-import { and, desc, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { errorSummary, queueEmail } from "@/lib/email";
 import { lockCalendar, lockMonthsOfCall } from "@/lib/membership/locks";
@@ -485,14 +485,15 @@ export async function closeReport(input: { reportId: string; adminId: string; no
       // And it answers the other open reports of this kind about her that staff's page showed, not only the one
       // whose button was pressed: the door of her next call asks nothing more. A report that came in after the
       // page was drawn stays open: nobody has looked at it (the automatic security check's point). Each closing
-      // is written into staff's record.
+      // is written into staff's record. Never one this member of staff made themselves: that one stays open for
+      // somebody else (plans/178, part 3, "nobody acts on themselves").
       // (The page's moment is in whole milliseconds and the database keeps finer ones: up to the end of that millisecond.)
       const seenAt = input.seenAt ? new Date(input.seenAt) : null;
       if (seenAt && !Number.isNaN(seenAt.getTime())) {
         const others = await tx
           .update(schema.reports)
           .set({ status: "closed", adminNote: input.note, closedBy: input.adminId, closedAt: new Date() })
-          .where(and(eq(schema.reports.reportedId, report.reportedId), eq(schema.reports.reason, STAND_IN), eq(schema.reports.status, "open"), lt(schema.reports.createdAt, new Date(seenAt.getTime() + 1))))
+          .where(and(eq(schema.reports.reportedId, report.reportedId), eq(schema.reports.reason, STAND_IN), eq(schema.reports.status, "open"), ne(schema.reports.reporterId, input.adminId), lt(schema.reports.createdAt, new Date(seenAt.getTime() + 1))))
           .returning({ id: schema.reports.id });
         for (const other of others) await recordAdminAction({ adminId: input.adminId, action: "report closed", targetUserId: report.reportedId, targetId: other.id, detail: input.note }, tx);
       }

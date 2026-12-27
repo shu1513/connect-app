@@ -1893,6 +1893,29 @@ export const adminActions = pgTable(
 );
 
 /**
+ * What staff wrote down about a person, for each other (plans/178-admin-for-a-support-team.md, part 4). A note is
+ * only ever added: no step of the app changes or removes one, and the person never sees them. Its number comes
+ * from the form it was written in, so the same press sent twice writes one note.
+ */
+export const adminNotes = pgTable(
+  "admin_notes",
+  {
+    id: uuid("id").primaryKey(),
+    /** Whom the note is about. */
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Who wrote it. */
+    adminId: text("admin_id")
+      .notNull()
+      .references(() => user.id),
+    text: text("text").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("admin_notes_person_idx").on(t.userId, t.createdAt)],
+);
+
+/**
  * One record per paid call (the call's own payment), and one more for each
  * paid request for more time on that call. Every payment is held, charged,
  * refunded and paid out on its own, for its own stretch of the call.

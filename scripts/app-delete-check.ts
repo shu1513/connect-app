@@ -1403,6 +1403,9 @@ async function main() {
       await Wiping.wipeDeletedAccounts(await dayOf(who, days), { userIds: [who.id], outside: pretendStripe(says) });
       await noteMails();
     };
+    // What staff wrote down about a person (plans/178, part 4). (Written "by" themselves here: the row then goes with their own when this check tidies up.)
+    const staffNotesOn = async (who: { id: string }) => (await db.select({ id: schema.adminNotes.id }).from(schema.adminNotes).where(eq(schema.adminNotes.userId, who.id))).length;
+    const staffNoteOn = (who: { id: string }) => db.insert(schema.adminNotes).values({ id: randomUUID(), userId: who.id, adminId: who.id, text: "They wrote to us about a refund." });
     const lastEmailsOf = (who: { id: string }) => db.select().from(mail).where(eq(mail.dedupeKey, `${Wiping.LAST_EMAIL_KEY}${who.id}`));
     const passwordsOf = async (who: { id: string }) => (await db.select({ id: schema.account.id }).from(schema.account).where(eq(schema.account.userId, who.id))).length;
     /** How many rows of a table fit. */
@@ -1526,6 +1529,7 @@ async function main() {
       const ratingsBefore = await ratingRows();
       const timesBefore = JSON.stringify(await db.select({ type: schema.attendanceEvents.type, who: schema.attendanceEvents.participantIdentity, at: schema.attendanceEvents.providerTime, session: schema.attendanceEvents.participantSessionId }).from(schema.attendanceEvents).where(eq(schema.attendanceEvents.callId, asCustomer.callId)).orderBy(schema.attendanceEvents.id));
 
+      await staffNoteOn(rex);
       await wipeRound(rex, WIPE_FROM_DAYS - 1);
       check("a day before the round takes him, nothing happens", (await userOf(rex)).wipedAt === null && (await passwordsOf(rex)) === 1 && (await noteOf(asCustomer.bookingId)) === `About the call, ${TYPED}`);
       check("(Zoe has not collected her share of his call: that is open for her, and not for him)", (await whyOpen(rex)).length === 0, await whyOpen(rex));
@@ -1534,6 +1538,7 @@ async function main() {
       await wipeRound(rex, WIPE_FROM_DAYS);
       const row = await userOf(rex);
       check("29 days after the deletion, with nothing open: his name is \"A deleted account\" and his address a made-up one that no email can reach", row.name === DELETED_NAME && /^deleted-[0-9a-f-]{36}@deleted\.invalid$/.test(row.email) && row.wipedAt !== null && row.wipeFinishedAt !== null, `${row.name} ${row.email}`);
+      check("staff's note about him is gone with his name", (await staffNotesOn(rex)) === 0);
       check("his picture, time zone, the pause's typed reason and the unsubscribe secret are emptied", row.image === null && row.timeZone === null && row.pausedReason === null && row.unsubscribeToken === null);
       check("he is still closed, still marked as deleted by its owner, still paused, and when he accepted the terms is still there", row.closedAt !== null && row.deletedByOwnerAt !== null && row.pausedAt !== null && row.termsAcceptedAt !== null && row.closedReason === closing.DELETED_BY_OWNER);
       const reopened = await closing.reopenAccount(rex.id).then(() => "opened", (error: Error) => error.message);
@@ -1679,10 +1684,12 @@ async function main() {
       async function holds(label: string, who: Person, reason: RegExp, close: () => Promise<unknown>, more?: { kept?: () => Promise<boolean>; keptWords?: string }) {
         await sendAll();
         stripeAsked.length = 0;
+        await staffNoteOn(who);
         await wipeRound(who, WIPE_FROM_DAYS);
         const mid = await userOf(who);
         const why = await whyOpen(who);
         check(`${label}: it holds. The sign-ins are gone; the name and the address are kept; nothing says "finished" and no last email is written`, mid.wipedAt !== null && mid.wipeFinishedAt === null && mid.name === who.name && mid.email === who.email && (await passwordsOf(who)) === 0 && (await lastEmailsOf(who)).length === 0 && why.some((one) => reason.test(one)), why);
+        check(`${label}: staff's note about them is kept with the name`, (await staffNotesOn(who)) === 1);
         if (more?.kept) check(`${label}: ${more.keptWords}`, await more.kept());
         await close();
         await sendAll();
@@ -1690,6 +1697,7 @@ async function main() {
         const end = await userOf(who);
         const last = await lastEmailsOf(who);
         check(`${label}: once it is closed, the next round finishes, with one last email to the real address`, end.wipeFinishedAt !== null && end.name === DELETED_NAME && last.length === 1 && last[0].to === who.email, `${end.name} ${last.length} ${(await whyOpen(who)).join("; ")}`);
+        check(`${label}: and staff's note about them is gone with the name`, (await staffNotesOn(who)) === 0);
         madeUp.push(end.email);
       }
 

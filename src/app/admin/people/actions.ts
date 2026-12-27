@@ -1,6 +1,8 @@
 "use server";
 
 import { isOwn, OWN_REFUSAL } from "@/lib/admin/levels";
+import { isLoginEmail, LoginHelpError, sendLoginEmail } from "@/lib/admin/login-help";
+import { addNote, NoteError } from "@/lib/admin/notes";
 import { eq } from "drizzle-orm";
 import { RULES } from "@/lib/terms";
 import { redirect } from "next/navigation";
@@ -16,6 +18,7 @@ import { ContributionError, readSum } from "@/lib/contributions/rules";
 import { formatMoney } from "@/lib/payments/access";
 import { MAX_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
 import { decideProfile, ProfileError, setTopPrice, takeAccountOff } from "@/lib/profiles/profiles";
+import { errorSummary } from "@/lib/email";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { moveIdClaim } from "@/lib/safety/id-claims";
 import { identityState, setIdentityAside } from "@/lib/safety/identity";
@@ -301,4 +304,35 @@ export async function takeCallsAgainAsAdminAction(formData: FormData) {
   if (!lifted) back(MISSED_CALLS_WORDS.adminNothing, formData);
   await recordAdminAction({ adminId: admin.id, action: "host takes calls again", targetUserId: userId, detail: away ? "A pause for being away was lifted by an admin." : "A pause for missed calls was lifted by an admin." });
   back(MISSED_CALLS_WORDS.adminLifted(membersTold > 0, away), formData);
+}
+
+/** A note about a person, for the rest of staff (plans/178-admin-for-a-support-team.md, part 4). Both levels. */
+export async function addNoteAction(formData: FormData) {
+  const admin = await requireAdmin();
+  let notice = "The note was added.";
+  try {
+    await addNote({ id: String(formData.get("noteId") ?? ""), adminId: admin.id, userId: String(formData.get("userId") ?? ""), typed: String(formData.get("text") ?? "") });
+  } catch (error) {
+    // The error itself is never written out: a database error quotes the query, with the note in it.
+    if (error instanceof NoteError) notice = error.message;
+    else {
+      console.error(`[admin] a note could not be added (${errorSummary(error)})`);
+      notice = "Something went wrong. The note was not added. Please try again.";
+    }
+  }
+  back(notice, formData);
+}
+
+/** "Send the confirmation email again" and "Send a password reset email": the person's own buttons, pressed for them (part 4). Both levels. */
+export async function sendLoginEmailAction(formData: FormData) {
+  const admin = await requireAdmin();
+  const kind = String(formData.get("kind") ?? "");
+  let notice = "Nothing was sent.";
+  try {
+    if (isLoginEmail(kind)) notice = await sendLoginEmail({ adminId: admin.id, userId: String(formData.get("userId") ?? ""), kind });
+  } catch (error) {
+    notice = error instanceof LoginHelpError ? error.message : "Something went wrong. The email may not have been sent: look at their emails below.";
+    if (!(error instanceof LoginHelpError)) console.error(`[admin] a login email asked for by staff failed (${errorSummary(error)})`);
+  }
+  back(notice, formData);
 }
