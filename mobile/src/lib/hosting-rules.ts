@@ -126,11 +126,16 @@ export function isHosting(value: unknown): value is AppHosting {
 /** What the form holds while it is being filled in. Everything as typed: the server tidies and judges it. */
 /**
  * Whether the two answers to "business or private" stand beside each other, as the website draws them: only when
- * there are exactly two and both are short. A server from before sends long ones, and another language may have
- * long words: then they stand under each other, each on a row of its own.
+ * there are exactly two, both are short, and the phone has room for them. A server from before sends long ones,
+ * another language may have long words, a small phone is narrow and large text is wide: then they stand under
+ * each other, each on a row of its own. `room`: the screen's width in points and how much larger than usual the
+ * person has set their text (1 is usual).
  */
-export const besideEachOther = (choices: readonly { label: string }[]): boolean => choices.length === 2 && choices.every((one) => one.label.trim().length <= BESIDE_AT_MOST);
+export const besideEachOther = (choices: readonly { label: string }[], room: { width: number; fontScale: number }): boolean =>
+  choices.length === 2 && choices.every((one) => one.label.trim().length <= BESIDE_AT_MOST) && room.width / Math.max(room.fontScale, 1) >= BESIDE_FROM_WIDTH;
 const BESIDE_AT_MOST = 16;
+/** The narrowest screen, at usual text, on which "As a business" still stands on one line in its half. */
+const BESIDE_FROM_WIDTH = 360;
 
 export type ProfileForm = { displayName: string; handle: string; about: string; price: string; country: string; languages: string[]; sellerKind: string | null; agreed: boolean };
 

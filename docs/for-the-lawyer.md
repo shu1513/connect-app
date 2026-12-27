@@ -8492,7 +8492,10 @@ the Host Agreement.', right above the button with those words. The names in the 
 links in the app; the link stands on the line above it. After the press the app asks once more
 "Create your host profile?", with a button that has the same words, before anything is sent.
 The app's box on the Hosting screen says 'By pressing "Save" you agree to the Host Agreement.'
-(or with "and the Identity Check Notice"). Copies of the app that people have not updated keep
+(or with "and the Identity Check Notice"). **Changed on 27 December 2026, asked for by the founder:**
+in the app the name "Host Agreement" inside the line is now the link that opens the exact version,
+as on the website, and the separate link "Read the Host Agreement" above the line is gone (it
+stays only where an app still shows the box with its tick). Copies of the app that people have not updated keep
 showing the box with its tick, and the server keeps refusing their form when it is not ticked.
 That is why 1.3 keeps the sentence about the app's box.
 
@@ -8509,8 +8512,8 @@ That is why 1.3 keeps the sentence about the app's box.
    box?
 5. Until now "I have read and accept" was said by the host. Now nothing says that she has read
    it. Does that matter anywhere?
-6. In the app the document's name inside the line is plain text, and the link "Read the Host
-   Agreement" stands on the line above. Is that as good as a link inside the line?
+6. (No longer open: since 27 December 2026 the name inside the app's line is the link, as on the
+   website.)
 
 ## 130. A host's own currency (new, plan 182, 27 December 2026; asked for by the founder; a plan only, nothing is built)
 
@@ -8598,10 +8601,11 @@ read again by the builder on eur-lex.europa.eu and legislation.govt.nz):
 **Why none of the five ideas was built** (Astra's reasons, which the builder shares):
 
 - "Both": an agreement about which rules apply gives us no answer to pass on to the customer.
-- Outside the European Union only: the rule protects the customer where he lives. A host in the United
-  States can be booked by a customer in Germany.
-- Every host a private person: a host who takes paid calls regularly is a trader in Europe whatever an
-  agreement calls her, and showing her as private is the practice Annex I, point 22 forbids.
+- Asked in the European Union only, and nowhere else: the rule protects the customer where he lives. A
+  host in the United States can be booked by a customer in Germany.
+- Every host a private person: a host who takes paid calls regularly is likely to be a trader in Europe
+  whatever an agreement calls her (it is decided case by case, by what she really does: Kamenova), and
+  showing a trader as private is the practice Annex I, point 22 forbids.
 - Every host a business: a real hobbyist would be shown as a business, and the customer would be told
   of rights he does not have. (A marketplace that truly admits only businesses could do it; this one
   does not want to turn private people away.)

@@ -7,8 +7,9 @@ import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
 import { applyBody, changeBody, countryStartOf, guidedAfter, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
-import { pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
+import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
+import { PressLine } from "@/hosting/press-line";
 import { SellerChoice } from "@/hosting/seller-choice";
 import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
@@ -163,6 +164,7 @@ export default function HostProfileScreen() {
   const change = (part: Partial<ProfileForm>) => (sending ? undefined : setForm((now) => (now ? { ...now, ...part } : now)));
   const labelOf = (choices: AppChoice[], value: string) => choices.find((one) => one.value === value)?.label ?? "";
   const pressLine = applying ? pressSaid(rules, own.create, agreements) : null;
+  const pressLineParts = applying ? pressParts(rules, own.create, agreements) : null;
 
   /** `pressed`: for a new profile, the documents that stood on the screen at the press, and whether the line stood there. */
   async function send(pressed?: { agreements: AppHosting["agreements"]; byButton: boolean }) {
@@ -381,11 +383,17 @@ export default function HostProfileScreen() {
 
       {applying ? (
         <Card>
-          {agreements.map((one) => (
-            <TextLink key={one.name} label={readSaid(one)} onPress={() => void openWebsite(one.href)} />
-          ))}
-          {/* No box is ticked (the founder, 26 December 2026): one line above the button names it. A server from before sends no such line: the tick, as before. */}
-          {pressLine ? <Words>{pressLine}</Words> : <Tick label={tickSaid(rules, agreements)} checked={form.agreed} onChange={(agreed) => change({ agreed })} />}
+          {/* No box is ticked (the founder, 26 December 2026): one line above the button names it, and the document's name in it is the link (27 December). A server from before sends no such line: each document's link and the tick, as before. */}
+          {pressLineParts ? (
+            <PressLine parts={pressLineParts} agreements={agreements} />
+          ) : (
+            <>
+              {agreements.map((one) => (
+                <TextLink key={one.name} label={readSaid(one)} onPress={() => void openWebsite(one.href)} />
+              ))}
+              <Tick label={tickSaid(rules, agreements)} checked={form.agreed} onChange={(agreed) => change({ agreed })} />
+            </>
+          )}
         </Card>
       ) : null}
 

@@ -26198,7 +26198,7 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
 ## "Business or private" in one short line (27 December 2026)
 
 - The founder wanted a new host to choose less. Four ideas of his and one of the builder's (cover "both"; ask only
-  outside Europe; every host private; "(most common)"; every host a business) were checked against the law by Astra
+  in the European Union; every host private; "(most common)"; every host a business) were checked against the law by Astra
   before anything was built, and none was built: `docs/for-the-lawyer.md`, point 131, says why.
 - Built: the words only (`src/lib/profiles/host-terms-words.ts`). "How do you offer paid calls?", "Privately",
   "As a business". The sentence under the choices (`sellerHint`) is gone.
@@ -26214,4 +26214,12 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
   Payment Terms 12.2 in the cancelling rules; a business host's name and address (the founder will not show
   them); tax reporting. All are questions in point 131.
 - Other languages show these three sentences in English until the next round of translating.
+- Astra's check of the code (27 December 2026), three points, all taken: the two choices stand beside each other
+  only where the phone has room (`besideEachOther` now also takes the screen's width and the person's text size);
+  two sentences in the records were worded wrongly ("is a trader" is "is likely to be a trader"; "ask only
+  outside Europe" was the wrong way round).
+- Asked for by the founder the same day, in the phone apps: "Read the Host Agreement" above the line is gone, and
+  the name "Host Agreement" inside 'By pressing "…" you agree to the Host Agreement.' is the link, as on the
+  website (`pressParts` in `mobile/src/lib/hosting-tick.ts`, tested; `mobile/src/hosting/press-line.tsx`). On the
+  profile form and in the box. Where an older server makes the app draw the tick, the link above it stays.
 
