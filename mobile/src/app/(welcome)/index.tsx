@@ -7,10 +7,9 @@ import { useLanguage, useWords } from "@/lib/language";
 import { forgetHomeWord, useHomeWord } from "@/lib/home-word";
 import { useOpening } from "@/lib/opening";
 import { gotThrough } from "@/lib/opening-rules";
-import { openWebsite } from "@/lib/website";
 import { isWelcome } from "@/lib/where-rules";
 import { AgreementWords } from "@/ui/agreement-words";
-import { Button, Loading, MarkedWords, Notice, Page, Problem, TextLink, Tick, Words } from "@/ui/pieces";
+import { Button, Loading, Notice, Page, Problem, TextLink, Tick, Words } from "@/ui/pieces";
 import { say } from "../../../../src/lib/home/say";
 
 /** The phone's own time zone, as the phone names it; null if it will not say. */
@@ -143,9 +142,8 @@ export default function Welcome() {
       <Words soft>{step.words}</Words>
       {step.adult ? <Tick label={signIn.adult} checked={adult} onChange={setAdult} /> : null}
       {problem ? <Notice>{problem}</Notice> : null}
-      <AgreementWords step={step} />
+      <AgreementWords step={step} privacy={signIn.privacy} />
       <Button label={step.button} busy={busy} disabled={step.adult && !adult} onPress={() => void submit()} />
-      <MarkedWords soft sentence={signIn.privacy} links={{ privacy: () => void openWebsite("/privacy") }} />
       <TextLink
         label={`${welcome.notYou} ${frame.signOut}`}
         onPress={() =>

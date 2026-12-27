@@ -36,3 +36,22 @@ export function AgreementSentence({ sentences, button, agreements, language }: {
   );
   return <Marked sentence={said} marks={marks} />;
 }
+
+/**
+ * "See our Privacy Policy.", at the end of the same paragraph (`privacy`, src/lib/home/sign-in-words.ts). It is a
+ * sentence of its own on purpose: that policy is shown and never agreed to (docs/legal/README.md, section 1).
+ */
+export function SeePrivacy({ sentence }: { sentence: string }) {
+  return (
+    <Marked
+      sentence={sentence}
+      marks={{
+        privacy: (name) => (
+          <Link href="/privacy" target="_blank" className="font-medium text-blue-700 underline underline-offset-2">
+            {name}
+          </Link>
+        ),
+      }}
+    />
+  );
+}

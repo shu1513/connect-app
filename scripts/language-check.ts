@@ -342,7 +342,7 @@ async function main() {
       const petra = await idOf("petra");
       let got = await page(petras, "/welcome");
       check("the welcome step in German: its title, its greeting with her name, the tick", got.status === 200 && got.said.includes("Ein letzter Schritt") && got.said.includes("Willkommen, Language petra. Deine E-Mail-Adresse ist bestätigt.") && got.said.includes("Ich bin 18 Jahre oder älter."), `${got.status} ${got.to}`);
-      const sentence = /<p[^>]*data-agreement-sentence[^>]*>([\s\S]*?)<\/p>/.exec(got.html)?.[1] ?? "";
+      const sentence = /<span[^>]*data-agreement-sentence[^>]*>([\s\S]*?)<\/span>/.exec(got.html)?.[1] ?? "";
       const sentenceSaid = sentence.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "");
       check("the sentence beside the button names the button's own German words and the three documents", sentenceSaid === "Wenn du auf „Registrierung abschließen“ drückst, stimmst du diesen Dokumenten zu: Terms of Service, Payment Terms und Community Rules.", sentenceSaid);
       const linked = linksOf(sentence);
@@ -373,7 +373,7 @@ async function main() {
       await ask(olafs, "GET", await linkFor("olaf"));
       const olaf = await idOf("olaf");
       got = await page(olafs, "/welcome");
-      const englishDrawn = /<p[^>]*data-agreement-sentence[^>]*>([\s\S]*?)<\/p>/.exec(got.html)?.[1] ?? "";
+      const englishDrawn = /<span[^>]*data-agreement-sentence[^>]*>([\s\S]*?)<\/span>/.exec(got.html)?.[1] ?? "";
       const english = englishDrawn.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"');
       check("an English browser: the welcome step word for word as before, with the same three links", got.said.includes("One last step") && got.said.includes("Welcome, Language olaf. Your email address is confirmed.") && english === 'By pressing "Finish sign-up" you agree to the Terms of Service, the Payment Terms and the Community Rules.' && linksOf(englishDrawn).join(" | ") === dueLinks.join(" | "), english);
       check("he finishes the step, with what the page carried", (await welcome(olaf, got.html)) === "done");

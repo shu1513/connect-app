@@ -9,7 +9,7 @@ import { authClient } from "@/lib/auth-client";
 import { FACEBOOK } from "@/lib/facebook-sign-in";
 import { SIGN_IN_WORDS, type SignInWords } from "@/lib/home/sign-in-words";
 import { googleNote, type InAppBrowser } from "@/lib/in-app-browser";
-import { AgreementSentence, type AgreementShown } from "./agreement-sentence";
+import { AgreementSentence, SeePrivacy, type AgreementShown } from "./agreement-sentence";
 import { Marked } from "./marked";
 import { OwnTimeZone } from "./own-time-zone";
 import { usePageLanguage } from "./page-language";
@@ -370,27 +370,18 @@ export function SignUpForm({ ways, inApp, next, step, words }: { ways: OutsideSi
             <input type="checkbox" name="adult" required className="mt-1" />
             <span>{words.adult}</span>
           </label>
-          <p className="text-sm" data-agreement-sentence>
+          <p className="text-sm">
             {/* The sentence names the button's own words and stands right above it, and the links look like links: as on
                 the welcome step (docs/legal/lawyer-review-2026-12-03.md, point 1). It must never move away from the button. */}
-            <AgreementSentence sentences={[words.agreeOne, words.agreeTwo, words.agreeThree]} button={words.createAccount} agreements={step.agreements} language={language} />
+            <span data-agreement-sentence>
+              <AgreementSentence sentences={[words.agreeOne, words.agreeTwo, words.agreeThree]} button={words.createAccount} agreements={step.agreements} language={language} />
+            </span>{" "}
+            <SeePrivacy sentence={words.privacy} />
           </p>
           <Problem text={error} />
           <button type="submit" disabled={busy} className={primary}>
             {busy ? words.creating : words.createAccount}
           </button>
-          <p className="text-sm opacity-70">
-            <Marked
-              sentence={words.privacy}
-              marks={{
-                privacy: (said) => (
-                  <Link href="/privacy" target="_blank" className="underline underline-offset-2">
-                    {said}
-                  </Link>
-                ),
-              }}
-            />
-          </p>
         </form>
         <GoogleNoteUnder ways={ways} inApp={inApp} page="signup" next={afterWelcome(next)} errorTo={carrying("/login", next)} />
         <p className="mt-4 text-sm">

@@ -8323,3 +8323,16 @@ the build:
     on hold and when a hold last ended, and one line for each face check, also one that is
     not tied to a call. Is the period we propose for those lines (3 years after the account is
     closed) right for these too?
+
+## 127. The Privacy Policy is named in the sign-up paragraph (new, 26 December 2026; asked for by the founder; built on the website and in the phone apps)
+
+Before, a line of its own under the button said "Our Privacy Policy explains what we do with
+your information." That line is gone. The paragraph right above the button now reads: 'By
+pressing "Create account" you agree to the Terms of Service, the Payment Terms and the Community
+Rules. See our Privacy Policy.' The last step of signing up, and the screen for a new version of
+the terms, end the same way. The policy's name is a link. As before it is shown and not agreed
+to, and no acceptance of it is recorded.
+
+1. Is "See our Privacy Policy." enough to tell people about the policy at the moment they give
+   us their information, in the United States, the EU and the UK?
+2. Does its place, right after the documents a person agrees to, blur that it is not one of them?
