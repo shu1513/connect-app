@@ -23,7 +23,8 @@ Yes. And three more things he said the same day (27 December 2026):
   customer's country's currency yes? (if they differ)".
 - On a tip, after reading that a part of its card fee can stay with Connect: "I thought that Creator Blvd
   doesn't take any percentage out of tips", and: "so how about show how much Tom really receives at the card
-  step? this way we would have the exact right amount?"
+  step? this way we would have the exact right amount?" Then: "should we do the same exact fee for US dollar
+  tips too?", and after hearing what it changes: "Yes, write it in".
 
 ## For the founder: what changes
 
@@ -81,7 +82,9 @@ Yes. And three more things he said the same day (27 December 2026):
     receives before the customer confirms. Of a A$10.00 tip Tom receives A$9.53 with Mia's Australian card
     (Stripe's fee A$0.47) and A$9.35 with Sam's American card (A$0.65). Today it is one rate for every card,
     shown before the card step, and with Mia's card about 19 Australian cents of it would have stayed with
-    Connect.
+    Connect. **The same for a tip in US dollars, for every host.** Maya is a host in the United States: of a
+    $10.00 tip she receives $9.41 with an American card, as today, and $9.26 with a card from abroad, which
+    costs Stripe 1.5% more. Today she gets $9.41 there too, and Connect pays the 15 cents.
 13. **A customer in a country outside the 39.** Recommended: he sees the rough figure in his own currency
     whenever the daily rate list has it (the common ones are there), and in US dollars otherwise.
 
@@ -102,11 +105,12 @@ rounded, and how an old copy of a phone app is kept from showing a wrong price.
 6. **The fee is looked up by the host's country and her currency,** and written on the payment, as today. For
    Australian dollars: Stripe's price for Australia without the 2% for the exchange, its fixed amount in
    Australian cents, and Connect's 2%. That is 3.65% and 30 Australian cents with an Australian card, and 5.5% and
-   30 Australian cents with any other card. For US dollars the fee stays what it is today. A tip in the
-   host's own currency has no fee for hosting, and its payment processing fee is Stripe's price for the card
-   that pays it (decision 12): 1.65% and 30 Australian cents with an Australian card, 3.5% and 30 Australian
-   cents with any other. This changes plans/117 and `hostWayTipTerms` for these tips, which take the price for a
-   card from another country whatever the card.
+   30 Australian cents with any other card. For US dollars the fee stays what it is today. A tip, in
+   any currency, has no fee for hosting, and its payment processing fee is Stripe's price for the card that pays
+   it (decision 12). In Australian dollars: 1.65% and 30 Australian cents with an Australian card, 3.5% and 30
+   Australian cents with any other. In US dollars for a host in the United States: 2.9% and 30 cents with an
+   American card, 4.4% and 30 cents with any other. This changes plans/117 (its decisions 2 and 3),
+   `TIP_FEE_TERMS` and `hostWayTipTerms`, which take one rate whatever the card.
 7. **Three amounts stay apart:** what the customer agreed to and was charged; what arrived in the host's Stripe
    account and went to her bank; and the rough figure. The first two are in the books. The third never is.
 8. **The rough figure never stops a booking.** With no rate, or a rate older than a week, the price stands alone.
@@ -217,8 +221,9 @@ a card price in another currency, and the choice of both together is left out.
 **Part 8. Sam's tip.** `contributions/charge.ts` asks for `usd`: it uses the tip's currency, which is the
 currency of the call. `tips.ts`, `tip-start.ts`, `tip-rules.ts`: the suggested amounts and the least tip in the
 host's currency (decision 8). Decision 12: today the summary before the card step says what the host receives
-and is what the customer agrees to (`tip-start.ts`); for a tip in the host's own currency that line moves to
-the card step, where the card is known, and what is agreed to is the amount shown there. A saved card's
+and is what the customer agrees to (`tip-start.ts`); for every tip, in US dollars too, that line moves to
+the card step, where the card is known, and what is agreed to is the amount shown there. The piece for
+US-dollar tips needs nothing else of this plan and can be built by itself, before the rest. A saved card's
 country is known at once. For a card typed there, to be tried before building: Stripe tells the card's country
 once the card is entered and before the last press. If the card is changed, the line follows it. The $1,000
 waiting rule (`rules.ts`, `countPair`) counts each currency by itself, with A$1,000.00 as the line for
@@ -298,11 +303,6 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 - **The UK, Europe, Canada and Switzerland.** On today's way of paying them the money would be exchanged twice
   (tried, above). It waits for Stripe's answer.
 - **Projects in another currency.** Projects are closed to hosts in the six countries.
-- **The exact card fee for a tip in US dollars.** Decision 12 is written for tips in a host's own currency.
-  US-dollar tips keep today's one rate (plans/117). With the exact fee a host in the United States would
-  receive less of a tip paid with a card from abroad, where today Connect pays the difference; whether to
-  change that too is the founder's to decide.
-
 ## The two plans, and what was taken from each
 
 - **From both:** not now; the host chooses; everyone is charged the host's currency; the saving goes to the
