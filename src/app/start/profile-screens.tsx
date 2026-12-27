@@ -137,11 +137,18 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
   const [asking, setAsking] = useState(false);
   // The money of her price follows the country she picks: its first word (her own money) is chosen with it.
   const [country, setCountry] = useState(start.country);
-  const moneys = money.byCountry[country] ?? [];
+  const moneys = Object.hasOwn(money.byCountry, country) ? money.byCountry[country] : [];
   const [currency, setCurrency] = useState(made || moneys.some((one) => one.value === start.priceCurrency) ? start.priceCurrency : "usd");
+  // (What the tab keeps reads the money from here, not from the form: the form's own change is told to `keep`
+  // before the bar is drawn anew for another country.)
+  const moneyNow = useRef(currency);
+  function pickMoney(next: string) {
+    moneyNow.current = next;
+    setCurrency(next);
+  }
   function pickCountry(code: string) {
     setCountry(code);
-    setCurrency(money.byCountry[code]?.[0]?.value ?? "usd");
+    pickMoney(Object.hasOwn(money.byCountry, code) ? (money.byCountry[code][0]?.value ?? "usd") : "usd");
   }
   const form = useRef<HTMLFormElement>(null);
   const first = useRef<HTMLDivElement>(null);
@@ -151,7 +158,7 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
   function keep(next: Part = part) {
     if (made || !form.current) return;
     const sent = new FormData(form.current);
-    const kept: Kept = { displayName: text(sent.get("displayName")), handle: text(sent.get("handle")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text), price: text(sent.get("price")), priceCurrency: text(sent.get("priceCurrency")) || "usd", country: text(sent.get("country")), sellerKind: text(sent.get("sellerKind")), part: next };
+    const kept: Kept = { displayName: text(sent.get("displayName")), handle: text(sent.get("handle")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text), price: text(sent.get("price")), priceCurrency: moneyNow.current, country: text(sent.get("country")), sellerKind: text(sent.get("sellerKind")), part: next };
     read = { key: storeKey, kept };
     try {
       window.sessionStorage.setItem(storeKey, JSON.stringify(kept));
@@ -269,7 +276,7 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
 
       <div ref={second} className="space-y-4" style={hide("price")}>
         {!scripted && <h2 className={warm.title}>{said.priceTitle}</h2>}
-        <PriceField labels={money.labels} choices={moneys} currency={currency} price={start.price} limits={money.limits} onCurrency={setCurrency} />
+        <PriceField labels={money.labels} choices={moneys} currency={currency} price={start.price} limits={money.limits} onCurrency={pickMoney} />
         {/* Her country is asked once: afterwards it is changed on the Hosting page (plans/83). */}
         {!made && (
           <label className="block text-sm">

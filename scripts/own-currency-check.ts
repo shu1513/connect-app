@@ -94,6 +94,9 @@ async function main() {
       check("Tom, in Australia, can choose: his own money first, then US dollars", (await priceCurrencyChoices(db, await profileOf(tom))).join(",") === "aud,usd");
       check("Maya, in the United States, is named too and still has no choice", (await priceCurrencyChoices(db, await profileOf(maya))).length === 0);
       check("someone who applies is still offered none: nobody without a profile can be named", Object.keys(await newHostCurrencyChoices([{ code: "AU" }])).length === 0);
+      const ned = await person("ned");
+      await apply(ned, "AU");
+      check("Ned, in Australia but not named, has no choice, and asking for Australian dollars is refused", (await priceCurrencyChoices(db, await profileOf(ned))).length === 0 && (await said(() => save(ned, 4000, "aud"))) === cannot && (await profileOf(ned)).priceCurrency === "usd");
       check("Maya asking for Australian dollars is refused", (await said(() => save(maya, 4000, "aud"))) === cannot && (await profileOf(maya)).priceCurrency === "usd");
       check("a money that is no price's money is refused", (await said(() => save(tom, 4000, "gbp"))) === cannot && (await said(() => save(tom, 4000, "constructor"))) === cannot);
       // A top price of his own from the founder, in the money he has.
@@ -114,6 +117,14 @@ async function main() {
       console.log("\n5. From his first request on, his money stays (decision 7)");
       const mia = await person("mia");
       const startsAt = new Date(now.getTime() - DAY);
+      const request = async (over: { requestedAt?: Date; endedAt?: Date }) => (await db.insert(schema.bookings).values({ hostId: tom, customerId: mia, startsAt: new Date(now.getTime() + DAY), endsAt: new Date(now.getTime() + DAY + 30 * MIN), lengthMinutes: 30, breakMinutes: 2, pricePer15Cents: 5000, totalCents: 10_000, freeCancelMinutes: 0, stage: "card", requestKey: `occ-${randomUUID()}`, currency: "aud", ...over }).returning({ id: schema.bookings.id }))[0].id;
+      const dropped = await request({ endedAt: now });
+      check("a request whose card was never entered and that was dropped fixes nothing: Tom still has the choice", (await priceCurrencyChoices(db, await profileOf(tom))).join(",") === "aud,usd");
+      await db.delete(schema.bookings).where(eq(schema.bookings.id, dropped));
+      const open = await request({});
+      check("one whose card step is still open does: it can become a request in the next minute", (await priceCurrencyChoices(db, await profileOf(tom))).length === 0);
+      await db.delete(schema.bookings).where(eq(schema.bookings.id, open));
+      check("and with it gone again he has the choice back", (await priceCurrencyChoices(db, await profileOf(tom))).length === 2);
       await db.insert(schema.calls).values({ hostId: tom, customerId: mia, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), roomName: `occ-${randomUUID()}`, closedAt: startsAt, pricePer15Cents: 5000, currency: "aud" });
       check("Tom has no choice any more, and the field shows his money without a bar", (await priceCurrencyChoices(db, await profileOf(tom))).length === 0 && (await priceFieldOf(db, await profileOf(tom))).currency === "aud");
       check("a save that asks for US dollars is refused", (await said(() => save(tom, 5000, "usd"))) === cannot && (await profileOf(tom)).priceCurrency === "aud");
@@ -139,6 +150,7 @@ async function main() {
       check("afterwards the founder's switch is as it was", after.ownCurrency === before.ownCurrency && after.ownCurrencyHosts.join(",") === before.ownCurrencyHosts.join(","));
       if (ids.length > 0) {
         await db.transaction(async (tx) => {
+          await tx.delete(schema.bookings).where(inArray(schema.bookings.hostId, ids));
           await tx.delete(schema.calls).where(inArray(schema.calls.hostId, ids));
           await tx.delete(schema.hostPriceChanges).where(inArray(schema.hostPriceChanges.hostId, ids));
           await tx.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));

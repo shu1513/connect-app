@@ -74,8 +74,9 @@ Yes. And three more things he said the same day (27 December 2026):
 9. **What a collection of earnings costs Tom: decided by the founder (27 December 2026).** "We can not lose that
    money": Tom pays what Stripe really charges for moving his earnings to his bank, and Connect pays none of it.
    Stripe's Australian price list gives 0.25% of the payment and A$0.25, so a collection of A$75.30 costs him 44
-   cents, not a flat 25. Stripe sends that bill to Connect, not to Tom, so the app takes exactly that out of his
-   collection. He is told ahead of time (the founder: "so Tom is clear about this"): among his fee lines ("Each
+   cents, not a flat 25. Stripe sends that bill to Connect, not to Tom, so the app takes it out of his
+   collection: worked out from Stripe's published rate on everything he collects, rounded up to a whole cent, so
+   it is never less than Stripe's bill (and at most a cent more). He is told ahead of time (the founder: "so Tom is clear about this"): among his fee lines ("Each
    collection costs 0.25% plus 25 cents, which is Stripe's charge."), under his country when he starts, and as
    the exact amount before he confirms a collection (part 9). The numbers are each country's own (the founder:
    "people in different countries may get different things"): a US dollar price keeps its 25 cents, and each
@@ -340,8 +341,9 @@ on the server when he saves. The founder's top price for one host carries its cu
 place on the founder's settings page yet, on purpose: that comes with the last part, so nobody opens the choice
 while a customer would still be charged in US dollars. `profiles/price-currency.ts` is the one place that says
 who has the choice: her country has a money of its own on the fee list, the switch is open for her, and nothing
-with an amount stands with her yet (a request, a call, a membership she offers or has, a project or thank-you, a
-debt: decision 7). `createHostProfile` and `updateHostProfile` take `priceCurrency`; without it a new profile is
+with an amount stands with her yet (a request that was sent or whose card step is open, a call, a membership she
+offers or has, a contribution to a project or a thank-you, a debt: decision 7; a request dropped before its card
+was entered never reached her and fixes nothing, as for her country in plan 83). `createHostProfile` and `updateHostProfile` take `priceCurrency`; without it a new profile is
 in US dollars and an existing one keeps its money (an older app, a form without the bar). Anything else than her
 choice is refused with one sentence, "The currency of your price cannot be changed." Her price is judged by the
 limits of its money and refused in its words ("…at least A$1.00…"). With another money a top price of her own
@@ -358,6 +360,9 @@ and takes `priceCurrency`.
 
 The collection charge (decision 9, the founder on 27 December 2026): `collectionChargeOf` in `pricing.ts`. In
 Australian dollars it is 0.25% of what is collected, rounded up, and 25 cents; in US dollars 25 cents as before.
+It is taken whole: where the largest share cannot carry it, the rest comes from the next largest (in US dollars
+it is still one share's, as always). One exception stays as the Host Agreement has it (7.7): a closed account's
+rest of no more than the charge is sent whole.
 She is told ahead of time: the last of her fee lines reads "Each collection costs 0.25% plus 25 cents, which is
 Stripe's charge.", and the same sentence stands in the note under her country once she chose its own money
 (`signUpOwnMoneyNotesSaid`, with her fee worked out in that money). The exact amount before she confirms a
@@ -368,7 +373,18 @@ everyone; the choice gone after a first call; the top price; the price graph); a
 database: the bar on "My price" follows the country, a profile was made at A$45.00, and the Hosting page shows
 "At A$45.00 per 15 minutes you get A$43.06 with a card from Australia."
 
-For the parts that follow: every step that writes a promise reads the money of her price in its own step (a
+*Astra's check of part 4 (ready with changes).* Taken: the charge taken whole from many small shares; a dropped
+card-step request no longer fixes her money; the money of a new profile is checked inside its own step, for the
+country that is saved; the bar only once the page's script runs, with a label of its own for a screen reader;
+what stands under the price about her saved money is taken away while another one is picked (website and apps);
+the tab keeps the money that is shown; the app keeps her pick only while the bar still offers it; the founder's
+top-price form no longer says "US dollars". Not taken: a lock between the founder's switch and a save that is on
+its way (a profile made in the moment the switch is closed keeps its money, and closing takes no host's money
+away anyway). For part 9: `collect.ts` (three places), `own-account-collect.ts` (it expects one share to carry
+the charge) and `become-words.ts` still read the flat charge, and the flat 25 cents is named in
+`collect-refusals.ts`, `earnings-box-words.ts`, `payout-email-words.ts` and `delete-words.ts`.
+
+For the parts that follow: every step that writes a promise must read the money of her price in its own step (a
 request written at the very moment she changes her money keeps the money it was written in, and nothing else
 breaks: a promise keeps its money). Until part 5 her public page still writes her price with a plain "$".
 `changeOwnCountry` and a move still leave the money of her price alone: part 11.

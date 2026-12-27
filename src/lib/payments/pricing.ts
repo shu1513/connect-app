@@ -340,6 +340,21 @@ export function collectionAmounts(
   if (options.wholeIfSmall && total <= charge) return total > 0 ? shares.map((share) => ({ id: share.id, amountCents: share.shareCents, payoutFeeCents: 0 })) : null;
   if (!largest || total <= charge) return null;
   const carrier = largest;
+  // Where the charge grows with the amount (Australian dollars) it is Stripe's own price, and Connect pays none of
+  // it (plans/182, decision 9): what the largest share cannot carry is taken from the next largest, and so on.
+  // More than the charge is ready in all, so it is always taken whole.
+  if (priceLimitsOf(options.currency).payoutFeeBps > 0) {
+    const bySize = shares.map((share, at) => ({ share, at })).sort((a, b) => b.share.shareCents - a.share.shareCents || (a.share.id < b.share.id ? -1 : a.share.id > b.share.id ? 1 : a.at - b.at));
+    const taken = new Array<number>(shares.length).fill(0);
+    let left = charge;
+    for (const { share, at } of bySize) {
+      if (left === 0) break;
+      taken[at] = Math.min(left, share.shareCents);
+      left -= taken[at];
+    }
+    return shares.map((share, at) => ({ id: share.id, amountCents: share.shareCents - taken[at], payoutFeeCents: taken[at] }));
+  }
+  // US dollars, as always: from the largest share only, and never more than that share.
   return shares.map((share) => {
     const payoutFeeCents = share === carrier ? Math.min(charge, share.shareCents) : 0;
     return { id: share.id, amountCents: share.shareCents - payoutFeeCents, payoutFeeCents };

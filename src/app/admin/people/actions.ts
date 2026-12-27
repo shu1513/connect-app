@@ -15,8 +15,7 @@ import { withNotice } from "@/lib/notice";
 import { closeAccount, reopenAccount } from "@/lib/profiles/closing";
 import { lockPhotoAsFounder, recordPhotoReportMade, removePhotoAsFounder } from "@/lib/profiles/photo";
 import { ContributionError, readSum } from "@/lib/contributions/rules";
-import { formatMoney } from "@/lib/payments/access";
-import { MAX_PRICE_PER_15_CENTS, priceLimitsOf } from "@/lib/payments/pricing";
+import { priceLimitsOf } from "@/lib/payments/pricing";
 import { moneyText } from "@/lib/home/money";
 import { decideProfile, ProfileError, setTopPrice, takeAccountOff } from "@/lib/profiles/profiles";
 import { errorSummary } from "@/lib/email";
@@ -178,7 +177,7 @@ export async function setTopPriceAction(formData: FormData) {
     const userId = String(formData.get("userId") ?? "");
     if (!userId) throw new ProfileError("Choose a host first. Nothing was changed.");
     const takeAway = formData.get("takeAway") === "1";
-    if (!takeAway && typed === "") throw new ProfileError(`Type the top price first. To take a host's higher top price away, press "Put back to ${formatMoney(MAX_PRICE_PER_15_CENTS)}". Nothing was changed.`);
+    if (!takeAway && typed === "") throw new ProfileError(`Type the top price first. To take a host's higher top price away, press "Put back to every host's top price". Nothing was changed.`);
     // "Put back" uses nothing of what stands in the field. Otherwise the amount is read by the app's one strict reader of
     // dollars and cents ("2000", "$2,000", "1500.50"); anything else ("20,00", "2e3", "abc") is refused, never guessed.
     let topPricePer15Cents: number | null = null;

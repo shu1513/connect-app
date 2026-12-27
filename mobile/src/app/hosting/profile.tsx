@@ -6,7 +6,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
-import { applyBody, changeBody, countryNoteOf, guidedAfter, isHosting, isStripePayoutPage, moneyChoicesOf, moneyStartOf, priceLabelOf, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
+import { applyBody, changeBody, countryNoteOf, guidedAfter, isHosting, isStripePayoutPage, moneyChoicesOf, moneyKeptOf, moneyStartOf, notesFitMoney, priceLabelOf, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { PressLine } from "@/hosting/press-line";
@@ -93,7 +93,13 @@ export default function HostProfileScreen() {
           if (!confirmed.current) void askOpening();
           setApplied(true);
           setDone((now) => now ?? words);
-        } else setForm((now) => (keep && now ? { ...now, agreed: false, country: fresh.form.countries.some((one) => one.value === now.country) ? now.country : "" } : startOf(fresh)));
+        } else
+          setForm((now) => {
+            if (!(keep && now)) return startOf(fresh);
+            const country = fresh.form.countries.some((one) => one.value === now.country) ? now.country : "";
+            // The money of her price is kept only while the bar still offers it (plans/182, part 4).
+            return { ...now, agreed: false, country, priceCurrency: moneyKeptOf(fresh, country, now.priceCurrency) };
+          });
         setPage(fresh);
         setProblem(null);
         return true;
@@ -353,7 +359,8 @@ export default function HostProfileScreen() {
       {/* The money of her price, where she has the choice: one small bar with two words, her own money first (plans/182, part 4). */}
       {moneys.length > 1 && form.priceCurrency ? <TwoWords choices={moneys.map((one) => [one.value, one.label] as const)} chosen={form.priceCurrency} onChoose={(priceCurrency) => change({ priceCurrency })} /> : null}
       <Field label={priceLabelOf(page, form.priceCurrency)} value={form.price} onChangeText={(price) => change({ price })} editable={!sending} keyboardType="decimal-pad" />
-      {applying ? null : rules.price.notes.map((note) => <Words key={note}>{note}</Words>)}
+      {/* What is said of her saved price is not shown while another money is picked: it would be said of the wrong one. */}
+      {applying || !notesFitMoney(page, form.priceCurrency) ? null : rules.price.notes.map((note) => <Words key={note}>{note}</Words>)}
 
       {applying ? (
         <Card>

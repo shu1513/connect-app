@@ -485,6 +485,14 @@ describe("what a collection costs, by the money it is in (plans/182, decision 9)
     // 26 cents or less is not worth collecting: the charge would take all of it.
     expect(collectionAmounts([{ id: "a", shareCents: 26 }], { currency: "aud" })).toBeNull();
     expect(collectionAmounts([{ id: "a", shareCents: 27 }], { currency: "aud" })).toEqual([{ id: "a", amountCents: 1, payoutFeeCents: 26 }]);
+    // Many small shares: the charge is more than the largest share, and is still taken whole (Connect pays none of it).
+    const small = Array.from({ length: 400 }, (_, at) => ({ id: `s${String(at).padStart(3, "0")}`, shareCents: 100 }));
+    const sent = collectionAmounts(small, { currency: "aud" })!;
+    expect(collectionChargeOf(40_000, "aud")).toBe(125);
+    expect(sent.reduce((sum, one) => sum + one.payoutFeeCents, 0)).toBe(125);
+    expect(sent.reduce((sum, one) => sum + one.amountCents, 0)).toBe(40_000 - 125);
+    expect(sent.slice(0, 3)).toEqual([{ id: "s000", amountCents: 0, payoutFeeCents: 100 }, { id: "s001", amountCents: 75, payoutFeeCents: 25 }, { id: "s002", amountCents: 100, payoutFeeCents: 0 }]);
+    expect(collectionAmounts([{ id: "a", shareCents: 20 }, { id: "b", shareCents: 20 }], { currency: "aud" })).toEqual([{ id: "a", amountCents: 0, payoutFeeCents: 20 }, { id: "b", amountCents: 14, payoutFeeCents: 6 }]);
     // A closed account's small rest is sent whole, as in US dollars.
     expect(collectionAmounts([{ id: "a", shareCents: 26 }], { currency: "aud", wholeIfSmall: true })).toEqual([{ id: "a", amountCents: 26, payoutFeeCents: 0 }]);
   });

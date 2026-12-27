@@ -162,6 +162,18 @@ export function moneyStartOf(hosting: AppHosting, country: string): string | nul
   return choices.some((one) => one.value === own) ? own! : choices[0].value;
 }
 
+/**
+ * The money of a form that is kept while the server's answer is read anew (after a refusal, after a change of her
+ * country): what was chosen if the bar still offers it, otherwise what the form would start with, which is null
+ * where there is no bar any more.
+ */
+export function moneyKeptOf(hosting: AppHosting, country: string, was: string | null): string | null {
+  return moneyChoicesOf(hosting, country).some((one) => one.value === was) ? was : moneyStartOf(hosting, country);
+}
+
+/** Whether what the server says about her saved price (her fee, her own top price) is about the money now chosen: not while another one is picked. */
+export const notesFitMoney = (hosting: AppHosting, priceCurrency: string | null): boolean => priceCurrency === null || priceCurrency === (hosting.form.price.money?.currency ?? priceCurrency);
+
 /** The price field's label in the money that is chosen; the server's one label where there is no choice. */
 export const priceLabelOf = (hosting: AppHosting, priceCurrency: string | null): string => (priceCurrency && hosting.form.price.money?.labels[priceCurrency]) || hosting.form.price.label;
 

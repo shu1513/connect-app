@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, besideEachOther, bytesOf, changeBody, consentKey, countryNoteOf, countryStartOf, guidedAfter, moneyChoicesOf, moneyStartOf, priceLabelOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn } from "./hosting-rules";
+import { applyBody, besideEachOther, bytesOf, changeBody, consentKey, countryNoteOf, countryStartOf, guidedAfter, moneyChoicesOf, moneyKeptOf, moneyStartOf, notesFitMoney, priceLabelOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -266,6 +266,16 @@ describe("the form", () => {
     const fixed = withMoney({ currency: "aud", choices: [], byCountry: {} }, { profile });
     expect(moneyChoicesOf(fixed, "")).toEqual([]);
     expect(startOf(fixed).priceCurrency).toBeNull();
+    // A form kept while the answer is read anew: her pick while the bar still offers it, otherwise the start, or nothing.
+    expect(moneyKeptOf(hers, "", "usd")).toBe("usd");
+    expect(moneyKeptOf(hers, "", null)).toBe("aud");
+    expect(moneyKeptOf(fixed, "", "usd")).toBeNull();
+    expect(moneyKeptOf(withMoney(), "US", "aud")).toBeNull();
+    // Her fee and her top price are said of her saved money only.
+    expect(notesFitMoney(hers, "aud")).toBe(true);
+    expect(notesFitMoney(hers, "usd")).toBe(false);
+    expect(notesFitMoney(fixed, null)).toBe(true);
+    expect(notesFitMoney(hosting(), null)).toBe(true);
     // A server from before this: no bar, the one label, nothing sent.
     expect(moneyChoicesOf(hosting(), "AU")).toEqual([]);
     expect(startOf(hosting()).priceCurrency).toBeNull();

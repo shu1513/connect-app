@@ -7,7 +7,7 @@
  * (`priceCurrenciesOf`), the founder opened it for her (`ownCurrencyOnFor`), and nobody has a money promise with
  * her yet (decision 7: her first request, member, project or thank-you fixes it).
  */
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { priceCurrenciesOf } from "@/lib/payments/pay-way";
 import { asPriceCurrency, priceLimitsOf, topPriceOf, type PriceCurrency } from "@/lib/payments/pricing";
@@ -23,11 +23,22 @@ const barOrder = (currencies: readonly PriceCurrency[]): PriceCurrency[] => [...
 
 /**
  * Whether anything that has an amount in her money stands with this host: a request or a call, a membership she
- * offers or has, a project or a thank-you, a debt. Their amounts keep the money they were agreed in, so from the
- * first of them on her money stays (decision 7).
+ * offers or has, a contribution to a project or a thank-you, a debt. Their amounts keep the money they were agreed
+ * in, so from the first of them on her money stays (decision 7).
+ *
+ * A request counts as it does for her country (country-change.ts, `nothingWithMoney`): one that was sent, whatever
+ * became of it, or one whose card step is still open. A paid request whose card was never entered and that was
+ * dropped for it never reached her, so it fixes nothing: otherwise anyone could take her choice away without
+ * asking her for a call.
  */
 export async function hasMoneyPromise(reader: Reader, hostId: string): Promise<boolean> {
-  const tables = [schema.bookings, schema.calls, schema.membershipOffers, schema.memberships, schema.contributions, schema.hostDebts] as const;
+  const [request] = await reader
+    .select({ one: sql<number>`1` })
+    .from(schema.bookings)
+    .where(and(eq(schema.bookings.hostId, hostId), or(isNotNull(schema.bookings.requestedAt), isNull(schema.bookings.endedAt))))
+    .limit(1);
+  if (request) return true;
+  const tables = [schema.calls, schema.membershipOffers, schema.memberships, schema.contributions, schema.hostDebts] as const;
   for (const table of tables) {
     const [one] = await reader.select({ one: sql<number>`1` }).from(table).where(eq(table.hostId, hostId)).limit(1);
     if (one) return true;

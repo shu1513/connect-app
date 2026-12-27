@@ -4,7 +4,6 @@ import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
 import { readNotice } from "@/lib/notice";
-import { formatMoney } from "@/lib/payments/access";
 import { hostCountryName } from "@/lib/profiles/countries";
 import { languageNames } from "@/lib/profiles/languages";
 import { photosForAdmin } from "@/lib/profiles/photo";
@@ -18,7 +17,7 @@ import { identityState } from "@/lib/safety/identity";
 import { switches } from "@/lib/safety/switches";
 import { requireAdmin } from "@/lib/session";
 import { RULES } from "@/lib/terms";
-import { asPriceCurrency, MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
+import { asPriceCurrency, topPriceOf } from "@/lib/payments/pricing";
 import { moneyText } from "@/lib/home/money";
 import { closeAccountAction, decideProfileAction, identityAsideAction, idMoveAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction, takeAccountOffAction, takeCallsAgainAsAdminAction } from "./actions";
 import { AdminFrame } from "../admin-frame";
@@ -457,7 +456,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
             </select>
           </label>
           <label className="block">
-            Top price per 15 minutes, in US dollars
+            Top price per 15 minutes, in the money of that host&apos;s price (a number only)
             <input
               name="topPrice"
               type="text"
@@ -471,7 +470,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
             Save the top price
           </button>
           <button type="submit" name="takeAway" value="1" className={button}>
-            Put back to {formatMoney(MAX_PRICE_PER_15_CENTS)}
+            Put back to every host&apos;s top price
           </button>
         </form>
       )}

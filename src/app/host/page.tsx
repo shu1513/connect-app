@@ -524,7 +524,7 @@ export default async function HostPage(props: PageProps<"/host">) {
               <div className="text-sm">
                 {/* A host from before free calls were taken away is shown the lowest price, and must save one. Where she
                     still has the choice, the money of her price is one small bar at the field (plans/182, part 4). */}
-                <PriceField labels={mine.priceLabels} choices={priceField!.choices} currency={priceField!.currency} price={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} limits={priceField!.limits} className={field} />
+                <PriceField labels={mine.priceLabels} choices={priceField!.choices} currency={priceField!.currency} price={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} limits={priceField!.limits} className={field}>
                 {/* The fee in its two parts, for the price in the field as it opens (plans/78, part 1): her saved price, or the lowest one
                     as an example for a host from before free calls ended. It does not follow the field while she types. */}
                 <span className="mt-1 block opacity-70" data-fee-short>
@@ -547,6 +547,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                     {mine.freeNoMore}
                   </span>
                 )}
+                </PriceField>
               </div>
               {/* Outside the label, so that a press on it opens the fold and nothing else. */}
               <details className="-mt-2 text-sm opacity-70" data-fee-fold>

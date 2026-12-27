@@ -268,7 +268,6 @@ export async function createHostProfile(
   // The money of her price: US dollars, or one the form offered for the country she picked (plans/182, part 4).
   const priceCurrency = input.priceCurrency ?? "usd";
   if (!isPriceCurrency(priceCurrency)) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
-  if (priceCurrency !== "usd" && !((await newHostCurrencyChoices([{ code: input.country }]))[input.country] ?? []).includes(priceCurrency)) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
   // Someone who applies has no top price of her own: the founder can only give one to a host there already is.
   const details = { ...checkedDetails(input, priceLimitsOf(priceCurrency).maxPricePer15Cents, priceCurrency), priceCurrency, languages: checkedLanguages(input.languages) };
   if (!input.agreements) throw new ProfileError(HOSTING_REFUSALS.tickFirst);
@@ -292,6 +291,9 @@ export async function createHostProfile(
       // The clock is read with the lock held: a request that waited across the midnight a new Host Agreement takes
       // effect is judged by the moment it writes, and is not written to about a version that is already in force.
       const now = new Date();
+      // Another money than US dollars only where the founder has it open at this moment, for the country that is
+      // saved (checked above: one of the list). Asked inside this step, so a switch closed a moment ago holds.
+      if (priceCurrency !== "usd" && !((await newHostCurrencyChoices([{ code: country }], tx))[country] ?? []).includes(priceCurrency)) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
       await acceptHostAgreementIn(tx, { userId, shown: agreements, occasion: "host_application", now });
       await tx.insert(schema.hostProfiles).values({ userId, handle, handleKey: handleKey(handle), ...details, country, sellerKind, usConfirmedAt: now });
       // From now on the date of her last sign of life is kept (plans/79-silent-host-is-sent-her-earnings.md): it starts today.
