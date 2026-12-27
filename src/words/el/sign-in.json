@@ -13,7 +13,6 @@
   "slowEmail": ["It can take a minute to arrive. Look in your spam or junk folder too.", "Μπορεί να χρειαστεί ένα λεπτό για να φτάσει. Δείτε και στον φάκελο ανεπιθύμητων ή spam."],
   "notArrived": ["Did not get it?", "Δεν το λάβατε;"],
   "backToSignIn": ["Back to sign in", "Πίσω στη σύνδεση"],
-  "hostingNext": ["First create your {app} account. Then you set up your host page.", "Πρώτα δημιουργήστε τον λογαριασμό σας στο {app}. Μετά θα ρυθμίσετε τη σελίδα σας ως host."],
   "passwordChanged": ["Your password was changed. Sign in with the new one.", "Ο κωδικός πρόσβασής σας άλλαξε. Συνδεθείτε με τον νέο."],
   "linkGoneSignIn": ["That link has expired or was already used. Sign in to get a new one.", "Αυτός ο σύνδεσμος έληξε ή έχει ήδη χρησιμοποιηθεί. Συνδεθείτε για να λάβετε έναν νέο."],
   "secondStepReady": ["Your second step is set up. Sign in with your password and a code from your app.", "Το δεύτερο βήμα σας ρυθμίστηκε. Συνδεθείτε με τον κωδικό πρόσβασής σας και έναν κωδικό από την εφαρμογή σας."],

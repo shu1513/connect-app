@@ -3,12 +3,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignUpForm } from "@/components/auth-forms";
 import { bookingWayOf, ChosenTime } from "@/components/booking-way";
-import { APP_NAME } from "@/lib/home/app-name";
 import { say } from "@/lib/home/say";
 import { facebookSignInConfigured, googleSignInConfigured } from "@/lib/auth";
 import { inAppBrowser } from "@/lib/in-app-browser";
 import { viewerLanguage } from "@/lib/language";
-import { leadsToHosting } from "@/lib/profiles/become-words";
 import { returnPath } from "@/lib/safe-next";
 import { getSignedIn } from "@/lib/session";
 import { signUpStep } from "@/lib/welcome";
@@ -36,12 +34,6 @@ export default async function SignUpPage(props: PageProps<"/signup">) {
     <SitePage bare className={warm.auth}>
       <h1 className={warm.title}>{way ? say(words(language, "on-the-way").signUp, { host: way.hostName }, language) : said.signUpTitle}</h1>
       <ChosenTime way={way} language={language} />
-      {/* A creator who came from "Become a host" is told what comes after this form (plans/108). */}
-      {leadsToHosting(next) && (
-        <p className="mt-2 text-sm opacity-70" data-on-the-way-to-hosting>
-          {say(said.hostingNext, { app: APP_NAME }, language)}
-        </p>
-      )}
       {/* Inside Instagram's or TikTok's own browser there is no Google button, and a note under the form says why (plans/73-google-in-app-browsers.md, plans/147-sign-up-to-book.md). */}
       <SignUpForm ways={{ google: googleSignInConfigured, facebook: facebookSignInConfigured }} inApp={inAppBrowser((await headers()).get("user-agent"))} next={next} step={step} words={said} />
     </SitePage>

@@ -124,8 +124,6 @@ export const BECOME = {
   after: "You create a {app} account and fill in your host profile. Then you connect your {networks} account, so followers know the page is really yours.",
   /** The same for someone who is signed in already and has no host profile yet. */
   afterMember: "You fill in your host profile. Then you connect your {networks} account, so followers know the page is really yours.",
-
-  // (What "Create my account" says to a person on her way to the Hosting page is with that page's own sentences: `hostingNext`, src/lib/home/sign-in-words.ts.)
 } as const;
 
 type BecomeWords = typeof BECOME;
@@ -227,6 +225,3 @@ export function countriesLine(words: BecomeWords, list: typeof HOST_CARD_WORDS.l
   const row = names.slice(1).reduce((before, next) => say(list, { before, next }, language), names[0] ?? "");
   return say(words.countries, { countries: row }, language);
 }
-
-/** Whether a page a person is carried to after signing up is the Hosting page: then "Create my account" says what comes next. */
-export const leadsToHosting = (next: string) => next === HOSTING;

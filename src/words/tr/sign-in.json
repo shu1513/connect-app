@@ -13,7 +13,6 @@
   "slowEmail": ["It can take a minute to arrive. Look in your spam or junk folder too.", "Gelmesi bir dakika sürebilir. Spam veya gereksiz e-posta klasörüne de bak."],
   "notArrived": ["Did not get it?", "Gelmedi mi?"],
   "backToSignIn": ["Back to sign in", "Girişe dön"],
-  "hostingNext": ["First create your {app} account. Then you set up your host page.", "Önce {app} hesabını oluştur. Sonra host sayfanı kurarsın."],
   "passwordChanged": ["Your password was changed. Sign in with the new one.", "Şifren değiştirildi. Yeni şifrenle giriş yap."],
   "linkGoneSignIn": ["That link has expired or was already used. Sign in to get a new one.", "Bu bağlantının süresi doldu veya bağlantı zaten kullanıldı. Yenisini almak için giriş yap."],
   "secondStepReady": ["Your second step is set up. Sign in with your password and a code from your app.", "İkinci adımın kuruldu. Şifrenle ve uygulamandaki bir kodla giriş yap."],

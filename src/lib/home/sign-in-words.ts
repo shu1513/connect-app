@@ -27,8 +27,6 @@ export const SIGN_IN_WORDS = {
   slowEmail: "It can take a minute to arrive. Look in your spam or junk folder too.",
   notArrived: "Did not get it?",
   backToSignIn: "Back to sign in",
-  /** For a creator who came from "Become a host" (plans/108). */
-  hostingNext: "First create your {app} account. Then you set up your host page.",
 
   // What the sign-in page says on top after something that happened elsewhere.
   passwordChanged: "Your password was changed. Sign in with the new one.",

@@ -13,7 +13,6 @@
   "slowEmail": ["It can take a minute to arrive. Look in your spam or junk folder too.", "इसे आने में एक मिनट लग सकता है. अपना स्पैम या जंक फ़ोल्डर भी देखें."],
   "notArrived": ["Did not get it?", "नहीं मिला?"],
   "backToSignIn": ["Back to sign in", "साइन इन पर वापस जाएँ"],
-  "hostingNext": ["First create your {app} account. Then you set up your host page.", "पहले {app} पर अपना अकाउंट बनाएँ. फिर अपना होस्ट पेज सेट अप करें."],
   "passwordChanged": ["Your password was changed. Sign in with the new one.", "आपका पासवर्ड बदल गया है. नए पासवर्ड से साइन इन करें."],
   "linkGoneSignIn": ["That link has expired or was already used. Sign in to get a new one.", "वह लिंक एक्सपायर हो गया है या पहले ही इस्तेमाल हो चुका है. नया लिंक पाने के लिए साइन इन करें."],
   "secondStepReady": ["Your second step is set up. Sign in with your password and a code from your app.", "आपका दूसरा स्टेप सेट अप हो गया है. अपने पासवर्ड और अपने ऐप के कोड से साइन इन करें."],

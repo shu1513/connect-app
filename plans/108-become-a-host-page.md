@@ -230,9 +230,8 @@ Every "Become a host" button does the same, by who is looking:
   carries "this person is on her way to the Hosting page" through the confirmation email
   and the last step, the same way a booking is carried. No new kind of account and nothing
   new is remembered about her. After the last step she lands on the Hosting page, on the
-  form "Your host profile". One new line stands under the title of "Create your account"
-  for a person who comes this way: "First create your Connect account. Then you set up your
-  host page."
+  form "Your host profile". No extra line stands under the title of "Create my
+  account" for a person who comes this way (the founder took it off, 26 December 2026).
 - **A person who is signed in and has no host profile** reads "Set up my host page" and
   goes straight to that form.
 - **A host who has started** reads "Continue host setup". **A host whose page is live**
