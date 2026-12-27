@@ -339,7 +339,7 @@ export default async function HostPage(props: PageProps<"/host">) {
       {boxNeeded && (
         <section className="mt-8 rounded border border-neutral-500 p-4" data-host-box>
           <h2 className="text-lg font-semibold">{boxWords.title}</h2>
-          <p className="mt-2 text-sm">{boxWords.text}</p>
+          {boxWords.text !== "" && <p className="mt-2 text-sm">{boxWords.text}</p>}
           <form action={answerHostBoxAction} className="mt-3 max-w-md space-y-3">
             {/* Whose box this is: a page left open while someone else signed in in this browser accepts nothing for them. */}
             <input type="hidden" name="owner" value={user.id} />
@@ -611,13 +611,11 @@ export default async function HostPage(props: PageProps<"/host">) {
               ))}
             </ul>
           )}
-          <p className="mt-3 text-sm opacity-70">{accountsMine.accounts.onePer}</p>
         </FoldPart>
       )}
 
       {profile && intro && introShown && (
         <FoldPart id="intro" title={accountsMine.intro.title} open={open("intro")} said={saidIn("intro")}>
-          <p className="text-sm opacity-70" data-intro-part>{accountsMine.intro.about}</p>
           {!intro.channel ? (
             // A host with no YouTube channel, for example one with only Instagram or TikTok, is invited to connect one (the founder, 15 December 2026).
             <>

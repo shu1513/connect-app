@@ -123,6 +123,16 @@ describe("her bank sent a payment back: Stripe's news, the host receives", () =>
   /** The account's host, the lock on her row, the new line, and her row with her language. */
   const found = (host: Record<string, unknown>) => rows.push([{ hostId: "h1", country: "US" }], [], [{ id: "line1" }], [{ id: "h1", email: "maya@example.test", closedAt: null, removedAt: null, ...host }]);
 
+  it("a host in Hungary reads the forints her bank sent back, not a hundred times as many (plans/182, part 1)", async () => {
+    // Stripe counts a forint payment in hundredths: 5,000 forints are 500000.
+    payout.mockResolvedValue({ id: "po_1", status: "failed", amount: 500_000, currency: "huf", original_payout: null, type: "bank_account", failure_code: "account_closed" });
+    rows.push([{ hostId: "h1", country: "HU" }], [], [{ id: "line1" }], [{ id: "h1", email: "maya@example.test", closedAt: null, removedAt: null, language: "en" }]);
+    expect(await payoutCameBack("acct_1", "po_1")).toBe("written");
+    const told = tell.mock.calls[0][1];
+    expect(told.text).toContain("HUF 5,000.00");
+    expect(told.text).not.toContain("500,000");
+  });
+
   it("a German host gets the message and its email in German, and the message is told its language", async () => {
     found({ language: "de" });
     expect(await payoutCameBack("acct_1", "po_1")).toBe("written");

@@ -186,7 +186,7 @@ export default function HostingScreen() {
       {box ? (
         <Card>
           <Heading>{box.title}</Heading>
-          <Words>{box.words}</Words>
+          {box.words.trim() !== "" ? <Words>{box.words}</Words> : null}
           <SellerChoice seller={page.seller} chosen={seller} onChoose={setSeller} />
           {/* No box is ticked (the founder, 26 December 2026): one line above the button names it, pressing it is the yes, and each document's name in it is the link (27 December). A server from before sends no such line: each document's link and the tick, as before. */}
           {boxLineParts ? (

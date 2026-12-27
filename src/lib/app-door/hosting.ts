@@ -379,7 +379,8 @@ async function introPart(userId: string, mine: AccountsSaid): Promise<AppHosting
         : null;
   return {
     title: own.title,
-    about: own.about,
+    // (What an intro video is, is no longer explained, on the website or in the apps: the founder, 27 December 2026. The place stays, empty.)
+    about: "",
     form: note === null ? { label: own.linkLabel, hint: own.linkHint, button: mine.save, most: INTRO.linkMax } : null,
     note,
     set: intro.videoKey ? { words: own.isSet, remove: mine.remove } : null,
@@ -439,9 +440,11 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
         hostVideos: hostVideosSlide(social, mine.language),
       })),
     introVideo,
-    hint: said.onePer,
+    // ("Connecting another account of the same network replaces the old one." is no longer said, on the website
+    // or in the apps: the founder, 27 December 2026. The places stay, empty, for installed copies.)
+    hint: "",
     // For an app from before plans/106-sign-in-only.md (see the type): no network to choose and no letter to type.
-    add: { network: say(said.onWebsiteOnly, { app: APP_NAME }, mine.language), networks: [], name: "", nameMost: 0, hint: said.onePer, button: said.title },
+    add: { network: say(said.onWebsiteOnly, { app: APP_NAME }, mine.language), networks: [], name: "", nameMost: 0, hint: "", button: said.title },
   };
 }
 

@@ -56,9 +56,10 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       const { price, agreements, handle, country, ...details } = fields;
       const pricePer15Cents = priceCents(price);
       if (step === "apply") {
-        const made = await createHostProfile(me.id, { ...details, handle, country, pricePer15Cents, agreements });
-        // Applying and the box answer in the asker's language (plans/171, piece 3c).
-        return done(made.live ? words(asked.language, "hosting").appliedLive : words(asked.language, "hosting").applied);
+        await createHostProfile(me.id, { ...details, handle, country, pricePer15Cents, agreements });
+        // Applying and the box answer in the asker's language (plans/171, piece 3c). The short sentence for everyone
+        // (the founder, 27 December 2026): the three steps on the Hosting screen say what her page still waits for.
+        return done(words(asked.language, "hosting").appliedLive);
       }
       await updateHostProfile(me.id, { ...details, pricePer15Cents });
       return done(mine.said.saved);

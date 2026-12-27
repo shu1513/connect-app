@@ -26230,4 +26230,64 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
   connected accounts as a customer (plans/129); the other five the app no longer draws while she applies. A host
   who changes her profile later reads what she read before. Kept: a country's own fee as soon as it is picked,
   and the question the app asks before it sends the form (her handle and her country).
+- Six more cuts on a new host's path in the phone apps, the same day ("maybe there are other things that is just
+  unnecessary annoying text for users" - my list of six - "Cut all six"). In the apps only; the website's pages say
+  what they said:
+  1. After applying: "Your host profile is saved." and nothing after it (the app's door answers with `appliedLive`
+     for everyone).
+  2. "My social media accounts": "Connecting another account of the same network replaces the old one." is gone
+     (`accounts.hint` and `accounts.add.hint` are sent empty).
+  3. "My intro video": the sentence that says what it is is gone (`introVideo.about` is sent empty), and
+     `connectFirstApp` ends after 'under "Hosting".'.
+  4. "Available hours": `howPhone` is "Tap an empty time to add an hour."
+  5. "My host profile" on the Hosting screen, while the page is not live: "Your page is not public yet."
+     (`pendingShort`, a new sentence).
+  6. The box "Two things we need from you": no sentence under the title (`hostBoxSaid` with `short`); the boxes
+     for a new version and for the Identity Check Notice keep their text.
+  An empty sentence is no line in the app (`accounts.tsx`, `index.tsx`). Not cut: the sign-in screen's line for
+  people who joined with Google or Facebook (without it they cannot get into the app). The changed and the new
+  English sentences show in English in other languages until the next round of translating.
+- The website's Hosting page follows the same day ("Cut them there too"): the box "Two things we need from you" has
+  no sentence under its title (`hostBoxSaid`; `box.both.text` and the apps' own `short` are gone); the profile's
+  line is "Your page is not public yet." (`pending` itself is short now, and the apps' `pendingShort` is gone);
+  "Connecting another account of the same network replaces the old one." (`onePer`) and "A short video of you at the
+  top of your page. It starts by itself, without sound." (the intro's `about`) are said nowhere and are removed;
+  "Connect your YouTube channel first." (`connectFirst`) ends there. The door to the apps answers as before.
 
+## An amount says whose money it is (plan 182, part 1; 27 December 2026)
+
+- Nothing visible changes, but for one fault put right: a payment that the bank of a host in Hungary sends back
+  was written a hundred times too large ("HUF 500,000" for 5,000 forints) in her message and on the founder's
+  list; it now reads "HUF 5,000.00" (`payout-came-back.ts`, tested in `payout-email-senders.test.ts`). No host can
+  choose a currency yet.
+- `moneyText(cents, currency = "usd")` (`src/lib/home/money.ts`, tested) is the one writer of an amount, for the
+  website and the phone apps: "$80.00" as before, "A$80.00", "¥2,744", "SGD 25.10". It asks the device nothing.
+  `placesOf` lives there too: the yen and Stripe's other whole-unit moneys have no cents; the forint, the Icelandic
+  króna and the Ugandan shilling are counted in hundredths, as Stripe counts them.
+- `ownMoneyText` and `placesOf` (`src/lib/payments/own-money.ts`) read that writer. A test holds it to the old
+  writing for every currency a host's country has, but the forint.
+- `src/lib/payments/pricing.ts`: `PRICE_CURRENCIES` (`usd`, `aud`), `isPriceCurrency`, `priceLimitsOf(currency)`.
+  Australian dollars have the same six numbers as US dollars (plans/182, decisions 8 and 9; A$0.50 as Stripe's
+  smallest charge was tried in its test mode). `hostPriceProblem`, `topPriceOf`, `topPriceProblem`,
+  `attendanceChargeCents` and `collectionAmounts` take a currency; without one they are US dollars, as before.
+  A money that is not on the list throws in each of them, and the limits are frozen.
+- Astra checked the code (gpt-6.3-astra, high): the US dollar side sound; taken from it: the forint path above,
+  the refusal by the list (not by what the table holds, which let "constructor" through), the top price of a
+  host's own, the frozen limits, an honest old-writing test, and two comments that claimed too much.
+- CodeRabbit was at its review limit, so I read the change myself: the table of marks in `money.ts` had the same
+  weakness Astra found in the limits ("constructor" was taken for a mark); it is a `Map` now, with a test.
+- The Stripe tries of that day (a dispute, a member's month, the smallest and largest charge, collecting, a
+  payment that comes back) are written in `plans/182-a-hosts-own-currency.md`, "The second try".
+
+## The price and the promise carry their money (plan 182, part 2; 27 December 2026)
+
+- Migration 0164: `price_currency` on `host_profiles`, `currency` on `host_price_changes`, `bookings`, `calls`,
+  `call_extensions`, `membership_offers`, `membership_agreements`, `membership_months`, `contributions`,
+  `contribution_agreements`, `contribution_payments`, `owed_by_hand`. Every old row is `usd`, and every writer of
+  a price still leaves the column to the database.
+- `addLedgerEntry` (`src/lib/payments/operations.ts`): the line's money is read by the database from its owner's
+  row in the same write (`ledger-currency.test.ts`). No caller changed.
+- `scripts/own-currency-check.ts`: on a database whose name ends in "_check" (asked of the database itself);
+  undoes all it writes.
+- Astra checked it (ready with changes): the currency on `owed_by_hand`, the stricter check script, and the list
+  of writers that later parts must not forget (in the plan) are from it.

@@ -39,9 +39,9 @@ export const HOST_TERMS = {
 
   /** The box at the top of the Hosting page, by what the host still owes. */
   box: {
+    /** No sentence under this title (the founder, 27 December 2026): the question and the line by the button stand right under it. */
     both: {
       title: "Two things we need from you",
-      text: "Hosts on {app} accept the Host Agreement and say how they offer their calls.",
     },
     newVersion: {
       title: "The Host Agreement has a new version",
@@ -71,13 +71,15 @@ export type HostTerms = typeof HOST_TERMS;
  * as the one thing missing if not.
  *
  * `notice`: she passed the identity check under an earlier Identity Check Notice, and accepts the one in effect
- * with the same button (plans/62-stand-in-hosts.md, decision 19). "only": nothing else is owed.
+ * with the same button (plans/62-stand-in-hosts.md, decision 19). "only": nothing else is owed. The text can be
+ * empty (the box that asks for both): whoever draws the box then draws no line for it.
  */
 export function hostBoxSaid(owed: { agreementOnly: boolean; acceptedBefore: boolean; notice?: "also" | "only" }, terms: HostTerms, app: string, language: string): { title: string; text: string } {
   const { box } = terms;
   if (owed.notice === "only") return box.notice;
-  const words = !owed.agreementOnly ? { title: box.both.title, text: say(box.both.text, { app }, language) } : owed.acceptedBefore ? box.newVersion : { title: box.one.title, text: say(box.one.text, { app }, language) };
-  return owed.notice === "also" ? { title: words.title, text: `${words.text} ${box.noticeToo}` } : words;
+  // The box that asks for both says nothing under its title; the other boxes have a text.
+  const words = !owed.agreementOnly ? { title: box.both.title, text: "" } : owed.acceptedBefore ? box.newVersion : { title: box.one.title, text: say(box.one.text, { app }, language) };
+  return owed.notice === "also" ? { title: words.title, text: words.text === "" ? box.noticeToo : `${words.text} ${box.noticeToo}` } : words;
 }
 
 /**

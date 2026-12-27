@@ -241,7 +241,7 @@ async function main() {
     const applied = await step(hana, "apply", form);
     const written = await profileOf(hana);
     const [accepted] = await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, hana.id), eq(schema.agreementAcceptances.document, "host-agreement")));
-    check("applied: the website's sentence, a profile that is not live yet, the handle in small letters", said(applied) === HOSTING_WORDS.applied && written?.status === "pending" && written.handle === handle.toLowerCase() && written.pricePer15Cents === 2000 && written.country === "US" && written.sellerKind === "private");
+    check("applied: the short sentence, a profile that is not live yet, the handle in small letters", said(applied) === HOSTING_WORDS.appliedLive && written?.status === "pending" && written.handle === handle.toLowerCase() && written.pricePer15Cents === 2000 && written.country === "US" && written.sellerKind === "private");
     check("the Host Agreement is recorded as accepted, in the version the app was shown", accepted?.version === today && accepted.occasion === "host_application");
     const after = await read(hana);
     check("the screen now shows the profile, not live yet, with step 1 done", after.profile?.status === "pending" && after.profile.words === HOST_PROFILE_WORDS.pending && after.profile.reason === null && after.profile.page === null && after.profile.shareUrl === null && after.start?.steps[0].done === true && after.seller.chosen === "private" && after.box === null);
@@ -327,7 +327,7 @@ async function main() {
     console.log("\n4. The box for a host who still owes an answer");
     await db.update(schema.hostProfiles).set({ sellerKind: null }).where(eq(schema.hostProfiles.userId, hana.id));
     const owing = await read(hana);
-    check("a host who has not said \"business or private\" is asked in the box", owing.box?.title === "Two things we need from you" && owing.seller.chosen === null);
+    check("a host who has not said \"business or private\" is asked in the box", owing.box?.title === "Two things we need from you" && owing.box.words === "" && owing.seller.chosen === null);
     check("the box without the tick: refused", said(await step(hana, "box", { sellerKind: "private", agreed: false, agreements: owing.agreements })) === "refused: Please tick the box to accept the Host Agreement.");
     check("answered: saved, and the box is gone", said(await step(hana, "box", { sellerKind: "private", agreed: true, agreements: owing.agreements.map(({ name, version }) => ({ name, version })) })) === HOSTING_WORDS.boxSaved && (await read(hana)).box === null && (await profileOf(hana)).sellerKind === "private");
     // plans/62-stand-in-hosts.md, part 2: the box alone is also for a paused account (a host paused after a report must still be able to accept the new Identity Check Notice).
@@ -362,8 +362,8 @@ async function main() {
       const none = (await read(hana)).accounts;
       // Which sign-ins are on is read from this script's own settings, which are the running app's.
       const anyOn = instagramSignInOn() || tiktokSignInOn() || youtubeSignInOn();
-      check("a host with no account yet: an empty list, the introduction, and one account per network", none?.list.length === 0 && none.intro === (anyOn ? ACCOUNT_WORDS.introApp : ACCOUNT_WORDS.none) && none.elsewhere.length === 0 && none.hint === ACCOUNT_WORDS.onePer);
-      check("an app from before this change still gets its card for adding, with no network to choose and no letter to type, so that it can read the answer", none?.add?.networks.length === 0 && none.add.nameMost === 0 && none.add.network === ACCOUNT_WORDS.onWebsiteOnly && none.add.name === "" && none.add.hint === ACCOUNT_WORDS.onePer && none.add.button === ACCOUNT_WORDS.title);
+      check("a host with no account yet: an empty list, the introduction, and one account per network", none?.list.length === 0 && none.intro === (anyOn ? ACCOUNT_WORDS.introApp : ACCOUNT_WORDS.none) && none.elsewhere.length === 0 && none.hint === "");
+      check("an app from before this change still gets its card for adding, with no network to choose and no letter to type, so that it can read the answer", none?.add?.networks.length === 0 && none.add.nameMost === 0 && none.add.network === ACCOUNT_WORDS.onWebsiteOnly && none.add.name === "" && none.add.hint === "" && none.add.button === ACCOUNT_WORDS.title);
       check("the app says in one line where an account is connected (on the website), or that it is not possible now, and no line more", none?.intro === (anyOn ? ACCOUNT_WORDS.introApp : "Connecting an account is not possible at the moment. Please try again later, or write to us.") && ACCOUNT_WORDS.introApp.endsWith('website, under "Hosting".') && JSON.stringify(none?.elsewhere) === "[]", JSON.stringify({ intro: none?.intro, elsewhere: none?.elsewhere }));
       check("nothing takes a typed name any more: the request an older app sends is not answered, and nothing is written", (await account(hana, "", { network: "instagram", name: `h${RUN}` })).status !== 200 && (await rowsOf(hana)).length === 0);
       // She connects her TikTok account by signing in there, on the website (what the return from the sign-in calls).

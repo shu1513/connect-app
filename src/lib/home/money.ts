@@ -3,14 +3,49 @@
  * the dollars with a mark at every thousand, and two places of cents. 1333 is "$13.33", 6871651
  * is "$68,716.51", and -500 is "-$5.00".
  *
+ * An amount in another money says whose it is (plans/182-a-hosts-own-currency.md, part 1): 8000
+ * Australian cents are "A$80.00". A US dollar amount is written exactly as it always was, so
+ * whoever names no money gets US dollars.
+ *
  * It lives in this folder because the phone app's bundler reads only three folders of the
  * website (mobile/metro.config.js), and this is one of them: the home page's calendar, which the
  * app reads as it is, writes an amount with it. Everything else on the website reads it through
  * `moneyText` in src/lib/format.ts. Plain, with nothing of the server in it, and it imports
- * nothing.
+ * nothing. It asks the device nothing either: a browser, a phone and the server write the same
+ * amount the same way.
  */
-export function moneyText(cents: number): string {
+
+/**
+ * The mark an amount is written with, by Stripe's three small letters for the money: as an American page writes
+ * it, so that a dollar that is not a US dollar says whose it is. A money that is not here is written with its
+ * three capital letters and a space ("SGD 25.10", "CHF 14.02").
+ */
+const MARKS = new Map([["usd", "$"], ["aud", "A$"], ["nzd", "NZ$"], ["hkd", "HK$"], ["cad", "CA$"], ["gbp", "£"], ["eur", "€"], ["jpy", "¥"]]);
+
+/**
+ * The moneys Stripe counts in whole units, with nothing smaller (docs.stripe.com/currencies, "Zero-decimal
+ * currencies", read on 27 December 2026): the yen and fourteen others. Not the Ugandan shilling, which stands on
+ * that list but which Stripe still counts in hundredths ("Special cases" on the same page), and not the forint or
+ * the Icelandic króna, which it counts in hundredths too. A device's own writing of money would get those wrong,
+ * which is one reason this file asks the device nothing.
+ */
+const WHOLE_UNITS = new Set(["bif", "clp", "djf", "gnf", "jpy", "kmf", "krw", "mga", "pyg", "rwf", "vnd", "vuv", "xaf", "xof", "xpf"]);
+
+/** How many places a money has after its point: two for most, none for the yen. Stripe counts in the same smallest unit. */
+export function placesOf(currency: string): number {
+  return WHOLE_UNITS.has(currency.toLowerCase()) ? 0 : 2;
+}
+
+/**
+ * An amount, given in the smallest unit of its money (cents; whole yen), as it is written: "$13.33", "A$80.00",
+ * "¥2,744", "SGD 25.10". Without a money it is US dollars.
+ */
+export function moneyText(cents: number, currency: string = "usd"): string {
+  const code = currency.toLowerCase();
+  const places = placesOf(code);
+  const unit = 10 ** places;
   const abs = Math.abs(Math.round(cents));
-  const dollars = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return `${cents < 0 ? "-" : ""}$${dollars}.${String(abs % 100).padStart(2, "0")}`;
+  const whole = String(Math.floor(abs / unit)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const number = places === 0 ? whole : `${whole}.${String(abs % unit).padStart(places, "0")}`;
+  return `${cents < 0 ? "-" : ""}${MARKS.get(code) ?? `${code.toUpperCase()} `}${number}`;
 }

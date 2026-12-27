@@ -18,14 +18,13 @@
  */
 export const INTRO_VIDEO_WORDS = {
   title: "My intro video",
-  about: "A short video of you at the top of your page. It starts by itself, without sound.",
   linkLabel: "Link to a YouTube video from my channel",
   linkHint: "It can be public or unlisted.",
   /** On her Hosting page, while she has one. */
   isSet: "Your intro video is on your page.",
   seePage: "See my page",
   /** A host with no YouTube channel (the founder, 15 December 2026: she is invited to connect one). */
-  connectFirst: "Connect your YouTube channel first. A new channel with one video is enough.",
+  connectFirst: "Connect your YouTube channel first.",
   connectNotOpen: "Connecting YouTube is not open yet.",
   notOpen: "Not open yet.",
 
@@ -54,7 +53,7 @@ export const INTRO_VIDEO_WORDS = {
   ownCannotPlayApp: 'Your intro video cannot be played. Choose another one under "Hosting", "My accounts".',
   needsSignInApp: 'On {app}\'s website, under "Hosting", press "{button}" once more. Then save your video here.',
   /** In the phone apps, where an account is connected on the website. */
-  connectFirstApp: 'Connect your YouTube channel first, on {app}\'s website, under "Hosting". A new channel with one video is enough.',
+  connectFirstApp: 'Connect your YouTube channel first, on {app}\'s website, under "Hosting".',
 } as const;
 
 export type IntroVideoWords = typeof INTRO_VIDEO_WORDS;

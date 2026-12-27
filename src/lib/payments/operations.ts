@@ -262,7 +262,13 @@ export async function failOwnedOperation<Row>(operationId: string, owner: Owner<
   });
 }
 
-/** Adds one line to the money record. Lines are never edited or removed. Owned by a payment, by a month or by a contribution's payment. */
+/**
+ * Adds one line to the money record. Lines are never edited or removed. Owned by a payment, by a month or by a contribution's payment.
+ *
+ * The line's money is its owner's (plans/182-a-hosts-own-currency.md, rules 3 and 4): the database reads it from the
+ * owner's own row in the same write, so that no caller can write an Australian-dollar charge down as US dollars,
+ * and nobody passes a money here. (Before, the database filled in US dollars by itself.)
+ */
 export async function addLedgerEntry(
   tx: Tx,
   entry: ({ paymentId: string } | { monthId: string } | { contributionPaymentId: string }) & { kind: string; amountCents: number; stripeRef?: string | null; note?: string },
@@ -272,9 +278,17 @@ export async function addLedgerEntry(
     ...("paymentId" in entry ? { paymentId: entry.paymentId } : "monthId" in entry ? { monthId: entry.monthId } : { contributionPaymentId: entry.contributionPaymentId }),
     kind: entry.kind,
     amountCents: entry.amountCents,
+    currency: ownersCurrency(entry),
     stripeRef: entry.stripeRef ?? null,
     note: entry.note,
   });
+}
+
+/** The money of a line's owner, read by the database from the owner's own row. */
+function ownersCurrency(entry: { paymentId: string } | { monthId: string } | { contributionPaymentId: string }) {
+  if ("paymentId" in entry) return sql<string>`(select ${schema.payments.currency} from ${schema.payments} where ${schema.payments.id} = ${entry.paymentId})`;
+  if ("monthId" in entry) return sql<string>`(select ${schema.membershipMonths.currency} from ${schema.membershipMonths} where ${schema.membershipMonths.id} = ${entry.monthId})`;
+  return sql<string>`(select ${schema.contributionPayments.currency} from ${schema.contributionPayments} where ${schema.contributionPayments.id} = ${entry.contributionPaymentId})`;
 }
 
 /** After Stripe refuses an action, wait this long before trying it again. */
