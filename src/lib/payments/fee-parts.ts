@@ -142,8 +142,11 @@ export function feeExampleSaid(terms: FeeSentences, pricePer15Cents: number, opt
       share: money(split.hostShareCents),
     }));
   });
+  // A host who is paid in her own name reads which card the first figure is for: with the exchange in it (plans/78),
+  // and in her own money too (plans/182), where a card from elsewhere is the usual one for many of her customers.
+  const namesHomeCard = view.exchangeIncluded || (view.currency ?? "usd") !== "usd";
   return [
-    options.example ? one(view.exchangeIncluded ? "forExampleHomeCard" : "forExample", first) : one(view.exchangeIncluded ? "ofHomeCard" : "of", first),
+    options.example ? one(namesHomeCard ? "forExampleHomeCard" : "forExample", first) : one(namesHomeCard ? "ofHomeCard" : "of", first),
     charged.fixedCents > 0 ? one("partsFixed", twoParts) : one("partsPlain", twoParts),
     ...others,
   ].join(" ");

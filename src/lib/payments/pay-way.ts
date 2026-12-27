@@ -80,7 +80,8 @@ export function priceCurrenciesOf(hostCountry: string | null | undefined): Price
  */
 function ratesOf(hostCountry: string, currency: PriceCurrency): { homeBps: number; otherBps: number; nearBps?: number; fixedCents: number } | null {
   if (currency === "usd") return Object.hasOwn(HOST_WAY, hostCountry) ? HOST_WAY[hostCountry] : null;
-  if (ownCurrencyOf(hostCountry) !== currency) throw new Error(`There is no fee list for a payment in "${String(currency)}" for a host in "${hostCountry}".`);
+  const own = ownCurrencyOf(hostCountry);
+  if (own === null || own !== currency) throw new Error(`There is no fee list for a payment in "${String(currency)}" for a host in "${hostCountry}".`);
   return OWN_MONEY[hostCountry];
 }
 
@@ -146,8 +147,12 @@ export function exactTipTermsFor(hostCountry: string, currency: PriceCurrency = 
   };
 }
 
-/** Stripe's price for a card payment by Connect itself, in the United States: 2.9% and 30 cents, 4.4% with a card from abroad. */
-const US_CARD = { homeBps: DEFAULT_FEE_TERMS.percentBps - CONNECT_PART_BPS, otherBps: DEFAULT_FEE_TERMS.percentBps - CONNECT_PART_BPS + DEFAULT_FEE_TERMS.foreignCardBps, fixedCents: DEFAULT_FEE_TERMS.fixedCents };
+/**
+ * Stripe's price for a card payment by Connect itself, in the United States: 2.9% and 30 cents, 4.4% with a card
+ * from abroad. Written out, not worked out from the fee of a call: a change of Connect's own part must not move
+ * what the app takes for Stripe's price. (A test holds the two together as they are today.)
+ */
+const US_CARD = { homeBps: 290, otherBps: 440, fixedCents: 30 };
 
 /** Which way a host in this country is paid. Every country that is not one of the six: Connect's way. */
 export function payWayOf(country: string): PayWay {

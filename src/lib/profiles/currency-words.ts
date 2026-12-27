@@ -88,7 +88,7 @@ export function ownCurrencySaid(terms: FeeSentences, country: string, language: 
   if (country === HOME_COUNTRY) return null;
   // A host whose price is in her own money (plans/182): nothing is converted, so there is no sentence about it.
   if (priceCurrency !== "usd" && priceCurrency === ownCurrencyOf(country)) return null;
-  const currency = (CURRENCY_OF as Record<string, Currency | undefined>)[country];
+  const currency = Object.hasOwn(CURRENCY_OF, country) ? (CURRENCY_OF as Record<string, Currency | undefined>)[country] : undefined;
   const ownName = payWayOf(country) === "host";
   if (!currency) return ownName ? terms.currency.callPaidUnnamed : terms.currency.collectUnnamed;
   const key = ownName ? "callPaid" : "collect";

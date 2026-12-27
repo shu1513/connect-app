@@ -287,18 +287,40 @@ is none. The terms written on an earlier payment are never touched.
 78: Stripe's price in the host's country when the payment is in her own money (Australia: 1.65% and 30 Australian
 cents with an Australian card, 3.5% with any other). `paymentTermsFor(country, currency)` writes a payment with
 that and Connect's 2% (3.65% and 30 cents; 1.85% more for another card); without a currency it is US dollars, to
-the letter as before. `ownCurrencyOf(country)` and `priceCurrenciesOf(country)` say which money a host there may
+the letter as before. The fee is rounded once, as in US dollars, so what is left with Connect after Stripe's own
+rounding can be one cent more or less than its 2% (never more than a cent; a test goes through every amount). `ownCurrencyOf(country)` and `priceCurrenciesOf(country)` say which money a host there may
 price in: US dollars, and Australian dollars in Australia. A pair with no fee list (Australian dollars for a host
 in London) throws. `exactTipTermsFor(country, currency)` gives a tip's exact card fee (decision 12), in the shape a
-payment is written with; nothing charges by it until part 8. `paymentTermsOfHost` (`place.ts`) takes the money of
+payment is written with; nothing charges by it until part 8. (For the six countries in US dollars its fixed
+amount is plan 78's figure in US cents at a rate of that time, as for a call.) `paymentTermsOfHost` (`place.ts`) takes the money of
 what is paid. The fee words (`fee-parts.ts`): the view of a country carries the money, every amount of the
 example is written in it ("Of a 15-minute call at A$40.00 you get A$38.24 (95.6%)…"), the sentence about the
 exchange is left out, and the collection charge is that money's. `profiles/currency-words.ts`: "You'll be paid in
 your own currency… Stripe converts it…" is not said to a host whose price is in her own money. The Hosting page,
 the apps' door and the earnings door read the money of her price from her profile (`asPriceCurrency`), which is
 `usd` for everyone today. The test `own-currency-fees.test.ts` holds the fees to the amounts seen in Stripe's
-test mode. Left for their parts: the sign-up form's fee note for a country follows the chosen money (part 4);
+test mode. Left for their parts: the sign-up form's fee note for a country follows the chosen money (part 4;
+`signUpCountryNotesSaid` drops a country's whole note when it has no currency line, so the fee note must be kept
+by itself there);
 the member price's "less for the host" figure (`membership/host-page.ts`, part 7); tips (part 8).
+
+*Astra's check of part 3 (ready with changes), and what later parts must do with it:*
+
+- **Part 6:** a later payment of a promise (added minutes, the taking) must be written with the country, account,
+  money and terms of the promise, not looked up from where the host is today: `paymentTermsOfHost(…, "aud")`
+  throws for a host who has since moved to a country without that fee list. And a card whose country is not
+  known counts as a card from home, as always: with a foreign card that would leave Connect 6 cents of A$40.00,
+  not 80. Make sure the card's country is known when the fee of a taking is fixed.
+- **Part 8:** `contribution_payments` has no column for the nearer card rate (Gibraltar), and
+  `contributions/charge.ts` takes the card for a home card or the seller for a US one.
+- **Part 9:** the paragraph above a host's earnings (`earnings-box-words.ts`, `rulesOwnAccount`: "The customer
+  pays in US dollars. When a call is paid, Stripe turns your share into your own money…", and amounts shown
+  twice) is false for an Australian-dollar payment: it needs its own-money reading, on the website and in the
+  apps.
+- Not taken: a way of working out the fee of its own for Australian dollars (Stripe's and Connect's part rounded
+  apart); the cent of rounding is the same as in US dollars today. "Each collection costs 25 cents, which is
+  Stripe's charge" stays as the founder worded it (7 December 2026); whether 25 cents cover it is the question to
+  Stripe above, in both moneys.
 
 **Part 4. Tom chooses and types his price.** One small bar with two words, "A$" and "US$", at the price field:
 on the screen "My price" of step 2 when he starts (`src/app/start/profile-screens.tsx`; plan 181), where his

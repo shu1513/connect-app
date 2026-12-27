@@ -4,7 +4,7 @@ import { ownCurrencyWords, ownCurrencySaid } from "@/lib/profiles/currency-words
 import { feeExampleWords, feeParts, feeRuleWords, feeShortWords } from "./fee-parts";
 import { FEE_TERMS } from "./fee-terms";
 import { exactTipTermsFor, feeTermsOnCard, feeWordsViewFor, hostWayFeeCents, hostWayTipTerms, ownCurrencyOf, paymentTermsFor, priceCurrenciesOf } from "./pay-way";
-import { splitCharge } from "./pricing";
+import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
 
 /** The fee of a payment written with these terms, for a card from this country. */
@@ -58,11 +58,33 @@ describe("the two fee lists (plans/182, part 3 and rule 6)", () => {
     expect(4000 - fee(paymentTermsFor("AU"), "AU", 4000)).toBe(3754);
   });
 
+  it("the fee is rounded once, as in US dollars: so what is left with Connect can be a cent beside its 2%, either way", () => {
+    const terms = paymentTermsFor("AU", "aud");
+    /** What Stripe itself takes: its own percentage rounded, and 30 cents. */
+    const stripes = (amount: number, bps: number) => Math.round((amount * bps) / 10_000) + 30;
+    // A$1.75, Australian card: the fee is 36 cents, Stripe takes 33, and 3 cents are left with Connect; 2% would be 4.
+    expect(fee(terms, "AU", 175)).toBe(36);
+    expect(fee(terms, "AU", 175) - stripes(175, 165)).toBe(3);
+    // A$1.24, Australian card: 35 cents, Stripe 32, 3 cents left; 2% would be 2.
+    expect(fee(terms, "AU", 124) - stripes(124, 165)).toBe(3);
+    // A$1.29, US card: 37 cents, Stripe 35, 2 cents left; 2% would be 3.
+    expect(fee(terms, "US", 129) - stripes(129, 350)).toBe(2);
+    // Never more than a cent, and Stripe's own part is always covered: every amount from A$0.50 to A$2,500.00.
+    for (let amount = 50; amount <= 250_000; amount++) {
+      const two = Math.round((amount * 200) / 10_000);
+      for (const [card, bps] of [["AU", 165], ["US", 350]] as const) {
+        const left = fee(terms, card, amount) - stripes(amount, bps);
+        if (left < 0 || Math.abs(left - two) > 1) throw new Error(`A$${amount / 100} with a card from ${card}: ${left} cents left, 2% is ${two}`);
+      }
+    }
+  });
+
   it("a pair without a fee list is refused: a payment is never written with another pair's fee", () => {
     expect(() => paymentTermsFor("GB", "aud")).toThrow(/no fee list/);
     expect(() => paymentTermsFor("US", "aud")).toThrow(/no fee list/);
     expect(() => paymentTermsFor("NZ", "aud")).toThrow(/no fee list/);
     expect(() => paymentTermsFor("AU", "gbp" as never)).toThrow(/no fee list/);
+    expect(() => paymentTermsFor("GB", null as never)).toThrow(/no fee list/);
     expect(() => paymentTermsFor("constructor", "aud")).toThrow(/no fee list/);
     expect(() => feeWordsViewFor("GB", "aud")).toThrow(/no fee list/);
     expect(() => exactTipTermsFor("GB", "aud")).toThrow(/no fee list/);
@@ -87,12 +109,19 @@ describe("a tip's exact card fee (plans/182, decision 12): Stripe's price for th
     expect(reaches(terms, "GB", 1000)).toBe(926);
     // Every host who is paid Connect's way: the card is charged by Connect in the United States.
     for (const { code } of HOST_COUNTRIES) expect(exactTipTermsFor(code), code).toEqual(terms);
+    // Stripe's price there is the fee of a call less Connect's 2%, as the two stand today.
+    expect(terms.feePercentBps + 200).toBe(DEFAULT_FEE_TERMS.percentBps);
+    expect(terms.feeFixedCents).toBe(DEFAULT_FEE_TERMS.fixedCents);
+    expect(terms.feeForeignCardBps).toBe(DEFAULT_FEE_TERMS.foreignCardBps);
   });
 
   it("a host of the six who prices in US dollars: Stripe's price in her country, with its exchange, by the card", () => {
     expect(exactTipTermsFor("AU")).toEqual({ sellerCountry: "AU", feePercentBps: 365, feeFixedCents: 20, feeForeignCardBps: 185, feeNearCardBps: null });
     expect(exactTipTermsFor("GI")).toEqual({ sellerCountry: "GI", feePercentBps: 350, feeFixedCents: 26, feeForeignCardBps: 175, feeNearCardBps: 100 });
     expect(exactTipTermsFor("JP")).toEqual({ sellerCountry: "JP", feePercentBps: 560, feeFixedCents: 0, feeForeignCardBps: 0, feeNearCardBps: null });
+    // A $10.00 tip for a host in Gibraltar: $9.39 with a card from Gibraltar, $9.29 with one from France, $9.21 from the United States.
+    const gibraltar = exactTipTermsFor("GI");
+    expect([reaches(gibraltar, "GI", 1000), reaches(gibraltar, "FR", 1000), reaches(gibraltar, "US", 1000)]).toEqual([939, 929, 921]);
   });
 
   it("until the card step is built (part 8), a tip is still charged by the one rate of today", () => {
@@ -108,7 +137,7 @@ describe("Tom's fee in his own words and money (plans/182, part 3)", () => {
     expect(view).toMatchObject({ currency: "aud", exchangeIncluded: false, home: "Australia", homeCode: "AU" });
     const example = feeExampleWords(4000, { view });
     expect(example).toBe(
-      `Of a 15-minute call at A$40.00 you get A$38.24 (95.6%). ${APP_NAME}'s fee for hosting is A$0.80 (2%), and the card payment company, Stripe, has a payment processing fee of A$0.96 (1.65% plus 30 cents): 4.4% in total. With a card from outside Australia, Stripe's fee is A$1.70 (another 1.85% of the payment), so 6.3% in total, and you get A$37.50.`,
+      `Of a 15-minute call at A$40.00, paid with a card from Australia, you get A$38.24 (95.6%). ${APP_NAME}'s fee for hosting is A$0.80 (2%), and the card payment company, Stripe, has a payment processing fee of A$0.96 (1.65% plus 30 cents): 4.4% in total. With a card from outside Australia, Stripe's fee is A$1.70 (another 1.85% of the payment), so 6.3% in total, and you get A$37.50.`,
     );
     expect(example).not.toMatch(/(^|[^A])\$\d/);
     const rules = feeRuleWords(view);
