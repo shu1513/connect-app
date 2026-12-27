@@ -7,7 +7,9 @@ const made: StartScreenFacts = { ...none, status: "pending", paid: true };
 describe("the screen `/start` shows (plans/181)", () => {
   it("follows what she has done", () => {
     expect(nextStartScreen(none)).toBe("profile");
-    expect(nextStartScreen(made)).toBe("account");
+    // Her hours right after her price, then her account (the founder, 27 December 2026).
+    expect(nextStartScreen(made)).toBe("hours");
+    expect(nextStartScreen({ ...made, hasHours: true })).toBe("account");
     expect(nextStartScreen({ ...made, status: "approved", proven: true })).toBe("hours");
     expect(nextStartScreen({ ...made, status: "approved", proven: true, hasHours: true })).toBe("verify");
     // Her ID is confirmed, her payouts are not.
@@ -15,44 +17,47 @@ describe("the screen `/start` shows (plans/181)", () => {
     expect(nextStartScreen({ ...made, status: "approved", proven: true, hasHours: true, identityPassed: true, payoutsReady: true })).toBe("hosting");
   });
 
-  it("someone who connected an account as a customer goes from her profile straight to her hours", () => {
+  it("someone who connected an account as a customer goes from her hours straight to step 3", () => {
     expect(nextStartScreen({ ...none, proven: true })).toBe("profile");
     expect(nextStartScreen({ ...made, status: "approved", proven: true })).toBe("hours");
+    expect(nextStartScreen({ ...made, status: "approved", proven: true, hasHours: true })).toBe("verify");
   });
 
   it("sends to the Hosting page whoever these screens cannot help", () => {
-    for (const facts of [{ ...made, status: "declined" }, { ...made, status: "suspended" }, { ...made, underage: true }, { ...made, moving: true }, { ...none, moving: true }, { ...made, canConnect: false }]) {
+    // (With no network to connect she still sets her hours here first: only then is there nothing left for these screens.)
+    expect(startScreen({ ...made, canConnect: false })).toBe("hours");
+    for (const facts of [{ ...made, status: "declined" }, { ...made, status: "suspended" }, { ...made, underage: true }, { ...made, moving: true }, { ...none, moving: true }, { ...made, hasHours: true, canConnect: false }]) {
       expect(startScreen(facts)).toBe("hosting");
       expect(startScreen(facts, "profile")).toBe("hosting");
     }
   });
 
   it("goes back only to a screen she has reached", () => {
-    const atHours: StartScreenFacts = { ...made, status: "approved", proven: true };
-    expect(startScreen(atHours, "account")).toBe("account");
-    expect(startScreen(atHours, "price")).toBe("price");
-    expect(startScreen(atHours, "profile")).toBe("profile");
-    expect(startScreen(atHours, "hours")).toBe("hours");
-    expect(startScreen(atHours, "verify")).toBe("hours");
-    expect(startScreen(atHours, "elsewhere")).toBe("hours");
-    expect(startScreen(made, "hours")).toBe("account");
+    const atAccount: StartScreenFacts = { ...made, hasHours: true };
+    expect(startScreen(atAccount, "hours")).toBe("hours");
+    expect(startScreen(atAccount, "price")).toBe("price");
+    expect(startScreen(atAccount, "profile")).toBe("profile");
+    expect(startScreen(atAccount, "account")).toBe("account");
+    expect(startScreen(atAccount, "verify")).toBe("account");
+    expect(startScreen(atAccount, "elsewhere")).toBe("account");
+    expect(startScreen(made, "account")).toBe("hours");
     // Before her profile is made the form goes back and forth by itself.
     expect(startScreen(none, "price")).toBe("profile");
     // Finished: nothing here to go back to.
-    expect(startScreen({ ...atHours, hasHours: true, identityPassed: true, payoutsReady: true }, "profile")).toBe("hosting");
+    expect(startScreen({ ...atAccount, status: "approved", proven: true, identityPassed: true, payoutsReady: true }, "profile")).toBe("hosting");
   });
 
   it("with no network to connect, there is no account screen to go back to", () => {
-    const atHours: StartScreenFacts = { ...made, status: "approved", proven: true, canConnect: false };
-    expect(startScreen(atHours, "account")).toBe("hours");
-    expect(backFrom("hours", atHours)).toBe("price");
+    const atVerify: StartScreenFacts = { ...made, status: "approved", proven: true, hasHours: true, canConnect: false };
+    expect(startScreen(atVerify, "account")).toBe("verify");
+    expect(backFrom("verify", atVerify)).toBe("hours");
   });
 
   it("says where Back leads", () => {
     expect(backFrom("profile", made)).toBeNull();
-    expect(backFrom("account", made)).toBe("price");
-    expect(backFrom("hours", made)).toBe("account");
-    expect(backFrom("verify", made)).toBe("hours");
+    expect(backFrom("hours", made)).toBe("price");
+    expect(backFrom("account", made)).toBe("hours");
+    expect(backFrom("verify", made)).toBe("account");
     expect(startAddress("price")).toBe("/start?at=price");
     expect(startAddress()).toBe("/start");
   });

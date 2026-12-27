@@ -4,6 +4,7 @@ import { AccessibilityInfo, Keyboard, Pressable, StyleSheet, Text, TextInput, Vi
 import { askAt } from "@/ui/ask-box";
 import type { AppCalendar, AppCalendarCut, AppKeepCard, AppNumberChoice } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
+import { guidedAfter, isHosting } from "@/lib/hosting-rules";
 import { isChanged, setOf, startDraft, type Draft, type HoursToSave } from "../../../../src/lib/home/hours-draft";
 import { HoursGrid } from "@/hosting/hours-grid";
 import { KeepWeek } from "@/hosting/keep-week";
@@ -339,6 +340,16 @@ export default function HostCalendarScreen() {
   );
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
+  // "Continue" on the guided way: what her page still lacks is read at the press (this screen knows only her hours).
+  const [leading, setLeading] = useState(false);
+  const leadOn = async () => {
+    setLeading(true);
+    const answer = await ask<unknown>("/api/app/hosting");
+    setLeading(false);
+    const next = answer.ok && isHosting(answer.data) ? guidedAfter(answer.data, "calendar") : null;
+    if (next) router.replace({ pathname: next, params: { guided: "1" } });
+    else router.dismissTo("/hosting");
+  };
   if (!page) {
     return (
       <Page>
@@ -437,9 +448,9 @@ export default function HostCalendarScreen() {
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said && !atKept ? <Notice>{said}</Notice> : null}
       {problem ? <Notice>{problem}</Notice> : null}
-      {/* The guided way after a new profile (plans/181): with hours saved, and nothing painted that is not, on to the
-          Hosting screen, wherever she came from. At the top, under "Your hours are saved.": a save brings the screen back up here. */}
-      {guided && !hours.none && !painted ? <Button label={goOn} disabled={Boolean(busy)} onPress={() => router.dismissTo("/hosting")} /> : null}
+      {/* The guided way after a new profile (plans/181): with hours saved, and nothing painted that is not, on to her
+          accounts while her page still lacks one, else to the Hosting screen, wherever she came from. At the top, under "Your hours are saved.": a save brings the screen back up here. */}
+      {guided && !hours.none && !painted ? <Button label={goOn} busy={leading} disabled={Boolean(busy) || leading} onPress={() => void leadOn()} /> : null}
       {/* The opening sentence was taken out (the founder, 7 December 2026): the server sends no words for it. */}
       {page.intro ? <Words soft>{page.intro}</Words> : null}
 

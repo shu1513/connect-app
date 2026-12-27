@@ -41,7 +41,7 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
     // Someone with no profile yet has no price yet, and will have one: step 2 names both, also after an ID check as a customer.
     expect(startReadings(nobody, W.steps, "en").map((step) => read(step.said))[1]).toBe("To do: 2. Confirm who you are and set up how you get paid with Stripe.");
     expect(startReadings({ ...nobody, identityPassed: true }, W.steps, "en")[1]).toMatchObject({ done: false, open: { identity: false, payouts: true } });
-    expect(steps[0].missing).toEqual(["account", "calendar"]);
+    expect(steps[0].missing).toEqual(["calendar", "account"]);
     expect(steps[1].open).toEqual({ identity: true, payouts: true });
     // Someone who has not applied: only her profile to go to.
     const first = startReadings(nobody, W.steps, "en");

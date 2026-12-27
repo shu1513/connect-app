@@ -204,19 +204,23 @@ describe("the form", () => {
     expect(startOf(withStart("hana_ito", { profile })).handle).toBe("");
   });
 
-  it("after a new profile, Continue leads to her accounts, then her hours, each only while her page lacks it", () => {
+  it("after a new profile, Continue leads to her hours, then her accounts, each only while her page lacks it", () => {
     const lacking = (missing: ("profile" | "accounts" | "calendar")[], more: Partial<AppHosting> = {}) => {
       const base = hosting(more);
       const two = { steps: [{ key: "page" as const, done: missing.length === 0, line: "1.", note: null, missing }, { key: "accept" as const, done: false, line: "2.", note: null, missing: [] }], link: null, idNeeded: null, accept: null };
       return { ...base, start: { title: "Getting started", intro: "", onWebsite: "", steps: [], two } } as unknown as AppHosting;
     };
     const accounts = { title: "My social media accounts" } as unknown as AppHosting["accounts"];
-    expect(guidedAfter(lacking(["accounts", "calendar"], { accounts }), "profile")).toBe("/hosting/accounts");
-    // (No accounts part to open: on to her hours.)
-    expect(guidedAfter(lacking(["accounts", "calendar"], { accounts: null }), "profile")).toBe("/hosting/calendar");
+    // Her hours first, right after her price (the founder, 27 December 2026).
+    expect(guidedAfter(lacking(["calendar", "accounts"], { accounts }), "profile")).toBe("/hosting/calendar");
     expect(guidedAfter(lacking(["calendar"], { accounts }), "profile")).toBe("/hosting/calendar");
-    expect(guidedAfter(lacking(["accounts", "calendar"], { accounts }), "accounts")).toBe("/hosting/calendar");
-    expect(guidedAfter(lacking(["accounts"], { accounts }), "accounts")).toBeNull();
+    // Hours she has already: straight to her accounts.
+    expect(guidedAfter(lacking(["accounts"], { accounts }), "profile")).toBe("/hosting/accounts");
+    expect(guidedAfter(lacking(["calendar", "accounts"], { accounts }), "calendar")).toBe("/hosting/accounts");
+    expect(guidedAfter(lacking(["accounts"], { accounts }), "calendar")).toBe("/hosting/accounts");
+    // (No accounts part to open, or an account that counts already: back to the Hosting screen.)
+    expect(guidedAfter(lacking(["accounts"], { accounts: null }), "calendar")).toBeNull();
+    expect(guidedAfter(lacking(["calendar"], { accounts }), "calendar")).toBeNull();
     expect(guidedAfter(lacking([], { accounts }), "profile")).toBeNull();
     // A server from before the two steps says nothing about what is missing: back to the Hosting screen.
     expect(guidedAfter(hosting({ accounts }), "profile")).toBeNull();

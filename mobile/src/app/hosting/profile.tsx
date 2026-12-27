@@ -158,7 +158,7 @@ export default function HostProfileScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
   if (done) {
-    // After a new profile the app leads on, as the website's small screens do: her accounts, then her hours, then the
+    // After a new profile the app leads on, as the website's small screens do: her hours, then her accounts, then the
     // Hosting screen, where the button of step 3 stands. (This screen makes way for the next: "back" from there is
     // the Hosting screen, not a form that is sent already.) Where "Continue" leads is known once the screen has
     // read how things stand with her new profile: until then the button waits, and a reading that failed can be

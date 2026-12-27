@@ -134,8 +134,8 @@ export default function HostingScreen() {
     return (
       <>
         {one.key === "page" && one.missing.includes("profile") ? <Button label={profileSaid.title} kind="plain" disabled={Boolean(page.paused)} onPress={() => router.push("/hosting/profile")} /> : null}
-        {one.key === "page" && one.missing.includes("accounts") && page.accounts ? <Button label={page.accounts.title} kind="plain" onPress={() => router.push("/hosting/accounts")} /> : null}
         {one.key === "page" && one.missing.includes("calendar") ? <Button label={own.hours} kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
+        {one.key === "page" && one.missing.includes("accounts") && page.accounts ? <Button label={page.accounts.title} kind="plain" onPress={() => router.push("/hosting/accounts")} /> : null}
         {one.key === "page" && two.link ? <Words soft>{two.link}</Words> : null}
         {one.key === "page" && two.link && profile?.shareUrl ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
         {one.key === "accept" && two.idNeeded ? <IdNeeded needed={two.idNeeded} /> : null}

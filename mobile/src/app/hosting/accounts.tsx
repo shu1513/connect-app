@@ -5,7 +5,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppHosting, AppHostingAccount, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { slideAddress, slideBody } from "@/lib/customer-videos-rules";
-import { guidedAfter, isHosting } from "@/lib/hosting-rules";
+import { isHosting } from "@/lib/hosting-rules";
 import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, QuietLink, Title, Words } from "@/ui/pieces";
@@ -194,18 +194,8 @@ export default function HostAccountsScreen() {
         </Card>
       ) : null}
 
-      {/* The guided way after a new profile: on to her hours while she has none, else back to the Hosting screen. */}
-      {guided ? (
-        <Button
-          label={goOn}
-          disabled={busy !== null}
-          onPress={() => {
-            const next = guidedAfter(page, "accounts");
-            if (next) router.replace({ pathname: next, params: { guided: "1" } });
-            else router.dismissTo("/hosting");
-          }}
-        />
-      ) : null}
+      {/* The guided way after a new profile: her accounts are its last screen, so on to the Hosting screen, where the button of step 3 stands. */}
+      {guided ? <Button label={goOn} disabled={busy !== null} onPress={() => router.dismissTo("/hosting")} /> : null}
     </Page>
   );
 }
