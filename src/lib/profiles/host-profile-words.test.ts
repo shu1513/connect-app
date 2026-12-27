@@ -47,6 +47,8 @@ describe("the words of a host's profile, in English as before", () => {
     expect(english.address("mia_cooks")).toBe(`My ${APP_NAME} address: /h/mia_cooks`);
     expect(english.address("mia_cooks")).not.toContain("@");
     expect(say(HOST_PROFILE_WORDS.addressFixed, { app: APP_NAME, handle: "mia_cooks" }, "en")).toBe(`My ${APP_NAME} address: /h/mia_cooks. It cannot be changed.`);
+    // Inside the field of her page's address, while she types: one word each, never a sentence.
+    expect([HOST_PROFILE_WORDS.addressFree, HOST_PROFILE_WORDS.addressTaken]).toEqual(["Free", "Taken"]);
     // The one line of the apps' Hosting screen, as it was glued there.
     expect(say(HOST_PROFILE_WORDS.summary, { name: "Mia", app: APP_NAME, handle: "mia_cooks", country: "United States" }, "en")).toBe(`Mia${` · My ${APP_NAME} address: /h/`}mia_cooks · United States`);
     expect(english.basedIn("US", false)).toBe("Based in: United States");
