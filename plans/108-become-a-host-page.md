@@ -810,3 +810,49 @@ of the reader's own phone or browser.
 - **What is read aloud** for the picture says 10:00 AM.
 - **Not built.** A time zone with a very long short name ("GMT+12:45") makes the "Answer
   by" line reach close to the box's edge; it does not wrap as the real screen would.
+
+## The founder: "Start", shorter steps, each fee with its rate (26 December 2026)
+
+The founder read the live page and went through its words one by one.
+
+- **The button reads "Start"** for anyone with no host profile yet, in all three places (the
+  bar, under the heading, under "Ready?"). The founder: "No one knows what a host is." It
+  read "Become a host". "Start" is a sentence of this page's own now (`BECOME.start`); the
+  page no longer borrows the front page's word for its button.
+- **Step 1:** "You choose the hours you want to take a call and how much you charge." (The
+  founder's sentence. It ended "how much it costs to talk to you.")
+- **Step 2:** "You can choose to accept it or decline it." The sentence before it ("Your
+  follower can request a chat with you.") is gone: the step's title says it.
+- **Step 3:** "A private one-on-one call between you and your follower." (The founder's
+  sentence. I proposed "A private one-on-one video call.", to keep the word "video"; the
+  founder kept his. The sentence under the page's heading still says "video call".)
+- **The picture of her earnings** ends under the button "Collect earnings". The grey
+  paragraph under it was cut out of the saved picture by hand (750 by 469 dots now). That
+  paragraph was not on the real earnings screen any more either.
+- **"What does it cost?"** reads: "Joining is free and there is no monthly fee. Creator
+  Blvd's fee for hosting is 2% of each payment. Stripe, the card payment company, has a
+  payment processing fee of 2.9% plus 30 cents for a host and a card in the United States,
+  and a 25-cent fee each time you collect your money. Other countries have other rates; you
+  see yours on the sign-up form, before you apply." The founder's: Stripe's 2.9% plus 30
+  cents said by itself, no total, the 25 cents named as Stripe's fee in the same sentence,
+  and no sentence "You pay a fee only when a follower pays you." Mine, shown to the founder:
+  "in the United States" stands with the 2.9% plus 30 cents and not with the 25 cents, "a
+  host and" before "a card", "a 25-cent fee" and "collect your money". Every number is
+  still worked out from the terms the code charges by.
+- **"Do followers get my phone number?"** is off the page, with its answer. Five questions
+  are left.
+
+**Not built, and why.**
+
+- The link at the bottom of the front page still reads "Become a host", and so does the
+  name on the browser's tab and the card a chat app makes. "Start" alone would say nothing
+  there. I told the founder; he did not ask for them.
+- Three of my own suggestions were not taken up and are not built: "You have a bank account
+  to receive your money." for "You have a bank account, to be paid."; "their bank" for "his
+  bank" under "When do I get the money?"; "Who can join" for "Who can be a host".
+- The tool that takes the pictures (`scripts/become-a-host-pictures.ts`) was not changed. A
+  new picture of her earnings shows whatever the real screen has under the button, and that
+  must be cut out again (`src/lib/profiles/become-shots.ts` says so).
+- No translation was touched: nothing of this page is translated yet.
+
+What this means for the law is in docs/for-the-lawyer.md, section 61, its last paragraph.

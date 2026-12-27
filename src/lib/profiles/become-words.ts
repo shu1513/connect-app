@@ -5,9 +5,9 @@
  *
  * `BECOME` holds sentences only (the area "become", plans/171-the-app-in-your-language/03-a-hosts-way.md, piece
  * 3b): each is written whole, with a name in braces where the code puts something in. The functions that pick and
- * fill one stand below it. Only the website reads it. Not in it: "Become a host" itself (the front page's word,
- * ./front-words.ts), "Sign in" (the sign-in page's), and the card a chat app makes from the page's address
- * (`BECOME_CARD`, English for good).
+ * fill one stand below it. Only the website reads it. Not in it: "Become a host", the name on the browser's tab (the
+ * front page's word, ./front-words.ts), "Sign in" (the sign-in page's), and the card a chat app makes from the
+ * page's address (`BECOME_CARD`, English for good).
  *
  * No database and no network.
  */
@@ -62,16 +62,20 @@ export const BECOME = {
   heading: "Get paid to talk with your followers.",
   intro: "Your followers want to talk to you. On {app} they book a private video call with you. You set the price and choose when you are free.",
 
-  // The one button, for someone who has a host profile already. Anyone else reads "Become a host", the front page's word.
+  // The one button. For anyone with no host profile yet: "Start" (the founder, 26 December 2026: "No one knows what a
+  // host is"). Before, it read "Become a host", the front page's word, which the link on the front page still says.
+  start: "Start",
+  // And for someone who has a host profile already.
   goToHosting: "Go to Hosting",
   continueSetup: "Continue host setup",
 
   how: "How it works",
   steps: [
-    // All four are the founder's words (13 December 2026). The builder only put "costs" for "cost" in the first and a full stop at the end of each.
-    { title: "Set your available hours and rate.", text: "You choose the hours you want to take a call and how much it costs to talk to you." },
-    { title: "Followers request a call with you.", text: "Your follower can request a chat with you. You can choose to accept it or decline it." },
-    { title: "Talk with your follower.", text: "A private video call with your computer's browser or your phone." },
+    // All four are the founder's words: the titles and the fourth sentence of 13 December 2026, the first three sentences of 26 December 2026.
+    { title: "Set your available hours and rate.", text: "You choose the hours you want to take a call and how much you charge." },
+    // "it" is the request the title names: the sentence that said so once more was taken off.
+    { title: "Followers request a call with you.", text: "You can choose to accept it or decline it." },
+    { title: "Talk with your follower.", text: "A private one-on-one call between you and your follower." },
     // When the money can come later than 24 hours is said under "When do I get the money?", further down the page.
     { title: "Get paid.", text: "You can collect the money for the call 24 hours after the call ends." },
   ],
@@ -83,8 +87,9 @@ export const BECOME = {
   answers: [
     {
       q: "What does it cost?",
-      // `{hostingPercent}`: Connect's own part of the fee. `{percent}` and `{cents}`: the whole fee for a host and a card from the United States. `{payoutCents}`: what collecting costs.
-      a: "Joining is free and there is no monthly fee. Of each payment a follower makes, {app}'s fee for hosting is {hostingPercent}%, and the card payment company, Stripe, has its own payment processing fee. For a host in the United States, with a card from the United States, that is {percent}% plus {cents, plural, one {# cent} other {# cents}} in all. Collecting your money costs {payoutCents, plural, one {# cent} other {# cents}} each time. You see the exact rates for your country on the sign-up form, before you apply.",
+      // The founder's (26 December 2026): each of the two fees with its own rate and no total, and what collecting costs named as Stripe's fee.
+      // `{hostingPercent}`: Connect's own part of the fee. `{stripePercent}` and `{cents}`: the rest of it, for a host and a card from the United States. `{payoutCents}`: what collecting costs.
+      a: "Joining is free and there is no monthly fee. {app}'s fee for hosting is {hostingPercent}% of each payment. Stripe, the card payment company, has a payment processing fee of {stripePercent}% plus {cents, plural, one {# cent} other {# cents}} for a host and a card in the United States, and a {payoutCents}-cent fee each time you collect your money. Other countries have other rates; you see yours on the sign-up form, before you apply.",
     },
     {
       q: "When do I get the money?",
@@ -94,7 +99,7 @@ export const BECOME = {
       q: "Who can book me?",
       a: "Anyone who is 18 or older and has a {app} account can ask, unless you have blocked them. You decide on every request: accept, decline or propose another time. You can also choose to take requests only from people who have confirmed their ID.",
     },
-    { q: "Do followers get my phone number?", a: "No. Calls happen inside {app}, and {app} never asks you for a phone number." },
+    // "Do followers get my phone number?" stood here until the founder took it off (26 December 2026).
     // The button it names is the call room's second choice under the red button (src/lib/home/room-words.ts, `endForBoth`), written here without its full stop.
     { q: "What if a call goes badly?", a: "Press the red button, then \"End call now, for both\". The call ends for both of you. Then you can block the person or report them." },
     // `{price}`: the lowest price a host can set.
@@ -129,14 +134,13 @@ export const BECOME = {
 type BecomeWords = typeof BECOME;
 
 /**
- * The one button of the page, by who is looking. Anyone with no host profile reads "Become a host" (the founder,
- * 9 December 2026), also while no network can be connected yet. `becomeHost`: that word as the front page says it
- * (the area "front"), so that the link there and the button here are one word in every language.
+ * The one button of the page, by who is looking. Anyone with no host profile reads "Start" (the founder,
+ * 26 December 2026), also while no network can be connected yet.
  */
-export function becomeButton(viewer: BecomeViewer, words: BecomeWords, becomeHost: string): { label: string; href: string } {
+export function becomeButton(viewer: BecomeViewer, words: BecomeWords): { label: string; href: string } {
   if (viewer === "live" || viewer === "stopped") return { label: words.goToHosting, href: HOSTING };
   if (viewer === "started") return { label: words.continueSetup, href: HOSTING };
-  return { label: becomeHost, href: viewer === "visitor" ? BECOME_SIGN_UP : HOSTING };
+  return { label: words.start, href: viewer === "visitor" ? BECOME_SIGN_UP : HOSTING };
 }
 
 /** The three networks by their own names, which no language changes, in the order the page names them. */
@@ -189,13 +193,13 @@ export function afterSaid(words: BecomeWords, viewer: BecomeViewer, on: Networks
   return viewer === "member" ? say(words.afterMember, { networks: networksInside(words, on, words.afterMember, BECOME.afterMember, language) }, language) : null;
 }
 
-/** The six questions with their answers, each amount and rate taken from the terms the code charges by. */
+/** The five questions with their answers, each amount and rate taken from the terms the code charges by. */
 export function becomeAnswers(words: BecomeWords, language: string): { q: string; a: string }[] {
-  const [cost, money, who, phone, badly, price] = words.answers;
+  const [cost, money, who, badly, price] = words.answers;
   const rates = {
     app: APP_NAME,
     hostingPercent: percentIn(CONNECT_PART_BPS, language),
-    percent: percentIn(DEFAULT_FEE_TERMS.percentBps, language),
+    stripePercent: percentIn(DEFAULT_FEE_TERMS.percentBps - CONNECT_PART_BPS, language),
     cents: DEFAULT_FEE_TERMS.fixedCents,
     payoutCents: PAYOUT_FEE_CENTS,
   };
@@ -203,7 +207,6 @@ export function becomeAnswers(words: BecomeWords, language: string): { q: string
     { q: cost.q, a: say(cost.a, rates, language) },
     { q: money.q, a: money.a },
     { q: who.q, a: say(who.a, { app: APP_NAME }, language) },
-    { q: phone.q, a: say(phone.a, { app: APP_NAME }, language) },
     { q: badly.q, a: badly.a },
     { q: price.q, a: say(price.a, { price: moneyText(MIN_PRICE_PER_15_CENTS) }, language) },
   ];

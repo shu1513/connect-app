@@ -6,21 +6,20 @@ import { faultsOfEnglish } from "@/lib/home/translation-rules";
 import { AREAS } from "@/words/areas";
 import { afterSaid, BECOME, BECOME_CARD, BECOME_SIGN_UP, BECOME_STORY, becomeAnswers, becomeButton, countriesLine, networkNames, whoCreator, type NetworksOn } from "./become-words";
 import { hostCountries } from "./countries";
-import { FRONT_WORDS } from "./front-words";
 
-/** "Become a host" on the button is the front page's word (the area "front"). */
-const button = (viewer: Parameters<typeof becomeButton>[0]) => becomeButton(viewer, BECOME, FRONT_WORDS.becomeHost);
+const button = (viewer: Parameters<typeof becomeButton>[0]) => becomeButton(viewer, BECOME);
 const ALL: NetworksOn = { instagram: true, tiktok: true, youtube: true };
 const NONE: NetworksOn = { instagram: false, tiktok: false, youtube: false };
 
 describe("the button, by who is looking", () => {
   it("takes a visitor through sign-up to the Hosting page", () => {
-    expect(button("visitor")).toEqual({ label: "Become a host", href: "/signup?next=%2Fhost" });
+    // "Start", the founder's word of 26 December 2026. Before, the button read "Become a host".
+    expect(button("visitor")).toEqual({ label: "Start", href: "/signup?next=%2Fhost" });
     expect(BECOME_SIGN_UP).toBe("/signup?next=%2Fhost");
   });
 
   it("takes a signed-in person straight to Hosting, with words for where she stands", () => {
-    expect(button("member")).toEqual({ label: "Become a host", href: "/host" });
+    expect(button("member")).toEqual({ label: "Start", href: "/host" });
     expect(button("started")).toEqual({ label: "Continue host setup", href: "/host" });
     expect(button("live")).toEqual({ label: "Go to Hosting", href: "/host" });
   });
@@ -46,9 +45,12 @@ describe("the words", () => {
 
   it("take the rates from the terms the code charges by", () => {
     const answers = becomeAnswers(BECOME, "en");
-    expect(answers[0].a).toContain("4.9% plus 30 cents in all");
-    expect(answers[0].a).toContain("costs 25 cents each time");
-    expect(answers[5].a).toBe("Yes, from $1.00 for 15 minutes, in US dollars.");
+    expect(answers[0].a).toContain("fee for hosting is 2% of each payment");
+    expect(answers[0].a).toContain("a payment processing fee of 2.9% plus 30 cents");
+    expect(answers[0].a).toContain("a 25-cent fee each time you collect your money");
+    // No total (the founder, 26 December 2026): the two fees say it.
+    expect(answers[0].a).not.toContain("4.9%");
+    expect(answers[4].a).toBe("Yes, from $1.00 for 15 minutes, in US dollars.");
   });
 
   it("says \"an Instagram account\" but \"a YouTube account\"", () => {
@@ -75,11 +77,11 @@ describe("the words", () => {
 
   it("keeps the founder's shorter page: four steps, and nothing of the example, regulars or members", () => {
     expect(BECOME.steps.map((step) => step.title)).toEqual(["Set your available hours and rate.", "Followers request a call with you.", "Talk with your follower.", "Get paid."]);
-    // The founder's sentences of 13 December 2026.
+    // The founder's sentences: the first three of 26 December 2026, the fourth of 13 December 2026.
     expect(BECOME.steps.map((step) => step.text)).toEqual([
-      "You choose the hours you want to take a call and how much it costs to talk to you.",
-      "Your follower can request a chat with you. You can choose to accept it or decline it.",
-      "A private video call with your computer's browser or your phone.",
+      "You choose the hours you want to take a call and how much you charge.",
+      "You can choose to accept it or decline it.",
+      "A private one-on-one call between you and your follower.",
       "You can collect the money for the call 24 hours after the call ends.",
     ]);
     expect(JSON.stringify(BECOME)).not.toMatch(/member|Regulars|\$100/);
@@ -89,6 +91,7 @@ describe("the words", () => {
 describe('the page in a reader\'s language (the area "become", plans/171, piece 3b)', () => {
   // Made-up translations, only to show that each language orders a sentence its own way. No translation file is read.
   const GERMAN = translated(BECOME, {
+    start: [BECOME.start, "Los geht's"],
     goToHosting: [BECOME.goToHosting, "Zu Hosting"],
     intro: [BECOME.intro, "Deine Follower möchten mit dir sprechen. Bei {app} buchen sie ein privates Videogespräch mit dir."],
     whoCreatorAn: [BECOME.whoCreatorAn, "Du hast ein Konto bei {networks} und möchtest mit deinen Followern sprechen."],
@@ -98,8 +101,8 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
     countries: [BECOME.countries, "Länder: {countries}."],
     after: [BECOME.after, "Verbinde dann dein Konto bei {networks}, nachdem du ein Konto bei {app} erstellt hast."],
     callPicture: [BECOME.callPicture, "{follower} und {host} in einem Videogespräch."],
-    "answers.0.a": [BECOME.answers[0].a, "{payoutCents, plural, one {# Cent} other {# Cent}} je Auszahlung. Insgesamt {percent} % plus {cents, plural, one {# Cent} other {# Cent}}, davon {hostingPercent} % für {app}."],
-    "answers.5.a": [BECOME.answers[5].a, "Ja, in US-Dollar: ab {price} für 15 Minuten."],
+    "answers.0.a": [BECOME.answers[0].a, "{payoutCents} Cent je Auszahlung. {stripePercent} % plus {cents, plural, one {# Cent} other {# Cent}} für Stripe, {hostingPercent} % für {app}."],
+    "answers.4.a": [BECOME.answers[4].a, "Ja, in US-Dollar: ab {price} für 15 Minuten."],
   });
 
   it("is an area of its own, of sentences only, each one sound; the link preview's words are not among them", () => {
@@ -111,7 +114,7 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
     expect(leaves(BECOME).filter((leaf) => typeof leaf !== "string")).toEqual([]);
     const english = sentences.map((one) => one.english);
     for (const kept of Object.values(BECOME_CARD)) expect(english).not.toContain(kept);
-    // "Become a host" and "Sign in" stand once, in the areas "front" and "sign-in": this page reads them from there.
+    // "Become a host" and "Sign in" stand once, in the areas "front" and "sign-in": this page reads them from there (the first for the browser's tab only).
     expect(english).not.toContain("Become a host");
     expect(english).not.toContain("Sign in");
   });
@@ -140,7 +143,7 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
     expect(becomeAnswers(BECOME, "en")).toEqual([
       {
         q: "What does it cost?",
-        a: "Joining is free and there is no monthly fee. Of each payment a follower makes, Creator Blvd's fee for hosting is 2%, and the card payment company, Stripe, has its own payment processing fee. For a host in the United States, with a card from the United States, that is 4.9% plus 30 cents in all. Collecting your money costs 25 cents each time. You see the exact rates for your country on the sign-up form, before you apply.",
+        a: "Joining is free and there is no monthly fee. Creator Blvd's fee for hosting is 2% of each payment. Stripe, the card payment company, has a payment processing fee of 2.9% plus 30 cents for a host and a card in the United States, and a 25-cent fee each time you collect your money. Other countries have other rates; you see yours on the sign-up form, before you apply.",
       },
       {
         q: "When do I get the money?",
@@ -150,7 +153,6 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
         q: "Who can book me?",
         a: "Anyone who is 18 or older and has a Creator Blvd account can ask, unless you have blocked them. You decide on every request: accept, decline or propose another time. You can also choose to take requests only from people who have confirmed their ID.",
       },
-      { q: "Do followers get my phone number?", a: "No. Calls happen inside Creator Blvd, and Creator Blvd never asks you for a phone number." },
       { q: "What if a call goes badly?", a: 'Press the red button, then "End call now, for both". The call ends for both of you. Then you can block the person or report them.' },
       { q: "Can I choose my own price?", a: "Yes, from $1.00 for 15 minutes, in US dollars." },
     ]);
@@ -165,16 +167,16 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
 
   it("another language puts the names, the rates and the price where they belong, and writes a number its own way", () => {
     expect(button("live")).toEqual({ label: "Go to Hosting", href: "/host" });
-    expect(becomeButton("live", GERMAN, "Gastgeberin werden")).toEqual({ label: "Zu Hosting", href: "/host" });
-    expect(becomeButton("member", GERMAN, "Gastgeberin werden")).toEqual({ label: "Gastgeberin werden", href: "/host" });
+    expect(becomeButton("live", GERMAN)).toEqual({ label: "Zu Hosting", href: "/host" });
+    expect(becomeButton("member", GERMAN)).toEqual({ label: "Los geht's", href: "/host" });
     expect(networkNames(GERMAN, ALL, "de")).toBe("Instagram, TikTok oder YouTube");
     expect(whoCreator(GERMAN, ALL, "de")).toBe("Du hast ein Konto bei Instagram, TikTok oder YouTube und möchtest mit deinen Followern sprechen.");
     expect(whoCreator(GERMAN, { instagram: false, tiktok: true, youtube: true }, "de")).toBe("Du hast ein Konto bei TikTok oder YouTube und möchtest mit deinen Followern sprechen.");
     expect(afterSaid(GERMAN, "visitor", { instagram: true, tiktok: false, youtube: false }, "de")).toBe("Verbinde dann dein Konto bei Instagram, nachdem du ein Konto bei Creator Blvd erstellt hast.");
     expect(say(GERMAN.callPicture, { host: "Maya", follower: "Sam" }, "de")).toBe("Sam und Maya in einem Videogespräch.");
     const answers = becomeAnswers(GERMAN, "de");
-    expect(answers[0].a).toBe("25 Cent je Auszahlung. Insgesamt 4,9 % plus 30 Cent, davon 2 % für Creator Blvd.");
-    expect(answers[5].a).toBe("Ja, in US-Dollar: ab $1.00 für 15 Minuten.");
+    expect(answers[0].a).toBe("25 Cent je Auszahlung. 2,9 % plus 30 Cent für Stripe, 2 % für Creator Blvd.");
+    expect(answers[4].a).toBe("Ja, in US-Dollar: ab $1.00 für 15 Minuten.");
     // A sentence with no translation yet stays the English one.
     expect(answers[1].a).toBe(BECOME.answers[1].a);
   });

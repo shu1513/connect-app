@@ -3960,6 +3960,35 @@ browser or your phone."
 "Example picture" no longer stand under the pictures. For point 5: may the pictures of made-up
 people, with an earnings amount ($94.80 from one call) in one of them, stand with no mark?
 
+**Shorter words, and each fee with its own rate (26 December 2026, asked for by the founder).**
+No amount, no rate and no rule changed. Only the page's words and one picture did.
+
+- **The button** reads "Start" where it read "Become a host" (the founder: "No one knows what
+  a host is"). It leads where it led: to "Create your account" and then to the Hosting page.
+  The sentence under the last button still says what happens next ("You create a Connect
+  account and fill in your host profile. …"). Is "Start" clear enough about what she begins?
+- **The answer under "What does it cost?"** now reads: "Joining is free and there is no
+  monthly fee. Connect's fee for hosting is 2% of each payment. Stripe, the card payment
+  company, has a payment processing fee of 2.9% plus 30 cents for a host and a card in the
+  United States, and a 25-cent fee each time you collect your money. Other countries have
+  other rates; you see yours on the sign-up form, before you apply." For point 3: the total
+  ("4.9% plus 30 cents in all") is no longer said, only its two parts. And the 25 cents for
+  collecting is now called Stripe's fee here, as under "Getting paid" since 7 December
+  (section 44, the question about "Stripe's charge"), while the Host Agreement (6.4) calls
+  it Connect's collection charge. The same question holds for this page.
+- **Point 4 no longer applies:** the question "Do followers get my phone number?" and its
+  answer are off the page.
+- **The steps.** The first sentence reads "You choose the hours you want to take a call and
+  how much you charge." The second reads only "You can choose to accept it or decline it."
+  The third reads "A private one-on-one call between you and your follower." and no longer
+  says "video", a browser or a phone; the sentence under the heading still says "a private
+  video call".
+- **The picture of her earnings** ends under the button "Collect earnings". The paragraph
+  under it ("After we send it, Stripe pays your bank on its own schedule. Your first payout
+  from Stripe typically takes 7 to 14 days; Stripe shows you its own estimate.") was cut out
+  of the saved picture. The answer under "When do I get the money?" still says the 7 to 14
+  days. For point 5: may a picture of a real screen be shown with a part of it cut out?
+
 
 ## 62. The Host Agreement says "self-employed", and the lowest price against minimum wages (new, 9 December 2026; decided by the founder; a draft of the Host Agreement, 14 December 2026)
 
@@ -6353,7 +6382,8 @@ What a host reads now (a host in the United States; the app's name stands where 
 - On the yearly statement: "Connect's fees: the fee on calls, memberships and
   contributions: Stripe's payment processing fee and Connect's fee for hosting together."
 - On "Become a host": "… Connect's fee for hosting is 2%, and the card payment company,
-  Stripe, has its own payment processing fee."
+  Stripe, has its own payment processing fee." (Since 26 December 2026 that page gives each
+  fee its rate and no total: section 61, its last paragraph.)
 
 **Not changed:** the Host Agreement (6.2 and 21.3) still says "Connect's part" and "Stripe's
 part", and 6.2 for the 33 countries still names one fee that Connect keeps. A new version of
@@ -7274,7 +7304,9 @@ nobody but the founder can see any of it):**
   language's country, and must its statements about fees and payout times be read by you
   in each language first? Which text counts if a translation and the Host Agreement
   (English only) say a fee differently? The card a chat app makes from the page's link and
-  what a search engine reads stay English.
+  what a search engine reads stay English. (Since 26 December 2026 the page says the fees
+  in other words, with no total, and the step about the call no longer says "video":
+  section 61, its last paragraph.)
 - 29. The ID check's page (piece 3g, 24 December 2026; nothing of it is translated yet).
   The Identity Check Notice stays English. What a person presses and ticks under it is kept
   in a group of its own (4 sentences), so a round of translating can leave it out: the
