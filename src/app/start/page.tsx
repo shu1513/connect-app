@@ -148,6 +148,8 @@ export default async function StartPage(props: PageProps<"/start">) {
             priceTitle: said.screens.price,
             name: mine.said.name,
             address: said.screens.address,
+            addressFree: mine.said.addressFree,
+            addressTaken: mine.said.addressTaken,
             about: mine.about(ABOUT_MAX),
             languages: mine.said.languages,
             languagesChoose: mine.languagesChoose,

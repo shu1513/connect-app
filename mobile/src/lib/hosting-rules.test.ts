@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, besideEachOther, bytesOf, changeBody, consentKey, countryStartOf, guidedAfter, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn } from "./hosting-rules";
+import { addressStandOf, applyBody, besideEachOther, bytesOf, changeBody, consentKey, countryStartOf, guidedAfter, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, worthAskingAbout } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -154,6 +154,27 @@ describe("\"business or private\": two short answers beside each other", () => {
     expect(besideEachOther(short, { width: 340, fontScale: 0.8 })).toBe(false);
     // On a wide screen the row stays with somewhat larger text.
     expect(besideEachOther(short, { width: 820, fontScale: 2 })).toBe(true);
+  });
+});
+
+describe("\"Free\" or \"Taken\" inside the handle's field, while she types", () => {
+  it("takes the server's word with its stand", () => {
+    expect(addressStandOf({ stand: "free", said: "Free" })).toEqual({ stand: "free", said: "Free" });
+    expect(addressStandOf({ stand: "taken", said: "Vergeben" })).toEqual({ stand: "taken", said: "Vergeben" });
+  });
+
+  it("says nothing when the server has nothing to say, or answers something else", () => {
+    for (const answer of [{ stand: "", said: "" }, { stand: "free", said: "" }, { stand: "free", said: "  " }, { stand: "maybe", said: "Free" }, { stand: "free" }, { said: "Free" }, null, "free", 3, []]) expect(addressStandOf(answer)).toBeNull();
+  });
+
+  it("asks only about what is long enough to be an address", () => {
+    expect(worthAskingAbout("ab", 3)).toBe(false);
+    expect(worthAskingAbout("  ab  ", 3)).toBe(false);
+    expect(worthAskingAbout("abc", 3)).toBe(true);
+    expect(worthAskingAbout("abcd", 5)).toBe(false);
+    // A server that sends no shortest length: three, as the rule has always been.
+    expect(worthAskingAbout("abc", undefined)).toBe(true);
+    expect(worthAskingAbout("ab", "3")).toBe(false);
   });
 });
 

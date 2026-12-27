@@ -257,12 +257,15 @@ export function Button({ label, onPress, kind = "main", busy = false, disabled =
  * A field that hides what is typed (a password) has "Show" at its right edge (plans/112-sign-up-on-one-page.md):
  * the letters can be looked at before they are sent, which is why no screen asks for a password twice.
  */
-export function Field({ label, problem, ...input }: { label: string; problem?: string } & TextInputProps) {
+export function Field({ label, problem, end, ...input }: { label: string; problem?: string; /** One short word inside the field, at its end, about what is typed ("Free", "Taken"): green for good, red for not. Not for a field with "Show". */ end?: { words: string; tone: "good" | "danger" } } & TextInputProps) {
   const colors = useColors();
   const hides = Boolean(input.secureTextEntry);
   const [shown, setShown] = useState(false);
   // The room kept for "Show" is the button's own width: the word is short in English and long in Hungarian.
   const [room, setRoom] = useState(84);
+  // The room kept for the word at the field's end is the word's own width.
+  const [endRoom, setEndRoom] = useState(0);
+  const ends = !hides && end !== undefined && end.words !== "";
   const words = useWords("sign-in");
   return (
     <View style={styles.field}>
@@ -272,7 +275,7 @@ export function Field({ label, problem, ...input }: { label: string; problem?: s
           accessibilityLabel={label}
           placeholderTextColor={colors.soft}
           // A field for several lines is taller, and its words start at the top. One with "Show" keeps room for it at its end (the right; in Arabic the left).
-          style={[styles.input, input.multiline ? styles.inputTall : null, hides ? { paddingEnd: room } : null, { backgroundColor: colors.surface, borderColor: problem ? colors.danger : colors.edge, color: colors.text }]}
+          style={[styles.input, input.multiline ? styles.inputTall : null, hides ? { paddingEnd: room } : ends && endRoom ? { paddingEnd: endRoom } : null, { backgroundColor: colors.surface, borderColor: problem ? colors.danger : colors.edge, color: colors.text }]}
           {...input}
           secureTextEntry={hides && !shown}
         />
@@ -283,6 +286,14 @@ export function Field({ label, problem, ...input }: { label: string; problem?: s
               {shown ? words.hide : words.show}
             </Text>
           </Pressable>
+        ) : null}
+        {ends ? (
+          <View pointerEvents="none" onLayout={(event) => setEndRoom(Math.ceil(event.nativeEvent.layout.width) + 4)} style={styles.fieldEnd}>
+            {/* Android reads it out when it comes or changes (an iPhone does not: the screen that sets the word says it there). It grows with the phone's text size only as far as the room kept for it. */}
+            <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.3} style={[styles.peekWords, { color: end.tone === "good" ? colors.good : colors.danger }]}>
+              {end.words}
+            </Text>
+          </View>
         ) : null}
       </View>
       {problem ? (
@@ -490,6 +501,7 @@ const styles = StyleSheet.create({
   // As tall as the field and at least as wide as a finger needs.
   peek: { position: "absolute", top: 0, end: 0, bottom: 0, minWidth: shape.touch, paddingHorizontal: 14, justifyContent: "center", alignItems: "center" },
   peekWords: { fontSize: type.small, fontWeight: "600" },
+  fieldEnd: { position: "absolute", top: 0, end: 0, bottom: 0, paddingHorizontal: 14, justifyContent: "center", alignItems: "center" },
   problem: { fontSize: type.small, lineHeight: 20 },
   notice: { borderWidth: 1, borderRadius: shape.field, padding: 12 },
   tick: { flexDirection: "row", alignItems: "flex-start", gap: 12, minHeight: shape.touch, paddingVertical: 6 },

@@ -1,10 +1,10 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type FormEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 import { CountryField } from "@/app/host/country-field";
 import { warm } from "@/components/warm-ui";
-import { checkFirstPart, createFromStart, saveFromStart } from "./actions";
+import { addressStand, checkFirstPart, createFromStart, saveFromStart } from "./actions";
 
 /** What the two screens say, in the reader's language: handed in by the page, nothing a person reads is written here. */
 export type ProfileScreensSaid = {
@@ -12,6 +12,9 @@ export type ProfileScreensSaid = {
   priceTitle: string;
   name: string;
   address: string;
+  /** Beside the address, while she types: one word each. */
+  addressFree: string;
+  addressTaken: string;
   about: string;
   languages: string;
   languagesChoose: string;
@@ -74,6 +77,10 @@ function keptIn(key: string): Kept | null {
  * "Continue" on the first part asks the server whether that part is fine (an address someone else has is said
  * there, under its field); "Continue" on the second sends the whole form.
  *
+ * Whether the address in the field can still be had stands inside the field, at its end, as one word ("Free" or
+ * "Taken"): asked a moment after she stops typing, and once for the address the field starts with (the founder,
+ * 27 December 2026). It is a help only: "Continue" asks again, and so does the step that makes her profile.
+ *
  * `made`: her profile exists already (she came back with "Back"). The form then saves her changes; her page's
  * address and her country are not fields any more.
  *
@@ -133,6 +140,55 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
   const first = useRef<HTMLDivElement>(null);
   const second = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  /** Whether the address in the field can still be had, as the server last said for what is typed now. Null: nothing to say. */
+  const [stand, setStand] = useState<"free" | "taken" | null>(null);
+  /** Counts what was typed: an answer for an address she has typed over since is not shown. */
+  const typedCount = useRef(0);
+  const waiting = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The room kept for the word inside the field is the word's own width, as for "Show" in a password field.
+  const standWord = useRef<HTMLSpanElement>(null);
+  const [standRoom, setStandRoom] = useState(0);
+  // (Measured again when the first part comes back into sight: while it is hidden the word has no width.)
+  useLayoutEffect(() => {
+    setStandRoom(stand ? (standWord.current?.offsetWidth ?? 0) : 0);
+  }, [stand, part, said.addressFree, said.addressTaken]);
+  const handleField = useRef<HTMLInputElement>(null);
+  /** What was said of the address no longer holds, and an answer still on its way is not shown. */
+  function dropStand() {
+    typedCount.current += 1;
+    if (waiting.current) clearTimeout(waiting.current);
+    waiting.current = null;
+    setStand(null);
+  }
+
+  /** Asks whether an address is free, `after` that many milliseconds without another letter. One too short to be an address is not asked about. */
+  function askStand(handle: string, after: number) {
+    const mine = ++typedCount.current;
+    if (waiting.current) clearTimeout(waiting.current);
+    waiting.current = null;
+    if (made || handle.trim().length < limits.handleMin) return;
+    waiting.current = setTimeout(() => {
+      // An answer that failed says nothing: "Continue" asks again.
+      void addressStand({ owner, handle }).then(
+        // Shown only for what stands in the field now: not for an address typed over since, nor for one she typed
+        // before this page had come alive.
+        (answer) => (mine === typedCount.current && handleField.current?.value === handle ? setStand(answer === "free" || answer === "taken" ? answer : null) : undefined),
+        () => undefined,
+      );
+    }, after);
+  }
+  // The address the field starts with (made from her name, or what this tab kept) is asked about once, at once.
+  const startHandle = useRef(start.handle);
+  const askFirst = useRef(askStand);
+  useEffect(() => {
+    // (What stands in the field, which on a slow page she may have typed over already.)
+    askFirst.current(handleField.current?.value ?? startHandle.current, 0);
+    const count = typedCount;
+    return () => {
+      count.current += 1;
+      if (waiting.current) clearTimeout(waiting.current);
+    };
+  }, []);
 
   function keep(next: Part = part) {
     if (made || !form.current) return;
@@ -164,11 +220,18 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
     setProblem(null);
     if (!made && form.current) {
       const sent = new FormData(form.current);
+      // An address typed over while the answer is on its way was not the one checked: she presses "Continue" again.
+      const typedBefore = typedCount.current;
       setAsking(true);
       // The answer is a sentence in her language, or nothing: the first part is fine.
       const wrong = await checkFirstPart({ owner, handle: text(sent.get("handle")), displayName: text(sent.get("displayName")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text) }).catch(() => said.wentWrong);
       setAsking(false);
-      if (wrong) return setProblem(wrong);
+      if (typedCount.current !== typedBefore) return;
+      if (wrong) {
+        // "Continue" has the last word: a "Free" from a moment ago does not stay beside its refusal.
+        dropStand();
+        return setProblem(wrong);
+      }
     }
     show("price");
   }
@@ -210,7 +273,35 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
             <label htmlFor="start-handle">{said.address}</label>
             <div className={warm.startAddress}>
               <span dir="ltr">{addressStart}</span>
-              <input id="start-handle" dir="ltr" name="handle" type="text" defaultValue={start.handle} required minLength={limits.handleMin} maxLength={limits.handleMax} pattern="[A-Za-z0-9_]+" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-describedby={problem ? "start-problem" : undefined} />
+              <div dir="ltr" className={warm.startAddressField}>
+                <input
+                  ref={handleField}
+                  id="start-handle"
+                  dir="ltr"
+                  name="handle"
+                  type="text"
+                  defaultValue={start.handle}
+                  required
+                  minLength={limits.handleMin}
+                  maxLength={limits.handleMax}
+                  pattern="[A-Za-z0-9_]+"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-describedby={problem ? "start-problem start-address-stand" : "start-address-stand"}
+                  style={standRoom ? { paddingRight: standRoom } : undefined}
+                  onChange={(event) => {
+                    // What was said about the address she had typed before is no longer true of this one.
+                    setStand(null);
+                    setProblem(null);
+                    askStand(event.target.value, 400);
+                  }}
+                />
+                {/* Always there, so that a screen reader is told when the word comes. */}
+                <span ref={standWord} id="start-address-stand" role="status" className={warm.startAddressStand} data-address-stand={stand ?? "none"}>
+                  {stand === "free" ? said.addressFree : stand === "taken" ? said.addressTaken : ""}
+                </span>
+              </div>
             </div>
           </div>
         )}

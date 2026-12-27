@@ -1246,6 +1246,42 @@ details[open] > .warm-partHead::after {
   white-space: nowrap;
 }
 
+/* "Free" / "Taken" inside the field of her page's address, at its end, as "Show" stands inside a password field:
+   one word, green or red, and never the colour alone (the two words differ). The field keeps room for it. */
+.warm-startAddressField {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.warm-startAddressStand {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* (A word alone, never the pill that other things said on these pages are drawn in.) */
+.warm-auth .warm-startAddressStand[role="status"]:not(:empty) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0 14px;
+}
+
+.warm-startAddressStand[data-address-stand="free"] {
+  color: #15803d;
+}
+
+.warm-startAddressStand[data-address-stand="taken"] {
+  color: #b91c1c;
+}
+
 /* The list of languages, folded behind the line that names what is ticked. */
 .warm-startLanguages {
   border: 1px solid #a8a29e;
