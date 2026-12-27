@@ -129,6 +129,9 @@ export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(form) || !isText(form.intro) || !isText(form.tick) || !isText(form.forGood) || !isChoices(form.countries) || !isTextsByKeyOrAbsent(form.countryFees) || !isText(form.countryHint) || !isTextOrAbsent(form.countryStart) || !(form.countryStartNote === undefined || isText(form.countryStartNote)) || !isChoices(form.languages) || !isLimit(form.languagesMost) || !isText(form.languagesNone)) return false;
   if (!isThing(form.name) || !isLimit(form.name.max) || !isText(form.name.hint) || !isText(form.name.start) || !isThing(form.handle) || !isLimit(form.handle.max) || !isText(form.handle.hint) || !isThing(form.about) || !isLimit(form.about.max)) return false;
   if (!isThing(form.price) || !isText(form.price.label) || !isText(form.price.start) || !isTexts(form.price.notes)) return false;
+  // The money of her price (plans/182, part 4): a server from before it sends none.
+  const money = form.price.money;
+  if (money !== undefined && !(isThing(money) && isText(money.currency) && isChoices(money.choices) && isThing(money.byCountry) && Object.values(money.byCountry).every(isChoices) && isThing(money.labels) && Object.values(money.labels).every(isText) && isThing(money.countryFees) && Object.values(money.countryFees).every(isText))) return false;
   if (!isThing(rules) || !isThing(rules.cancel) || !isThing(rules.verified)) return false;
   const { cancel, verified } = rules;
   if (!isText(cancel.title) || !isText(cancel.intro) || !isText(cancel.save) || !isLimit(cancel.chosen) || !Array.isArray(cancel.choices) || !cancel.choices.every((one) => isThing(one) && isLimit(one.minutes) && isText(one.label))) return false;
@@ -149,7 +152,49 @@ const BESIDE_AT_MOST = 16;
 /** The narrowest screen, at usual text, on which "As a business" still stands on one line in its half. */
 const BESIDE_FROM_WIDTH = 360;
 
-export type ProfileForm = { displayName: string; handle: string; about: string; price: string; country: string; languages: string[]; sellerKind: string | null; agreed: boolean };
+export type ProfileForm = { displayName: string; handle: string; about: string; price: string; /** The money of her price where the form lets her choose (plans/182, part 4); null where it does not, and then nothing about it is sent. */ priceCurrency: string | null; country: string; languages: string[]; sellerKind: string | null; agreed: boolean };
+
+/**
+ * The two words of the bar at the price field ("A$ | US$"), her own money first: a host's own choice while she
+ * still has one, and for someone who applies the choice of the country that is picked. Empty where there is no
+ * choice, also with a server from before plans/182.
+ */
+export function moneyChoicesOf(hosting: AppHosting, country: string): AppChoice[] {
+  const money = hosting.form.price.money;
+  if (!money) return [];
+  const choices = hosting.profile ? money.choices : Object.hasOwn(money.byCountry, country) ? money.byCountry[country] : [];
+  return choices.length > 1 ? choices : [];
+}
+
+/** The money a form starts in for this country: a host's own, or for someone who applies the first word of her country's bar. Null without a choice. */
+export function moneyStartOf(hosting: AppHosting, country: string): string | null {
+  const choices = moneyChoicesOf(hosting, country);
+  if (choices.length === 0) return null;
+  const own = hosting.profile ? hosting.form.price.money?.currency : undefined;
+  return choices.some((one) => one.value === own) ? own! : choices[0].value;
+}
+
+/**
+ * The money of a form that is kept while the server's answer is read anew (after a refusal, after a change of her
+ * country): what was chosen if the bar still offers it, otherwise what the form would start with, which is null
+ * where there is no bar any more.
+ */
+export function moneyKeptOf(hosting: AppHosting, country: string, was: string | null): string | null {
+  return moneyChoicesOf(hosting, country).some((one) => one.value === was) ? was : moneyStartOf(hosting, country);
+}
+
+/** Whether what the server says about her saved price (her fee, her own top price) is about the money now chosen: not while another one is picked. */
+export const notesFitMoney = (hosting: AppHosting, priceCurrency: string | null): boolean => priceCurrency === null || priceCurrency === (hosting.form.price.money?.currency ?? priceCurrency);
+
+/** The price field's label in the money that is chosen; the server's one label where there is no choice. */
+export const priceLabelOf = (hosting: AppHosting, priceCurrency: string | null): string => (priceCurrency && hosting.form.price.money?.labels[priceCurrency]) || hosting.form.price.label;
+
+/** The note under the country that is picked: its own money's note where that money is chosen for the price, otherwise the country's usual one. */
+export function countryNoteOf(hosting: AppHosting, country: string, priceCurrency: string | null): string | null {
+  if (country === "") return null;
+  const own = priceCurrency && priceCurrency !== "usd" ? hosting.form.price.money?.countryFees[country] : undefined;
+  return own ?? hosting.form.countryFees?.[country] ?? null;
+}
 
 /**
  * The country the form shows first for someone who applies: the server's guess of her own country, if it is one of
@@ -166,7 +211,7 @@ export function countryStartOf(hosting: AppHosting): string {
  */
 export function startOf(hosting: AppHosting): ProfileForm {
   const { profile, form, seller } = hosting;
-  return { displayName: form.name.start, handle: profile ? "" : typeof form.handle.start === "string" ? form.handle.start : "", about: profile?.about ?? "", price: form.price.start, country: countryStartOf(hosting), languages: profile?.languages ?? [], sellerKind: seller.chosen, agreed: false };
+  return { displayName: form.name.start, handle: profile ? "" : typeof form.handle.start === "string" ? form.handle.start : "", about: profile?.about ?? "", price: form.price.start, priceCurrency: moneyStartOf(hosting, countryStartOf(hosting)), country: countryStartOf(hosting), languages: profile?.languages ?? [], sellerKind: seller.chosen, agreed: false };
 }
 
 /**
@@ -203,12 +248,12 @@ export const shownOf = (agreements: readonly AppAgreement[]) => agreements.map((
 
 /** What "Create my host profile" sends. The tick decides whether any version goes along. */
 export function applyBody(form: ProfileForm, agreements: readonly AppAgreement[]): Record<string, unknown> {
-  return { displayName: form.displayName, handle: form.handle, about: form.about, price: form.price, country: form.country, languages: form.languages, sellerKind: form.sellerKind ?? undefined, agreed: form.agreed, agreements: form.agreed ? shownOf(agreements) : [] };
+  return { displayName: form.displayName, handle: form.handle, about: form.about, price: form.price, ...(form.priceCurrency ? { priceCurrency: form.priceCurrency } : {}), country: form.country, languages: form.languages, sellerKind: form.sellerKind ?? undefined, agreed: form.agreed, agreements: form.agreed ? shownOf(agreements) : [] };
 }
 
 /** What "Save profile" sends: never the handle, which cannot be changed, or the country, which is changed on the website (plan 83). */
 export function changeBody(form: ProfileForm): Record<string, unknown> {
-  return { displayName: form.displayName, about: form.about, price: form.price, languages: form.languages, sellerKind: form.sellerKind ?? undefined };
+  return { displayName: form.displayName, about: form.about, price: form.price, ...(form.priceCurrency ? { priceCurrency: form.priceCurrency } : {}), languages: form.languages, sellerKind: form.sellerKind ?? undefined };
 }
 
 /** The words beside the agreement's tick: the server's own start, then each document by its title. */

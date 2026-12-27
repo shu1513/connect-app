@@ -62,6 +62,7 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       if ("problem" in fields) return mineRefused(fields.problem);
       const { price, agreements, handle, country, ...details } = fields;
       const pricePer15Cents = priceCents(price);
+      // (`details` carries the money of her price where the app drew the choice: plans/182, part 4.)
       if (step === "apply") {
         await createHostProfile(me.id, { ...details, handle, country, pricePer15Cents, agreements });
         // Applying and the box answer in the asker's language (plans/171, piece 3c). The short sentence for everyone

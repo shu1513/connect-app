@@ -22,7 +22,7 @@ import { countryNameSaid } from "@/lib/home/country-names";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
-import { CONNECT_PART_BPS, EXAMPLE_PRICE_PER_15_CENTS, feeExampleSaid, type FeeWordsView } from "./fee-parts";
+import { CONNECT_PART_BPS, EXAMPLE_PRICE_PER_15_CENTS, feeCollectionSaid, feeExampleSaid, type FeeWordsView } from "./fee-parts";
 import { FEE_TERMS, type FeeSentences } from "./fee-terms";
 import { DEFAULT_FEE_TERMS, splitCharge, type FeeTerms, type PriceCurrency } from "./pricing";
 
@@ -293,3 +293,32 @@ export function signUpFeeNotesSaid(terms: FeeSentences, language: Language = ENG
 
 /** The same in English, to the letter as before: for the tests and the check scripts. */
 export const signUpFeeNotes = (): Record<string, string> => signUpFeeNotesSaid(FEE_TERMS, ENGLISH);
+
+/**
+ * The same note for someone who chose her own money for her price (plans/182, part 4), by country: her fee worked
+ * out in that money, with no exchange in it, and what a collection costs her, which is not the 25 cents of a US
+ * dollar host (the founder, 27 December 2026: she is told ahead of time). Only countries with a money of their own
+ * on the fee list are in it.
+ */
+export function signUpOwnMoneyNotesSaid(terms: FeeSentences, language: Language = ENGLISH): Record<string, string> {
+  return Object.fromEntries(
+    HOST_WAY_COUNTRIES.flatMap((code) => {
+      const own = ownCurrencyOf(code);
+      if (!own) return [];
+      const inside = sentenceLanguage(terms.six.intro, FEE_TERMS.six.intro, language);
+      const view = feeWordsViewFor(code, own);
+      return [
+        [
+          code,
+          [
+            say(terms.six.intro, { country: inside === ENGLISH ? HOST_WAY[code].name : countryNameSaid(code, HOST_WAY[code].name, inside) }, language),
+            feeExampleSaid(terms, EXAMPLE_PRICE_PER_15_CENTS, { example: true, view }, language),
+            feeCollectionSaid(terms, view, language),
+            terms.six.statement,
+            say(terms.six.wait, { days: OWN_ACCOUNT_SEND_AFTER_DAYS }, language),
+          ].join(" "),
+        ],
+      ];
+    }),
+  );
+}

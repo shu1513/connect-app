@@ -56,12 +56,12 @@ export async function queueProfileDecisionEmail(tx: Writer, input: { userId: str
  * Queues the email to a host whose price came down because the founder lowered her top price
  * (plans/48). Written in the same database step as the change, and each change is one event.
  */
-export async function queueTopPriceEmail(tx: Writer, input: { userId: string; topPricePer15Cents: number; priceWas: number }): Promise<boolean> {
+export async function queueTopPriceEmail(tx: Writer, input: { userId: string; topPricePer15Cents: number; priceWas: number; /** The money of her price. */ currency?: string }): Promise<boolean> {
   const [host] = await tx.select({ name: schema.user.name, email: schema.user.email, closedAt: schema.user.closedAt, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, input.userId));
   // A closed account is not written to. The answer says whether an email was written, so the founder is not told one went out when none did.
   if (!host || host.closedAt) return false;
   // Written in the HOST's language, not the founder's who lowered the price (plans/171, piece 5h).
   const language = await receiverLanguages(tx).of(host);
-  const { subject, text } = topPriceEmail(host, { topPricePer15Cents: input.topPricePer15Cents, priceWas: input.priceWas }, appUrl(), payoutEmailSaid(language));
+  const { subject, text } = topPriceEmail(host, { topPricePer15Cents: input.topPricePer15Cents, priceWas: input.priceWas, currency: input.currency }, appUrl(), payoutEmailSaid(language));
   return queueEmail(tx, { to: host.email, subject, text, key: `top_price:${input.userId}:${randomUUID()}` });
 }

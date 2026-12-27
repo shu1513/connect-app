@@ -14,10 +14,9 @@ import { APP_NAME } from "@/lib/home/app-name";
 import { say } from "@/lib/home/say";
 import { PAYOUT_EMAIL_IN_ENGLISH, type PayoutEmailSaid } from "@/lib/payments/payout-email-in";
 
-const dollars = moneyText;
-
-export function topPriceEmail(host: { name: string }, change: { topPricePer15Cents: number; priceWas: number }, url: string, said: PayoutEmailSaid = PAYOUT_EMAIL_IN_ENGLISH): { subject: string; text: string } {
+export function topPriceEmail(host: { name: string }, change: { topPricePer15Cents: number; priceWas: number; /** The money of her price (plans/182); US dollars when not given. */ currency?: string }, url: string, said: PayoutEmailSaid = PAYOUT_EMAIL_IN_ENGLISH): { subject: string; text: string } {
   const { email, terms, language } = said;
+  const dollars = (cents: number) => moneyText(cents, change.currency);
   const top = dollars(change.topPricePer15Cents);
   return {
     subject: say(terms.topPriceSubject, { app: APP_NAME, top }, language),

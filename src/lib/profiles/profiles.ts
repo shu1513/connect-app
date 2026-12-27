@@ -9,7 +9,7 @@ import { lockCalendar } from "@/lib/membership/locks";
 import { HOST_CALLS_PAUSE } from "@/lib/membership/rules";
 import { memberPriceFloor } from "@/lib/membership/room";
 import { cleanUpEndedMemberships, endMembershipsOf } from "@/lib/membership/state";
-import { hostPriceProblem, MAX_PRICE_PER_15_CENTS, topPriceOf, topPriceProblem } from "@/lib/payments/pricing";
+import { asPriceCurrency, hostPriceProblem, isPriceCurrency, priceLimitsOf, topPriceOf, topPriceProblem, type PriceCurrency } from "@/lib/payments/pricing";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { identityState } from "@/lib/safety/identity";
 import { acceptHostAgreementIn, acceptOwedIdentityNoticeIn, AgreementError, STALE_AGREEMENTS, type Shown } from "@/legal/accept";
@@ -35,6 +35,7 @@ import { nameIn, type NameIn } from "@/lib/home/person-words";
 import { say } from "@/lib/home/say";
 import { Refusal } from "@/lib/home/refusal";
 import { notePriceChangeInStep } from "./price-changes";
+import { newHostCurrencyChoices, priceCurrencyChoices } from "./price-currency";
 import { HOSTING_REFUSALS } from "./hosting-refusals";
 import { HOST_PROFILE_REFUSALS } from "./host-profile-refusals";
 
@@ -133,9 +134,9 @@ function checkedWords(input: { displayName: string; about: string }) {
 }
 
 /** `topPricePer15Cents` is the highest price this host may set: everyone's, or her own from the founder (plans/48). */
-function checkedDetails(input: { displayName: string; about: string; pricePer15Cents: number }, topPricePer15Cents: number) {
+function checkedDetails(input: { displayName: string; about: string; pricePer15Cents: number }, topPricePer15Cents: number, currency: PriceCurrency) {
   const written = checkedWords(input);
-  const problem = hostPriceProblem(input.pricePer15Cents, topPricePer15Cents);
+  const problem = hostPriceProblem(input.pricePer15Cents, topPricePer15Cents, currency);
   if (problem) throw new ProfileError(problem.sentence, problem.values);
   return { ...written, pricePer15Cents: input.pricePer15Cents };
 }
@@ -279,10 +280,13 @@ export async function sellerLine(
  */
 export async function createHostProfile(
   userId: string,
-  input: { handle: string; displayName: string; about: string; pricePer15Cents: number; country: string; languages: readonly string[]; sellerKind: string; /** The Host Agreement as the form showed it. Null only from a phone app whose box was not ticked: the website has no box, its button is the yes (plans/181, part 2). */ agreements: Shown | null },
+  input: { handle: string; displayName: string; about: string; pricePer15Cents: number; /** The money of her price, where the form let her choose (plans/182). Not given: US dollars. */ priceCurrency?: string; country: string; languages: readonly string[]; sellerKind: string; /** The Host Agreement as the form showed it. Null only from a phone app whose box was not ticked: the website has no box, its button is the yes (plans/181, part 2). */ agreements: Shown | null },
 ): Promise<{ live: boolean }> {
+  // The money of her price: US dollars, or one the form offered for the country she picked (plans/182, part 4).
+  const priceCurrency = input.priceCurrency ?? "usd";
+  if (!isPriceCurrency(priceCurrency)) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
   // Someone who applies has no top price of her own: the founder can only give one to a host there already is.
-  const details = { ...checkedDetails(input, MAX_PRICE_PER_15_CENTS), languages: checkedLanguages(input.languages) };
+  const details = { ...checkedDetails(input, priceLimitsOf(priceCurrency).maxPricePer15Cents, priceCurrency), priceCurrency, languages: checkedLanguages(input.languages) };
   if (!input.agreements) throw new ProfileError(HOSTING_REFUSALS.tickFirst);
   const sellerKind = checkedSellerKind(input.sellerKind);
   const agreements = input.agreements;
@@ -304,6 +308,9 @@ export async function createHostProfile(
       // The clock is read with the lock held: a request that waited across the midnight a new Host Agreement takes
       // effect is judged by the moment it writes, and is not written to about a version that is already in force.
       const now = new Date();
+      // Another money than US dollars only where the founder has it open at this moment, for the country that is
+      // saved (checked above: one of the list). Asked inside this step, so a switch closed a moment ago holds.
+      if (priceCurrency !== "usd" && !((await newHostCurrencyChoices([{ code: country }], tx))[country] ?? []).includes(priceCurrency)) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
       await acceptHostAgreementIn(tx, { userId, shown: agreements, occasion: "host_application", now });
       await tx.insert(schema.hostProfiles).values({ userId, handle, handleKey: handleKey(handle), ...details, country, sellerKind, usConfirmedAt: now });
       // From now on the date of her last sign of life is kept (plans/79-silent-host-is-sent-her-earnings.md): it starts today.
@@ -334,7 +341,7 @@ export async function createHostProfile(
  */
 export async function updateHostProfile(
   userId: string,
-  input: { displayName: string; about: string; pricePer15Cents: number; languages: readonly string[]; /** Business or private, when the form asks it. Left as it is when not given. */ sellerKind?: string },
+  input: { displayName: string; about: string; pricePer15Cents: number; /** The money of her price, where the form let her choose (plans/182). Left as it is when not given. */ priceCurrency?: string; languages: readonly string[]; /** Business or private, when the form asks it. Left as it is when not given. */ sellerKind?: string },
 ): Promise<void> {
   await db.transaction(async (tx) => {
     // The host's calendar lock first: a membership month is written down under the same lock while it
@@ -350,18 +357,27 @@ export async function updateHostProfile(
     if (!profile) throw new ProfileError(HOSTING_REFUSALS.noProfile);
     // Checked with the profile's lock held, against this host's own top price as it is at this moment (plans/48):
     // the founder's change of it takes the same two locks.
-    const details = { ...checkedDetails(input, topPriceOf(profile)), languages: checkedLanguages(input.languages), ...(input.sellerKind === undefined ? {} : { sellerKind: checkedSellerKind(input.sellerKind) }) };
+    // The money of her price (plans/182, part 4). Another one than she has is taken only while she has the choice:
+    // her country has it, the founder opened it for her, and nobody has a money promise with her yet (decision 7).
+    // Read with her profile's line held, like her price.
+    const was = asPriceCurrency(profile.priceCurrency);
+    const currency = input.priceCurrency === undefined || input.priceCurrency === was ? was : (await priceCurrencyChoices(tx, profile)).find((one) => one === input.priceCurrency);
+    if (!currency) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
+    const moneyChanged = currency !== was;
+    // A top price of her own from the founder is an amount in the money she had: with another money she is back
+    // at everyone's, until the founder gives her one again.
+    const top = moneyChanged ? priceLimitsOf(currency).maxPricePer15Cents : topPriceOf(profile, currency);
+    const details = { ...checkedDetails(input, top, currency), languages: checkedLanguages(input.languages), ...(input.sellerKind === undefined ? {} : { sellerKind: checkedSellerKind(input.sellerKind) }) };
     const floor = await memberPriceFloor(tx, userId);
     if (floor > 0 && details.pricePer15Cents < floor) {
-      throw new ProfileError(HOST_PROFILE_REFUSALS.priceUnderMembers, { amount: moneyText(floor) });
+      throw new ProfileError(HOST_PROFILE_REFUSALS.priceUnderMembers, { amount: moneyText(floor, currency) });
     }
     const now = new Date();
-    await tx.update(schema.hostProfiles).set({ ...details, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
-    await notePriceChangeInStep(tx, { hostId: userId, wasPer15Cents: profile.pricePer15Cents, nowPer15Cents: details.pricePer15Cents, at: now });
+    await tx.update(schema.hostProfiles).set({ ...details, ...(moneyChanged ? { priceCurrency: currency, topPricePer15Cents: null } : {}), updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
+    // (Another money is not a change of her price for her graph: "$50.00 → A$60.00" compares nothing.)
+    if (!moneyChanged) await notePriceChangeInStep(tx, { hostId: userId, wasPer15Cents: profile.pricePer15Cents, nowPer15Cents: details.pricePer15Cents, at: now, currency });
   });
 }
-
-const dollars = moneyText;
 
 /**
  * The founder gives one host a top price of her own, changes it, or takes it away (plans/48).
@@ -378,12 +394,7 @@ const dollars = moneyText;
  * them happens. The locks: the host's calendar lock (the one a host's own save takes first), then
  * the person, then the profile.
  */
-export async function setTopPrice(input: { userId: string; topPricePer15Cents: number | null; by: string }): Promise<{ displayName: string; topPricePer15Cents: number; priceLoweredFrom: number | null; /** Whether the email about a lowered price was written. */ told: boolean }> {
-  if (input.topPricePer15Cents !== null) {
-    const problem = topPriceProblem(input.topPricePer15Cents);
-    if (problem) throw new ProfileError(problem);
-  }
-  const top = input.topPricePer15Cents ?? MAX_PRICE_PER_15_CENTS;
+export async function setTopPrice(input: { userId: string; topPricePer15Cents: number | null; by: string }): Promise<{ displayName: string; topPricePer15Cents: number; /** The money of her price, which her top price is in (plans/182). */ currency: PriceCurrency; priceLoweredFrom: number | null; /** Whether the email about a lowered price was written. */ told: boolean }> {
   return db.transaction(async (tx) => {
     await lockCalendar(tx, input.userId);
     // The person's line before the profile, as everywhere (see lockedProfile): the note in the founder's record
@@ -392,7 +403,15 @@ export async function setTopPrice(input: { userId: string; topPricePer15Cents: n
     const [person] = await tx.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.userId)).for("no key update");
     const [profile] = await tx.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, input.userId)).for("update");
     if (!person || !profile) throw new ProfileError("That host was not found. Nothing was changed.");
-    const was = topPriceOf(profile);
+    // Her top price is an amount in the money of her price (plans/182): judged by that money's limits, and said in it.
+    const currency = asPriceCurrency(profile.priceCurrency);
+    const dollars = (cents: number) => moneyText(cents, currency);
+    if (input.topPricePer15Cents !== null) {
+      const problem = topPriceProblem(input.topPricePer15Cents, currency);
+      if (problem) throw new ProfileError(problem);
+    }
+    const top = input.topPricePer15Cents ?? priceLimitsOf(currency).maxPricePer15Cents;
+    const was = topPriceOf(profile, currency);
     if (was === top) throw new ProfileError(`${profile.displayName}'s top price is already ${dollars(top)} per 15 minutes. Nothing was changed.`);
     const lowered = profile.pricePer15Cents > top;
     if (lowered) {
@@ -409,7 +428,7 @@ export async function setTopPrice(input: { userId: string; topPricePer15Cents: n
       .set({ topPricePer15Cents: input.topPricePer15Cents, ...(lowered ? { pricePer15Cents: top } : {}), updatedAt: now })
       .where(eq(schema.hostProfiles.userId, input.userId));
     // Her price came down with it: kept for her graph, as her own change is (plans/161, part 5). Not for a closed account.
-    if (lowered && !person.closedAt) await notePriceChangeInStep(tx, { hostId: input.userId, wasPer15Cents: profile.pricePer15Cents, nowPer15Cents: top, at: now });
+    if (lowered && !person.closedAt) await notePriceChangeInStep(tx, { hostId: input.userId, wasPer15Cents: profile.pricePer15Cents, nowPer15Cents: top, at: now, currency });
     await recordAdminAction(
       {
         adminId: input.by,
@@ -420,8 +439,8 @@ export async function setTopPrice(input: { userId: string; topPricePer15Cents: n
       tx,
     );
     // A closed account is not written to; the founder is told that no email went out.
-    const told = lowered && !person.closedAt ? await queueTopPriceEmail(tx, { userId: input.userId, topPricePer15Cents: top, priceWas: profile.pricePer15Cents }) : false;
-    return { displayName: profile.displayName, topPricePer15Cents: top, priceLoweredFrom: lowered ? profile.pricePer15Cents : null, told };
+    const told = lowered && !person.closedAt ? await queueTopPriceEmail(tx, { userId: input.userId, topPricePer15Cents: top, priceWas: profile.pricePer15Cents, currency }) : false;
+    return { displayName: profile.displayName, topPricePer15Cents: top, currency, priceLoweredFrom: lowered ? profile.pricePer15Cents : null, told };
   });
 }
 

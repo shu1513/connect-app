@@ -4,7 +4,11 @@
  * Part 2: every new price and promise is in US dollars unless it says otherwise, and a line of the money record
  * is in the money of its owner: an Australian-dollar payment, member month or tip never writes a US-dollar line.
  *
- * Everything is written inside one piece of work that is undone at the end: nothing is left in the database.
+ * Part 4: who can choose the money of her price (the founder's switch, her country, no money promise yet), and
+ * what a save does with it. This part writes for real, because the steps it tries open pieces of work of their
+ * own, and takes away what it wrote at its end.
+ *
+ * Parts 0 to 2 are written inside one piece of work that is undone at the end: nothing is left in the database.
  * Still, it only runs against a database made for checking (a name ending in "_check").
  *
  * Usage: DATABASE_URL=…/something_check npx tsx scripts/own-currency-check.ts
@@ -36,9 +40,128 @@ async function main() {
   // (The database driver lets "?database=" in the address win over the name in it, so an address that carries one is refused.)
   if (!database.endsWith("_check") || address.searchParams.has("database")) throw new Error(`This script only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
   const { db, schema } = await import("../src/db");
-  const { eq, sql } = await import("drizzle-orm");
+  const { eq, inArray, like, sql } = await import("drizzle-orm");
   const { addLedgerEntry } = await import("../src/lib/payments/operations");
   const now = new Date();
+
+  /**
+   * Part 4: who can choose the money of her price, and when it stays. The steps under test open pieces of work of
+   * their own, so this part writes for real and takes away what it wrote at its end; the founder's switch is put
+   * back as it was.
+   */
+  async function chooseMoney() {
+    const { createHostProfile, updateHostProfile, ProfileError } = await import("../src/lib/profiles/profiles");
+    const { priceCurrencyChoices, newHostCurrencyChoices, priceFieldOf } = await import("../src/lib/profiles/price-currency");
+    const { setSwitches, switches } = await import("../src/lib/safety/switches");
+    const { HOST_PROFILE_REFUSALS } = await import("../src/lib/profiles/host-profile-refusals");
+    const consent = { sellerKind: "private", agreements: (await import("../src/legal/accept")).hostAgreementShown(new Date()) };
+    const before = await switches();
+    const ids: string[] = [];
+    const person = async (name: string, timeZone = "Australia/Sydney") => {
+      const id = `occ-${RUN}-4${name}`;
+      await db.insert(schema.user).values({ id, name, email: `${id}@example.test`, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone });
+      ids.push(id);
+      return id;
+    };
+    const said = async (step: () => Promise<unknown>): Promise<string | null> => {
+      try {
+        await step();
+        return null;
+      } catch (error) {
+        if (error instanceof ProfileError) return error.message;
+        throw error;
+      }
+    };
+    const profileOf = async (id: string) => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, id)))[0];
+    const apply = (id: string, country: string, priceCurrency?: string, pricePer15Cents = 4000) => createHostProfile(id, { handle: `occ${RUN}${ids.indexOf(id)}`, displayName: "Tom of the check", about: "", pricePer15Cents, country, languages: ["en"], ...(priceCurrency ? { priceCurrency } : {}), ...consent });
+    const save = (id: string, pricePer15Cents: number, priceCurrency?: string) => updateHostProfile(id, { displayName: "Tom of the check", about: "", pricePer15Cents, languages: ["en"], ...(priceCurrency ? { priceCurrency } : {}) });
+    const cannot = HOST_PROFILE_REFUSALS.priceCurrency;
+    try {
+      console.log("\n3. The founder's switch is closed: every price is in US dollars (part 4)");
+      await setSwitches({ ownCurrency: "off", ownCurrencyHosts: [] });
+      const tom = await person("tom");
+      const maya = await person("maya", "America/New_York");
+      check("someone applying from Australia is offered no choice", Object.keys(await newHostCurrencyChoices([{ code: "AU" }, { code: "US" }])).length === 0);
+      check("applying in Australian dollars is refused, and no profile is made", (await said(() => apply(tom, "AU", "aud"))) === cannot && !(await profileOf(tom)));
+      await apply(tom, "AU");
+      await apply(maya, "US");
+      check("Tom's profile is made in US dollars", (await profileOf(tom)).priceCurrency === "usd");
+      check("Tom has no choice, and his field is the US dollar one", (await priceCurrencyChoices(db, await profileOf(tom))).length === 0 && (await priceFieldOf(db, await profileOf(tom))).choices.length === 0);
+      check("a save that asks for Australian dollars is refused, and nothing changes", (await said(() => save(tom, 5000, "aud"))) === cannot && (await profileOf(tom)).pricePer15Cents === 4000 && (await profileOf(tom)).priceCurrency === "usd");
+
+      console.log("\n4. Open for Tom by name (part 4)");
+      await setSwitches({ ownCurrency: "named", ownCurrencyHosts: [tom, maya] });
+      check("Tom, in Australia, can choose: his own money first, then US dollars", (await priceCurrencyChoices(db, await profileOf(tom))).join(",") === "aud,usd");
+      check("Maya, in the United States, is named too and still has no choice", (await priceCurrencyChoices(db, await profileOf(maya))).length === 0);
+      check("someone who applies is still offered none: nobody without a profile can be named", Object.keys(await newHostCurrencyChoices([{ code: "AU" }])).length === 0);
+      const ned = await person("ned");
+      await apply(ned, "AU");
+      check("Ned, in Australia but not named, has no choice, and asking for Australian dollars is refused", (await priceCurrencyChoices(db, await profileOf(ned))).length === 0 && (await said(() => save(ned, 4000, "aud"))) === cannot && (await profileOf(ned)).priceCurrency === "usd");
+      check("Maya asking for Australian dollars is refused", (await said(() => save(maya, 4000, "aud"))) === cannot && (await profileOf(maya)).priceCurrency === "usd");
+      check("a money that is no price's money is refused", (await said(() => save(tom, 4000, "gbp"))) === cannot && (await said(() => save(tom, 4000, "constructor"))) === cannot);
+      // A top price of his own from the founder, in the money he has.
+      await db.update(schema.hostProfiles).set({ topPricePer15Cents: 200_000 }).where(eq(schema.hostProfiles.userId, tom));
+      const changesBefore = (await db.select().from(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, tom))).length;
+      check("A$1,500.00 is refused in the same save that changes the money: his US dollar top price does not carry over", (await said(() => save(tom, 150_000, "aud"))) === "Your price can be up to A$1,000.00 per 15 minutes.", await said(() => save(tom, 150_000, "aud")));
+      check("Tom saves A$45.00", (await said(() => save(tom, 4500, "aud"))) === null && (await profileOf(tom)).priceCurrency === "aud" && (await profileOf(tom)).pricePer15Cents === 4500);
+      check("his top price from the founder is gone with the money it was in", (await profileOf(tom)).topPricePer15Cents === null);
+      check("the change of money is not written as a change of his price", (await db.select().from(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, tom))).length === changesBefore);
+      check("A$0.50 is refused in his money's words", (await said(() => save(tom, 50))) === "Your price must be at least A$1.00 per 15 minutes.");
+      await save(tom, 5000);
+      const [change] = await db.select().from(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, tom));
+      check("a new price in the same money is written for his graph, in Australian dollars", change?.currency === "aud" && change.wasPer15Cents === 4500 && change.nowPer15Cents === 5000, change);
+      check("a save that names no money (an older app, a form without the bar) leaves it", (await profileOf(tom)).priceCurrency === "aud");
+      check("he can still go back to US dollars: nobody has a promise with him yet", (await said(() => save(tom, 5000, "usd"))) === null && (await profileOf(tom)).priceCurrency === "usd");
+      await save(tom, 5000, "aud");
+
+      console.log("\n5. From his first request on, his money stays (decision 7)");
+      const mia = await person("mia");
+      const startsAt = new Date(now.getTime() - DAY);
+      const request = async (over: { requestedAt?: Date; endedAt?: Date }) => (await db.insert(schema.bookings).values({ hostId: tom, customerId: mia, startsAt: new Date(now.getTime() + DAY), endsAt: new Date(now.getTime() + DAY + 30 * MIN), lengthMinutes: 30, breakMinutes: 2, pricePer15Cents: 5000, totalCents: 10_000, freeCancelMinutes: 0, stage: "card", requestKey: `occ-${randomUUID()}`, currency: "aud", ...over }).returning({ id: schema.bookings.id }))[0].id;
+      const dropped = await request({ endedAt: now });
+      check("a request whose card was never entered and that was dropped fixes nothing: Tom still has the choice", (await priceCurrencyChoices(db, await profileOf(tom))).join(",") === "aud,usd");
+      await db.delete(schema.bookings).where(eq(schema.bookings.id, dropped));
+      const open = await request({});
+      check("one whose card step is still open does: it can become a request in the next minute", (await priceCurrencyChoices(db, await profileOf(tom))).length === 0);
+      await db.delete(schema.bookings).where(eq(schema.bookings.id, open));
+      check("and with it gone again he has the choice back", (await priceCurrencyChoices(db, await profileOf(tom))).length === 2);
+      await db.insert(schema.calls).values({ hostId: tom, customerId: mia, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), roomName: `occ-${randomUUID()}`, closedAt: startsAt, pricePer15Cents: 5000, currency: "aud" });
+      check("Tom has no choice any more, and the field shows his money without a bar", (await priceCurrencyChoices(db, await profileOf(tom))).length === 0 && (await priceFieldOf(db, await profileOf(tom))).currency === "aud");
+      check("a save that asks for US dollars is refused", (await said(() => save(tom, 5000, "usd"))) === cannot && (await profileOf(tom)).priceCurrency === "aud");
+      check("he changes his price as often as before", (await said(() => save(tom, 6000, "aud"))) === null && (await said(() => save(tom, 6500))) === null && (await profileOf(tom)).pricePer15Cents === 6500);
+      await setSwitches({ ownCurrency: "off", ownCurrencyHosts: [] });
+      check("the switch closed again: his price stays in Australian dollars, and he can still change it", (await said(() => save(tom, 7000))) === null && (await profileOf(tom)).priceCurrency === "aud" && (await profileOf(tom)).pricePer15Cents === 7000);
+
+      console.log("\n6. Open for everyone: someone who applies chooses with her country (part 4)");
+      await setSwitches({ ownCurrency: "everyone" });
+      const fresh = await newHostCurrencyChoices([{ code: "AU" }, { code: "US" }, { code: "GB" }, { code: "JP" }]);
+      check("only Australia has a choice, its own money first", JSON.stringify(fresh) === JSON.stringify({ AU: ["aud", "usd"] }), fresh);
+      const ana = await person("ana");
+      const ben = await person("ben", "America/Chicago");
+      check("applying from the United States in Australian dollars is refused", (await said(() => apply(ben, "US", "aud"))) === cannot && !(await profileOf(ben)));
+      check("applying from Australia at A$2,000.00 is refused in that money's words", (await said(() => apply(ana, "AU", "aud", 200_000))) === "Your price can be up to A$1,000.00 per 15 minutes.");
+      await apply(ana, "AU", "aud");
+      check("Ana's profile is made in Australian dollars", (await profileOf(ana)).priceCurrency === "aud" && (await profileOf(ana)).pricePer15Cents === 4000);
+      await apply(ben, "US");
+      check("Ben's, with no money named, in US dollars", (await profileOf(ben)).priceCurrency === "usd");
+    } finally {
+      await setSwitches({ ownCurrency: before.ownCurrency, ownCurrencyHosts: before.ownCurrencyHosts }).catch((error) => console.error("could not put the switch back", error));
+      const after = await switches();
+      check("afterwards the founder's switch is as it was", after.ownCurrency === before.ownCurrency && after.ownCurrencyHosts.join(",") === before.ownCurrencyHosts.join(","));
+      if (ids.length > 0) {
+        await db.transaction(async (tx) => {
+          await tx.delete(schema.bookings).where(inArray(schema.bookings.hostId, ids));
+          await tx.delete(schema.calls).where(inArray(schema.calls.hostId, ids));
+          await tx.delete(schema.hostPriceChanges).where(inArray(schema.hostPriceChanges.hostId, ids));
+          await tx.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
+          await tx.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
+          await tx.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
+          await tx.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `occ-${RUN}-%@example.test`));
+          await tx.delete(schema.user).where(inArray(schema.user.id, ids));
+        });
+      }
+    }
+  }
 
   await db
     .transaction(async (tx) => {
@@ -129,8 +252,10 @@ async function main() {
       if (!(error instanceof Undo)) throw error;
     });
 
-  const left = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, `occ-${RUN}-tom`));
-  check("nothing of this check is left in the database", left.length === 0);
+  await chooseMoney();
+
+  const left = await db.select({ id: schema.user.id }).from(schema.user).where(like(schema.user.id, `occ-${RUN}-%`));
+  check("nothing of this check is left in the database", left.length === 0, left);
 
   console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) FAILED.`);
   process.exit(failures === 0 ? 0 : 1);

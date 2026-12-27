@@ -10,6 +10,7 @@ import type { Language } from "@/lib/home/languages";
 import { ownCurrencySaid, signUpCountryNotesSaid } from "@/lib/profiles/currency-words";
 import { words } from "@/words/areas";
 import { feeExampleSaid, feeShortSaid, type FeeWordsView } from "./fee-parts";
+import { signUpOwnMoneyNotesSaid } from "./pay-way";
 
 export function feeSaidIn(language: Language) {
   const terms = words(language, "fee-terms");
@@ -23,6 +24,8 @@ export function feeSaidIn(language: Language) {
     ownCurrency: (country: string, priceCurrency: string = "usd"): string | null => ownCurrencySaid(terms, country, language, priceCurrency),
     /** What a list of countries shows under itself once a country is picked, by the country's two letters. */
     countryNotes: (sixOpen: boolean): Record<string, string> => signUpCountryNotesSaid(terms, sixOpen, language),
+    /** The note under a country for someone who chose its own money for her price (plans/182, part 4): her fee in that money, and what a collection costs. */
+    countryNotesOwnMoney: (): Record<string, string> => signUpOwnMoneyNotesSaid(terms, language),
   };
 }
 

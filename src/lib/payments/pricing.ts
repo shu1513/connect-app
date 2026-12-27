@@ -124,6 +124,12 @@ export type PriceLimits = Readonly<{
   stripeMaxChargeCents: number;
   /** Our charge for one collection of earnings. */
   payoutFeeCents: number;
+  /**
+   * The part of a collection's charge that grows with the amount, in hundredths of a percent; 0 where the charge
+   * is the fixed amount alone. Australian dollars: 25, Stripe's 0.25% of a payment to a bank (the founder, 27
+   * December 2026: the host pays what Stripe really charges for it, Connect never pays any of it).
+   */
+  payoutFeeBps: number;
 }>;
 
 const US_DOLLAR_LIMITS: PriceLimits = {
@@ -133,21 +139,27 @@ const US_DOLLAR_LIMITS: PriceLimits = {
   highestTopPricePer15Cents: HIGHEST_TOP_PRICE_PER_15_CENTS,
   stripeMaxChargeCents: STRIPE_MAX_CHARGE_CENTS,
   payoutFeeCents: PAYOUT_FEE_CENTS,
+  payoutFeeBps: 0,
 };
 
 /**
- * In Australian dollars the numbers are the same as in US dollars (plans/182, decisions 8 and 9): A$1.00 to
- * A$1,000.00 for 15 minutes, up to A$2,500.00 for one host, and 25 Australian cents for a collection. An
- * Australian dollar is worth less than a US dollar, so what Connect carries gets smaller, not larger. A$0.50 is
- * Stripe's smallest charge there (tried in its test mode on 27 December 2026: A$0.49 is refused), and the app asks
- * for no more than A$999,999.99 in one payment, as in US dollars. Whether 25 Australian cents cover what Stripe
- * charges for a payment to an Australian bank is a question to Stripe (the plan, "What to ask Stripe"). Each
- * number is written out, not copied from the US dollar ones: a change to one money's number must not move the
- * other's by itself.
+ * In Australian dollars the price numbers are the same as in US dollars (plans/182, decision 8): A$1.00 to
+ * A$1,000.00 for 15 minutes, up to A$2,500.00 for one host. An Australian dollar is worth less than a US dollar,
+ * so what Connect carries gets smaller, not larger. A$0.50 is Stripe's smallest charge there (tried in its test
+ * mode on 27 December 2026: A$0.49 is refused), and the app asks for no more than A$999,999.99 in one payment, as
+ * in US dollars.
+ *
+ * A collection costs what Stripe's Australian price list says a payment to a bank costs: 0.25% of it and 25
+ * Australian cents (decision 9, the founder on 27 December 2026: "we can not lose that money", so the host pays
+ * Stripe's whole charge and is told so before she earns anything). Stripe's written answer on the exact figure
+ * is still asked for (the plan, "What to ask Stripe").
+ *
+ * Each number is written out, not copied from the US dollar ones: a change to one money's number must not move
+ * the other's by itself.
  */
 const LIMITS: Readonly<Record<PriceCurrency, PriceLimits>> = Object.freeze({
   usd: Object.freeze(US_DOLLAR_LIMITS),
-  aud: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25 }),
+  aud: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25, payoutFeeBps: 25 }),
 });
 
 /** The limits of a price in this money. In US dollars they are the constants above, which most of the code still reads by name. */
@@ -287,6 +299,18 @@ export function shortInOwnAccountCents(input: {
 }
 
 /**
+ * The charge for one collection of this much, in this money: the fixed amount, and where the money has one, the
+ * part that grows with the amount. That part is counted on everything that is collected and rounded UP to a whole
+ * cent, so it is never less than what Stripe then takes on the smaller amount that reaches the bank: Connect never
+ * pays a part of it. US dollars: 25 cents whatever the amount. Australian dollars: A$75.30 costs 44 cents.
+ */
+export function collectionChargeOf(totalCents: number, currency: PriceCurrency = "usd"): number {
+  assertWholeNonNegative("totalCents", totalCents);
+  const limits = priceLimitsOf(currency);
+  return limits.payoutFeeCents + Math.ceil((totalCents * limits.payoutFeeBps) / 10_000);
+}
+
+/**
  * What one collection sends for each share in it. The 25-cent collection
  * charge is taken once, from the largest share, and is never more than that
  * share: it is never spread over several. Null when 25 cents or less is ready
@@ -302,8 +326,6 @@ export function collectionAmounts(
   shares: Array<{ id: string; shareCents: number }>,
   options: { wholeIfSmall?: boolean; currency?: PriceCurrency } = {},
 ): Array<{ id: string; amountCents: number; payoutFeeCents: number }> | null {
-  // The collection charge of the money the shares are counted in (US dollars when it is not said).
-  const charge = priceLimitsOf(options.currency).payoutFeeCents;
   let total = 0;
   let largest: { id: string; shareCents: number } | undefined;
   for (const share of shares) {
@@ -313,9 +335,26 @@ export function collectionAmounts(
     // what a page says before a press is what the collection then does.)
     if (!largest || share.shareCents > largest.shareCents || (share.shareCents === largest.shareCents && share.id < largest.id)) largest = share;
   }
+  // The collection charge of the money the shares are counted in (US dollars when it is not said), for this much.
+  const charge = collectionChargeOf(total, options.currency);
   if (options.wholeIfSmall && total <= charge) return total > 0 ? shares.map((share) => ({ id: share.id, amountCents: share.shareCents, payoutFeeCents: 0 })) : null;
   if (!largest || total <= charge) return null;
   const carrier = largest;
+  // Where the charge grows with the amount (Australian dollars) it is Stripe's own price, and Connect pays none of
+  // it (plans/182, decision 9): what the largest share cannot carry is taken from the next largest, and so on.
+  // More than the charge is ready in all, so it is always taken whole.
+  if (priceLimitsOf(options.currency).payoutFeeBps > 0) {
+    const bySize = shares.map((share, at) => ({ share, at })).sort((a, b) => b.share.shareCents - a.share.shareCents || (a.share.id < b.share.id ? -1 : a.share.id > b.share.id ? 1 : a.at - b.at));
+    const taken = new Array<number>(shares.length).fill(0);
+    let left = charge;
+    for (const { share, at } of bySize) {
+      if (left === 0) break;
+      taken[at] = Math.min(left, share.shareCents);
+      left -= taken[at];
+    }
+    return shares.map((share, at) => ({ id: share.id, amountCents: share.shareCents - taken[at], payoutFeeCents: taken[at] }));
+  }
+  // US dollars, as always: from the largest share only, and never more than that share.
   return shares.map((share) => {
     const payoutFeeCents = share === carrier ? Math.min(charge, share.shareCents) : 0;
     return { id: share.id, amountCents: share.shareCents - payoutFeeCents, payoutFeeCents };

@@ -87,6 +87,8 @@ export async function createFromStart(formData: FormData) {
       displayName: typed(formData.get("displayName")),
       about: typed(formData.get("about")),
       pricePer15Cents: priceCents(formData.get("price")),
+      // Sent only where the form drew the choice (plans/182, part 4).
+      priceCurrency: formData.has("priceCurrency") ? typed(formData.get("priceCurrency")) : undefined,
       country: typed(formData.get("country")),
       languages: formData.getAll("languages").map(typed),
       sellerKind: typed(formData.get("sellerKind")),
@@ -112,6 +114,7 @@ export async function saveFromStart(formData: FormData) {
     await updateHostProfile(user.id, {
       ...changed,
       pricePer15Cents: priceCents(formData.get("price")),
+      priceCurrency: formData.has("priceCurrency") ? typed(formData.get("priceCurrency")) : undefined,
       sellerKind: typed(formData.get("sellerKind")),
     });
   } catch (error) {

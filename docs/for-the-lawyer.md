@@ -8567,6 +8567,15 @@ Nothing changes until the plan is built, and the agreements stay as they are unt
    Agreement say, and do hosts who agreed to today's wording need to be told? The card step would also say
    "Creator Blvd takes no fee: the $0.59 is the payment processing fee." Is that sentence safe to say of every
    tip, given that the fee is worked out from Stripe's price list and not read from Stripe's own bill?
+10. The collection charge in another currency (the founder's decision of 27 December 2026: "we can not lose that
+    money"). The Host Agreement (the summary at its top, 6.4 and 7.1; see also 7.7 and 21.5) says each collection costs 25 cents. For a
+    host whose price is in Australian dollars the app will take what Stripe's Australian price list says a
+    payment to a bank costs, 0.25% of the amount and 25 Australian cents (44 cents on A$75.30), and tells her so
+    before she earns anything: among her fee lines ("Each collection costs 0.25% plus 25 cents, which is
+    Stripe's charge.") and under her country when she starts. Nobody can choose Australian dollars yet (the
+    founder's switch is closed). Before it opens: how must the Host Agreement state a charge that differs by
+    currency, and may the sentence call it "Stripe's charge" when it is worked out from Stripe's price list and
+    rounded up to a whole cent?
 
 ## 131. "Business or private" is one short line now, and what a check of the law found (new, 27 December 2026; the founder's decision; built on the website and in the phone apps)
 

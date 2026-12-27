@@ -21,7 +21,7 @@ const LENGTH_WITHOUT_CALENDAR = 30;
  * first on her page at this moment, read from her calendar as it is (no calendar is made for it). A change from or
  * to a price of zero is not written: the graph never says "free".
  */
-export async function notePriceChangeInStep(tx: Tx, change: { hostId: string; wasPer15Cents: number; nowPer15Cents: number; at: Date }): Promise<void> {
+export async function notePriceChangeInStep(tx: Tx, change: { hostId: string; wasPer15Cents: number; nowPer15Cents: number; at: Date; /** The money both prices are in (plans/182): a change of the money itself is not written, the two are not of one kind. */ currency: string }): Promise<void> {
   if (change.wasPer15Cents === change.nowPer15Cents || change.wasPer15Cents <= 0 || change.nowPer15Cents <= 0) return;
   const [calendar] = await tx.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, change.hostId));
   await tx.insert(schema.hostPriceChanges).values({
@@ -29,6 +29,7 @@ export async function notePriceChangeInStep(tx: Tx, change: { hostId: string; wa
     changedAt: change.at,
     wasPer15Cents: change.wasPer15Cents,
     nowPer15Cents: change.nowPer15Cents,
+    currency: change.currency,
     lengthMinutes: (calendar ? firstLength(readLengths(calendar.lengths)) : null) ?? LENGTH_WITHOUT_CALENDAR,
   });
 }

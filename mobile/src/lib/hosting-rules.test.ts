@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { addressStandOf, applyBody, besideEachOther, bytesOf, changeBody, consentKey, countryStartOf, firstMissing, guidedAfter, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, worthAskingAbout } from "./hosting-rules";
+import { applyBody, besideEachOther, bytesOf, changeBody, consentKey, countryNoteOf, countryStartOf, guidedAfter, moneyChoicesOf, moneyKeptOf, moneyStartOf, notesFitMoney, priceLabelOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -30,7 +30,7 @@ const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
   ...over,
 });
 const profile = { status: "approved", words: "…", reason: null, page: "/h/hana", shareUrl: "https://connect.example/h/hana", handle: "hana", country: "United States", displayName: "Hana H", about: "Gardens.", languages: ["en"], languageNames: ["English"], hidden: false, hide: "Hide my profile" };
-const typed: ProfileForm = { displayName: " Hana ", handle: "Hana_1", about: "x", price: "20", country: "US", languages: ["en"], sellerKind: "private", agreed: true };
+const typed: ProfileForm = { displayName: " Hana ", handle: "Hana_1", about: "x", price: "20", priceCurrency: null, country: "US", languages: ["en"], sellerKind: "private", agreed: true };
 
 describe("the server's answer for the Hosting screens", () => {
   it("is taken when it is whole, with or without a profile, a box or a list of steps", () => {
@@ -180,7 +180,7 @@ describe("\"Free\" or \"Taken\" inside the handle's field, while she types", () 
 
 describe("the form", () => {
   it("starts empty for someone who applies, with the server's start values", () => {
-    expect(startOf(hosting())).toEqual({ displayName: "Hana", handle: "", about: "", price: "20.00", country: "", languages: [], sellerKind: null, agreed: false });
+    expect(startOf(hosting())).toEqual({ displayName: "Hana", handle: "", about: "", price: "20.00", priceCurrency: null, country: "", languages: [], sellerKind: null, agreed: false });
   });
   it("starts on the country the server guessed for someone who applies, if it is in the list; never for a host", () => {
     const guessed = (countryStart: unknown, more: object = {}) => hosting({ ...more, form: { ...hosting().form, countryStart } as AppHosting["form"] });
@@ -263,7 +263,54 @@ describe("the form", () => {
   });
   it("starts as the profile stands for a host, and never with the tick set", () => {
     const start = startOf(hosting({ profile, seller: { ...hosting().seller, chosen: "business" }, form: { ...hosting().form, name: { ...hosting().form.name, start: "Hana H" }, price: { ...hosting().form.price, start: "25.50" } } }));
-    expect(start).toEqual({ displayName: "Hana H", handle: "", about: "Gardens.", price: "25.50", country: "", languages: ["en"], sellerKind: "business", agreed: false });
+    expect(start).toEqual({ displayName: "Hana H", handle: "", about: "Gardens.", price: "25.50", priceCurrency: null, country: "", languages: ["en"], sellerKind: "business", agreed: false });
+  });
+  it("the money of her price: the bar's two words, the label and the country's note follow what the server sent (plans/182, part 4)", () => {
+    const bar = [{ value: "aud", label: "A$" }, { value: "usd", label: "US$" }];
+    const money: NonNullable<AppHosting["form"]["price"]["money"]> = { currency: "usd", choices: [], byCountry: { AU: bar }, labels: { usd: "Price, in US dollars", aud: "Price, in Australian dollars" }, countryFees: { AU: "In Australian dollars the fee is…" } };
+    const withMoney = (over: Partial<typeof money> = {}, more: Partial<AppHosting> = {}) => hosting({ ...more, form: { ...hosting().form, countries: [{ value: "US", label: "United States" }, { value: "AU", label: "Australia" }], countryFees: { AU: "Stripe converts it." }, countryStart: "AU", price: { ...hosting().form.price, money: { ...money, ...over } } } });
+    expect(isHosting(withMoney())).toBe(true);
+    expect(isHosting(withMoney({ byCountry: { AU: "aud" } as never }))).toBe(false);
+    expect(isHosting(withMoney({ labels: { usd: 7 } as never }))).toBe(false);
+    // Someone who applies: the choice of the country that is picked, her own money first; none elsewhere.
+    expect(moneyChoicesOf(withMoney(), "AU")).toEqual(bar);
+    expect(moneyChoicesOf(withMoney(), "US")).toEqual([]);
+    expect(moneyChoicesOf(withMoney(), "constructor")).toEqual([]);
+    expect(moneyStartOf(withMoney(), "AU")).toBe("aud");
+    expect(moneyStartOf(withMoney(), "US")).toBeNull();
+    expect(startOf(withMoney()).priceCurrency).toBe("aud");
+    expect(priceLabelOf(withMoney(), "aud")).toBe("Price, in Australian dollars");
+    expect(priceLabelOf(withMoney(), "usd")).toBe("Price, in US dollars");
+    expect(priceLabelOf(withMoney(), null)).toBe("Price");
+    expect(countryNoteOf(withMoney(), "AU", "aud")).toBe("In Australian dollars the fee is…");
+    expect(countryNoteOf(withMoney(), "AU", "usd")).toBe("Stripe converts it.");
+    expect(countryNoteOf(withMoney(), "US", null)).toBeNull();
+    expect(countryNoteOf(withMoney(), "", "aud")).toBeNull();
+    // What is sent: the money only where the bar was drawn.
+    expect(applyBody({ ...typed, country: "AU", priceCurrency: "aud" }, []).priceCurrency).toBe("aud");
+    expect("priceCurrency" in applyBody(typed, [])).toBe(false);
+    expect(changeBody({ ...typed, priceCurrency: "usd" }).priceCurrency).toBe("usd");
+    expect("priceCurrency" in changeBody(typed)).toBe(false);
+    // A host there is: her own choice while she has one, starting on the money her price is in; no bar once it stays.
+    const hers = withMoney({ currency: "aud", choices: bar, byCountry: {} }, { profile });
+    expect(moneyChoicesOf(hers, "")).toEqual(bar);
+    expect(startOf(hers).priceCurrency).toBe("aud");
+    const fixed = withMoney({ currency: "aud", choices: [], byCountry: {} }, { profile });
+    expect(moneyChoicesOf(fixed, "")).toEqual([]);
+    expect(startOf(fixed).priceCurrency).toBeNull();
+    // A form kept while the answer is read anew: her pick while the bar still offers it, otherwise the start, or nothing.
+    expect(moneyKeptOf(hers, "", "usd")).toBe("usd");
+    expect(moneyKeptOf(hers, "", null)).toBe("aud");
+    expect(moneyKeptOf(fixed, "", "usd")).toBeNull();
+    expect(moneyKeptOf(withMoney(), "US", "aud")).toBeNull();
+    // Her fee and her top price are said of her saved money only.
+    expect(notesFitMoney(hers, "aud")).toBe(true);
+    expect(notesFitMoney(hers, "usd")).toBe(false);
+    expect(notesFitMoney(fixed, null)).toBe(true);
+    expect(notesFitMoney(hosting(), null)).toBe(true);
+    // A server from before this: no bar, the one label, nothing sent.
+    expect(moneyChoicesOf(hosting(), "AU")).toEqual([]);
+    expect(startOf(hosting()).priceCurrency).toBeNull();
   });
   it("a language is ticked and unticked; past the most allowed a further tick does nothing", () => {
     expect(tickLanguage([], "en", 2)).toEqual(["en"]);
