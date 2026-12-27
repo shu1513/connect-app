@@ -13,6 +13,7 @@ import { CallsPauseBox } from "@/hosting/calls-pause-box";
 import { HoldBox } from "@/hosting/hold-box";
 import { useOpening } from "@/lib/opening";
 import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
+import { BigSteps } from "@/ui/big-steps";
 import { Photo } from "@/ui/photo";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
@@ -121,6 +122,23 @@ export default function HostingScreen() {
   const { start, box, profile, rules, agreements } = page;
   const chosenMinutes = minutes ?? rules.cancel.chosen;
   const chosenVerified = verified ?? rules.verified.on;
+  /** What there is to press under a step of "Getting started": a button for each thing her page still lacks and her page's address with "Share"; under the other the one button, or the line about an ID check. */
+  const underStep = (one: NonNullable<NonNullable<AppHosting["start"]>["two"]>["steps"][number]) => {
+    const two = start?.two;
+    if (!two) return null;
+    return (
+      <>
+        {one.key === "page" && one.missing.includes("profile") ? <Button label={profileSaid.title} kind="plain" disabled={Boolean(page.paused)} onPress={() => router.push("/hosting/profile")} /> : null}
+        {one.key === "page" && one.missing.includes("accounts") && page.accounts ? <Button label={page.accounts.title} kind="plain" onPress={() => router.push("/hosting/accounts")} /> : null}
+        {one.key === "page" && one.missing.includes("calendar") ? <Button label={own.hours} kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
+        {one.key === "page" && two.link ? <Words soft>{two.link}</Words> : null}
+        {one.key === "page" && two.link && profile?.shareUrl ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
+        {one.key === "accept" && two.idNeeded ? <IdNeeded needed={two.idNeeded} /> : null}
+        {one.key === "accept" && two.accept ? <AcceptSetup setup={two.accept} good disabled={Boolean(page.paused) || busy !== null} onDone={() => read()} /> : null}
+      </>
+    );
+  };
+
   return (
     <Page
       said={said}
@@ -142,28 +160,39 @@ export default function HostingScreen() {
       {/* On hold after reports that someone else took her calls (plans/179, part 3): why, and the way to the face check. */}
       {page.hold ? <HoldBox box={page.hold} onBack={() => void read()} /> : null}
 
-      {/* "Getting started" in two steps (plans/176-two-steps-to-start.md): what step 1 still lacks has a button each
-          under it, and her page's address with "Share" once it is done; under step 2 stands the one button. */}
+      {/* "Getting started": the three large steps (plans/180-three-large-steps.md), with what there is to press under the
+          second and the third (plans/176-two-steps-to-start.md): a button for each thing her page still lacks, and her
+          page's address with "Share" once it is done; under the third the one button. */}
       {start?.two ? (
         <Card>
           <Heading>{start.title}</Heading>
-          {/* (No sentence above the two steps, and a done step's tick is green: the founder, 25 December 2026.) */}
-          {start.two.steps.map((one) => (
-            <View key={one.key}>
-              <Words>
-                {one.done ? <Text style={{ color: colors.good, fontWeight: "700" }}>✓ </Text> : "○ "}
-                {one.line}
-                {one.note ? `\n${one.note}` : ""}
-              </Words>
-              {one.key === "page" && one.missing.includes("profile") ? <Button label={profileSaid.title} kind="plain" disabled={Boolean(page.paused)} onPress={() => router.push("/hosting/profile")} /> : null}
-              {one.key === "page" && one.missing.includes("accounts") && page.accounts ? <Button label={page.accounts.title} kind="plain" onPress={() => router.push("/hosting/accounts")} /> : null}
-              {one.key === "page" && one.missing.includes("calendar") ? <Button label={own.hours} kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
-              {one.key === "page" && start.two!.link ? <Words soft>{start.two!.link}</Words> : null}
-              {one.key === "page" && start.two!.link && profile?.shareUrl ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
-              {one.key === "accept" && start.two!.idNeeded ? <IdNeeded needed={start.two!.idNeeded} /> : null}
-              {one.key === "accept" && start.two!.accept ? <AcceptSetup setup={start.two!.accept} good disabled={Boolean(page.paused) || busy !== null} onDone={() => read()} /> : null}
-            </View>
-          ))}
+          {/* (No sentence above the steps, and a done step's tick is green: the founder, 25 December 2026.) */}
+          {start.three ? (
+            <BigSteps
+              steps={start.three}
+              under={(key) => {
+                const one = start.two!.steps.find((step) => step.key === key);
+                return one ? (
+                  <>
+                    {one.note ? <Words>{one.note}</Words> : null}
+                    {underStep(one)}
+                  </>
+                ) : null;
+              }}
+            />
+          ) : (
+            // A server from before plans/180: the two lines.
+            start.two.steps.map((one) => (
+              <View key={one.key}>
+                <Words>
+                  {one.done ? <Text style={{ color: colors.good, fontWeight: "700" }}>✓ </Text> : "○ "}
+                  {one.line}
+                  {one.note ? `\n${one.note}` : ""}
+                </Words>
+                {underStep(one)}
+              </View>
+            ))
+          )}
         </Card>
       ) : start ? (
         // A server from before plans/176: the six steps, each with its own button.

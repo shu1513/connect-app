@@ -82,6 +82,12 @@ function isTwoSteps(two: unknown): boolean {
   return isIdNeeded(two.idNeeded) && (two.accept === null || isAcceptSetup(two.accept));
 }
 
+/** The three large steps (plans/180-three-large-steps.md): her account, her page, what she needs to accept, in that order. */
+function isThreeSteps(three: unknown): boolean {
+  const keys = ["account", "page", "accept"];
+  return Array.isArray(three) && three.length === keys.length && three.every((step, at) => isThing(step) && step.key === keys[at] && (step.state === "done" || step.state === "now" || step.state === "later") && isText(step.name) && isText(step.says));
+}
+
 export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(value) || !isTextOrNull(value.paused)) return false;
   // (The box of a host who is not taking calls came with plans/99: a server from before it sends none.)
@@ -97,6 +103,8 @@ export function isHosting(value: unknown): value is AppHosting {
   }
   // "Getting started" in two steps (plans/176): a server from before it sends none, and the six steps are drawn.
   if (start !== null && start.two !== undefined && !isTwoSteps(start.two)) return false;
+  // The three large steps (plans/180): a server from before them sends none, and the two lines are drawn.
+  if (start !== null && start.three !== undefined && !isThreeSteps(start.three)) return false;
   if (!Array.isArray(agreements) || !agreements.every((one) => isThing(one) && isText(one.name) && isText(one.title) && isText(one.version) && isText(one.href))) return false;
   if (!Array.isArray(coming) || !coming.every((one) => isThing(one) && isText(one.version) && isText(one.words) && isText(one.link) && isText(one.href))) return false;
   if (box !== null && !(isThing(box) && isText(box.title) && isText(box.words))) return false;
