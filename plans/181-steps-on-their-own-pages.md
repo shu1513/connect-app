@@ -245,6 +245,41 @@ TikTok's buttons on `/start` (their sign-ins are not switched on for a test site
 YouTube's). Other browsers than Chrome's engine, a real screen reader, and the two parts of `journey-check` and
 `accounts-check` that need the seeded accounts.
 
+**Astra's check of the code (gpt-6.3-astra, high; 26 December 2026).** Its verdict was "not sound", with ten
+points. Nine were taken, one in part:
+
+1. *A form left open while someone else signs in in the same browser could write to that other account.* Taken:
+   every form of `/start` carries whose it is, and a step for another account writes nothing (as the hours' save
+   already did). `two-steps-check` sends one person's form from another account.
+2. *Anyone signed in could ask, without limit, whether an address is taken.* Taken in part: only the person the
+   form was drawn for, with an open account and no profile, gets an answer. No limit on the number of tries was
+   added: whether an address is taken is no secret (a taken one has a public page at `/h/…`, and the old form
+   said the same when it was sent).
+3. *The steps of `/start` did not ask again whether the page still has a screen for her.* Taken: a declined or
+   suspended host, an age under 18, a move to another country or a finished host is sent to the Hosting page by
+   every step too.
+4. *The note "she came from `/start`" belonged to the browser, not to one sign-in.* Taken, the simple way: each
+   network has a note of its own, sent only to that network's return address, so a sign-in at one network never
+   takes another's. Two sign-ins at the same network in two tabs can still share one; the only effect is which of
+   her own two pages she lands on.
+5. *Someone with no profile whose ID check gave an age under 18 was sent back and forth for ever* between the
+   Hosting page and `/start`. Taken: the Hosting page keeps her, and says under step 2 why nothing leads on.
+6. *Saved hours on the screen asked for by its address stayed on that screen, and two "Continue" stood there.*
+   Taken: a save leads on to her next screen, and while she has changed something only the calendar's own
+   "Continue" (which saves) is shown.
+7. *Two quick changes of the time zone could leave another one saved than the one shown.* Taken: every zone she
+   picks is sent, in order, so the last one stands.
+8. *What the tab kept of the form was read once and never again, and an address taken at the last moment brought
+   her back to "My price", away from the field.* Taken: what the form writes is remembered too, it is forgotten
+   on every screen once her profile is made, and a refused form comes back on the part with the field to put
+   right.
+9. *With no network's sign-in switched on, or a declined or suspended page, the links under "Set up my profile"
+   led back to the Hosting page.* Taken: they then lead to her accounts and her hours on the old pages.
+10. *`two-steps-check` failed with every sign-in switched off.* Taken.
+
+After the fixes the same checks were run again (types, lint, all unit tests, `two-steps-check`, `journey-check`,
+`youtube-sign-in-check`, `app-hosting-check`), and the hours screen was walked by hand once more.
+
 ## How it is built
 
 - `src/app/start/page.tsx`: reads the same facts as "Getting started" (`startFacts`, `startPlan`,

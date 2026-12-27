@@ -403,7 +403,7 @@ async function main() {
         const valueOf = (name: string) => (lines.find((line) => line.startsWith(`${name}=`)) ?? "").split(";")[0].slice(name.length + 1);
         return { from: body.get("from"), to: new URL(pressed.headers.get("location") ?? "about:blank"), lines, note: valueOf(Y.YOUTUBE_COOKIE), startNote: lines.find((line) => line.startsWith(`${START_NOTE}=`)) ?? "" };
       };
-      const startNoteRemoved = (lines: string[]) => lines.some((line) => line.startsWith(`${START_NOTE}=;`) && /;\s*path=\/api\/social(;|$)/i.test(line) && (/;\s*max-age=0(;|$)/i.test(line) || /;\s*expires=thu, 01 jan 1970/i.test(line)));
+      const startNoteRemoved = (lines: string[]) => lines.some((line) => line.startsWith(`${START_NOTE}=;`) && /;\s*path=\/api\/social\/youtube(;|$)/i.test(line) && (/;\s*max-age=0(;|$)/i.test(line) || /;\s*expires=thu, 01 jan 1970/i.test(line)));
       const startPage = await send("/start", { jar: login.jar });
       if (!hasButton) {
         check("with YouTube's sign-in switched off in the app, `/start` offers no YouTube button", !startPage.text.includes('data-connect="youtube"'), `${startPage.status}`);
@@ -411,8 +411,8 @@ async function main() {
         check("a host with no proven account finds \"Connect one account\" on `/start`, with the button", startPage.status === 200 && startPage.text.includes('data-start-screen="account"') && startPage.text.includes('data-connect="youtube"'), `${startPage.status}`);
         const there = await pressConnect("/start", 'data-connect="youtube"');
         check(
-          "pressing it there sends her to Google as from the Hosting page, with a second note that says she came from `/start`: kept where only this server reads it, and sent only to the return addresses",
-          there.from === "start" && there.to.origin + there.to.pathname === "https://accounts.google.com/o/oauth2/v2/auth" && there.startNote.startsWith(`${START_NOTE}=start;`) && /;\s*httponly/i.test(there.startNote) && /;\s*secure/i.test(there.startNote) && /;\s*samesite=lax/i.test(there.startNote) && /;\s*path=\/api\/social(;|$)/i.test(there.startNote),
+          "pressing it there sends her to Google as from the Hosting page, with a second note that says she came from `/start`: kept where only this server reads it, and sent only to YouTube's return address",
+          there.from === "start" && there.to.origin + there.to.pathname === "https://accounts.google.com/o/oauth2/v2/auth" && there.startNote.startsWith(`${START_NOTE}=start;`) && /;\s*httponly/i.test(there.startNote) && /;\s*secure/i.test(there.startNote) && /;\s*samesite=lax/i.test(there.startNote) && /;\s*path=\/api\/social\/youtube(;|$)/i.test(there.startNote),
           `${there.to.origin}${there.to.pathname} ${there.startNote}`,
         );
         login.jar.set(Y.YOUTUBE_COOKIE, there.note);

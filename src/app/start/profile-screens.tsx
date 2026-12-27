@@ -35,7 +35,12 @@ type Kept = ProfileValues & { part: Part };
 const never = () => () => {};
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 
-/** What this browser tab kept of a form that was not sent yet, read once. Null when there is nothing, or nothing that can be read. */
+/**
+ * What this browser tab kept of a form that was not sent yet. Null when there is nothing, or nothing that can be
+ * read. Read from the tab once and remembered (React asks for it again and again, and must be given the same
+ * thing each time); what the form writes or removes afterwards is remembered here too, so that coming back to the
+ * page without loading it anew shows the newest answers, not the first ones.
+ */
 let read: { key: string; kept: Kept | null } | null = null;
 function keptIn(key: string): Kept | null {
   if (read?.key === key) return read.kept;
@@ -78,11 +83,27 @@ function keptIn(key: string): Kept | null {
  * `children`: what stands above the second part's button: the Host Agreement, and for someone who connected
  * accounts before, the line that they will show on her page.
  */
+/** Her profile is made (or she is a host already): nothing of the form is kept in this tab any more. On every screen of `/start`. */
+export function ForgetStartDraft({ owner }: { owner: string }) {
+  useEffect(() => {
+    const key = `start-profile:${owner}`;
+    read = { key, kept: null };
+    try {
+      window.sessionStorage.removeItem(key);
+    } catch {
+      // Nothing was kept.
+    }
+  }, [owner]);
+  return null;
+}
+
 export function ProfileScreens(props: {
   said: ProfileScreensSaid;
   start: ProfileValues;
   /** The part to open on. */
   part: Part;
+  /** Open on `part` whatever the tab kept: a form that was refused comes back on the part with the field to put right. */
+  forced?: boolean;
   made: boolean;
   /** Whose form this is: what the tab keeps is kept under it, so it is never shown to another account. */
   owner: string;
@@ -97,20 +118,11 @@ export function ProfileScreens(props: {
   const key = `start-profile:${props.owner}`;
   // Only a form for a profile that is not made yet is kept, and only such a one is read back.
   const kept = useSyncExternalStore(never, () => (props.made ? null : keptIn(key)), () => null);
-  // A profile that is made needs nothing kept any more.
-  useEffect(() => {
-    if (!props.made) return;
-    try {
-      window.sessionStorage.removeItem(key);
-    } catch {
-      // Nothing was kept.
-    }
-  }, [props.made, key]);
-  // (Drawn anew once what the tab kept is known: the fields start with it.)
-  return <Screens key={kept ? "kept" : "given"} {...props} start={kept ?? props.start} part={kept?.part ?? props.part} storeKey={key} />;
+  // (Drawn anew once what the tab kept is known, and for another account: the fields start with what is theirs.)
+  return <Screens key={`${props.owner}:${kept ? "kept" : "given"}`} {...props} start={kept ?? props.start} part={props.forced ? props.part : (kept?.part ?? props.part)} storeKey={key} />;
 }
 
-function Screens({ said, start, part: firstPart, made, addressStart, limits, languageList, countries, countryFees, children, storeKey }: Parameters<typeof ProfileScreens>[0] & { storeKey: string }) {
+function Screens({ said, start, part: firstPart, made, owner, addressStart, limits, languageList, countries, countryFees, children, storeKey }: Parameters<typeof ProfileScreens>[0] & { storeKey: string }) {
   /** False until the page's script runs: until then both parts show, and the form is sent as a whole. */
   const scripted = useSyncExternalStore(never, () => true, () => false);
   const [part, setPart] = useState<Part>(firstPart);
@@ -126,6 +138,7 @@ function Screens({ said, start, part: firstPart, made, addressStart, limits, lan
     if (made || !form.current) return;
     const sent = new FormData(form.current);
     const kept: Kept = { displayName: text(sent.get("displayName")), handle: text(sent.get("handle")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text), price: text(sent.get("price")), country: text(sent.get("country")), sellerKind: text(sent.get("sellerKind")), part: next };
+    read = { key: storeKey, kept };
     try {
       window.sessionStorage.setItem(storeKey, JSON.stringify(kept));
     } catch {
@@ -153,7 +166,7 @@ function Screens({ said, start, part: firstPart, made, addressStart, limits, lan
       const sent = new FormData(form.current);
       setAsking(true);
       // The answer is a sentence in her language, or nothing: the first part is fine.
-      const wrong = await checkFirstPart({ handle: text(sent.get("handle")), displayName: text(sent.get("displayName")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text) }).catch(() => said.wentWrong);
+      const wrong = await checkFirstPart({ owner, handle: text(sent.get("handle")), displayName: text(sent.get("displayName")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text) }).catch(() => said.wentWrong);
       setAsking(false);
       if (wrong) return setProblem(wrong);
     }
@@ -180,6 +193,8 @@ function Screens({ said, start, part: firstPart, made, addressStart, limits, lan
           </button>
         </p>
       )}
+      {/* Whose form this is: it goes back with it, so that a tab left open while someone else signed in in this browser writes nothing to that other account. */}
+      <input type="hidden" name="owner" value={owner} />
       <h1 ref={title} tabIndex={-1} className={`${warm.title} outline-none`} data-start-screen={scripted ? part : "profile"}>
         {scripted && part === "price" ? said.priceTitle : said.profileTitle}
       </h1>

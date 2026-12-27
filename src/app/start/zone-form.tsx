@@ -9,16 +9,19 @@ import { saveZoneFromStart } from "./actions";
  * hours page, saved as soon as she picks a zone, with no button of its own. ("More time zones…" only swaps the
  * list: nothing is sent until a zone is picked.) Without the page's script a small button sends it.
  */
-export function ZoneForm({ zones, saved, words, label, save }: { zones: string[]; saved: string; words: typeof ZONE_WORDS; label: string; save: string }) {
+export function ZoneForm({ zones, saved, owner, words, label, save }: { zones: string[]; saved: string; /** Whose calendar it is: it goes back with the form (see the profile's form). */ owner: string; words: typeof ZONE_WORDS; label: string; save: string }) {
   return (
     <form
       action={saveZoneFromStart}
       onChange={(event) => {
         const list = event.target;
-        if (list instanceof HTMLSelectElement && zones.includes(list.value) && list.value !== saved) event.currentTarget.requestSubmit();
+        // Every zone she picks is sent, also the one that was saved when the page was drawn: picked right after
+        // another, it must still win over that other one.
+        if (list instanceof HTMLSelectElement && zones.includes(list.value)) event.currentTarget.requestSubmit();
       }}
       data-start-zone
     >
+      <input type="hidden" name="owner" value={owner} />
       <label className="block text-sm">
         {label}
         <TimeZoneSelect zones={zones} saved={saved} words={words} />

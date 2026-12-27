@@ -212,14 +212,26 @@ async function main() {
     const nextScreen = await send("/start", { jar: maya.jar });
     // Which sign-ins are switched on is the running app's own setting: with none, the Hosting page says what to do.
     check("next is \"Connect one account\", with a way back, where the app has a network's sign-in switched on; otherwise her Hosting page", nextScreen.status === 200 ? screenOf(nextScreen.text) === "account" && nextScreen.text.includes('data-start-back="price"') && /name="from" value="start"/.test(nextScreen.text) : sentOn(nextScreen, "/host"), `${nextScreen.status} ${nextScreen.to}`);
+    // (With no sign-in switched on, `/start` has no screen for her until an account is proven some other way.)
+    const canConnect = nextScreen.status === 200;
     const again = await send("/start?at=profile", { jar: maya.jar });
-    check("the way back shows her profile filled in, to change: no address to type any more, and no agreement to accept twice", again.status === 200 && again.text.includes('data-start-form="save"') && again.text.includes('value="Maya Check"') && !again.text.includes('id="start-handle"') && !again.text.includes('name="hostAgreement"'), again.status);
+    check("the way back shows her profile filled in, to change: no address to type any more, and no agreement to accept twice", canConnect ? again.status === 200 && again.text.includes('data-start-form="save"') && again.text.includes('value="Maya Check"') && !again.text.includes('id="start-handle"') && !again.text.includes('name="hostAgreement"') : sentOn(again, "/host"), again.status);
+    // A form left open while someone else signed in in this browser: Olga sends Maya's form. Nothing of hers changes, and Olga gets no profile.
+    if (canConnect) {
+      const olga = await person("olga");
+      const hers = formsOf(again.text).find((form) => form.includes('data-start-form="save"')) ?? "";
+      const stale = new FormData();
+      for (const [, name, , value] of hers.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) stale.append(name, (value ?? "").replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
+      for (const [name, value] of Object.entries({ displayName: "Not Maya", about: "", languages: "en", price: "99", sellerKind: "business" })) stale.append(name, value);
+      const byOther = await send("/start", { form: stale, jar: olga.jar });
+      check("her form sent from another account writes nothing: not to her profile, and no profile for that account", byOther.status === 303 && new URL(byOther.to, BASE).searchParams.has("notice") && (await profileOf())?.displayName === "Maya Check" && (await profileOf())?.pricePer15Cents === 2000 && (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, olga.id))).length === 0, `${byOther.status} ${byOther.to.slice(0, 60)}`);
+    }
     await db.insert(schema.socialAccounts).values({ userId: maya.id, network: "youtube", nameTyped: handle, nameKey: handle, url: `https://example.test/youtube/${handle}`, code: "check", codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: started, confirmedAt: started });
     check("with her profile and one proven account, her page goes live by itself", (await db.transaction((tx) => approveIfReadyIn(tx, maya.id))) && (await publicProfile(handle))?.userId === maya.id);
     const noHours = await send("/host", { jar: maya.jar });
     check("step 1 is still to do: her hours are missing, and the line leads to their screen", partOf(noHours.text, 'data-start-step="page"', "</li>").includes('data-start-done="no"') && partOf(noHours.text, "data-start-missing", "</p>").includes('href="/start?at=hours"') && !partOf(noHours.text, "data-start-missing", "</p>").includes("at=account"));
     const hoursScreen = await send("/start", { jar: maya.jar });
-    check("and `/start` is on \"My available hours\": her time zone to choose, the calendar to paint on, a way back", hoursScreen.status === 200 && screenOf(hoursScreen.text) === "hours" && hoursScreen.text.includes('name="timeZone"') && words(hoursScreen.text).includes("My time zone") && hoursScreen.text.includes('data-start-back="account"'), `${hoursScreen.status} ${screenOf(hoursScreen.text)}`);
+    check("and `/start` is on \"My available hours\": her time zone to choose, the calendar to paint on, a way back", hoursScreen.status === 200 && screenOf(hoursScreen.text) === "hours" && hoursScreen.text.includes('name="timeZone"') && words(hoursScreen.text).includes("My time zone") && hoursScreen.text.includes(`data-start-back="${canConnect ? "account" : "price"}"`), `${hoursScreen.status} ${screenOf(hoursScreen.text)}`);
     // (Opening "My available hours" has made her calendar already, as opening the hours page does: its choices are set here.)
     const choices = { timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 4, breakMinutes: 5 };
     await db.insert(schema.hostCalendars).values({ userId: maya.id, ...choices }).onConflictDoUpdate({ target: schema.hostCalendars.userId, set: choices });

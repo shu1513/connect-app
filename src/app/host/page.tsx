@@ -17,7 +17,7 @@ import { stripeConfigured } from "@/lib/payments/stripe";
 import { languageNames } from "@/lib/profiles/languages";
 import { countrySaidIn } from "@/lib/profiles/country-said";
 import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
-import { needsPayouts, startReadings, startShown, type StartReading } from "@/lib/home/hosting-frame-words";
+import { needsPayouts, startReadings, startShown, type StartMissing, type StartReading } from "@/lib/home/hosting-frame-words";
 import { AGREEMENT_PLACES } from "@/lib/home/welcome-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { viewerLanguage } from "@/lib/language";
@@ -77,7 +77,7 @@ import {
 import { AcceptSetup } from "@/components/accept-setup";
 import { StartSteps } from "@/components/start-steps";
 import { threeStepsSaid } from "@/lib/profiles/three-steps";
-import { startAddress } from "@/lib/profiles/start-screens";
+import { nextStartScreen, startAddress } from "@/lib/profiles/start-screens";
 import { ShareLink } from "@/components/copy-link";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
@@ -122,8 +122,9 @@ export default async function HostPage(props: PageProps<"/host">) {
   const [profile] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
   // Someone with no host profile starts on the small screens of `/start` (plans/181-steps-on-their-own-pages.md): the
   // form she applied with stood on this page until then. (Not a paused account, which `/start` would send to the page
-  // about the pause: this page says that she is paused, and nobody is sent back and forth.)
-  if (!profile && !user.paused) redirect("/start");
+  // about the pause: this page says that she is paused, and nobody is sent back and forth. For the same reason not
+  // someone whose ID check gave an age under 18: `/start` has no screen for them, and would send them back here.)
+  if (!profile && !user.paused && !identity.underage) redirect("/start");
   // What a step on the photo has to say stands in the photo part, where the page opens; everything else at the top.
   // (Someone with no profile has no photo part here, so for them it stays at the top.)
   const photoSaid = profile && saidAtPhoto(query) ? sentence : null;
@@ -254,8 +255,14 @@ export default async function HostPage(props: PageProps<"/host">) {
   const startFacts = { status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: anyHours };
   const steps = startReadings(startFacts, said.steps, language);
   const startOpen = startShown(startFacts, steps);
-  // (Each leads to its small screen of `/start`, plans/181: the guided way, with "Continue" from one to the next.)
-  const missingLinks = { profile: [startAddress(), mine.said.title], account: [startAddress("account"), accountsMine.accounts.title], calendar: [startAddress("hours"), said.app.hours] } as const;
+  // (Each leads to its small screen of `/start`, plans/181: the guided way, with "Continue" from one to the next.
+  // Where `/start` has no screen for her, because no network's sign-in is switched on, or her page is declined or
+  // suspended, they lead to the place on this site that has it, as before plans/181. Nothing leads to a profile
+  // for someone who cannot make one here.)
+  const guided = nextStartScreen({ ...startFacts, moving: countryWay.is === "moving", canConnect: tiktokOn || instagramOn || youtubeOn }) !== "hosting";
+  const missingLinks: Record<StartMissing, readonly [string, string] | null> = guided
+    ? { profile: [startAddress(), mine.said.title], account: [startAddress("account"), accountsMine.accounts.title], calendar: [startAddress("hours"), said.app.hours] }
+    : { profile: null, account: ["#social", accountsMine.accounts.title], calendar: ["/host/calendar", said.app.hours] };
   // What she still needs to accept, and the one button for it (part 3): read as the button's own step reads it.
   const acceptNeeds = profile && startOpen ? await acceptNeedsOf(user.id) : null;
   // Her link with "Share", right under step 1 once that step is done and her page is showing (the founder, 25 December 2026).
@@ -275,11 +282,16 @@ export default async function HostPage(props: PageProps<"/host">) {
         {/* "Set up my profile": a link for each thing that is still missing. */}
         {step.key === "page" && (step.missing ?? []).length > 0 && (
           <p className="flex flex-wrap gap-x-4" data-start-missing>
-            {(step.missing ?? []).map((what) => (
-              <Link key={what} href={missingLinks[what][0]} className="inline-flex min-h-11 items-center underline underline-offset-2">
-                {missingLinks[what][1]}
-              </Link>
-            ))}
+            {(step.missing ?? []).flatMap((what) => {
+              const link = missingLinks[what];
+              return link
+                ? [
+                    <Link key={what} href={link[0]} className="inline-flex min-h-11 items-center underline underline-offset-2">
+                      {link[1]}
+                    </Link>,
+                  ]
+                : [];
+            })}
           </p>
         )}
         {/* Only while something keeps her page from showing. */}

@@ -187,7 +187,12 @@ export function startPlan(facts: StartFacts, steps: StepWords): PlannedStep[] {
   const notes = steps.page.notes;
   // Only while something keeps her page from showing, and never about what the links under the line already say.
   const note =
-    facts.status === "pending"
+    // (Someone with no profile whose ID check gave an age under 18 cannot make one: the line says why nothing leads on.)
+    facts.status === null
+      ? facts.underage
+        ? notes.underage
+        : undefined
+      : facts.status === "pending"
       ? facts.underage
         ? notes.underage
         : facts.proven

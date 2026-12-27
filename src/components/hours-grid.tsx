@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { type HoursAnswer, saveHoursAction } from "@/app/host/calendar/actions";
 import type { AppCalendarCut } from "@/lib/app-door/types";
 import type { HoursGridSaid } from "@/lib/booking/hours-grid-web-words";
@@ -111,8 +112,14 @@ export function HoursGrid({
   booking = USUAL_BOOKING,
   invite,
   save,
+  then,
   said: sentences,
 }: {
+  /**
+   * Where a save that went through leads, when not back to this very page: the hours screen of `/start`
+   * (plans/181), whose saved hours lead on to her next screen.
+   */
+  then?: string;
   /** What the calendar says, in the language of the page that draws it: "Available hours" and the box "Invite Sam" both hand it. */
   said: HoursGridSaid;
   /**
@@ -169,6 +176,7 @@ export function HoursGrid({
   const [said, setSaid] = useState<Said | null>(null);
   const [asked, setAsked] = useState<{ set: HoursToSave; ask: AppCalendarCut; picks: Record<string, MemberPick> } | null>(null);
   const [pending, startTransition] = useTransition();
+  const router = useRouter();
   // How far the window of hours is scrolled: kept here, so it is where she left it after a save draws the calendar anew.
   const scrolledTo = useRef<number | null>(null);
   // Whether she has been brought to the most wanted hour: kept here, so a save, which draws the calendar anew, does not bring her there a second time.
@@ -191,6 +199,7 @@ export function HoursGrid({
       } else if ("saved" in answer) {
         setAsked(null);
         setSaid({ words: answer.saved, bad: false });
+        if (then) router.replace(then);
       } else {
         // Her choices were made on facts that have changed: back to her hours, where Save shows the step as things stand now.
         if (answer.again) setAsked(null);

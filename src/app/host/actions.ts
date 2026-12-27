@@ -477,7 +477,7 @@ export async function connectInstagram(sent?: unknown) {
   if (!settings) return notConnected(user.id, await notSwitchedOn("instagram"));
   const login = startInstagramLogin({ userId: user.id, now: new Date(), settings });
   // Pressed on `/start`: the sign-in comes back there (plans/181; the same for YouTube and TikTok below).
-  noteStartBack(await cookies(), sent, login.maxAgeSeconds);
+  noteStartBack(await cookies(), "instagram", sent, login.maxAgeSeconds);
   (await cookies()).set(INSTAGRAM_COOKIE, login.note, {
     httpOnly: true,
     secure: true,
@@ -540,7 +540,7 @@ export async function connectYouTube(sent?: unknown) {
   const settings = youtubeSettings();
   if (!settings) return notConnected(user.id, await notSwitchedOn("youtube"));
   const login = startYouTubeLogin({ userId: user.id, now: new Date(), settings });
-  noteStartBack(await cookies(), sent, login.maxAgeSeconds);
+  noteStartBack(await cookies(), "youtube", sent, login.maxAgeSeconds);
   (await cookies()).set(YOUTUBE_COOKIE, login.note, {
     httpOnly: true,
     secure: true,
@@ -561,7 +561,7 @@ export async function connectTikTok(sent?: unknown) {
   const settings = tiktokSettings();
   if (!settings) return notConnected(user.id, await notSwitchedOn("tiktok"));
   const login = startTikTokLogin({ userId: user.id, now: new Date(), settings });
-  noteStartBack(await cookies(), sent, login.maxAgeSeconds);
+  noteStartBack(await cookies(), "tiktok", sent, login.maxAgeSeconds);
   (await cookies()).set(TIKTOK_COOKIE, login.note, {
     httpOnly: true,
     secure: true,

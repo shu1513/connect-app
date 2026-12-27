@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
   jar.delete({ name: INSTAGRAM_COOKIE, path: INSTAGRAM_COOKIE_PATH });
 
   // Whether the button was pressed on `/start` (plans/181): read, and gone, with the note.
-  const fromStart = takeStartBack(jar);
+  const fromStart = takeStartBack(jar, "instagram");
 
   // Someone who is not logged in is sent to log in, and has to start again: from the Account page, which everyone has.
   const user = await requireUser("/account");

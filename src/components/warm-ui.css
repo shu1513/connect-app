@@ -1230,3 +1230,9 @@
   background: #fff7ed;
   color: #9a3412;
 }
+
+/* "My available hours" on /start: while she has changed something, the calendar's own "Continue" (which saves it)
+   is the only one. The plain "Continue" under the calendar is for hours that are saved and not touched. */
+.warm-startWide:has([data-hours-save]) [data-start-continue="hours"] {
+  display: none;
+}

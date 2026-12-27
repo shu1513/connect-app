@@ -46,7 +46,7 @@ import { requireActiveUser } from "@/lib/session";
 import { timeZones } from "@/lib/time-zones";
 import { waitNumbersOf } from "@/lib/waits/numbers";
 import { words } from "@/words/areas";
-import { ProfileScreens } from "./profile-screens";
+import { ForgetStartDraft, ProfileScreens } from "./profile-screens";
 import { ZoneForm } from "./zone-form";
 
 // The page's name is the name of "Getting started", which these screens are (a sentence stands once).
@@ -173,7 +173,10 @@ export default async function StartPage(props: PageProps<"/start">) {
             wentWrong: words(language, "following").wentWrong,
           }}
           start={start}
-          part={screen === "price" ? "price" : "profile"}
+          // A form that was refused comes back on the part that has the field to put right, whatever part she was on.
+          // (Only then does the address name a part before her profile is made: nobody starts on "My price".)
+          part={(profile ? screen : notice !== null && query.at) === "price" ? "price" : "profile"}
+          forced={!profile && notice !== null}
           made={Boolean(profile)}
           owner={user.id}
           addressStart={hostPageAddress("").replace(/^https?:\/\//, "")}
@@ -253,7 +256,7 @@ export default async function StartPage(props: PageProps<"/start">) {
         {top(said.screens.hours)}
         {status && <div className="mt-4">{status}</div>}
         <div className="mt-4">
-          <ZoneForm zones={timeZones()} saved={calendar.timeZone} words={words(language, "zones")} label={said.screens.zone} save={words(language, "following").save} />
+          <ZoneForm zones={timeZones()} saved={calendar.timeZone} owner={user.id} words={words(language, "zones")} label={said.screens.zone} save={words(language, "following").save} />
         </div>
         <HoursGrid
           // The calendar's own button reads "Continue" here: saving her hours is what leads on.
@@ -270,9 +273,12 @@ export default async function StartPage(props: PageProps<"/start">) {
           waiting={await waitNumbersOf(user.id, calendar.timeZone, now)}
           taken={keepWeek.taken}
           land={false}
+          // Saved hours lead on, also when this screen was asked for by its address ("Back", or the Hosting page's link).
+          then="/start"
           booking={{ noticeMinutes: Math.max(calendar.noticeMinutes, SHORTEST_NOTICE_MINUTES), horizonWeeks: calendar.horizonWeeks }}
         />
-        {/* With hours saved, the way on is a plain "Continue": nothing has to be changed to go on. */}
+        {/* With hours saved, the way on is a plain "Continue": nothing has to be changed to go on. (While she has
+            changed something, the calendar's own "Continue", which saves it, is the only one: warm-ui.css.) */}
         {facts.hasHours && onward !== "hours" && onwardLink}
       </>
     );
@@ -298,6 +304,7 @@ export default async function StartPage(props: PageProps<"/start">) {
 
   return (
     <SitePage bare className={screen === "hours" ? `${warm.auth} ${warm.startWide}` : warm.auth} beside={<StartSteps beside steps={steps} label={said.startTitle} />}>
+      {profile && <ForgetStartDraft owner={user.id} />}
       {card}
     </SitePage>
   );

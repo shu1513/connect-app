@@ -1,7 +1,7 @@
 /**
  * Back to `/start` after signing in at Instagram, YouTube or TikTok (plans/181-steps-on-their-own-pages.md): the
  * buttons of "Connect one account" there are the Hosting page's own, and the sign-in carries with it that it was
- * started on `/start`, in a cookie only this server reads and that is sent only to the three return addresses.
+ * started on `/start`, in a cookie only this server reads and that is sent only to that network's return address.
  * Every other sign-in comes back as it always did: to the Hosting page, a customer's Account page, the photo pages.
  *
  * For the server only.
@@ -14,8 +14,12 @@ import { withNotice } from "@/lib/notice";
 import { screenAfterSignIn, startAddress } from "./start-screens";
 
 const COOKIE = "connect_start_back";
-/** The three return addresses are all under it. */
-const PATH = "/api/social";
+type Network = "instagram" | "youtube" | "tiktok";
+/**
+ * Each network has a note of its own, sent only to that network's return address: a sign-in at Instagram that
+ * comes back never takes the note of a YouTube sign-in that is still under way in another tab.
+ */
+const pathOf = (network: Network) => `/api/social/${network}`;
 
 type Jar = Awaited<ReturnType<typeof cookies>>;
 
@@ -23,15 +27,15 @@ type Jar = Awaited<ReturnType<typeof cookies>>;
  * Called where a sign-in starts. `sent`: what the pressed button's form sent. The form on `/start` says so; any
  * other press takes a note left from an unfinished sign-in away, so that it is never read for another one.
  */
-export function noteStartBack(jar: Jar, sent: unknown, maxAgeSeconds: number): void {
-  if (sent instanceof FormData && sent.get("from") === "start") jar.set(COOKIE, "start", { httpOnly: true, secure: true, sameSite: "lax", path: PATH, maxAge: maxAgeSeconds });
-  else jar.delete({ name: COOKIE, path: PATH });
+export function noteStartBack(jar: Jar, network: Network, sent: unknown, maxAgeSeconds: number): void {
+  if (sent instanceof FormData && sent.get("from") === "start") jar.set(COOKIE, "start", { httpOnly: true, secure: true, sameSite: "lax", path: pathOf(network), maxAge: maxAgeSeconds });
+  else jar.delete({ name: COOKIE, path: pathOf(network) });
 }
 
 /** Called where a sign-in returns: whether it was started on `/start`. Read once, then gone. */
-export function takeStartBack(jar: Jar): boolean {
+export function takeStartBack(jar: Jar, network: Network): boolean {
   const started = jar.get(COOKIE)?.value === "start";
-  jar.delete({ name: COOKIE, path: PATH });
+  jar.delete({ name: COOKIE, path: pathOf(network) });
   return started;
 }
 

@@ -8,8 +8,9 @@ import { viewerLanguage } from "@/lib/language";
 import { readShown } from "@/legal/accept";
 import { withNotice } from "@/lib/notice";
 import { priceCents } from "@/lib/profiles/hosting-steps";
-import { createHostProfile, firstPartProblem, ProfileError, updateHostProfile } from "@/lib/profiles/profiles";
-import { startAddress, type StartScreen } from "@/lib/profiles/start-screens";
+import { createHostProfile, firstPartProblem, isHost, ProfileError, updateHostProfile } from "@/lib/profiles/profiles";
+import { nextStartScreen, startAddress, type StartScreen } from "@/lib/profiles/start-screens";
+import { startStandOf } from "@/lib/profiles/start-stand";
 import { getUser, requireActiveUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
@@ -34,22 +35,42 @@ function problemSaid(error: unknown, language: Language): string {
 const typed = (value: unknown): string => (typeof value === "string" ? value : "");
 
 /**
+ * Who a step here is taken for: the person signed in now, and only if the form was drawn for them and `/start`
+ * still has a screen for them.
+ *
+ * A form left open while someone else signed in in this browser writes nothing to that other account (the hours'
+ * save has the same guard): the page is drawn again, for the account that is signed in. And whoever the page
+ * itself would send to the Hosting page (a declined or suspended host, an age under 18, a move to another
+ * country, a host who has finished) is sent there by its steps too, from a page left open.
+ */
+async function stepUser(formData: FormData) {
+  const user = await requireActiveUser("/start");
+  if (typed(formData.get("owner")) !== user.id) to(undefined, words(await viewerLanguage(), "following").wentWrong);
+  if (nextStartScreen((await startStandOf(user)).facts) === "hosting") redirect("/host");
+  return user;
+}
+
+/**
  * "Continue" on "Set up my profile": whether that part is fine, asked before she goes on to "My price", so that
  * an address someone else has is said under its field. Null when it is fine, otherwise the sentence to show. It
  * writes nothing, and what it checks is checked again where her profile is made.
  */
-export async function checkFirstPart(sent: { handle: string; displayName: string; about: string; languages: string[] }): Promise<string | null> {
+export async function checkFirstPart(sent: { owner: string; handle: string; displayName: string; about: string; languages: string[] }): Promise<string | null> {
   const language = await viewerLanguage();
   // Asked without sending the browser to the sign-in page: she keeps what she typed.
-  if (!(await getUser())) return words(language, "following").wentWrong;
+  const user = await getUser();
+  // Only for the person the form was drawn for, while she can still make a profile: nobody else is told whether an
+  // address is taken. (The old form told the same to the same people: it refused a taken address and made nothing.)
+  if (!user || user.paused || typed(sent?.owner) !== user.id || (await isHost(user.id))) return words(language, "following").wentWrong;
   const problem = await firstPartProblem({ handle: typed(sent?.handle), displayName: typed(sent?.displayName), about: typed(sent?.about), languages: Array.isArray(sent?.languages) ? sent.languages.map(typed) : [] });
   return problem ? refusalSaid(problem, language) : null;
 }
 
 /** "Continue" on "My price", for someone with no profile yet: her profile is made, with what both parts of the form hold. */
 export async function createFromStart(formData: FormData) {
-  const user = await requireActiveUser("/start");
+  const user = await stepUser(formData);
   const language = await viewerLanguage();
+  const first = { handle: typed(formData.get("handle")), displayName: typed(formData.get("displayName")), about: typed(formData.get("about")), languages: formData.getAll("languages").map(typed) };
   try {
     await createHostProfile(user.id, {
       handle: typed(formData.get("handle")),
@@ -63,15 +84,17 @@ export async function createFromStart(formData: FormData) {
       agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null,
     });
   } catch (error) {
-    // She is back on the form, which still holds what she typed (the browser tab kept it).
-    to(undefined, problemSaid(error, language));
+    // She is back on the form, which still holds what she typed (the browser tab kept it): on the part that
+    // has the field to put right. (An address someone took a moment ago is on the first part.)
+    const firstPart = (await firstPartProblem(first).catch(() => null)) !== null;
+    to(firstPart ? "profile" : "price", problemSaid(error, language));
   }
   to();
 }
 
 /** "Continue" on "My price", for someone who came back to the form: her changes are saved. Her page's address and her country are not changed here. */
 export async function saveFromStart(formData: FormData) {
-  const user = await requireActiveUser("/start");
+  const user = await stepUser(formData);
   const language = await viewerLanguage();
   try {
     await updateHostProfile(user.id, {
@@ -92,7 +115,7 @@ export async function saveFromStart(formData: FormData) {
  * calendar (call lengths, notice, how far ahead, breaks) stay as they are: those are changed on the hours page.
  */
 export async function saveZoneFromStart(formData: FormData) {
-  const user = await requireActiveUser("/start");
+  const user = await stepUser(formData);
   const language = await viewerLanguage();
   try {
     const calendar = await calendarOf(user.id, user.timeZone);
