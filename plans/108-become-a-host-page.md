@@ -856,3 +856,22 @@ The founder read the live page and went through its words one by one.
 - No translation was touched: nothing of this page is translated yet.
 
 What this means for the law is in docs/for-the-lawyer.md, section 61, its last paragraph.
+
+### Astra's check of the change (26 December 2026)
+
+Astra (gpt-6.3-astra, effort high) read the commit and raised four points. It found no broken
+reader of the old words, no stored translation, and nothing wrong with the cut picture.
+
+- **Taken:** two comments still said the button reads "Become a host" (`src/words/areas.ts`,
+  the heading's comment in `become-words.ts`); and the lawyer file's new paragraph said
+  "Create your account" (the page is named "Create my account") and did not say that the
+  sentence under the last button is only shown to someone with no host profile while a
+  network can be connected.
+- **Not taken: the collection fee can be less than 25 cents.** True in one corner: when
+  the largest single amount being collected is under 25 cents, the fee is that amount
+  (`src/lib/payments/pricing.ts`). The sentence it replaced said "25 cents each time" as
+  well, and the earnings screen shows the real figure before she presses.
+- **Not taken: "Other countries have other rates" is broad.** Hosts in 33 of the 39
+  countries are charged the United States rates; six have their own. But a card from any
+  other country costs more for every host, so the sentence holds for cards, and the sign-up
+  form it points to shows each country's exact rates. The founder read and kept the sentence.

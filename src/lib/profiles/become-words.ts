@@ -58,7 +58,7 @@ export type NetworksOn = { instagram: boolean; tiktok: boolean; youtube: boolean
  * written "$1.00" in every language; a percentage is a number the reader's language writes its own way.
  */
 export const BECOME = {
-  // The founder's (13 December 2026). It began with "Become a host."; the button under it says that.
+  // The founder's (13 December 2026). It began with "Become a host."; the button under it said that then, and reads "Start" now.
   heading: "Get paid to talk with your followers.",
   intro: "Your followers want to talk to you. On {app} they book a private video call with you. You set the price and choose when you are free.",
 

@@ -3964,9 +3964,11 @@ people, with an earnings amount ($94.80 from one call) in one of them, stand wit
 No amount, no rate and no rule changed. Only the page's words and one picture did.
 
 - **The button** reads "Start" where it read "Become a host" (the founder: "No one knows what
-  a host is"). It leads where it led: to "Create your account" and then to the Hosting page.
-  The sentence under the last button still says what happens next ("You create a Connect
-  account and fill in your host profile. …"). Is "Start" clear enough about what she begins?
+  a host is"). It leads where it led: a visitor to the page "Create my account" and then to
+  the Hosting page, a person who is signed in straight to the Hosting page. Under the last
+  button a sentence says what happens next ("You create a Connect account and fill in your
+  host profile. …"), as before: only for someone with no host profile yet, and only while a
+  network can be connected. Is "Start" clear enough about what she begins?
 - **The answer under "What does it cost?"** now reads: "Joining is free and there is no
   monthly fee. Connect's fee for hosting is 2% of each payment. Stripe, the card payment
   company, has a payment processing fee of 2.9% plus 30 cents for a host and a card in the

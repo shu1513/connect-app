@@ -301,7 +301,7 @@ export const AREAS = {
   "after-call": AFTER_CALL_WORDS,
   /** What the server refuses with when a call is ended too early or a rating is not taken (piece 2n). Only the server says it. */
   "ended-refusals": ENDED_REFUSALS,
-  /** The public page "Become a host": what hosting is, its four steps, who can be a host, the common questions with the fees (piece 3b). Its button "Become a host" is the front page's word. Only the website says it. */
+  /** The public page "Become a host": what hosting is, its four steps, who can be a host, the common questions with the fees (piece 3b). Its button reads "Start", a sentence of its own; only the name on the browser's tab is the front page's "Become a host". Only the website says it. */
   become: BECOME,
   /** "Share my link": the button, the website's small menu and what stands beside the button after a press (piece 3b). The sentence that is copied with her link is not in it: it is the area "share". The phone apps say the button's words too. */
   "share-link": SHARE_LINK_WORDS,
