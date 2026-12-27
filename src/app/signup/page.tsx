@@ -11,6 +11,9 @@ import { returnPath } from "@/lib/safe-next";
 import { getSignedIn } from "@/lib/session";
 import { signUpStep } from "@/lib/welcome";
 import { SitePage } from "@/components/site-page";
+import { StartSteps } from "@/components/start-steps";
+import { leadsToHosting } from "@/lib/profiles/become-words";
+import { threeStepsSaid } from "@/lib/profiles/three-steps";
 import { warm } from "@/components/warm-ui";
 import { words } from "@/words/areas";
 
@@ -31,7 +34,8 @@ export default async function SignUpPage(props: PageProps<"/signup">) {
   // Someone who chose a time on a host's page is told whose call this is, and which time (plans/147-sign-up-to-book.md).
   const way = await bookingWayOf(next);
   return (
-    <SitePage bare className={warm.auth}>
+    // Someone who pressed "Start" on "Become a host" sees the three large steps here, the first one the step she is on (plans/180-three-large-steps.md).
+    <SitePage bare className={warm.auth} beside={leadsToHosting(next) ? <StartSteps beside steps={threeStepsSaid(language, null)} label={words(language, "hosting").startTitle} /> : undefined}>
       <h1 className={warm.title}>{way ? say(words(language, "on-the-way").signUp, { host: way.hostName }, language) : said.signUpTitle}</h1>
       <ChosenTime way={way} language={language} />
       {/* Inside Instagram's or TikTok's own browser there is no Google button, and a note under the form says why (plans/73-google-in-app-browsers.md, plans/147-sign-up-to-book.md). */}

@@ -26040,3 +26040,55 @@ Not taken:
   neither order is right every time.
 
 The real check, the levels check, the People checks and the unit tests were run again after these changes.
+
+## Three large steps after "Start" (plan 180, part 1; 26 December 2026)
+
+Part 1 of `plans/180-three-large-steps.md`: the website. The founder asked for it after pressing "Start" on
+"Become a host" and landing on a plain form; he chose the three names, the plain 1-2-3, and the tick with the
+green line.
+
+**What was built.**
+
+- The rule: `threeSteps` in `src/lib/home/hosting-frame-words.ts` gives "Create my account" and the two steps of
+  plan 176, each "done", "now" (the first that is not finished) or "later". `needsPayouts` says whether the third
+  step names payouts; `startPlan` uses the same. The names are the area "hosting" (`three`), the sign-up page's
+  title and the ID page's name; `src/lib/profiles/three-steps.ts` puts them together in the reader's language.
+- The drawing: `src/components/start-steps.tsx`, with its look in `src/components/warm-ui.css` (one list, a row
+  above the form under 1024 pixels, a column at its left from there). No script runs in the browser for it.
+  `SitePage` got `beside` for what stands with the page's card.
+- `/signup`, `/check-email` and `/welcome` show the steps when the page afterwards is the Hosting page
+  (`leadsToHosting`); the welcome step only at the last step of signing up, "Check your email" not to someone
+  signed in with a confirmed email.
+- The Hosting page's "Getting started" draws the three steps in the place of the two sentences; the links for
+  what is missing, the note, her link with "Share" and the one button stand under their step as before.
+
+**Checked.** The unit tests; types and lint; the real journey in a browser against a private database: "Start",
+the form, "Check your email", the link in the email, the Hosting page, on a computer and at a phone's width;
+`two-steps-check` against the running app and Stripe's test area; and `journey-check`, which now takes the app's
+address (`--app=`) so that a worktree can run it against its own copy of the app. Its paid part and the founder's
+pages were skipped there: the private database has no test host with payouts and no test admin.
+
+**Astra's check of the code (gpt-6.3-astra, high).** Three points, all taken:
+
+- *Two lines of `two-steps-check` looked for the step's state in a stretch that began after it.* True, and the
+  run showed it: the two checks failed. The step's mark now stands before its state, and the checks pass.
+- *"Check your email" could fail when the look-up of who is signed in fails.* It is asked only on the way to
+  hosting, and a failed look-up is treated as nobody signed in.
+- *A list without its bullets is not read out as a list by every screen reader.* The list says `role="list"`.
+
+**CodeRabbit's review (pull request 712).** Three points:
+
+- *The lawyer's note said "beside the form", which is only true on a computer.* Taken: the note says where the
+  steps stand on a computer and on a phone.
+- *With `--app=`, `journey-check` would send the test admin's login to whatever address it is given.* Taken:
+  the address must be on this computer (localhost, 127.0.0.1 or a name ending in .localhost).
+- *With `--app=` pointing at a copy of the app that uses another database, the run fails and leaves a test
+  account there.* Not taken: the same holds for every check script that takes `--app=`; the run stops at its first
+  step, and the header of each script says which database and which app belong together.
+
+**What the automatic checks cannot test.** How the steps look in other browsers than Chrome, and with a screen
+reader. "Continue with Google" and "Continue with Facebook" on the way to hosting were not pressed (they need a
+real Google or Facebook account); the welcome step they lead to is read by `journey-check`.
+
+**Not built:** the phone apps (part 2), and a page of its own for step 2 and step 3, which the founder asked for
+while this part was being built (see the plan).

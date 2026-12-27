@@ -48,4 +48,12 @@ export const warm = {
   greet: "warm-greet",
   hello: "warm-hello",
   nowBox: "warm-nowBox",
+  /** The three large steps of starting out (plans/180-three-large-steps.md; `StartSteps`). */
+  steps: "warm-steps",
+  stepsBeside: "warm-stepsBeside",
+  withSteps: "warm-withSteps",
+  step: "warm-step",
+  stepDot: "warm-stepDot",
+  stepText: "warm-stepText",
+  stepName: "warm-stepName",
 } as const;

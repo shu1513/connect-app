@@ -68,6 +68,20 @@ export const HOSTING_FRAME_WORDS = {
     },
   },
   /**
+   * The three large steps of starting out (plans/180-three-large-steps.md; the names are the founder's,
+   * 26 December 2026): on "Create my account" for someone who pressed "Start" on "Become a host", and in "Getting
+   * started" on the Hosting page, where they stand in the place of the two sentences above. The first step's name
+   * is the sign-up page's title, "Create my account" (the area "sign-in"); a host who needs no payout account
+   * reads "Verify who I am" as her third (the ID page's name, the area "booking"): a sentence stands once.
+   */
+  three: {
+    page: "Set up my profile",
+    accept: "Verify who I am and set up payouts",
+    /** A step as it is read. `{step}`: its name. `<sr>`: what only a screen reader is told, in place of the tick or the ring. */
+    done: "<sr>Done:</sr> {step}",
+    toDo: "<sr>To do:</sr> {step}",
+  },
+  /**
    * The one button for the ID check and the payout set-up together (plans/176, part 3): Stripe's ID check opens at
    * once, and Stripe's payout form after it. When one of the two is done already the button does only the other,
    * and reads as that one's own button does ("Verify who I am", the page's name, the area "booking"; "Set up payouts", the
@@ -173,13 +187,41 @@ export function startPlan(facts: StartFacts, steps: StepWords): PlannedStep[] {
           ? notes.suspended
           : undefined;
   const missing: StartMissing[] = !has ? ["profile"] : [...(facts.proven ? [] : ["account" as const]), ...(facts.hasHours ? [] : ["calendar" as const])];
-  // Someone with no profile yet has no price yet, and will have one (no price of zero can be set): step 2 names both.
-  const paid = facts.paid || !has;
+  const paid = needsPayouts(facts);
   const open: StartOpen = { identity: !facts.identityPassed, payouts: paid && !facts.payoutsReady };
   return [
     { key: "page", done: missing.length === 0, sentences: steps.page, missing, ...(note === undefined ? {} : { note }) },
     { key: "accept", done: !open.identity && !open.payouts, sentences: paid ? steps.accept : { done: steps.accept.idOnlyDone, toDo: steps.accept.idOnlyToDo }, open },
   ];
+}
+
+/**
+ * Whether she needs a payout account. Someone with no profile yet has no price yet, and will have one (no price of
+ * zero can be set): the step then names both the ID check and the payouts.
+ */
+export const needsPayouts = (facts: Pick<StartFacts, "status" | "paid">): boolean => facts.paid || facts.status === null;
+
+/**
+ * The three large steps of starting out (plans/180-three-large-steps.md): "Create my account", then the two steps
+ * of `startPlan`. "done": finished. "now": the one she is on, which is the first that is not finished. "later":
+ * one to come.
+ *
+ * `plan`: the two steps as planned; null for someone who is still making her account (the sign-up form, "Check
+ * your email", the welcome step). Anyone with a plan has an account, so the first step is finished.
+ */
+export type ThreeKey = "account" | StartKey;
+export type ThreeState = "done" | "now" | "later";
+export type ThreeStep = { key: ThreeKey; state: ThreeState };
+export function threeSteps(plan: ReadonlyArray<{ key: StartKey; done: boolean }> | null): ThreeStep[] {
+  if (plan === null) return [{ key: "account", state: "now" }, { key: "page", state: "later" }, { key: "accept", state: "later" }];
+  const on = plan.find((step) => !step.done)?.key;
+  return [{ key: "account", state: "done" }, ...plan.map((step): ThreeStep => ({ key: step.key, state: step.done ? "done" : step.key === on ? "now" : "later" }))];
+}
+
+/** One of the three as it is read: `said` is its name in the sentence of its state, the marks left in for whoever draws it. */
+export type ThreeReading = ThreeStep & { said: string };
+export function threeReadings(steps: readonly ThreeStep[], names: Record<ThreeKey, string>, sentences: { done: string; toDo: string }, language: string): ThreeReading[] {
+  return steps.map((step) => ({ ...step, said: say(step.state === "done" ? sentences.done : sentences.toDo, { step: names[step.key] }, language) }));
 }
 
 /**

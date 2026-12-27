@@ -423,6 +423,206 @@
   padding: 12px;
 }
 
+/*
+ * The three large steps of starting out (plans/180-three-large-steps.md; the founder, 26 December 2026): one under
+ * the other, each a circle with a line to the next. A finished step: a green circle with a white tick, and a green
+ * line after it. The one she is on: a green circle with its number, its name bold. One to come: a white circle with
+ * a grey number, and a grey name.
+ */
+.warm-steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.warm-step {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  padding-bottom: 28px;
+}
+
+.warm-step:last-child {
+  padding-bottom: 0;
+}
+
+.warm-stepDot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #e7e5e4;
+  border-radius: 9999px;
+  background: white;
+  color: #78716c;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.warm-step:is([data-state="done"], [data-state="now"]) > .warm-stepDot {
+  border-color: #15803d;
+  background: #15803d;
+  color: white;
+}
+
+/* The line to the next step: green once this step is finished. */
+.warm-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 44px;
+  bottom: 0;
+  inset-inline-start: 20.5px;
+  width: 3px;
+  background: #e7e5e4;
+}
+
+.warm-step[data-state="done"]:not(:last-child)::after {
+  background: #15803d;
+}
+
+.warm-stepText {
+  flex: 1;
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.warm-stepName {
+  color: #78716c;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.warm-step[data-state="done"] .warm-stepName {
+  color: #1c1917;
+}
+
+.warm-step[data-state="now"] .warm-stepName {
+  color: #1c1917;
+  font-weight: 700;
+}
+
+/* Beside a form ("Create my account" for someone on her way to hosting): the steps and the form's card together. */
+.warm-withSteps {
+  display: flex;
+  flex-direction: column;
+}
+
+.warm-withSteps > .warm-auth {
+  margin-top: 20px;
+}
+
+.warm-stepsBeside {
+  width: calc(100% - 32px);
+  max-width: 448px;
+  margin: 24px auto 0;
+}
+
+/* On a phone the steps are a row above the form: each circle over its name, the line running from circle to circle. */
+@media (max-width: 1023.98px) {
+  .warm-stepsBeside {
+    flex-direction: row;
+  }
+
+  .warm-stepsBeside > .warm-step {
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 0;
+  }
+
+  .warm-stepsBeside > .warm-step::after {
+    display: none;
+  }
+
+  .warm-stepsBeside > .warm-step + .warm-step::before {
+    content: "";
+    position: absolute;
+    top: 18.5px;
+    inset-inline-end: 50%;
+    width: 100%;
+    height: 3px;
+    background: #e7e5e4;
+  }
+
+  .warm-stepsBeside > .warm-step[data-state="done"] + .warm-step::before {
+    background: #15803d;
+  }
+
+  .warm-stepsBeside .warm-stepDot {
+    width: 40px;
+    height: 40px;
+    font-size: 17px;
+  }
+
+  .warm-stepsBeside .warm-stepText {
+    flex: none;
+    padding-top: 0;
+  }
+
+  .warm-stepsBeside .warm-stepName {
+    padding: 0 4px;
+    font-size: 14px;
+    line-height: 1.25;
+    text-align: center;
+  }
+}
+
+/* On a computer they stand large at the left of the form. */
+@media (min-width: 1024px) {
+  .warm-withSteps {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 64px;
+    padding: 0 24px;
+  }
+
+  .warm-withSteps > .warm-auth {
+    flex: none;
+    width: 448px;
+    margin: 48px 0;
+  }
+
+  .warm-stepsBeside {
+    flex: none;
+    width: 300px;
+    margin: 76px 0 0;
+  }
+
+  .warm-stepsBeside > .warm-step {
+    gap: 18px;
+    padding-bottom: 44px;
+  }
+
+  .warm-stepsBeside > .warm-step:last-child {
+    padding-bottom: 0;
+  }
+
+  .warm-stepsBeside .warm-stepDot {
+    width: 48px;
+    height: 48px;
+    font-size: 20px;
+  }
+
+  .warm-stepsBeside > .warm-step:not(:last-child)::after {
+    top: 48px;
+    inset-inline-start: 22.5px;
+  }
+
+  .warm-stepsBeside .warm-stepName {
+    font-size: 22px;
+  }
+}
+
 .warm-document {
   max-width: 704px;
 }

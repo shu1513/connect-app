@@ -4,7 +4,7 @@ import { gettingStarted, HOSTING_WORDS } from "@/lib/profiles/hosting-words";
 import { ACCOUNTS_WORDS } from "./accounts-words";
 import { APP_NAME } from "./app-name";
 import { HOST_PROFILE_WORDS } from "./host-profile-words";
-import { HOSTING_FRAME_WORDS, startButtonFor, startLine, startPlan, startReadings, startShown, withoutStretches, type StartFacts } from "./hosting-frame-words";
+import { HOSTING_FRAME_WORDS, needsPayouts, startButtonFor, startLine, startPlan, startReadings, startShown, threeReadings, threeSteps, withoutStretches, type StartFacts } from "./hosting-frame-words";
 import { partsOf, say } from "./say";
 import { sentencesOf } from "./translated";
 
@@ -71,6 +71,37 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
     // Everything is done and her page is kept from showing: the list stays, with the sentence that says why.
     for (const status of ["pending", "declined", "suspended"]) expect(shown({ ...host, identityPassed: true, payoutsReady: true, status })).toBe(true);
     expect(startPlan({ ...host, identityPassed: true, payoutsReady: true, status: "suspended" }, W.steps)[0].note).toBe("Your page is suspended. Contact support if you think this is a mistake.");
+  });
+
+  it('the three large steps (plans/180): "Create my account", then the two steps, each done, the one she is on, or to come', () => {
+    const states = (facts: StartFacts | null) => threeSteps(facts && startPlan(facts, W.steps)).map((step) => `${step.key} ${step.state}`);
+    // Still making her account: the sign-up form, "Check your email", the welcome step.
+    expect(states(null)).toEqual(["account now", "page later", "accept later"]);
+    // On her Hosting page her account is made. The step she is on is the first that is not finished.
+    expect(states(nobody)).toEqual(["account done", "page now", "accept later"]);
+    const host: StartFacts = { status: "approved", identityPassed: false, proven: true, paid: true, payoutsReady: false, hasHours: true };
+    expect(states(host)).toEqual(["account done", "page done", "accept now"]);
+    expect(states({ ...host, identityPassed: true, payoutsReady: true })).toEqual(["account done", "page done", "accept done"]);
+    // Out of order: her ID and her payouts before her hours.
+    expect(states({ ...host, hasHours: false, identityPassed: true, payoutsReady: true })).toEqual(["account done", "page now", "accept done"]);
+  });
+
+  it("the three are read by their names, with what a screen reader is told in place of the tick or the ring", () => {
+    expect([W.three.page, W.three.accept]).toEqual(["Set up my profile", "Verify who I am and set up payouts"]);
+    const names = { account: "Create my account", page: W.three.page, accept: W.three.accept };
+    const read = threeReadings(threeSteps(startPlan(nobody, W.steps)), names, W.three, "en");
+    expect(read.map((step) => partsOf(step.said))).toEqual([
+      [{ mark: "sr", text: "Done:" }, " Create my account"],
+      [{ mark: "sr", text: "To do:" }, " Set up my profile"],
+      [{ mark: "sr", text: "To do:" }, " Verify who I am and set up payouts"],
+    ]);
+    expect(read.map((step) => step.state)).toEqual(["done", "now", "later"]);
+  });
+
+  it("a host whose price is zero needs no payout account; someone with no profile yet will have a price", () => {
+    expect(needsPayouts({ status: null, paid: false })).toBe(true);
+    expect(needsPayouts({ status: "pending", paid: false })).toBe(false);
+    expect(needsPayouts({ status: "pending", paid: true })).toBe(true);
   });
 
   it("one button for what she still needs to accept (part 3): both, or the one that is left, or none", () => {

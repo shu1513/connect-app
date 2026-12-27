@@ -3993,6 +3993,17 @@ No amount, no rate and no rule changed. Only the page's words and one picture di
   of the saved picture. The answer under "When do I get the money?" still says the 7 to 14
   days. For point 5: may a picture of a real screen be shown with a part of it cut out?
 
+**Three large steps after "Start" (26 December 2026; plan 180; decided by the founder).** A
+creator who presses "Start" on this page now sees three steps with the sign-up form (at its
+left on a computer; on a phone, or any screen under 1024 pixels wide, as a row above it), and
+again in "Getting started" on her Hosting page: "Create my account", "Set up my profile",
+"Verify who I am and set up payouts". So the ID check and the payout set-up are named to
+her before she makes an account. The steps are names only: no sentence says that her page
+goes live after the second step, or that the third may wait until her first request (the
+founder was shown a picture that marked step 3 "Later" and took that out as confusing).
+Nothing about when anything is allowed changed. One question: is it enough that the three
+steps are named, or should the form say in words that an ID check by Stripe comes later?
+
 
 ## 62. The Host Agreement says "self-employed", and the lowest price against minimum wages (new, 9 December 2026; decided by the founder; a draft of the Host Agreement, 14 December 2026)
 
