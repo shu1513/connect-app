@@ -8,7 +8,6 @@ import { signUpProblem } from "@/lib/auth-rules";
 import { wantedHostPage } from "@/lib/after-sign-in";
 import { localSpan } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
-import { openWebsite } from "@/lib/website";
 import { isSignUpStep } from "@/lib/where-rules";
 import { AgreementWords } from "@/ui/agreement-words";
 import { Button, Field, MarkedWords, Page, Tick, Words } from "@/ui/pieces";
@@ -120,9 +119,8 @@ export default function SignUp() {
         <>
           <Tick label={step.adult} checked={adult} onChange={setAdult} />
           {/* The sentence names the button's own words and stands right above it, with each document a link to its exact version: that is what makes pressing the button an acceptance. */}
-          <AgreementWords step={step} />
+          <AgreementWords step={step} privacy={words.privacy} />
           <Button label={step.button} busy={busy} disabled={!adult} onPress={() => void submit()} />
-          <MarkedWords soft sentence={words.privacy} links={{ privacy: () => void openWebsite("/privacy") }} />
         </>
       ) : (
         <>

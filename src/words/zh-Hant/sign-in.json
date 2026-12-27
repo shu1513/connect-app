@@ -13,7 +13,6 @@
   "slowEmail": ["It can take a minute to arrive. Look in your spam or junk folder too.", "可能需要一分鐘才會收到。也請查看垃圾郵件匣。"],
   "notArrived": ["Did not get it?", "沒收到嗎？"],
   "backToSignIn": ["Back to sign in", "返回登入"],
-  "hostingNext": ["First create your {app} account. Then you set up your host page.", "先建立你的 {app} 帳號。接著再設定你的主持人頁面。"],
   "passwordChanged": ["Your password was changed. Sign in with the new one.", "密碼已變更。請用新密碼登入。"],
   "linkGoneSignIn": ["That link has expired or was already used. Sign in to get a new one.", "那個連結已過期或已使用過。請登入以取得新連結。"],
   "secondStepReady": ["Your second step is set up. Sign in with your password and a code from your app.", "你的第二步驗證已設定完成。請用密碼和應用程式中的驗證碼登入。"],

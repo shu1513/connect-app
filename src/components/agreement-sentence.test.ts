@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
 import { translated } from "@/lib/home/translated";
 import { agreeingSentences, WELCOME_WORDS } from "@/lib/home/welcome-words";
-import { AgreementSentence } from "./agreement-sentence";
+import { AgreementSentence, SeePrivacy } from "./agreement-sentence";
 
 const three = [
   { name: "terms-of-service", title: "Terms of Service", version: "2026-12-01", href: "/terms/2026-12-01" },
@@ -98,5 +98,14 @@ describe("the sentence above the sign-up button, as drawn", () => {
   it("one document, and two", () => {
     expect(text(drawn(SIGN_IN_WORDS, three.slice(0, 1), "en"))).toBe('By pressing "Create account" you agree to the Terms of Service.');
     expect(links(drawn(SIGN_IN_WORDS, three.slice(0, 2), "en")).map((link) => link.stands)).toEqual(["terms-of-service@2026-12-01", "payment-terms@2026-12-02"]);
+  });
+});
+
+describe("the Privacy Policy, after the sentence", () => {
+  it("is a sentence of its own with a link, and not one of the documents agreed to", () => {
+    const markup = renderToStaticMarkup(createElement(SeePrivacy, { sentence: SIGN_IN_WORDS.privacy }));
+    expect(text(markup)).toBe("See our Privacy Policy.");
+    expect(markup).toContain('href="/privacy"');
+    expect(markup).not.toContain("data-agreement");
   });
 });

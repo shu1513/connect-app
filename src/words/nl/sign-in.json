@@ -13,7 +13,6 @@
   "slowEmail": ["It can take a minute to arrive. Look in your spam or junk folder too.", "Het kan een minuut duren voor de e-mail aankomt. Kijk ook in je map met spam of ongewenste e-mail."],
   "notArrived": ["Did not get it?", "Niets ontvangen?"],
   "backToSignIn": ["Back to sign in", "Terug naar inloggen"],
-  "hostingNext": ["First create your {app} account. Then you set up your host page.", "Maak eerst je account bij {app} aan. Daarna stel je je hostpagina in."],
   "passwordChanged": ["Your password was changed. Sign in with the new one.", "Je wachtwoord is gewijzigd. Log in met het nieuwe."],
   "linkGoneSignIn": ["That link has expired or was already used. Sign in to get a new one.", "Die link is verlopen of al gebruikt. Log in om een nieuwe te krijgen."],
   "secondStepReady": ["Your second step is set up. Sign in with your password and a code from your app.", "Je tweede stap is ingesteld. Log in met je wachtwoord en een code uit je app."],

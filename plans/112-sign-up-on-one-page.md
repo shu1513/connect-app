@@ -29,8 +29,10 @@ Fable's (not confirmed one by one; the founder said yes to the proposal as a who
    The same screen stays for a new version of the terms (plans/46, plans/91).
 4. **The button is "Create account"**, and the sentence right above it reads: By pressing
    "Create account" you agree to the Terms of Service, the Payment Terms and the Community
-   Rules. Each name is a blue, underlined link to the exact version. Under the button: "Our
-   Privacy Policy explains what we do with your information." (the same parts as on "One last
+   Rules. Each name is a blue, underlined link to the exact version. The same
+   paragraph ends: "See our Privacy Policy." (the founder's words, 26 December 2026; before, a
+   longer line under the button). It is not named among the documents a person agrees to,
+   because the Terms (1.3) say nobody agrees to it. (The same parts as on "One last
    step", so what the review of 3 December asked of that screen holds here too). The line
    "Next, we will ask you to confirm ..." goes.
 5. **The acceptance is written the moment the account is made**, with the server's clock:

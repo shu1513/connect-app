@@ -13,7 +13,6 @@
   "slowEmail": ["It can take a minute to arrive. Look in your spam or junk folder too.", "届くまで1分ほどかかることがあります。迷惑メールフォルダもご確認ください。"],
   "notArrived": ["Did not get it?", "届いていませんか？"],
   "backToSignIn": ["Back to sign in", "ログインに戻る"],
-  "hostingNext": ["First create your {app} account. Then you set up your host page.", "まず{app}のアカウントを作成します。そのあと、ホストページを設定します。"],
   "passwordChanged": ["Your password was changed. Sign in with the new one.", "パスワードを変更しました。新しいパスワードでログインしてください。"],
   "linkGoneSignIn": ["That link has expired or was already used. Sign in to get a new one.", "そのリンクは期限切れか、すでに使用されています。ログインして新しいリンクを取得してください。"],
   "secondStepReady": ["Your second step is set up. Sign in with your password and a code from your app.", "2段階認証を設定しました。パスワードと認証アプリのコードでログインしてください。"],

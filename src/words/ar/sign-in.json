@@ -13,7 +13,6 @@
   "slowEmail": ["It can take a minute to arrive. Look in your spam or junk folder too.", "قد يستغرق وصول الرسالة دقيقة. ابحث أيضًا في مجلد البريد العشوائي أو غير المرغوب فيه."],
   "notArrived": ["Did not get it?", "لم تصلك الرسالة؟"],
   "backToSignIn": ["Back to sign in", "العودة إلى تسجيل الدخول"],
-  "hostingNext": ["First create your {app} account. Then you set up your host page.", "أنشئ أولًا حسابك في {app}. ثم يأتي إعداد صفحتك كمضيف."],
   "passwordChanged": ["Your password was changed. Sign in with the new one.", "تم تغيير كلمة المرور. سجّل الدخول بالكلمة الجديدة."],
   "linkGoneSignIn": ["That link has expired or was already used. Sign in to get a new one.", "انتهت صلاحية ذلك الرابط أو سبق استخدامه. سجّل الدخول للحصول على رابط جديد."],
   "secondStepReady": ["Your second step is set up. Sign in with your password and a code from your app.", "تم إعداد الخطوة الثانية. سجّل الدخول بكلمة المرور ورمز من تطبيق المصادقة."],

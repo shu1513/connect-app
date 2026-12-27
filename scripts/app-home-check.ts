@@ -283,9 +283,11 @@ async function main() {
       check("nothing yet: no call, and no line for someone new", body?.next === null && body.noCall === null);
       check("nothing of what they do not have", body?.calls.length === 0 && body.calendar.shown === false && body.calendar.own.length === 0 && body.hosting === null && body.toAnswer.count === 0 && body.memberTime.length === 0 && body.followed.total === 0);
       check("the last line offers to take calls", body?.takeCalls === true);
+      // (The heading of the member-time box is not sent while memberships are switched off for the apps, as no line is.)
+      const memberTitle = switchBefore.memberships === "off" || switchBefore.appMemberships === "off" ? "" : "memberTimeTitle,";
       check(
         "the answer has exactly the parts the app knows",
-        Object.keys(body ?? {}).sort().join(",") === "autoRefunds,calendar,calls,checkIns,dispute,feed,firstName,followUp,followUpRow,followed,hosting,lately,memberTime,memberTimeTitle,next,noCall,nowForYou,ownRequests,refreshSeconds,refundRequests,reminders,serverNow,setAside,suggested,takeCalls,toAnswer,upcoming" && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,remind,reminders,shown" && body?.dispute === null,
+        Object.keys(body ?? {}).sort().join(",") === `autoRefunds,calendar,calls,checkIns,dispute,feed,firstName,followUp,followUpRow,followed,hosting,lately,memberTime,${memberTitle}next,noCall,nowForYou,ownRequests,refreshSeconds,refundRequests,reminders,serverNow,setAside,suggested,takeCalls,toAnswer,upcoming` && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,remind,reminders,shown" && body?.dispute === null,
         Object.keys(body ?? {}).sort().join(","),
       );
       // Someone who has not done "18 and terms" is sent to that step.
@@ -997,7 +999,8 @@ async function main() {
         await setMonth(values);
         const site = await fanWeb("/");
         const section = site.html.match(/<section[^>]*data-member-time[\s\S]*?<\/section>/)?.[0] ?? "";
-        return { lines: (await home(fan.jar)).body?.memberTime ?? null, section, said: words(section) };
+        const answer = (await home(fan.jar)).body;
+        return { lines: answer?.memberTime ?? null, title: answer?.memberTimeTitle, section, said: words(section) };
       };
       const onPaid = await stand("on", paidFor);
       const line = onPaid.lines?.[0];
@@ -1017,6 +1020,7 @@ async function main() {
       check("...and with \"use only\" the line stays without a booking: booking from that month would take the payment (the website still offers it)", useOnlyHeld.lines?.length === 1 && useOnlyHeld.lines[0].left === "2 hours left" && useOnlyHeld.lines[0].book === false && useOnlyHeld.said.trimEnd().endsWith(" Book"), JSON.stringify(useOnlyHeld.lines));
       const offPaid = await stand("off", paidFor);
       check("with memberships off for the apps there is no line in the app; the website keeps its own", offPaid.lines?.length === 0 && offPaid.section.includes(`data-member-line="${club.handle}"`), JSON.stringify(offPaid.lines));
+      check("the box's heading is sent with \"on\" and with \"use only\", and not while memberships are off for the apps", onPaid.title === "My member time" && useOnlyPaid.title === "My member time" && offPaid.title === undefined, `${onPaid.title} / ${useOnlyPaid.title} / ${offPaid.title}`);
       // Where the website has no line, the app has none either: both read the one gathering.
       await db.insert(schema.blocks).values({ blockerId: fan.id, blockedId: club.id });
       const blocked = await stand("on", paidFor);

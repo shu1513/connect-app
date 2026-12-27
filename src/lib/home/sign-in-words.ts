@@ -27,8 +27,6 @@ export const SIGN_IN_WORDS = {
   slowEmail: "It can take a minute to arrive. Look in your spam or junk folder too.",
   notArrived: "Did not get it?",
   backToSignIn: "Back to sign in",
-  /** For a creator who came from "Become a host" (plans/108). */
-  hostingNext: "First create your {app} account. Then you set up your host page.",
 
   // What the sign-in page says on top after something that happened elsewhere.
   passwordChanged: "Your password was changed. Sign in with the new one.",
@@ -80,7 +78,8 @@ export const SIGN_IN_WORDS = {
   agreeOne: 'By pressing "{button}" you agree to the <first>{first}</first>.',
   agreeTwo: 'By pressing "{button}" you agree to the <first>{first}</first> and the <second>{second}</second>.',
   agreeThree: 'By pressing "{button}" you agree to the <first>{first}</first>, the <second>{second}</second> and the <third>{third}</third>.',
-  privacy: "Our <privacy>Privacy Policy</privacy> explains what we do with your information.",
+  /** Ends the same paragraph. A sentence of its own on purpose: the Privacy Policy is shown, never agreed to (Terms of Service, 1.3). */
+  privacy: "See our <privacy>Privacy Policy</privacy>.",
 
   // What a form answers. None of them says whether an address has an account.
   tooMany: "Too many attempts. Please wait a while and try again.",

@@ -13,7 +13,6 @@
   "slowEmail": ["It can take a minute to arrive. Look in your spam or junk folder too.", "Il peut mettre une minute à arriver. Regarde aussi dans ton dossier spam ou courrier indésirable."],
   "notArrived": ["Did not get it?", "Rien reçu ?"],
   "backToSignIn": ["Back to sign in", "Retour à la connexion"],
-  "hostingNext": ["First create your {app} account. Then you set up your host page.", "Crée d’abord ton compte {app}. Ensuite, tu configureras ta page d’hôte."],
   "passwordChanged": ["Your password was changed. Sign in with the new one.", "Ton mot de passe a été modifié. Connecte-toi avec le nouveau."],
   "linkGoneSignIn": ["That link has expired or was already used. Sign in to get a new one.", "Ce lien a expiré ou a déjà été utilisé. Connecte-toi pour en obtenir un nouveau."],
   "secondStepReady": ["Your second step is set up. Sign in with your password and a code from your app.", "Ta deuxième étape est configurée. Connecte-toi avec ton mot de passe et un code de ton application."],
