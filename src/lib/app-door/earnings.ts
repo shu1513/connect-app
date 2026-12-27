@@ -24,6 +24,7 @@ import { EARNINGS_BOX_WORDS, EARNINGS_TERMS } from "@/lib/payments/earnings-box-
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { ownMoneySum, ownMoneyText, withOwnMoney } from "@/lib/payments/own-money";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
+import { asPriceCurrency } from "@/lib/payments/pricing";
 import { payoutsReadyNow } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
 import { stripeConfigured } from "@/lib/payments/stripe";
@@ -47,7 +48,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
   // So are the payout screen's sentences that stand in place of the box, and the name of the fold the rules stand behind (the area "payouts").
   const paid = words(language, "payouts");
   const [[profile], [settings]] = await Promise.all([
-    db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)),
+    db.select({ country: schema.hostProfiles.country, priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)),
     db.select({ accountId: schema.hostSettings.stripeAccountId, payoutsReady: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId)),
   ]);
   // Every host has the line about the statement, whether or not payouts are set up, as on the website.
@@ -131,7 +132,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
     box: {
       // Folded behind one button in the apps (the founder, 21 December 2026: less to read). For a host in the United
       // States the line about Stripe's own schedule stands with them, no longer under the box.
-      rules: profile && linkedReady ? [...said.rules(feeWordsViewFor(profile.country)), ...(secondRule ? [secondRule] : [terms.afterHome])] : [],
+      rules: profile && linkedReady ? [...said.rules(feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency))), ...(secondRule ? [secondRule] : [terms.afterHome])] : [],
       rulesFold: paid.feesFold,
       ready: said.ready(withOwnMoney(formatMoney(shown.readyCents), ownMoneySum(ready)), shown.from),
       why,

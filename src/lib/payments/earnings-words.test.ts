@@ -118,8 +118,8 @@ describe("a host's earnings, as the website and the app both say them", () => {
     const page = readFileSync("src/app/host/page.tsx", "utf8");
     expect(page).toContain("{earned.terms.rulesAbroad}");
     // The paragraph of rules is made for the host's country (plans/78, piece 2a): the page and the app both ask for it.
-    expect(page).toContain("earned.rules(feeWordsViewFor(profile.country))");
-    expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("said.rules(feeWordsViewFor(profile.country))");
+    expect(page).toContain("earned.rules(feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency)))");
+    expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("said.rules(feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency)))");
     // Neither reads an English copy any more: the fold's name and what stands in place of the box are the area "payouts"'s, in the reader's language.
     for (const source of [page, readFileSync("src/lib/app-door/earnings.ts", "utf8")]) expect(source).not.toMatch(/EARNINGS_WORDS|PAYOUT_WORDS|earningsRuleLines/);
     for (const read of ["paid.off", "paid.notStarted", "paid.needsProfileApp", "paid.lastKnown", "rulesFold: paid.feesFold"]) expect(readFileSync("src/lib/app-door/earnings.ts", "utf8"), read).toContain(read);
