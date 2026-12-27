@@ -26303,6 +26303,39 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
   read the money of her price. Every profile is `usd`, so every page reads as before.
 - Tested in `own-currency-fees.test.ts` against the amounts of Stripe's test mode.
 
+## The Hosting page as rows that open in place (plan 183; 27 December 2026)
+
+Asked for by the founder ("it is a lot of stuff cramped into one thing"; then, shown two pictures: "Build it. One
+page, rows open in place, no box, no "My project" row"). `plans/183-hosting-rows-open-in-place.md` says which
+points are his and which are mine.
+
+- **The website** (`src/app/host/page.tsx`): every part is a `FoldPart` (`src/components/fold-part.tsx`, a
+  `<details>` inside the `<section id=…>` it always was), in three small groups. Closed, a row shows a few grey
+  words that say what is set now. The "Getting started" box is gone; in its place stands one green button for the
+  step she is on (`data-next-step="page"` to `/start`, or `data-next-step="accept"` with the one button of plan
+  176, named "Verify who I am and set up payouts"), and nothing once she is done. Where her page stands, and its
+  address with "Share my link", is at the top (`data-page-stands`). The three links under the heading stand at
+  the foot now (`data-hosting-links`): "Requests for calls", "Available hours", "Test my connection".
+- **A step done in a part comes back to that part, open, with its sentence in it**: `hostPartAddress(part, text)`
+  (`src/lib/profiles/host-part.ts`) adds `&at=<part>#<part>` to the signed notice, as `photoAddress` did for the
+  photo. The page's actions, the membership actions, the three "connect" returns and the two returns from Stripe
+  use it. A sentence for a part that is not drawn is said at the top.
+- **A link that names a part opens it** (`src/components/open-part.tsx`): `/host#paid` from Home, and
+  `/host#membership` in emails already sent.
+- **"My project"** is not drawn while projects are off, which is the case for everyone.
+- **The phone apps** (`mobile/src/app/hosting/index.tsx`, `mobile/src/ui/rows.tsx`): the same short list. Her
+  profile, her accounts, her photo and her two rules open in place; payouts, earnings, requests and hours lead to
+  the screens the app has. `AccountsCard` and `BigSteps` are no longer used and were removed. The server sends
+  one new value, `rules.verified.value`; nothing an installed copy reads was taken away.
+- Astra's check (no serious fault; the plan lists what was taken and what was not): the under-18 sentence stays
+  in sight, "ID confirmed only" for a host with a price of zero, "Getting paid" says how her account stands once
+  after Stripe's form, and the server sends the apps no missing account where no sign-in is switched on.
+- Checked: the website's and the apps' tests; the real page in a browser at both widths; the apps' screen on the
+  iPhone simulator and the Android test phone; `two-steps-check`, `journey-check` and `hosting-browser-check`
+  (brought in line), and `share-link-check`, `app-hosting-check`, `phone-size-check`, `accounts-check`,
+  `membership-journey-check`, `membership-more-time-check`, `customer-videos-check`, `payouts-ready-check`,
+  `app-host-membership-check` as they were.
+
 ## "Free" or "Taken" beside her page's address, while she types (27 December 2026)
 
 - The founder expected a way to check the address beside its field; of three ways he chose the word that shows by

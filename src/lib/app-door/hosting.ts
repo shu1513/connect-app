@@ -140,6 +140,9 @@ export async function hostingFor(
   // one button for each step by its name. The two lists are done at the same moment: all six are done exactly when
   // both steps are done and her page is live.
   const steps = startReadings(facts, said.steps, language);
+  // Where no network's sign-in is switched on, a missing account is nothing she can do anything about: the app is
+  // not sent it as something to do, and leads her on to what she can do (as the website's Hosting page does).
+  const canConnect = tiktokSignInOn() || instagramSignInOn() || youtubeSignInOn();
   const six = sixSteps(facts);
   const startOpen = startShown(facts, steps);
   // What she still needs to accept, with the one button for it (part 3). (The payout account's state is what was last known.)
@@ -167,7 +170,7 @@ export async function hostingFor(
             // No sentence above the two steps any more (the founder, 25 December 2026). Sent empty, not left out: a copy
             // of the app from between plans/176 and that day takes the answer only with a text here.
             intro: "",
-            steps: steps.map((step) => ({ key: step.key, done: step.done, line: startLine(step.said), note: step.note ?? null, missing: (step.missing ?? []).map((what) => MISSING_SCREEN[what]) })),
+            steps: steps.map((step) => ({ key: step.key, done: step.done, line: startLine(step.said), note: step.note ?? null, missing: (step.missing ?? []).filter((what) => what !== "account" || canConnect).map((what) => MISSING_SCREEN[what]) })),
             // Her page's address, to share, once step 1 is done and her page is showing: people can already ask her.
             link: steps[0].done ? pageShared : null,
             accept: needs ? appSetup(needs, language) : null,
@@ -277,6 +280,9 @@ export async function hostingFor(
         label: mine.said.verifiedLabel,
         hint: mine.verifiedHint(profile?.pricePer15Cents === 0),
         on: Boolean(settings?.verifiedOnly),
+        // The few words on the closed row (plans/183-hosting-rows-open-in-place.md), as on the website's Hosting page.
+        // (A host from the days of a price of zero is asked by ID-confirmed people only, whatever she chose: the hint says so too.)
+        value: settings?.verifiedOnly || profile?.pricePer15Cents === 0 ? mine.said.rowConfirmed : mine.said.rowAnyone,
       },
     },
     accounts: profile ? await accountsPart(person.id, socials, now, language) : null,

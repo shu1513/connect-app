@@ -132,7 +132,7 @@ describe("a host's photo, as the website and the app both say it", () => {
     const account = readFileSync("src/app/account/page.tsx", "utf8");
     // One part for everyone: the Account page says whether the person is a host, the Hosting page is a host's.
     expect(account).toContain('<PhotoPart userId={user.id} name={hostProfile?.displayName ?? user.name} back="account" said={photoSaid} host={Boolean(hostProfile)} />');
-    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain('<PhotoPart userId={user.id} name={profile.displayName} back="host" said={photoSaid} host />');
+    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain('<PhotoPart userId={user.id} name={profile.displayName} back="host" said={saidIn("photo")} host />');
     // Who sees it is said to someone with no host profile only (a host's photo is on her public page).
     expect(page).toContain("{!host && <p className=\"mt-2 text-sm opacity-70\">{connected.length > 0 || connect.length > 0 ? own.photo.whoSeesWithAccounts : own.photo.whoSees}</p>}");
     expect(page).toContain("{accounts && <p className=\"mt-2 text-sm opacity-70\">{own.photo.whoSeesAccounts}</p>}");

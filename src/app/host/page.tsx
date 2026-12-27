@@ -18,7 +18,7 @@ import { languageNames } from "@/lib/profiles/languages";
 import { countrySaidIn } from "@/lib/profiles/country-said";
 import { hostBoxSaid, hostPressSentences } from "@/lib/profiles/host-terms-words";
 import { AgreementSentence } from "@/components/agreement-sentence";
-import { needsPayouts, startReadings, startShown, type StartMissing, type StartReading } from "@/lib/home/hosting-frame-words";
+import { startReadings, startShown } from "@/lib/home/hosting-frame-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
@@ -75,15 +75,17 @@ import {
   startPayoutSetup,
 } from "./actions";
 import { AcceptSetup } from "@/components/accept-setup";
-import { StartSteps } from "@/components/start-steps";
-import { threeStepsSaid } from "@/lib/profiles/three-steps";
+import { FoldPart } from "@/components/fold-part";
+import { OpenPart } from "@/components/open-part";
+import { hostPartAt, type HostPart } from "@/lib/profiles/host-part";
+import { warm } from "@/components/warm-ui";
+import { say } from "@/lib/home/say";
 import { nextStartScreen, startAddress } from "@/lib/profiles/start-screens";
 import { ShareLink } from "@/components/copy-link";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
 import { shareLinkSaid } from "@/lib/share-link-said";
 import { PhotoPart } from "@/components/photo-part";
-import { saidAtPhoto } from "@/lib/profiles/photo-address";
 import { SitePage } from "@/components/site-page";
 import { Earnings } from "./earnings";
 import { CountryField } from "./country-field";
@@ -125,10 +127,9 @@ export default async function HostPage(props: PageProps<"/host">) {
   // about the pause: this page says that she is paused, and nobody is sent back and forth. For the same reason not
   // someone whose ID check gave an age under 18: `/start` has no screen for them, and would send them back here.)
   if (!profile && !user.paused && !identity.underage) redirect("/start");
-  // What a step on the photo has to say stands in the photo part, where the page opens; everything else at the top.
-  // (Someone with no profile has no photo part here, so for them it stays at the top.)
-  const photoSaid = profile && saidAtPhoto(query) ? sentence : null;
-  const notice = photoSaid ? null : sentence;
+  // The part a step was just done in is drawn open, with what the step has to say at its top, where she is looking
+  // (plans/183-hosting-rows-open-in-place.md; `saidIn`, further down). Everything else is said at the top of the page.
+  const at = hostPartAt(query);
   // The Host Agreement in effect, as the forms below show and send it (plans/46, part 1).
   const hostAgreements = agreementsToAccept("hosting", new Date());
   const sellerKind = profile ? sellerKindOf(profile) : null;
@@ -241,87 +242,57 @@ export default async function HostPage(props: PageProps<"/host">) {
   const startFacts = { status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: anyHours };
   const steps = startReadings(startFacts, said.steps, language);
   const startOpen = startShown(startFacts, steps);
-  // (Each leads to its small screen of `/start`, plans/181: the guided way, with "Continue" from one to the next.
-  // Where `/start` has no screen for her, because her account is paused, no network's sign-in is switched on, or
-  // her page is declined or suspended, they lead to the place on this site that has it, as before plans/181. Nothing leads to a profile
-  // for someone who cannot make one here.)
+  // "Getting started" is not drawn here any more (plans/183): the steps stand on the small screens of `/start`
+  // (plans/181). What is left of it on this page is one green button, for the step she is on. While her account or her
+  // hours are missing it leads to `/start`, which shows the screen she has not done yet. (Not where `/start` has no
+  // screen for her: her account is paused, no network's sign-in is switched on, or her page is declined or suspended.)
   const guided = !user.paused && nextStartScreen({ ...startFacts, moving: countryWay.is === "moving", canConnect: tiktokOn || instagramOn || youtubeOn }) !== "hosting";
-  const missingLinks: Record<StartMissing, readonly [string, string] | null> = guided
-    ? { profile: [startAddress(), mine.said.title], account: [startAddress("account"), accountsMine.accounts.title], calendar: [startAddress("hours"), said.app.hours] }
-    : { profile: null, account: ["#social", accountsMine.accounts.title], calendar: ["/host/calendar", said.app.hours] };
-  // What she still needs to accept, and the one button for it (part 3): read as the button's own step reads it.
-  const acceptNeeds = profile && startOpen ? await acceptNeedsOf(user.id) : null;
-  // Her link with "Share", right under step 1 once that step is done and her page is showing (the founder, 25 December 2026).
-  const pageShowing = profile?.status === "approved" && !profile.hidden && !user.paused;
-  const shareSaid = pageShowing ? await shareLinkSaid() : null;
-  // Her link stands once (the founder, 25 December 2026: "there are 2 share my links. shouldn't we only have 1?"): while
-  // "Getting started" shows it under step 1, the line "Your page is public: …" under "My host profile" is not drawn.
-  const linkInStart = startOpen && Boolean(shareSaid) && steps.some((step) => step.key === "page" && step.done);
+  const pageStep = steps.find((step) => step.key === "page");
+  const acceptStep = steps.find((step) => step.key === "accept");
+  const setUpOpen = Boolean(profile) && startOpen && guided && pageStep?.done === false;
+  // Otherwise the one button for what she still needs to accept a call (plans/176, part 3): read as the button's own step reads it.
+  const acceptNeeds = profile && startOpen && !setUpOpen && acceptStep?.done === false ? await acceptNeedsOf(user.id) : null;
   const projectsOn = await projectsOnFor(user.id);
-  // The three large steps (plans/180-three-large-steps.md): "Create my account", which she has done, then the two
-  // steps above under the names the founder gave them (26 December 2026). The two sentences of plans/176 are not
-  // drawn any more: the names stand in their place. What there is to press for a step stands under its name.
-  const three = threeStepsSaid(language, steps, needsPayouts(startFacts));
-  const underStep = (step: StartReading | undefined) =>
-    step && (
-      <>
-        {/* "Set up my profile": a link for each thing that is still missing. */}
-        {step.key === "page" && (step.missing ?? []).length > 0 && (
-          <p className="flex flex-wrap gap-x-4" data-start-missing>
-            {(step.missing ?? []).flatMap((what) => {
-              const link = missingLinks[what];
-              return link
-                ? [
-                    <Link key={what} href={link[0]} className="inline-flex min-h-11 items-center underline underline-offset-2">
-                      {link[1]}
-                    </Link>,
-                  ]
-                : [];
-            })}
-          </p>
-        )}
-        {/* Only while something keeps her page from showing. */}
-        {step.note && (
-          <p className="mt-1 opacity-80" data-start-note>
-            {step.note}
-          </p>
-        )}
-        {/* Her link, to share: people can already ask her (plans/176, part 1). While it stands here, it does not stand under her profile. */}
-        {step.key === "page" && step.done && shareSaid && profile && (
-          <p className="mt-1" data-start-link>
-            <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
-              {hostPageAddress(profile.handle)}
-            </Link>{" "}
-            <ShareLink address={hostPageAddress(profile.handle)} said={shareSaid} />
-          </p>
-        )}
-        {/* "Verify who I am and set up payouts": the one button, or the line about an ID check that is under way or has no tries left. */}
-        {step.key === "accept" && !step.done && acceptNeeds && (
-          <div className="mt-2 space-y-2">
-            {acceptNeeds.idStand !== "passed" && acceptNeeds.idStand !== "to_do" && <HostIdNeeded stand={acceptNeeds.idStand} line="toUse" next="/host" />}
-            {/* Not for a paused account: the press would only lead to the page about the pause, which the line above the list names. */}
-            {!user.paused && <AcceptSetup needs={acceptNeeds} from="host" />}
-          </div>
-        )}
-      </>
-    );
+  // The parts that are drawn for her. A sentence for a part that is not drawn is said at the top of the page.
+  const drawn: Record<HostPart, boolean> = { profile: Boolean(profile), social: Boolean(profile), intro: Boolean(profile && intro && introShown), photo: Boolean(profile), paid: true, membership: true, project: projectsOn, cancelling: true, "who-can-ask": true };
+  const open = (part: HostPart): boolean => at === part;
+  const saidIn = (part: HostPart): string | null => (at === part ? sentence : null);
+  const notice = at && drawn[at] ? null : sentence;
+  // The grey words on the row of her accounts: the networks she has connected, as a list in her language.
+  const networksSaid = new Intl.ListFormat(language, { style: "narrow", type: "unit" }).format([...new Set(connected.map((social) => (isNetwork(social.network) ? NETWORKS[social.network].label : social.network)))]);
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
       <h1 className="text-2xl font-semibold">{words(language, "frame").hosting}</h1>
-      <p className="mt-2 text-sm">
-        <Link href="/host/requests" className="underline underline-offset-2">
-          {said.requests}
-        </Link>
-        <Link href="/host/calendar" className="ms-4 underline underline-offset-2">
-          {said.hours}
-        </Link>
-        {/* The link's words are this page's; the page of the connection check reads them for its own name too (plans/171, part 4, piece 4j). */}
-        <Link href="/connection-test" className="ms-4 underline underline-offset-2">
-          {said.testConnection}
-        </Link>
-      </p>
-      {/* (No row of links that jump to this page's parts: the founder, 25 December 2026, "way too much stuff on there". The parts keep their names, which links on other pages lead to.) */}
+      {/* (No links at the top any more, and none that jump to this page's parts: the founder, 25 and 27 December 2026. Her requests and the connection check stand at the foot of the page; her hours are on her home page.) */}
+      {/* Where her page stands, at the top and not inside a part that may be closed. A public page: its address in full, and the link leads to that very address: what she reads, what the browser's own "copy link" gives and what the button shares or copies are one (plans/70, choice M; plans/74-share-your-link.md). */}
+      {profile && (
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-page-stands={profile.status}>
+          {profile.status === "pending" && mine.said.pending}
+          {profile.status === "declined" && mine.said.declined}
+          {profile.status === "suspended" && mine.said.suspended}
+          {(profile.status === "declined" || profile.status === "suspended") && profile.decidedReason && (
+            <span className="basis-full" data-decided-reason>
+              {mine.reason(profile.decidedReason)}
+            </span>
+          )}
+          {profile.status === "approved" && profile.hidden && mine.said.approvedHidden}
+          {profile.status === "approved" && !profile.hidden && (
+            <>
+              <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
+                {hostPageAddress(profile.handle).replace(/^https?:\/\//, "")}
+              </Link>
+              <ShareLink address={hostPageAddress(profile.handle)} said={await shareLinkSaid()} />
+            </>
+          )}
+        </p>
+      )}
+      {/* Only while something else keeps a page that is not public yet from showing; and for someone with no profile whose ID check gave an age under 18, why nothing leads on. (A declined or suspended page says so in the line above.) */}
+      {(!profile || profile.status === "pending") && pageStep?.note && (
+        <p className="mt-1 text-sm opacity-80" data-start-note>
+          {pageStep.note}
+        </p>
+      )}
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
@@ -348,18 +319,22 @@ export default async function HostPage(props: PageProps<"/host">) {
       {profile && !user.paused && <CallsPauseBox hostId={user.id} from="hosting" />}
       {profile && !user.paused && <HoldBox hostId={user.id} />}
 
-      {startOpen && (
-        <section className="mt-6 rounded border border-blue-600 p-4 text-sm" data-getting-started>
-          <h2 className="text-base font-semibold">{said.startTitle}</h2>
-          {/* (No sentence above the steps: the founder, 25 December 2026, on "You need step 2 to accept a call.": "it is as if you don't need step 1".) */}
-          {/* The three large steps (plans/180-three-large-steps.md): a done step has a white tick in a green circle. */}
-          <div className="mt-4">
-            <StartSteps steps={three.map((big) => ({ ...big, under: underStep(steps.find((step) => step.key === big.key)) }))} />
-          </div>
-        </section>
+      {/* What is left of "Getting started" (plans/183): one green button for the step she is on, and nothing once both are done. */}
+      {setUpOpen && (
+        <p className="mt-5" data-next-step="page">
+          <Link href={startAddress()} className="rounded bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800">
+            {said.three.page}
+          </Link>
+        </p>
       )}
-
-      {/* The ID check stands once, in the list above, with its button (the founder, 21 December 2026: less to read). */}
+      {acceptNeeds && (
+        <div className="mt-5 space-y-2" data-next-step="accept">
+          {/* The line about an ID check that is under way or has no tries left. */}
+          {acceptNeeds.idStand !== "passed" && acceptNeeds.idStand !== "to_do" && <HostIdNeeded stand={acceptNeeds.idStand} line="toUse" next="/host" />}
+          {/* Not for a paused account: the press would only lead to the page about the pause, which the box above names. The button for both carries the step's own name, which stood over it in the list. */}
+          {!user.paused && <AcceptSetup needs={acceptNeeds} from="host" label={acceptNeeds.button === "both" ? said.three.accept : undefined} />}
+        </div>
+      )}
 
       {boxNeeded && (
         <section className="mt-8 rounded border border-neutral-500 p-4" data-host-box>
@@ -379,38 +354,16 @@ export default async function HostPage(props: PageProps<"/host">) {
       )}
 
       {/* (The form someone applies with is not here any more: it is the first two screens of `/start`, plans/181.) */}
+      {/* Her page: her profile, her accounts, her intro video, her photo. Each a row that opens in place (plans/183). */}
       {profile && (
-      <section id="profile" className="mt-8 scroll-mt-4">
-        <h2 className="text-lg font-semibold">{mine.said.title}</h2>
+      <div className={warm.parts} data-parts="page">
+      {profile && (
+      <FoldPart id="profile" title={mine.said.title} value={profile.pricePer15Cents > 0 ? say(mine.said.rowPrice, { price: formatMoney(profile.pricePer15Cents) }, language) : null} open={open("profile")} said={saidIn("profile")}>
           <>
-            {/* Not while "Getting started" shows her link: it stands once on the page. */}
-            {!(linkInStart && profile.status === "approved" && !profile.hidden) && (
-            <p className="mt-2 text-sm">
-              {profile.status === "pending" && mine.said.pending}
-              {profile.status === "declined" && mine.said.declined}
-              {profile.status === "suspended" && mine.said.suspended}
-              {(profile.status === "declined" || profile.status === "suspended") && profile.decidedReason && (
-                <span className="mt-1 block" data-decided-reason>
-                  {mine.reason(profile.decidedReason)}
-                </span>
-              )}
-              {profile.status === "approved" && profile.hidden && mine.said.approvedHidden}
-              {profile.status === "approved" && !profile.hidden && (
-                <>
-                  {/* The address in full, and the link leads to that very address: what she reads, what the browser's own "copy link" gives and what the button shares or copies are one (plans/70, choice M; plans/74-share-your-link.md). */}
-                  {mine.said.approvedPublic}{" "}
-                  <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
-                    {hostPageAddress(profile.handle)}
-                  </Link>{" "}
-                  <ShareLink address={hostPageAddress(profile.handle)} said={await shareLinkSaid()} />
-                </>
-              )}
-            </p>
-            )}
             {/* Above the profile's own form, not inside it: the change of country is a form of its own, so that Enter in a field of the profile saves the profile. */}
-            <div className="mt-3 max-w-md space-y-3">
+            <div className="max-w-md space-y-3">
               {/* Never "@handle": the Connect handle must not look like a social media account (plans/62-stand-in-hosts.md, decision 28). */}
-              {/* While her page is public its address stands in full just above: not a second time. */}
+              {/* While her page is public its address stands in full at the top of the page: not a second time. */}
               {!(profile.status === "approved" && !profile.hidden) && (
                 <p className="text-sm opacity-70" data-connect-address>
                   {mine.address(profile.handle)}
@@ -561,12 +514,11 @@ export default async function HostPage(props: PageProps<"/host">) {
               </button>
             </form>
           </>
-      </section>
+      </FoldPart>
       )}
 
       {profile && (
-        <section id="social" className="mt-10 scroll-mt-4">
-          <h2 className="text-lg font-semibold">{accountsMine.accounts.title}</h2>
+        <FoldPart id="social" title={accountsMine.accounts.title} value={networksSaid} open={open("social")} said={saidIn("social")}>
           {/* An account is connected by signing in at its network, and in no other way (plans/106-sign-in-only.md). */}
           {!youtubeOn && !tiktokOn && !instagramOn && (
             <p className="mt-3 text-sm" data-connect-none>
@@ -659,12 +611,11 @@ export default async function HostPage(props: PageProps<"/host">) {
               ))}
             </ul>
           )}
-        </section>
+        </FoldPart>
       )}
 
       {profile && intro && introShown && (
-        <section id="intro" className="mt-10 scroll-mt-4" data-intro-part>
-          <h2 className="text-lg font-semibold">{accountsMine.intro.title}</h2>
+        <FoldPart id="intro" title={accountsMine.intro.title} open={open("intro")} said={saidIn("intro")}>
           {!intro.channel ? (
             // A host with no YouTube channel, for example one with only Instagram or TikTok, is invited to connect one (the founder, 15 December 2026).
             <>
@@ -728,20 +679,22 @@ export default async function HostPage(props: PageProps<"/host">) {
               </form>
             </div>
           )}
-        </section>
+        </FoldPart>
       )}
 
       {profile && (
-        <section id="photo" className="mt-10 scroll-mt-4">
-          {/* The heading is the Account page's, over the same part (plans/171, piece 3f: a sentence stands once). */}
-          <h2 className="text-lg font-semibold">{words(language, "account-web").photoTitle}</h2>
-          <PhotoPart userId={user.id} name={profile.displayName} back="host" said={photoSaid} host />
-        </section>
+        // The heading is the Account page's, over the same part (plans/171, piece 3f: a sentence stands once). What a step on the photo has to say stands in the part itself, as on the Account page.
+        <FoldPart id="photo" title={words(language, "account-web").photoTitle} open={open("photo")}>
+          <PhotoPart userId={user.id} name={profile.displayName} back="host" said={saidIn("photo")} host />
+        </FoldPart>
+      )}
+      </div>
       )}
 
-      <section id="paid" className="mt-10 scroll-mt-4">
-        {/* The area "hosting" (`jump.paid`, once the word of a link at the top too): a sentence stands once. */}
-        <h2 className="text-lg font-semibold">{said.jump.paid}</h2>
+      {/* Her money: getting paid, her membership, and her project where projects are switched on for her. */}
+      <div className={warm.parts} data-parts="money">
+      {/* The area "hosting" (`jump.paid`, once the word of a link at the top too): a sentence stands once. */}
+      <FoldPart id="paid" title={said.jump.paid} open={open("paid")} said={saidIn("paid")}>
         {payoutsUnchecked && (
           <p className="mt-2 text-sm text-amber-700" data-payouts-unchecked>
             {paidSaid.lastKnown}
@@ -822,15 +775,17 @@ export default async function HostPage(props: PageProps<"/host">) {
             </Link>
           </p>
         )}
-      </section>
+      </FoldPart>
 
-      <MembershipPart hostId={user.id} regularPricePer15Cents={profile?.pricePer15Cents ?? null} payoutsReady={Boolean(settings.payoutsReady) && stripeConfigured()} now={now} />
+      <MembershipPart hostId={user.id} regularPricePer15Cents={profile?.pricePer15Cents ?? null} payoutsReady={Boolean(settings.payoutsReady) && stripeConfigured()} now={now} open={open("membership")} notice={saidIn("membership")} />
 
-      {projectsOn && <ProjectPart hostId={user.id} language={language} />}
+      {projectsOn && <ProjectPart hostId={user.id} language={language} open={open("project")} notice={saidIn("project")} />}
+      </div>
 
-      <section id="cancelling" className="mt-10 scroll-mt-4">
-        <h2 className="text-lg font-semibold">{mine.terms.cancelTitle}</h2>
-        <p className="mt-2 text-sm opacity-70">{mine.terms.cancelIntro}</p>
+      {/* Her two rules. */}
+      <div className={warm.parts} data-parts="rules">
+      <FoldPart id="cancelling" title={mine.terms.cancelTitle} value={mine.cancelChoice(settings.freeCancelMinutes)} open={open("cancelling")} said={saidIn("cancelling")}>
+        <p className="text-sm opacity-70">{mine.terms.cancelIntro}</p>
         <form action={saveCancelRule} className="mt-3 space-y-2">
           {FREE_CANCEL_CHOICES_MINUTES.map((minutes) => (
             <label key={minutes} className="flex items-center gap-2 text-sm">
@@ -842,11 +797,10 @@ export default async function HostPage(props: PageProps<"/host">) {
             {mine.said.cancelSave}
           </button>
         </form>
-      </section>
+      </FoldPart>
 
-      <section id="who-can-ask" className="mt-10 scroll-mt-4">
-        <h2 className="text-lg font-semibold">{mine.said.verifiedTitle}</h2>
-        <form action={saveVerifiedOnly} className="mt-3 space-y-2">
+      <FoldPart id="who-can-ask" title={mine.said.verifiedTitle} value={settings.verifiedOnly || profile?.pricePer15Cents === 0 ? mine.said.rowConfirmed : mine.said.rowAnyone} open={open("who-can-ask")} said={saidIn("who-can-ask")}>
+        <form action={saveVerifiedOnly} className="space-y-2">
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="verifiedOnly" defaultChecked={settings.verifiedOnly} className="mt-1" />
             <span>{mine.said.verifiedLabel}</span>
@@ -858,7 +812,27 @@ export default async function HostPage(props: PageProps<"/host">) {
             {mine.smallSave}
           </button>
         </form>
-      </section>
+      </FoldPart>
+      </div>
+
+      {/* What stood at the head of the page: her requests (the whole list, with the earlier ones) and the connection check. Her hours are on her home page. */}
+      <p className="mt-5 flex flex-wrap gap-x-5 px-5 text-sm" data-hosting-links>
+        <Link href="/host/requests" className="inline-flex min-h-11 items-center underline underline-offset-2">
+          {said.requests}
+        </Link>
+        {/* Her hours: the only way there for a host whom neither the button above nor Home's line leads on (Astra's check). */}
+        {profile && (
+          <Link href="/host/calendar" className="inline-flex min-h-11 items-center underline underline-offset-2">
+            {said.app.hours}
+          </Link>
+        )}
+        {/* The link's words are this page's; the page of the connection check reads them for its own name too (plans/171, part 4, piece 4j). */}
+        <Link href="/connection-test" className="inline-flex min-h-11 items-center underline underline-offset-2">
+          {said.testConnection}
+        </Link>
+      </p>
+      {/* A link from another page or an email that names a part ("/host#paid") opens it. */}
+      <OpenPart />
     </SitePage>
   );
 }
@@ -870,14 +844,13 @@ export default async function HostPage(props: PageProps<"/host">) {
  *
  * In the reader's language (plans/171, piece 4k): the area "project", which only the website reads.
  */
-async function ProjectPart({ hostId, language }: { hostId: string; language: Language }) {
+async function ProjectPart({ hostId, language, open, notice }: { hostId: string; language: Language; open: boolean; notice: string | null }) {
   const running = await runningProjectOf(hostId);
   const cannotStart = running ? null : await startProblem(hostId);
   const said = words(language, "project");
   return (
-    <section id="project" className="mt-10 scroll-mt-4">
-      <h2 className="text-lg font-semibold">{said.title}</h2>
-      <p className="mt-2 text-sm">
+    <FoldPart id="project" title={said.title} open={open} said={notice}>
+      <p className="text-sm">
         {running ? (
           <>
             <Sentence parts={sentenceParts(said.hosting.running, { name: running.name }, {}, language)} />{" "}
@@ -891,6 +864,6 @@ async function ProjectPart({ hostId, language }: { hostId: string; language: Lan
           {running ? said.hosting.manage : cannotStart ? said.hosting.seeEarlier : said.start}
         </Link>
       </p>
-    </section>
+    </FoldPart>
   );
 }
