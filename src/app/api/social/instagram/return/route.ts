@@ -7,9 +7,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
-import { withNotice } from "@/lib/notice";
 import { INSTAGRAM_COOKIE, INSTAGRAM_COOKIE_PATH, instagramSettings } from "@/lib/profiles/instagram";
 import { finishInstagramLogin } from "@/lib/profiles/instagram-login";
+import { hostPartAddress } from "@/lib/profiles/host-part";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { isHost } from "@/lib/profiles/profiles";
 import { afterStartSignIn, provenCount, takeStartBack } from "@/lib/profiles/start-back";
@@ -50,5 +50,5 @@ export async function GET(request: NextRequest) {
   // on the Hosting page (the Account page of a host has no such list).
   // Started on `/start` by a host: on to her next screen with one account more, otherwise back to "Connect one account".
   if (fromStart && host) redirect(afterStartSignIn(notice, provenBefore, await provenCount(user.id)));
-  redirect(host || (await isHost(user.id)) ? `${withNotice("/host", notice)}#social` : photoAddress("/account", notice));
+  redirect(host || (await isHost(user.id)) ? hostPartAddress("social", notice) : photoAddress("/account", notice));
 }

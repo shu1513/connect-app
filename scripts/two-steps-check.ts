@@ -244,7 +244,8 @@ async function main() {
     await db.insert(schema.socialAccounts).values({ userId: maya.id, network: "youtube", nameTyped: handle, nameKey: handle, url: `https://example.test/youtube/${handle}`, code: "check", codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: started, confirmedAt: started });
     check("with her profile and one proven account, her page goes live by itself", (await db.transaction((tx) => approveIfReadyIn(tx, maya.id))) && (await publicProfile(handle))?.userId === maya.id);
     const noHours = await send("/host", { jar: maya.jar });
-    check("step 1 is still to do: her hours are missing, and the line leads to their screen", partOf(noHours.text, 'data-start-step="page"', "</li>").includes('data-start-done="no"') && partOf(noHours.text, "data-start-missing", "</p>").includes('href="/start?at=hours"') && !partOf(noHours.text, "data-start-missing", "</p>").includes("at=account"));
+    // No "Getting started" box on the Hosting page since plans/183-hosting-rows-open-in-place.md: one green button for the step she is on.
+    check("her hours are still missing: her Hosting page has the one button \"Set up my profile\", which leads to the screens of starting out, and no button to verify yet", partOf(noHours.text, 'data-next-step="page"', "</p>").includes('href="/start"') && words(partOf(noHours.text, 'data-next-step="page"', "</p>")).includes("Set up my profile") && !noHours.text.includes('data-next-step="accept"') && !noHours.text.includes("data-start-step"), words(partOf(noHours.text, 'data-next-step="page"', "</p>")));
     const hoursScreen = await send("/start", { jar: maya.jar });
     check("and `/start` is on \"My available hours\": her time zone to choose, the calendar to paint on, a way back", hoursScreen.status === 200 && screenOf(hoursScreen.text) === "hours" && hoursScreen.text.includes('name="timeZone"') && words(hoursScreen.text).includes("My time zone") && hoursScreen.text.includes(`data-start-back="${canConnect ? "account" : "price"}"`), `${hoursScreen.status} ${screenOf(hoursScreen.text)}`);
     // (Opening "My available hours" has made her calendar already, as opening the hours page does: its choices are set here.)
@@ -260,16 +261,19 @@ async function main() {
 
     const hosting = await send("/host", { jar: maya.jar });
     const said = words(hosting.text);
-    const stepOne = partOf(hosting.text, 'data-start-step="page"', "</li>");
-    const stepTwo = partOf(hosting.text, 'data-start-step="accept"', "</li>");
-    check("\"Getting started\" has no sentence above the two", said.includes("Getting started") && !said.includes("You need step 2"), hosting.status);
-    check("\"Set up my profile\" is done, with the tick in its circle, and reads as plans/180 names it", stepOne.includes('data-start-done="yes"') && stepOne.includes('data-state="done"') && stepOne.includes("<svg") && words(stepOne).includes("Done: Set up my profile"), words(stepOne));
-    check("under it stands her link, with the \"Share\" button", partOf(hosting.text, "data-start-link", "</p>").includes(`/h/${handle}`) && /<button/.test(partOf(hosting.text, "data-start-link", "</p>")), partOf(hosting.text, "data-start-link", "</p>").slice(0, 300));
+    // plans/183-hosting-rows-open-in-place.md: no "Getting started" box and no list of steps; her link at the top, and one green button.
+    const stands = partOf(hosting.text, "data-page-stands", "</p>");
+    const next = partOf(hosting.text, 'data-next-step="accept"', "</form>");
+    check("her Hosting page has no \"Getting started\" box and no list of steps", hosting.status === 200 && !said.includes("Getting started") && !hosting.text.includes("data-getting-started") && !hosting.text.includes("data-start-step") && !said.includes("You need step 2"), hosting.status);
+    check("her link stands at the top, with the \"Share\" button", stands.includes(`/h/${handle}`) && /<button/.test(stands) && words(stands).trim().endsWith(`/h/${handle} Share my link`), words(stands).slice(0, 300));
     // Her link stands once on the page (the founder, 25 December 2026: "there are 2 share my links. shouldn't we only have 1?").
-    check("and while it stands there, the line \"Your page is public: …\" with a second button is not under \"My host profile\"", !said.includes("Your page is public:"), said.slice(0, 200));
-    check("\"Verify who I am and set up payouts\" is to do, the step she is on, and reads as plans/180 names it", stepTwo.includes('data-start-done="no"') && stepTwo.includes('data-state="now"') && words(stepTwo).includes("To do: Verify who I am and set up payouts"), words(stepTwo));
-    check("under it stands the one button, \"Confirm my ID and set up payouts\"", stepTwo.includes('data-accept-setup="both"') && words(stepTwo).includes("Confirm my ID and set up payouts"));
-    check("and one small line with the link to the Identity Check Notice in effect; nothing to tick", AGREE.test(words(stepTwo)) && stepTwo.includes(`/identity-notice?version=${noticeNow}`) && !/<input type="checkbox"/.test(stepTwo));
+    check("and it stands there once: no line \"Your page is public: …\", and one button to share", !said.includes("Your page is public:") && (hosting.text.match(/<button[^>]*data-share-link/g) ?? []).length === 1, said.slice(0, 200));
+    check("with her profile set up, there is no button \"Set up my profile\"", !hosting.text.includes('data-next-step="page"'));
+    check("the one green button is the step she is on, named as plans/180 names it: \"Verify who I am and set up payouts\"", next.includes('data-accept-setup="both"') && words(next).includes("Verify who I am and set up payouts") && !words(next).includes("Confirm my ID and set up payouts") && next.includes("bg-green-700"), words(next));
+    check("and one small line with the link to the Identity Check Notice in effect; nothing to tick", AGREE.test(words(next)) && next.includes(`/identity-notice?version=${noticeNow}`) && !/<input type="checkbox"/.test(next));
+    // Each part of the page is a row that opens in place, closed when the page is opened plainly.
+    const parts = [...hosting.text.matchAll(/<section id="([a-z-]+)"[^>]*data-part[^>]*><details( open="")?>/g)].map((part) => `${part[1]}${part[2] ? " open" : ""}`);
+    check("the page's parts are rows, all closed: her profile, her accounts, her photo, getting paid, membership, her two rules", ["profile", "social", "photo", "paid", "membership", "cancelling", "who-can-ask"].every((id) => parts.includes(id)) && !parts.some((part) => part.endsWith(" open")) && !parts.includes("project"), parts.join());
     check("the old six lines are gone", !said.includes("Fill in your profile.") && !said.includes("Your page goes live.") && !said.includes("People can ask you for a call once these steps are done."));
 
     // ----------------------------------------------------------------------
@@ -386,8 +390,8 @@ async function main() {
     const finished = await send("/start", { jar: maya.jar });
     check("`/start` has nothing left for her: it sends her to her Hosting page", sentOn(finished, "/host"), `${finished.status} ${finished.to}`);
     const done = await send("/host", { jar: maya.jar });
-    check("\"Getting started\" is gone from her Hosting page", done.status === 200 && !done.text.includes("data-getting-started"), done.status);
-    check("and her link, with its button, now stands under \"My host profile\"", words(done.text).includes("Your page is public:") && words(done.text).includes(`/h/${handle} Share my link`), words(done.text).slice(0, 300));
+    check("no green button is left on her Hosting page", done.status === 200 && !done.text.includes("data-next-step") && !done.text.includes("data-getting-started"), done.status);
+    check("and her link, with its button, stands at the top", words(partOf(done.text, "data-page-stands", "</p>")).trim().endsWith(`/h/${handle} Share my link`) && !words(done.text).includes("Your page is public:"), words(done.text).slice(0, 300));
     const open = await send("/host/requests", { jar: maya.jar });
     check("her requests offer \"Accept\" and \"Propose another time\" again, and no button to set anything up", (open.text.match(/>Accept</g) ?? []).length === 2 && />Propose another time</.test(open.text) && !open.text.includes("data-accept-setup"), open.status);
     const inAppDone = await appAnswers(maya.jar);
