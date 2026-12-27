@@ -23,7 +23,7 @@ import { needsPayouts, startPlan } from "@/lib/home/hosting-frame-words";
 import { AGREEMENT_PLACES } from "@/lib/home/welcome-words";
 import { hoursGridSaid } from "@/lib/hours-grid-said";
 import { viewerLanguage } from "@/lib/language";
-import { readNotice } from "@/lib/notice";
+import { readNotice, withNotice } from "@/lib/notice";
 import { feeSaidIn } from "@/lib/payments/fee-said";
 import { MAX_PRICE_PER_15_CENTS, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
@@ -73,14 +73,15 @@ export default async function StartPage(props: PageProps<"/start">) {
   const query = await props.searchParams;
   const { profile, accounts, facts, networks } = await startStandOf(user, { askStripe: true });
   const screen = startScreen(facts, typeof query.at === "string" ? query.at : undefined);
-  if (screen === "hosting") redirect("/host");
+  // (What a step had to say goes along: a sign-in that finished the last thing still open says so on the Hosting page.)
+  const notice = readNotice("/start", query);
+  if (screen === "hosting") redirect(notice ? withNotice("/host", notice) : "/host");
 
   const language = await viewerLanguage();
   const said = words(language, "hosting");
   const mine = hostProfileSaidIn(language);
   const goOn = words(language, "sign-in").goOn;
   const backWord = words(language, "app").back;
-  const notice = readNotice("/start", query);
   // The three large steps (plans/180-three-large-steps.md), from the same plan as "Getting started" on the Hosting page.
   const steps = threeStepsSaid(language, startPlan(facts, said.steps), needsPayouts(facts));
   const back = backFrom(screen, facts);
@@ -232,6 +233,7 @@ export default async function StartPage(props: PageProps<"/start">) {
               <form key={button.network} action={button.action}>
                 {/* The sign-in is told that it was started here, so that it comes back here (src/lib/profiles/start-back.ts). */}
                 <input type="hidden" name="from" value="start" />
+                <input type="hidden" name="owner" value={user.id} />
                 <button type="submit" className={`${warm.startChoice} w-full`} data-connect={button.network}>
                   {accountsMine.connect(NETWORKS[button.network].label)}
                 </button>
@@ -293,7 +295,7 @@ export default async function StartPage(props: PageProps<"/start">) {
         {status && <div className="mt-4">{status}</div>}
         <div className="mt-6 space-y-3">
           {needs.idStand !== "passed" && needs.idStand !== "to_do" && <HostIdNeeded stand={needs.idStand} line="toUse" next="/start" />}
-          <AcceptSetup needs={needs} from="start" />
+          <AcceptSetup needs={needs} from="start" owner={user.id} />
         </div>
         <Link href="/host" className={warm.startPlain} data-start-later>
           {said.screens.later}

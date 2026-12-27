@@ -217,8 +217,8 @@ async function main() {
     const again = await send("/start?at=profile", { jar: maya.jar });
     check("the way back shows her profile filled in, to change: no address to type any more, and no agreement to accept twice", canConnect ? again.status === 200 && again.text.includes('data-start-form="save"') && again.text.includes('value="Maya Check"') && !again.text.includes('id="start-handle"') && !again.text.includes('name="hostAgreement"') : sentOn(again, "/host"), again.status);
     // A form left open while someone else signed in in this browser: Olga sends Maya's form. Nothing of hers changes, and Olga gets no profile.
+    const olga = await person("olga");
     if (canConnect) {
-      const olga = await person("olga");
       const hers = formsOf(again.text).find((form) => form.includes('data-start-form="save"')) ?? "";
       const stale = new FormData();
       for (const [, name, , value] of hers.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) stale.append(name, (value ?? "").replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
@@ -297,6 +297,12 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n5. The one button: her agreement is written down, Stripe's ID check starts, and only that check leads on");
+    // Her button sent from another account (a tab left open while someone else signed in in this browser): nothing
+    // starts for that account, and nothing is written down as agreed in its name.
+    const staleSetup = new FormData();
+    for (const [, name, , value] of verifyForm.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) staleSetup.append(name, (value ?? "").replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
+    const byOlga = await send("/start", { form: staleSetup, jar: olga.jar });
+    check("her button on `/start` names whose it is; sent from another account it starts no ID check and writes no agreement for that account", verifyForm.includes(`name="owner" value="${maya.id}"`) && byOlga.status === 303 && new URL(byOlga.to, BASE).pathname === "/start" && new URL(byOlga.to, BASE).searchParams.has("notice") && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, olga.id))).length === 0 && (await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, olga.id), eq(schema.agreementAcceptances.document, "identity-check-notice")))).length === 0, `${byOlga.status} ${byOlga.to.slice(0, 60)}`);
     // Pressed where a new host stands: on the last screen of `/start`.
     const pressed = await press("/start", ['data-accept-setup="both"'], maya.jar);
     const [checkRow] = await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, maya.id));

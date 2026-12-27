@@ -389,7 +389,7 @@ async function main() {
       const START_NOTE = "connect_start_back";
       const cookieLine = () => [...login.jar].map(([k, v]) => `${k}=${v}`).join("; ");
       /** Presses "Connect my YouTube" on a page, the way a browser without scripts presses it. */
-      const pressConnect = async (path: string, mark: string) => {
+      const pressConnect = async (path: string, mark: string, change: Record<string, string> = {}) => {
         const drawn = await send(path, { jar: login.jar });
         const at = drawn.text.indexOf(mark);
         const form = at < 0 ? "" : drawn.text.slice(drawn.text.lastIndexOf("<form", at), drawn.text.indexOf("</form>", at));
@@ -398,10 +398,11 @@ async function main() {
           const name = field[0].match(/name="([^"]+)"/)?.[1];
           if (name) body.set(name.replace(/&amp;/g, "&"), field[0].match(/value="([^"]*)"/)?.[1] ?? "");
         }
+        for (const [name, value] of Object.entries(change)) body.set(name, value);
         const pressed = await fetch(`${APP}${path}`, { method: "POST", headers: { origin: APP, cookie: cookieLine() }, body, redirect: "manual" });
         const lines = pressed.headers.getSetCookie();
         const valueOf = (name: string) => (lines.find((line) => line.startsWith(`${name}=`)) ?? "").split(";")[0].slice(name.length + 1);
-        return { from: body.get("from"), to: new URL(pressed.headers.get("location") ?? "about:blank"), lines, note: valueOf(Y.YOUTUBE_COOKIE), startNote: lines.find((line) => line.startsWith(`${START_NOTE}=`)) ?? "" };
+        return { from: body.get("from"), to: new URL(pressed.headers.get("location") ?? "about:blank", APP), lines, note: valueOf(Y.YOUTUBE_COOKIE), startNote: lines.find((line) => line.startsWith(`${START_NOTE}=`)) ?? "" };
       };
       const startNoteRemoved = (lines: string[]) => lines.some((line) => line.startsWith(`${START_NOTE}=;`) && /;\s*path=\/api\/social\/youtube(;|$)/i.test(line) && (/;\s*max-age=0(;|$)/i.test(line) || /;\s*expires=thu, 01 jan 1970/i.test(line)));
       const startPage = await send("/start", { jar: login.jar });
@@ -409,6 +410,9 @@ async function main() {
         check("with YouTube's sign-in switched off in the app, `/start` offers no YouTube button", !startPage.text.includes('data-connect="youtube"'), `${startPage.status}`);
       } else {
         check("a host with no proven account finds \"Connect one account\" on `/start`, with the button", startPage.status === 200 && startPage.text.includes('data-start-screen="account"') && startPage.text.includes('data-connect="youtube"'), `${startPage.status}`);
+        // The button names whose it is: pressed from a tab that was drawn for another account, it starts no sign-in.
+        const stale = await pressConnect("/start", 'data-connect="youtube"', { owner: "someone-else" });
+        check("the button on `/start` drawn for another account starts no sign-in at Google: back to `/start`, told so, with no note set", stale.to.origin === APP && stale.to.pathname === "/start" && stale.to.searchParams.has("notice") && stale.note === "" && stale.startNote === "", `${stale.to.pathname}${stale.to.search.slice(0, 40)}`);
         const there = await pressConnect("/start", 'data-connect="youtube"');
         check(
           "pressing it there sends her to Google as from the Hosting page, with a second note that says she came from `/start`: kept where only this server reads it, and sent only to YouTube's return address",

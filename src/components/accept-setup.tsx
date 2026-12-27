@@ -16,7 +16,7 @@ import { idAgreement, startButtonSaid, type AcceptNeeds } from "@/lib/profiles/a
  *
  * Nothing is drawn when no button helps (`needs.button` is null); the caller says what stands there instead.
  */
-export async function AcceptSetup({ needs, from, small = false }: { needs: AcceptNeeds; from: "host" | "requests" | "start"; /** Drawn as the answer buttons of a request are. Otherwise it is the green button of "Getting started" (the founder, 25 December 2026). */ small?: boolean }) {
+export async function AcceptSetup({ needs, from, owner, small = false }: { needs: AcceptNeeds; from: "host" | "requests" | "start"; /** On `/start`: whose button it is, so that a tab left open while someone else signed in starts nothing for that other account. */ owner?: string; /** Drawn as the answer buttons of a request are. Otherwise it is the green button of "Getting started" (the founder, 25 December 2026). */ small?: boolean }) {
   if (needs.button === null) return null;
   const language = await viewerLanguage();
   const startsCheck = needs.button !== "payouts";
@@ -24,6 +24,7 @@ export async function AcceptSetup({ needs, from, small = false }: { needs: Accep
   return (
     <form action={startAcceptSetup} data-accept-setup={needs.button}>
       <input type="hidden" name="from" value={from} />
+      {owner && <input type="hidden" name="owner" value={owner} />}
       {agreement && <input type="hidden" name="shown" value={shownValue([{ name: agreement.name, version: agreement.version }])} />}
       <button type="submit" className={small ? "min-h-11 rounded bg-blue-600 px-4 py-1.5 font-medium text-white" : "rounded bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800"}>
         {startButtonSaid({ button: needs.button, payoutsBegun: needs.payoutsBegun }, language)}

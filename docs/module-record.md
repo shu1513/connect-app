@@ -26139,12 +26139,15 @@ step is read once, by its name ("Done: Create my account").
   a text box and a radio button now look right inside a warm card. `HoursGrid` draws its sentence about the time
   zone only when it is given one.
 
-- Whose step it is: every form of `/start` sends `owner`, and `stepUser` (`actions.ts`) takes a step only for the
-  person signed in, only if the form was drawn for them, and only while `/start` has a screen for them. The note
-  of `start-back.ts` is one per network (path `/api/social/<network>`). `HoursGrid` takes `then`: where a save
+- Whose step it is: every form of `/start` sends `owner`. `stepUser` (`actions.ts`) takes a step only for the
+  person signed in, only if the form was drawn for them, and only while `/start` has a screen for them; the
+  buttons shared with the Hosting page (`connectInstagram`, `connectYouTube`, `connectTikTok`,
+  `startAcceptSetup`) ask `notOwnStartForm` (`start-back.ts`) first. The note of `start-back.ts` is one per
+  network (path `/api/social/<network>`). `saveCalendarZone` writes the time zone alone. `HoursGrid` takes `then`: where a save
   that went through leads (`/start`). `ForgetStartDraft` empties what the tab kept once her profile is made.
 
-**Checked, and not checked; Astra's check of the code (ten points, nine taken, one in part):** in
+**Checked, and not checked; Astra's check of the code (ten points, nine taken, one in part); CodeRabbit's review
+(seven points, six taken):** in
 plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
 
 **Still to come.** Part 1 in the phone apps; part 2 (no tick box, a new version of the Host Agreement).

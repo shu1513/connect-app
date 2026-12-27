@@ -256,10 +256,10 @@ export default async function HostPage(props: PageProps<"/host">) {
   const steps = startReadings(startFacts, said.steps, language);
   const startOpen = startShown(startFacts, steps);
   // (Each leads to its small screen of `/start`, plans/181: the guided way, with "Continue" from one to the next.
-  // Where `/start` has no screen for her, because no network's sign-in is switched on, or her page is declined or
-  // suspended, they lead to the place on this site that has it, as before plans/181. Nothing leads to a profile
+  // Where `/start` has no screen for her, because her account is paused, no network's sign-in is switched on, or
+  // her page is declined or suspended, they lead to the place on this site that has it, as before plans/181. Nothing leads to a profile
   // for someone who cannot make one here.)
-  const guided = nextStartScreen({ ...startFacts, moving: countryWay.is === "moving", canConnect: tiktokOn || instagramOn || youtubeOn }) !== "hosting";
+  const guided = !user.paused && nextStartScreen({ ...startFacts, moving: countryWay.is === "moving", canConnect: tiktokOn || instagramOn || youtubeOn }) !== "hosting";
   const missingLinks: Record<StartMissing, readonly [string, string] | null> = guided
     ? { profile: [startAddress(), mine.said.title], account: [startAddress("account"), accountsMine.accounts.title], calendar: [startAddress("hours"), said.app.hours] }
     : { profile: null, account: ["#social", accountsMine.accounts.title], calendar: ["/host/calendar", said.app.hours] };

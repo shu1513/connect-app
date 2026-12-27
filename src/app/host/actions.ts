@@ -39,7 +39,7 @@ import { youtubePhotoOn } from "@/lib/profiles/youtube-photo";
 import { giveUpTikTokPhoto, startTikTokPhoto } from "@/lib/profiles/tiktok-photo";
 import { INSTAGRAM_COOKIE, INSTAGRAM_COOKIE_PATH, instagramSettings } from "@/lib/profiles/instagram";
 import { startInstagramLogin } from "@/lib/profiles/instagram-login";
-import { noteStartBack } from "@/lib/profiles/start-back";
+import { noteStartBack, notOwnStartForm } from "@/lib/profiles/start-back";
 import { TIKTOK_BACK_COOKIE, TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings } from "@/lib/profiles/tiktok";
 import { startTikTokLogin } from "@/lib/profiles/tiktok-login";
 import { YOUTUBE_COOKIE, YOUTUBE_COOKIE_PATH, youtubeSettings } from "@/lib/profiles/youtube";
@@ -96,6 +96,11 @@ function countryProblemSaid(error: unknown, language: Language): string {
 
 /** Sends the host to Stripe's own form to set up (or finish setting up) their payout account. */
 export async function startPayoutSetup() {
+  return startPayoutSetupFrom("/host");
+}
+
+/** Stripe's payout form, opened from the page `from`: a press that is refused comes back there, with the reason. */
+async function startPayoutSetupFrom(from: string) {
   const user = await requireActiveUser();
   const language = await viewerLanguage();
   let url: string;
@@ -103,11 +108,16 @@ export async function startPayoutSetup() {
     url = await websitePayoutForm(user);
   } catch (error) {
     // A reason the host can read (no profile yet, or an account in another country than their profile's).
-    if (error instanceof PayoutSetupError) back(refusalSaid(error, language));
+    if (error instanceof PayoutSetupError) redirect(withNotice(from, refusalSaid(error, language)));
     console.error("[payments] could not start payout setup", error);
-    back(words(language, "payouts").notStartedNow);
+    redirect(withNotice(from, words(language, "payouts").notStartedNow));
   }
   redirect(url);
+}
+
+/** A form of `/start` that was drawn for another account (see `notOwnStartForm`): back to `/start`, drawn for the one signed in now. */
+async function staleStartForm(): Promise<never> {
+  redirect(withNotice("/start", words(await viewerLanguage(), "following").wentWrong));
 }
 
 /**
@@ -127,10 +137,11 @@ export async function startPayoutSetup() {
 export async function startAcceptSetup(formData: FormData) {
   const user = await requireActiveUser();
   const from = formData.get("from") === "requests" ? "/host/requests" : formData.get("from") === "start" ? "/start" : "/host";
+  if (notOwnStartForm(formData, user.id)) return staleStartForm();
   const needs = await acceptNeedsOf(user.id);
   // Nothing is open any more (a page left open), or only a check that is under way: the page says how things stand.
   if (needs.button === null) redirect(from);
-  if (needs.button === "payouts") return startPayoutSetup();
+  if (needs.button === "payouts") return startPayoutSetupFrom(from);
   const language = await viewerLanguage();
   let url: string;
   try {
@@ -473,6 +484,7 @@ export async function removeOwnPhoto() {
  */
 export async function connectInstagram(sent?: unknown) {
   const user = await requireActiveUser();
+  if (notOwnStartForm(sent, user.id)) return staleStartForm();
   const settings = instagramSettings();
   if (!settings) return notConnected(user.id, await notSwitchedOn("instagram"));
   const login = startInstagramLogin({ userId: user.id, now: new Date(), settings });
@@ -537,6 +549,7 @@ export async function useTikTokPhoto(formData: FormData) {
  */
 export async function connectYouTube(sent?: unknown) {
   const user = await requireActiveUser();
+  if (notOwnStartForm(sent, user.id)) return staleStartForm();
   const settings = youtubeSettings();
   if (!settings) return notConnected(user.id, await notSwitchedOn("youtube"));
   const login = startYouTubeLogin({ userId: user.id, now: new Date(), settings });
@@ -558,6 +571,7 @@ export async function connectYouTube(sent?: unknown) {
  */
 export async function connectTikTok(sent?: unknown) {
   const user = await requireActiveUser();
+  if (notOwnStartForm(sent, user.id)) return staleStartForm();
   const settings = tiktokSettings();
   if (!settings) return notConnected(user.id, await notSwitchedOn("tiktok"));
   const login = startTikTokLogin({ userId: user.id, now: new Date(), settings });

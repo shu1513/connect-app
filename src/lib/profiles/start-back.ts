@@ -27,6 +27,15 @@ type Jar = Awaited<ReturnType<typeof cookies>>;
  * Called where a sign-in starts. `sent`: what the pressed button's form sent. The form on `/start` says so; any
  * other press takes a note left from an unfinished sign-in away, so that it is never read for another one.
  */
+/**
+ * True when a form pressed on `/start` was drawn for another account than the one signed in now: a tab left open
+ * while someone else signed in in this browser. Its press starts nothing for that other account (no sign-in at a
+ * network, no ID check, no payout form). A form of any other page names no owner and is not judged here.
+ */
+export function notOwnStartForm(sent: unknown, userId: string): boolean {
+  return sent instanceof FormData && sent.get("from") === "start" && sent.get("owner") !== userId;
+}
+
 export function noteStartBack(jar: Jar, network: Network, sent: unknown, maxAgeSeconds: number): void {
   if (sent instanceof FormData && sent.get("from") === "start") jar.set(COOKIE, "start", { httpOnly: true, secure: true, sameSite: "lax", path: pathOf(network), maxAge: maxAgeSeconds });
   else jar.delete({ name: COOKIE, path: pathOf(network) });

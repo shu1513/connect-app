@@ -280,6 +280,24 @@ points. Nine were taken, one in part:
 After the fixes the same checks were run again (types, lint, all unit tests, `two-steps-check`, `journey-check`,
 `youtube-sign-in-check`, `app-hosting-check`), and the hours screen was walked by hand once more.
 
+**CodeRabbit's review (pull request 714, 26 December 2026).** Seven points, six taken:
+
+1. *The buttons `/start` shares with the Hosting page (the sign-in at a network, and the one button of step 3)
+   did not say whose they are.* Taken: they carry it too, and pressed from a tab drawn for another account they
+   start nothing: no sign-in, no ID check, no agreement written down, no payout form.
+2. *A payout form that could not be opened from `/start` said so on the Hosting page.* Taken: it says so where
+   the button was pressed.
+3. *A paused host's link "Available hours" led through `/start` to the page about the pause.* Taken: for a paused
+   account the links lead to the old places.
+4. *A refused price on the way back returned to the first part, away from the price.* Taken.
+5. *Saving the time zone wrote her other calendar choices again, as they were read a moment before.* Taken: only
+   the time zone is written.
+6. *A sign-in that finishes the last thing still open lost its sentence* (for YouTube: that her new videos show as
+   posts). Taken: the sentence goes along to the Hosting page.
+7. *When a save of a profile that already exists is refused, her other changes on that form are not kept.* Not
+   taken: such a refusal is rare (the browser checks the same limits first), the form has five short fields, and
+   keeping a second draft would need its own rule for when it is forgotten.
+
 ## How it is built
 
 - `src/app/start/page.tsx`: reads the same facts as "Getting started" (`startFacts`, `startPlan`,

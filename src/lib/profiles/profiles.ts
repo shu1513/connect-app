@@ -169,19 +169,29 @@ export async function freeHandleFor(displayName: string): Promise<string | null>
 }
 
 /**
+ * What is wrong with her name, her text or her languages, or null: the fields of "Set up my profile" that a host
+ * who came back to it can still change (her page's address is fixed by then). The same checks that saving runs.
+ */
+export function wordsProblem(input: { displayName: string; about: string; languages: readonly string[] }): ProfileError | null {
+  try {
+    checkedWords(input);
+    checkedLanguages(input.languages);
+    return null;
+  } catch (error) {
+    if (error instanceof ProfileError) return error;
+    throw error;
+  }
+}
+
+/**
  * What is wrong with the first of the two parts of the form she applies with (her name, her page's address, her
  * text, her languages), or null: asked when she presses "Continue" there, so that an address someone else has is
  * said on that screen and not one screen later (plans/181, "Is it taken?"). It writes nothing; the same checks are
  * made again where her profile is made.
  */
 export async function firstPartProblem(input: { handle: string; displayName: string; about: string; languages: readonly string[] }): Promise<ProfileError | null> {
-  try {
-    checkedWords(input);
-    checkedLanguages(input.languages);
-  } catch (error) {
-    if (error instanceof ProfileError) return error;
-    throw error;
-  }
+  const words = wordsProblem(input);
+  if (words) return words;
   const handle = tidyHandle(input.handle);
   const problem = handleProblem(handle);
   if (problem) return new ProfileError(problem.sentence, problem.values);

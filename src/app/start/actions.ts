@@ -1,14 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { calendarOf, CalendarError, saveCalendarChoices } from "@/lib/booking/calendar";
-import { DEFAULT_LENGTHS, readLengths } from "@/lib/booking/rules";
+import { calendarOf, CalendarError, saveCalendarZone } from "@/lib/booking/calendar";
 import type { Language } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { readShown } from "@/legal/accept";
 import { withNotice } from "@/lib/notice";
 import { priceCents } from "@/lib/profiles/hosting-steps";
-import { createHostProfile, firstPartProblem, isHost, ProfileError, updateHostProfile } from "@/lib/profiles/profiles";
+import { createHostProfile, firstPartProblem, isHost, ProfileError, updateHostProfile, wordsProblem } from "@/lib/profiles/profiles";
 import { nextStartScreen, startAddress, type StartScreen } from "@/lib/profiles/start-screens";
 import { startStandOf } from "@/lib/profiles/start-stand";
 import { getUser, requireActiveUser } from "@/lib/session";
@@ -96,16 +95,17 @@ export async function createFromStart(formData: FormData) {
 export async function saveFromStart(formData: FormData) {
   const user = await stepUser(formData);
   const language = await viewerLanguage();
+  const changed = { displayName: typed(formData.get("displayName")), about: typed(formData.get("about")), languages: formData.getAll("languages").map(typed) };
   try {
     await updateHostProfile(user.id, {
-      displayName: typed(formData.get("displayName")),
-      about: typed(formData.get("about")),
+      ...changed,
       pricePer15Cents: priceCents(formData.get("price")),
-      languages: formData.getAll("languages").map(typed),
       sellerKind: typed(formData.get("sellerKind")),
     });
   } catch (error) {
-    to("profile", problemSaid(error, language));
+    // Back on the part that has the field to put right: a refused name, text or language on the first, anything
+    // else (her price, which staff may have capped meanwhile) on the second.
+    to(wordsProblem(changed) ? "profile" : "price", problemSaid(error, language));
   }
   to();
 }
@@ -118,9 +118,9 @@ export async function saveZoneFromStart(formData: FormData) {
   const user = await stepUser(formData);
   const language = await viewerLanguage();
   try {
-    const calendar = await calendarOf(user.id, user.timeZone);
-    const lengths = readLengths(calendar.lengths);
-    await saveCalendarChoices(user.id, { timeZone: typed(formData.get("timeZone")), lengths: lengths.length > 0 ? lengths : [...DEFAULT_LENGTHS], noticeMinutes: calendar.noticeMinutes, horizonWeeks: calendar.horizonWeeks, breakMinutes: calendar.breakMinutes });
+    // (Her calendar is there: opening the screen made it.)
+    await calendarOf(user.id, user.timeZone);
+    await saveCalendarZone(user.id, typed(formData.get("timeZone")));
   } catch (error) {
     to("hours", problemSaid(error, language));
   }

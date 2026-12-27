@@ -55,6 +55,15 @@ export const LOOK_AGAIN = {
 } as const;
 
 /**
+ * Her calendar's time zone alone (the hours screen of `/start`, plans/181): her other choices are not written, so
+ * a change of them made at the same moment elsewhere is never put back.
+ */
+export async function saveCalendarZone(userId: string, timeZone: string): Promise<void> {
+  if (!isCalendarZone(timeZone)) throw new CalendarError(NO.zoneNotListed);
+  await db.update(schema.hostCalendars).set({ timeZone, updatedAt: new Date() }).where(eq(schema.hostCalendars.userId, userId));
+}
+
+/**
  * The host's calendar, created on first use in their own time zone, with calls from 15 minutes to
  * 2 hours. A calendar that already exists is left exactly as it is.
  */
