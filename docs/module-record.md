@@ -26360,3 +26360,24 @@ points are his and which are mine.
   a limit on how often one account may ask (the steps beside it have none, and "Continue" told the same before),
   and a way of its own for the question so that it can never stand in line before "Continue" (one question takes
   about a hundredth of a second, and only one is on its way at a time).
+
+## Her hours right after her price, connecting an account last (27 December 2026)
+
+The founder: "selecting prices and selecting available hours should be right next to each other." Until now a new
+host went: profile, price, "Connect one account", "My available hours", step 3. Now: profile, price, hours,
+account, step 3.
+
+- **Website** (`src/lib/profiles/start-screens.ts`): `nextStartScreen` asks for her hours before her account;
+  `backFrom` follows (hours back to price, account back to hours, step 3 back to her account, or to her hours
+  where no network's sign-in is switched on). With no sign-in switched on she still sets her hours on `/start`
+  first and is then forwarded to the Hosting page. What her page lacks is listed hours first
+  (`hosting-frame-words.ts`), so the Hosting page's one button and the apps' one button lead to her hours first.
+- **Apps**: after a new profile "Continue" leads to her hours, from there to her accounts, from there to the
+  Hosting screen (`guidedAfter`). The hours screen knows only her hours, so its "Continue" asks the server at
+  the press what her page still lacks.
+- Her page goes live by itself when one account counts, as before: it now goes live with hours already in.
+- Check scripts brought in line: `two-steps-check`, `app-hosting-check`, `youtube-sign-in-check` (its host gets
+  hours, so that `/start` is on "Connect one account").
+- Not built, waiting for the founder's word: a new heading for "Connect one account", her photo on that screen
+  once an account is connected, a screen "My page is live" with her link at the end of step 2.
+

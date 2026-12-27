@@ -48,10 +48,19 @@ later and is put where she left off:
 | She has | She sees |
 | --- | --- |
 | no profile yet | "Set up my profile", then "My price" |
-| a profile, no connected account that counts | "Connect one account" |
-| an account, no available hours | "My available hours" |
+| a profile, no available hours | "My available hours" |
+| hours, no connected account that counts | "Connect one account" |
 | all of step 2, step 3 still open | "Verify who I am and set up payouts" |
 | everything | the Hosting page (`/start` forwards there) |
+
+**Her hours right after her price, her account last** (the founder, 27 December 2026: "selecting prices and
+selecting available hours should be right next to each other"). Until then "Connect one account" stood between
+the two. The order is now: her profile, her price, her hours, one account, then step 3. Her page goes live by
+itself when one account counts, as before, so it now goes live with her hours already in. The Hosting page's one
+green button and the apps' guided way after a new profile follow the same order (apps: her hours, then her
+accounts, then the Hosting screen). Not built with this, they wait for the founder's word: a new heading for
+"Connect one account", her photo on that screen once an account is connected, and a screen "My page is live"
+with her link at the end of step 2.
 
 What she has is read afresh after every save, so a screen is never shown twice by mistake. Someone who connected
 an account as a customer before (plan 129) has one already: her page goes live when her profile is made, and
@@ -63,7 +72,8 @@ a profile that was declined or suspended; an ID check that gave an age under 18;
 change of country (plan 83). A person whose account is paused is sent to the page about the pause, as everywhere;
 the Hosting page forwards to `/start` only a person `/start` would show a screen to, so nobody is sent back and
 forth. If Instagram, YouTube and TikTok sign-in are all switched off, "Connect one account" has nothing to
-offer: `/start` forwards to the Hosting page.
+offer: `/start` forwards to the Hosting page (since the new order: once her hours are in, which she sets on
+`/start` either way).
 
 "Start" on "Become a host" today counts every page that is live as finished. A page can be live with no hours
 and no payouts: for her the button reads "Continue setup" and leads to `/start`.
@@ -109,9 +119,10 @@ Each screen after the first has "‹ Back" at the top.
   page's address and her country are not on these two screens any more (as built: not shown at all, they stand
   on her Hosting page, where her country is changed, plan 83). The line about the Host Agreement is not shown a
   second time: she has accepted.
-- "Back" from "My available hours" shows "Connect one account" with the account she connected and the buttons
-  for the others.
-- "Back" from step 3 shows "My available hours".
+- "Back" from "My available hours" shows "My price" (since 27 December 2026; before, "Connect one account").
+- "Back" from "Connect one account" shows "My available hours".
+- "Back" from step 3 shows "Connect one account" with the account she connected and the buttons for the others
+  ("My available hours" where no network's sign-in is switched on).
 
 A step at the left stays words, never a button (plan 180).
 
@@ -197,7 +208,8 @@ standing rule that the apps get everything).
 
 1. **The pages**: `/start` with its screens, going back, the links that lead there, the address filled in,
    "Languages I speak", the Hosting page without the form. In the apps: after "Save" on the profile screen the
-   app leads on to her accounts, then her hours, then the one button of step 3, the screens it already has;
+   app leads on to her accounts, then her hours (since 27 December 2026: her hours, then her accounts), then the
+   one button of step 3, the screens it already has;
    "Languages I speak"; the address filled in.
 2. **No tick**, on the website and in the apps, and the new Host Agreement version (1.3).
 
