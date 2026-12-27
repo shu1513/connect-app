@@ -89,7 +89,7 @@ const loadAsked = cache(async (hostId: string) => {
   const { offer } = await loadOffer(hostId);
   if (!offer || !canBeAsked(offer, (await switches()).requestsOff, todayIn(offer.timeZone, new Date()))) return null;
   const minutes = firstLength(offer.lengths);
-  return minutes === null ? null : { minutes, pricePer15Cents: offer.pricePer15Cents, lengths: offer.lengths };
+  return minutes === null ? null : { minutes, pricePer15Cents: offer.pricePer15Cents, currency: offer.currency, lengths: offer.lengths };
 });
 
 export async function generateMetadata(props: PageProps<"/h/[handle]">): Promise<Metadata> {
@@ -488,7 +488,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             ) : (
               <>
                 <p className="mt-2 font-medium" data-now-price="by-the-minute">
-                  {payAfterPrice(formatMoney(now.offer.pricePer15Cents), formatMoney(perMinuteCents(now.offer.pricePer15Cents)), "customer", callNow)}
+                  {payAfterPrice(formatMoney(now.offer.pricePer15Cents, now.offer.currency), formatMoney(perMinuteCents(now.offer.pricePer15Cents), now.offer.currency), "customer", callNow)}
                 </p>
                 {/* A plain link, so the page is loaded again and the browser brings the open box on screen. */}
                 <p className="mt-4 text-sm">
@@ -509,7 +509,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                 <select name="length" defaultValue={firstLength(now.lengths) ?? undefined} className={lengthList}>
                   {now.lengths.map((minutes) => (
                     <option key={minutes} value={minutes}>
-                      {lengthChoiceIn({ page: said, lengths }, minutes, now.offer.pricePer15Cents, language)}
+                      {lengthChoiceIn({ page: said, lengths }, minutes, now.offer.pricePer15Cents, language, now.offer.currency)}
                     </option>
                   ))}
                 </select>
@@ -556,7 +556,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                 )}
               </p>
             )}
-            <CallLengths href={(minutes) => `/h/${profile.handle}?length=${minutes}#ask`} section="ask" lengths={offer.lengths} chosen={chosen} price={(minutes) => lengthPrice(minutes, offer.pricePer15Cents)} language={language} />
+            <CallLengths href={(minutes) => `/h/${profile.handle}?length=${minutes}#ask`} section="ask" lengths={offer.lengths} chosen={chosen} price={(minutes) => lengthPrice(minutes, offer.pricePer15Cents, offer.currency)} language={language} />
             {starts.length === 0 ? (
               <p className="mt-4 text-sm opacity-70">{said.noTimes}</p>
             ) : (

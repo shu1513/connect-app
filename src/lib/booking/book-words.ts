@@ -63,8 +63,8 @@ export function tooSoonKeptWhySaid(said: BookSaid): string {
 }
 
 /** The price of the booked length, and nothing else (the founder, 13 December 2026): "$50.00 for 30 minutes". That less is charged when the host is late or leaves early is said in the points. */
-export function priceSaid(said: BookSaid, totalCents: number, minutes: number): string {
-  return totalCents > 0 ? say(said.book.price, { price: formatMoney(totalCents), length: lengthSaid(said.lengths, minutes, said.language) }, said.language) : said.book.priceNone;
+export function priceSaid(said: BookSaid, totalCents: number, minutes: number, currency?: string): string {
+  return totalCents > 0 ? say(said.book.price, { price: formatMoney(totalCents, currency), length: lengthSaid(said.lengths, minutes, said.language) }, said.language) : said.book.priceNone;
 }
 
 /** In place of the promise and the button, when the person is already taken at the kept time by something of their own. */
@@ -201,13 +201,15 @@ export function bookPoints(
     kept?: boolean;
     /** With `kept`: the time is one the host proposed among others (plans/131). It is hers to give, but not kept for the person until they book. */
     proposed?: boolean;
+    /** The money of her price (plans/182, part 5); US dollars when left out. */
+    currency?: string;
   },
   said: BookSaid = ENGLISH_BOOK,
 ): Part[][] {
   const { terms, language } = said;
   const words = said.book.points;
   const host = input.hostName;
-  const total = formatMoney(input.totalCents);
+  const total = formatMoney(input.totalCents, input.currency);
   const paid = input.totalCents > 0;
   const parts = (sentence: string, values: Values = {}, moments: Record<string, string> = {}): Part[] => sentenceParts(sentence, values, moments, language);
   // `kept`: a time the host keeps for this person (plans/56, decision 7). The call is fixed as soon as the request is
@@ -313,9 +315,9 @@ function inARow(said: BookSaid, sentences: readonly string[]): string {
  * one typed now (`"new"`), or a saved card by its name ("Visa ending 4242"). Without `how` it is the part for the
  * phone app's tick box (`cardTermsWords`), which says the first and the last sentence itself.
  */
-export function cardTermsMore(totalCents: number, kept = false, how: { button: string; card: "new" | { label: string } } | null = null, said: BookSaid = ENGLISH_BOOK): string {
+export function cardTermsMore(totalCents: number, kept = false, how: { button: string; card: "new" | { label: string } } | null = null, said: BookSaid = ENGLISH_BOOK, currency?: string): string {
   const { terms, language } = said;
-  const total = formatMoney(totalCents);
+  const total = formatMoney(totalCents, currency);
   const rest = [say(kept ? terms.heldAwayKept : terms.heldAwayRequest, { total }, language), terms.moreTime, terms.removeCard];
   if (!how) return inARow(said, rest);
   const allow =
@@ -330,9 +332,9 @@ export function cardTermsMore(totalCents: number, kept = false, how: { button: s
  * plans/121-saved-cards.md: what that screen shows must be true, and a card typed there is saved too.
  * Part of the wording CARD_CONSENT_VERSION names.
  */
-export function cardTermsWords(totalCents: number, kept = false, said: BookSaid = ENGLISH_BOOK): string {
+export function cardTermsWords(totalCents: number, kept = false, said: BookSaid = ENGLISH_BOOK, currency?: string): string {
   // A time the host keeps for the person is booked when the card is saved: nothing waits to be accepted, and the words do not say so.
-  return inARow(said, [say(kept ? said.terms.tickAllowKept : said.terms.tickAllowRequest, { app: APP_NAME, total: formatMoney(totalCents) }, said.language), said.terms.tickFourteenDays]);
+  return inARow(said, [say(kept ? said.terms.tickAllowKept : said.terms.tickAllowRequest, { app: APP_NAME, total: formatMoney(totalCents, currency) }, said.language), said.terms.tickFourteenDays]);
 }
 
 /**

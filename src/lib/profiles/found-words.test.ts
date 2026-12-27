@@ -10,6 +10,17 @@ const address = "https://creatorblvd.com/h/maya";
 
 const offer = { takesRequests: true, pricePer15Cents: 2000, lengths: [15, 30], weekly: [{ membersOnly: false }], dates: [] };
 
+describe("a host whose price is in her own money (plans/182, part 5)", () => {
+  it("the line names her money, and machines are told its three letters", () => {
+    expect(foundLine(maya, { ...first, currency: "aud" })).toContain("A$40.00 for 30 minutes.");
+    expect(foundLine(maya, { ...first, currency: "usd" })).toBe(foundLine(maya, first));
+    const offers = (currency?: string) => JSON.stringify(foundFacts(maya, { address, photo: null, asked: { pricePer15Cents: 2000, lengths: [30], ...(currency ? { currency } : {}) } }));
+    expect(offers("aud")).toContain('"price":"40.00","priceCurrency":"AUD"');
+    expect(offers("usd")).toBe(offers());
+    expect(offers()).toContain('"priceCurrency":"USD"');
+  });
+});
+
 describe("whether her page invites a stranger to book (plans/165, rule 8)", () => {
   it("does when she takes calls, can be paid, and has ordinary hours", () => {
     expect(canBeAsked(offer, false, "2026-12-22")).toBe(true);

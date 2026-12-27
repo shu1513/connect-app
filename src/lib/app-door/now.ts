@@ -165,8 +165,8 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
     const full = fresh.length >= MAX_SAVED_CARDS;
     // The cards the box offers: a prepaid card cannot pay for a call now, and is not in the list.
     const usable = fresh.filter((card) => !notForNow.includes(card.id));
-    const per15 = formatMoney(offer.pricePer15Cents);
-    const perMinute = formatMoney(perMinuteCents(offer.pricePer15Cents));
+    const per15 = formatMoney(offer.pricePer15Cents, offer.currency);
+    const perMinute = formatMoney(perMinuteCents(offer.pricePer15Cents), offer.currency);
     return {
       kind: "now",
       heading: hostHeading(name, profile.socials[0]),
@@ -207,7 +207,7 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
       idLine,
       button: nowButton(said, paid),
       requestKey: newRequestKey(now),
-      seen: { price: offer.pricePer15Cents },
+      seen: { price: offer.pricePer15Cents, currency: offer.currency },
     };
   }
   return {
@@ -218,7 +218,7 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
     // The length in words, as the screen shows it under "Length": "30 minutes". Always in minutes, as the screen
     // wrote it itself before ("90 minutes", never "1 hour 30 minutes").
     length: minutesSaid(words(language, "home"), page.minutes, language),
-    price: priceSaid(booking, page.totalCents, page.minutes),
+    price: priceSaid(booking, page.totalCents, page.minutes, offer.currency),
     // What is being asked for, in the words the app stores' rules turn on. A call now can be cancelled for free until it starts.
     what: whatIsAskedFor(paid, 0, false, booking),
     pointsTitle: said.now.pointsTitle,
@@ -231,6 +231,6 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
     button: nowButton(said, paid),
     // Made here, as for a booked call: sent twice with it, a request counts once.
     requestKey: newRequestKey(now),
-    seen: { price: offer.pricePer15Cents },
+    seen: { price: offer.pricePer15Cents, currency: offer.currency },
   };
 }

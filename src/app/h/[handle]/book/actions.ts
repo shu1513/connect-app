@@ -25,6 +25,8 @@ export type RequestAsked = {
   requestKey: string;
   /** What the box showed. If the host has changed either since, nothing is sent. */
   seenPrice: number;
+  /** The money the price was shown in (plans/182, part 5). If it is another one by now, nothing is sent. */
+  seenCurrency: string;
   seenFreeCancel: number;
   /** Which wording about the card the box showed (a paid call). If it has been changed since, nothing is sent. */
   cardTermsVersion: string | null;
@@ -74,7 +76,7 @@ export async function makeRequest(asked: RequestAsked): Promise<RequestAnswer> {
       note: text(asked.note),
       requestKey,
       agreedToCardTerms: true,
-      seen: { pricePer15Cents: Number(asked.seenPrice), freeCancelMinutes: Number(asked.seenFreeCancel), cardTermsVersion: typeof asked.cardTermsVersion === "string" ? asked.cardTermsVersion : null },
+      seen: { pricePer15Cents: Number(asked.seenPrice), freeCancelMinutes: Number(asked.seenFreeCancel), cardTermsVersion: typeof asked.cardTermsVersion === "string" ? asked.cardTermsVersion : null, currency: text(asked.seenCurrency) },
       ...(kept !== undefined ? { keptTimeId: kept } : {}),
       ...(kept === undefined && typeof asked.proposal === "string" ? { proposalId: asked.proposal } : {}),
       savedCardId: typeof asked.savedCardId === "string" ? asked.savedCardId : null,

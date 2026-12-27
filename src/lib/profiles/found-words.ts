@@ -23,7 +23,7 @@ export const SITE_LINE = "Book a private one-on-one video call with a creator.";
 type Account = { label: string; name: string; url: string; lasting: string | null };
 type Found = { displayName: string; about: string; socials: Account[] };
 /** Her first length and her price, when a stranger can ask her for a call (`canBeAsked`); otherwise null. */
-type First = { minutes: number; pricePer15Cents: number } | null;
+type First = { minutes: number; pricePer15Cents: number; /** The money of her price; US dollars when left out. */ currency?: string } | null;
 
 /**
  * Whether her page invites a stranger to book (rule 8): she takes calls, she can be asked (also before Stripe has
@@ -82,7 +82,7 @@ function cutAtWord(text: string, max: number): string {
  */
 export function foundLine(host: Found, first: First): string {
   const starts = [nameAndAccount(host), host.displayName].map((who) =>
-    first ? `Book a private one-on-one video call with ${who} on ${APP_NAME}. ${lengthPrice(first.minutes, first.pricePer15Cents)} for ${lengthWords(first.minutes)}.` : `${who} on ${APP_NAME}, for private one-on-one video calls.`,
+    first ? `Book a private one-on-one video call with ${who} on ${APP_NAME}. ${lengthPrice(first.minutes, first.pricePer15Cents, first.currency)} for ${lengthWords(first.minutes)}.` : `${who} on ${APP_NAME}, for private one-on-one video calls.`,
   );
   const start = starts.find((one) => Array.from(one).length <= FOUND_LINE_MAX) ?? starts[1];
   const about = oneLine(host.about);
@@ -107,7 +107,7 @@ const dollars = (cents: number) => (cents / 100).toFixed(2);
  * book, from the same answer as the title and the line, and null when there is nothing to book (rule 8).
  * `address` is the page's main address (rule 13).
  */
-export function foundFacts(host: Found, page: { address: string; photo: string | null; asked: { lengths: readonly number[]; pricePer15Cents: number } | null }) {
+export function foundFacts(host: Found, page: { address: string; photo: string | null; asked: { lengths: readonly number[]; pricePer15Cents: number; currency?: string } | null }) {
   const person = `${page.address}#person`;
   const names = accountNames(host.socials);
   const about = oneLine(host.about);
@@ -145,7 +145,8 @@ export function foundFacts(host: Found, page: { address: string; photo: string |
                   "@type": "Offer",
                   name: lengthWords(minutes),
                   price: dollars(bookedTotalCents(page.asked!.pricePer15Cents, minutes * 60)),
-                  priceCurrency: "USD",
+                  // The money of her price, as machines name it: "USD", "AUD" (plans/182, part 5).
+                  priceCurrency: (page.asked!.currency ?? "usd").toUpperCase(),
                   url: page.address,
                 })),
             }

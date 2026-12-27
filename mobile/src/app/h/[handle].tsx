@@ -298,7 +298,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
     return (
       <IntoSight key={`${start} ${minutes}${part ? " part" : ""}`} on={!part && first?.start === start}>
         <ShownZone.Provider value={pickedZone}>
-          <RequestBox handle={handle} time={part ? { start, length: minutes, part: true } : { start, length: minutes }} kept={null} onSent={next ? () => toStars(next, true) : undefined} />
+          <RequestBox handle={handle} time={part ? { start, length: minutes, part: true } : { start, length: minutes }} kept={null} shownPrice={part ? undefined : (page?.ask.lengths.find((one) => one.minutes === minutes)?.price ?? undefined)} onSent={next ? () => toStars(next, true) : undefined} />
         </ShownZone.Provider>
       </IntoSight>
     );
@@ -531,7 +531,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
               </Words>
             ) : null}
             {/* One button for each length that fits right now, with its price, as the server wrote it; or the one button of a call with no length. Not on her own page. */}
-            {page.own ? null : payAfter ? nowOpen ? <RequestBox now handle={handle} time={null} kept={null} /> : <Button label={payAfter.button} onPress={() => callNow(null)} /> : availableNow.lengths.map((one) => <Button key={one.minutes} label={say(said.callNowLength, { choice: one.words }, language)} onPress={() => callNow(one.minutes)} />)}
+            {page.own ? null : payAfter ? nowOpen ? <RequestBox now handle={handle} time={null} kept={null} shownPrice={payAfter.price} /> : <Button label={payAfter.button} onPress={() => callNow(null)} /> : availableNow.lengths.map((one) => <Button key={one.minutes} label={say(said.callNowLength, { choice: one.words }, language)} onPress={() => callNow(one.minutes)} />)}
           </View>
         ) : null}
 

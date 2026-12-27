@@ -28,6 +28,8 @@ export type SearchResult = {
   displayName: string;
   about: string;
   pricePer15Cents: number;
+  /** The money of her price (plans/182, part 5). */
+  priceCurrency: string;
   /** The codes of the languages the host can hold a call in (languages.ts). Empty for a host who has not chosen yet. */
   languages: string[];
   /** Her confirmed accounts, the one proven first at the front: that one is the card's heading (plans/62-stand-in-hosts.md, decision 28). */
@@ -86,6 +88,7 @@ const cardColumns = {
   displayName: schema.hostProfiles.displayName,
   about: schema.hostProfiles.about,
   pricePer15Cents: schema.hostProfiles.pricePer15Cents,
+  priceCurrency: schema.hostProfiles.priceCurrency,
   languages: schema.hostProfiles.languages,
 };
 
@@ -103,11 +106,12 @@ async function cardDetails(ids: string[], now: Date) {
   const socialsOf = (userId: string) => socials.filter((s) => s.userId === userId && isNetwork(s.network));
   return {
     names: (userId: string) => socialsOf(userId).map((s) => s.nameKey),
-    card: (host: { userId: string; handle: string; displayName: string; about: string; pricePer15Cents: number; languages: string[] }): SearchResult => ({
+    card: (host: { userId: string; handle: string; displayName: string; about: string; pricePer15Cents: number; priceCurrency: string; languages: string[] }): SearchResult => ({
       handle: host.handle,
       displayName: host.displayName,
       about: host.about,
       pricePer15Cents: host.pricePer15Cents,
+      priceCurrency: host.priceCurrency,
       languages: host.languages,
       socials: socialsOf(host.userId).map((s) => ({ network: s.network as Network, label: NETWORKS[s.network as Network].label, name: s.nameKey })),
       rating: ratings.get(host.userId) ?? null,

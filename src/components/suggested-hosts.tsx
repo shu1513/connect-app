@@ -43,7 +43,7 @@ function Card({ day, host, language }: { day: string; host: SuggestedHost; langu
               <Rating shown={host.rating} words={words(language, "small")} language={language} /> ·{" "}
             </>
           )}
-          {cardPrice(card, host.pricePer15Cents, language)}
+          {cardPrice(card, host.pricePer15Cents, language, host.priceCurrency)}
         </p>
         {languages.length > 0 && <p className="text-[#57534e]">{cardLanguages(card, languages, language)}</p>}
         <p className="mt-1" data-suggested-open={host.open.availableNow ? "now" : "later"}>

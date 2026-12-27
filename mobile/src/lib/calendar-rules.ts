@@ -123,7 +123,7 @@ export function isCalendar(value: unknown): value is AppCalendar {
   if (!hasTexts(zone, ["label", "hint", "saved"]) || !isTexts(zone.zones) || (zone.common !== undefined && !isZoneChoices(zone.common))) return false;
   if (!hasTexts(lengths, ["label", "shortestLabel", "longestLabel", "hint"]) || !isChoices(lengths.choices) || !isNumber(lengths.shortest) || !isNumber(lengths.longest)) return false;
   // Her lengths for typing (plans/146-three-typed-call-lengths.md). A server from before them sends none of these parts; one that sends them sends them all.
-  if (lengths.offered !== undefined && !(Array.isArray(lengths.offered) && lengths.offered.every(isNumber) && isNumber(lengths.most) && isNumber(lengths.min) && isNumber(lengths.max) && (lengths.pricePer15Cents === null || isNumber(lengths.pricePer15Cents)) && hasTexts(lengths, ["minutesLabel", "priceLabel", "add", "remove"]))) return false;
+  if (lengths.offered !== undefined && !(Array.isArray(lengths.offered) && lengths.offered.every(isNumber) && isNumber(lengths.most) && isNumber(lengths.min) && isNumber(lengths.max) && (lengths.pricePer15Cents === null || isNumber(lengths.pricePer15Cents)) && (lengths.currency === undefined || typeof lengths.currency === "string") && hasTexts(lengths, ["minutesLabel", "priceLabel", "add", "remove"]))) return false;
   if (!hasTexts(notice, ["label", "hint"]) || !isChoices(notice.choices) || !isNumber(notice.saved)) return false;
   if (!hasTexts(horizon, ["label"]) || !isChoices(horizon.choices) || !isNumber(horizon.saved)) return false;
   return hasTexts(rest, ["label", "hint"]) && isChoices(rest.choices) && isNumber(rest.saved);
@@ -286,8 +286,8 @@ export function lengthOf(typed: string, lengths: { min?: number; max?: number })
  * to the nearest cent. The same arithmetic as the server's `bookedTotalCents` (src/lib/payments/pricing.ts), which
  * the app's bundler cannot read; a test here holds the two to the same amounts.
  */
-export function lengthPriceWords(pricePer15Cents: number, minutes: number): string {
-  return moneyText(Math.floor((2 * pricePer15Cents * minutes + 15) / 30));
+export function lengthPriceWords(pricePer15Cents: number, minutes: number, currency?: string): string {
+  return moneyText(Math.floor((2 * pricePer15Cents * minutes + 15) / 30), currency);
 }
 
 /** The words of a choice, for showing what is chosen now. */

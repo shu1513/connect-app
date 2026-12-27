@@ -23,12 +23,15 @@ import { bookedTotalCents } from "@/lib/payments/pricing";
 export function CallLengthsField({
   saved,
   pricePer15Cents,
+  currency,
   className,
   words,
   lengths,
 }: {
   saved: readonly number[];
   pricePer15Cents: number | null;
+  /** The money of her price (plans/182, part 5); US dollars when left out. */
+  currency?: string;
   className: string;
   words: Pick<HoursWords, "lengthsLabel" | "lengthsMinutes" | "lengthsPrice" | "addLength" | "removeLength">;
   lengths: typeof LENGTH_WORDS;
@@ -78,7 +81,7 @@ export function CallLengthsField({
                 className={`${className} w-full`}
               />
               <span className="text-end" data-call-length-price>
-                {good && pricePer15Cents !== null ? moneyText(bookedTotalCents(pricePer15Cents, minutes * 60)) : ""}
+                {good && pricePer15Cents !== null ? moneyText(bookedTotalCents(pricePer15Cents, minutes * 60), currency) : ""}
               </span>
               {rows.length > 1 ? (
                 <button type="button" aria-label={words.removeLength} onClick={() => setRows((now) => now.filter((one) => one.key !== row.key))} className="flex h-11 w-11 items-center justify-center rounded border border-neutral-400 text-lg leading-none">

@@ -6,7 +6,7 @@ import type { AppBookSent, AppBooking, AppBookSummary, AppCardStep } from "../..
 import { BookingHeading } from "@/hosts/heading";
 import { ask, unreachable } from "@/lib/api";
 import { say } from "../../../src/lib/home/say";
-import { approveOf, bookCard, chosenCard, foldedPoints, isBooking, isBookSummary, isCardStep, isId, NEW_CARD, nowBox } from "@/lib/book-rules";
+import { approveOf, bookCard, chosenCard, foldedPoints, isBooking, isBookSummary, isCardStep, isId, NEW_CARD, nowBox, priceIsNews } from "@/lib/book-rules";
 import { approveSavedCard, isNewestCardField, newCardField, readyForCardField, saveTypedCard } from "@/lib/card";
 import { useWatch } from "@/lib/here";
 import { localSpan } from "@/lib/home-rules";
@@ -43,7 +43,7 @@ type Sent = { body: Record<string, unknown>; typed: boolean };
  * What the box says itself (the few sentences that are not the server's) is in the language in effect
  * (plans/171, piece 2g; the area "booking"), also in the form for a call right now, which is this same box.
  */
-export function RequestBox({ handle, time, kept, proposal = null, whole = false, now = false, onBack, onSent }: { /** Where to go once the request has reached the host, in place of the request's own screen (plans/157). */ onSent?: () => void; handle: string; /** A call right now that is paid for afterwards (plans/151, part 5b): no time and no note; the box stands under "Available now". */ now?: boolean; time: { start: string; length: number; /** With the member's time left and the rest by card (plans/169): the server then says both parts, and the request is sent as such. */ part?: boolean } | null; kept: string | null; /** A start chosen out of a proposal of other times (plans/131, part 3): the proposal says how long the call is, and the press books it at once. */ proposal?: { id: string; start: string } | null; whole?: boolean; onBack?: () => void }) {
+export function RequestBox({ handle, time, kept, proposal = null, whole = false, now = false, shownPrice, onBack, onSent }: { /** The price the page wrote for this length before the box was opened ("$50.00"): the box says its own price when it is another one by now. */ shownPrice?: string; /** Where to go once the request has reached the host, in place of the request's own screen (plans/157). */ onSent?: () => void; handle: string; /** A call right now that is paid for afterwards (plans/151, part 5b): no time and no note; the box stands under "Available now". */ now?: boolean; time: { start: string; length: number; /** With the member's time left and the rest by card (plans/169): the server then says both parts, and the request is sent as such. */ part?: boolean } | null; kept: string | null; /** A start chosen out of a proposal of other times (plans/131, part 3): the proposal says how long the call is, and the press books it at once. */ proposal?: { id: string; start: string } | null; whole?: boolean; onBack?: () => void }) {
   const colors = useColors();
   // The sign before a line that folds points the way the reading goes on (lib/turn-rules.ts).
   const direction = useDirection();
@@ -114,9 +114,9 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
             ? // Only what the terms ARE, never how a line reads (plans/171, piece 2g): the price line is said in the reader's
               // language, and a change of language alone is no new request. Her price, her rule, the wording's version,
               // the time, the length, and the two parts of a call paid partly with member time.
-              `${answer.data.seen.price} ${answer.data.seen.freeCancel} ${answer.data.cardTermsVersion} ${answer.data.startsAt} ${answer.data.minutes} ${answer.data.part ? `${answer.data.part.memberMinutes}/${answer.data.part.cardCents}` : ""}`
+              `${answer.data.seen.price} ${answer.data.seen.currency ?? ""} ${answer.data.seen.freeCancel} ${answer.data.cardTermsVersion} ${answer.data.startsAt} ${answer.data.minutes} ${answer.data.part ? `${answer.data.part.memberMinutes}/${answer.data.part.cardCents}` : ""}`
             : // (With the saved cards: a card added or removed elsewhere since the first press is for a new request too.)
-              `now ${answer.data.seen.price} ${answer.data.minutes} ${answer.data.payAfter ? "after" : ""} ${nowBox(answer.data)?.version ?? ""} ${(nowBox(answer.data)?.card.saved ?? []).map((one) => one.id).join(",")}`;
+              `now ${answer.data.seen.price} ${answer.data.seen.currency ?? ""} ${answer.data.minutes} ${answer.data.payAfter ? "after" : ""} ${nowBox(answer.data)?.version ?? ""} ${(nowBox(answer.data)?.card.saved ?? []).map((one) => one.id).join(",")}`;
         // Her price or her rule changed since a request was begun here: what the box says now is for a new request.
         if (draft.current && terms !== shownTerms.current) draft.current = null;
         shownTerms.current = terms;
@@ -524,7 +524,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
             <Text style={styles.bold}>{summary.price}</Text>
           </Words>
         </>
-      ) : summary.kind === "ok" && summary.part ? (
+      ) : (summary.kind === "ok" && summary.part) || priceIsNews(shownPrice, summary.price) ? (
         // Under her calendar too: the two parts this very box sends, as they stand now (plans/169).
         <Words>
           <Text style={styles.bold}>{summary.price}</Text>

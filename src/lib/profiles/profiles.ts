@@ -622,6 +622,8 @@ export type PublicProfile = {
   displayName: string;
   about: string;
   pricePer15Cents: number;
+  /** The money of her price (plans/182-a-hosts-own-currency.md). */
+  priceCurrency: string;
   freeCancelMinutes: number;
   /** The codes of the languages the host can hold a call in (languages.ts). Empty for a host who has not chosen yet. */
   languages: string[];
@@ -646,6 +648,7 @@ export async function publicProfile(typedHandle: string): Promise<PublicProfile 
       displayName: schema.hostProfiles.displayName,
       about: schema.hostProfiles.about,
       pricePer15Cents: schema.hostProfiles.pricePer15Cents,
+      priceCurrency: schema.hostProfiles.priceCurrency,
       languages: schema.hostProfiles.languages,
       freeCancelMinutes: schema.hostSettings.freeCancelMinutes,
     })
@@ -673,6 +676,7 @@ export async function publicProfile(typedHandle: string): Promise<PublicProfile 
     displayName: row.displayName,
     about: row.about,
     pricePer15Cents: row.pricePer15Cents,
+    priceCurrency: row.priceCurrency,
     freeCancelMinutes: row.freeCancelMinutes ?? 0,
     languages: row.languages,
     socials: socials

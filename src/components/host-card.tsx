@@ -53,7 +53,7 @@ export function HostCard({ host, short = false, available = false, language }: {
             <Rating shown={host.rating} words={words(language, "small")} language={language} /> ·{" "}
           </>
         )}
-        {cardPrice(said, host.pricePer15Cents, language)}
+        {cardPrice(said, host.pricePer15Cents, language, host.priceCurrency)}
       </p>
       {languages.length > 0 && <p className="mt-1">{cardLanguages(said, languages, language)}</p>}
       {!short && host.socials.length > 0 && (

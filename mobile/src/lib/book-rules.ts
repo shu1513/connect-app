@@ -142,6 +142,25 @@ export function isCards(data: unknown): data is AppCards {
   return Array.isArray(data.cards) && data.cards.every((one) => isThing(one) && isId(one.id) && isText(one.label) && isText(one.line) && typeof one.expired === "boolean" && typeof one.first === "boolean" && saysWell(one.says));
 }
 
+/**
+ * Whether the box under her calendar must say the price itself (plans/182, part 5): the calendar wrote a price when
+ * her page was read, and the box reads the request's price afresh. When she changed her price, or its money, in
+ * between, the box's own line shows the one that will be agreed to. `shown`: the amount the calendar wrote for
+ * this length ("$50.00"); the box's line holds it in every language ("$50.00 for 30 minutes").
+ */
+export function priceIsNews(shown: string | undefined, price: string): boolean {
+  if (shown === undefined || shown === "") return false;
+  // The amount must stand in the line as a whole: "$50.00" is not in "A$50.00 for 30 minutes" (another money) nor
+  // in "$150.00 for 30 minutes" or "$50.005" (another amount). So nothing that could belong to an amount may
+  // touch it: no letter, digit or money mark before it, no digit after it.
+  for (let at = price.indexOf(shown); at !== -1; at = price.indexOf(shown, at + 1)) {
+    const before = at === 0 ? "" : price[at - 1];
+    const after = price.slice(at + shown.length, at + shown.length + 2);
+    if (!/[\p{L}\p{N}\p{Sc}]/u.test(before) && !/^[.,]?\d/.test(after)) return false;
+  }
+  return true;
+}
+
 export function foldedPoints(summary: Extract<AppBookSummary, { kind: "ok" } | { kind: "now" }>): { view: AppPart[][]; folded: AppPart[][] } {
   if (summary.kind === "now" || !Array.isArray(summary.inView)) return { view: summary.points, folded: [] };
   return { view: summary.points.filter((_, at) => summary.inView.includes(at)), folded: summary.points.filter((_, at) => !summary.inView.includes(at)) };

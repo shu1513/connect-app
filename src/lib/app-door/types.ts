@@ -1212,8 +1212,8 @@ export type AppBookSummary =
       button: string;
       /** Makes a request sent twice count once. The app keeps the first one it was given for as long as the screen stands. */
       requestKey: string;
-      /** The price and the cancelling rule this summary showed, handed back as they are when the request is sent. */
-      seen: { price: number; freeCancel: number };
+      /** The price and the cancelling rule this summary showed, handed back as they are when the request is sent. `currency`: the money of that price (plans/182, part 5); a server from before it sends none. */
+      seen: { price: number; freeCancel: number; currency?: string };
     }
   /** A call right now, with a host who is available now: what the "ok" summary has, without a time, a note or a cancelling rule. */
   | {
@@ -1249,8 +1249,8 @@ export type AppBookSummary =
       idLine: string | null;
       button: string;
       requestKey: string;
-      /** The price this summary showed, handed back as it is when the request is sent. */
-      seen: { price: number };
+      /** The price this summary showed, handed back as it is when the request is sent. `currency`: the money of that price (plans/182, part 5); a server from before it sends none. */
+      seen: { price: number; currency?: string };
     };
 
 /** The card part of a request (see `AppBookSummary`, kind "ok"): the person's saved cards, or the field for a new one. */
@@ -3624,6 +3624,8 @@ export type AppCalendar = {
       min?: number;
       max?: number;
       pricePer15Cents?: number | null;
+      /** The money of that price (plans/182, part 5); a server from before it sends none, and the amounts are US dollars. */
+      currency?: string;
       minutesLabel?: string;
       priceLabel?: string;
       add?: string;

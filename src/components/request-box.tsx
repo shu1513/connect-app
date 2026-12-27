@@ -104,7 +104,7 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
       </section>
     );
   }
-  const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept, proposed: page.proposalId !== null }, said);
+  const points = bookPoints({ hostName: profile.displayName, totalCents: total, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept, proposed: page.proposalId !== null, currency: offer.currency }, said);
   // One line is in view (the founder, 14 December 2026; a kept time has two); the others are in the box too, folded under
   // "Full details" (plans/75-easier-to-use.md, choices V and W). Every point is there once, in its own words.
   const proposed = page.proposalId !== null;
@@ -173,8 +173,8 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
         // Another time is another form: nothing typed for one time is sent for the next. So are other terms (her
         // price or her cancelling rule changed while the box stood open): a request that was begun on the old ones,
         // and whose card the bank refused, is not gone on with under words that now say something else.
-        key={`${startsAt.toISOString()}:${minutes}:${page.keptTimeId ?? ""}:${page.proposalId ?? ""}:${offer.pricePer15Cents}:${offer.freeCancelMinutes}:${total}:${page.part?.memberMinutes ?? ""}`}
-        asked={{ handle: profile.handle, start: startsAt.toISOString(), length: minutes, kept: page.keptTimeId, proposal: page.proposalId, part: page.part ? { memberMinutes: page.part.memberMinutes, cardCents: page.part.cardCents } : null, seenPrice: offer.pricePer15Cents, seenFreeCancel: offer.freeCancelMinutes, cardTermsVersion: paid ? CARD_CONSENT_VERSION : null }}
+        key={`${startsAt.toISOString()}:${minutes}:${page.keptTimeId ?? ""}:${page.proposalId ?? ""}:${offer.pricePer15Cents}:${offer.currency}:${offer.freeCancelMinutes}:${total}:${page.part?.memberMinutes ?? ""}`}
+        asked={{ handle: profile.handle, start: startsAt.toISOString(), length: minutes, kept: page.keptTimeId, proposal: page.proposalId, part: page.part ? { memberMinutes: page.part.memberMinutes, cardCents: page.part.cardCents } : null, seenPrice: offer.pricePer15Cents, seenCurrency: offer.currency, seenFreeCancel: offer.freeCancelMinutes, cardTermsVersion: paid ? CARD_CONSENT_VERSION : null }}
         paid={paid}
         cards={cards}
         full={cards.filter((card) => !card.expired).length >= MAX_SAVED_CARDS}
@@ -188,8 +188,8 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
           card: cardWords(said),
           form: formWords(said),
           termsTitle: book.cardTermsTitle,
-          termsNew: cardTermsMore(total, forKept, { button, card: "new" }, said),
-          termsFor: Object.fromEntries(cards.map((card) => [card.id, cardTermsMore(total, forKept, { button, card: { label: card.label } }, said)])),
+          termsNew: cardTermsMore(total, forKept, { button, card: "new" }, said, offer.currency),
+          termsFor: Object.fromEntries(cards.map((card) => [card.id, cardTermsMore(total, forKept, { button, card: { label: card.label } }, said, offer.currency)])),
         }}
       />
     </section>

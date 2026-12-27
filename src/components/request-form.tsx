@@ -223,7 +223,7 @@ export function RequestForm({ asked, now, notHere, paid, cards, full, publishabl
   if (typed && publishableKey) {
     return (
       // Cards only, and no request exists yet: Stripe's field is drawn for "a card to be saved", and the request's own card step is made at the press.
-      <Elements stripe={stripeFor(publishableKey, language)} options={{ mode: "setup", currency: "usd", allowedPaymentMethodTypes: ["card"] }}>
+      <Elements stripe={stripeFor(publishableKey, language)} options={{ mode: "setup", currency: asked?.seenCurrency ?? now?.seenCurrency ?? "usd", allowedPaymentMethodTypes: ["card"] }}>
         <WithTypedCard send={send} finish={finish} pageAfter={pageAfter} fields={fields} after={after} button={words.button} savedLine={words.card.savedLine} form={words.form} />
       </Elements>
     );

@@ -84,7 +84,7 @@ export async function searchFor(viewer: { id: string } | null, q: unknown, switc
       // For the short rows while someone types: what the typed words found leads (heading.ts, typedHeading).
       matched: typedHeading(host.displayName, host.socials, typed),
       about: host.about,
-      price: cardPrice(card, host.pricePer15Cents, language),
+      price: cardPrice(card, host.pricePer15Cents, language, host.priceCurrency),
       languages: languageNames(host.languages),
       socials: host.socials.map((social) => ({ label: social.label, name: social.name })),
       rating: host.rating ? { average: host.rating.average, count: host.rating.count } : null,
@@ -103,7 +103,7 @@ export async function searchFor(viewer: { id: string } | null, q: unknown, switc
                     handle: host.handle,
                     name: host.displayName,
                     heading: hostHeading(host.displayName, host.socials[0]),
-                    price: cardPrice(card, host.pricePer15Cents, language),
+                    price: cardPrice(card, host.pricePer15Cents, language, host.priceCurrency),
                     rating: host.rating ? { average: host.rating.average, count: host.rating.count } : null,
                     photoId: host.photoId,
                     availableNow: host.availableNow,
@@ -147,7 +147,7 @@ export async function hostPageFor(
   // Her videos as posts, in the asker's language (plans/171, piece 3e).
   const videosIn = { words: words(language, "videos"), language };
   /** One length as the app writes it: with its price in one line, the length alone, and the price alone. */
-  const lengthLine = (minutes: number, pricePer15Cents: number) => ({ minutes, words: lengthChoiceIn({ page: said, lengths }, minutes, pricePer15Cents, language), length: lengthSaid(lengths, minutes, language), price: lengthPrice(minutes, pricePer15Cents) });
+  const lengthLine = (minutes: number, pricePer15Cents: number, currency: string) => ({ minutes, words: lengthChoiceIn({ page: said, lengths }, minutes, pricePer15Cents, language, currency), length: lengthSaid(lengths, minutes, language), price: lengthPrice(minutes, pricePer15Cents, currency) });
   // With memberships switched off for the apps, nobody is a member here: a page that only a member or an invited
   // person may open is then not opened for them either.
   const profile = await hostProfileFor(switches.memberships === "off" ? null : viewer, handle);
@@ -228,7 +228,7 @@ export async function hostPageFor(
     follow: page.follow,
     // ("Message", in the asker's language: plans/171, part 4, piece 4e. The word of the box "Follow up", the area "home-host".)
     message: viewer && switches.messages && (await mayMessageHost(viewer.id, profile.userId)) ? words(language, "home-host").message : null,
-    price: priceWords(profile.pricePer15Cents),
+    price: priceWords(profile.pricePer15Cents, profile.priceCurrency),
     // Her page no longer says whether she is a business or a private person (the founder, 13 December 2026): it is said where a call is asked
     // for, under "Full details". The part stays, empty, because an app built before reads the page only when it is there.
     seller: null,
@@ -237,7 +237,7 @@ export async function hostPageFor(
     confirmId: page.offerIdCheck,
     now: now
       ? {
-          lengths: now.lengths.map((minutes) => lengthLine(minutes, now.offer.pricePer15Cents)),
+          lengths: now.lengths.map((minutes) => lengthLine(minutes, now.offer.pricePer15Cents, now.offer.currency)),
           answerMinutes: NOW.answerMinutes,
           paid: now.offer.pricePer15Cents > 0,
           freshSeconds: NOW_FRESH_SECONDS,
@@ -245,7 +245,7 @@ export async function hostPageFor(
           // price by the minute, one button, in the website's own sentences. (`lengths` is then empty, so a copy of
           // the app from before this shows the box without a button.)
           ...(now.payAfter
-            ? { payAfter: { words: payAfterOffer(profile.displayName, callNow), price: payAfterPrice(formatMoney(now.offer.pricePer15Cents), formatMoney(perMinuteCents(now.offer.pricePer15Cents)), "customer", callNow), button: callNow.now.callNow } }
+            ? { payAfter: { words: payAfterOffer(profile.displayName, callNow), price: payAfterPrice(formatMoney(now.offer.pricePer15Cents, now.offer.currency), formatMoney(perMinuteCents(now.offer.pricePer15Cents), now.offer.currency), "customer", callNow), button: callNow.now.callNow } }
             : {}),
         }
       : null,
@@ -256,7 +256,7 @@ export async function hostPageFor(
       closedMember: closed && memberships && page.unusedBackAt ? memberUnusedBack(page.unusedBackAt, memberWords) : null,
       // No sentence under the heading any more (the founder, 14 December 2026): that she has to accept is said where the call is asked for.
       words: null,
-      lengths: !closed && offer ? offer.lengths.map((minutes) => lengthLine(minutes, offer.pricePer15Cents)) : [],
+      lengths: !closed && offer ? offer.lengths.map((minutes) => lengthLine(minutes, offer.pricePer15Cents, offer.currency)) : [],
       chosen: closed ? null : page.chosen,
       starts: closed ? [] : page.starts.map((start) => start.toISOString()),
       noTimes: !closed && page.starts.length === 0 ? said.noTimes : null,

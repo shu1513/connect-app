@@ -206,4 +206,14 @@ describe("the tick box about the card (plans/120-reserve-and-a-shorter-booking-s
     expect(BOOK_WORDS.send).toBe("Request to book");
     expect(BOOK_WORDS.keptSend).toBe("Book this call");
   });
+  it("a call with a host whose price is in Australian dollars is said in them everywhere (plans/182, part 5)", () => {
+    const points = bookPoints({ ...fixed, totalCents: 10_000, hostToo: false, currency: "aud" }).map(words).join(" ");
+    expect(points).toContain("A$100.00");
+    expect(points).not.toMatch(/(^|[^A])\$100\.00/);
+    expect(cardTermsMore(10_000, false, { button: "Request to book", card: "new" }, undefined, "aud")).toContain("A$100.00");
+    expect(cardTermsWords(10_000, false, undefined, "aud")).toContain("A$100.00");
+    // US dollars, named or not, read as they always did.
+    expect(cardTermsWords(10_000, false, undefined, "usd")).toBe(cardTermsWords(10_000));
+    expect(bookPoints({ ...fixed, totalCents: 10_000, hostToo: false, currency: "usd" })).toEqual(bookPoints({ ...fixed, totalCents: 10_000, hostToo: false }));
+  });
 });

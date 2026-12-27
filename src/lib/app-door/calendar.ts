@@ -126,7 +126,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
   const readLengthsSaved = readLengths(calendar.lengths);
   const lengths = readLengthsSaved.length > 0 ? readLengthsSaved : DEFAULT_LENGTHS;
   // Her price, for the price of a call beside each of her lengths. None for someone with no host page, or a page from when a price of zero was allowed.
-  const [ownProfile] = await db.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, person.id));
+  const [ownProfile] = await db.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents, priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, person.id));
   const ownPrice = ownProfile && ownProfile.pricePer15Cents > 0 ? ownProfile.pricePer15Cents : null;
   const zone = calendar.timeZone;
   const today = todayIn(zone, now);
@@ -216,6 +216,8 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
         min: MIN_LENGTH_MINUTES,
         max: MAX_LENGTH_MINUTES,
         pricePer15Cents: ownPrice,
+        // The money of that price (plans/182, part 5): the screen writes the amounts in it.
+        ...(ownProfile ? { currency: ownProfile.priceCurrency } : {}),
         minutesLabel: said.lengthsMinutes,
         priceLabel: said.lengthsPrice,
         add: said.addLength,

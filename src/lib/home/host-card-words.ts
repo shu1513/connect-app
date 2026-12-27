@@ -22,8 +22,8 @@ export const HOST_CARD_WORDS = {
 } as const;
 
 /** Her price as every card says it: "$25.00 per 15 minutes". */
-export function cardPrice(words: typeof HOST_CARD_WORDS, pricePer15Cents: number, language: string): string {
-  return pricePer15Cents === 0 ? words.freeCalls : say(words.pricePer15, { price: moneyText(pricePer15Cents) }, language);
+export function cardPrice(words: typeof HOST_CARD_WORDS, pricePer15Cents: number, language: string, currency?: string): string {
+  return pricePer15Cents === 0 ? words.freeCalls : say(words.pricePer15, { price: moneyText(pricePer15Cents, currency) }, language);
 }
 
 /** Names in a row, as a card says them: "English, German". Also for the row of her languages on a host's own form (plans/171, piece 3d). */

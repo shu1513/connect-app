@@ -1,4 +1,4 @@
-import { approveOf, bookCard, cardFold, chosenCard, chosenTime, foldedPoints, isBooking, isBookSummary, isCards, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, NEW_CARD, isStripeCheckPage, nowBox, nowLength, plainWords, requestGroupsOf, sameId, tickedFor } from "./book-rules";
+import { approveOf, bookCard, cardFold, chosenCard, chosenTime, foldedPoints, isBooking, isBookSummary, isCards, isCardStep, isDatedNoteDone, isId, isIdentity, isNoteSaved, isRequests, NEW_CARD, isStripeCheckPage, nowBox, nowLength, plainWords, requestGroupsOf, sameId, tickedFor, priceIsNews } from "./book-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
@@ -526,5 +526,30 @@ describe("the box of a call right now, with the card and no box to tick (plans/1
     expect(approveOf({ id: ID, approve: { ...approve, clientSecret: "pi_1MadeUp_secret_MadeUp456" } })).toBeNull();
     expect(approveOf({ id: ID, approve: { ...approve, publishableKey: "sk_test_abc123" } })).toBeNull();
     expect(approveOf({ id: ID, approve: { clientSecret: 4 } })).toBeNull();
+  });
+});
+
+describe("the box under her calendar says the price when it is not the one the calendar shows (plans/182, part 5)", () => {
+  it("says nothing more while the two agree, in any language", () => {
+    expect(priceIsNews("$50.00", "$50.00 for 30 minutes")).toBe(false);
+    expect(priceIsNews("$50.00", "30 Minuten für $50.00")).toBe(false);
+    expect(priceIsNews("A$50.00", "A$50.00 for 30 minutes")).toBe(false);
+    const now = "$50.00 per 15 minutes ($3.33 a minute). You pay for the minutes you talk.";
+    expect(priceIsNews(now, now)).toBe(false);
+  });
+  it("says its own price when her price, or its money, changed after the page was read", () => {
+    expect(priceIsNews("$50.00", "$60.00 for 30 minutes")).toBe(true);
+    expect(priceIsNews("A$50.00", "$50.00 for 30 minutes")).toBe(true);
+    // The same number in another money, or inside a larger amount, is not the amount that was shown.
+    expect(priceIsNews("$50.00", "A$50.00 for 30 minutes")).toBe(true);
+    expect(priceIsNews("$50.00", "30 Minuten für A$50.00")).toBe(true);
+    expect(priceIsNews("$50.00", "$150.00 for 30 minutes")).toBe(true);
+    expect(priceIsNews("$50.00", "$50.005 for 30 minutes")).toBe(true);
+    expect(priceIsNews("$5.00", "$5.00 for 5 minutes")).toBe(false);
+    expect(priceIsNews("$50.00", "$50.00.")).toBe(false);
+  });
+  it("a page that wrote no price for the length asks for nothing", () => {
+    expect(priceIsNews(undefined, "$50.00 for 30 minutes")).toBe(false);
+    expect(priceIsNews("", "$50.00 for 30 minutes")).toBe(false);
   });
 });

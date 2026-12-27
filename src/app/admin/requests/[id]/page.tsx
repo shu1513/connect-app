@@ -49,7 +49,7 @@ export default async function AdminRequestPage(props: PageProps<"/admin/requests
         <div className={line}>
           <dt className="w-32 opacity-70">Price</dt>
           <dd>
-            {request.payAfter ? `${formatMoney(request.pricePer15Cents)} per 15 minutes` : formatMoney(request.totalCents)}
+            {request.payAfter ? `${formatMoney(request.pricePer15Cents, request.currency)} per 15 minutes` : formatMoney(request.totalCents, request.currency)}
             {(request.memberMinutes ?? 0) > 0 ? ` · ${request.memberMinutes} member minutes` : ""}
           </dd>
         </div>

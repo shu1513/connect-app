@@ -70,6 +70,9 @@ describe("the request box, in English as before", () => {
   it("the time, the price and what a call is", () => {
     expect(priceSaid(ENGLISH_BOOK, 5000, 30)).toBe("$50.00 for 30 minutes");
     expect(priceSaid(ENGLISH_BOOK, 250000, 60)).toBe("$2,500.00 for 1 hour");
+    // In the money of the host's price (plans/182, part 5).
+    expect(priceSaid(ENGLISH_BOOK, 5000, 30, "aud")).toBe("A$50.00 for 30 minutes");
+    expect(priceSaid(ENGLISH_BOOK, 5000, 30, "usd")).toBe("$50.00 for 30 minutes");
     expect(say(BOOKING_WORDS.minutesInBrackets, { minutes: 30 }, "en")).toBe("(30 minutes)");
     expect(say(BOOKING_WORDS.minutesInBrackets, { minutes: 1 }, "en")).toBe("(1 minute)");
     expect(whatIsAskedFor(true, 1440)).toBe("A live, private one-on-one video call. It is not recorded.");
