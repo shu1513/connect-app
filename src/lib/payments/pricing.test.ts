@@ -10,9 +10,13 @@ import {
   DEFAULT_FEE_TERMS,
   HIGHEST_TOP_PRICE_PER_15_CENTS,
   hostPriceProblem,
+  isPriceCurrency,
   MAX_PRICE_PER_15_CENTS,
   MIN_CHARGE_CENTS,
   MIN_PRICE_PER_15_CENTS,
+  PAYOUT_FEE_CENTS,
+  PRICE_CURRENCIES,
+  priceLimitsOf,
   reviewChargeLimitCents,
   shortInOwnAccountCents,
   splitAfterRefunds,
@@ -362,3 +366,67 @@ describe("what a host paid in her own name is short of after a refund that faile
   });
 });
 
+
+describe("a price in a money of its own (plans/182, part 1)", () => {
+  it("a price can be in US dollars or Australian dollars, and in nothing else yet", () => {
+    expect([...PRICE_CURRENCIES]).toEqual(["usd", "aud"]);
+    expect(isPriceCurrency("usd")).toBe(true);
+    expect(isPriceCurrency("aud")).toBe(true);
+    for (const other of ["AUD", "gbp", "jpy", "", null, undefined, 5, {}]) expect(isPriceCurrency(other), String(other)).toBe(false);
+  });
+
+  it("the limits in US dollars are the numbers the code has always read by name, and nobody who names no money gets others", () => {
+    const dollars = { minChargeCents: MIN_CHARGE_CENTS, minPricePer15Cents: MIN_PRICE_PER_15_CENTS, maxPricePer15Cents: MAX_PRICE_PER_15_CENTS, highestTopPricePer15Cents: HIGHEST_TOP_PRICE_PER_15_CENTS, stripeMaxChargeCents: STRIPE_MAX_CHARGE_CENTS, payoutFeeCents: PAYOUT_FEE_CENTS };
+    expect(priceLimitsOf("usd")).toEqual(dollars);
+    expect(priceLimitsOf()).toEqual(dollars);
+  });
+
+  it("in Australian dollars the numbers are the same: A$1.00 to A$1,000.00, A$2,500.00 at most for one host, A$0.50 Stripe's smallest charge, 25 cents for a collection", () => {
+    expect(priceLimitsOf("aud")).toEqual({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25 });
+  });
+
+  it("a money a price cannot be in has no limits: it is refused, never judged by another money's numbers", () => {
+    expect(() => priceLimitsOf("jpy" as never)).toThrow(/No price limits/);
+    expect(() => hostPriceProblem(2000, undefined, "gbp" as never)).toThrow(/No price limits/);
+  });
+
+  it("a host's price in Australian dollars is refused in Australian dollars", () => {
+    expect(hostPriceProblem(4000, undefined, "aud")).toBeNull();
+    expect(hostPriceProblem(100, undefined, "aud")).toBeNull();
+    expect(hostPriceProblem(99, undefined, "aud")?.message).toBe("Your price must be at least A$1.00 per 15 minutes.");
+    expect(hostPriceProblem(100_001, undefined, "aud")?.message).toMatch(/A\$1,000\.00/);
+    expect(hostPriceProblem(100_001, 175_050, "aud")).toBeNull();
+    expect(hostPriceProblem(175_051, 175_050, "aud")?.message).toMatch(/A\$1,750\.50/);
+    // In US dollars the sentences are what they were.
+    expect(hostPriceProblem(99, undefined, "usd")?.message).toBe(hostPriceProblem(99)?.message);
+    expect(hostPriceProblem(100_001)?.message).toMatch(/[^A]\$1,000\.00/);
+  });
+
+  it("a top price of a host's own is in the money of her price", () => {
+    expect(topPriceOf(null, "aud")).toBe(100_000);
+    expect(topPriceOf({ topPricePer15Cents: 175_050 }, "aud")).toBe(175_050);
+    expect(topPriceProblem(200_000, "aud")).toBeNull();
+    expect(topPriceProblem(100_000, "aud")).toMatch(/up to A\$1,000\.00/);
+    expect(topPriceProblem(250_001, "aud")).toMatch(/is A\$2,500\.00/);
+    expect(topPriceProblem(250_001)).toBe(topPriceProblem(250_001, "usd"));
+  });
+
+  it("a call in Australian dollars is charged by the same rule, and nothing under Stripe's smallest charge there", () => {
+    const call = { pricePer15Cents: 4000, bookedSeconds: 1800, currency: "aud" as const };
+    expect(attendanceChargeCents({ ...call, countedSeconds: 1800 })).toBe(8000);
+    expect(attendanceChargeCents({ ...call, countedSeconds: 900 })).toBe(4000);
+    // 11 seconds at A$40.00 for 15 minutes is 49 cents: under A$0.50, so nothing. 12 seconds is 53 cents.
+    expect(attendanceChargeCents({ ...call, countedSeconds: 11 })).toBe(0);
+    expect(attendanceChargeCents({ ...call, countedSeconds: 12 })).toBe(53);
+    // Without a money it is the US dollar rule, as before.
+    expect(attendanceChargeCents({ pricePer15Cents: 4000, bookedSeconds: 1800, countedSeconds: 11 })).toBe(attendanceChargeCents({ pricePer15Cents: 4000, bookedSeconds: 1800, countedSeconds: 11, currency: "usd" }));
+  });
+
+  it("a collection of Australian-dollar shares takes the Australian collection charge once, from the largest share", () => {
+    const shares = [{ id: "a", shareCents: 7678 }, { id: "b", shareCents: 7530 }];
+    expect(collectionAmounts(shares, { currency: "aud" })).toEqual([{ id: "a", amountCents: 7653, payoutFeeCents: 25 }, { id: "b", amountCents: 7530, payoutFeeCents: 0 }]);
+    expect(collectionAmounts([{ id: "a", shareCents: 25 }], { currency: "aud" })).toBeNull();
+    expect(collectionAmounts([{ id: "a", shareCents: 25 }], { currency: "aud", wholeIfSmall: true })).toEqual([{ id: "a", amountCents: 25, payoutFeeCents: 0 }]);
+    expect(collectionAmounts(shares)).toEqual(collectionAmounts(shares, { currency: "usd" }));
+  });
+});

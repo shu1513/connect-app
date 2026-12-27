@@ -26194,3 +26194,19 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
   `agreed: true` with the versions shown.
 - The door's rule has not changed: a form with `agreed` not true is refused ("Please tick the box…"), which only
   an older copy of the app can still send.
+
+## An amount says whose money it is (plan 182, part 1; 27 December 2026)
+
+- Nothing visible changes. No host can choose a currency yet.
+- `moneyText(cents, currency = "usd")` (`src/lib/home/money.ts`, tested) is the one writer of an amount, for the
+  website and the phone apps: "$80.00" as before, "A$80.00", "¥2,744", "SGD 25.10". It asks the device nothing.
+  `placesOf` lives there too: the yen and Stripe's other whole-unit moneys have no cents; the forint, the Icelandic
+  króna and the Ugandan shilling are counted in hundredths, as Stripe counts them.
+- `ownMoneyText` and `placesOf` (`src/lib/payments/own-money.ts`) read that writer. A test holds it to the old
+  writing for every currency a host's country has.
+- `src/lib/payments/pricing.ts`: `PRICE_CURRENCIES` (`usd`, `aud`), `isPriceCurrency`, `priceLimitsOf(currency)`.
+  Australian dollars have the same six numbers as US dollars (plans/182, decisions 8 and 9; A$0.50 as Stripe's
+  smallest charge was tried in its test mode). `hostPriceProblem`, `topPriceOf`, `topPriceProblem`,
+  `attendanceChargeCents` and `collectionAmounts` take a currency; without one they are US dollars, as before.
+- The Stripe tries of that day (a dispute, a member's month, the smallest and largest charge, collecting, a
+  payment that comes back) are written in `plans/182-a-hosts-own-currency.md`, "The second try".
