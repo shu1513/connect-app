@@ -26291,3 +26291,14 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
   undoes all it writes.
 - Astra checked it (ready with changes): the currency on `owed_by_hand`, the stricter check script, and the list
   of writers that later parts must not forget (in the plan) are from it.
+
+## The two fee lists (plan 182, part 3; 27 December 2026)
+
+- `src/lib/payments/pay-way.ts`: `OWN_MONEY` (Stripe's price in the host's country, in her own money, no
+  exchange), `ownCurrencyOf`, `priceCurrenciesOf`, `paymentTermsFor(country, currency)`,
+  `exactTipTermsFor(country, currency)`, `feeWordsViewFor(country, currency)`. A pair without a fee list throws.
+- `fee-parts.ts`: the fee words in the money of the host's price; no exchange sentence in her own money.
+- `place.ts`: `paymentTermsOfHost(reader, hostId, currency)`. `pricing.ts`: `asPriceCurrency`.
+- `profiles/currency-words.ts`, `fee-said.ts`, `src/app/host/page.tsx`, `app-door/hosting.ts`, `earnings.ts`:
+  read the money of her price. Every profile is `usd`, so every page reads as before.
+- Tested in `own-currency-fees.test.ts` against the amounts of Stripe's test mode.
