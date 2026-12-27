@@ -59,6 +59,8 @@ export const warm = {
   /** The small screens of `/start` (plans/181-steps-on-their-own-pages.md). */
   startBack: "warm-startBack",
   startAddress: "warm-startAddress",
+  startAddressField: "warm-startAddressField",
+  startAddressStand: "warm-startAddressStand",
   startLanguages: "warm-startLanguages",
   startWide: "warm-startWide",
   startPlain: "warm-startPlain",

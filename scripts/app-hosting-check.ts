@@ -22,7 +22,7 @@ import http from "node:http";
 import { and, desc, eq, inArray, isNull, like, sql } from "drizzle-orm";
 import { APP_ORIGIN } from "../src/lib/auth-rules";
 import { APP_HEADER, SIGN_IN_HEADER } from "../src/lib/app-door/rules";
-import type { AppHosting, AppHostingDone, AppHostPage, Refusal } from "../src/lib/app-door/types";
+import type { AppAddressStand, AppHosting, AppHostingDone, AppHostPage, Refusal } from "../src/lib/app-door/types";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 
@@ -231,6 +231,15 @@ async function main() {
     check("a price under $1, and one with a fraction of a cent: refused, never rounded", said(await step(hana, "apply", { ...form, price: "0.99" })) === "refused: Your price must be at least $1.00 per 15 minutes." && said(await step(hana, "apply", { ...form, price: "20.005" })) === "refused: The price must be a whole number of cents.");
     check("no language, a country that is not on the list, a name that is too long as typed: each refused", said(await step(hana, "apply", { ...form, languages: [] })) === "refused: Choose at least one language you can hold a call in." && said(await step(hana, "apply", { ...form, country: "ZZ" })).startsWith("refused: Choose the country") && said(await step(hana, "apply", { ...form, displayName: `${"a".repeat(50)}   ` })).startsWith("refused: Your display name must be"));
     check("nothing was written by any of these", (await profileOf(hana)) === undefined);
+    // "Free" or "Taken" inside the field, while she types (the founder, 27 December 2026).
+    const standOf = async (who: Person | null, sent: Record<string, unknown>) => {
+      const reply = await step(who, "address", sent);
+      const got = reply.json as AppAddressStand | null;
+      return reply.status === 200 && got ? `${got.stand}|${got.said}` : `refused ${reply.status}`;
+    };
+    check("the address she is typing: \"Free\" for one nobody has, also typed with capitals", (await standOf(hana, { handle })) === "free|Free" && (await standOf(hana, { handle: handle.toUpperCase() })) === "free|Free");
+    check("\"Taken\" for one nobody may take; no word for what is no address yet, or for nothing sent", (await standOf(hana, { handle: "admin" })) === "taken|Taken" && (await standOf(hana, { handle: "ab" })) === "|" && (await standOf(hana, { handle: "has space" })) === "|" && (await standOf(hana, {})) === "|");
+    check("nobody signed out is told, and asking wrote nothing", (await standOf(null, { handle })).startsWith("refused ") && (await profileOf(hana)) === undefined);
     check("a paused account cannot apply", await (async () => {
       await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, hana.id));
       const reply = await step(hana, "apply", form);
@@ -256,6 +265,8 @@ async function main() {
     const idStep = after.start?.steps.find((one) => one.key === "identity");
     check("the fourth step is the ID check, and says what it is needed for", after.start?.steps[3]?.key === "identity" && idStep?.words === "Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call." && idStep.note === "You can do it now, so you can accept your first request right away.", `${idStep?.words} | ${idStep?.note}`);
     check("applying a second time, and another person asking for the same handle: refused", said(await step(hana, "apply", form)) === "refused: You already have a host profile." && said(await step(other, "apply", { ...form, displayName: `Other ${RUN}` })) === "refused: That handle is not available.");
+
+    check("her address is now \"Taken\" for anyone else typing it, also with an underscore more or capitals; she herself, a host now, is told nothing", (await standOf(other, { handle })) === "taken|Taken" && (await standOf(other, { handle: handle.toUpperCase() })) === "taken|Taken" && (await standOf(hana, { handle: `free_${RUN}`.slice(0, 30) })) === "|");
 
     // ----------------------------------------------------------------------
     // plans/83-a-host-changes-her-country.md, part 1: a wrong country, changed by the host herself in the app.

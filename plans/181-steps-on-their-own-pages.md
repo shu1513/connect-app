@@ -156,6 +156,15 @@ check happens only when the whole form is sent; with two screens that would be o
 when her profile is made stays as it is, for the rare case that someone else took the address in between: she is
 then put back on the first screen with the same sentence.
 
+**"Free" or "Taken" while she types** (the founder, 27 December 2026: he had expected a way to check beside the
+field, and chose the word that shows by itself over a "Check" button). One word stands inside the field, at its
+end: green "Free" or red "Taken". The server is asked about four tenths of a second after her last letter, and
+once for the address the field starts with. Nothing shows for what is no address yet (too short, a space, a
+sign): "Continue" says what is wrong with it. A name nobody may take ("admin", "host") reads "Taken". An answer
+for an address she has typed over since is not shown. It is a help only: "Continue" still asks, and so does the
+step that makes her profile. The same in the phone apps' form for a new host. Not built: suggestions for another
+address when hers is taken (nobody asked, and the field already starts with a free one).
+
 **What was looked at and dropped.**
 
 - *No field at all, the address made for her and fixed.* Astra and the builder both advise against it: the
@@ -224,7 +233,9 @@ Built as written above, with these differences and choices of mine (Fable's), fo
   server reads, sent only to the three return addresses), next to the note each network's sign-in already keeps.
   A press on any other page takes a left-over note away.
 - **A page's address that is taken** is said under the field at "Continue" on the first screen, and checked
-  again where her profile is made. `suggestedHandle(name, count)` makes the address; `freeHandleFor(name)` tries
+  again where her profile is made. While she types, `handleStand` (`src/lib/profiles/profiles.ts`) answers "free",
+  "taken" or nothing: the website asks it through the server action `addressStand`, the apps through
+  `POST /api/app/hosting/address`. It writes nothing. `suggestedHandle(name, count)` makes the address; `freeHandleFor(name)` tries
   "maya_lopez", then "maya_lopez2" up to "maya_lopez9", and leaves the field empty for a name that gives no
   allowed address (a name in another alphabet, a very short one).
 

@@ -26291,3 +26291,20 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
   undoes all it writes.
 - Astra checked it (ready with changes): the currency on `owed_by_hand`, the stricter check script, and the list
   of writers that later parts must not forget (in the plan) are from it.
+
+## "Free" or "Taken" beside her page's address, while she types (27 December 2026)
+
+- The founder expected a way to check the address beside its field; of three ways he chose the word that shows by
+  itself. `plans/181-steps-on-their-own-pages.md`, "Is it taken?".
+- `handleStand(typed)` in `src/lib/profiles/profiles.ts`: "free", "taken" (also for a name nobody may take), or
+  null for what is no address. One rule for website and apps; it writes nothing.
+- Website: server action `addressStand` (`src/app/start/actions.ts`, only for the signed-in owner of the form who
+  has no profile yet); the word stands inside the field (`.warm-startAddressStand`), asked 400 ms after the last
+  letter and once at the start; an older answer is dropped by a counter.
+- Apps: `POST /api/app/hosting/address` answers `AppAddressStand` (`stand` and the word in her language);
+  `Field` in `mobile/src/ui/pieces.tsx` takes an `end` word; `addressStandOf` and `worthAskingAbout` in
+  `mobile/src/lib/hosting-rules.ts`.
+- Words: `addressFree`, `addressTaken` in the "host-profile" list (English until the founder says "translate").
+- Tried for real on a private test site: in a hidden browser at computer and phone width (word after about 0.45
+  seconds, six times in a row), and in the iPhone simulator's app. `scripts/app-hosting-check.ts` has four new
+  checks. Not looked at on the Android test phone.

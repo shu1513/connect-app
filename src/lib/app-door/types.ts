@@ -2945,6 +2945,13 @@ export type AppHostingAccounts = {
    */
   add?: { network: string; networks: AppChoice[]; name: string; nameMost: number; hint: string; button: string };
 };
+/**
+ * Whether the address typed into "Handle" on the form for a new host can still be had (the founder, 27 December
+ * 2026): `stand` "free" or "taken", and `said`, the one word the app shows inside the field ("Free", "Taken"), in
+ * the asker's language. Both empty when there is nothing to say: what was typed is no address yet, or the asker
+ * has a profile already. A help only: applying checks the address again.
+ */
+export type AppAddressStand = { stand: "free" | "taken" | ""; said: string };
 /** A step that was done: the sentence the website shows after the same step. The app then reads the whole answer again. */
 export type AppHostingDone = {
   said: string;

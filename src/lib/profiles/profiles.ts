@@ -198,6 +198,20 @@ export async function firstPartProblem(input: { handle: string; displayName: str
   return (await handleFree(handle)) ? null : new ProfileError(HOST_PROFILE_REFUSALS.handleTaken);
 }
 
+/**
+ * "Free" or "Taken" beside the field "My page's address", while she types (the founder, 27 December 2026): whether
+ * the address in the field can still be had. "taken": someone has it, or it is one nobody may take. Null for what
+ * is no address at all (too short, other letters): nothing is said beside the field then, and "Continue" says
+ * what is wrong with it. It writes nothing; the address is checked again at "Continue" and where her profile is made.
+ */
+export type HandleStand = "free" | "taken";
+export async function handleStand(typed: string): Promise<HandleStand | null> {
+  const handle = tidyHandle(typed);
+  const problem = handleProblem(handle);
+  if (problem) return problem.sentence === HOST_PROFILE_REFUSALS.handleTaken ? "taken" : null;
+  return (await handleFree(handle)) ? "free" : "taken";
+}
+
 /** How a host offers calls, by her own statement (plans/46, decision 10). */
 export const SELLER_KINDS = ["business", "private"] as const;
 export type SellerKind = (typeof SELLER_KINDS)[number];

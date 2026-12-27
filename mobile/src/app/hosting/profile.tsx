@@ -6,7 +6,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
-import { applyBody, changeBody, guidedAfter, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
+import { addressStandOf, applyBody, changeBody, guidedAfter, isHosting, isStripePayoutPage, startOf, tickLanguage, worthAskingAbout, type ProfileForm } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { PressLine } from "@/hosting/press-line";
@@ -30,6 +30,10 @@ import { say } from "../../../../src/lib/home/say";
  * changes until Stripe has checked it (plans/83, part 2). The Host Agreement is opened on the website, in the phone's browser, and the name
  * and version the server gave go back with the tick. If the server says that the documents have
  * changed, they are read again and the tick is cleared.
+ *
+ * While someone applying types her handle, one word stands inside the field, at its end: "Free" or "Taken" (the
+ * founder, 27 December 2026). The server is asked a moment after she stops typing, and once for the handle the
+ * field starts with; the word is the server's. A help only: applying checks the handle again.
  */
 export default function HostProfileScreen() {
   const signs = useSigns();
@@ -119,6 +123,31 @@ export default function HostProfileScreen() {
       return () => listener.remove();
     }, [read]),
   );
+
+  // "Free" or "Taken" for the handle in the field, kept with the handle it was said of: a word for what she has
+  // typed over since is not shown.
+  const [stand, setStand] = useState<{ handle: string; stand: "free" | "taken"; said: string } | null>(null);
+  const handleTyped = page && form && page.profile === null ? form.handle : null;
+  const handleMin: unknown = page?.form.handle.min;
+  const askedOnce = useRef(false);
+  useEffect(() => {
+    if (handleTyped === null || !worthAskingAbout(handleTyped, handleMin)) return;
+    let stale = false;
+    // At once for the handle the field starts with; after that a moment after the last letter.
+    const timer = setTimeout(
+      () =>
+        void ask<unknown>("/api/app/hosting/address", { body: { handle: handleTyped } }).then((answer) => {
+          const now = answer.ok ? addressStandOf(answer.data) : null;
+          if (!stale) setStand(now ? { handle: handleTyped, ...now } : null);
+        }),
+      askedOnce.current ? 400 : 0,
+    );
+    askedOnce.current = true;
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [handleTyped, handleMin]);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
   if (done) {
@@ -268,7 +297,7 @@ export default function HostProfileScreen() {
 
       {applying ? (
         <>
-          <Field label={own.handle} value={form.handle} onChangeText={(handle) => change({ handle })} editable={!sending} maxLength={rules.handle.max} autoCapitalize="none" autoCorrect={false} />
+          <Field label={own.handle} value={form.handle} onChangeText={(handle) => change({ handle })} editable={!sending} maxLength={rules.handle.max} autoCapitalize="none" autoCorrect={false} end={stand && stand.handle === form.handle ? { words: stand.said, tone: stand.stand === "free" ? "good" : "danger" } : undefined} />
         </>
       ) : (
         <>

@@ -7,7 +7,7 @@ import { viewerLanguage } from "@/lib/language";
 import { readShown } from "@/legal/accept";
 import { withNotice } from "@/lib/notice";
 import { priceCents } from "@/lib/profiles/hosting-steps";
-import { createHostProfile, firstPartProblem, isHost, ProfileError, updateHostProfile, wordsProblem } from "@/lib/profiles/profiles";
+import { createHostProfile, firstPartProblem, handleStand, type HandleStand, isHost, ProfileError, updateHostProfile, wordsProblem } from "@/lib/profiles/profiles";
 import { nextStartScreen, startAddress, type StartScreen } from "@/lib/profiles/start-screens";
 import { startStandOf } from "@/lib/profiles/start-stand";
 import { getUser, requireActiveUser } from "@/lib/session";
@@ -63,6 +63,17 @@ export async function checkFirstPart(sent: { owner: string; handle: string; disp
   if (!user || user.paused || typed(sent?.owner) !== user.id || (await isHost(user.id))) return words(language, "following").wentWrong;
   const problem = await firstPartProblem({ handle: typed(sent?.handle), displayName: typed(sent?.displayName), about: typed(sent?.about), languages: Array.isArray(sent?.languages) ? sent.languages.map(typed) : [] });
   return problem ? refusalSaid(problem, language) : null;
+}
+
+/**
+ * "Free" or "Taken" beside "My page's address", asked a moment after she stops typing (the founder, 27 December
+ * 2026). Null when there is nothing to say: what is in the field is no address yet, or the asker is not the person
+ * the form was drawn for (the same people `checkFirstPart` answers, and no others). It writes nothing.
+ */
+export async function addressStand(sent: { owner: string; handle: string }): Promise<HandleStand | null> {
+  const user = await getUser();
+  if (!user || user.paused || typed(sent?.owner) !== user.id || (await isHost(user.id))) return null;
+  return handleStand(typed(sent?.handle));
 }
 
 /** "Continue" on "My price", for someone with no profile yet: her profile is made, with what both parts of the form hold. */
