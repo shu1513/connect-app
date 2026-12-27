@@ -26350,3 +26350,22 @@ points are his and which are mine.
   (brought in line), and `share-link-check`, `app-hosting-check`, `phone-size-check`, `accounts-check`,
   `membership-journey-check`, `membership-more-time-check`, `customer-videos-check`, `payouts-ready-check`,
   `app-host-membership-check` as they were.
+
+## A customer agrees to the price in the host's money (plan 182, part 5; 27 December 2026)
+
+Nothing changes for anyone yet: every host's price is in US dollars while the founder's switch is closed.
+
+- **What a host offers carries its money** (`Offer.currency` in `src/lib/booking/bookings.ts`), and a request is
+  written with it (`bookings.currency`) in the step that re-reads her offer.
+- **The money a customer was shown is handed back** with the request (`seenCurrency` on the website,
+  `seen.currency` from the apps). If her money is another one by now, nothing is sent and the new price is
+  shown first. An app from before this hands back none and is not asked.
+- **Every price a customer sees before agreeing is written in her money**: her page, "Available now", the
+  booking page and its card words, the host cards, the feed, the link preview, the request rows and pages, the
+  lengths form on her hours page (website and apps), the page after a call. Search engines are told "AUD".
+  Stripe's card field is drawn for that money.
+- **Left for later parts**: a membership's amounts (part 7), emails (part 14), earnings and "Insights"
+  (part 12), a payment's own amount (part 6).
+- Checked: the website's and the apps' tests; `scripts/own-currency-check.ts` on a private database (a request
+  to a host in Australian dollars is refused when US dollars were shown, written in Australian dollars when
+  they were, and a US dollar host is as before).

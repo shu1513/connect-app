@@ -1,6 +1,6 @@
 # Plan 182: a host's own currency
 
-**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 4 are built (nothing
+**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 5 are built (nothing
 visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
@@ -386,7 +386,7 @@ the charge) and `become-words.ts` still read the flat charge, and the flat 25 ce
 
 For the parts that follow: every step that writes a promise must read the money of her price in its own step (a
 request written at the very moment she changes her money keeps the money it was written in, and nothing else
-breaks: a promise keeps its money). Until part 5 her public page still writes her price with a plain "$".
+breaks: a promise keeps its money).
 `changeOwnCountry` and a move still leave the money of her price alone: part 11.
 
 **Part 5. The price Mia and Sam agree to.** From Tom's page through his posts, calendar, offered and kept
@@ -395,6 +395,29 @@ times, requests and the card step: `booking/book-page.ts`, `bookings.ts`, `book-
 `now.ts`, `mobile/src/hosts/`, `mobile/src/lib/calendar-rules.ts`. The currency is part of what the customer
 saw: if it or the price has changed when he presses, he is shown the new one first, as today for a price.
 `profiles/found-words.ts` tells search engines `priceCurrency: "USD"` for every price: it names the host's.
+
+*Part 5 as built (27 December 2026).* What a host offers (`Offer` in `booking/bookings.ts`) carries `currency`,
+the money of her price, and every screen that writes a price before a customer agrees writes it in that money:
+her page and its lengths, "Available now" and a call now ("A$50.00 per 15 minutes (A$3.33 a minute)"), the
+booking page with its points and card words, the host cards on Home, in search and in the feed, the link
+preview, the request rows and the request page on both sides, the lengths form on her hours page, and the page
+after a call. The words take the money as one more, optional, value: a caller that names none writes US
+dollars exactly as before, which is every host today. A request is written with the money of her price
+(`bookings.currency`), in the step that re-reads her offer under the calendar lock, so the row and the price
+are always from the same reading. The form and the phone app hand back the money they were shown
+(`seenCurrency`, `seen.currency`): if her money is another one by now, nothing is sent and the person is shown
+the new price first, the same refusal as for a changed price. An app from before this part hands back none and
+is not asked: its words came from the server and already named the money. Stripe's card field on the website
+is drawn for the money of the price. Search engines are told the money's three letters ("AUD").
+The smallest amount a card can be charged is read by money (`priceLimitsOf(...).minChargeCents`).
+In the apps nothing new is drawn: every amount they show a customer is a line the server writes; the one amount
+an app writes itself, beside a length on her hours screen, takes the money from the server.
+
+Not in this part, on purpose: an amount of a membership (her member price, a member's month, a call paid partly
+with member time) is still written with a plain "$" until part 7; the emails about a request until part 14;
+what she earned, and the old and new price in "Insights", until part 12; a payment's own amount (a hold that was
+let go when a call moved) until part 6. None of it can show a wrong mark today: no price is in another money
+while the switch is closed.
 
 **Part 6. Hold, charge, more minutes, a call now.** `payments/hold.ts` already sends the payment's currency;
 the payment of a call must be written with the agreed one (today the database's `usd`). Follow it through
@@ -486,8 +509,9 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 5 to 14.** Parts 1 to 4 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
-  currency, no price or payment is in Australian dollars, and no page changed. Opening also waits for Stripe's
+- **Parts 6 to 14.** Parts 1 to 5 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
+  currency, no price or payment is in Australian dollars, and no page changed. A request already carries the
+  money of the host's price (part 5), but its payment is still made in US dollars: part 6. Opening also waits for Stripe's
   written answers above.
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does
   not work with a card that is held first and charged later, nor with our card form (Stripe's page, read 27
