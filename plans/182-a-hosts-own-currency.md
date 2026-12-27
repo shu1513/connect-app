@@ -91,7 +91,9 @@ rounded, and how an old copy of a phone app is kept from showing a wrong price.
 6. **The fee is looked up by the host's country and her currency,** and written on the payment, as today. For
    Australian dollars: Stripe's price for Australia without the 2% for the exchange, its fixed amount in
    Australian cents, and Connect's 2%. That is 3.65% and 30 Australian cents with an Australian card, and 5.5% and
-   30 Australian cents with any other card. For US dollars the fee stays what it is today.
+   30 Australian cents with any other card. For US dollars the fee stays what it is today. A tip keeps its own
+   rule (plans/117, `hostWayTipTerms`): Stripe's price for a card from another country whatever the card, and
+   nothing of Connect's; in Australian dollars that is 3.5% and 30 Australian cents.
 7. **Three amounts stay apart:** what the customer agreed to and was charged; what arrived in the host's Stripe
    account and went to her bank; and the rough figure. The first two are in the books. The third never is.
 8. **The rough figure never stops a booking.** With no rate, or a rate older than a week, the price stands alone.
@@ -107,18 +109,22 @@ the cent (1.65% and 30 Australian cents for an Australian card, 3.5% and 30 cent
 - **In Australian dollars (A$23.00, Australian card):** Stripe kept A$0.68 and nothing for an exchange: 2.96%.
   Tom's account got the A$23.00 less our fee at once, in Australian dollars.
 - **A$23.00 held and only A$15.00 taken, with a card from the United States:** it worked. Stripe kept A$0.83
-  (3.5% and 30 cents) and nothing for an exchange. Today such a card costs Tom 2% more.
+  (3.5% and 30 cents) and nothing for an exchange. Today such a card costs Tom 2% more. (Our fee in this try
+  was a round A$1.00, not the A$1.13 that rule 6 gives: the taking of a part was tried, the fee's sum was not.)
 - **A part refund (A$10.00 of the A$23.00):** given back in Australian dollars, taken from Tom's account in
   Australian dollars, and our fee given back in proportion (50 of 114 cents). No rate anywhere.
 - **Our fee arrives in Australian dollars** on Connect's own Stripe account, and Stripe takes its own fee from
-  there in Australian dollars. This is already so today for the six countries: in the test account Connect's
-  Australian-dollar balance stood below zero beside a large US-dollar one. How that reaches Connect's bank in the
-  United States, and at what cost, is the first question for Stripe.
+  there in Australian dollars. This is so today too: for the US$15.00 payment Connect was given A$1.61 and
+  charged A$1.14 there. (Plan 78, place 10, says "Connect's own fee reached Connect in US dollars"; this try saw
+  Australian dollars.) Connect's test account also has an Australian-dollar balance below zero; the try did not
+  look at where that comes from. How this money reaches Connect's bank in the United States, and at what cost,
+  is the first question for Stripe.
 - **A price in pounds on Connect's own way (£12.00, UK card, no host named):** Stripe turned it into US$15.36 at
-  once and kept 1% for that, on top of its fee. A UK host's share would then be exchanged a second time on its
-  way to her. So a host's own currency works only where the customer's card is charged in the host's name: today
-  the six countries. (Stripe's page "Multi-currency settlement" says a US business can keep balances in other
-  currencies; whether a share can then be sent to a UK host in pounds is a question for Stripe.)
+  once and kept US$0.15 (1%) for that, on top of its fee. Sending a UK host her share was not tried; as the
+  account is set up today it would be a second exchange. So a host's own currency is shown to work only where
+  the customer's card is charged in the host's name: today the six countries. Stripe's page "Multi-currency
+  settlement" says a US business can keep balances in other currencies; whether a share can then reach a UK host
+  in pounds is a question for Stripe and a try of its own.
 
 **Not tried yet,** and to be tried before the first part is built: a bank dispute on an Australian-dollar charge
 (who is charged what, in which money); a member month renewed without the customer present; a saved card and a
@@ -180,6 +186,7 @@ times, requests and the card step: `booking/book-page.ts`, `bookings.ts`, `book-
 `src/components/request-form.tsx` (its card form says `usd` today), `app-door/host-page.ts`, `booking.ts`,
 `now.ts`, `mobile/src/hosts/`, `mobile/src/lib/calendar-rules.ts`. The currency is part of what the customer
 saw: if it or the price has changed when he presses, he is shown the new one first, as today for a price.
+`profiles/found-words.ts` tells search engines `priceCurrency: "USD"` for every price: it names the host's.
 
 **Part 6. Hold, charge, more minutes, a call now.** `payments/hold.ts` already sends the payment's currency;
 the payment of a call must be written with the agreed one (today the database's `usd`). Follow it through
@@ -190,7 +197,9 @@ screens carry the currency (`call-page/`, `app-door/hold.ts`, `more-time.ts`, `m
 
 **Part 7. Mia's membership.** `membership/charge.ts` asks Stripe for `usd`: it uses the currency of the agreed
 month. Follow it through `offers.ts`, `join.ts`, `months.ts`, `book.ts`, `calls.ts`, `payback.ts`. A call that
-uses member minutes and a card together, and added minutes, are in one currency, which rule 1 gives.
+uses member minutes and a card together, and added minutes, are in one currency, which rule 1 gives, except
+after a move (part 11): there `part-call.ts`, `close.ts` and `rules.ts` must never compare a month's amount with
+a card price in another currency, and the choice of both together is left out.
 
 **Part 8. Sam's tip.** `contributions/charge.ts` asks for `usd`: it uses the tip's currency, which is the
 currency of the call. `tips.ts`, `tip-start.ts`, `tip-rules.ts`: the suggested amounts and the least tip in the
@@ -198,8 +207,8 @@ host's currency (decision 8); Sam sees what Tom receives before he confirms (of 
 waiting rule (`rules.ts`, `countPair`) counts each currency by itself. Projects stay as they are: they are
 closed to hosts in the six countries today (`contributions/start.ts`), so no project is in another currency.
 
-**Part 9. What arrived, and what Tom collects.** `payments/host-side.ts` records what arrived also when there
-was no exchange (the rate is then empty). `own-money.ts`, `collect-place.ts`, `collect-preview.ts`,
+**Part 9. What arrived, and what Tom collects.** `payments/host-side.ts` already records what arrived also
+when there was no exchange (the rate is then empty). `own-money.ts`, `collect-place.ts`, `collect-preview.ts`,
 `collect.ts`, `own-account-collect.ts`: the collection charge of decision 9 taken directly, one currency for one
 collection, and the preview, the press and the books agree. Tom's earnings page says "A$76.78", with no second
 amount in brackets.
@@ -212,7 +221,12 @@ US dollars for fighting a dispute are not applied to Australian cents.
 **Part 11. Tom moves from Sydney to London** (plan 83; `profiles/move.ts`, `country-change.ts`). London has
 only US dollars today. Before the switch he types his US dollar price. A booked Australian-dollar call finishes
 in Australian dollars through his old account, and so does a request that is still waiting. Mia keeps the month
-she paid for; her next month is not charged until she has agreed to the new price.
+she paid for; her next month is not charged until she has agreed to the new price. **This changes plan 83,**
+which says his memberships "go on unchanged" after a move: that stays true only while the currency stays the
+same. One case to settle when this part is built: Tom may have a waiting request before he has any payout
+account (plan 176) and then change his country. There is no Australian account to finish it through, so such a
+request ends the way a request ends today when it cannot be kept, and the customer can ask again at the new
+price.
 
 **Part 12. Totals.** Home, the calendar and Insights (`home/calendar.ts`, `earned-all-time.ts`,
 `posts/results.ts`), the page about a customer (`people/paid.ts`), the year's summary
@@ -222,7 +236,9 @@ she paid for; her next month is not charged until she has agreed to the new pric
 **Part 13. The rough figure.** One rate a day for the currencies of the 39 countries, fetched by the helper
 (`worker/`) and kept on the server. The customer's country is the guess the app already makes for the host
 form (`profiles/country-guess.ts`: the time zone of his device, then the country of his connection; no location
-permission). A customer in a country outside the 39 sees US dollars. Shown beside the price on the host's page
+permission). A customer in a country outside the 39 sees US dollars: that limit is Fable's choice for the first
+version, told to the founder; his wish was the customer's own currency, and more countries need only more rates
+and more countries in the guess. Shown beside the price on the host's page
 and at the booking step, rounded to a whole unit, left out when the two currencies are the same (rule 8). The
 apps get the finished words from the server.
 
@@ -240,8 +256,9 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
   price is in the currency shown when the customer agrees; the hold, the charge and every refund are in it; the
   card company sets what that is in the customer's own money and may charge for it; the rough figure is an
   estimate and promises nothing.
-- **Payment Terms on memberships and tips (section 11):** the currency of a monthly charge, and that a member is
-  asked again before a month in another currency.
+- **Payment Terms on memberships and tips (sections 10 and 11):** the currency of a monthly charge; that a member
+  is asked again before a month in another currency; and the promise that a member's price does not go up (10.8),
+  which has no meaning across two currencies. Section 4 names the smallest charge as "US $0.50".
 - **Host Agreement, sections 6, 7 and 21:** the price rule, the fees and fixed amounts in the host's currency,
   the collection charge, the sentences about the exchange, and money a host owes.
 - Whether a price shown to a consumer in Australia in Australian dollars brings duties of its own (for example
@@ -277,3 +294,17 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
   one named host first, and closing without breaking promises; the questions about Connect's own balance.
 - **Left out of both:** Astra's "About US$" as a button the customer switches on (the founder asked for an
   automatic figure); Fable's "about" figure in US dollars only.
+
+## Astra's check of the merged plan (gpt-6.3-astra, high; 27 December 2026): "ready with changes"
+
+Every file named in the fourteen parts exists, and the A$80.00 figures and Stripe's prices are right. All of its
+points were taken, because each was small and true:
+
+- The trial was read too strongly in two places. The pound test never sent a UK host her share, and the
+  balance below zero says nothing about its cause. Both sentences now say only what was seen; so does the round
+  fee of the third payment.
+- Rule 6 names the tip's own rule. Part 5 names `profiles/found-words.ts`. Part 7 names the three membership
+  files that meet two currencies after a move. Part 9 says what is there already.
+- Part 11 says that it changes plan 83, and names the waiting request of a host who has no payout account yet.
+- Part 13 says that US dollars for a customer outside the 39 countries is Fable's limit and not the founder's.
+- The lawyer's points name sections 10 and 11, the promise about a member's price, and the "US $0.50".

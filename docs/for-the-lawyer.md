@@ -8532,9 +8532,11 @@ Nothing changes until the plan is built, and the agreements stay as they are unt
 3. A refund gives back the amount in the currency of the charge. Sam can get a little more or less back in US
    dollars than he was charged. Is the present sentence about this in 1.3 enough once the charge is not in US
    dollars?
-4. Memberships and tips (Payment Terms, section 11 and the membership sections): a monthly charge in the host's
-   currency, and a member asked to agree again before a month is charged in another currency (when her host
-   moves to another country). Is asking again required, and is it enough?
+4. Memberships and tips (Payment Terms, sections 10 and 11): a monthly charge in the host's currency, and a
+   member asked to agree again before a month is charged in another currency (when her host moves to another
+   country). Is asking again required, and is it enough? Section 10.8 promises that a member's price does not
+   change during a paid month, and the Host Agreement (10.5) has its own promise about a member's price: what
+   do these mean when the new price is in another currency?
 5. The Host Agreement, sections 6, 7 and 21: the price rule, the fees and fixed amounts in the host's own
    currency, the charge for a collection of earnings in her currency, the sentences about the exchange, and
    money a host owes us. What must change?
@@ -8542,3 +8544,5 @@ Nothing changes until the plan is built, and the agreements stay as they are unt
    bring duties of its own (for example how tax is shown in a price)? The same question for each later country.
 7. In the first version a host cannot change her currency once she has a request, a member or another money
    promise. Does that need to be said in the Host Agreement?
+8. Payment Terms, section 4 names the smallest charge a card payment allows as "US $0.50". In Australian
+   dollars Stripe's smallest charge is A$0.50. How should the sentence read for a price in another currency?
