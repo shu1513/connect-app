@@ -70,7 +70,9 @@ export function hostPriceProblem(pricePer15Cents: number, topPricePer15Cents?: n
 
 /** The highest price this host may set, in the money of her price: her own top price when the founder gave her one, otherwise everyone's. */
 export function topPriceOf(host: { topPricePer15Cents: number | null } | null | undefined, currency: PriceCurrency = "usd"): number {
-  return host?.topPricePer15Cents ?? priceLimitsOf(currency).maxPricePer15Cents;
+  // (The limits are looked up first, so that a money a price cannot be in is refused for a host with a top price of her own too.)
+  const everyones = priceLimitsOf(currency).maxPricePer15Cents;
+  return host?.topPricePer15Cents ?? everyones;
 }
 
 /** What is wrong with a top price the founder types for one host, in words for the founder, or null. (English for good: only the founder reads them.) */
@@ -100,7 +102,7 @@ export function isPriceCurrency(value: unknown): value is PriceCurrency {
 }
 
 /** The numbers a price and a payment are held to, each in the smallest unit of one money (cents). */
-export type PriceLimits = {
+export type PriceLimits = Readonly<{
   /** Stripe will not charge less than this. */
   minChargeCents: number;
   /** The lowest price a host may set for 15 minutes, and the lowest member price. */
@@ -109,11 +111,11 @@ export type PriceLimits = {
   maxPricePer15Cents: number;
   /** The highest top price the founder can give one host for 15 minutes. */
   highestTopPricePer15Cents: number;
-  /** Stripe takes at most this much in one payment. */
+  /** The most the app asks Stripe for in one payment (the lowest of Stripe's own limits; some cards allow more). */
   stripeMaxChargeCents: number;
   /** Our charge for one collection of earnings. */
   payoutFeeCents: number;
-};
+}>;
 
 const US_DOLLAR_LIMITS: PriceLimits = {
   minChargeCents: MIN_CHARGE_CENTS,
@@ -127,22 +129,24 @@ const US_DOLLAR_LIMITS: PriceLimits = {
 /**
  * In Australian dollars the numbers are the same as in US dollars (plans/182, decisions 8 and 9): A$1.00 to
  * A$1,000.00 for 15 minutes, up to A$2,500.00 for one host, and 25 Australian cents for a collection. An
- * Australian dollar is worth less than a US dollar, so what Connect carries gets smaller, not larger. Stripe's own
- * two numbers are the same there too: A$0.50 is its smallest charge (tried in its test mode on 27 December 2026:
- * A$0.49 is refused) and A$999,999.99 its largest. Each is written out, not copied from the US dollar ones: a
- * change to one money's number must not move the other's by itself.
+ * Australian dollar is worth less than a US dollar, so what Connect carries gets smaller, not larger. A$0.50 is
+ * Stripe's smallest charge there (tried in its test mode on 27 December 2026: A$0.49 is refused), and the app asks
+ * for no more than A$999,999.99 in one payment, as in US dollars. Whether 25 Australian cents cover what Stripe
+ * charges for a payment to an Australian bank is a question to Stripe (the plan, "What to ask Stripe"). Each
+ * number is written out, not copied from the US dollar ones: a change to one money's number must not move the
+ * other's by itself.
  */
-const LIMITS: Record<PriceCurrency, PriceLimits> = {
-  usd: US_DOLLAR_LIMITS,
-  aud: { minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25 },
-};
+const LIMITS: Readonly<Record<PriceCurrency, PriceLimits>> = Object.freeze({
+  usd: Object.freeze(US_DOLLAR_LIMITS),
+  aud: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25 }),
+});
 
 /** The limits of a price in this money. In US dollars they are the constants above, which most of the code still reads by name. */
 export function priceLimitsOf(currency: PriceCurrency = "usd"): PriceLimits {
-  const limits = LIMITS[currency];
-  // (Reached only by a value that is not one of the moneys: a price must never be judged by another money's numbers.)
-  if (!limits) throw new Error(`No price limits for the money "${String(currency)}".`);
-  return limits;
+  // (Refused by the list, not by what the table happens to hold: a price must never be judged by another money's
+  // numbers, nor by a word like "constructor" that every table answers to.)
+  if (!isPriceCurrency(currency)) throw new Error(`No price limits for the money "${String(currency)}".`);
+  return LIMITS[currency];
 }
 
 const QUARTER_HOUR_SECONDS = 900;

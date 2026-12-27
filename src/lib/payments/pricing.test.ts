@@ -387,7 +387,20 @@ describe("a price in a money of its own (plans/182, part 1)", () => {
 
   it("a money a price cannot be in has no limits: it is refused, never judged by another money's numbers", () => {
     expect(() => priceLimitsOf("jpy" as never)).toThrow(/No price limits/);
+    // Not even a word that every table of JavaScript answers to.
+    for (const word of ["constructor", "toString", "__proto__", "AUD"]) expect(() => priceLimitsOf(word as never), word).toThrow(/No price limits/);
+    // Every rule that takes a money refuses it, also for a host with a top price of her own.
     expect(() => hostPriceProblem(2000, undefined, "gbp" as never)).toThrow(/No price limits/);
+    expect(() => hostPriceProblem(2000, 175_050, "gbp" as never)).toThrow(/No price limits/);
+    expect(() => topPriceOf({ topPricePer15Cents: 175_050 }, "gbp" as never)).toThrow(/No price limits/);
+    expect(() => topPriceProblem(200_000, "gbp" as never)).toThrow(/No price limits/);
+    expect(() => attendanceChargeCents({ pricePer15Cents: 4000, bookedSeconds: 1800, countedSeconds: 900, currency: "gbp" as never })).toThrow(/No price limits/);
+    expect(() => collectionAmounts([{ id: "a", shareCents: 500 }], { currency: "constructor" as never })).toThrow(/No price limits/);
+  });
+
+  it("nobody can change a limit by accident: the numbers are fixed", () => {
+    expect(Object.isFrozen(priceLimitsOf("usd"))).toBe(true);
+    expect(Object.isFrozen(priceLimitsOf("aud"))).toBe(true);
   });
 
   it("a host's price in Australian dollars is refused in Australian dollars", () => {
@@ -418,6 +431,10 @@ describe("a price in a money of its own (plans/182, part 1)", () => {
     // 11 seconds at A$40.00 for 15 minutes is 49 cents: under A$0.50, so nothing. 12 seconds is 53 cents.
     expect(attendanceChargeCents({ ...call, countedSeconds: 11 })).toBe(0);
     expect(attendanceChargeCents({ ...call, countedSeconds: 12 })).toBe(53);
+    // Exactly A$0.50 is charged (Stripe takes it), one cent less is not: 30 and 29 seconds at A$15.00 for 15 minutes.
+    expect(attendanceChargeCents({ pricePer15Cents: 1500, bookedSeconds: 1800, countedSeconds: 30, currency: "aud" })).toBe(50);
+    expect(attendanceChargeCents({ pricePer15Cents: 1470, bookedSeconds: 1800, countedSeconds: 30, currency: "aud" })).toBe(0);
+    expect(attendanceChargeCents({ pricePer15Cents: 1530, bookedSeconds: 1800, countedSeconds: 30, currency: "aud" })).toBe(51);
     // Without a money it is the US dollar rule, as before.
     expect(attendanceChargeCents({ pricePer15Cents: 4000, bookedSeconds: 1800, countedSeconds: 11 })).toBe(attendanceChargeCents({ pricePer15Cents: 4000, bookedSeconds: 1800, countedSeconds: 11, currency: "usd" }));
   });

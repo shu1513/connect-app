@@ -1,7 +1,7 @@
 # Plan 182: a host's own currency
 
 **Status:** written on 27 December 2026 from the code on `main` after pull request 717. Part 1 is built (nothing
-visible changes; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
+visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
 
@@ -221,15 +221,19 @@ charge by currency. Nothing visible changes.
 *Part 1 as built (27 December 2026).* `moneyText(cents, currency)` in `home/money.ts` is the one way of writing
 an amount: without a currency it is US dollars, written as before; "A$80.00", "NZ$31.05", "£14.02", "¥2,744",
 "SGD 25.10" otherwise. It asks the device nothing (a browser, a phone and the server write the same), and it counts
-each money as Stripe does: the yen whole, the forint in hundredths (a device's own writing gets the forint
-wrong). `ownMoneyText` and `placesOf` in `payments/own-money.ts` now read it, so there is one writer; a test holds
-it to the old writing for every host country's currency. `payments/pricing.ts`: `PRICE_CURRENCIES` (`usd`,
+each money as Stripe does: the yen whole, the forint in hundredths. `ownMoneyText` and `placesOf` in
+`payments/own-money.ts` now read it, so there is one writer; a test holds it to the old writing for every host
+country's currency but the forint. **The one thing that reads differently, a fault put right:** when the bank of
+a host in Hungary sends a payment back, her message and the founder's list said a hundred times too much (5,000
+forints read "HUF 500,000", because the device's own writing gives the forint no hundredths and Stripe counts in
+them); they now say "HUF 5,000.00". Astra found the path; no host in Hungary has had such a payment. `payments/pricing.ts`: `PRICE_CURRENCIES` (`usd`,
 `aud`), `priceLimitsOf(currency)` with the six numbers (smallest charge, lowest and highest price, highest top
 price, Stripe's largest payment, collection charge), the same numbers in Australian dollars (decisions 8 and 9);
-a money that is not on the list throws. `hostPriceProblem`, `topPriceOf`, `topPriceProblem`,
-`attendanceChargeCents` and `collectionAmounts` take a currency and use US dollars without one, so no caller
-changed. The phone apps read `home/money.ts` as it is (their one use, the calendar's totals, is unchanged); they
-have no other writer of amounts. Left for their own parts: the places that still write "$" by hand (the price
+a money that is not on the list throws in every one of these rules, and the numbers cannot be changed while the
+app runs. `hostPriceProblem`, `topPriceOf`, `topPriceProblem`, `attendanceChargeCents` and `collectionAmounts`
+take a currency and use US dollars without one, so no caller changed. The phone apps read `home/money.ts` as it is
+(their uses, the calendar's totals and the month total of a membership, are unchanged); they have no other writer
+of amounts. Left for their own parts: the places that still write "$" by hand (the price
 fields on `/host` and `/start`, the refund and tip amount fields, `found-words.ts`, the founder's pages); each
 gets its currency in the part that gives its page one.
 

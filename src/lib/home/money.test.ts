@@ -17,6 +17,10 @@ describe("an amount as it is written (plans/61; plans/182, part 1)", () => {
     expect(moneyText(1333.4)).toBe("$13.33");
     expect(moneyText(1333.5)).toBe("$13.34");
     expect(moneyText(7999.6, "aud")).toBe("A$80.00");
+    // As it always was at the edge of nothing: the sign is the amount's own.
+    expect(moneyText(-0.5)).toBe("-$0.00");
+    expect(moneyText(-1.5)).toBe("-$0.01");
+    expect(moneyText(-0)).toBe("$0.00");
   });
 
   it("an amount in another money says whose it is", () => {
@@ -44,20 +48,25 @@ describe("an amount as it is written (plans/61; plans/182, part 1)", () => {
     expect(placesOf("USD")).toBe(2);
   });
 
-  it("is written the same way as a browser's own American writing of that money, so nothing a host already reads changes", () => {
-    const american = (amount: number, currency: string) =>
-      new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(amount / 10 ** placesOf(currency)).replace(/\u00a0/g, " ");
-    // The moneys of the countries a host can be based in (src/lib/profiles/currency-words.ts).
+  /** A host's own money as it was written before plan 182: by the device's own American writing, places and all. */
+  const before = (amount: number, currency: string) => {
+    const format = new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() });
+    return format.format(amount / 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2)).replace(/\u00a0/g, " ");
+  };
+
+  it("is written as it was before, for the money of every country a host can be based in but one", () => {
+    // (src/lib/profiles/currency-words.ts, and US dollars. The forint is the one: the next test.)
     for (const currency of ["usd", "aud", "nzd", "hkd", "sgd", "jpy", "gbp", "eur", "cad", "chf", "czk", "dkk", "nok", "pln", "ron", "sek"]) {
       for (const amount of [0, 5, 2831, 100_000, 6_871_651, -172]) {
-        expect(moneyText(amount, currency), `${amount} ${currency}`).toBe(american(amount, currency));
+        expect(moneyText(amount, currency), `${amount} ${currency}`).toBe(before(amount, currency));
       }
     }
   });
 
-  it("the forint is counted as Stripe counts it, in hundredths, though a browser writes it without any", () => {
+  it("the forint is counted as Stripe counts it, in hundredths: the one amount that reads differently, because it was wrong", () => {
     // Stripe gives a forint amount in hundredths of a forint, like cents (docs.stripe.com/currencies, "Special
-    // cases"). 5,000 forints arrive as 500000: written with the device's own rule that would read "HUF 500,000".
+    // cases"): 5,000 forints arrive as 500000. The device's own writing took that for 500,000 forints.
+    expect(before(500_000, "huf")).toBe("HUF 500,000");
     expect(placesOf("huf")).toBe(2);
     expect(moneyText(500_000, "huf")).toBe("HUF 5,000.00");
     // The same for the Icelandic króna and the Ugandan shilling; the won is counted whole, like the yen.
