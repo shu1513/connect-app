@@ -41,7 +41,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const DARK = "bg-[#1c1917] text-white hover:bg-[#44403c]";
+/** The page's one button is green (the founder, 26 December 2026; it was black): the green of "Accept" in the app. White on it reads at 5 to 1. */
+const GREEN = "bg-[#15803d] text-white hover:bg-[#166534]";
 
 /**
  * A real screen of Connect, cut to the part that matters, in a phone-shaped frame. The files are made by scripts/become-a-host-pictures.ts.
@@ -110,7 +111,7 @@ export default async function BecomeAHostPage() {
   const countries = hostCountries(await sixCountriesOpen());
   const languageChoice = language !== ENGLISH || (await anyLanguageOpen());
   const focus = warm.focus;
-  const big = `inline-flex min-h-12 items-center justify-center rounded-full px-7 py-3 text-[17px] font-semibold ${DARK} ${focus}`;
+  const big = `inline-flex min-h-12 items-center justify-center rounded-full px-7 py-3 text-[17px] font-semibold ${GREEN} ${focus}`;
   const footerLink = `inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2 hover:text-[#9a3412] ${focus}`;
   // The pictures' days begin on the reader's own today, in their own time zone. The server can only guess both: a signed-in person's time zone, otherwise Maya's. The browser then puts its own in.
   const zone = person?.timeZone ?? "America/New_York";
@@ -146,7 +147,7 @@ export default async function BecomeAHostPage() {
                 {words(language, "sign-in").signIn}
               </Link>
             )}
-            <Link href={button.href} data-become-button="bar" className={`inline-flex min-h-11 items-center rounded-full px-3 py-2.5 font-semibold whitespace-nowrap min-[360px]:px-3.5 sm:px-[18px] ${DARK} ${focus}`}>
+            <Link href={button.href} data-become-button="bar" className={`inline-flex min-h-11 items-center rounded-full px-3 py-2.5 font-semibold whitespace-nowrap min-[360px]:px-3.5 sm:px-[18px] ${GREEN} ${focus}`}>
               {button.label}
             </Link>
           </nav>

@@ -826,6 +826,16 @@ The founder read the live page and went through its words one by one.
 - **Step 3:** "A private one-on-one call between you and your follower." (The founder's
   sentence. I proposed "A private one-on-one video call.", to keep the word "video"; the
   founder kept his. The sentence under the page's heading still says "video call".)
+  Later the same day, after seeing it online, the founder shortened it once more: "A private
+  one-on-one call between you two."
+- **Step 4:** "You can collect the money for the call 24 hours after the call." (The
+  founder, the same day, after seeing the page online. It ended "after the call ends.")
+- **The three networks** are named "Instagram, YouTube or TikTok" (the founder, the same day;
+  YouTube stood last). One list on this page sets the order, so "Who can be a host" and the
+  sentence under the last button both follow it. Other pages keep their own order.
+- **The button is green** (the founder, the same day; it was black), in all three places and
+  for every reader, whatever it says. It is the green of "Accept" in the app (#15803d, darker
+  when the pointer is on it). The card a chat app makes from the page's link was not changed.
 - **The picture of her earnings** ends under the button "Collect earnings". The grey
   paragraph under it was cut out of the saved picture by hand (750 by 469 dots now). That
   paragraph was not on the real earnings screen any more either.

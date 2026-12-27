@@ -3982,9 +3982,11 @@ No amount, no rate and no rule changed. Only the page's words and one picture di
   answer are off the page.
 - **The steps.** The first sentence reads "You choose the hours you want to take a call and
   how much you charge." The second reads only "You can choose to accept it or decline it."
-  The third reads "A private one-on-one call between you and your follower." and no longer
+  The third reads "A private one-on-one call between you two." and no longer
   says "video", a browser or a phone; the sentence under the heading still says "a private
-  video call".
+  video call". The fourth reads "You can collect the money for the call 24 hours after the
+  call." (it ended "after the call ends"); the question above about "at the earliest" holds
+  for it unchanged.
 - **The picture of her earnings** ends under the button "Collect earnings". The paragraph
   under it ("After we send it, Stripe pays your bank on its own schedule. Your first payout
   from Stripe typically takes 7 to 14 days; Stripe shows you its own estimate.") was cut out

@@ -27,14 +27,14 @@ describe("the button, by who is looking", () => {
 
 describe("the networks that are named", () => {
   it("names only those that can be connected today", () => {
-    expect(networkNames(BECOME, ALL, "en")).toBe("Instagram, TikTok or YouTube");
-    expect(networkNames(BECOME, { instagram: false, tiktok: true, youtube: true }, "en")).toBe("TikTok or YouTube");
+    expect(networkNames(BECOME, ALL, "en")).toBe("Instagram, YouTube or TikTok");
+    expect(networkNames(BECOME, { instagram: false, tiktok: true, youtube: true }, "en")).toBe("YouTube or TikTok");
     expect(networkNames(BECOME, { instagram: false, tiktok: false, youtube: true }, "en")).toBe("YouTube");
     expect(networkNames(BECOME, { instagram: true, tiktok: false, youtube: true }, "en")).toBe("Instagram or YouTube");
   });
 
   it("names all three when none can be connected", () => {
-    expect(networkNames(BECOME, NONE, "en")).toBe("Instagram, TikTok or YouTube");
+    expect(networkNames(BECOME, NONE, "en")).toBe("Instagram, YouTube or TikTok");
   });
 });
 
@@ -54,8 +54,8 @@ describe("the words", () => {
   });
 
   it("says \"an Instagram account\" but \"a YouTube account\"", () => {
-    expect(whoCreator(BECOME, ALL, "en")).toBe("You are a creator with an Instagram, TikTok or YouTube account, and you want to talk with your followers.");
-    expect(whoCreator(BECOME, { instagram: false, tiktok: true, youtube: true }, "en")).toBe("You are a creator with a TikTok or YouTube account, and you want to talk with your followers.");
+    expect(whoCreator(BECOME, ALL, "en")).toBe("You are a creator with an Instagram, YouTube or TikTok account, and you want to talk with your followers.");
+    expect(whoCreator(BECOME, { instagram: false, tiktok: true, youtube: true }, "en")).toBe("You are a creator with a YouTube or TikTok account, and you want to talk with your followers.");
     expect(whoCreator(BECOME, { instagram: false, tiktok: false, youtube: true }, "en")).toBe("You are a creator with a YouTube account, and you want to talk with your followers.");
   });
 
@@ -77,12 +77,12 @@ describe("the words", () => {
 
   it("keeps the founder's shorter page: four steps, and nothing of the example, regulars or members", () => {
     expect(BECOME.steps.map((step) => step.title)).toEqual(["Set your available hours and rate.", "Followers request a call with you.", "Talk with your follower.", "Get paid."]);
-    // The founder's sentences: the first three of 26 December 2026, the fourth of 13 December 2026.
+    // The founder's sentences of 26 December 2026.
     expect(BECOME.steps.map((step) => step.text)).toEqual([
       "You choose the hours you want to take a call and how much you charge.",
       "You can choose to accept it or decline it.",
-      "A private one-on-one call between you and your follower.",
-      "You can collect the money for the call 24 hours after the call ends.",
+      "A private one-on-one call between you two.",
+      "You can collect the money for the call 24 hours after the call.",
     ]);
     expect(JSON.stringify(BECOME)).not.toMatch(/member|Regulars|\$100/);
   });
@@ -159,7 +159,7 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
   });
 
   it("what happens after the button: only for someone with no host profile yet, and only while a network can be connected", () => {
-    expect(afterSaid(BECOME, "visitor", ALL, "en")).toBe("You create a Creator Blvd account and fill in your host profile. Then you connect your Instagram, TikTok or YouTube account, so followers know the page is really yours.");
+    expect(afterSaid(BECOME, "visitor", ALL, "en")).toBe("You create a Creator Blvd account and fill in your host profile. Then you connect your Instagram, YouTube or TikTok account, so followers know the page is really yours.");
     expect(afterSaid(BECOME, "member", { instagram: false, tiktok: true, youtube: false }, "en")).toBe("You fill in your host profile. Then you connect your TikTok account, so followers know the page is really yours.");
     for (const viewer of ["started", "live", "stopped"] as const) expect(afterSaid(BECOME, viewer, ALL, "en")).toBeNull();
     for (const viewer of ["visitor", "member"] as const) expect(afterSaid(BECOME, viewer, NONE, "en")).toBeNull();
@@ -169,9 +169,9 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
     expect(button("live")).toEqual({ label: "Go to Hosting", href: "/host" });
     expect(becomeButton("live", GERMAN)).toEqual({ label: "Zu Hosting", href: "/host" });
     expect(becomeButton("member", GERMAN)).toEqual({ label: "Los geht's", href: "/host" });
-    expect(networkNames(GERMAN, ALL, "de")).toBe("Instagram, TikTok oder YouTube");
-    expect(whoCreator(GERMAN, ALL, "de")).toBe("Du hast ein Konto bei Instagram, TikTok oder YouTube und möchtest mit deinen Followern sprechen.");
-    expect(whoCreator(GERMAN, { instagram: false, tiktok: true, youtube: true }, "de")).toBe("Du hast ein Konto bei TikTok oder YouTube und möchtest mit deinen Followern sprechen.");
+    expect(networkNames(GERMAN, ALL, "de")).toBe("Instagram, YouTube oder TikTok");
+    expect(whoCreator(GERMAN, ALL, "de")).toBe("Du hast ein Konto bei Instagram, YouTube oder TikTok und möchtest mit deinen Followern sprechen.");
+    expect(whoCreator(GERMAN, { instagram: false, tiktok: true, youtube: true }, "de")).toBe("Du hast ein Konto bei YouTube oder TikTok und möchtest mit deinen Followern sprechen.");
     expect(afterSaid(GERMAN, "visitor", { instagram: true, tiktok: false, youtube: false }, "de")).toBe("Verbinde dann dein Konto bei Instagram, nachdem du ein Konto bei Creator Blvd erstellt hast.");
     expect(say(GERMAN.callPicture, { host: "Maya", follower: "Sam" }, "de")).toBe("Sam und Maya in einem Videogespräch.");
     const answers = becomeAnswers(GERMAN, "de");
