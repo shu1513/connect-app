@@ -83,6 +83,21 @@ export default function HostAccountsScreen() {
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
+  // "Continue" on the guided way: how things stand is read at the press, since she may have connected an account on
+  // the website meanwhile, and coming back from another app does not read this screen again (Astra's check). An
+  // answer that does not come keeps her here, told so, to press again.
+  const leadOn = async () => {
+    if (busy) return;
+    setBusy("lead");
+    const answer = await ask<AppHosting>("/api/app/hosting");
+    setBusy(null);
+    if (!answer.ok || !isHosting(answer.data)) return setProblem(answer.ok ? unreachable() : answer.message);
+    setPage(answer.data);
+    setProblem(null);
+    // "My page is live" where her page is open to everyone; the Hosting screen, where the button of step 3 stands, where not.
+    if (guidedEnd(answer.data) === "/hosting/live") router.push("/hosting/live");
+    else router.dismissTo("/hosting");
+  };
   const accounts = page?.accounts ?? null;
   if (!page || !accounts) {
     return (
@@ -198,10 +213,8 @@ export default function HostAccountsScreen() {
         </Card>
       ) : null}
 
-      {/* The guided way after a new profile: her accounts are its last screen. On to "My page is live" where her page is
-          open to everyone (this screen reads how things stand each time it comes into sight, so also after she connected
-          an account on the website), and to the Hosting screen, where the button of step 3 stands, where it is not. */}
-      {guided ? <Button label={goOn} disabled={busy !== null} onPress={() => (guidedEnd(page) === "/hosting/live" ? router.replace("/hosting/live") : router.dismissTo("/hosting"))} /> : null}
+      {/* The guided way: her accounts are its last screen. On to "My page is live" or to the Hosting screen (`leadOn`). */}
+      {guided ? <Button label={goOn} busy={busy === "lead"} disabled={busy !== null} onPress={() => void leadOn()} /> : null}
     </Page>
   );
 }

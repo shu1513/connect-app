@@ -26461,6 +26461,22 @@ are three of the four; her photo after connecting an account is its own change.
   account screen (next change). No translations: new words are English until the founder says "translate".
 - Check scripts: `two-steps-check` looks at the heading, its line, "My page is live" (also asked for too early
   and with a hidden page) and "Continue" from her accounts; `youtube-sign-in-check` says the new heading.
+- **Astra's check** ("not ready", twelve points). Taken: (1) the apps' guided accounts screen reads how things
+  stand at the press of "Continue", since she may have connected an account on the website meanwhile; (2) the
+  apps' "My page is live" has no heading until the server has said her page is open, and an earlier look is taken
+  away while it is read again; (4) the Hosting screen's one green button opens her hours and her accounts on the
+  guided way, with its "Continue"; (5) the website's plain "Continue" on her hours leads to "My page is live" as
+  a save does; (8) the "i" and its little box stand beside the question, outside what names the two choices (no
+  `legend` any more: the `fieldset` is named by the question's own line); (9) the apps put "My page is live" on
+  top of the screen before it, so "Back" shows that screen; (10) and (11) the two-steps check holds where no
+  network's sign-in is switched on, and looks at where "Continue" leads, not only that it is there.
+  Not taken: (3) the apps show "My page is live" whenever the server sends her page's address to share, also to a
+  host who is paused or changing country: the screen says a true thing and leads to the Hosting screen, which
+  says what is the matter; a second set of conditions on the phone would repeat the server's. (6) Whether a
+  sign-in "worked" is still told by one account more: someone who connects the same account again lands on her
+  accounts with what the sign-in has to say, which is no error, and her photo (next change) lands everyone
+  there. (7) The two lines of the "i" are the founder's choice; Astra's softer wording is in the lawyer file,
+  section 132, question 4. (12) A share sheet that cannot be opened says nothing, as on the Hosting screen.
 
 ## A call and its payment in the host's money (plan 182, part 6; 27 December 2026)
 

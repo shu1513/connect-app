@@ -15,7 +15,8 @@ import { BackLink, Button, Loading, Page, Problem, Title, Words } from "@/ui/pie
  * step 3 stands.
  *
  * Only for a page that is open to everyone: the server says so by sending its address to share. Someone whose
- * page is not (yet, or no longer) is led to the Hosting screen.
+ * page is not (yet, or no longer) is led to the Hosting screen. Nothing is called live before the server has said
+ * so: until then the screen has no heading, and what an earlier look showed is taken away while it is read again.
  */
 export default function PageIsLiveScreen() {
   const { refresh: askOpening } = useOpening();
@@ -28,6 +29,8 @@ export default function PageIsLiveScreen() {
 
   const read = useCallback(async () => {
     const mine = ++newest.current;
+    setPage(null);
+    setProblem(null);
     const answer = await ask<AppHosting>("/api/app/hosting");
     if (mine !== newest.current) return;
     if (answer.ok && isHosting(answer.data)) {
@@ -58,7 +61,6 @@ export default function PageIsLiveScreen() {
     return (
       <Page>
         <BackLink onBack={back} />
-        <Title>{said.live}</Title>
         {problem ? <Problem words={problem} onRetry={() => void read()} /> : <Loading />}
       </Page>
     );

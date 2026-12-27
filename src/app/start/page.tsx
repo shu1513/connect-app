@@ -313,9 +313,10 @@ export default async function StartPage(props: PageProps<"/start">) {
           then={toLive}
           booking={{ noticeMinutes: Math.max(calendar.noticeMinutes, SHORTEST_NOTICE_MINUTES), horizonWeeks: calendar.horizonWeeks }}
         />
-        {/* With hours saved, the way on is a plain "Continue": nothing has to be changed to go on. (While she has
-            changed something, the calendar's own "Continue", which saves it, is the only one: warm-ui.css.) */}
-        {facts.hasHours && onward !== "hours" && onwardLink}
+        {/* With hours saved, the way on is a plain "Continue": nothing has to be changed to go on, and it leads where a
+            save leads. (While she has changed something, the calendar's own "Continue", which saves it, is the only
+            one: warm-ui.css.) */}
+        {facts.hasHours && onward !== "hours" && onwardTo(toLive)}
       </>
     );
   } else {

@@ -1,7 +1,7 @@
 "use client";
 
 import { AboutPop } from "@/components/about-pop";
-import { type FormEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type FormEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 import { CountryField } from "@/app/host/country-field";
 import { PriceField, type PriceFieldChoice } from "@/components/price-field";
@@ -142,6 +142,8 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
   /** False until the page's script runs: until then both parts show, and the form is sent as a whole. */
   const scripted = useSyncExternalStore(never, () => true, () => false);
   const [part, setPart] = useState<Part>(firstPart);
+  /** Names the two choices "Privately" / "As a business" by their question. */
+  const sellerAsked = useId();
   const [languages, setLanguages] = useState<string[]>(start.languages);
   const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -378,12 +380,14 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
             <CountryField choose={said.countryChoose} countries={countries} start={start.country} fees={currency === "usd" ? countryFees : { ...countryFees, ...money.countryFees }} className="" onPick={pickCountry} />
           </label>
         )}
-        {/* (Positioned: the little box of the "i" hangs under the two choices, covers neither, and greys out nothing.) */}
-        <fieldset className="relative text-sm">
-          <legend className="flex w-full items-center gap-1" data-seller-question>
-            {said.sellerQuestion}
+        {/* The question alone names the two choices: the "i" and its little box stand beside it, not inside a
+            legend, so a screen reader never reads them as part of the question (Astra's check). (Positioned: the
+            box hangs under the question, and greys out nothing.) */}
+        <fieldset className="relative text-sm" aria-labelledby={sellerAsked}>
+          <div className="flex w-full items-center gap-1" data-seller-question>
+            <span id={sellerAsked}>{said.sellerQuestion}</span>
             <AboutPop label={said.sellerAbout.label} lines={said.sellerAbout.lines} close={said.sellerAbout.close} />
-          </legend>
+          </div>
           {/* The two short choices beside each other (the founder, 27 December 2026). */}
           <div className="flex flex-wrap gap-x-6" data-seller-choices>
             <label className="mt-2 flex items-center gap-2">

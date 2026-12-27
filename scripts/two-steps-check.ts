@@ -202,6 +202,13 @@ async function main() {
     check("the card is \"Set up my profile\", her page's address is filled in from her name, and \"Languages I speak\" is asked", screenOf(firstScreen.text) === "profile" && /id="start-handle"[^>]*value="maya_check\d?"/.test(firstScreen.text) && words(firstScreen.text).includes("Languages I speak"), firstScreen.text.match(/id="start-handle"[^>]*/)?.[0]);
     check("none of the Hosting page's other parts stands there", !firstScreen.text.includes("data-getting-started") && !words(firstScreen.text).includes("My host profile"));
     // The form is pressed the way a browser without scripts presses it: both parts are one form.
+    // The question alone names its two choices; the small "i" stands beside it, outside what names them.
+    const asked = firstScreen.text.match(/<fieldset[^>]*aria-labelledby="([^"]+)"/)?.[1] ?? "none";
+    check(
+      "\"How do you offer paid calls?\" names the two choices by itself, and the small \"i\" beside it is no part of that name",
+      new RegExp(`<span id="${asked.replace(/[^\w:-]/g, "\\$&")}"[^>]*>How do you offer paid calls\\?</span>`).test(firstScreen.text) && /data-seller-question[^>]*>[\s\S]*?<button[^>]*type="button"[^>]*aria-label="About this question"/.test(firstScreen.text) && !/<legend[^>]*data-seller-question/.test(firstScreen.text),
+      asked,
+    );
     const typed = { displayName: "Maya Check", handle, about: "", languages: "en", price: "20", country: "US", sellerKind: "private" };
     const profileOf = async () => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, maya.id)))[0];
     // No box is ticked for the Host Agreement (plans/181, part 2): one line right above "Continue" names the button
@@ -270,7 +277,7 @@ async function main() {
     const liveScreen = await send("/start?at=live", { jar: maya.jar });
     const liveSaid = words(liveScreen.text);
     check(
-      "with her page live, \"My page is live\" shows its address, \"Look at my page\" (her page, in a new tab), \"Share my link\" and \"Continue\" to step 3, with a way back to her accounts",
+      "with her page live, \"My page is live\" shows its address, \"Look at my page\" (her page, in a new tab), \"Share my link\" and \"Continue\" to step 3, with a way back to her accounts (to her hours where no network's sign-in is switched on)",
       liveScreen.status === 200 &&
         screenOf(liveScreen.text) === "live" &&
         liveSaid.includes("My page is live") &&
@@ -280,18 +287,26 @@ async function main() {
         /data-live-share[^>]*>\s*(<!--[^>]*-->\s*)*<button[^>]*data-share-link/.test(liveScreen.text) &&
         liveSaid.includes("Look at my page") &&
         liveSaid.includes("Share my link") &&
-        /data-start-continue="live"/.test(liveScreen.text) &&
-        liveScreen.text.includes('data-start-back="account"'),
+        // (11) "Continue" really leads on to `/start`, which is on step 3 by then.
+        /href="\/start"[^>]*data-start-continue="live"|data-start-continue="live"[^>]*href="\/start"/.test(liveScreen.text) &&
+        liveScreen.text.includes(`data-start-back="${canConnect ? "account" : "hours"}"`),
       `${liveScreen.status} ${screenOf(liveScreen.text)}`,
     );
     const accountAgain = await send("/start?at=account", { jar: maya.jar });
-    check("back on her accounts, \"Continue\" leads to \"My page is live\"", screenOf(accountAgain.text) === "account" && /href="\/start\?at=live"[^>]*data-start-continue="account"|data-start-continue="account"[^>]*href="\/start\?at=live"/.test(accountAgain.text), partOf(accountAgain.text, 'data-start-continue="account"', ">").slice(0, 200));
+    check(
+      "back on her accounts, \"Continue\" leads to \"My page is live\" (where no network's sign-in is switched on there is no such screen: step 3)",
+      canConnect ? screenOf(accountAgain.text) === "account" && /href="\/start\?at=live"[^>]*data-start-continue="account"|data-start-continue="account"[^>]*href="\/start\?at=live"/.test(accountAgain.text) : screenOf(accountAgain.text) === "verify",
+      `${accountAgain.status} ${screenOf(accountAgain.text)}`,
+    );
     await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, maya.id));
     const liveHidden = await send("/start?at=live", { jar: maya.jar });
     check("a page she has hidden is not called live: asked for that screen, she is on step 3", screenOf(liveHidden.text) === "verify", `${liveHidden.status} ${screenOf(liveHidden.text)}`);
     await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, maya.id));
     const hoursAgain = await send("/start?at=hours", { jar: maya.jar });
-    check("back on her hours she can go on without changing anything: a plain \"Continue\"", screenOf(hoursAgain.text) === "hours" && /data-start-continue="hours"/.test(hoursAgain.text));
+    check(
+      "back on her hours she can go on without changing anything: a plain \"Continue\", which leads to \"My page is live\" as a save does",
+      screenOf(hoursAgain.text) === "hours" && /href="\/start\?at=live"[^>]*data-start-continue="hours"|data-start-continue="hours"[^>]*href="\/start\?at=live"/.test(hoursAgain.text),
+    );
 
     const hosting = await send("/host", { jar: maya.jar });
     const said = words(hosting.text);

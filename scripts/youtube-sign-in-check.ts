@@ -412,7 +412,7 @@ async function main() {
       if (!hasButton) {
         check("with YouTube's sign-in switched off in the app, `/start` offers no YouTube button", !startPage.text.includes('data-connect="youtube"'), `${startPage.status}`);
       } else {
-        check("a host with no proven account finds \"Connect one of my accounts\" on `/start`, with the button", startPage.status === 200 && startPage.text.includes('data-start-screen="account"') && startPage.text.includes('data-connect="youtube"'), `${startPage.status}`);
+        check("a host with no proven account finds \"Connect one of my accounts\" on `/start`, with the button", startPage.status === 200 && startPage.text.includes('data-start-screen="account"') && />\s*Connect one of my accounts\s*</.test(startPage.text) && startPage.text.includes('data-connect="youtube"'), `${startPage.status}`);
         // The button names whose it is: pressed from a tab that was drawn for another account, it starts no sign-in.
         const stale = await pressConnect("/start", 'data-connect="youtube"', { owner: "someone-else" });
         check("the button on `/start` drawn for another account starts no sign-in at Google: back to `/start`, told so, with no note set", stale.to.origin === APP && stale.to.pathname === "/start" && stale.to.searchParams.has("notice") && stale.note === "" && stale.startNote === "", `${stale.to.pathname}${stale.to.search.slice(0, 40)}`);

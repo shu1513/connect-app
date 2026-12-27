@@ -371,7 +371,8 @@ export default function HostCalendarScreen() {
     if (next === "/hosting/calendar") return void read();
     if (next) router.replace({ pathname: next, params: { guided: "1" } });
     // Nothing is missing: "My page is live" where her page is open to everyone, the Hosting screen where not.
-    else if (guidedEnd(answer.data) === "/hosting/live") router.replace("/hosting/live");
+    // (Put on top of this screen, so that "Back" there shows her hours again.)
+    else if (guidedEnd(answer.data) === "/hosting/live") router.push("/hosting/live");
     else router.dismissTo("/hosting");
   };
   if (!page) {

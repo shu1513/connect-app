@@ -8716,3 +8716,9 @@ has no place for them, so the "i" says nothing about it until a lawyer has answe
    calls are part of her work or trade, as the old wording said)?
 3. Does leaving out what a business owes her customers (question 5 of section 131) make the line
    misleading for a host who answers "As a business"?
+4. The second AI model (GPT-6.3 Astra), checking the build, found the first line too wide (it reads as
+   a duty towards every host and every customer, also where no EU rule applies) and the second too
+   thin (it does not say what makes someone a business). It proposed: "Where EU rules apply, we tell
+   customers whether you offer calls as a business." and "Calls can be part of your work even if you
+   work alone." The founder's wording was kept until a lawyer has read both. Which is right, or what
+   should stand there?
