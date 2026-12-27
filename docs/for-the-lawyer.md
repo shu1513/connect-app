@@ -8546,8 +8546,12 @@ Nothing changes until the plan is built, and the agreements stay as they are unt
    promise. Does that need to be said in the Host Agreement?
 8. Payment Terms, section 4 names the smallest charge a card payment allows as "US $0.50". In Australian
    dollars Stripe's smallest charge is A$0.50. How should the sentence read for a price in another currency?
-9. A tip in a host's own currency (the founder's decision of 27 December 2026): the payment processing fee is
+9. Every tip, in US dollars too (the founder's decision of 27 December 2026): the payment processing fee is
    Stripe's price for the card that pays the tip, so what the host receives is shown at the card step, once the
    card is known, and not on the summary before it. Payment Terms, section 11 says the page shows what the host
    receives before the customer pays: is an amount first shown at the card step, before the last press, good
-   for that sentence, and is that step the right moment of agreement?
+   for that sentence, and is that step the right moment of agreement? For hosts: a host in the United States
+   then receives a little less of a tip paid with a card from abroad (of $10.00, $9.26 and not $9.41), where
+   today we pay that difference; and the Host Agreement (21.4) calls the fee of a tip "Stripe's price in the
+   host's country for a card from another country", which would no longer be the rule. What must the Host
+   Agreement say, and do hosts who agreed to today's wording need to be told?
