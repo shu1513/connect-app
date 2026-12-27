@@ -277,6 +277,8 @@ export async function hostingFor(
         label: mine.said.verifiedLabel,
         hint: mine.verifiedHint(profile?.pricePer15Cents === 0),
         on: Boolean(settings?.verifiedOnly),
+        // The few words on the closed row (plans/183-hosting-rows-open-in-place.md), as on the website's Hosting page.
+        value: settings?.verifiedOnly ? mine.said.rowConfirmed : mine.said.rowAnyone,
       },
     },
     accounts: profile ? await accountsPart(person.id, socials, now, language) : null,

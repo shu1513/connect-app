@@ -1,12 +1,11 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Share, Text, View } from "react-native";
+import { Share } from "react-native";
 import type { AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { isHosting, shownOf } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
-import { AccountsCard } from "@/hosting/accounts-card";
 import { PressLine } from "@/hosting/press-line";
 import { SellerChoice } from "@/hosting/seller-choice";
 import { AcceptSetup } from "@/requests/accept-setup";
@@ -15,40 +14,37 @@ import { CallsPauseBox } from "@/hosting/calls-pause-box";
 import { HoldBox } from "@/hosting/hold-box";
 import { useOpening } from "@/lib/opening";
 import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
-import { BigSteps } from "@/ui/big-steps";
 import { Photo } from "@/ui/photo";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
-import { useColors } from "@/ui/theme";
+import { Row, Rows } from "@/ui/rows";
 import { APP_NAME } from "../../../../src/lib/home/app-name";
 import { say } from "../../../../src/lib/home/say";
 
 /**
- * "Hosting" (plans/45-phone-apps/14-becoming-a-host.md): what a person still needs before anyone
- * can ask them for a call, where their profile stands, and the two rules a host sets. Someone who
- * is not a host yet applies from here.
+ * "Hosting" (plans/45-phone-apps/14-becoming-a-host.md): where a host's page stands, the one button for the step
+ * she is still on, and a short list of rows (plans/183-hosting-rows-open-in-place.md, as on the website's Hosting
+ * page): her profile, her accounts, her photo, getting paid, her two rules. A row opens in place, or leads to the
+ * screen the app already has for it. Someone who is not a host yet applies from here.
  *
  * Every sentence and every choice is the server's. A step is sent, the server's sentence about it
  * is shown, and the screen reads everything again: nothing here is worked out on the phone.
  */
 export default function HostingScreen() {
-  const colors = useColors();
   const { refresh: askOpening } = useOpening();
   // "Share my link" in the reader's language (plans/171, piece 3b).
   const shareLabel = useWords("share-link").button;
-  // The screen's own rows and headings (piece 3c). Its title is the top bar's word, "Save" the Following screen's,
-  // "Verify who I am" the request box's, "Getting paid" the website's jump link: a sentence stands once.
-  // Everything else is the server's.
+  // The screen's own rows and headings (piece 3c). Its title is the top bar's word, "Save" the Following screen's:
+  // a sentence stands once. Everything else is the server's.
   const language = useLanguage();
   const title = useWords("frame").hosting;
   const own = useWords("hosting").app;
   const requests = useWords("hosting").requests;
-  const gettingPaid = useWords("hosting").jump.paid;
   const save = useWords("following").save;
-  const confirm = useWords("booking").confirmId.button;
   /** Said when a step's answer cannot be read: it may have been done or not. */
   const notKnown = useWords("app").notKnown;
-  // The card "My host profile" (piece 3d).
+  // The row "My host profile" (piece 3d), and the rows of her accounts and her photo (piece 3e).
   const profileSaid = useWords("host-profile");
+  const accountsSaid = useWords("accounts");
   const [page, setPage] = useState<AppHosting | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -127,22 +123,15 @@ export default function HostingScreen() {
   const boxLineParts = box ? pressParts(page.form, save, agreements) : null;
   const chosenMinutes = minutes ?? rules.cancel.chosen;
   const chosenVerified = verified ?? rules.verified.on;
-  /** What there is to press under a step of "Getting started": a button for each thing her page still lacks and her page's address with "Share"; under the other the one button, or the line about an ID check. */
-  const underStep = (one: NonNullable<NonNullable<AppHosting["start"]>["two"]>["steps"][number]) => {
-    const two = start?.two;
-    if (!two) return null;
-    return (
-      <>
-        {one.key === "page" && one.missing.includes("profile") ? <Button label={profileSaid.title} kind="plain" disabled={Boolean(page.paused)} onPress={() => router.push("/hosting/profile")} /> : null}
-        {one.key === "page" && one.missing.includes("accounts") && page.accounts ? <Button label={page.accounts.title} kind="plain" onPress={() => router.push("/hosting/accounts")} /> : null}
-        {one.key === "page" && one.missing.includes("calendar") ? <Button label={own.hours} kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
-        {one.key === "page" && two.link ? <Words soft>{two.link}</Words> : null}
-        {one.key === "page" && two.link && profile?.shareUrl ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
-        {one.key === "accept" && two.idNeeded ? <IdNeeded needed={two.idNeeded} /> : null}
-        {one.key === "accept" && two.accept ? <AcceptSetup setup={two.accept} good disabled={Boolean(page.paused) || busy !== null} onDone={() => read()} /> : null}
-      </>
-    );
-  };
+  // What is left of "Getting started" (plans/183): one green button for the step she is on, and nothing once both
+  // are done. While her profile, an account or her hours are missing it leads to the screen for the first of them;
+  // after that it is the one button for her ID check and her payouts (plans/176, part 3).
+  const two = start?.two ?? null;
+  const pageStep = two?.steps.find((one) => one.key === "page") ?? null;
+  const acceptStep = two?.steps.find((one) => one.key === "accept") ?? null;
+  const missing = pageStep && !pageStep.done ? pageStep.missing.find((what) => what !== "accounts" || page.accounts) ?? null : null;
+  const stepName = (key: "page" | "accept") => start?.three?.find((one) => one.key === key)?.name;
+  const share = () => void Share.share({ message: profile?.shareUrl ?? "" }).catch(() => {});
 
   return (
     <Page
@@ -157,6 +146,20 @@ export default function HostingScreen() {
     >
       <BackLink onBack={back} />
       <Title>{title}</Title>
+      {/* Where her page stands, at the top and not inside a row that may be closed. A page anyone can open: its address, and "Share my link" into the phone's own share sheet ("Copy", Instagram, Messages and the rest). */}
+      {profile?.shareUrl ? (
+        <>
+          <Words>{profile.shareUrl.replace(/^https?:\/\//, "")}</Words>
+          <Button label={shareLabel} kind="plain" onPress={share} />
+        </>
+      ) : profile ? (
+        <>
+          <Words>{profile.words}</Words>
+          {profile.reason ? <Words>{profile.reason}</Words> : null}
+        </>
+      ) : null}
+      {/* Only while something else keeps a page that is not public yet from showing. */}
+      {profile?.status === "pending" && !page.paused && pageStep?.note ? <Words soft>{pageStep.note}</Words> : null}
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
       {problem ? <Notice>{problem}</Notice> : null}
@@ -165,59 +168,19 @@ export default function HostingScreen() {
       {/* On hold after reports that someone else took her calls (plans/179, part 3): why, and the way to the face check. */}
       {page.hold ? <HoldBox box={page.hold} onBack={() => void read()} /> : null}
 
-      {/* "Getting started": the three large steps (plans/180-three-large-steps.md), with what there is to press under the
-          second and the third (plans/176-two-steps-to-start.md): a button for each thing her page still lacks, and her
-          page's address with "Share" once it is done; under the third the one button. */}
-      {start?.two ? (
-        <Card>
-          <Heading>{start.title}</Heading>
-          {/* (No sentence above the steps, and a done step's tick is green: the founder, 25 December 2026.) */}
-          {start.three ? (
-            <BigSteps
-              steps={start.three}
-              under={(key) => {
-                const one = start.two!.steps.find((step) => step.key === key);
-                return one ? (
-                  <>
-                    {one.note ? <Words>{one.note}</Words> : null}
-                    {underStep(one)}
-                  </>
-                ) : null;
-              }}
-            />
-          ) : (
-            // A server from before plans/180: the two lines.
-            start.two.steps.map((one) => (
-              <View key={one.key}>
-                <Words>
-                  {one.done ? <Text style={{ color: colors.good, fontWeight: "700" }}>✓ </Text> : "○ "}
-                  {one.line}
-                  {one.note ? `\n${one.note}` : ""}
-                </Words>
-                {underStep(one)}
-              </View>
-            ))
-          )}
-        </Card>
-      ) : start ? (
-        // A server from before plans/176: the six steps, each with its own button.
-        <Card>
-          <Heading>{start.title}</Heading>
-          <Words soft>{start.intro}</Words>
-          {start.steps.map((one, index) => (
-            <Words key={one.key}>
-              {one.done ? "✓ " : "○ "}
-              {/* The step's whole sentence with its number, as the server says it; a server from before plans/171, piece 3c, sends the sentence alone. */}
-              {typeof one.line === "string" ? one.line : `${index + 1}. ${one.words}`}
-              {!one.done && one.note ? `\n${one.note}` : ""}
-              {!one.done && one.where === "website" ? `\n${start.onWebsite}` : ""}
-            </Words>
-          ))}
-          {start.steps.some((one) => one.where === "identity") ? <Button label={confirm} kind="plain" onPress={() => router.push("/identity")} /> : null}
-          {start.steps.some((one) => one.where === "payouts") ? <Button label={gettingPaid} kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
-          {start.steps.some((one) => one.where === "calendar") && profile ? <Button label={own.hours} kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
-          {start.steps.some((one) => one.where === "accounts") && page.accounts ? <Button label={page.accounts.title} kind="plain" onPress={() => router.push("/hosting/accounts")} /> : null}
-        </Card>
+      {profile && missing ? (
+        <Button
+          label={stepName("page") ?? profileSaid.title}
+          kind="good"
+          disabled={Boolean(page.paused)}
+          onPress={() => router.push(missing === "profile" ? "/hosting/profile" : missing === "accounts" ? "/hosting/accounts" : "/hosting/calendar")}
+        />
+      ) : profile && acceptStep && !acceptStep.done && two ? (
+        <>
+          {two.idNeeded ? <IdNeeded needed={two.idNeeded} /> : null}
+          {/* The button for both carries the step's own name, which stood over it in the list. */}
+          {two.accept ? <AcceptSetup setup={two.accept} label={two.accept.does === "both" ? stepName("accept") : undefined} good disabled={Boolean(page.paused) || busy !== null} onDone={() => read()} /> : null}
+        </>
       ) : null}
 
       {box ? (
@@ -240,67 +203,67 @@ export default function HostingScreen() {
         </Card>
       ) : null}
 
-      <Card>
-        <Heading>{profileSaid.title}</Heading>
-        {profile ? (
-          <>
-            {/* Her link stands once (the founder, 25 December 2026): while "Getting started" shows it under step 1, the line about her page and its button are not drawn here. */}
-            {start?.two?.link && profile.shareUrl ? null : (
-              <Words>
-                {profile.words}
-                {profile.page ? ` ${profile.page}` : ""}
-              </Words>
-            )}
-            {/* Her page's full address, into the phone's own share sheet ("Copy", Instagram, Messages and the rest). Only for a page anyone can open. */}
-            {profile.shareUrl && !start?.two?.link ? <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: profile.shareUrl! }).catch(() => {})} /> : null}
-            {profile.reason ? <Words>{profile.reason}</Words> : null}
-            <Words soft>{profile.summary ?? say(profileSaid.summary, { name: profile.displayName, app: APP_NAME, handle: profile.handle, country: profile.country }, language)}</Words>
-            <Button label={profileSaid.change} kind="plain" onPress={() => router.push("/hosting/profile")} />
-            <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />
-          </>
-        ) : (
-          <>
-            <Words>{page.form.intro}</Words>
-            <Button label={own.apply} disabled={Boolean(page.paused)} onPress={() => router.push("/hosting/profile")} />
-            {/* What hosting is, with example screens: the website's page, in the browser sheet (plans/108). Applying stays the button above. */}
-            <TextLink label={own.aboutHosting} onPress={() => void openWebsite(BECOME_A_HOST_PAGE)} />
-          </>
-        )}
-      </Card>
-
-      {page.accounts ? <AccountsCard accounts={page.accounts} /> : null}
-
-      {page.photo ? (
+      {profile ? (
+        <>
+          {/* Her page: her profile, her accounts, her photo. */}
+          <Rows>
+            <Row name={profileSaid.title}>
+              <Words soft>{profile.summary ?? say(profileSaid.summary, { name: profile.displayName, app: APP_NAME, handle: profile.handle, country: profile.country }, language)}</Words>
+              <Button label={profileSaid.change} kind="plain" onPress={() => router.push("/hosting/profile")} />
+              <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />
+            </Row>
+            {page.accounts ? (
+              <Row name={page.accounts.title} value={page.accounts.list.map((one) => one.name).join(", ")}>
+                {page.accounts.list.length > 0 ? page.accounts.list.map((one) => <Words key={one.id}>{one.name}</Words>) : <Words soft>{accountsSaid.noneYet}</Words>}
+                <Button label={page.accounts.list.length > 0 ? accountsSaid.myAccounts : accountsSaid.howToConnect} kind="plain" onPress={() => router.push("/hosting/accounts")} />
+              </Row>
+            ) : null}
+            {page.photo ? (
+              <Row name={page.photo.title}>
+                <Photo photoId={page.photo.id} name={profile.displayName} />
+                <Button label={page.photo.locked ? own.aboutPhoto : page.photo.id ? own.changePhoto : own.choosePhoto} kind="plain" onPress={() => router.push("/hosting/photo")} />
+              </Row>
+            ) : null}
+          </Rows>
+          {/* Her money. The payout account, for every host: also when every step is done (to change the bank details at Stripe). Her earnings: what is ready, what is not yet, and "Collect earnings". */}
+          <Rows>
+            <Row name={own.payouts} onPress={() => router.push("/hosting/payouts")} />
+            <Row name={own.earnings} onPress={() => router.push("/hosting/earnings")} />
+          </Rows>
+        </>
+      ) : (
         <Card>
-          <Heading>{page.photo.title}</Heading>
-          <Photo photoId={page.photo.id} name={profile?.displayName ?? ""} />
-          <Button label={page.photo.locked ? own.aboutPhoto : page.photo.id ? own.changePhoto : own.choosePhoto} kind="plain" onPress={() => router.push("/hosting/photo")} />
+          <Heading>{profileSaid.title}</Heading>
+          <Words>{page.form.intro}</Words>
+          <Button label={own.apply} disabled={Boolean(page.paused)} onPress={() => router.push("/hosting/profile")} />
+          {/* What hosting is, with example screens: the website's page, in the browser sheet (plans/108). Applying stays the button above. */}
+          <TextLink label={own.aboutHosting} onPress={() => void openWebsite(BECOME_A_HOST_PAGE)} />
         </Card>
+      )}
+
+      {/* Her two rules, each opening in place. */}
+      <Rows>
+        <Row name={rules.cancel.title} value={rules.cancel.choices.find((choice) => choice.minutes === rules.cancel.chosen)?.label}>
+          <Words soft>{rules.cancel.intro}</Words>
+          {rules.cancel.choices.map((choice) => (
+            <Tick key={choice.minutes} label={choice.label} checked={chosenMinutes === choice.minutes} onChange={() => setMinutes(choice.minutes)} />
+          ))}
+          <Button label={rules.cancel.save} kind="plain" busy={busy === "cancel-rule"} onPress={() => void step("cancel-rule", { minutes: chosenMinutes })} />
+        </Row>
+        <Row name={rules.verified.title} value={rules.verified.value}>
+          <Tick label={rules.verified.label} checked={chosenVerified} onChange={setVerified} />
+          <Words soft>{rules.verified.hint}</Words>
+          <Button label={save} kind="plain" busy={busy === "verified-only"} onPress={() => void step("verified-only", { on: chosenVerified })} />
+        </Row>
+      </Rows>
+
+      {/* Her requests, always: the home screen shows the way only while one waits, and "Earlier requests" with "Invite" are there too (plans/155, part 3). And her hours. */}
+      {profile ? (
+        <Rows>
+          <Row name={requests} onPress={() => router.push("/requests")} />
+          <Row name={own.hours} onPress={() => router.push("/hosting/calendar")} />
+        </Rows>
       ) : null}
-
-      {/* The payout account, for every host: also when every step is done (to change the bank details at Stripe). */}
-      {/* Her requests, always: the home screen shows the way only while one waits, and "Earlier requests" with "Invite" are there too (plans/155, part 3). */}
-      {profile ? <Button label={requests} kind="plain" onPress={() => router.push("/requests")} /> : null}
-      {profile ? <Button label={own.hours} kind="plain" onPress={() => router.push("/hosting/calendar")} /> : null}
-      {profile ? <Button label={own.payouts} kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
-      {/* Her earnings, for everyone with a host profile: what is ready, what is not yet, and "Collect earnings". */}
-      {profile ? <Button label={own.earnings} kind="plain" onPress={() => router.push("/hosting/earnings")} /> : null}
-
-      <Card>
-        <Heading>{rules.cancel.title}</Heading>
-        <Words soft>{rules.cancel.intro}</Words>
-        {rules.cancel.choices.map((choice) => (
-          <Tick key={choice.minutes} label={choice.label} checked={chosenMinutes === choice.minutes} onChange={() => setMinutes(choice.minutes)} />
-        ))}
-        <Button label={rules.cancel.save} kind="plain" busy={busy === "cancel-rule"} onPress={() => void step("cancel-rule", { minutes: chosenMinutes })} />
-      </Card>
-
-      <Card>
-        <Heading>{rules.verified.title}</Heading>
-        <Tick label={rules.verified.label} checked={chosenVerified} onChange={setVerified} />
-        <Words soft>{rules.verified.hint}</Words>
-        <Button label={save} kind="plain" busy={busy === "verified-only"} onPress={() => void step("verified-only", { on: chosenVerified })} />
-      </Card>
     </Page>
   );
 }
