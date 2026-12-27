@@ -8554,4 +8554,6 @@ Nothing changes until the plan is built, and the agreements stay as they are unt
    then receives a little less of a tip paid with a card from abroad (of $10.00, $9.26 and not $9.41), where
    today we pay that difference; and the Host Agreement (21.4) calls the fee of a tip "Stripe's price in the
    host's country for a card from another country", which would no longer be the rule. What must the Host
-   Agreement say, and do hosts who agreed to today's wording need to be told?
+   Agreement say, and do hosts who agreed to today's wording need to be told? The card step would also say
+   "Creator Blvd takes no fee: the $0.59 is the payment processing fee." Is that sentence safe to say of every
+   tip, given that the fee is worked out from Stripe's price list and not read from Stripe's own bill?
