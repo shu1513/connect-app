@@ -6,7 +6,6 @@ import { connectInstagram, connectTikTok, connectYouTube } from "@/app/host/acti
 import { AcceptSetup } from "@/components/accept-setup";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { HoursGrid } from "@/components/hours-grid";
-import { Marked } from "@/components/marked";
 import { SitePage } from "@/components/site-page";
 import { StartSteps } from "@/components/start-steps";
 import { warm } from "@/components/warm-ui";
@@ -20,7 +19,6 @@ import { SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
 import { todayIn } from "@/lib/booking/slots";
 import { addDays } from "@/lib/home/calendar";
 import { needsPayouts, startPlan } from "@/lib/home/hosting-frame-words";
-import { AGREEMENT_PLACES } from "@/lib/home/welcome-words";
 import { hoursGridSaid } from "@/lib/hours-grid-said";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice, withNotice } from "@/lib/notice";
@@ -33,7 +31,8 @@ import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
-import { hostTickSaid } from "@/lib/profiles/host-terms-words";
+import { hostPressSentences } from "@/lib/profiles/host-terms-words";
+import { AgreementSentence } from "@/components/agreement-sentence";
 import { HOST_LANGUAGES, MAX_LANGUAGES } from "@/lib/profiles/languages";
 import { ABOUT_MAX, countsForLive, freeHandleFor, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
@@ -118,21 +117,10 @@ export default async function StartPage(props: PageProps<"/start">) {
   if (screen === "profile" || screen === "price") {
     const sixOpen = await sixCountriesOpen();
     const terms = words(language, "host-terms");
-    // The Host Agreement in effect, as the form shows and sends it (plans/46, part 1): one whole sentence beside
-    // its tick, with the document's name a link to exactly the version shown.
+    // The Host Agreement in effect, as the form shows and sends it (plans/46, part 1). No box is ticked for it
+    // (the founder, 26 December 2026): one line right above the button names the button and the document, with
+    // the document's name a link to exactly the version shown.
     const agreements = agreementsToAccept("hosting", new Date());
-    const tick = hostTickSaid(terms, agreements.map((agreement) => agreement.title), language);
-    if (tick === null) throw new Error(`No sentence names ${agreements.length} documents beside the Host Agreement's tick.`);
-    const marks = Object.fromEntries(
-      agreements.map((agreement, at) => [
-        AGREEMENT_PLACES[at],
-        () => (
-          <Link href={agreement.href} target="_blank" className="underline underline-offset-2" data-agreement={`${agreement.name}@${agreement.version}`}>
-            {agreement.title}
-          </Link>
-        ),
-      ]),
-    );
     // Someone who connected an account as a customer, for their photo: a host's accounts are public, and the form
     // says so before she applies (plans/129-customers-connect-accounts.md; the Privacy Policy promises it).
     const connectedBefore = !profile && accounts.some(countsForLive);
@@ -194,12 +182,9 @@ export default async function StartPage(props: PageProps<"/start">) {
                 </p>
               )}
               <input type="hidden" name="shown" value={shownValue(agreements)} />
-              <label className="flex items-start gap-2 text-sm">
-                <input type="checkbox" name="hostAgreement" required className="mt-1" />
-                <span>
-                  <Marked sentence={tick} marks={marks} />
-                </span>
-              </label>
+              <p className="text-sm" data-host-agree>
+                <AgreementSentence sentences={hostPressSentences(terms)} button={goOn} agreements={agreements} language={language} />
+              </p>
             </>
           )}
         </ProfileScreens>

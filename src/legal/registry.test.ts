@@ -62,10 +62,11 @@ describe("the list of legal documents", () => {
   // plans/132, a host sees the accounts a customer or follower connected: sections 12.5, 15.1 and 15.2; the one of
   // 21 December, plans/155, a host who is away: the short version and sections 10.7a and 17.2b; the one of
   // 23 December, the second legal review, docs/legal/lawyer-review-2026-12-23/; the one of 25 December, plans/179,
-  // part 1, the Service decides the money of a call reported as taken by someone else: sections 7.4 and 8.3.)
+  // part 1, the Service decides the money of a call reported as taken by someone else: sections 7.4 and 8.3; the
+  // one of 26 December, plans/181, part 2, no box is ticked for the agreement: section 1.3.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-25");
+    expect(newest.version).toBe("2026-12-26");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -590,14 +591,34 @@ describe("which version is in effect", () => {
     expect(rule).toContain("what waits is let go and not charged; money that had already been taken then stays taken.");
     expect(rule).toContain("write to [SUPPORT EMAIL] within 60 days of the call and a person will look at it (section 9.5).");
     expect(rule).not.toContain("a person at Connect decides what is charged");
-    const host = flatOf("host-agreement", "2026-12-25");
+    // (The Host Agreement has a newer draft since, plans/181, part 2: the rule is read in the newest, and in its own.)
+    for (const version of ["2026-12-25", versionsOf("host-agreement").at(-1)!.version]) expect(flatOf("host-agreement", version)).toContain("The Service then decides by itself, from the record of the call, and no person at Connect takes part:");
+    const host = flatOf("host-agreement", versionsOf("host-agreement").at(-1)!.version);
     expect(host).toContain("a customer has reported that someone else took that call, until the Service has decided what the call is charged (section 8.3);");
     expect(host).toContain("The Service then decides by itself, from the record of the call, and no person at Connect takes part: if you and the customer were in the call together for 3 minutes or less (the minutes before the booked start count too), the customer is not charged and you earn nothing from that call, also where it had already been charged; if you were together for longer, the call is paid as any other.");
     expect(host).not.toContain("a person at Connect decides, and if we cannot tell");
     // The drafts before keep their words: a shown version is never edited.
     expect(flatOf("payment-terms", "2026-12-23")).toContain("a person at Connect decides what is charged");
     expect(flatOf("host-agreement", "2026-12-23")).toContain("a person at Connect decides, and if we cannot tell");
-    for (const name of ["payment-terms", "host-agreement"] as const) expect(versionsOf(name).at(-1)).toMatchObject({ version: "2026-12-25", effectiveFrom: "2026-12-25", addedOn: "2026-12-25", draft: true });
+    for (const name of ["payment-terms", "host-agreement"] as const) expect(versionsOf(name).find((one) => one.version === "2026-12-25")).toMatchObject({ version: "2026-12-25", effectiveFrom: "2026-12-25", addedOn: "2026-12-25", draft: true });
+    expect(versionsOf("payment-terms").at(-1)!.version).toBe("2026-12-25");
+  });
+
+  it("the newest Host Agreement says that it is accepted by pressing the form's button, and no longer by ticking a box (plans/181, part 2)", () => {
+    const flat = (version: string) => textOf("host-agreement", version)!.replace(/\s+/g, " ");
+    const newest = versionsOf("host-agreement").at(-1)!;
+    expect(newest).toMatchObject({ version: "2026-12-26", effectiveFrom: "2026-12-26", addedOn: "2026-12-26", draft: true });
+    expect(newest.summary).toContain("Section 1.3");
+    const now = flat("2026-12-26");
+    expect(now).toContain("1.3 You accept this agreement when you apply to host: by pressing the button on the form, beside the line that names and links this agreement.");
+    expect(now).toContain("Where our phone app shows a box for it, you accept by ticking that box.");
+    expect(now).toContain("Pressing such a button is your agreement and your signature.");
+    expect(now).not.toContain("by ticking its box when you apply to host");
+    // The draft before keeps its words: a shown version is never edited. And nothing else was changed.
+    const before = flat("2026-12-25");
+    expect(before).toContain("1.3 You accept this agreement by ticking its box when you apply to host.");
+    const cut = (text: string) => text.slice(0, text.indexOf("1.3 You accept")) + text.slice(text.indexOf("Section 19.2 says more."));
+    expect(cut(now)).toBe(cut(before));
   });
 
   it("the newest Payment Terms and Host Agreement say that a tip's payment fee comes out of the tip (plans/117)", () => {

@@ -340,6 +340,65 @@ points, all taken:
 After the fixes: the phone project's types, lint and tests, `app-hosting-check`, and the walk on the simulator
 once more with a second new account.
 
+### Part 2 on the website, as built (26 December 2026)
+
+- **"My price" on `/start`** has no tick. Right above "Continue" stands one line, 'By pressing "Continue" you
+  agree to the Host Agreement.', with the agreement's name a link to the version in effect. It is the line
+  sign-up already uses (`AgreementSentence`), with two new sentences in the area "host-terms" (`pressOne`,
+  `pressTwo`). The form still carries the version it showed; a form that showed another version is refused as
+  before.
+- **The box on the Hosting page** (plan 46) has no tick either: above "Save" stands 'By pressing "Save" you agree
+  to the Host Agreement.', or with "and the Identity Check Notice" when she owes both.
+- **A new draft of the Host Agreement, 26 December 2026**: 1.3 says she accepts by pressing the form's button,
+  beside the line that names and links the agreement. The draft of 25 December had been online, so this is a new
+  file. Nobody is emailed. A host who accepted an earlier draft meets it on plan 91's screen.
+- **What is stored** has not changed: who, which version, when, on which occasion.
+- **The phone apps** keep their tick until their own part: the server still refuses an app's form whose box is
+  not ticked, and still sends the apps the tick's sentence.
+
+**My choices** (the founder said "do what you think is the best").
+
+- The box's button keeps its word "Save"; the line above names it.
+- The box's text lost "Please answer both below." and now ends "You accept both together below." where it said
+  "The one tick below accepts both.": words that are true on the website (no tick) and in the apps (still a
+  tick).
+- The new 1.3 keeps one sentence for the apps' box ("Where our phone app shows a box for it, you accept by
+  ticking that box."), so that it is true for copies of the app that people have not updated.
+- The website's tick sentence for two documents (`tickTwo`) is gone: nothing draws it any more.
+
+**Checked.** All unit tests, the types and lint. Against the running app on a database made for checking:
+`two-steps-check` (no box to tick, the line names "Continue" and links the version in effect; a form that showed
+an older version makes nothing; pressing "Continue" writes one line for the Host Agreement in that version, with
+the occasion "host_application"), `agreements-check`, `journey-check`, `app-hosting-check`. By hand in a browser
+at a phone's width: "My price" with the line and no box, a profile made by "Continue"; an existing host met
+"We have updated the Host Agreement", accepted it, and answered the Hosting page's box with "Save" and no tick;
+the new version's page shows the new 1.3.
+
+**Not checked.** A screen reader.
+
+**Astra's check of the code (gpt-6.3-astra, high; 26 December 2026).** Its verdict was "not sound": the normal
+ways were right, with six points at the edges. All six taken, one in part:
+
+1. *A `shown` field that is not quite right ("host-agreement@2026-12-26@junk", or one document with two
+   versions) was still read as the version in effect.* It is read strictly now: such a part says nothing, and the
+   form is refused. (This was so before the change too; with no tick, the field is all there is.)
+2. *The box on the Hosting page, left open while another host signed in in the same browser, would accept for
+   that other host.* The box now names the account it was drawn for, and answers only for it. Not taken: signing
+   the account and the versions together on both forms. The server reads which version is in effect itself, so a
+   signature would add nothing here.
+3. *The check of a stale version did not look whether a yes was written.* It does now, and it looks for the
+   sentence "These documents have changed…"; three more forms (no version, a version with something after it,
+   two versions) are tried too.
+4. *The check of the box let "Host Agreement and the" be left out.* It asks for the whole sentence, both links
+   and both acceptances.
+5. *The check of the line looked at neither where its link leads nor where it stands.* It does now; and the form
+   for changing a profile is checked to have no such line.
+6. *A test that says "the newest Host Agreement" still read the draft of 25 December.* It reads the newest.
+
+After the fixes: all unit tests, the types and lint; `two-steps-check`, `agreements-check`, `journey-check`; and
+`stand-in-check`, which could run after all once the database made for checking was given its seeded accounts:
+the box with two documents, pressed by a paused host, with "Save" and no tick.
+
 ## How it is built
 
 - `src/app/start/page.tsx`: reads the same facts as "Getting started" (`startFacts`, `startPlan`,

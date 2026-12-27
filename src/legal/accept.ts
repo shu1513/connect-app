@@ -30,13 +30,24 @@ export const STALE_AGREEMENTS = AGREEMENT_REFUSALS.changed;
 /** What a form sends back: for each document it showed, the version it showed. */
 export type Shown = Partial<Record<DocumentName, string>>;
 
-/** Reads what a form sent ("terms-of-service@2026-11-20|payment-terms@2026-11-20"), ignoring anything that is not a document. */
+/**
+ * Reads what a form sent ("terms-of-service@2026-11-20|payment-terms@2026-11-20"), ignoring anything that is not a
+ * document. Read strictly, because on the website this field is all that says what the button accepted (no box is
+ * ticked, plans/181, part 2): a part that is not exactly "name@version" says nothing, and a document named with
+ * two different versions says nothing about that document. Whoever judges it then finds the document missing and
+ * refuses.
+ */
 export function readShown(sent: unknown): Shown {
   const shown: Shown = {};
+  const unclear = new Set<DocumentName>();
   for (const part of String(sent ?? "").split("|")) {
-    const [name, version] = part.split("@");
-    if (name && version && isDocumentName(name)) shown[name] = version;
+    const pieces = part.split("@");
+    const [name, version] = pieces;
+    if (pieces.length !== 2 || !name || !version || !isDocumentName(name)) continue;
+    if (Object.hasOwn(shown, name) && shown[name] !== version) unclear.add(name);
+    shown[name] = version;
   }
+  for (const name of unclear) delete shown[name];
   return shown;
 }
 

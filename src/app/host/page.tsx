@@ -16,9 +16,9 @@ import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { languageNames } from "@/lib/profiles/languages";
 import { countrySaidIn } from "@/lib/profiles/country-said";
-import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
+import { hostBoxSaid, hostPressSentences } from "@/lib/profiles/host-terms-words";
+import { AgreementSentence } from "@/components/agreement-sentence";
 import { needsPayouts, startReadings, startShown, type StartMissing, type StartReading } from "@/lib/home/hosting-frame-words";
-import { AGREEMENT_PLACES } from "@/lib/home/welcome-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
@@ -134,7 +134,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   const sellerKind = profile ? sellerKindOf(profile) : null;
   // A host from before the Host Agreement existed, or one who has not said business or private, is asked in a box at the top.
   const holdsAgreement = profile ? await holdsHostAgreement(user.id, new Date()) : true;
-  // What the box's one tick accepts: the Host Agreement, and, for a host who passed the identity check under an
+  // What the box's button accepts: the Host Agreement, and, for a host who passed the identity check under an
   // earlier Identity Check Notice, the notice in effect (plans/62-stand-in-hosts.md, decision 19).
   const boxAgreements = profile ? await hostBoxAgreements(user.id, new Date()) : hostAgreements;
   const owesNotice = boxAgreements.some((one) => one.name === "identity-check-notice");
@@ -157,34 +157,18 @@ export default async function HostPage(props: PageProps<"/host">) {
       <span className="mt-1 block opacity-70">{terms.sellerHint}</span>
     </fieldset>
   );
-  // The sentence beside the tick is one whole sentence, with each document's name a link to exactly the version
-  // shown, by its place in the sentence: no name can lead to another document's version. With no sentence for the
-  // number of documents there are, the page fails: never a tick that leaves a document out.
-  const agreementTick = (agreements: typeof hostAgreements) => {
-    const tick = hostTickSaid(terms, agreements.map((agreement) => agreement.title), language);
-    if (tick === null) throw new Error(`No sentence names ${agreements.length} documents beside the Host Agreement's tick.`);
-    const marks = Object.fromEntries(
-      agreements.map((agreement, at) => [
-        AGREEMENT_PLACES[at],
-        () => (
-          <Link href={agreement.href} target="_blank" className="underline underline-offset-2" data-agreement={`${agreement.name}@${agreement.version}`}>
-            {agreement.title}
-          </Link>
-        ),
-      ]),
-    );
-    return (
-      <>
-        <input type="hidden" name="shown" value={shownValue(agreements)} />
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="hostAgreement" required className="mt-1" />
-          <span>
-            <Marked sentence={tick} marks={marks} />
-          </span>
-        </label>
-      </>
-    );
-  };
+  // No box is ticked for an agreement (the founder, 26 December 2026): one line right above the button names the
+  // button and each document, with each name a link to exactly the version shown, by its place in the sentence:
+  // no name can lead to another document's version. With no sentence for the number of documents there are, the
+  // page fails: never a line that leaves a document out.
+  const agreementLine = (agreements: typeof hostAgreements, button: string) => (
+    <>
+      <input type="hidden" name="shown" value={shownValue(agreements)} />
+      <p className="text-sm" data-host-agree>
+        <AgreementSentence sentences={hostPressSentences(terms)} button={button} agreements={agreements} language={language} />
+      </p>
+    </>
+  );
   const ownAccounts = await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, user.id)).orderBy(schema.socialAccounts.network);
   const socials = profile ? ownAccounts : [];
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
@@ -380,10 +364,12 @@ export default async function HostPage(props: PageProps<"/host">) {
           <h2 className="text-lg font-semibold">{boxWords.title}</h2>
           <p className="mt-2 text-sm">{boxWords.text}</p>
           <form action={answerHostBoxAction} className="mt-3 max-w-md space-y-3">
+            {/* Whose box this is: a page left open while someone else signed in in this browser accepts nothing for them. */}
+            <input type="hidden" name="owner" value={user.id} />
             {sellerChoice(sellerKind)}
-            {agreementTick(boxAgreements)}
+            {/* The button's word is the Following page's (a sentence stands once); the line above it names it. */}
+            {agreementLine(boxAgreements, words(language, "following").save)}
             <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-              {/* The Following page's word (a sentence stands once). */}
               {words(language, "following").save}
             </button>
           </form>

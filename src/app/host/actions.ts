@@ -317,9 +317,12 @@ export async function saveProfile(formData: FormData) {
 export async function answerHostBoxAction(formData: FormData) {
   const user = await requireUser();
   const language = await viewerLanguage();
+  // The box was drawn for one account, and its button accepts documents with no tick (plans/181, part 2): a page
+  // left open while someone else signed in in this browser accepts nothing for that other account.
+  if (formData.get("owner") !== user.id) back(words(language, "following").wentWrong);
   let notice: string;
   try {
-    await answerHostBox(user.id, { sellerKind: String(formData.get("sellerKind") ?? ""), agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null });
+    await answerHostBox(user.id, { sellerKind: String(formData.get("sellerKind") ?? ""), agreements: readShown(formData.get("shown")) });
     notice = words(language, "hosting").boxSaved;
   } catch (error) {
     notice = problemSaid(error, language);

@@ -86,7 +86,8 @@ async function press(path: string, marks: string[], jar: Jar, fields: Record<str
   const form = formsOf(page.text).find((one) => marks.every((mark) => one.includes(mark)));
   if (!form) throw new Error(`No form with ${marks.join(" and ")} on ${path} (status ${page.status}).`);
   const data = new FormData();
-  for (const [, name, , value] of form.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) data.append(name, (value ?? "").replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
+  // (A hidden field that is also handed in is sent as handed in: a form that says something else than the page.)
+  for (const [, name, , value] of form.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) if (!Object.hasOwn(fields, name)) data.append(name, (value ?? "").replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
   // What she typed or ticked herself, for a form that has more than its hidden fields.
   for (const [name, value] of Object.entries(fields)) data.append(name, value);
   return send(path, { form: data, jar });
@@ -203,19 +204,33 @@ async function main() {
     // The form is pressed the way a browser without scripts presses it: both parts are one form.
     const typed = { displayName: "Maya Check", handle, about: "", languages: "en", price: "20", country: "US", sellerKind: "private" };
     const profileOf = async () => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, maya.id)))[0];
-    const noTick = await press("/start", ['name="handle"'], maya.jar, typed);
-    check("without the Host Agreement accepted nothing is made: she is back on that screen, told why", noTick.status === 303 && new URL(noTick.to, BASE).pathname === "/start" && new URL(noTick.to, BASE).searchParams.has("notice") && !(await profileOf()), `${noTick.status} ${noTick.to.slice(0, 80)}`);
-    check("and the screen says it", words((await send(new URL(noTick.to, BASE).pathname + new URL(noTick.to, BASE).search, { jar: maya.jar })).text).includes(new URL(noTick.to, BASE).searchParams.get("notice") ?? "no notice"));
-    const sentIn = await press("/start", ['name="handle"'], maya.jar, { ...typed, hostAgreement: "on" });
+    // No box is ticked for the Host Agreement (plans/181, part 2): one line right above "Continue" names the button
+    // and the agreement, whose name is a link to the version in effect. Pressing the button is her yes.
+    const agreementNow = (await import("../src/legal/versions")).currentVersion("host-agreement", new Date()).version;
+    check("the Host Agreement has no box to tick: one line above the button names \"Continue\" and links the version in effect", !firstScreen.text.includes('name="hostAgreement"') && /By pressing "Continue" you agree to the\s+Host Agreement\s*\./.test(words(partOf(firstScreen.text, "data-host-agree", "</p>"))) && firstScreen.text.includes(`data-agreement="host-agreement@${agreementNow}"`) && firstScreen.text.includes(`name="shown" value="host-agreement@${agreementNow}"`), firstScreen.text.match(/data-agreement="[^"]*"/)?.[0]);
+    const applyForm = formsOf(firstScreen.text).find((form) => form.includes('name="handle"')) ?? "";
+    const agreeLine = partOf(applyForm, "data-host-agree", "</p>");
+    check("the line stands inside that form, right above its button, and its link opens exactly that version", agreeLine.includes(`href="/host-agreement?version=${agreementNow}"`) && applyForm.indexOf("data-host-agree") > 0 && applyForm.indexOf("data-host-agree") < applyForm.indexOf('data-start-continue="price"') && !applyForm.slice(applyForm.indexOf("data-host-agree"), applyForm.indexOf('data-start-continue="price"')).includes("<input"), agreeLine.match(/href="[^"]*"/)?.[0]);
+    const hostLines = async () => (await db.select().from(schema.agreementAcceptances).where(eq(schema.agreementAcceptances.userId, maya.id))).filter((line) => line.document === "host-agreement");
+    const stale = await press("/start", ['name="handle"'], maya.jar, { ...typed, shown: "host-agreement@2026-12-25" });
+    check("a form that showed an older version of the Host Agreement makes nothing and writes no yes down: she is back on that screen, told that the documents have changed", stale.status === 303 && new URL(stale.to, BASE).pathname === "/start" && new URL(stale.to, BASE).searchParams.get("notice") === (await import("../src/legal/refusal-words")).AGREEMENT_REFUSALS.changed && !(await profileOf()) && (await hostLines()).length === 0, `${stale.status} ${stale.to.slice(0, 120)}`);
+    for (const [what, shown] of [["no version at all", ""], ["a version with something after it", `host-agreement@${agreementNow}@x`], ["two versions", `host-agreement@2026-12-25|host-agreement@${agreementNow}`]] as const) {
+      const odd = await press("/start", ['name="handle"'], maya.jar, { ...typed, shown });
+      check(`nor does a form that names ${what}`, odd.status === 303 && new URL(odd.to, BASE).searchParams.has("notice") && !(await profileOf()) && (await hostLines()).length === 0, `${odd.status} ${odd.to.slice(0, 120)}`);
+    }
+    check("and the screen says it", words((await send(new URL(stale.to, BASE).pathname + new URL(stale.to, BASE).search, { jar: maya.jar })).text).includes(new URL(stale.to, BASE).searchParams.get("notice") ?? "no notice"));
+    const sentIn = await press("/start", ['name="handle"'], maya.jar, typed);
     const profile = await profileOf();
-    check("with it her profile is made by that form, with the address she was shown or typed, and she is taken on", sentOn(sentIn, "/start") && profile?.handle === handle && profile.status === "pending" && profile.pricePer15Cents === 2000 && profile.sellerKind === "private" && profile.country === "US", `${sentIn.status} ${sentIn.to} ${profile?.handle}`);
+    const yesLines = await hostLines();
+    check("pressing \"Continue\" writes her yes down: one line for the Host Agreement in the version she was shown", yesLines.length === 1 && yesLines[0].version === agreementNow && yesLines[0].occasion === "host_application", yesLines.map((line) => `${line.version} ${line.occasion}`).join(", "));
+    check("her profile is made by that form, with the address she was shown or typed, and she is taken on", sentOn(sentIn, "/start") && profile?.handle === handle && profile.status === "pending" && profile.pricePer15Cents === 2000 && profile.sellerKind === "private" && profile.country === "US", `${sentIn.status} ${sentIn.to} ${profile?.handle}`);
     const nextScreen = await send("/start", { jar: maya.jar });
     // Which sign-ins are switched on is the running app's own setting: with none, the Hosting page says what to do.
     check("next is \"Connect one account\", with a way back, where the app has a network's sign-in switched on; otherwise her Hosting page", nextScreen.status === 200 ? screenOf(nextScreen.text) === "account" && nextScreen.text.includes('data-start-back="price"') && /name="from" value="start"/.test(nextScreen.text) : sentOn(nextScreen, "/host"), `${nextScreen.status} ${nextScreen.to}`);
     // (With no sign-in switched on, `/start` has no screen for her until an account is proven some other way.)
     const canConnect = nextScreen.status === 200;
     const again = await send("/start?at=profile", { jar: maya.jar });
-    check("the way back shows her profile filled in, to change: no address to type any more, and no agreement to accept twice", canConnect ? again.status === 200 && again.text.includes('data-start-form="save"') && again.text.includes('value="Maya Check"') && !again.text.includes('id="start-handle"') && !again.text.includes('name="hostAgreement"') : sentOn(again, "/host"), again.status);
+    check("the way back shows her profile filled in, to change: no address to type any more, and no agreement to accept twice", canConnect ? again.status === 200 && again.text.includes('data-start-form="save"') && again.text.includes('value="Maya Check"') && !again.text.includes('id="start-handle"') && !again.text.includes('name="hostAgreement"') && !again.text.includes("data-host-agree") && !(formsOf(again.text).find((form) => form.includes('data-start-form="save"')) ?? "").includes('name="shown"') : sentOn(again, "/host"), again.status);
     // A form left open while someone else signed in in this browser: Olga sends Maya's form. Nothing of hers changes, and Olga gets no profile.
     const olga = await person("olga");
     if (canConnect) {
