@@ -5,7 +5,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppHosting, AppHostingAccount, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { slideAddress, slideBody } from "@/lib/customer-videos-rules";
-import { isHosting } from "@/lib/hosting-rules";
+import { guidedEnd, isHosting } from "@/lib/hosting-rules";
 import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, QuietLink, Title, Words } from "@/ui/pieces";
@@ -32,6 +32,8 @@ export default function HostAccountsScreen() {
   // Opened by "Continue" after a new profile (plans/181): her accounts are the last of its screens (since 27 December 2026), so "Continue" at the foot leads to the Hosting screen.
   const { guided } = useLocalSearchParams<{ guided?: string }>();
   const goOn = useWords("sign-in").goOn;
+  // On that way, while she has no account yet, the screen is headed as the website's is: "Connect one of my accounts", with the one line under it.
+  const screens = useWords("hosting").screens;
   /** Said when a step's answer cannot be read: it may have been done or not. */
   const NOT_KNOWN = own.notKnown;
   const [page, setPage] = useState<AppHosting | null>(null);
@@ -81,6 +83,21 @@ export default function HostAccountsScreen() {
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
+  // "Continue" on the guided way: how things stand is read at the press, since she may have connected an account on
+  // the website meanwhile, and coming back from another app does not read this screen again (Astra's check). An
+  // answer that does not come keeps her here, told so, to press again.
+  const leadOn = async () => {
+    if (busy) return;
+    setBusy("lead");
+    const answer = await ask<AppHosting>("/api/app/hosting");
+    setBusy(null);
+    if (!answer.ok || !isHosting(answer.data)) return setProblem(answer.ok ? unreachable() : answer.message);
+    setPage(answer.data);
+    setProblem(null);
+    // "My page is live" where her page is open to everyone; the Hosting screen, where the button of step 3 stands, where not.
+    if (guidedEnd(answer.data) === "/hosting/live") router.push("/hosting/live");
+    else router.dismissTo("/hosting");
+  };
   const accounts = page?.accounts ?? null;
   if (!page || !accounts) {
     return (
@@ -96,6 +113,7 @@ export default function HostAccountsScreen() {
   // One step at a time, and none for a paused account: the other buttons say so by not being there to press.
   const off = busy !== null || Boolean(page.paused);
   const intro = accounts.introVideo ?? null;
+  const asked = Boolean(guided) && accounts.list.length === 0;
   // "Unlink Instagram?", with the account under it. (A server from before plans/137 sends no question: the button's word is asked then.)
   const remove = (one: AppHostingAccount) =>
     askAt(one.ask ?? `${one.remove}?`, one.name, [
@@ -106,7 +124,8 @@ export default function HostAccountsScreen() {
   return (
     <Page said={said}>
       <BackLink onBack={back} />
-      <Title>{accounts.title}</Title>
+      <Title>{asked ? screens.account : accounts.title}</Title>
+      {asked ? <Words>{screens.accountWhy}</Words> : null}
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
       {problem ? <Problem words={problem} onRetry={() => void read()} /> : null}
@@ -194,8 +213,8 @@ export default function HostAccountsScreen() {
         </Card>
       ) : null}
 
-      {/* The guided way after a new profile: her accounts are its last screen, so on to the Hosting screen, where the button of step 3 stands. */}
-      {guided ? <Button label={goOn} disabled={busy !== null} onPress={() => router.dismissTo("/hosting")} /> : null}
+      {/* The guided way: her accounts are its last screen. On to "My page is live" or to the Hosting screen (`leadOn`). */}
+      {guided ? <Button label={goOn} busy={busy === "lead"} disabled={busy !== null} onPress={() => void leadOn()} /> : null}
     </Page>
   );
 }

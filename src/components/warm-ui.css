@@ -1345,6 +1345,41 @@ details[open] > .warm-partHead::after {
   color: #9a3412;
 }
 
+/* "My page is live" on /start: "Share my link" as wide as "Look at my page" above it, and looking the same. */
+.warm-startShare [data-share-link] {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #a8a29e;
+  border-radius: 9999px;
+  background: white;
+  padding: 10px 18px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1c1917;
+}
+
+.warm-startShare [data-share-link]:hover {
+  border-color: #c2410c;
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+/* The small "i" beside a question in one of these forms, and the ✕ of its little box: marks, not the card's
+   outlined buttons. */
+.warm-auth form button[type="button"][data-about-pop],
+.warm-auth form button[type="button"][data-about-pop]:hover,
+.warm-auth form [data-about-box] button[type="button"],
+.warm-auth form [data-about-box] button[type="button"]:hover {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #57534e;
+}
+
 /* "My available hours" on /start: while she has changed something, the calendar's own "Continue" (which saves it)
    is the only one. The plain "Continue" under the calendar is for hours that are saved and not touched. */
 .warm-startWide:has([data-hours-save]) [data-start-continue="hours"] {

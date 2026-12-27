@@ -58,8 +58,9 @@ export async function provenCount(userId: string): Promise<number> {
 }
 
 /**
- * Where a sign-in that was started on `/start` leads. With one account more than before, on to the screen she has
- * not done yet; otherwise back to "Connect one account", also when another account already counts. What the
+ * Where a sign-in that was started on `/start` leads. With one account more than before, on to "My page is live"
+ * (or the screen she has not done yet, while her page is not); otherwise back to "Connect one of my accounts", also
+ * when another account already counts. What the
  * sign-in has to say goes with her either way.
  */
 export function afterStartSignIn(said: string | null | undefined, before: number, after: number): string {

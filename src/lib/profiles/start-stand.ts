@@ -50,6 +50,7 @@ export async function startStandOf(user: { id: string; paused: unknown }, option
     hasHours: profile ? await hasHours(user.id, now) : false,
     moving: profile ? (await countryWayOf({ id: user.id, paused }, profile.country)).is === "moving" : false,
     canConnect: networks.instagram || networks.tiktok || networks.youtube,
+    pageLive: profile ? profile.status === "approved" && !profile.hidden : false,
   };
   return { profile, accounts, facts, networks };
 }

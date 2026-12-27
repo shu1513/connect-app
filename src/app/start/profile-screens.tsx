@@ -1,6 +1,7 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AboutPop } from "@/components/about-pop";
+import { type FormEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 import { CountryField } from "@/app/host/country-field";
 import { PriceField, type PriceFieldChoice } from "@/components/price-field";
@@ -24,6 +25,8 @@ export type ProfileScreensSaid = {
   sellerQuestion: string;
   sellerPrivate: string;
   sellerBusiness: string;
+  /** The small "i" beside the question: its name for a screen reader, the lines it opens, and the word for its ✕. */
+  sellerAbout: { label: string; lines: ReadonlyArray<string>; close: string };
   goOn: string;
   back: string;
   wentWrong: string;
@@ -139,6 +142,8 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
   /** False until the page's script runs: until then both parts show, and the form is sent as a whole. */
   const scripted = useSyncExternalStore(never, () => true, () => false);
   const [part, setPart] = useState<Part>(firstPart);
+  /** Names the two choices "Privately" / "As a business" by their question. */
+  const sellerAsked = useId();
   const [languages, setLanguages] = useState<string[]>(start.languages);
   const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
@@ -375,8 +380,14 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
             <CountryField choose={said.countryChoose} countries={countries} start={start.country} fees={currency === "usd" ? countryFees : { ...countryFees, ...money.countryFees }} className="" onPick={pickCountry} />
           </label>
         )}
-        <fieldset className="text-sm">
-          <legend>{said.sellerQuestion}</legend>
+        {/* The question alone names the two choices: the "i" and its little box stand beside it, not inside a
+            legend, so a screen reader never reads them as part of the question (Astra's check). (Positioned: the
+            box hangs under the question, and greys out nothing.) */}
+        <fieldset className="relative text-sm" aria-labelledby={sellerAsked}>
+          <div className="flex w-full items-center gap-1" data-seller-question>
+            <span id={sellerAsked}>{said.sellerQuestion}</span>
+            <AboutPop label={said.sellerAbout.label} lines={said.sellerAbout.lines} close={said.sellerAbout.close} />
+          </div>
           {/* The two short choices beside each other (the founder, 27 December 2026). */}
           <div className="flex flex-wrap gap-x-6" data-seller-choices>
             <label className="mt-2 flex items-center gap-2">
