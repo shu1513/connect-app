@@ -26302,3 +26302,18 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
 - `profiles/currency-words.ts`, `fee-said.ts`, `src/app/host/page.tsx`, `app-door/hosting.ts`, `earnings.ts`:
   read the money of her price. Every profile is `usd`, so every page reads as before.
 - Tested in `own-currency-fees.test.ts` against the amounts of Stripe's test mode.
+
+## A host chooses the money of her price (plan 182, part 4; 27 December 2026)
+
+- The founder's switch `site_switches.own_currency` / `own_currency_hosts` (migration 0165), `ownCurrencyOnFor`
+  in `safety/switches.ts`. Born "off"; no place on the settings page until the last part of the plan.
+- `src/lib/profiles/price-currency.ts`: who has the choice (`priceCurrencyChoices`, `hasMoneyPromise`,
+  `newHostCurrencyChoices`), and what the price field is drawn from (`priceFieldOf`, `newPriceField`).
+- `profiles.ts`: `createHostProfile` / `updateHostProfile` take `priceCurrency`; `setTopPrice` works in the money
+  of her price. `price-changes.ts`: a line carries its money.
+- `src/components/price-field.tsx`: the price field with the bar "A$ | US$"; used on `/start` and the Hosting
+  page. Phone apps: `mobile/src/ui/two-words.tsx`, `mobile/src/lib/hosting-rules.ts`, the profile form.
+- The collection charge by money: `collectionChargeOf` (`pricing.ts`); Australian dollars 0.25% plus 25 cents (the
+  founder, 27 December 2026). Sentence `rule.collectionWithPercent` in `fee-terms.ts`; `feeCollectionSaid`;
+  `signUpOwnMoneyNotesSaid`.
+- Check: `scripts/own-currency-check.ts` (parts 3 to 6 of its output), on a database whose name ends in `_check`.

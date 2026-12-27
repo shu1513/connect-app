@@ -6,7 +6,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
-import { applyBody, changeBody, guidedAfter, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
+import { applyBody, changeBody, countryNoteOf, guidedAfter, isHosting, isStripePayoutPage, moneyChoicesOf, moneyStartOf, priceLabelOf, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { PressLine } from "@/hosting/press-line";
@@ -15,6 +15,7 @@ import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
 import { openOutside, openWebsite } from "@/lib/website";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
+import { TwoWords } from "@/ui/two-words";
 import { APP_NAME } from "../../../../src/lib/home/app-name";
 import { cardRow } from "../../../../src/lib/home/host-card-words";
 import { say } from "../../../../src/lib/home/say";
@@ -163,6 +164,8 @@ export default function HostProfileScreen() {
   // Nothing is typed or ticked while a sending is under way: what goes to the server is what is on the screen.
   const change = (part: Partial<ProfileForm>) => (sending ? undefined : setForm((now) => (now ? { ...now, ...part } : now)));
   const labelOf = (choices: AppChoice[], value: string) => choices.find((one) => one.value === value)?.label ?? "";
+  const moneys = form ? moneyChoicesOf(page, form.country) : [];
+  const countryNote = form ? countryNoteOf(page, form.country, form.priceCurrency) : null;
   const pressLine = applying ? pressSaid(rules, own.create, agreements) : null;
   const pressLineParts = applying ? pressParts(rules, own.create, agreements) : null;
 
@@ -347,7 +350,9 @@ export default function HostProfileScreen() {
         {open === "languages" ? rules.languages.map((one) => <Tick key={one.value} label={one.label} checked={form.languages.includes(one.value)} onChange={() => change({ languages: tickLanguage(form.languages, one.value, rules.languagesMost) })} />) : null}
       </Card>
 
-      <Field label={rules.price.label} value={form.price} onChangeText={(price) => change({ price })} editable={!sending} keyboardType="decimal-pad" />
+      {/* The money of her price, where she has the choice: one small bar with two words, her own money first (plans/182, part 4). */}
+      {moneys.length > 1 && form.priceCurrency ? <TwoWords choices={moneys.map((one) => [one.value, one.label] as const)} chosen={form.priceCurrency} onChoose={(priceCurrency) => change({ priceCurrency })} /> : null}
+      <Field label={priceLabelOf(page, form.priceCurrency)} value={form.price} onChangeText={(price) => change({ price })} editable={!sending} keyboardType="decimal-pad" />
       {applying ? null : rules.price.notes.map((note) => <Words key={note}>{note}</Words>)}
 
       {applying ? (
@@ -362,14 +367,15 @@ export default function HostProfileScreen() {
                   label={one.label}
                   checked={form.country === one.value}
                   onChange={() => {
-                    change({ country: one.value });
+                    // The money of her price follows the country she picks: its own money first.
+                    change({ country: one.value, priceCurrency: moneyStartOf(page, one.value) });
                     setOpen(null);
                   }}
                 />
               ))
             : null}
           {/* A country whose hosts have a fee of their own: shown as soon as it is picked, before she applies (plans/78, part 6). */}
-          {form.country !== "" && rules.countryFees?.[form.country] ? <Words>{rules.countryFees[form.country]}</Words> : null}
+          {countryNote ? <Words>{countryNote}</Words> : null}
         </Card>
       ) : null}
 

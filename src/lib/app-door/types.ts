@@ -2853,7 +2853,20 @@ export type AppHosting = {
     languages: AppChoice[];
     languagesMost: number;
     languagesNone: string;
-    price: { label: string; start: string; notes: string[] };
+    price: {
+      label: string;
+      start: string;
+      notes: string[];
+      /**
+       * The money of her price (plans/182-a-hosts-own-currency.md, part 4). `currency`: the one her price is in
+       * ("usd" for someone who applies). `choices`: for a host there is, the two words of the bar, her own money
+       * first; empty when she has no choice. `byCountry`: for someone who applies, the same by the country she
+       * picks. `labels`: the field's label by money. `countryFees`: under her country, the note of its own money.
+       * The app sends `priceCurrency` only where it drew the bar. A server from before this sends none of it, and
+       * an app from before it sends no money: her price stays in the money it is in.
+       */
+      money?: { currency: string; choices: AppChoice[]; byCountry: Record<string, AppChoice[]>; labels: Record<string, string>; countryFees: Record<string, string> };
+    };
   };
   rules: {
     cancel: { title: string; intro: string; choices: Array<{ minutes: number; label: string }>; chosen: number; save: string };

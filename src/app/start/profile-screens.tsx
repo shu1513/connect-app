@@ -3,6 +3,7 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 import { CountryField } from "@/app/host/country-field";
+import { PriceField, type PriceFieldChoice } from "@/components/price-field";
 import { warm } from "@/components/warm-ui";
 import { checkFirstPart, createFromStart, saveFromStart } from "./actions";
 
@@ -15,7 +16,6 @@ export type ProfileScreensSaid = {
   about: string;
   languages: string;
   languagesChoose: string;
-  price: string;
   countryAsk: string;
   countryChoose: string;
   sellerQuestion: string;
@@ -27,7 +27,7 @@ export type ProfileScreensSaid = {
 };
 
 /** What the fields hold. */
-export type ProfileValues = { displayName: string; handle: string; about: string; languages: string[]; price: string; country: string; sellerKind: string };
+export type ProfileValues = { displayName: string; handle: string; about: string; languages: string[]; price: string; /** The money of her price (plans/182): "usd" where she has no choice. */ priceCurrency: string; country: string; sellerKind: string };
 
 type Part = "profile" | "price";
 type Kept = ProfileValues & { part: Part };
@@ -56,6 +56,7 @@ function keptIn(key: string): Kept | null {
         about: text(was.about),
         languages: Array.isArray(was.languages) ? was.languages.filter((one): one is string => typeof one === "string") : [],
         price: text(was.price),
+        priceCurrency: text(was.priceCurrency) || "usd",
         country: text(was.country),
         sellerKind: text(was.sellerKind),
         part: was.part === "price" ? "price" : "profile",
@@ -109,7 +110,12 @@ export function ProfileScreens(props: {
   owner: string;
   /** "creatorblvd.com/h/": what stands before the field of her page's address. */
   addressStart: string;
-  limits: { nameMin: number; nameMax: number; aboutMax: number; priceMin: number; priceMax: number; handleMin: number; handleMax: number; languagesMost: number };
+  limits: { nameMin: number; nameMax: number; aboutMax: number; handleMin: number; handleMax: number; languagesMost: number };
+  /**
+   * The money of her price (plans/182, part 4): the bar's two words by the country she picks (none for a country
+   * without the choice), the label and the limits by money, and under her country the fee note of her own money.
+   */
+  money: { byCountry: Record<string, readonly PriceFieldChoice[]>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }>; countryFees: Record<string, string> };
   languageList: readonly { code: string; name: string }[];
   countries: readonly { code: string; name: string }[];
   countryFees: Record<string, string>;
@@ -122,13 +128,21 @@ export function ProfileScreens(props: {
   return <Screens key={`${props.owner}:${kept ? "kept" : "given"}`} {...props} start={kept ?? props.start} part={props.forced ? props.part : (kept?.part ?? props.part)} storeKey={key} />;
 }
 
-function Screens({ said, start, part: firstPart, made, owner, addressStart, limits, languageList, countries, countryFees, children, storeKey }: Parameters<typeof ProfileScreens>[0] & { storeKey: string }) {
+function Screens({ said, start, part: firstPart, made, owner, addressStart, limits, money, languageList, countries, countryFees, children, storeKey }: Parameters<typeof ProfileScreens>[0] & { storeKey: string }) {
   /** False until the page's script runs: until then both parts show, and the form is sent as a whole. */
   const scripted = useSyncExternalStore(never, () => true, () => false);
   const [part, setPart] = useState<Part>(firstPart);
   const [languages, setLanguages] = useState<string[]>(start.languages);
   const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+  // The money of her price follows the country she picks: its first word (her own money) is chosen with it.
+  const [country, setCountry] = useState(start.country);
+  const moneys = money.byCountry[country] ?? [];
+  const [currency, setCurrency] = useState(made || moneys.some((one) => one.value === start.priceCurrency) ? start.priceCurrency : "usd");
+  function pickCountry(code: string) {
+    setCountry(code);
+    setCurrency(money.byCountry[code]?.[0]?.value ?? "usd");
+  }
   const form = useRef<HTMLFormElement>(null);
   const first = useRef<HTMLDivElement>(null);
   const second = useRef<HTMLDivElement>(null);
@@ -137,7 +151,7 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
   function keep(next: Part = part) {
     if (made || !form.current) return;
     const sent = new FormData(form.current);
-    const kept: Kept = { displayName: text(sent.get("displayName")), handle: text(sent.get("handle")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text), price: text(sent.get("price")), country: text(sent.get("country")), sellerKind: text(sent.get("sellerKind")), part: next };
+    const kept: Kept = { displayName: text(sent.get("displayName")), handle: text(sent.get("handle")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text), price: text(sent.get("price")), priceCurrency: text(sent.get("priceCurrency")) || "usd", country: text(sent.get("country")), sellerKind: text(sent.get("sellerKind")), part: next };
     read = { key: storeKey, kept };
     try {
       window.sessionStorage.setItem(storeKey, JSON.stringify(kept));
@@ -255,15 +269,12 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
 
       <div ref={second} className="space-y-4" style={hide("price")}>
         {!scripted && <h2 className={warm.title}>{said.priceTitle}</h2>}
-        <label className="block text-sm">
-          {said.price}
-          <input dir="ltr" name="price" type="number" inputMode="decimal" min={limits.priceMin} max={limits.priceMax} step="0.01" defaultValue={start.price} required />
-        </label>
+        <PriceField labels={money.labels} choices={moneys} currency={currency} price={start.price} limits={money.limits} onCurrency={setCurrency} />
         {/* Her country is asked once: afterwards it is changed on the Hosting page (plans/83). */}
         {!made && (
           <label className="block text-sm">
             {said.countryAsk}
-            <CountryField choose={said.countryChoose} countries={countries} start={start.country} fees={countryFees} className="" />
+            <CountryField choose={said.countryChoose} countries={countries} start={start.country} fees={currency === "usd" ? countryFees : { ...countryFees, ...money.countryFees }} className="" onPick={pickCountry} />
           </label>
         )}
         <fieldset className="text-sm">

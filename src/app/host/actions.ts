@@ -299,6 +299,8 @@ export async function saveProfile(formData: FormData) {
       displayName: String(formData.get("displayName") ?? ""),
       about: String(formData.get("about") ?? ""),
       pricePer15Cents: priceCents(formData.get("price")),
+      // Sent only where the form drew the choice (plans/182, part 4).
+      priceCurrency: formData.has("priceCurrency") ? String(formData.get("priceCurrency")) : undefined,
       languages: tickedLanguages(formData),
       // Business or private, when the form asked it (it always does; a form from before this existed does not).
       sellerKind: formData.has("sellerKind") ? String(formData.get("sellerKind")) : undefined,

@@ -20,6 +20,8 @@ import { feeSaidIn } from "@/lib/payments/fee-said";
 import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { countrySaidIn } from "@/lib/profiles/country-said";
 import { asPriceCurrency, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
+import { newPriceField, priceFieldOf } from "@/lib/profiles/price-currency";
+import { moneyText } from "@/lib/home/money";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { countryChoicesIn, countryNameIn, hostCountries } from "@/lib/profiles/countries";
@@ -108,6 +110,10 @@ export async function hostingFor(
   const sellerKind = profile ? sellerKindOf(profile) : null;
   // The six countries of plans/78 are on the list unless the founder closed them (safety/switches.ts).
   const sixOpen = await sixCountriesOpen();
+  // The money of her price (plans/182, part 4): a host's own, with the choice while she still has one; for someone
+  // who applies, the choice by the country she picks, where the founder opened it.
+  const priceField = profile ? await priceFieldOf(db, profile) : null;
+  const freshField = profile ? null : await newPriceField(hostCountries(sixOpen));
   // How she can change her country, as on the website (plans/83): at once while nothing has happened with money
   // (part 1), by a move after that (part 2), or not at the moment.
   const countryWay: CountryWay = profile ? await countryWayOf(person, profile.country) : { is: "none" };
@@ -249,7 +255,9 @@ export async function hostingFor(
       languagesMost: MAX_LANGUAGES,
       languagesNone: mine.said.languagesNone,
       price: {
-        label: mine.priceLabel,
+        // The money of her price, and the choice of it where she has one (plans/182, part 4).
+        money: { currency: priceField?.currency ?? "usd", choices: priceField?.choices ?? [], byCountry: freshField?.byCountry ?? {}, labels: mine.priceLabels, countryFees: fees.countryNotesOwnMoney() },
+        label: priceField ? mine.priceLabelIn(priceField.currency) : mine.priceLabel,
         // A new form starts at $20; a host from before free calls were taken away is shown the lowest price.
         start: profile ? (Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2) : "20.00",
         // The fee in its two parts comes first (plans/78, part 1), for the price the field starts with: her saved price, or an example.
@@ -258,7 +266,7 @@ export async function hostingFor(
               // One line (the founder, 21 December 2026); the rates stand behind "Fees and how you are paid" on the earnings screen.
               fees.short(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency))),
               ...(fees.ownCurrency(profile.country, profile.priceCurrency) ? [fees.ownCurrency(profile.country, profile.priceCurrency)!] : []),
-              ...(profile.topPricePer15Cents !== null ? [mine.topPrice(formatMoney(topPriceOf(profile)))] : []),
+              ...(profile.topPricePer15Cents !== null ? [mine.topPrice(moneyText(topPriceOf(profile, asPriceCurrency(profile.priceCurrency)), profile.priceCurrency))] : []),
               ...(profile.pricePer15Cents === 0 ? [mine.freeNoMore] : []),
             ]
           : [fees.example(EXAMPLE_PRICE_PER_15_CENTS, { example: true })],
@@ -459,7 +467,7 @@ const text = (value: unknown): string | null => (typeof value === "string" ? val
  * (a required field, a length, the handle as typed), and before anything is tidied. Gives back
  * the fields for the shared functions, or the sentence to show.
  */
-export function profileFieldsFrom(sent: Record<string, unknown>, applying: boolean, language: Language = ENGLISH): { problem: string } | { displayName: string; about: string; price: unknown; languages: string[]; sellerKind: string; handle: string; country: string; agreements: Shown | null } {
+export function profileFieldsFrom(sent: Record<string, unknown>, applying: boolean, language: Language = ENGLISH): { problem: string } | { displayName: string; about: string; price: unknown; /** The money of her price, sent only by an app that drew the choice (plans/182, part 4). */ priceCurrency?: string; languages: string[]; sellerKind: string; handle: string; country: string; agreements: Shown | null } {
   // What is refused here is said in the asker's language (the area "host-profile-refusals", plans/171, piece 3d).
   const refusals = words(language, "host-profile-refusals");
   const displayName = text(sent.displayName);
@@ -468,6 +476,7 @@ export function profileFieldsFrom(sent: Record<string, unknown>, applying: boole
   const about = text(sent.about) ?? "";
   if (displayName === null || displayName.length < NAME_MIN || displayName.length > NAME_MAX) return { problem: say(refusals.nameLength, { min: NAME_MIN, max: NAME_MAX }, language) };
   if (about.length > ABOUT_MAX) return { problem: say(refusals.aboutLength, { max: ABOUT_MAX }, language) };
+  if (sent.priceCurrency !== undefined && typeof sent.priceCurrency !== "string") return { problem: refusals.somethingMissing };
   const handle = text(sent.handle) ?? "";
   if (applying && !new RegExp(`^[A-Za-z0-9_]{${HANDLE_MIN},${HANDLE_MAX}}$`).test(handle)) return { problem: refusals.handleAsTyped };
   const languages = sent.languages as string[];
@@ -475,6 +484,8 @@ export function profileFieldsFrom(sent: Record<string, unknown>, applying: boole
     displayName,
     about,
     price: typeof sent.price === "string" || typeof sent.price === "number" ? sent.price : "",
+    // Only what an app that drew the choice sent: without it her price stays in the money it is in.
+    ...(typeof sent.priceCurrency === "string" ? { priceCurrency: sent.priceCurrency } : {}),
     languages,
     // Always sent on, also when missing: the shared function then says that it must be chosen. (An older form of
     // the website may leave it out; the app's never may.)

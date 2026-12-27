@@ -18,7 +18,8 @@ import { identityState } from "@/lib/safety/identity";
 import { switches } from "@/lib/safety/switches";
 import { requireAdmin } from "@/lib/session";
 import { RULES } from "@/lib/terms";
-import { MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
+import { asPriceCurrency, MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
+import { moneyText } from "@/lib/home/money";
 import { closeAccountAction, decideProfileAction, identityAsideAction, idMoveAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction, takeAccountOffAction, takeCallsAgainAsAdminAction } from "./actions";
 import { AdminFrame } from "../admin-frame";
 import { peoplePage } from "@/lib/admin/people";
@@ -450,7 +451,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                 .sort((a, b) => a.profile.displayName.localeCompare(b.profile.displayName))
                 .map(({ profile }) => (
                   <option key={profile.userId} value={profile.userId}>
-                    {profile.displayName} @{profile.handle}: price {formatMoney(profile.pricePer15Cents)}, top price {formatMoney(topPriceOf(profile))}
+                    {profile.displayName} @{profile.handle}: price {moneyText(profile.pricePer15Cents, profile.priceCurrency)}, top price {moneyText(topPriceOf(profile, asPriceCurrency(profile.priceCurrency)), profile.priceCurrency)}
                   </option>
                 ))}
             </select>
@@ -478,8 +479,8 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
         <ul className="mt-3 space-y-1 text-sm" data-top-prices>
           {raised.map(({ profile, email }) => (
             <li key={profile.userId}>
-              {profile.displayName} <span className="opacity-70">@{profile.handle}</span>, {email}: up to {formatMoney(topPriceOf(profile))} per 15 minutes. Their price now:{" "}
-              {formatMoney(profile.pricePer15Cents)}.
+              {profile.displayName} <span className="opacity-70">@{profile.handle}</span>, {email}: up to {moneyText(topPriceOf(profile, asPriceCurrency(profile.priceCurrency)), profile.priceCurrency)} per 15 minutes. Their price now:{" "}
+              {moneyText(profile.pricePer15Cents, profile.priceCurrency)}.
             </li>
           ))}
         </ul>

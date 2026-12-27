@@ -14,7 +14,8 @@ import { sentenceLanguage } from "@/lib/home/day-names";
 import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
 import type { Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
-import { MIN_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
+import { moneyText } from "@/lib/home/money";
+import { MIN_PRICE_PER_15_CENTS, PRICE_CURRENCIES, priceLimitsOf, type PriceCurrency } from "@/lib/payments/pricing";
 import { countryNameIn } from "./countries";
 import type { HOST_PROFILE_TERMS } from "./host-profile-terms";
 import { MAX_LANGUAGES } from "./languages";
@@ -22,8 +23,13 @@ import { MAX_LANGUAGES } from "./languages";
 /** The lowest price as the form says it: "$1", or "$1.50" when it is not a whole number of dollars. Money is written alike in every language. */
 export const lowestPriceSaid = (): string => `$${MIN_PRICE_PER_15_CENTS % 100 === 0 ? MIN_PRICE_PER_15_CENTS / 100 : (MIN_PRICE_PER_15_CENTS / 100).toFixed(2)}`;
 
+/** The same in the money of a price (plans/182): "A$1". */
+export const lowestPriceIn = (currency: PriceCurrency): string => (currency === "usd" ? lowestPriceSaid() : moneyText(priceLimitsOf(currency).minPricePer15Cents, currency).replace(/\.00$/, ""));
+
 export function hostProfileLines(said: typeof HOST_PROFILE_WORDS, terms: typeof HOST_PROFILE_TERMS, language: Language) {
   const lowest = lowestPriceSaid();
+  /** The price field's label in the money of the price. */
+  const priceLabelIn = (currency: PriceCurrency): string => say(currency === "aud" ? said.priceLabelAud : said.priceLabel, { lowest: lowestPriceIn(currency) }, language);
   return {
     language,
     /** The sentences with nothing to put in, as they are. */
@@ -53,6 +59,9 @@ export function hostProfileLines(said: typeof HOST_PROFILE_WORDS, terms: typeof 
     /** The line the website's list of languages folds behind. */
     languagesChoose: say(said.languagesChoose, { most: MAX_LANGUAGES }, language),
     priceLabel: say(said.priceLabel, { lowest }, language),
+    priceLabelIn,
+    /** The label for every money a price can be in, for a field that lets her choose. */
+    priceLabels: Object.fromEntries(PRICE_CURRENCIES.map((one) => [one, priceLabelIn(one)])) as Record<PriceCurrency, string>,
     /** `amount`: her own top price, as money. */
     topPrice: (amount: string): string => say(said.topPrice, { amount }, language),
     freeNoMore: say(terms.freeNoMore, { lowest }, language),

@@ -44,6 +44,8 @@ export const FEE_TERMS = {
     cardsNearAndElsewhere: "A card from the European Economic Area costs another {near}%, and a card from anywhere else outside {home} another {far}%.",
     // The founder, 7 December 2026: say whose charge it is (Stripe takes it from us for each payout).
     collection: "Each collection costs {cents, plural, one {# cent} other {# cents}}, which is Stripe's charge.",
+    /** Where Stripe's charge for a payment to a bank grows with the amount (plans/182, decision 9): `{percent}` of what is collected, and the fixed amount. */
+    collectionWithPercent: "Each collection costs {percent}% plus {cents, plural, one {# cent} other {# cents}}, which is Stripe's charge.",
   },
 
   /**

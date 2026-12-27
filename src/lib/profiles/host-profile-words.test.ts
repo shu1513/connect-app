@@ -100,6 +100,9 @@ describe("the words of a host's profile, in English as before", () => {
     expect(MIN_PRICE_PER_15_CENTS).toBe(100);
     expect(lowestPriceSaid()).toBe("$1");
     expect(english.priceLabel).toBe("Price per 15 minutes, in US dollars (at least $1)");
+    // The label by the money of her price (plans/182, part 4): US dollars to the letter as before.
+    expect(english.priceLabels).toEqual({ usd: "Price per 15 minutes, in US dollars (at least $1)", aud: "Price per 15 minutes, in Australian dollars (at least A$1)" });
+    expect(english.priceLabelIn("usd")).toBe(english.priceLabel);
     expect(english.topPrice("$40.00")).toBe("Your price can be up to $40.00 per 15 minutes.");
     expect(english.freeNoMore).toBe("You can no longer set a price of zero. Saving this form sets your price for new requests to at least $1 per 15 minutes. Requests and calls already made keep their price.");
   });

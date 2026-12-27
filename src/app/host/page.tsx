@@ -11,6 +11,9 @@ import { feeSaidIn } from "@/lib/payments/fee-said";
 import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/payments/hosts";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { asPriceCurrency, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
+import { priceFieldOf } from "@/lib/profiles/price-currency";
+import { PriceField } from "@/components/price-field";
+import { moneyText } from "@/lib/home/money";
 import { countryChoicesIn, HOME_COUNTRY, hostCountries } from "@/lib/profiles/countries";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
@@ -125,6 +128,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   // about the pause: this page says that she is paused, and nobody is sent back and forth. For the same reason not
   // someone whose ID check gave an age under 18: `/start` has no screen for them, and would send them back here.)
   if (!profile && !user.paused && !identity.underage) redirect("/start");
+  // The money of her price, and the choice of it while she still has one (plans/182, part 4).
+  const priceField = profile ? await priceFieldOf(db, profile) : null;
   // What a step on the photo has to say stands in the photo part, where the page opens; everything else at the top.
   // (Someone with no profile has no photo part here, so for them it stays at the top.)
   const photoSaid = profile && saidAtPhoto(query) ? sentence : null;
@@ -516,10 +521,10 @@ export default async function HostPage(props: PageProps<"/host">) {
               </p>
               <LanguagePicker chosen={profile.languages} summary={mine.languagesChoose} legend={mine.said.languages} />
               {sellerChoice(sellerKind)}
-              <label className="block text-sm">
-                {mine.priceLabel}
-                {/* A host from before free calls were taken away is shown the lowest price, and must save one. */}
-                <input dir="ltr" name="price" type="number" min={MIN_PRICE_PER_15_CENTS / 100} max={topPriceOf(profile) / 100} step="0.01" defaultValue={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} required className={field} />
+              <div className="text-sm">
+                {/* A host from before free calls were taken away is shown the lowest price, and must save one. Where she
+                    still has the choice, the money of her price is one small bar at the field (plans/182, part 4). */}
+                <PriceField labels={mine.priceLabels} choices={priceField!.choices} currency={priceField!.currency} price={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} limits={priceField!.limits} className={field} />
                 {/* The fee in its two parts, for the price in the field as it opens (plans/78, part 1): her saved price, or the lowest one
                     as an example for a host from before free calls ended. It does not follow the field while she types. */}
                 <span className="mt-1 block opacity-70" data-fee-short>
@@ -534,7 +539,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                 {/* Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */}
                 {profile.topPricePer15Cents !== null && (
                   <span className="mt-1 block text-sm" data-top-price>
-                    {mine.topPrice(formatMoney(topPriceOf(profile)))}
+                    {mine.topPrice(moneyText(topPriceOf(profile, priceField!.currency), priceField!.currency))}
                   </span>
                 )}
                 {profile.pricePer15Cents === 0 && (
@@ -542,7 +547,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                     {mine.freeNoMore}
                   </span>
                 )}
-              </label>
+              </div>
               {/* Outside the label, so that a press on it opens the fold and nothing else. */}
               <details className="-mt-2 text-sm opacity-70" data-fee-fold>
                 <summary className="cursor-pointer underline underline-offset-2">{paidSaid.feeFold}</summary>

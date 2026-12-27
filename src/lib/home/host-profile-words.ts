@@ -57,6 +57,8 @@ export const HOST_PROFILE_WORDS = {
   languagesNone: "You have not chosen your languages yet. Tick the ones you can hold a call in, so people know they can talk with you.",
   /** `{lowest}`: the lowest price as the form says it, "$1". */
   priceLabel: "Price per 15 minutes, in US dollars (at least {lowest})",
+  /** The same for a price in Australian dollars (plans/182): `{lowest}` is "A$1". */
+  priceLabelAud: "Price per 15 minutes, in Australian dollars (at least {lowest})",
   /** Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */
   topPrice: "Your price can be up to {amount} per 15 minutes.",
   countryAsk: "Where are you based?",
