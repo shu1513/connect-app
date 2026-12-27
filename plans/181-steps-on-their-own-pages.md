@@ -450,6 +450,11 @@ points. Four taken, two of them in part:
 After the fixes: the phone project's types, lint and tests, and once more by hand on the simulator (the line, the
 question, the profile made).
 
+**CodeRabbit's review (pull request 717, 26 December 2026).** One point, taken: the button's place was counted in
+the sentence's plain words joined together, so two halves of it on either side of a mark counted as one. It is
+counted piece by piece now, as it is put in. (For pull requests 715 and 716 CodeRabbit was at its limit: I read
+those changes myself and found nothing more.)
+
 ## How it is built
 
 - `src/app/start/page.tsx`: reads the same facts as "Getting started" (`startFacts`, `startPlan`,

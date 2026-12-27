@@ -28,6 +28,7 @@ describe("the line above the button that accepts, with no tick (plans/181, part 
     expect(pressSaid({ pressWhole: ONE }, " ", one)).toBeNull();
     // The button's place inside a mark would be dropped with the mark's own words: the line would not name the button.
     expect(pressSaid({ pressWhole: "<first>By pressing {button} you agree to the Host Agreement</first>." }, "Save", one)).toBeNull();
+    expect(pressSaid({ pressWhole: 'By pressing "{but<first>{button}</first>ton}" you agree.' }, "Save", one)).toBeNull();
     // A document with no title would leave a gap in the line.
     expect(pressSaid({ pressWhole: ONE }, "Save", [{ ...one[0], title: " " }])).toBeNull();
     expect(pressSaid({ pressWhole: 'By pressing "{button}" you agree to the <first>a</first> and the <second>b</second>.' }, "Save", [one[0], { ...two[1], title: "" }])).toBeNull();

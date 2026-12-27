@@ -34,7 +34,8 @@ export function pressSaid(form: Pick<AppHosting["form"], "pressWhole">, button: 
   if (typeof whole !== "string" || whole.split(BUTTON).length !== 2 || button.trim() === "") return null;
   const pieces = agreementPieces(whole, agreements.length);
   if (!pieces || agreements.some((one) => typeof one.title !== "string" || one.title.trim() === "")) return null;
-  if (pieces.filter((piece): piece is string => typeof piece === "string").join("").split(BUTTON).length !== 2) return null;
+  // (Counted piece by piece, as it is put in: two halves of the place on either side of a mark are no place.)
+  if (pieces.reduce((count, piece) => count + (typeof piece === "string" ? piece.split(BUTTON).length - 1 : 0), 0) !== 1) return null;
   return pieces.map((piece) => (typeof piece === "string" ? piece.split(BUTTON).join(button) : agreements[piece.document].title)).join("");
 }
 const BUTTON = "{button}";
