@@ -73,6 +73,13 @@ Yes. And three more things he said the same day (27 December 2026):
     customers abroad ask.
 11. **Tom moves to another country.** Every promise already made is kept in its currency. For anything new he
     types a new price, and a member must agree again before a month is charged in another currency.
+12. **A tip paid with an Australian card.** Today a tip's payment processing fee is one rate for every card, so
+    that Sam can be shown what Tom receives before he pays. With Mia's Australian card Stripe's price is 1.85%
+    lower than that rate, and the difference stays with Connect (on a A$10.00 tip, about 19 Australian cents).
+    Recommended: keep the one rate for now, as it is the rule for every host today, and look at it again together
+    with the tip rule for all countries.
+13. **A customer in a country outside the 39.** Recommended: he sees the rough figure in his own currency
+    whenever the daily rate list has it (the common ones are there), and in US dollars otherwise.
 
 **The builder's:** where the currency is written down, where the daily rate comes from, how the rough figure is
 rounded, and how an old copy of a phone app is kept from showing a wrong price.
@@ -92,8 +99,10 @@ rounded, and how an old copy of a phone app is kept from showing a wrong price.
    Australian dollars: Stripe's price for Australia without the 2% for the exchange, its fixed amount in
    Australian cents, and Connect's 2%. That is 3.65% and 30 Australian cents with an Australian card, and 5.5% and
    30 Australian cents with any other card. For US dollars the fee stays what it is today. A tip keeps its own
-   rule (plans/117, `hostWayTipTerms`): Stripe's price for a card from another country whatever the card, and
-   nothing of Connect's; in Australian dollars that is 3.5% and 30 Australian cents.
+   rule (plans/117, `hostWayTipTerms`): Stripe's price for a card from another country whatever the card, and no
+   fee for hosting; in Australian dollars that is 3.5% and 30 Australian cents. With an Australian card Stripe's
+   price is lower (1.65%), and that difference stays with Connect, as today; so no page says that Connect "keeps
+   nothing" of such a tip (plans/117). Whether that is fair enough is decision 12.
 7. **Three amounts stay apart:** what the customer agreed to and was charged; what arrived in the host's Stripe
    account and went to her bank; and the rough figure. The first two are in the books. The third never is.
 8. **The rough figure never stops a booking.** With no rate, or a rate older than a week, the price stands alone.
@@ -204,7 +213,10 @@ a card price in another currency, and the choice of both together is left out.
 **Part 8. Sam's tip.** `contributions/charge.ts` asks for `usd`: it uses the tip's currency, which is the
 currency of the call. `tips.ts`, `tip-start.ts`, `tip-rules.ts`: the suggested amounts and the least tip in the
 host's currency (decision 8); Sam sees what Tom receives before he confirms (of A$10.00, A$9.35). The $1,000
-waiting rule (`rules.ts`, `countPair`) counts each currency by itself. Projects stay as they are: they are
+waiting rule (`rules.ts`, `countPair`) counts each currency by itself, with A$1,000.00 as the line for
+Australian dollars. It exists so that a large amount cannot be split: so when one customer has given one host
+money in two currencies inside the same 30 days (only possible after a move), the line counts as crossed.
+Cents of two currencies are never added, and no rate is needed. Projects stay as they are: they are
 closed to hosts in the six countries today (`contributions/start.ts`), so no project is in another currency.
 
 **Part 9. What arrived, and what Tom collects.** `payments/host-side.ts` already records what arrived also
@@ -233,12 +245,12 @@ price.
 (`payments/statement.ts`), the founder's lists, and the same in the apps (`app-door/home.ts`, `insights.ts`,
 `earnings.ts`): grouped by currency before adding (rule 4). Calls, people and minutes are still counted once.
 
-**Part 13. The rough figure.** One rate a day for the currencies of the 39 countries, fetched by the helper
-(`worker/`) and kept on the server. The customer's country is the guess the app already makes for the host
+**Part 13. The rough figure.** One list of rates a day, fetched by the helper (`worker/`) and kept on the
+server. The customer's country is the guess the app already makes for the host
 form (`profiles/country-guess.ts`: the time zone of his device, then the country of his connection; no location
-permission). A customer in a country outside the 39 sees US dollars: that limit is Fable's choice for the first
-version, told to the founder; his wish was the customer's own currency, and more countries need only more rates
-and more countries in the guess. Shown beside the price on the host's page
+permission). That guess knows only the 39 countries today: it learns the other countries, and each country's
+currency (decision 13). A customer whose currency the list does not have sees US dollars. Shown beside the price
+on the host's page
 and at the booking step, rounded to a whole unit, left out when the two currencies are the same (rule 8). The
 apps get the finished words from the server.
 
@@ -308,3 +320,12 @@ points were taken, because each was small and true:
 - Part 11 says that it changes plan 83, and names the waiting request of a host who has no payout account yet.
 - Part 13 says that US dollars for a customer outside the 39 countries is Fable's limit and not the founder's.
 - The lawyer's points name sections 10 and 11, the promise about a member's price, and the "US $0.50".
+
+## CodeRabbit's review (pull request 718, 27 December 2026): three small points, all taken
+
+- **The $1,000 waiting rule could be split across two currencies** after a move (US$900, then A$900). Part 8
+  now counts the line as crossed when one customer has given one host money in two currencies in 30 days.
+- **The rough figure for a customer outside the 39 countries.** The founder asked for the customer's own
+  currency. It is now decision 13, recommended as his own currency wherever the rate list has it.
+- **A tip paid with an Australian card.** Rule 6 said "nothing of Connect's"; the difference between Stripe's
+  two card prices stays with Connect, as today. Rule 6 says so now, and it is the founder's decision 12.
