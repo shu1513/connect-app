@@ -88,6 +88,18 @@ function isThreeSteps(three: unknown): boolean {
   return Array.isArray(three) && three.length === keys.length && three.every((step, at) => isThing(step) && step.key === keys[at] && (step.state === "done" || step.state === "now" || step.state === "later") && isText(step.name) && isText(step.says));
 }
 
+/**
+ * What the server said of the address typed into "Handle": "Free" or "Taken", with the word to show. Null for
+ * nothing to say, and for an answer that is not understood (a help only: applying checks the address again).
+ */
+export function addressStandOf(value: unknown): { stand: "free" | "taken"; said: string } | null {
+  if (!isThing(value) || (value.stand !== "free" && value.stand !== "taken") || !isText(value.said) || value.said.trim() === "") return null;
+  return { stand: value.stand, said: value.said };
+}
+
+/** Whether what is typed is long enough to be an address: a shorter one is not asked about. (`min` from a server that sends none: three, the rule since the first day.) */
+export const worthAskingAbout = (handle: string, min: unknown): boolean => handle.trim().length >= (typeof min === "number" && min > 0 ? min : 3);
+
 export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(value) || !isTextOrNull(value.paused)) return false;
   // (The box of a host who is not taking calls came with plans/99: a server from before it sends none.)

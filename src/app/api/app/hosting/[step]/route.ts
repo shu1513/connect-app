@@ -2,7 +2,7 @@ import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { hasProfile, profileFieldsFrom } from "@/lib/app-door/hosting";
 import { shownFrom } from "@/lib/app-door/shown";
 import { switchesForApps } from "@/lib/app-door/start";
-import type { AppHostingDone } from "@/lib/app-door/types";
+import type { AppAddressStand, AppHostingDone } from "@/lib/app-door/types";
 import { setVerifiedOnly } from "@/lib/booking/bookings";
 import { isCancelChoice, priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
@@ -10,7 +10,7 @@ import { moveLinkFor } from "@/lib/app-door/payouts";
 import { PayoutSetupError } from "@/lib/payments/hosts";
 import { countryRefusalSaid, countrySaidIn } from "@/lib/profiles/country-said";
 import { cancelMove, changeCountryFor } from "@/lib/profiles/move";
-import { answerHostBox, createHostProfile, ProfileError, setProfileHidden, updateHostProfile } from "@/lib/profiles/profiles";
+import { answerHostBox, createHostProfile, handleStand, ProfileError, setProfileHidden, updateHostProfile } from "@/lib/profiles/profiles";
 import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
 import { takingAgainSaid } from "@/lib/missed-calls/pause-words";
 import { words } from "@/words/areas";
@@ -21,6 +21,7 @@ import { words } from "@/words/areas";
  *
  *   POST /api/app/hosting/apply          the form, with the Host Agreement as shown and "business or private"
  *   POST /api/app/hosting/profile        a change to the profile
+ *   POST /api/app/hosting/address        { handle }: "Free" or "Taken" for the address a new host is typing; writes nothing
  *   POST /api/app/hosting/box            a host who still owed the agreement or "business or private"
  *   POST /api/app/hosting/hidden         { hidden: true | false }
  *   POST /api/app/hosting/cancel-rule    { minutes }
@@ -50,6 +51,12 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
   // "You do not have a host profile yet.", which every step that needs a profile refuses with (a sentence stands once).
   const noProfile = () => refuse("not_valid", words(asked.language, "hosting-refusals").noProfile, undefined, asked.language);
   try {
+    if (step === "address") {
+      // Asked while she types (the website's `addressStand`). Only someone who can still make a profile is told;
+      // a host's address is fixed, and what is no address yet gets no word: applying says what is wrong with it.
+      const stand = (await hasProfile(me.id)) ? null : await handleStand(typeof sent.handle === "string" ? sent.handle : "");
+      return answer({ stand: stand ?? "", said: stand === "free" ? mine.said.addressFree : stand === "taken" ? mine.said.addressTaken : "" } satisfies AppAddressStand);
+    }
     if (step === "apply" || step === "profile") {
       const fields = profileFieldsFrom(sent, step === "apply", asked.language);
       if ("problem" in fields) return mineRefused(fields.problem);

@@ -34,6 +34,9 @@ export const HOST_PROFILE_WORDS = {
   reasonElsewhere: "The reason is in the email we sent you, and on the website.",
   /** Where a host is told her own handle: as an address, never as "@handle", which would read like a social media account. */
   address: "My {app} address: /h/{handle}",
+  /** Beside the field of her page's address, while she types: whether the address in it can still be had. One word each. */
+  addressFree: "Free",
+  addressTaken: "Taken",
   /** The same on the apps' form, where nothing can be typed over it. */
   addressFixed: "My {app} address: /h/{handle}. It cannot be changed.",
   /** The one line under "My host profile" on the apps' Hosting screen: her name, her address, her country. */
