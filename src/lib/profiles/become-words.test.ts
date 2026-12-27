@@ -77,12 +77,12 @@ describe("the words", () => {
 
   it("keeps the founder's shorter page: four steps, and nothing of the example, regulars or members", () => {
     expect(BECOME.steps.map((step) => step.title)).toEqual(["Set your available hours and rate.", "Followers request a call with you.", "Talk with your follower.", "Get paid."]);
-    // The founder's sentences: the first three of 26 December 2026, the fourth of 13 December 2026.
+    // The founder's sentences of 26 December 2026.
     expect(BECOME.steps.map((step) => step.text)).toEqual([
       "You choose the hours you want to take a call and how much you charge.",
       "You can choose to accept it or decline it.",
-      "A private one-on-one call between you and your follower.",
-      "You can collect the money for the call 24 hours after the call ends.",
+      "A private one-on-one call between you two.",
+      "You can collect the money for the call 24 hours after the call.",
     ]);
     expect(JSON.stringify(BECOME)).not.toMatch(/member|Regulars|\$100/);
   });

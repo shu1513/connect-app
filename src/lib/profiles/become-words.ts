@@ -71,13 +71,13 @@ export const BECOME = {
 
   how: "How it works",
   steps: [
-    // All four are the founder's words: the titles and the fourth sentence of 13 December 2026, the first three sentences of 26 December 2026.
+    // All four are the founder's words: the titles of 13 December 2026, the sentences of 26 December 2026 (the fourth is that of 13 December without its last word, "ends").
     { title: "Set your available hours and rate.", text: "You choose the hours you want to take a call and how much you charge." },
     // "it" is the request the title names: the sentence that said so once more was taken off.
     { title: "Followers request a call with you.", text: "You can choose to accept it or decline it." },
-    { title: "Talk with your follower.", text: "A private one-on-one call between you and your follower." },
+    { title: "Talk with your follower.", text: "A private one-on-one call between you two." },
     // When the money can come later than 24 hours is said under "When do I get the money?", further down the page.
-    { title: "Get paid.", text: "You can collect the money for the call 24 hours after the call ends." },
+    { title: "Get paid.", text: "You can collect the money for the call 24 hours after the call." },
   ],
   /** What a person hears who has the picture of a call read aloud. */
   callPicture: "A video call between {host} and {follower}: one of them fills the screen, smiling, and the other waves from a small box in the corner. Under them are the call's four round buttons, the last one red.",

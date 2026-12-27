@@ -826,6 +826,10 @@ The founder read the live page and went through its words one by one.
 - **Step 3:** "A private one-on-one call between you and your follower." (The founder's
   sentence. I proposed "A private one-on-one video call.", to keep the word "video"; the
   founder kept his. The sentence under the page's heading still says "video call".)
+  Later the same day, after seeing it online, the founder shortened it once more: "A private
+  one-on-one call between you two."
+- **Step 4:** "You can collect the money for the call 24 hours after the call." (The
+  founder, the same day, after seeing the page online. It ended "after the call ends.")
 - **The picture of her earnings** ends under the button "Collect earnings". The grey
   paragraph under it was cut out of the saved picture by hand (750 by 469 dots now). That
   paragraph was not on the real earnings screen any more either.
