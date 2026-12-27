@@ -13,7 +13,7 @@ import { sentenceLanguage } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { FEE_TERMS, type FeeSentences } from "@/lib/payments/fee-terms";
-import { payWayOf, signUpFeeNotesSaid } from "@/lib/payments/pay-way";
+import { ownCurrencyOf, payWayOf, signUpFeeNotesSaid } from "@/lib/payments/pay-way";
 import { HOME_COUNTRY, hostCountries, type HOST_COUNTRIES, type SIX_HOST_COUNTRIES } from "./countries";
 
 type AbroadCode = Exclude<(typeof HOST_COUNTRIES)[number]["code"], typeof HOME_COUNTRY> | (typeof SIX_HOST_COUNTRIES)[number]["code"];
@@ -84,8 +84,10 @@ function currencyIn(currency: Currency, inside: Language): string {
  * "fee-terms" as handed out for the reader. The money's name stands inside the sentence, so it follows that
  * sentence's language: English while the sentence still waits for its translation.
  */
-export function ownCurrencySaid(terms: FeeSentences, country: string, language: Language = ENGLISH): string | null {
+export function ownCurrencySaid(terms: FeeSentences, country: string, language: Language = ENGLISH, priceCurrency: string = "usd"): string | null {
   if (country === HOME_COUNTRY) return null;
+  // A host whose price is in her own money (plans/182): nothing is converted, so there is no sentence about it.
+  if (priceCurrency !== "usd" && priceCurrency === ownCurrencyOf(country)) return null;
   const currency = (CURRENCY_OF as Record<string, Currency | undefined>)[country];
   const ownName = payWayOf(country) === "host";
   if (!currency) return ownName ? terms.currency.callPaidUnnamed : terms.currency.collectUnnamed;

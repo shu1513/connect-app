@@ -19,7 +19,7 @@ import { EXAMPLE_PRICE_PER_15_CENTS } from "@/lib/payments/fee-parts";
 import { feeSaidIn } from "@/lib/payments/fee-said";
 import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { countrySaidIn } from "@/lib/profiles/country-said";
-import { MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
+import { asPriceCurrency, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { countryChoicesIn, countryNameIn, hostCountries } from "@/lib/profiles/countries";
@@ -257,8 +257,8 @@ export async function hostingFor(
         notes: profile
           ? [
               // One line (the founder, 21 December 2026); the rates stand behind "Fees and how you are paid" on the earnings screen.
-              fees.short(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country)),
-              ...(fees.ownCurrency(profile.country) ? [fees.ownCurrency(profile.country)!] : []),
+              fees.short(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency))),
+              ...(fees.ownCurrency(profile.country, profile.priceCurrency) ? [fees.ownCurrency(profile.country, profile.priceCurrency)!] : []),
               ...(profile.topPricePer15Cents !== null ? [mine.topPrice(formatMoney(topPriceOf(profile)))] : []),
               ...(profile.pricePer15Cents === 0 ? [mine.freeNoMore] : []),
             ]

@@ -101,6 +101,15 @@ export function isPriceCurrency(value: unknown): value is PriceCurrency {
   return typeof value === "string" && (PRICE_CURRENCIES as readonly string[]).includes(value);
 }
 
+/**
+ * The money written on a row of the database (a host's price, a call, a payment), as one a price can be in.
+ * Anything else is refused: an amount is never read in a money the app has no rules for.
+ */
+export function asPriceCurrency(value: string): PriceCurrency {
+  if (!isPriceCurrency(value)) throw new Error(`"${String(value)}" is not a money a price can be in.`);
+  return value;
+}
+
 /** The numbers a price and a payment are held to, each in the smallest unit of one money (cents). */
 export type PriceLimits = Readonly<{
   /** Stripe will not charge less than this. */

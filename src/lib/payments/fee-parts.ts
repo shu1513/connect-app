@@ -10,7 +10,7 @@
  * No database and no network.
  */
 import { moneyText } from "@/lib/format";
-import { DEFAULT_FEE_TERMS, PAYOUT_FEE_CENTS, splitCharge, type FeeTerms } from "./pricing";
+import { DEFAULT_FEE_TERMS, priceLimitsOf, splitCharge, type FeeTerms, type PriceCurrency } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
 import { countryNameSaid } from "@/lib/home/country-names";
 import { sentenceLanguage } from "@/lib/home/day-names";
@@ -49,7 +49,15 @@ export function percentText(partCents: number, wholeCents: number): string {
  * turning dollars into the host's own money. `feeWordsViewFor` in pay-way.ts gives it for a
  * country; without one the sentences are those of the 33 countries of plan 27.
  */
-export type FeeWordsView = { terms: FeeTerms; home: string; homeCode: string; nearCardBps: number | null; exchangeIncluded: boolean };
+export type FeeWordsView = {
+  terms: FeeTerms;
+  home: string;
+  homeCode: string;
+  nearCardBps: number | null;
+  exchangeIncluded: boolean;
+  /** The money the host's price is in (plans/182): every amount of the sentences is written in it, and their cents are its cents. US dollars when it is not said. */
+  currency?: PriceCurrency;
+};
 
 const CONNECT_WAY_VIEW: FeeWordsView = { terms: DEFAULT_FEE_TERMS, home: "the United States", homeCode: "US", nearCardBps: null, exchangeIncluded: false };
 
@@ -96,7 +104,7 @@ export function feeRuleLinesSaid(terms: FeeSentences, view: FeeWordsView = CONNE
     ...(view.exchangeIncluded ? [terms.rule.exchange] : []),
     ...(dearer.length === 1 ? [one("cardOutside", (inside) => ({ home: homeIn(view, inside), more: percentIn(dearer[0].bps, inside) }))] : []),
     ...(dearer.length === 2 ? [one("cardsNearAndElsewhere", (inside) => ({ home: homeIn(view, inside), near: percentIn(dearer[0].bps, inside), far: percentIn(dearer[1].bps, inside) }))] : []),
-    one("collection", () => ({ cents: PAYOUT_FEE_CENTS })),
+    one("collection", () => ({ cents: priceLimitsOf(view.currency).payoutFeeCents })),
   ];
 }
 
@@ -112,12 +120,13 @@ export function feeExampleSaid(terms: FeeSentences, pricePer15Cents: number, opt
   const home = splitCharge(pricePer15Cents, charged, false);
   const parts = feeParts({ paidCents: pricePer15Cents, feeCents: home.feeCents, percentBps: charged.percentBps });
   const one = <Key extends keyof FeeSentences["example"]>(key: Key, values: (inside: Language) => BlanksOf<FeeSentences["example"][Key]>) => filled(terms.example[key], FEE_TERMS.example[key], language, values);
-  const first = (inside: Language) => ({ price: moneyText(pricePer15Cents), home: homeIn(view, inside), share: moneyText(home.hostShareCents), percent: partIn(home.hostShareCents, pricePer15Cents, inside) });
+  const money = (cents: number) => moneyText(cents, view.currency);
+  const first = (inside: Language) => ({ price: money(pricePer15Cents), home: homeIn(view, inside), share: money(home.hostShareCents), percent: partIn(home.hostShareCents, pricePer15Cents, inside) });
   const twoParts = (inside: Language) => ({
     app: APP_NAME,
-    hostingFee: moneyText(parts.connectCents),
+    hostingFee: money(parts.connectCents),
     hosting: percentIn(CONNECT_PART_BPS, inside),
-    stripeFee: moneyText(parts.stripeCents),
+    stripeFee: money(parts.stripeCents),
     stripe: percentIn(charged.percentBps - CONNECT_PART_BPS, inside),
     cents: charged.fixedCents,
     total: partIn(home.feeCents, pricePer15Cents, inside),
@@ -127,10 +136,10 @@ export function feeExampleSaid(terms: FeeSentences, pricePer15Cents: number, opt
     const stripeCents = feeParts({ paidCents: pricePer15Cents, feeCents: split.feeCents, percentBps: charged.percentBps }).stripeCents;
     return one(card.from === "outside" ? "cardOutside" : card.from === "near" ? "cardNear" : "cardElsewhere", (inside) => ({
       home: homeIn(view, inside),
-      stripeFee: moneyText(stripeCents),
+      stripeFee: money(stripeCents),
       more: percentIn(card.bps, inside),
       total: partIn(split.feeCents, pricePer15Cents, inside),
-      share: moneyText(split.hostShareCents),
+      share: money(split.hostShareCents),
     }));
   });
   return [
@@ -147,7 +156,7 @@ export function feeExampleSaid(terms: FeeSentences, pricePer15Cents: number, opt
  */
 export function feeShortSaid(terms: FeeSentences, pricePer15Cents: number, view: FeeWordsView = CONNECT_WAY_VIEW, language: Language = ENGLISH): string {
   const home = splitCharge(pricePer15Cents, view.terms, false);
-  const amounts = { price: moneyText(pricePer15Cents), share: moneyText(home.hostShareCents) };
+  const amounts = { price: moneyText(pricePer15Cents, view.currency), share: moneyText(home.hostShareCents, view.currency) };
   const namesCard = dearerCards(view).length > 0 || view.exchangeIncluded;
   return namesCard ? filled(terms.shortHomeCard, FEE_TERMS.shortHomeCard, language, (inside) => ({ ...amounts, home: homeIn(view, inside) })) : filled(terms.short, FEE_TERMS.short, language, () => amounts);
 }
