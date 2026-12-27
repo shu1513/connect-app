@@ -81,7 +81,7 @@ export async function inviteAfterCall(input: { hostId: string; customerId: strin
 }
 
 /** An open invitation as the invited person is shown it in the box: who invites, what a month costs and holds, and until when. */
-export type InvitationToShow = { membershipId: string; inviteId: string; hostName: string; handle: string; monthlyCents: number; minutes: number; until: Date };
+export type InvitationToShow = { membershipId: string; inviteId: string; hostName: string; handle: string; monthlyCents: number; /** The money of that amount: her offer's (plans/182, part 7). */ currency: string; minutes: number; until: Date };
 
 /**
  * Whether this person is in a call right now, as far as the video service has told us. The box never comes up
@@ -124,5 +124,5 @@ export async function invitationToShow(customerId: string, now: Date): Promise<I
   if (!open?.inviteId || !open.until) return null;
   const [host, offer, blocked] = await Promise.all([hostForMember(customerId, open.hostId, now), offerOfHost(db, open.hostId), isBlockedEitherWay(customerId, open.hostId)]);
   if (!host || !offer?.on || blocked || (await inACallNow(customerId, now))) return null;
-  return { membershipId: open.id, inviteId: open.inviteId, hostName: host.displayName, handle: host.handle, monthlyCents: monthTotalCents(offer.pricePer15Cents, offer.includedMinutes), minutes: offer.includedMinutes, until: open.until };
+  return { membershipId: open.id, inviteId: open.inviteId, hostName: host.displayName, handle: host.handle, monthlyCents: monthTotalCents(offer.pricePer15Cents, offer.includedMinutes), currency: offer.currency, minutes: offer.includedMinutes, until: open.until };
 }

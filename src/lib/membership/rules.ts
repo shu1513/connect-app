@@ -88,13 +88,13 @@ export const MEMBERSHIP = {
   maxMonthCents: 40_000_000,
 } as const;
 
-type OfferFacts = { pricePer15Cents: number; includedMinutes: number; regularPricePer15Cents: number; /** The shortest call she offers, when the time included is being set or changed. */ shortestCallMinutes?: number | null };
+type OfferFacts = { pricePer15Cents: number; includedMinutes: number; regularPricePer15Cents: number; /** The shortest call she offers, when the time included is being set or changed. */ shortestCallMinutes?: number | null; /** The money of her price: a limit is the same number in every money, and is written in hers (plans/182, part 7). US dollars when it is not said. */ currency?: string };
 
 /** What is wrong with a member price and a time included, as the sentence for the host with its blanks, or null. */
 export function offerWhy(input: OfferFacts): Why | null {
   const { pricePer15Cents, includedMinutes, regularPricePer15Cents } = input;
   if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < MEMBERSHIP.minPricePer15Cents) {
-    return why(NO.priceTooLow, { price: moneyText(MEMBERSHIP.minPricePer15Cents) });
+    return why(NO.priceTooLow, { price: moneyText(MEMBERSHIP.minPricePer15Cents, input.currency) });
   }
   if (regularPricePer15Cents <= 0) return why(NO.callsFree);
   if (pricePer15Cents > regularPricePer15Cents) return why(NO.priceAboveRegular);
@@ -103,7 +103,7 @@ export function offerWhy(input: OfferFacts): Why | null {
   }
   // Only a host with a top price of her own can get here: at $1,000 or less, 100 hours cost at most this.
   if ((pricePer15Cents * includedMinutes) / 15 > MEMBERSHIP.maxMonthCents) {
-    return why(NO.monthTooDear, { most: moneyText(MEMBERSHIP.maxMonthCents) });
+    return why(NO.monthTooDear, { most: moneyText(MEMBERSHIP.maxMonthCents, input.currency) });
   }
   // A member books whole calls from the time included: with less of it than her shortest call, a member would pay
   // every month and could book nothing.
@@ -492,12 +492,12 @@ export const NO_MORE_OFFER = { moreOfferId: null, moreOfferMonthId: null, moreOf
  * than the time their next month would have, in half hours, at most 100 hours, no dearer than a month may be, and
  * never less than her shortest call.
  */
-type MoreTimeFacts = { offeredMinutes: number; minutesNow: number; pricePer15Cents: number; /** The shortest call she offers. */ shortestCallMinutes?: number | null };
+type MoreTimeFacts = { offeredMinutes: number; minutesNow: number; pricePer15Cents: number; /** The shortest call she offers. */ shortestCallMinutes?: number | null; /** The money of her price, in which the limit is written; US dollars when it is not said. */ currency?: string };
 export function moreTimeWhy(input: MoreTimeFacts): Why | null {
   const { offeredMinutes, minutesNow } = input;
   if (!Number.isInteger(offeredMinutes) || offeredMinutes % MEMBERSHIP.stepMinutes !== 0 || offeredMinutes > MEMBERSHIP.maxMinutes) return why(NO.moreFromList);
   if (offeredMinutes <= minutesNow) return why(NO.moreThanNow);
-  if (monthTotalCents(input.pricePer15Cents, offeredMinutes) > MEMBERSHIP.maxMonthCents) return why(NO.monthTooDearMore, { most: moneyText(MEMBERSHIP.maxMonthCents) });
+  if (monthTotalCents(input.pricePer15Cents, offeredMinutes) > MEMBERSHIP.maxMonthCents) return why(NO.monthTooDearMore, { most: moneyText(MEMBERSHIP.maxMonthCents, input.currency) });
   if (input.shortestCallMinutes && offeredMinutes < input.shortestCallMinutes) return why(NO.shortestCallOffer, { minutes: input.shortestCallMinutes });
   return null;
 }

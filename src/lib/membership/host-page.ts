@@ -16,6 +16,7 @@ import { db, schema } from "@/db";
 import type { Membership, MembershipMonth, MembershipOffer } from "@/db/schema";
 import { mayKeepMemberHours } from "@/lib/booking/calendar";
 import { paymentTermsFor } from "@/lib/payments/pay-way";
+import { asPriceCurrency } from "@/lib/payments/pricing";
 import { commaAsPoint } from "@/lib/refunds/rules";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { membersOfHost } from "./access";
@@ -32,6 +33,12 @@ export const MEMBERSHIP_TIMES = Array.from({ length: MEMBERSHIP.maxMinutes / MEM
 /** One member in a host's list: where they stand, and the buttons the rulebook gives the host for them. ("End membership" is on every row.) */
 export type HostMember = {
   membership: Membership;
+  /**
+   * The money of this member's own price, and so of what more or less time would cost them
+   * (plans/182-a-hosts-own-currency.md, part 7): of their current month, else of what they agreed to last, else of
+   * her offer.
+   */
+  currency: string;
   /** The member's name as their account has it; null where it cannot be read any more. */
   name: string | null;
   paused: boolean;
@@ -69,7 +76,7 @@ export type HostMember = {
   lessTimes: Array<{ minutes: number; monthlyCents: number }> | null;
 };
 
-function memberRow(input: { membership: Membership; month: MembershipMonth | null; name: string | null; open: boolean; now: Date; /** Her offer is switched on, with its price. */ offerPricePer15Cents: number | null; /** Her membership's own time, while it is on. */ offerMinutes: number | null; /** The most time this member's next month could have (room.ts, mostTimeForEach). */ mostMinutes: number; shortestCallMinutes: number | null }): HostMember {
+function memberRow(input: { membership: Membership; month: MembershipMonth | null; /** The money of the member's own price. */ currency: string; name: string | null; open: boolean; now: Date; /** Her offer is switched on, with its price. */ offerPricePer15Cents: number | null; /** Her membership's own time, while it is on. */ offerMinutes: number | null; /** The most time this member's next month could have (room.ts, mostTimeForEach). */ mostMinutes: number; shortestCallMinutes: number | null }): HostMember {
   const { membership, month, open, now } = input;
   const moreOpen = moreTimeOpen(membership, month, now);
   const ownMinutes = membership.ownMinutes ?? 0;
@@ -84,6 +91,7 @@ function memberRow(input: { membership: Membership; month: MembershipMonth | nul
   const stops = Boolean(membership.memberStoppedAt || membership.hostStoppedAt || membership.offerStoppedAt);
   return {
     membership,
+    currency: input.currency,
     name: input.name,
     paused,
     pausedWithAccount: paused && membership.pausedReason === ACCOUNT_PAUSE,
@@ -123,8 +131,14 @@ export type HostMembershipPage =
       closed: false;
       /** Memberships are on for this host (the founder's switch). */
       open: boolean;
+      /**
+       * The money of her price (plans/182-a-hosts-own-currency.md, part 7): what a membership she saves now is
+       * offered in. (Her offer as it stands says its own, `offer.currency`; the two differ only after the money of
+       * her price changed.)
+       */
+      currency: string;
       offer: MembershipOffer | null;
-      /** What a month of her offer costs a member, and what the same time costs at her regular price (null where she has no offer, or no regular price). */
+      /** What a month of her offer costs a member, and what the same time costs at her regular price (null where she has no offer, or no regular price, or her offer is in another money than her price: two moneys are never compared). */
       monthlyCents: number | null;
       regularMonthCents: number | null;
       /** What her weekly hours offer in a month and what is promised of it, in minutes, and how many more members fit (only while her offer is on). Null where the page has no room line. */
@@ -164,14 +178,22 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
       ? (await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, members.map(({ membership }) => membership.customerId)))).map((row) => [row.id, row.name])
       : [],
   );
-  const [hours, promised, most, [lengthsRow], keepsMemberHours, memberBlocks] = await Promise.all([
+  // The money of a member's own price where they have no current month: what they agreed to last says it.
+  const agreedIds = members.flatMap(({ membership, month }) => (!month && membership.agreementId ? [membership.agreementId] : []));
+  const [hours, promised, most, [lengthsRow], keepsMemberHours, memberBlocks, [priced], agreed] = await Promise.all([
     hostMinutes(db, hostId),
     promisedMinutes(db, hostId, now),
     mostTimeForEach(db, hostId, now),
     db.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId)),
     mayKeepMemberHours(hostId),
     db.select({ startMinute: schema.weeklyHours.startMinute, endMinute: schema.weeklyHours.endMinute }).from(schema.weeklyHours).where(and(eq(schema.weeklyHours.hostId, hostId), eq(schema.weeklyHours.membersOnly, true))),
+    db.select({ priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)),
+    agreedIds.length > 0 ? db.select({ id: schema.membershipAgreements.id, currency: schema.membershipAgreements.currency }).from(schema.membershipAgreements).where(inArray(schema.membershipAgreements.id, agreedIds)) : Promise.resolve([] as Array<{ id: string; currency: string }>),
   ]);
+  // (As where an offer is worked out: offers.ts, `workOut`.)
+  const currency = priced?.priceCurrency ?? offer?.currency ?? "usd";
+  const agreedMoney = new Map(agreed.map((row) => [row.id, row.currency]));
+  const moneyOf = (membership: Membership, month: MembershipMonth | null): string => month?.currency ?? (membership.agreementId ? agreedMoney.get(membership.agreementId) : undefined) ?? offer?.currency ?? currency;
   const callLengths = readLengths(lengthsRow?.lengths ?? "");
   const shortestCallMinutes = callLengths.length > 0 ? Math.min(...callLengths) : null;
   const roomFor = offer && offer.includedMinutes > 0 ? Math.max(0, Math.floor((hours - promised) / offer.includedMinutes)) : 0;
@@ -183,9 +205,10 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
   return {
     closed: false,
     open,
+    currency,
     offer,
     monthlyCents: offer ? monthTotalCents(offer.pricePer15Cents, offer.includedMinutes) : null,
-    regularMonthCents: offer && regular ? monthTotalCents(regular, offer.includedMinutes) : null,
+    regularMonthCents: offer && regular && offer.currency === currency ? monthTotalCents(regular, offer.includedMinutes) : null,
     room: offer?.on || members.length > 0 ? { hoursMinutes: hours, promisedMinutes: promised, placesLeft: offer?.on ? roomFor : null } : null,
     cannotOffer,
     idNeeded: idStand === "passed" ? null : idStand,
@@ -193,7 +216,7 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
     memberHours: keepsMemberHours ? { weeklyMinutes: memberBlocks.reduce((sum, block) => sum + block.endMinute - block.startMinute, 0) } : null,
     invitations: invitations.length,
     // The member list is for a host who has, or has had, a membership: with memberships on for every host, someone who has not set one up yet is not shown an empty list.
-    members: offer || listed.length > 0 ? listed.map(({ membership, month }) => memberRow({ membership, month, name: names.get(membership.customerId) ?? null, open, now, offerPricePer15Cents: offer?.on ? offer.pricePer15Cents : null, offerMinutes: offer?.on ? offer.includedMinutes : null, mostMinutes: most.get(membership.id) ?? 0, shortestCallMinutes })) : null,
+    members: offer || listed.length > 0 ? listed.map(({ membership, month }) => memberRow({ membership, month, currency: moneyOf(membership, month), name: names.get(membership.customerId) ?? null, open, now, offerPricePer15Cents: offer?.on ? offer.pricePer15Cents : null, offerMinutes: offer?.on ? offer.includedMinutes : null, mostMinutes: most.get(membership.id) ?? 0, shortestCallMinutes })) : null,
   };
 }
 
@@ -223,6 +246,8 @@ export type OfferChangePage =
       nothingChanges: boolean;
       /** What "Save this change" hands back as it came: the proposed values, and the mark of what was shown. If anything changed since, saving refuses. */
       save: { on: boolean; priceCents: number; minutes: number; mark: string };
+      /** The money of her price, in which every amount of the change is written (plans/182, part 7). */
+      currency: string;
       /** The membership as it would be. (Switching off keeps the price and the time; only the switch moves.) */
       pricePer15Cents: number;
       minutes: number;
@@ -255,7 +280,7 @@ export async function gatherOfferChange(hostId: string, typed: { on: boolean; pr
   const [change, current, [profile], members] = await Promise.all([
     wellFormed ? previewOfferChange(hostId, input) : null,
     offerOfHost(db, hostId),
-    db.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents, country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)),
+    db.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents, priceCurrency: schema.hostProfiles.priceCurrency, country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)),
     db.select({ id: schema.memberships.id, status: schema.memberships.status }).from(schema.memberships).where(eq(schema.memberships.hostId, hostId)),
   ]);
   if (!change || change.problem) return { kind: "cannot_save", problem: change?.problem ?? null, why: change?.why ?? null };
@@ -269,6 +294,8 @@ export async function gatherOfferChange(hostId: string, typed: { on: boolean; pr
     what: change.switchingOff ? "switch_off" : current ? "change" : "first_offer",
     nothingChanges: !change.termsChanged && !change.switchingOn && !change.switchingOff && change.lowered.length === 0,
     save: { on: input.on, priceCents: input.pricePer15Cents, minutes: input.includedMinutes, mark: change.mark },
+    // (As where the change is worked out: offers.ts, `workOut`.)
+    currency: profile?.priceCurrency ?? current?.currency ?? "usd",
     pricePer15Cents: price,
     minutes,
     monthlyCents: monthTotalCents(price, minutes),
@@ -282,7 +309,8 @@ export async function gatherOfferChange(hostId: string, typed: { on: boolean; pr
     lessPerMonthCents: change.lessPerMonthCents,
     // What reaches the host of what members pay less: the percentage part of our fee goes down with it. An estimate, said as one.
     // (The percentage of the host's own country, with a card from there: plans/78, piece 2a.)
-    lessForHostCents: Math.round(change.lessPerMonthCents * (1 - paymentTermsFor(profile?.country ?? "US").feePercentBps / 10_000)),
+    // (By the fee list of her country for the money of her price: plans/182, part 7.)
+    lessForHostCents: Math.round(change.lessPerMonthCents * (1 - paymentTermsFor(profile?.country ?? "US", asPriceCurrency(profile?.priceCurrency ?? "usd")).feePercentBps / 10_000)),
     paying: members.filter((member) => member.status === "active" || member.status === "unpaid").length,
   };
 }

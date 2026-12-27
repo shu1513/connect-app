@@ -537,7 +537,7 @@ export async function offerLessTime(input: { membershipId: string; hostId: strin
     const offerId = randomUUID();
     // (An offer of more time that ran out may still be written on the row: the two are never there together.)
     await tx.update(schema.memberships).set({ offerId, offerMonthId: month.id, offeredMinutes: minutes, offeredAt: now, ...NO_MORE_OFFER, updatedAt: now }).where(eq(schema.memberships.id, membershipId));
-    await queueLessTimeOfferEmail(tx, membership, { offerId, offeredMinutes: minutes, minutesNow: membership.ownMinutes, pricePer15Cents: membership.ownPricePer15Cents, answerBy: month.endsAt });
+    await queueLessTimeOfferEmail(tx, membership, { offerId, offeredMinutes: minutes, minutesNow: membership.ownMinutes, pricePer15Cents: membership.ownPricePer15Cents, currency: month.currency, answerBy: month.endsAt });
   });
 }
 
@@ -590,12 +590,12 @@ export async function offerMoreTime(input: { membershipId: string; hostId: strin
     if (moreTimeOpen(membership, month, afterTheWait(now)) !== null) throw new MembershipError(NO.moreAlreadyOffered);
     const offer = await mustBeOpen(tx, membership.hostId, membership.customerId, { forTheHost: true });
     const pricePer15Cents = Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents);
-    const problem = moreTimeWhy({ offeredMinutes: minutes, minutesNow: membership.ownMinutes, pricePer15Cents, shortestCallMinutes: await shortestCallOf(tx, membership.hostId) });
+    const problem = moreTimeWhy({ offeredMinutes: minutes, minutesNow: membership.ownMinutes, pricePer15Cents, shortestCallMinutes: await shortestCallOf(tx, membership.hostId), currency: offer.currency });
     if (problem) throw refusalOf(problem);
     if (!(await fitsMoreTime(tx, membership, minutes, now))) throw new MembershipError(NO.noRoomForThisMuch);
     const offerId = randomUUID();
     await tx.update(schema.memberships).set({ moreOfferId: offerId, moreOfferMonthId: month.id, moreOfferMinutes: minutes, moreOfferedAt: now, updatedAt: now }).where(eq(schema.memberships.id, membershipId));
-    await queueMoreTimeOfferEmail(tx, membership, { offerId, offeredMinutes: minutes, minutesNow: membership.ownMinutes, pricePer15Cents, answerBy: month.endsAt });
+    await queueMoreTimeOfferEmail(tx, membership, { offerId, offeredMinutes: minutes, minutesNow: membership.ownMinutes, pricePer15Cents, currency: month.currency, answerBy: month.endsAt });
   });
 }
 
@@ -634,7 +634,7 @@ export async function acceptMoreTime(input: { membershipId: string; memberId: st
       .values({ membershipId, requestId: offerId, kind: "more_time", offerVersion: offer.version, pricePer15Cents, currency: offer.currency, minutes, firstMonthNumber: last.number + 1, at: now })
       .returning();
     await tx.update(schema.memberships).set({ ownMinutes: minutes, agreementId: agreement.id, ...noOffer, updatedAt: now }).where(eq(schema.memberships.id, membershipId));
-    await queueMoreTimeAcceptedEmail(tx, membership, { offerId, minutes, monthlyCents, from: endsAt });
+    await queueMoreTimeAcceptedEmail(tx, membership, { offerId, minutes, monthlyCents, currency: offer.currency, from: endsAt });
   });
 }
 

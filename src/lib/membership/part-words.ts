@@ -6,6 +6,9 @@
  * The sentences are four of the area "member-time" (./time-sentences.ts; plans/171, part 4, piece 4c). Each
  * function is handed them in the reader's language (`MemberTimeSaid`, ./time-words.ts), and says English when it is
  * handed none: for the emails, logs and checks.
+ *
+ * The card's part is written in the money of the request or call (`currency` on the parts; plans/182, part 7), which
+ * is the month's too: member time is never put together with a card price in another money. US dollars without.
  */
 import { moneyText } from "@/lib/format";
 import { sentenceLanguage } from "@/lib/home/day-names";
@@ -13,11 +16,11 @@ import { say } from "@/lib/home/say";
 import { ENGLISH_MEMBER_TIME, type MemberTimeSaid } from "./time-words";
 
 /** The offer, in the member's own box: "15 minutes: your 10 member minutes + $6.67". */
-export const partOfferLine = (parts: { lengthMinutes: number; memberMinutes: number; cardCents: number }, said: MemberTimeSaid = ENGLISH_MEMBER_TIME): string =>
-  say(said.words.partOffer, { length: parts.lengthMinutes, minutes: parts.memberMinutes, amount: moneyText(parts.cardCents) }, said.language);
+export const partOfferLine = (parts: { lengthMinutes: number; memberMinutes: number; cardCents: number; currency?: string }, said: MemberTimeSaid = ENGLISH_MEMBER_TIME): string =>
+  say(said.words.partOffer, { length: parts.lengthMinutes, minutes: parts.memberMinutes, amount: moneyText(parts.cardCents, parts.currency) }, said.language);
 
 /** The price of such a request or call: "10 min member time + $6.67". */
-export const partPrice = (parts: { memberMinutes: number; cardCents: number }, said: MemberTimeSaid = ENGLISH_MEMBER_TIME): string => say(said.words.partPrice, { minutes: parts.memberMinutes, amount: moneyText(parts.cardCents) }, said.language);
+export const partPrice = (parts: { memberMinutes: number; cardCents: number; currency?: string }, said: MemberTimeSaid = ENGLISH_MEMBER_TIME): string => say(said.words.partPrice, { minutes: parts.memberMinutes, amount: moneyText(parts.cardCents, parts.currency) }, said.language);
 
 /**
  * The same price put INTO another sentence (the question a host accepts with, a request's line "{minutes}, {price}"):
@@ -26,12 +29,12 @@ export const partPrice = (parts: { memberMinutes: number; cardCents: number }, s
  * language; `sentence`: the enclosing sentence as the reader gets it; `english`: the same entry as written in the
  * code. A price drawn alone is `partPrice`, the reader's at once.
  */
-export const partPriceInside = (parts: { memberMinutes: number; cardCents: number }, said: MemberTimeSaid, sentence: string, english: string): string =>
+export const partPriceInside = (parts: { memberMinutes: number; cardCents: number; currency?: string }, said: MemberTimeSaid, sentence: string, english: string): string =>
   partPrice(parts, sentenceLanguage(sentence, english, said.language) === said.language ? said : ENGLISH_MEMBER_TIME);
 
 /** The two parts of a request that has them, or null: read from what is written on it. */
-export const partsOfBooking = (booking: { partMonthId?: string | null; memberMinutes?: number | null; totalCents: number }): { memberMinutes: number; cardCents: number } | null =>
-  booking.partMonthId && booking.memberMinutes ? { memberMinutes: booking.memberMinutes, cardCents: booking.totalCents } : null;
+export const partsOfBooking = (booking: { partMonthId?: string | null; memberMinutes?: number | null; totalCents: number; currency?: string }): { memberMinutes: number; cardCents: number; currency?: string } | null =>
+  booking.partMonthId && booking.memberMinutes ? { memberMinutes: booking.memberMinutes, cardCents: booking.totalCents, ...(booking.currency ? { currency: booking.currency } : {}) } : null;
 
 /**
  * What a charge of such a call is called where each charge is answered on its own (the refund form, the email about

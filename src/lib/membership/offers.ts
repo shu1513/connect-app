@@ -104,7 +104,7 @@ async function workOut(reader: Reader, hostId: string, input: OfferInput): Promi
     const settingTime = switchingOn || !current || minutes !== current.includedMinutes;
     const [calendar] = settingTime ? await reader.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId)) : [];
     const offered = readLengths(calendar?.lengths ?? "");
-    problem = offerWhy({ pricePer15Cents: price, includedMinutes: minutes, regularPricePer15Cents: profile.pricePer15Cents, shortestCallMinutes: offered.length > 0 ? Math.min(...offered) : null });
+    problem = offerWhy({ pricePer15Cents: price, includedMinutes: minutes, regularPricePer15Cents: profile.pricePer15Cents, shortestCallMinutes: offered.length > 0 ? Math.min(...offered) : null, currency: money });
     if (!problem && (!settings?.payoutsReady || !stripeConfigured())) problem = why(NO.payoutsNotReady);
     // Switching a membership on is for a host whose page is approved. (One that is already on can still be looked after while her page waits: a lower price, or switching it off.)
     if (!problem && (switchingOn || !current) && profile.status !== "approved") problem = why(NO.pageNotApproved);
@@ -244,6 +244,6 @@ async function lowerPrices(tx: Tx, lowered: OfferChange["lowered"], offerVersion
     // told so then. An email that calls the offer open, or promises a next month, would be wrong.
     if (member.offerId && open?.endsAt && open.endsAt <= now) continue;
     // A month whose payment is still open keeps the amount it was written down with, whatever the member's price was in between.
-    await queueLowerPriceEmail(tx, member, { fromPricePer15Cents: change.fromPricePer15Cents, toPricePer15Cents: change.toPricePer15Cents, minutes: change.minutes, offerVersion, openMonthCents: open?.status === "to_pay" ? open.totalCents : null });
+    await queueLowerPriceEmail(tx, member, { fromPricePer15Cents: change.fromPricePer15Cents, toPricePer15Cents: change.toPricePer15Cents, currency, minutes: change.minutes, offerVersion, openMonthCents: open?.status === "to_pay" ? open.totalCents : null });
   }
 }

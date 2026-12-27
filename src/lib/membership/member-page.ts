@@ -96,7 +96,7 @@ export function runningFacts(input: { membership: Membership; month: MembershipM
     ownStop,
     // Not while she is not taking calls: the step behind the button refuses then (`mustBeOpen`).
     keepOpen: ownStop && input.open && input.offerOn && !input.hostNotTakingCalls,
-    price: formatMoney(membership.ownPricePer15Cents ?? month.pricePer15Cents),
+    price: formatMoney(membership.ownPricePer15Cents ?? month.pricePer15Cents, month.currency),
     minutes: membership.ownMinutes ?? month.includedMinutes,
     canBook: input.hostCanBook && Boolean(input.hostHandle) && !frozen && !troubled,
   };
@@ -113,6 +113,12 @@ export type MembershipPage = {
   hostNamed: boolean;
   /** Her page's handle, also where `host` is null: an ended membership still names her. */
   handle: string | null;
+  /**
+   * The money of this membership (plans/182-a-hosts-own-currency.md, part 7): of its current month, else of what
+   * was agreed last, else of the host's offer. The member's own price, their next month and every offer to them
+   * are written in it. (A month's receipt is written in that month's own money.)
+   */
+  currency: string;
   /** Memberships are on for this host (the founder's switch), and her own offer is switched on. */
   open: boolean;
   offerOn: boolean;
@@ -143,12 +149,14 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
   if (!found) return null;
   const { membership, months } = found;
   // The host as this member may see her (also when her page is hidden). An ended membership still names her.
-  const [host, [profile], open, [hostOffer], payBacks] = await Promise.all([
+  const [host, [profile], open, [hostOffer], payBacks, [agreed]] = await Promise.all([
     hostForMember(viewerId, membership.hostId, now),
     db.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId)),
     membershipsOnFor(membership.hostId),
-    db.select({ on: schema.membershipOffers.on, includedMinutes: schema.membershipOffers.includedMinutes }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId)),
+    db.select({ on: schema.membershipOffers.on, includedMinutes: schema.membershipOffers.includedMinutes, currency: schema.membershipOffers.currency }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId)),
     months.length > 0 ? db.select().from(schema.membershipRefunds).where(inArray(schema.membershipRefunds.monthId, months.map((month) => month.id))) : Promise.resolve([] as MembershipRefund[]),
+    // What was agreed last says its money, for a membership with no current month.
+    membership.agreementId ? db.select({ currency: schema.membershipAgreements.currency }).from(schema.membershipAgreements).where(eq(schema.membershipAgreements.id, membership.agreementId)) : Promise.resolve([] as Array<{ currency: string }>),
   ]);
   const current = months.find((month) => month.id === membership.currentMonthId) ?? null;
   const started = current && (current.status === "running" || current.status === "held") && current.endsAt && current.endsAt > now ? current : null;
@@ -166,6 +174,7 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
     hostName,
     hostNamed: named !== null,
     handle: host?.handle ?? profile?.handle ?? null,
+    currency: current?.currency ?? agreed?.currency ?? hostOffer?.currency ?? "usd",
     open,
     offerOn,
     regularMinutes: hostOffer?.on ? hostOffer.includedMinutes : null,

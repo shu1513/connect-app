@@ -55,6 +55,9 @@ export const HOST_MEMBERSHIP_WORDS = {
   formPrice: "Member price per 15 minutes, in US dollars",
   /** The same where her regular price is known. `{price}`: that price, "$10.00". */
   formPriceRegular: "Member price per 15 minutes, in US dollars (your regular price is {price}; it cannot be more)",
+  /** The two labels for a host whose price is in another money (plans/182, part 7): her regular price says which. */
+  formPriceOwn: "Member price per 15 minutes",
+  formPriceRegularOwn: "Member price per 15 minutes (your regular price is {price}; it cannot be more)",
   formTime: "Time included each month",
   /** Under the two fields: the way to her calendar, where the box for new hours opens with "Members only" chosen. */
   memberHoursAdd: "Add hours just for members",

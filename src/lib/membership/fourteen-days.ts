@@ -183,8 +183,6 @@ export async function fourteenDayCase(reader: Reader, membership: Membership, no
   return { ok: true, month, joinedAt: month.authorisedAt, lastDay: lastDayFor(month.authorisedAt) };
 }
 
-const money = moneyText;
-
 /** The sentences of the note below: its own nine of the area "membership-email-terms" (./email-sentences.ts). */
 export type NoteTerms = Pick<MembershipEmailTerms, "noteAsked" | "notePressed" | "noteNotCharged" | "noteBackExcept" | "noteBack" | "noteStaysHead" | "noteStayUsed" | "noteStayLate" | "noteUnsettled">;
 
@@ -449,7 +447,7 @@ export async function cancelWithin14Days(input: { membershipId: string; by: Canc
         {
           requestDay: who.as === "founder" ? who.requestDay : null,
           monthTaken: month.status === "running",
-          stays: calls.stays.map((call) => ({ when: (written: Language) => momentWritten(member ?? { timeZone: null }, written, call.startsAt), amount: money(call.keptCents), why: call.why })),
+          stays: calls.stays.map((call) => ({ when: (written: Language) => momentWritten(member ?? { timeZone: null }, written, call.startsAt), amount: moneyText(call.keptCents, month.currency), why: call.why })),
           unsettled: calls.unsettled,
         },
         words(language, "membership-email-terms"),

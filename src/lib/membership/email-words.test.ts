@@ -286,3 +286,28 @@ describe("an email about a membership for a German receiver (made-up translation
     expect(english.reminder(SAM, { host: "Maya", facts, endsAt: ENDS, minutesLeft: 0, exception: false, page: PAGE }).text).toContain("As this is written you have 0 minutes left.");
   });
 });
+
+describe("the emails of a membership in another money (plans/182-a-hosts-own-currency.md, part 7)", () => {
+  const NO_PLAIN_DOLLAR = /(?<!A)\$\d/;
+  const whole = (email: { subject: string; text: string }) => `${email.subject}\n${email.text}`;
+
+  it("every amount is written in the money that is handed in: the month's, or the offer's", () => {
+    const cases: Array<[name: string, write: (currency: string | undefined) => { subject: string; text: string }, amounts: string[]]> = [
+      ["receipt", (currency) => english.receipt(SAM, { host: "Maya", totalCents: 6000, currency, minutes: 90, endsAt: ENDS, takenBy: LATER, page: PAGE }), ["60.00"]],
+      ["paid back", (currency) => english.payBack(SAM, { host: "Maya", amountCents: 1500, currency, reason: HOST_CANCELLED_REASON, how: "by_hand", page: PAGE }), ["15.00"]],
+      ["invited", (currency) => english.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, currency, until: ENDS, link: "https://x.test/h/maya/membership?invite=i1" }), ["60.00", "15.00"]],
+      ["reminder", (currency) => english.reminder(SAM, { host: "Maya", facts: { kind: "renewal", totalCents: 6000, minutes: 120, goesBack: false }, currency, endsAt: ENDS, minutesLeft: 30, exception: false, page: PAGE }), ["60.00"]],
+    ];
+    for (const [name, write, amounts] of cases) {
+      const aud = whole(write("aud"));
+      for (const amount of amounts) expect(aud, `${name}: ${amount}`).toContain(`A$${amount}`);
+      expect(aud, name).not.toMatch(NO_PLAIN_DOLLAR);
+      // US dollars, said or not said (an email of before this part hands none in): to the letter what it was.
+      expect(write("usd"), name).toEqual(write(undefined));
+      expect(whole(write(undefined)), name).not.toContain("A$");
+      for (const amount of amounts) expect(whole(write(undefined)), `${name}: ${amount}`).toContain(`$${amount}`);
+      // Only the amounts differ.
+      expect(aud.replaceAll("A$", "$"), name).toBe(whole(write(undefined)));
+    }
+  });
+});

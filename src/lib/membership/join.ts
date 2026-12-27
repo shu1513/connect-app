@@ -174,7 +174,7 @@ export async function invite(input: { hostId: string; customerId: string; now: D
       [membership] = await tx.insert(schema.memberships).values({ hostId, customerId, status: "invited", ...invitation }).returning();
     }
     await tx.insert(schema.membershipInvitations).values({ hostId, customerId, membershipId: membership.id, inviteId, sentAt: now });
-    await queueInvitedEmail(tx, membership, { inviteId, pricePer15Cents: offer.pricePer15Cents, minutes: offer.includedMinutes, expiresAt });
+    await queueInvitedEmail(tx, membership, { inviteId, pricePer15Cents: offer.pricePer15Cents, currency: offer.currency, minutes: offer.includedMinutes, expiresAt });
     return { membershipId: membership.id, inviteId, expiresAt };
   });
 }

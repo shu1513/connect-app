@@ -37,6 +37,7 @@ function Parts({ parts, dateOnly = false }: { parts: Part[]; dateOnly?: boolean 
 export async function MembershipPart(props: { hostId: string; regularPricePer15Cents: number | null; payoutsReady: boolean; now: Date; /** Drawn open: a step was just done in it (plans/183). */ open?: boolean; /** What that step has to say, at the top of the open part. */ notice?: string | null }) {
   const page = await gatherHostMembership(props);
   const language = await viewerLanguage();
+  // (Each amount below is handed its own money, the money of her price or of one member's price: plans/182, part 7.)
   const said = hostSaidIn(language);
   // A row of the Hosting page that opens in place, like its other parts (plans/183-hosting-rows-open-in-place.md).
   if (page.closed) {
@@ -56,7 +57,7 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
 
       {offer?.on ? (
         <p className="mt-3 text-sm">
-          <Parts parts={said.offerOn(page.monthlyCents ?? 0, offer.includedMinutes, offer.pricePer15Cents, page.regularMonthCents)} />
+          <Parts parts={said.offerOn(page.monthlyCents ?? 0, offer.includedMinutes, offer.pricePer15Cents, page.regularMonthCents, offer.currency)} />
         </p>
       ) : offer ? (
         <p className="mt-3 text-sm">{said.offerOff}</p>
@@ -81,7 +82,7 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
               {said.formOn}
             </label>
             <label>
-              {said.formPrice(regular)}
+              {said.formPrice(regular, page.currency)}
               <input dir="ltr" name="price" type="number" min={MEMBERSHIP.minPricePer15Cents / 100} max={regular ? regular / 100 : undefined} step="0.01" required defaultValue={form.price} className={`${field} block w-32`} />
             </label>
             <label>
@@ -95,7 +96,7 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
               </select>
             </label>
             {/* What a month costs a member, as she types (plans/123). */}
-            <MonthTotal on={form.on} price={form.price} minutes={form.minutes} times={MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: said.formTimeChoice(minutes) }))} regularPricePer15Cents={regular} said={{ words: words(language, "membership-total"), language }} />
+            <MonthTotal on={form.on} price={form.price} minutes={form.minutes} times={MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: said.formTimeChoice(minutes) }))} regularPricePer15Cents={regular} said={{ words: words(language, "membership-total"), language }} currency={page.currency} />
             {/* The way to hours for members only: her calendar, with the box for new hours open and "Members only" chosen. */}
             {page.memberHours && !page.idNeeded && (
               <p className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1" data-membership-hours>
@@ -183,7 +184,7 @@ export function MemberDetails({ member, person = null, said }: { member: HostMem
             <Parts dateOnly parts={said.memberSince(membership.since)} />{" "}
           </>
         ) : null}
-        {membership.ownMinutes && membership.ownPricePer15Cents ? said.ownTerms(membership.ownMinutes, membership.ownPricePer15Cents) : ""}
+        {membership.ownMinutes && membership.ownPricePer15Cents ? said.ownTerms(membership.ownMinutes, membership.ownPricePer15Cents, member.currency) : ""}
       </p>
 
       {paused && <p className="mt-1">{said.memberPaused(member.pausedWithAccount)}</p>}
@@ -254,7 +255,7 @@ export function MemberDetails({ member, person = null, said }: { member: HostMem
             <select name="minutes" aria-label={said.lessButton} defaultValue={member.lessTimes[0].minutes} className="min-h-11 rounded border border-neutral-500 bg-transparent px-2 py-1.5">
               {member.lessTimes.map((choice) => (
                 <option key={choice.minutes} value={choice.minutes}>
-                  {said.moreChoice(choice.minutes, choice.monthlyCents)}
+                  {said.moreChoice(choice.minutes, choice.monthlyCents, member.currency)}
                 </option>
               ))}
             </select>
@@ -277,7 +278,7 @@ export function MemberDetails({ member, person = null, said }: { member: HostMem
               <select name="minutes" aria-label={said.moreLabel} defaultValue={member.moreTimes[0].minutes} className="min-h-11 rounded border border-neutral-500 bg-transparent px-2 py-1.5">
                 {member.moreTimes.map((choice) => (
                   <option key={choice.minutes} value={choice.minutes}>
-                    {said.moreChoice(choice.minutes, choice.monthlyCents)}
+                    {said.moreChoice(choice.minutes, choice.monthlyCents, member.currency)}
                   </option>
                 ))}
               </select>

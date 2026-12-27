@@ -179,14 +179,14 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
         </div>
         <div>
           <dt className="text-sm opacity-70">{member.paidLabel}</dt>
-          <dd className="font-medium">{member.paid(minutes, cents, view.freeCents)}</dd>
+          <dd className="font-medium">{member.paid(minutes, cents, view.freeCents, month.currency)}</dd>
         </div>
       </dl>
 
       <section className="mt-6 rounded border border-neutral-400 p-4">
         <h2 className="font-semibold">{member.pointsTitle}</h2>
         <ul className="mt-2 list-disc space-y-1 ps-5">
-          {member.points({ hostName: profile.displayName, minutes, heldCents: month.status === "held" ? month.totalCents : null, freeCancelMinutes: offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, cancelPassed: page.cancelPassed, hostToo: page.hostToo }).map((point, at) => (
+          {member.points({ hostName: profile.displayName, minutes, heldCents: month.status === "held" ? month.totalCents : null, currency: month.currency, freeCancelMinutes: offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, cancelPassed: page.cancelPassed, hostToo: page.hostToo }).map((point, at) => (
             <li key={at}>
               <Sentence parts={point} />
             </li>

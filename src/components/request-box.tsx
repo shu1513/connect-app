@@ -129,7 +129,7 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
       {/* A call with member time (plans/169, rule 1): the two parts, always in view. (A sentence of the area "member-time": plans/171, part 4, piece 4c.) */}
       {page.part && (
         <p className="mt-2" data-part-offer>
-          {partOfferLine(page.part, memberTimeSaid(language))}
+          {partOfferLine({ ...page.part, currency: offer.currency }, memberTimeSaid(language))}
         </p>
       )}
       {/* (Nothing is in view for someone who has asked before, where the host has no cancelling rule to show: every point is under "Full details".) */}

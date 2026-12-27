@@ -76,3 +76,13 @@ describe("what a person agrees to when joining a membership (plans/171, part 4, 
     expect(agreementSentences(maya, "fr")[2]).toBe("Each month gives you 2 hours of calls with Maya. Time you have not used when a month ends expires and is not paid back.");
   });
 });
+
+describe("what is agreed to, in the money of the host's offer (plans/182-a-hosts-own-currency.md, part 7)", () => {
+  it("an offer in Australian dollars says \"A$40.00\"; US dollars, said or not said, read as before", () => {
+    expect(agreementSentences({ ...maya, currency: "aud" }, "en")[0]).toBe("You pay A$40.00 a month, starting today. It renews by itself every month until you cancel.");
+    expect(agreementSentences({ ...maya, currency: "usd" }, "en")).toEqual(agreementSentences(maya, "en"));
+    expect(agreementSentences(maya, "en")[0]).toBe("You pay $40.00 a month, starting today. It renews by itself every month until you cancel.");
+    // Only the amount differs.
+    expect(agreementSentences({ ...maya, currency: "aud" }, "en").slice(1)).toEqual(agreementSentences(maya, "en").slice(1));
+  });
+});

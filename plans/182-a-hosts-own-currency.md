@@ -509,6 +509,38 @@ uses member minutes and a card together, and added minutes, are in one currency,
 after a move (part 11): there `part-call.ts`, `close.ts` and `rules.ts` must never compare a month's amount with
 a card price in another currency, and the choice of both together is left out.
 
+*Part 7 as built (27 December 2026).* The money goes down a chain, and each link is written once:
+her member price is in the money of her price (`membership_offers.currency`, written when she saves it:
+`membership/offers.ts`); what a member agrees to is in the offer's money (`membership_agreements.currency`:
+`join.ts`, and the two offers of more or less time and a lowered price in `ending.ts` and `offers.ts`); a month
+is in its agreement's money (`membership_months.currency`, read from the agreement in `charge.ts`,
+`writeDownMonth`, the one place a month is written, also for a renewal and for a month that replaces a lost
+hold); and a month is asked of Stripe in its own money, with the fee terms of her country for that money.
+Everything under a month copies the month: the month's own payment and expired member time (`months.ts`), a
+member's booking, the call and its payment (`book.ts`), member time inside a call that is also paid by card
+(`part-call.ts`) and minutes added from member time (`extend/extend.ts`). The lines of the books take their
+money from their owner by themselves (part 2).
+
+Three guards for the day two moneys can meet (only after a move, part 11): member time of a month is not
+offered together with a card price in another money, and the host's yes checks it again (`part-call.ts`); a
+member's own price is never compared with a member price in another money, so no price is "lowered" across
+moneys and more time is not agreed across them (`offers.ts`, `ending.ts`); and no month renews into another
+money: the membership is paused as when its host no longer offers it, and the member joins afresh
+(`close.ts`). A member's own price still has no money of its own beside it: `agreedMoney` (`locks.ts`) reads it
+from the membership's last agreement.
+
+Left for part 11, named here so that it is not missed: a member who resumes after a pause with an account keeps
+their own price (`rules.ts`, `resumeTerms`), which must not happen across two moneys; and the sentence a member
+reads when a renewal is stopped for the money.
+
+Checked for real (`scripts/own-currency-check.ts`, section 9, Stripe's test mode): Tom switches a membership on
+at A$20.00 per 15 minutes; Mia is invited, joins and pays A$80.00 with an Australian card; the hold and the
+charge are in Australian dollars with Tom's account as the seller and the card kept; the fee is A$3.22 (3.65%
+and 30 cents), Stripe's own part A$1.62 with no exchange, so Connect keeps its 2%, A$1.60; the month's own
+payment and the books are in Australian dollars; Mia books 30 minutes with member time, and the booking, the
+call and its payment are in Australian dollars; at the month's end the next A$80.00 is held on the kept card
+with nobody there.
+
 **Part 8. Sam's tip.** `contributions/charge.ts` asks for `usd`: it uses the tip's currency, which is the
 currency of the call. `tips.ts`, `tip-start.ts`, `tip-rules.ts`: the suggested amounts and the least tip in the
 host's currency (decision 8). Decision 12: today the summary before the card step says what the host receives

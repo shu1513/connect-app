@@ -170,7 +170,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
     : memberMoney === "free"
       ? [C.term("partTimeBack")]
       : memberMoney === "card"
-        ? [C.term("setAsidePaidBack", () => ({ amount: moneyText(booking.memberCents ?? 0) }))]
+        ? [C.term("setAsidePaidBack", () => ({ amount: moneyText(booking.memberCents ?? 0, booking.currency) }))]
         : memberMoney === "kept"
           ? [C.term("monthFrozen")]
           : [];

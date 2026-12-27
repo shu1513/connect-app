@@ -297,7 +297,7 @@ async function saveCut(tx: Tx, userId: string, cut: Cut, choices: { mark: string
       const offerId = randomUUID();
       // (The two offers are never open together: an offer of more time gives way to this one.)
       await tx.update(schema.memberships).set({ offerId, offerMonthId: month.id, offeredMinutes: choice.minutes!, offeredAt: now, ...NO_MORE_OFFER, updatedAt: now }).where(eq(schema.memberships.id, membership.id));
-      await queueLessTimeOfferEmail(tx, membership, { offerId, offeredMinutes: choice.minutes!, minutesNow: member.minutes, pricePer15Cents: membership.ownPricePer15Cents ?? 0, answerBy: month.endsAt });
+      await queueLessTimeOfferEmail(tx, membership, { offerId, offeredMinutes: choice.minutes!, minutesNow: member.minutes, pricePer15Cents: membership.ownPricePer15Cents ?? 0, currency: month.currency, answerBy: month.endsAt });
     }
   }
   // An offer of more time that no longer fits is taken back for a member she keeps as they are. (A pause, and an

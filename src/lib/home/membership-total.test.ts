@@ -50,3 +50,13 @@ describe("what a month costs a member, said while the host types", () => {
     }
   });
 });
+
+describe("the line in the money of her price (plans/182-a-hosts-own-currency.md, part 7)", () => {
+  const typed = { typedPrice: "20.00", minutes: 120, timeWords: "2 hours", regularPricePer15Cents: 2500 };
+  it("writes both amounts in that money, and US dollars when none is said", () => {
+    expect(monthTotalWords({ ...typed, currency: "aud" })).toBe("Members pay A$160.00 a month. Your regular price for 2 hours is A$200.00.");
+    expect(monthTotalWords({ ...typed, regularPricePer15Cents: null, currency: "aud" })).toBe("Members pay A$160.00 a month.");
+    expect(monthTotalWords({ ...typed, currency: "usd" })).toBe("Members pay $160.00 a month. Your regular price for 2 hours is $200.00.");
+    expect(monthTotalWords(typed)).toBe("Members pay $160.00 a month. Your regular price for 2 hours is $200.00.");
+  });
+});

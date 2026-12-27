@@ -26,13 +26,13 @@ const plain = (parts: AppPart[]) => parts.map((part) => (typeof part === "string
 /** Ben, a member whose paid month runs and renews. */
 function member(over: Partial<HostMember> = {}, row: Partial<Membership> = {}): HostMember {
   const membership = { id: ID, hostId: MAYAS_ACCOUNT, customerId: BENS_ACCOUNT, status: "active", currentMonthId: MONTH, since, ownMinutes: 120, ownPricePer15Cents: 750, memberStoppedAt: null, hostStoppedAt: null, offerStoppedAt: null, pausedReason: null, ...row } as unknown as Membership;
-  return { membership, name: "Ben Carter", paused: false, pausedWithAccount: false, started: { id: MONTH, endsAt } as unknown as MembershipMonth, minutesLeft: 90, renewal: "renews", openPayment: false, saidNo: false, pause: "after_month", undo: null, offer: null, moreOffer: null, moreTimes: null, lessTimes: null, ...over };
+  return { membership, currency: "usd", name: "Ben Carter", paused: false, pausedWithAccount: false, started: { id: MONTH, endsAt } as unknown as MembershipMonth, minutesLeft: 90, renewal: "renews", openPayment: false, saidNo: false, pause: "after_month", undo: null, offer: null, moreOffer: null, moreTimes: null, lessTimes: null, ...over };
 }
 
 const offer = { hostId: MAYAS_ACCOUNT, on: true, pricePer15Cents: 750, includedMinutes: 120, version: 1 } as unknown as MembershipOffer;
 
 function page(members: HostMember[], over: Partial<Extract<HostMembershipPage, { closed: false }>> = {}): HostMembershipPage {
-  return { closed: false, open: true, offer, monthlyCents: 6000, regularMonthCents: 8000, room: { hoursMinutes: 600, promisedMinutes: 240, placesLeft: 3 }, cannotOffer: null, idNeeded: null, form: { on: true, price: "7.50", minutes: 120 }, memberHours: { weeklyMinutes: 120 }, invitations: 2, members, ...over };
+  return { closed: false, open: true, currency: "usd", offer, monthlyCents: 6000, regularMonthCents: 8000, room: { hoursMinutes: 600, promisedMinutes: 240, placesLeft: 3 }, cannotOffer: null, idNeeded: null, form: { on: true, price: "7.50", minutes: 120 }, memberHours: { weeklyMinutes: 120 }, invitations: 2, members, ...over };
 }
 
 const answerIn = (position: "on" | "use_only" | "off", from: HostMembershipPage, hostPaused = false) => hostMembershipAnswer(from, { position, hostPaused, regularPricePer15Cents: 1000, notice: null });
@@ -263,6 +263,7 @@ describe("what a change would do, for the phone app", () => {
     what: "change",
     nothingChanges: false,
     save: { on: true, priceCents: 750, minutes: 120, mark: "a-made-up-mark" },
+    currency: "usd",
     pricePer15Cents: 750,
     minutes: 120,
     monthlyCents: 6000,
@@ -335,5 +336,44 @@ describe("what a change would do, for the phone app", () => {
       expect(answer.notKnown).toMatch(/^We could not confirm what happened/);
       expect(answer.lookAgain).toBe("Look again");
     }
+  });
+});
+
+describe("a host whose price is in another money, for the phone app (plans/182-a-hosts-own-currency.md, part 7)", () => {
+  const NO_PLAIN_DOLLAR = /(?<!A)\$\d/;
+  const audOffer = { ...offer, currency: "aud" } as unknown as MembershipOffer;
+  const choices = [{ minutes: 150, monthlyCents: 7500 }];
+
+  it("her offer, her form and the line of what a month costs are in the money of her price", () => {
+    const answer = answerIn("on", page([], { currency: "aud", offer: audOffer }));
+    expect(linesOf(answer)[0]).toBe("Your membership is on. Members pay A$60.00 a month for 2 hours (A$7.50 per 15 minutes). Your regular price for 2 hours is A$80.00.");
+    expect(answer.change?.price.label).toContain("your regular price is A$10.00");
+    // The app writes "Members pay … a month" itself while she types: it is sent the money for it.
+    expect(answer.change?.total).toEqual({ words: { membersPay: "Members pay {amount} a month.", membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}." }, language: "en", currency: "aud" });
+    // US dollars: nothing more is sent than before.
+    expect(answerIn("on", page([])).change?.total).not.toHaveProperty("currency");
+  });
+
+  it("each member's row is in the money of that member's own price, also on one screen with rows in two moneys", () => {
+    const inAud = member({ currency: "aud", moreTimes: choices, lessTimes: choices });
+    const inUsd = member({ moreTimes: choices, lessTimes: choices }, { id: "another-made-up-membership" });
+    const rows = answerIn("on", page([inAud, inUsd], { currency: "aud", offer: audOffer })).members?.rows ?? [];
+    expect(JSON.stringify(rows[0])).toContain("A$7.50 per 15 minutes");
+    expect(JSON.stringify(rows[0])).toContain("A$75.00 a month");
+    expect(JSON.stringify(rows[0])).not.toMatch(NO_PLAIN_DOLLAR);
+    expect(JSON.stringify(rows[1])).toContain("$7.50 per 15 minutes");
+    expect(JSON.stringify(rows[1])).not.toContain("A$");
+    // And a US-dollar row reads the same whatever the page's money is.
+    expect(rows[1]).toEqual(answerIn("on", page([inUsd])).members?.rows[0]);
+  });
+
+  it("what a change would do is said in the money of her price", () => {
+    const ok: Extract<OfferChangePage, { kind: "ok" }> = { kind: "ok", what: "change", nothingChanges: false, save: { on: true, priceCents: 750, minutes: 120, mark: "a-made-up-mark" }, currency: "aud", pricePer15Cents: 750, minutes: 120, monthlyCents: 6000, regularMonthCents: 8000, newInvitations: true, invitationsTakenBack: 0, renewalsStopping: 0, pausedAtOnce: 0, lowered: 1, loweredFromPer15Cents: 800, lessPerMonthCents: 400, lessForHostCents: 380, paying: 2 };
+    const answer = offerChangeAnswer(ok, "7.505");
+    const said = answer.kind === "ok" ? [...answer.points.map(plain), answer.takenAs ?? ""].join(" ") : "";
+    for (const amount of ["A$60.00", "A$7.50", "A$80.00", "A$8.00", "A$4.00", "A$3.80"]) expect(said, amount).toContain(amount);
+    expect(said).not.toMatch(NO_PLAIN_DOLLAR);
+    const usd = offerChangeAnswer({ ...ok, currency: "usd" }, "7.505");
+    expect(said.replaceAll("A$", "$")).toBe(usd.kind === "ok" ? [...usd.points.map(plain), usd.takenAs ?? ""].join(" ") : "");
   });
 });

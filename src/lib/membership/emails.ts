@@ -10,6 +10,11 @@
  * the member's, the host's in the host's. Their languages are read beside their time zones (`peopleOf`). What an
  * email says is in ./email-sentences.ts (the areas "membership-email" and "membership-email-terms"), picked and
  * filled in ./email-words.ts; here is who is written to, when, and under which key.
+ *
+ * An email's amounts are filled in here, when it is queued, in the money of what it is about
+ * (plans/182-a-hosts-own-currency.md, part 7): a month's amount in the month's money, a member's own price in the
+ * money it was agreed in, an invitation in the money of her offer. Whoever queues one hands that money over; without
+ * it the amounts are US dollars, as they always were.
  */
 import { membershipsFullyOnForApps, queueNotice } from "@/lib/notifications/phone-notices";
 import { eq, inArray } from "drizzle-orm";
@@ -58,7 +63,7 @@ export async function queueReceiptEmail(tx: Writer, membership: Membership, mont
   if (!found || !month.endsAt) return;
   const { member, hostName } = found;
   const said = await found.toMember();
-  await queueEmail(tx, { to: member.email, key: `month-receipt:${month.id}`, ...said.receipt(member, { host: hostName, totalCents: month.totalCents, minutes: month.includedMinutes, endsAt: month.endsAt, takenBy: offeredUntil, page: memberPage(membership) }) });
+  await queueEmail(tx, { to: member.email, key: `month-receipt:${month.id}`, ...said.receipt(member, { host: hostName, totalCents: month.totalCents, currency: month.currency, minutes: month.includedMinutes, endsAt: month.endsAt, takenBy: offeredUntil, page: memberPage(membership) }) });
 }
 
 /** A monthly payment did not go through. Sent once for each try that failed. */
@@ -73,6 +78,7 @@ export async function queuePaymentFailedEmail(tx: Writer, membership: Membership
     ...said.paymentFailed(member, {
       host: hostName,
       totalCents: month.totalCents,
+      currency: month.currency,
       why: input.failedTry === "lost" ? "hold_lost" : input.noCard ? "no_card" : input.needsAction ? "approve" : "refused",
       triesAgain: input.triedAgain !== false,
       giveUpAt: input.giveUpAt,
@@ -161,8 +167,8 @@ export async function queueEndedEmail(tx: Writer, membership: Membership, reason
   await queueEmail(tx, { to: host.email, key: `${key}:host`, ...(await found.toHost()).endedHost(host, { member: member.name, reason: reason === ENDED_BY_DISPUTE ? null : reason, hostPage: hostPage() }) });
 }
 
-/** A pay-back has gone through at Stripe. */
-export async function queuePayBackEmail(tx: Writer, membership: Membership, refund: { id: string; amountCents: number; reason: string }, how: "card" | "by_hand" = "card"): Promise<void> {
+/** A pay-back has gone through at Stripe. `currency`: the money of the month it pays back. */
+export async function queuePayBackEmail(tx: Writer, membership: Membership, refund: { id: string; amountCents: number; reason: string }, how: "card" | "by_hand" = "card", currency?: string): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
@@ -173,7 +179,7 @@ export async function queuePayBackEmail(tx: Writer, membership: Membership, refu
   await queueEmail(tx, {
     to: member.email,
     key: how === "by_hand" ? `month-payback-by-hand:${refund.id}` : `month-payback:${refund.id}`,
-    ...(await found.toMember()).payBack(member, { host: hostName, amountCents: refund.amountCents, reason: refund.reason, how, page: memberPage(membership) }),
+    ...(await found.toMember()).payBack(member, { host: hostName, amountCents: refund.amountCents, currency, reason: refund.reason, how, page: memberPage(membership) }),
   });
 }
 
@@ -187,7 +193,7 @@ async function handleOf(tx: Writer, hostId: string): Promise<string> {
 }
 
 /** The host invites someone. To the invited person, with the link that carries this invitation. */
-export async function queueInvitedEmail(tx: Writer, membership: Membership, input: { inviteId: string; pricePer15Cents: number; minutes: number; expiresAt: Date }): Promise<void> {
+export async function queueInvitedEmail(tx: Writer, membership: Membership, input: { inviteId: string; pricePer15Cents: number; /** The money of her offer. */ currency?: string; minutes: number; expiresAt: Date }): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
@@ -198,7 +204,7 @@ export async function queueInvitedEmail(tx: Writer, membership: Membership, inpu
     key: `membership-invited:${input.inviteId}`,
     // Never delivered after the invitation itself has run out.
     expiresAt: input.expiresAt,
-    ...(await found.toMember()).invited(member, { host: hostName, minutes: input.minutes, monthlyCents: monthly, pricePer15Cents: input.pricePer15Cents, until: input.expiresAt, link }),
+    ...(await found.toMember()).invited(member, { host: hostName, minutes: input.minutes, monthlyCents: monthly, pricePer15Cents: input.pricePer15Cents, currency: input.currency, until: input.expiresAt, link }),
   });
 }
 
@@ -223,7 +229,7 @@ export async function queueJoinedEmail(tx: Writer, membership: Membership, month
   await queueEmail(tx, {
     to: host.email,
     key: `membership-joined:${month.id}`,
-    ...(await found.toHost()).joined(host, { member: member.name, resumed, minutes: month.includedMinutes, totalCents: month.totalCents, ownAccount: Boolean(month.sellerCountry), hostPage: hostPage() }),
+    ...(await found.toHost()).joined(host, { member: member.name, resumed, minutes: month.includedMinutes, totalCents: month.totalCents, currency: month.currency, ownAccount: Boolean(month.sellerCountry), hostPage: hostPage() }),
   });
 }
 
@@ -251,7 +257,7 @@ export async function queueRenewalBackEmail(tx: Writer, membership: Membership, 
 }
 
 /** The host lowered the member price: this member pays less from their next month, for the same time. */
-export async function queueLowerPriceEmail(tx: Writer, membership: Membership, input: { fromPricePer15Cents: number; toPricePer15Cents: number; minutes: number; offerVersion: number; openMonthCents: number | null }): Promise<void> {
+export async function queueLowerPriceEmail(tx: Writer, membership: Membership, input: { fromPricePer15Cents: number; toPricePer15Cents: number; /** The money of the two prices. */ currency?: string; minutes: number; offerVersion: number; openMonthCents: number | null }): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
@@ -267,6 +273,7 @@ export async function queueLowerPriceEmail(tx: Writer, membership: Membership, i
       pricePer15Cents: input.toPricePer15Cents,
       monthlyCents: monthly(input.toPricePer15Cents),
       beforeCents: monthly(input.fromPricePer15Cents),
+      currency: input.currency,
       minutes: input.minutes,
       openMonthCents: input.openMonthCents,
       openOffer: openOffer ? { minutes: openOffer, monthlyCents: monthly(input.toPricePer15Cents, openOffer) } : null,
@@ -283,7 +290,7 @@ export async function queueLowerPriceEmail(tx: Writer, membership: Membership, i
 const offerKey = (membership: Pick<Membership, "id">, offerId: string): string => `${membership.id}:${offerId}`;
 
 /** The host offers this member less time instead of a pause: in the step of a cut in hours, or with her own button (plans/134). */
-export async function queueLessTimeOfferEmail(tx: Writer, membership: Membership, input: { offerId: string; offeredMinutes: number; minutesNow: number; pricePer15Cents: number; answerBy: Date }): Promise<void> {
+export async function queueLessTimeOfferEmail(tx: Writer, membership: Membership, input: { offerId: string; offeredMinutes: number; minutesNow: number; pricePer15Cents: number; /** The money of the member's price. */ currency?: string; answerBy: Date }): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
@@ -291,7 +298,7 @@ export async function queueLessTimeOfferEmail(tx: Writer, membership: Membership
   const told = await queueEmail(tx, {
     to: member.email,
     key: `membership-offer:${offerKey(membership, input.offerId)}`,
-    ...(await found.toMember()).lessOffer(member, { host: hostName, offeredMinutes: input.offeredMinutes, minutesNow: input.minutesNow, offeredCents: monthly(input.offeredMinutes), nowCents: monthly(input.minutesNow), answerBy: input.answerBy, link: `${memberPage(membership)}?offer=${input.offerId}` }),
+    ...(await found.toMember()).lessOffer(member, { host: hostName, offeredMinutes: input.offeredMinutes, minutesNow: input.minutesNow, offeredCents: monthly(input.offeredMinutes), nowCents: monthly(input.minutesNow), currency: input.currency, answerBy: input.answerBy, link: `${memberPage(membership)}?offer=${input.offerId}` }),
   });
   // Without an answer the membership pauses when the month ends: once for each offer, until its time to answer is over.
   if (told) await needsYouNotice(tx, membership, { key: `membership-offer:${offerKey(membership, input.offerId)}`, variant: `offer:${input.offerId}`, expiresAt: input.answerBy });
@@ -310,7 +317,7 @@ export async function queueLessTimeOutcomeEmail(tx: Writer, membership: Membersh
 // ---- An offer of more time (plans/133-offer-more-time-to-one-member.md).
 
 /** The host offers this member more time a month. To the member: what it would cost, from when, and that nothing changes without a yes. */
-export async function queueMoreTimeOfferEmail(tx: Writer, membership: Membership, input: { offerId: string; offeredMinutes: number; minutesNow: number; pricePer15Cents: number; answerBy: Date }): Promise<void> {
+export async function queueMoreTimeOfferEmail(tx: Writer, membership: Membership, input: { offerId: string; offeredMinutes: number; minutesNow: number; pricePer15Cents: number; /** The money of the member's price. */ currency?: string; answerBy: Date }): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
@@ -318,17 +325,17 @@ export async function queueMoreTimeOfferEmail(tx: Writer, membership: Membership
   await queueEmail(tx, {
     to: member.email,
     key: `membership-more:${offerKey(membership, input.offerId)}`,
-    ...(await found.toMember()).moreOffer(member, { host: hostName, offeredMinutes: input.offeredMinutes, minutesNow: input.minutesNow, offeredCents: monthly(input.offeredMinutes), nowCents: monthly(input.minutesNow), answerBy: input.answerBy, page: memberPage(membership) }),
+    ...(await found.toMember()).moreOffer(member, { host: hostName, offeredMinutes: input.offeredMinutes, minutesNow: input.minutesNow, offeredCents: monthly(input.offeredMinutes), nowCents: monthly(input.minutesNow), currency: input.currency, answerBy: input.answerBy, page: memberPage(membership) }),
   });
 }
 
 /** The member accepted more time. To the member: the new amount, the day it is first held, and how to stop it. To the host: that they accepted. */
-export async function queueMoreTimeAcceptedEmail(tx: Writer, membership: Membership, input: { offerId: string; minutes: number; monthlyCents: number; from: Date }): Promise<void> {
+export async function queueMoreTimeAcceptedEmail(tx: Writer, membership: Membership, input: { offerId: string; minutes: number; monthlyCents: number; /** The money of that amount. */ currency?: string; from: Date }): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, host, hostName } = found;
   const key = `membership-more-outcome:${offerKey(membership, input.offerId)}`;
-  await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).moreAcceptedMember(member, { host: hostName, minutes: input.minutes, monthlyCents: input.monthlyCents, from: input.from, page: memberPage(membership) }) });
+  await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).moreAcceptedMember(member, { host: hostName, minutes: input.minutes, monthlyCents: input.monthlyCents, currency: input.currency, from: input.from, page: memberPage(membership) }) });
   await queueEmail(tx, { to: host.email, key: `${key}:host`, ...(await found.toHost()).moreAcceptedHost(host, { member: member.name, minutes: input.minutes, hostPage: hostPage() }) });
 }
 
