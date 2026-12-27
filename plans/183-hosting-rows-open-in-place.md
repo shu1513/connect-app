@@ -62,6 +62,8 @@ installed copy of the app from before keeps working: everything it reads is stil
 
 - **No grey words on "Getting paid" and "Membership".** What would stand there ("Ready", "On") needs words he has
   not seen, and a wrong short word about money is worse than none.
+- **No price on the apps' "My host profile" row.** The website's row says "$20.00 for 15 minutes"; the server does
+  not send the apps such a line yet, and the open row shows her name, address and country as before.
 - **No link to "Available hours" on the website's Hosting page.** Home's line for a host has it. The apps keep
   their row, because the app's home screen has no such line.
 - **The two new words are English only** until the next round of translations, which he starts by saying
@@ -71,6 +73,7 @@ installed copy of the app from before keeps working: everything it reads is stil
 ## How it was checked
 
 - The website's tests and the apps' tests, the type checks and the style checks.
+- The apps' screen on the iPhone simulator and on the Android test phone: the list, a row opened, a rule saved.
 - The real page in a browser, at a computer's and a phone's width, on a private copy of the database: a finished
   host (every row closed), a row opened and closed, a rule saved (the part comes back open with its sentence),
   "Earnings" on Home (opens "Getting paid"), a host who still has to verify (the green button).
