@@ -1,7 +1,7 @@
 # Plan 182: a host's own currency
 
-**Status:** a plan only, written on 27 December 2026 from the code on `main` after pull request 717. Nothing is
-built. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
+**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Part 1 is built (nothing
+visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
 
@@ -149,12 +149,42 @@ the cent (1.65% and 30 Australian cents for an Australian card, 3.5% and 30 cent
   settlement" says a US business can keep balances in other currencies; whether a share can then reach a UK host
   in pounds is a question for Stripe and a try of its own.
 
-**Not tried yet,** and to be tried before the first part is built: a bank dispute on an Australian-dollar charge
-(who is charged what, in which money); a member month renewed without the customer present; a saved card and a
-bank that asks the customer to confirm; the smallest and a very large charge; a refund after Tom has collected;
-the collection charge and a payment to Tom's bank, one that works and one that comes back. Start from
-`scripts/host-way-call-check.ts`, `host-way-member-check.ts` and `host-way-account-check.ts`. **Do not start
-building if a cent on either side cannot be explained.**
+### The second try (27 December 2026, before part 1 was built)
+
+The same kind of throwaway script, one Australian test host account, opened and closed again; no database. Every
+payment was made in Tom's name in Australian dollars, with the fee that rule 6 gives (Stripe's price for the card,
+and Connect's 2%). Every cent below is explained by Stripe's price list, except one exchange rate, which is
+Stripe's own (the dispute fee).
+
+- **The fee of rule 6 on a part taking (A$23.00 held, A$15.00 taken, US card):** our fee A$1.13, Stripe kept
+  A$0.83, Connect is left with A$0.30, which is 2% of A$15.00. Tom keeps A$13.87.
+- **The smallest charge:** A$0.50 goes through (Stripe keeps 31 cents, Tom gets 18). A$0.49 is refused ("Amount
+  must be at least $0.50 AUD"), and so is taking A$0.30 of a held A$0.50. So a call that comes to less than
+  A$0.50 is charged nothing, as in US dollars.
+- **A very large one:** A$60,000.00 (six hours at the highest top price) can be held and let go. Of such a hold
+  A$1,000.00 was taken: Stripe kept A$16.80 (1.65% and 30 cents), Connect is left with A$20.00, 2% exactly.
+- **A member's month:** A$40.00 with her there, the card kept; the next A$40.00 without her, with the kept card.
+  Both went through and cost the same: Stripe A$0.96, Connect left with A$0.80, Tom A$38.24.
+- **A bank that asks the customer to confirm:** Stripe answers "requires action", as it does for a US dollar
+  payment. Nothing about the currency changes that step.
+- **A bank dispute (A$40.00, lost):** Stripe took the A$40.00 from Connect, in Australian dollars, and a dispute
+  fee of A$22.73 with it: its US$15.00 fee turned into Australian dollars at a rate of its own (about 1.515). Tom's
+  part (A$37.50) could then be taken back from his account in Australian dollars, exactly. So a lost dispute costs
+  Connect Australian dollars, and the fee's amount must be read from Stripe, never worked out.
+- **Collecting:** the 25 Australian cents were taken from Tom's account by giving back part of one payment
+  (A$75.30 became A$75.05), and the A$75.05 went to his test bank: "paid", with no charge on his account.
+  (What Stripe charges Connect for that payment is not seen in test mode: a question for Stripe, below.)
+- **A refund after Tom collected (A$20.00 of A$80.00):** Stripe gave it back and took Tom's part from his empty
+  account, which then stood at A$18.82 below zero (A$20.00 less the A$1.18 of our fee that went back to him). His
+  next call filled it up again. Today the app never does this after a collection: Connect pays such a refund
+  alone. Part 10 decides which it is in Australian dollars.
+- **A payment to the bank that comes back** (Stripe's test bank number for "no such account"): "failed", with
+  the reason "no_account", and the money back in Tom's Stripe account, to the cent.
+- **The card's country before the last press, for a card typed at that moment:** Stripe tells it (a "confirmation
+  token" shows "AU" for the Australian test card). Part 8 can show the exact tip fee at the card step.
+- Connect's own Australian-dollar balance in test mode is still below zero from earlier checks; the try did not
+  look further. In live mode a lost dispute would take Australian dollars from that balance. How that balance is
+  filled and paid out is the question for Stripe below.
 
 ## What to ask Stripe, in writing
 
@@ -166,7 +196,10 @@ Send the account set-up and the numbers of the test payments, with these questio
 - In which money does Connect receive its fee, pay Stripe, cover a refund or a lost dispute, and settle a balance
   below zero? What is exchanged by itself, when, and at what cost?
 - What does a payment to Tom's Australian bank cost us? Is taking our collection charge by reversing part of the
-  transfer still right?
+  transfer still right? (Stripe's Australian price list says 0.25% and 25 Australian cents for each payment:
+  for A$75.05 that is 44 cents, more than our 25.)
+- A lost dispute on an Australian-dollar charge took A$40.00 and a fee of A$22.73 from Connect's Australian
+  balance in test mode. Which fee and which rate apply in live mode?
 - Stripe's Australian price page announces a lower price for cards from abroad from 1 April 2027. Does it apply to
   our accounts? Read the price list again before opening.
 - The UK, the countries of the European Economic Area, Canada and Switzerland: can hosts there price in their own
@@ -184,6 +217,25 @@ part is in. Every part keeps the US dollar checks passing and adds Australian do
 way of writing an amount with its currency ("$80.00" for US dollars as today, "A$80.00"), used by the website
 and the apps. `payments/pricing.ts`: the smallest charge, the price limits, the top price and the collection
 charge by currency. Nothing visible changes.
+
+*Part 1 as built (27 December 2026).* `moneyText(cents, currency)` in `home/money.ts` is the one way of writing
+an amount: without a currency it is US dollars, written as before; "A$80.00", "NZ$31.05", "£14.02", "¥2,744",
+"SGD 25.10" otherwise. It asks the device nothing (a browser, a phone and the server write the same), and it counts
+each money as Stripe does: the yen whole, the forint in hundredths. `ownMoneyText` and `placesOf` in
+`payments/own-money.ts` now read it, so there is one writer; a test holds it to the old writing for every host
+country's currency but the forint. **The one thing that reads differently, a fault put right:** when the bank of
+a host in Hungary sends a payment back, her message and the founder's list said a hundred times too much (5,000
+forints read "HUF 500,000", because the device's own writing gives the forint no hundredths and Stripe counts in
+them); they now say "HUF 5,000.00". Astra found the path; no host in Hungary has had such a payment. `payments/pricing.ts`: `PRICE_CURRENCIES` (`usd`,
+`aud`), `priceLimitsOf(currency)` with the six numbers (smallest charge, lowest and highest price, highest top
+price, Stripe's largest payment, collection charge), the same numbers in Australian dollars (decisions 8 and 9);
+a money that is not on the list throws in every one of these rules, and the numbers cannot be changed while the
+app runs. `hostPriceProblem`, `topPriceOf`, `topPriceProblem`, `attendanceChargeCents` and `collectionAmounts`
+take a currency and use US dollars without one, so no caller changed. The phone apps read `home/money.ts` as it is
+(their uses, the calendar's totals and the month total of a membership, are unchanged); they have no other writer
+of amounts. Left for their own parts: the places that still write "$" by hand (the price
+fields on `/host` and `/start`, the refund and tip amount fields, `found-words.ts`, the founder's pages); each
+gets its currency in the part that gives its page one.
 
 **Part 2. The price and the promise carry the currency.** `src/db/schema.ts`: a price currency on the host's
 profile, her price changes, requests, calls and added minutes; on membership offers, agreed prices and months;
@@ -301,7 +353,9 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **Everything.** A plan only (the founder). It also waits for the trials and Stripe's answers above.
+- **Parts 2 to 14.** Only part 1 is built (the founder, 27 December 2026: "build part 1"). No host can choose a
+  currency, no price or payment is in Australian dollars, and no page changed. Opening also waits for Stripe's
+  written answers above.
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does
   not work with a card that is held first and charged later, nor with our card form (Stripe's page, read 27
   December 2026). Doing the exchange ourselves would leave Connect with the risk of the rate. Stripe's newer

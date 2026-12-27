@@ -59,29 +59,95 @@ export const STRIPE_MAX_CHARGE_CENTS = 99_999_999;
  * What is wrong comes back as a refusal that knows its sentence (the area "host-profile-refusals", plans/171, piece
  * 3d), so that whoever shows it can say it in the reader's language; its message is the English it always was.
  */
-export function hostPriceProblem(pricePer15Cents: number, topPricePer15Cents: number = MAX_PRICE_PER_15_CENTS): Refusal | null {
+export function hostPriceProblem(pricePer15Cents: number, topPricePer15Cents?: number, currency: PriceCurrency = "usd"): Refusal | null {
+  const limits = priceLimitsOf(currency);
   if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < 0) return new Refusal(HOST_PROFILE_REFUSALS.priceWhole);
-  if (pricePer15Cents < MIN_PRICE_PER_15_CENTS) return new Refusal(HOST_PROFILE_REFUSALS.priceAtLeast, { amount: moneyText(MIN_PRICE_PER_15_CENTS) });
-  if (pricePer15Cents > topPricePer15Cents) return new Refusal(HOST_PROFILE_REFUSALS.priceUpTo, { amount: moneyText(topPricePer15Cents) });
+  if (pricePer15Cents < limits.minPricePer15Cents) return new Refusal(HOST_PROFILE_REFUSALS.priceAtLeast, { amount: moneyText(limits.minPricePer15Cents, currency) });
+  const top = topPricePer15Cents ?? limits.maxPricePer15Cents;
+  if (pricePer15Cents > top) return new Refusal(HOST_PROFILE_REFUSALS.priceUpTo, { amount: moneyText(top, currency) });
   return null;
 }
 
-/** The highest price this host may set: her own top price when the founder gave her one, otherwise everyone's. */
-export function topPriceOf(host: { topPricePer15Cents: number | null } | null | undefined): number {
-  return host?.topPricePer15Cents ?? MAX_PRICE_PER_15_CENTS;
+/** The highest price this host may set, in the money of her price: her own top price when the founder gave her one, otherwise everyone's. */
+export function topPriceOf(host: { topPricePer15Cents: number | null } | null | undefined, currency: PriceCurrency = "usd"): number {
+  // (The limits are looked up first, so that a money a price cannot be in is refused for a host with a top price of her own too.)
+  const everyones = priceLimitsOf(currency).maxPricePer15Cents;
+  return host?.topPricePer15Cents ?? everyones;
 }
 
 /** What is wrong with a top price the founder types for one host, in words for the founder, or null. (English for good: only the founder reads them.) */
-export function topPriceProblem(topPricePer15Cents: number): string | null {
+export function topPriceProblem(topPricePer15Cents: number, currency: PriceCurrency = "usd"): string | null {
+  const limits = priceLimitsOf(currency);
   if (!Number.isInteger(topPricePer15Cents)) return "Type the top price in dollars, for example 2000 or 1500.50.";
-  if (topPricePer15Cents <= MAX_PRICE_PER_15_CENTS) {
-    return `Every host can already charge up to ${moneyText(MAX_PRICE_PER_15_CENTS)} per 15 minutes, so a top price of a host's own must be more than that.`;
+  if (topPricePer15Cents <= limits.maxPricePer15Cents) {
+    return `Every host can already charge up to ${moneyText(limits.maxPricePer15Cents, currency)} per 15 minutes, so a top price of a host's own must be more than that.`;
   }
-  if (topPricePer15Cents > HIGHEST_TOP_PRICE_PER_15_CENTS) return `The highest top price a host can be given is ${moneyText(HIGHEST_TOP_PRICE_PER_15_CENTS)} per 15 minutes.`;
+  if (topPricePer15Cents > limits.highestTopPricePer15Cents) return `The highest top price a host can be given is ${moneyText(limits.highestTopPricePer15Cents, currency)} per 15 minutes.`;
   return null;
 }
 /** Our charge for one collection of earnings by a host. Covers Stripe's payout charge. */
 export const PAYOUT_FEE_CENTS = 25;
+
+/**
+ * The moneys a host's price can be in (plans/182-a-hosts-own-currency.md), as Stripe's three small letters: US
+ * dollars, and Australian dollars for the first country of that plan. Until the parts of the plan that let a
+ * host choose are built, every price is in US dollars, and whoever names no money here gets US dollars.
+ */
+export const PRICE_CURRENCIES = ["usd", "aud"] as const;
+export type PriceCurrency = (typeof PRICE_CURRENCIES)[number];
+
+/** Whether these letters name a money a price can be in. */
+export function isPriceCurrency(value: unknown): value is PriceCurrency {
+  return typeof value === "string" && (PRICE_CURRENCIES as readonly string[]).includes(value);
+}
+
+/** The numbers a price and a payment are held to, each in the smallest unit of one money (cents). */
+export type PriceLimits = Readonly<{
+  /** Stripe will not charge less than this. */
+  minChargeCents: number;
+  /** The lowest price a host may set for 15 minutes, and the lowest member price. */
+  minPricePer15Cents: number;
+  /** The highest price every host may set for 15 minutes. */
+  maxPricePer15Cents: number;
+  /** The highest top price the founder can give one host for 15 minutes. */
+  highestTopPricePer15Cents: number;
+  /** The most the app asks Stripe for in one payment (the lowest of Stripe's own limits; some cards allow more). */
+  stripeMaxChargeCents: number;
+  /** Our charge for one collection of earnings. */
+  payoutFeeCents: number;
+}>;
+
+const US_DOLLAR_LIMITS: PriceLimits = {
+  minChargeCents: MIN_CHARGE_CENTS,
+  minPricePer15Cents: MIN_PRICE_PER_15_CENTS,
+  maxPricePer15Cents: MAX_PRICE_PER_15_CENTS,
+  highestTopPricePer15Cents: HIGHEST_TOP_PRICE_PER_15_CENTS,
+  stripeMaxChargeCents: STRIPE_MAX_CHARGE_CENTS,
+  payoutFeeCents: PAYOUT_FEE_CENTS,
+};
+
+/**
+ * In Australian dollars the numbers are the same as in US dollars (plans/182, decisions 8 and 9): A$1.00 to
+ * A$1,000.00 for 15 minutes, up to A$2,500.00 for one host, and 25 Australian cents for a collection. An
+ * Australian dollar is worth less than a US dollar, so what Connect carries gets smaller, not larger. A$0.50 is
+ * Stripe's smallest charge there (tried in its test mode on 27 December 2026: A$0.49 is refused), and the app asks
+ * for no more than A$999,999.99 in one payment, as in US dollars. Whether 25 Australian cents cover what Stripe
+ * charges for a payment to an Australian bank is a question to Stripe (the plan, "What to ask Stripe"). Each
+ * number is written out, not copied from the US dollar ones: a change to one money's number must not move the
+ * other's by itself.
+ */
+const LIMITS: Readonly<Record<PriceCurrency, PriceLimits>> = Object.freeze({
+  usd: Object.freeze(US_DOLLAR_LIMITS),
+  aud: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25 }),
+});
+
+/** The limits of a price in this money. In US dollars they are the constants above, which most of the code still reads by name. */
+export function priceLimitsOf(currency: PriceCurrency = "usd"): PriceLimits {
+  // (Refused by the list, not by what the table happens to hold: a price must never be judged by another money's
+  // numbers, nor by a word like "constructor" that every table answers to.)
+  if (!isPriceCurrency(currency)) throw new Error(`No price limits for the money "${String(currency)}".`);
+  return LIMITS[currency];
+}
 
 const QUARTER_HOUR_SECONDS = 900;
 
@@ -111,12 +177,14 @@ export function attendanceChargeCents(input: {
   bookedSeconds: number;
   /** The seconds that count by the call's rule: the host's time, or the time both were in. */
   countedSeconds: number;
+  /** The money of the call's price; US dollars when it is not said. */
+  currency?: PriceCurrency;
 }): number {
   assertWholeNonNegative("countedSeconds", input.countedSeconds);
   const booked = bookedTotalCents(input.pricePer15Cents, input.bookedSeconds);
   const billableSeconds = Math.min(input.countedSeconds, input.bookedSeconds);
   const charge = Math.min(booked, roundDiv(input.pricePer15Cents * billableSeconds, QUARTER_HOUR_SECONDS));
-  return charge < MIN_CHARGE_CENTS ? 0 : charge;
+  return charge < priceLimitsOf(input.currency).minChargeCents ? 0 : charge;
 }
 
 /** The seconds a call is charged for, by the rule fixed on the call: the host's time (booked) or the time both were in (instant). */
@@ -223,8 +291,10 @@ export function shortInOwnAccountCents(input: {
  */
 export function collectionAmounts(
   shares: Array<{ id: string; shareCents: number }>,
-  options: { wholeIfSmall?: boolean } = {},
+  options: { wholeIfSmall?: boolean; currency?: PriceCurrency } = {},
 ): Array<{ id: string; amountCents: number; payoutFeeCents: number }> | null {
+  // The collection charge of the money the shares are counted in (US dollars when it is not said).
+  const charge = priceLimitsOf(options.currency).payoutFeeCents;
   let total = 0;
   let largest: { id: string; shareCents: number } | undefined;
   for (const share of shares) {
@@ -234,11 +304,11 @@ export function collectionAmounts(
     // what a page says before a press is what the collection then does.)
     if (!largest || share.shareCents > largest.shareCents || (share.shareCents === largest.shareCents && share.id < largest.id)) largest = share;
   }
-  if (options.wholeIfSmall && total <= PAYOUT_FEE_CENTS) return total > 0 ? shares.map((share) => ({ id: share.id, amountCents: share.shareCents, payoutFeeCents: 0 })) : null;
-  if (!largest || total <= PAYOUT_FEE_CENTS) return null;
+  if (options.wholeIfSmall && total <= charge) return total > 0 ? shares.map((share) => ({ id: share.id, amountCents: share.shareCents, payoutFeeCents: 0 })) : null;
+  if (!largest || total <= charge) return null;
   const carrier = largest;
   return shares.map((share) => {
-    const payoutFeeCents = share === carrier ? Math.min(PAYOUT_FEE_CENTS, share.shareCents) : 0;
+    const payoutFeeCents = share === carrier ? Math.min(charge, share.shareCents) : 0;
     return { id: share.id, amountCents: share.shareCents - payoutFeeCents, payoutFeeCents };
   });
 }

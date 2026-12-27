@@ -10,20 +10,20 @@
  * No database and no network.
  */
 
+import { moneyText, placesOf } from "@/lib/home/money";
+
 /** An amount in a host's own money: Stripe's smallest unit of it (cents; whole yen) and Stripe's three letters for the money. */
 export type OwnMoney = { amount: number; currency: string };
 
-const formatOf = (currency: string) => new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() });
+// How many places a money has after its point: two for most, none for the yen. (Kept in src/lib/home/money.ts, with the one way of writing an amount.)
+export { placesOf };
 
-/** How many places a money has after its point: two for most, none for the yen. Stripe counts in the same smallest unit. */
-export function placesOf(currency: string): number {
-  return formatOf(currency).resolvedOptions().maximumFractionDigits ?? 2;
-}
-
-/** "A$28.31", "¥2,744", "£14.02", "SGD 25.10": written as an American page writes it, so that a dollar that is not a US dollar says whose it is. */
+/**
+ * "A$28.31", "¥2,744", "£14.02", "SGD 25.10": written as an American page writes it, so that a dollar that is not
+ * a US dollar says whose it is. The one way of writing an amount (plans/182, part 1), also in the phone apps.
+ */
 export function ownMoneyText(own: OwnMoney): string {
-  // (An American page puts a space that does not break after "SGD": a plain one here.)
-  return formatOf(own.currency).format(own.amount / 10 ** placesOf(own.currency)).replace(/\u00a0/g, " ");
+  return moneyText(own.amount, own.currency);
 }
 
 /**
