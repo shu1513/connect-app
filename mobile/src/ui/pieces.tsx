@@ -397,12 +397,16 @@ export function LinkedWords({ parts, soft = false }: { parts: readonly (string |
 
 /**
  * A sentence of a word list with marked stretches in it, each mark a link inside the line:
- * "Our <privacy>Privacy Policy</privacy> explains…". `links` says, for each mark's name, what pressing it does.
+ * "See our <privacy>Privacy Policy</privacy>.". `links` says, for each mark's name, what pressing it does.
  * A mark that `links` does not name is drawn as plain words.
  */
 export function MarkedWords({ sentence, links, soft = false }: { sentence: string; links: Record<string, () => void>; soft?: boolean }) {
-  const parts = partsOf(sentence).map((part) => (typeof part === "string" ? part : Object.hasOwn(links, part.mark) ? { label: part.text, onPress: links[part.mark] } : part.text));
-  return <LinkedWords parts={parts} soft={soft} />;
+  return <LinkedWords parts={linkedParts(sentence, links)} soft={soft} />;
+}
+
+/** The same sentence as the parts of a paragraph, for one that holds more than this sentence. */
+export function linkedParts(sentence: string, links: Record<string, () => void>) {
+  return partsOf(sentence).map((part) => (typeof part === "string" ? part : Object.hasOwn(links, part.mark) ? { label: part.text, onPress: links[part.mark] } : part.text));
 }
 
 /** Something the person should know: a result, a rule, what happens next. */

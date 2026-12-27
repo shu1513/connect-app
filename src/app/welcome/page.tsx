@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AgreementSentence } from "@/components/agreement-sentence";
-import { Marked } from "@/components/marked";
+import { AgreementSentence, SeePrivacy } from "@/components/agreement-sentence";
 import { OwnTimeZone } from "@/components/own-time-zone";
 import { SignOutButton } from "@/components/sign-out-button";
 import { shownValue } from "@/legal/accept";
@@ -84,26 +83,17 @@ export default async function WelcomePage(props: PageProps<"/welcome">) {
             <span>{signIn.adult}</span>
           </label>
         )}
-        <p className="text-sm" data-agreement-sentence>
+        <p className="text-sm">
           {/* The sentence names the button's own words, and the links look like links (colour, not an underline alone):
               what United States courts ask of an agreement accepted by pressing a button (docs/legal/lawyer-review-2026-12-03.md, point 1). */}
-          <AgreementSentence sentences={agreeingSentences(said, signIn, step.updated)} button={step.button} agreements={agreements} language={language} />
+          <span data-agreement-sentence>
+            <AgreementSentence sentences={agreeingSentences(said, signIn, step.updated)} button={step.button} agreements={agreements} language={language} />
+          </span>{" "}
+          <SeePrivacy sentence={signIn.privacy} />
         </p>
         <button type="submit" className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white">
           {step.button}
         </button>
-        <p className="text-sm opacity-70">
-          <Marked
-            sentence={signIn.privacy}
-            marks={{
-              privacy: (name) => (
-                <Link href="/privacy" target="_blank" className="underline underline-offset-2">
-                  {name}
-                </Link>
-              ),
-            }}
-          />
-        </p>
       </form>
 
       <p className="mt-6 text-sm">

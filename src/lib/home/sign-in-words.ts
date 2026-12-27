@@ -78,7 +78,8 @@ export const SIGN_IN_WORDS = {
   agreeOne: 'By pressing "{button}" you agree to the <first>{first}</first>.',
   agreeTwo: 'By pressing "{button}" you agree to the <first>{first}</first> and the <second>{second}</second>.',
   agreeThree: 'By pressing "{button}" you agree to the <first>{first}</first>, the <second>{second}</second> and the <third>{third}</third>.',
-  privacy: "Our <privacy>Privacy Policy</privacy> explains what we do with your information.",
+  /** Ends the same paragraph. A sentence of its own on purpose: the Privacy Policy is shown, never agreed to (Terms of Service, 1.3). */
+  privacy: "See our <privacy>Privacy Policy</privacy>.",
 
   // What a form answers. None of them says whether an address has an account.
   tooMany: "Too many attempts. Please wait a while and try again.",
