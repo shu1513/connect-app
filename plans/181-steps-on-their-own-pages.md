@@ -1,0 +1,243 @@
+# Plan 181: steps 2 and 3 on pages of their own
+
+A plan only. Nothing here is built until the founder says so.
+
+## What the founder asked (26 December 2026)
+
+> "right now after the person do the email verification during the sign up page, they click on a link. that link
+> takes them to the host page. so I want that to change. instead of that link take them to hosting page, they
+> should take them back to this very page but on step 2 right? so step 2 gets its own fill in your profile info
+> plus linking handles, set your price and hours yes? with a simpler UI? the host page is a disaster really with
+> too many things cramped on it"
+
+He was shown a picture of step 2 as four short screens and step 3 as one, and answered:
+
+1. "every time I fill in something and click "continue" to the next screen, there is no way to go back to edit
+   the previous screen." Every screen after the first gets a way back.
+2. "instead of "language I can hold a call in", how about "Language I speak"". Drawn as "Languages I speak",
+   because she may pick up to five.
+3. "why do we have a check box here?" and "I thought we should avoid these check box things if possible and have
+   everything in the implicit agreement." No tick for the Host Agreement: one line beside the button.
+4. "for "My page's address" I don't know if we should have it. it sort of just an extra effort for the user.
+   should we just automatically assign them something? what do you and astra think about this". **Not decided
+   yet.** This plan proposes an answer (below): the field stays, already filled in for her.
+
+## Today
+
+Plan 180 put three large steps beside the sign-up pages: "Create my account", "Set up my profile", "Verify who I
+am and set up payouts". After she confirms her email she lands on the Hosting page (`/host`), where everything
+stands on one long page: "Getting started", one form with eight things to fill in (name, page address, about me,
+languages, price, country, private person or business, a tick for the Host Agreement), then her accounts, her
+hours on another page, her rules, her members and more.
+
+## The change
+
+### One new address, `/start`
+
+Maya presses "Start" on "Become a host". She signs up and confirms her email as today. The link in her email, and
+"Start" for someone already signed in who has not finished, now lead to **`/start`**, not to the Hosting page.
+(The address says "start", like the button, and has no "host" in it.)
+
+`/start` always looks the same: the three large steps at the left (above the card on a phone), and one small
+card at the right with the screen she is on. Nothing else is on the page: no menu of hosting things, no rules, no
+members.
+
+Which screen she sees is worked out from what she has already done, so she can close the page and come back
+later and is put where she left off:
+
+| She has | She sees |
+| --- | --- |
+| no profile yet | "Set up my profile", then "My price" |
+| a profile, no connected account that counts | "Connect one account" |
+| an account, no available hours | "My available hours" |
+| all of step 2, step 3 still open | "Verify who I am and set up payouts" |
+| everything | the Hosting page (`/start` forwards there) |
+
+What she has is read afresh after every save, so a screen is never shown twice by mistake. Someone who connected
+an account as a customer before (plan 129) has one already: her page goes live when her profile is made, and
+`/start` shows her hours next.
+
+**Who never sees these screens** (Astra's check). `/start` is for someone signed in whose account is open and not
+paused, as the Hosting page's own steps are. It forwards to the Hosting page, which says what is the matter, for:
+a profile that was declined or suspended; an ID check that gave an age under 18; a host who is in the middle of a
+change of country (plan 83). A person whose account is paused is sent to the page about the pause, as everywhere;
+the Hosting page forwards to `/start` only a person `/start` would show a screen to, so nobody is sent back and
+forth. If Instagram, YouTube and TikTok sign-in are all switched off, "Connect one account" has nothing to
+offer: `/start` forwards to the Hosting page.
+
+"Start" on "Become a host" today counts every page that is live as finished. A page can be live with no hours
+and no payouts: for her the button reads "Continue setup" and leads to `/start`.
+
+### The screens
+
+**Step 2, "Set up my profile".** Display name (filled in with her account's name), "My page's address" (already
+filled in, see below), "About me", "Languages I speak". Button "Continue".
+
+**Step 2, "My price".** Price per 15 minutes; "Where are you based?" (her country, guessed as today); "Do you
+offer calls as a business, or as a private person?". Under them one line: *By pressing "Continue" you agree to
+the Host Agreement.* (the name is a link to exactly the version in effect). Button "Continue". This is the moment
+her profile is made, with what she typed on both screens. Someone who connected accounts as a customer before
+keeps the one line there is today, that these accounts will show on her page: the Privacy Policy promises it.
+
+**Step 2, "Connect one account".** Three buttons: "Connect my Instagram", "Connect my YouTube", "Connect my
+TikTok" (only those that are switched on, as today). She signs in there and comes back to `/start`, which now
+shows the next screen. If the sign-in did not work, she is back on this screen with the sentence that says why.
+The line that her newest videos are shown on her page stays where an account is connected: the Host Agreement
+promises she is told.
+
+**Step 2, "My available hours".** The week calendar she paints on (the one of plan 94), with "My time zone"
+above it (the one found when she signed up; changing it saves by itself, as on the hours page today). Button
+"Continue" saves what she painted; with hours saved and nothing changed it simply leads on. Call lengths, breaks, notice and time off keep their starting values; she
+changes them later on the Hosting page.
+
+**Step 3, "Verify who I am and set up payouts".** The one button of plan 176 ("Confirm my ID and set up
+payouts"), with its one line about the Identity Check Notice. Under it the link "Do this later", which leads to
+her Hosting page. Requests already reach her before this step, as plan 176 decided.
+
+No screen has a sentence that explains a rule (the founder's standing rule: no explaining text).
+
+### Going back
+
+Each screen after the first has "‹ Back" at the top.
+
+- Between "Set up my profile" and "My price", before her profile is made, going back and forth keeps what she
+  typed: the two screens are one form, shown one part at a time. What she typed is also kept in the browser
+  while the tab is open, so a reload does not empty it. If she closes the tab before "My price" is sent, the
+  first screen's answers are gone: nothing is stored on the server before her profile is made.
+- Once her profile is made, "Back" shows the same two screens filled in with what is saved, and "Continue" saves
+  her changes: her name, text, languages, price and "business or private person" by the profile's own save. Her
+  page's address and her country are shown, not changed here (her country is changed on the Hosting page, plan
+  83). The line about the Host Agreement is not shown a second time: she has accepted.
+- "Back" from "My available hours" shows "Connect one account" with the account she connected and the buttons
+  for the others.
+- "Back" from step 3 shows "My available hours".
+
+A step at the left stays words, never a button (plan 180).
+
+### No tick for the Host Agreement
+
+The tick "I have read and accept the Host Agreement." goes, on the website and in the phone apps. She accepts by
+pressing the button, with the line beside it that names the button and links the version. What is stored is the
+same as today: who, which version, when, on which occasion. The app checks as before that the version the form
+showed is the one in effect.
+
+There is a second tick of the same kind: the box on the Hosting page and in the apps for a host who has not yet
+said "business or private person" or owes a newer agreement (plan 46), which can also accept an Identity Check
+Notice she owes. It goes the same way: its button, with one line that names each document it accepts.
+
+The Host Agreement says in 1.3: "You accept this agreement by ticking its box when you apply to host." That
+would no longer be true. The version of 25 December 2026 has been online since 26 December, so the change needs
+**a new version of the Host Agreement** whose 1.3 says she accepts by pressing the button beside the line that
+names and links it. Nobody is written to about it (the founder's standing rule: no email about a changed
+agreement); a host who accepted an earlier version meets the new one on the screen of plan 91 the next time she
+opens the app.
+
+**A phone app from before this** still draws its tick and sends "ticked" or "not ticked". The server keeps
+refusing its form when the tick is not set; only a form that says it was sent by the button with the line is
+taken without one.
+
+### Her page's address: filled in for her (proposed; the founder has not said yes)
+
+Today she types a "handle", and the form says "Choose carefully: only support can change it later." Astra found
+that this sentence is not true: nobody can change a handle today, not support either.
+
+Proposal: the field stays on the first screen, **already filled in** with an address made from her display name
+that is free at that moment: small letters and numbers, words joined with "_" ("Maya Lopez" becomes
+`maya_lopez`; if taken, `maya_lopez2`; a name with fewer than three plain letters gets none, and the field is
+empty as today). She presses "Continue" and has done nothing extra; a creator known as "mayacooks" types that
+instead. The sentence under the field goes. Everything else about an address stays as it is, and both legal
+texts stay true (the Host Agreement's 2.4b and the Terms of Service's 4.5 say she chooses it herself).
+
+**What was looked at and dropped.**
+
+- *No field at all, the address made for her and fixed.* Astra and the builder both advise against it: the
+  creator known as "@mayacooks" gets `/h/maya_lopez2` for good.
+- *No field, and she may change the address once later.* Sound, and the larger piece: every old address must be
+  kept and forwarded, on the website, in the apps and in the links of emails already sent. A plan of its own if
+  the founder wants it.
+- *The address swapped for her connected account's name when her page first goes live* (this plan's first
+  draft). Astra found it unsound: she and staff can already see the first address while her page waits; a
+  YouTube channel without a public video counts for going live, but its name must stay hidden; and a page can go
+  live by two ways (by itself, or staff's "Approve").
+
+### The confirmation link, and the old address
+
+- The link of "Start" for a visitor becomes `/signup?next=%2Fstart`. The three steps beside the sign-up pages
+  show for this `next` (plan 180's rule, with the new address).
+- A link someone still has with `next=%2Fhost` works as today and leads to the Hosting page; the Hosting page
+  then sends a person with no profile on to `/start`.
+- The Hosting page keeps "Getting started" for a host who has not finished: its buttons lead to `/start`. The
+  form of eight things leaves the Hosting page; "My host profile" there shows only the profile of someone who
+  has one.
+- After Instagram, YouTube or TikTok, the way back leads to `/start` when the button was pressed there (the
+  sign-in carries that with it), also when it failed and also when another account already counts. Every other
+  way back stays as it is: the Hosting page, a customer's Account page, the photo pages.
+
+## Parts
+
+Each part is a pull request of its own, with its phone apps' part right after (Astra's advice, and the founder's
+standing rule that the apps get everything).
+
+1. **The pages**: `/start` with its screens, going back, the links that lead there, the address filled in,
+   "Languages I speak", the Hosting page without the form. In the apps: after "Save" on the profile screen the
+   app leads on to her accounts, then her hours, then the one button of step 3, the screens it already has;
+   "Languages I speak"; the address filled in.
+2. **No tick**, on the website and in the apps, and the new Host Agreement version (1.3).
+
+## How it is built
+
+- `src/app/start/page.tsx`: reads the same facts as "Getting started" (`startFacts`, `startPlan`,
+  `threeStepsSaid`), picks the screen (a plain function `startScreen(facts, asked)` with unit tests; `asked` is
+  `?at=profile|price|account|hours|verify` from a "Back" link and is only honoured for a screen she has already
+  reached), and draws `SitePage` with `StartSteps beside`.
+- The two profile screens are one client component around one `<form>`: "Continue" on the first part checks its
+  fields in the browser and shows the second; the form is sent once. Without the page's script both parts show
+  under each other, and the form still works.
+- `/start` has actions of its own (`src/app/start/actions.ts`): thin ones around the same rules
+  (`createHostProfile`, `updateHostProfile`, the hours' save), which come back to `/start` on success and on a
+  refusal. The Hosting page's actions keep leading to the Hosting page.
+- Part 2: the actions read the agreement's shown version from the form without asking for a tick. The apps'
+  door takes a form without a tick only when it says `acceptedBy: "button"`; a form from an older app is judged
+  by its tick as today.
+- `suggestedHandle(displayName, isFree)` in `handles.ts` (plain, tested): the address the field starts with.
+- Accounts: the three existing sign-in starts, with "from `/start`" carried in what the sign-in remembers; one
+  function says where a return leads. A customer's return and TikTok's photo return are not touched.
+- Hours: the existing `HoursGrid` and its save, with a `next` that leads back to `/start`.
+- Step 3: the existing `AcceptSetup` and `HostIdNeeded`.
+- Words: new ones in the area "hosting" ("My price", "Connect one account", "Languages I speak", the line by the
+  button). The other 23 languages wait for the founder's "translate".
+- Check scripts: `journey-check` follows the new path; `two-steps-check` expects the form's links on the Hosting
+  page and is changed with part 1; `app-hosting-check` expects the refusal for a missing tick and is changed
+  with part 2 (an older app's form is still refused, a new one is taken).
+
+## Astra's check of the plan (gpt-6.3-astra, high; 26 December 2026)
+
+"The separate pages are sound. The proposed handle swap is not sound as written." Taken: the swap is dropped
+(see "Her page's address"); the two promises in the legal texts keep their lines; who never sees the screens;
+"Continue setup" for a live page that is not finished; actions of `/start`'s own; a way on from the hours screen
+without a change; the sign-in carries where it started; the second tick; older phone apps keep their tick; each
+part its own pull request; the two check scripts. Not taken: nothing.
+
+## Not built, and why
+
+- **An address with no field, and changing it later.** See "What was looked at and dropped". Old links (in her
+  Instagram bio, in emails already sent, in Google) would stop working unless every old address is kept and
+  forwarded, on the website, in the apps and in unsubscribe links. It can be a plan of its own.
+- **Keeping the first screen's answers on the server** before her profile is made: a half-made profile would
+  need rules of its own. The browser keeps them while the tab is open.
+- **The photo, the intro video, rules, membership, projects** on `/start`: they stay on the Hosting page. Step 2
+  asks only for what her page needs to go live and be booked.
+- **Steps at the left as links**: plan 180's decision. "Back" is the way.
+- **A new name for `/become-a-host`**: waits for the founder's word.
+- **Translations** of the new words: on the founder's "translate".
+
+## For the lawyer
+
+Into `docs/for-the-lawyer.md` with the build:
+
+- She now accepts the Host Agreement by pressing "Continue" beside one line that names the button and links the
+  version, with no tick box. Is that enough in every country a host can be based in, or does any of them ask for
+  a separate tick?
+- The new version's 1.3 (how she accepts).
+- The second tick (plan 46's box, which can also accept an Identity Check Notice she owes) becomes a button with
+  one line that names each document.
