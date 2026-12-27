@@ -53,8 +53,8 @@ export type BecomeViewer = "visitor" | "member" | "started" | "live" | "stopped"
 export type NetworksOn = { instagram: boolean; tiktok: boolean; youtube: boolean };
 
 /**
- * `{app}`: the app's name. `{networks}`: the networks that can be connected, by their own names ("Instagram, TikTok
- * or YouTube"). `{host}`, `{follower}`: the two made-up people of the page's pictures. An amount of money is
+ * `{app}`: the app's name. `{networks}`: the networks that can be connected, by their own names ("Instagram, YouTube
+ * or TikTok"). `{host}`, `{follower}`: the two made-up people of the page's pictures. An amount of money is
  * written "$1.00" in every language; a percentage is a number the reader's language writes its own way.
  */
 export const BECOME = {
@@ -143,11 +143,11 @@ export function becomeButton(viewer: BecomeViewer, words: BecomeWords): { label:
   return { label: words.start, href: viewer === "visitor" ? BECOME_SIGN_UP : HOSTING };
 }
 
-/** The three networks by their own names, which no language changes, in the order the page names them. */
+/** The three networks by their own names, which no language changes, in the order the page names them: YouTube before TikTok (the founder, 26 December 2026). */
 const NETWORKS = [
   ["instagram", "Instagram"],
-  ["tiktok", "TikTok"],
   ["youtube", "YouTube"],
+  ["tiktok", "TikTok"],
 ] as const;
 
 /** The networks that can be connected today; all three when none can. */
@@ -157,7 +157,7 @@ function networksOf(on: NetworksOn): string[] {
 }
 
 /**
- * "Instagram, TikTok or YouTube", with only the networks that can be connected today; all three when none can.
+ * "Instagram, YouTube or TikTok", with only the networks that can be connected today; all three when none can.
  * (There are never more than three, so the row is two sentences of this page's own. A helper that joins a list of
  * any length with "or" is not built yet: plans/171, piece 3a.)
  */
@@ -167,7 +167,7 @@ export function networkNames(words: BecomeWords, on: NetworksOn, language: strin
   return second ? say(words.networksTwo, { first, second }, language) : first;
 }
 
-/** "You are a creator with an Instagram, TikTok or YouTube account, …": "an" only where the row begins with Instagram. */
+/** "You are a creator with an Instagram, YouTube or TikTok account, …": "an" only where the row begins with Instagram. */
 export function whoCreator(words: BecomeWords, on: NetworksOn, language: string): string {
   const an = networksOf(on)[0] === "Instagram";
   const sentence = an ? words.whoCreatorAn : words.whoCreatorA;
