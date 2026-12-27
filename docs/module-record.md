@@ -26176,6 +26176,9 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
   `src/legal/versions.ts`). A test holds that nothing else differs from the draft of 25 December.
 - `hostTickSaid` is the phone apps' sentence only now. `createHostProfile` and `answerHostBox` still refuse
   `agreements: null`, which only an app's unticked form sends.
-- Checks: `two-steps-check` (the line, a stale version, the written acceptance), `stand-in-check` (changed, not
-  run: it needs seeded accounts).
+- `readShown` (`src/legal/accept.ts`) is strict: a part that is not exactly "name@version", or a document named
+  with two versions, says nothing, so the form is refused. The box's form carries `owner`, and
+  `answerHostBoxAction` answers only for that account.
+- Checks: `two-steps-check` (the line and where it stands, a stale or malformed version, the written
+  acceptance), `stand-in-check` (the box with two documents).
 - The lawyer: `docs/for-the-lawyer.md`, point 129.

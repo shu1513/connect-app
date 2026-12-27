@@ -364,6 +364,8 @@ export default async function HostPage(props: PageProps<"/host">) {
           <h2 className="text-lg font-semibold">{boxWords.title}</h2>
           <p className="mt-2 text-sm">{boxWords.text}</p>
           <form action={answerHostBoxAction} className="mt-3 max-w-md space-y-3">
+            {/* Whose box this is: a page left open while someone else signed in in this browser accepts nothing for them. */}
+            <input type="hidden" name="owner" value={user.id} />
             {sellerChoice(sellerKind)}
             {/* The button's word is the Following page's (a sentence stands once); the line above it names it. */}
             {agreementLine(boxAgreements, words(language, "following").save)}

@@ -591,7 +591,9 @@ describe("which version is in effect", () => {
     expect(rule).toContain("what waits is let go and not charged; money that had already been taken then stays taken.");
     expect(rule).toContain("write to [SUPPORT EMAIL] within 60 days of the call and a person will look at it (section 9.5).");
     expect(rule).not.toContain("a person at Connect decides what is charged");
-    const host = flatOf("host-agreement", "2026-12-25");
+    // (The Host Agreement has a newer draft since, plans/181, part 2: the rule is read in the newest, and in its own.)
+    for (const version of ["2026-12-25", versionsOf("host-agreement").at(-1)!.version]) expect(flatOf("host-agreement", version)).toContain("The Service then decides by itself, from the record of the call, and no person at Connect takes part:");
+    const host = flatOf("host-agreement", versionsOf("host-agreement").at(-1)!.version);
     expect(host).toContain("a customer has reported that someone else took that call, until the Service has decided what the call is charged (section 8.3);");
     expect(host).toContain("The Service then decides by itself, from the record of the call, and no person at Connect takes part: if you and the customer were in the call together for 3 minutes or less (the minutes before the booked start count too), the customer is not charged and you earn nothing from that call, also where it had already been charged; if you were together for longer, the call is paid as any other.");
     expect(host).not.toContain("a person at Connect decides, and if we cannot tell");

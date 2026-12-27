@@ -208,12 +208,20 @@ async function main() {
     // and the agreement, whose name is a link to the version in effect. Pressing the button is her yes.
     const agreementNow = (await import("../src/legal/versions")).currentVersion("host-agreement", new Date()).version;
     check("the Host Agreement has no box to tick: one line above the button names \"Continue\" and links the version in effect", !firstScreen.text.includes('name="hostAgreement"') && /By pressing "Continue" you agree to the\s+Host Agreement\s*\./.test(words(partOf(firstScreen.text, "data-host-agree", "</p>"))) && firstScreen.text.includes(`data-agreement="host-agreement@${agreementNow}"`) && firstScreen.text.includes(`name="shown" value="host-agreement@${agreementNow}"`), firstScreen.text.match(/data-agreement="[^"]*"/)?.[0]);
+    const applyForm = formsOf(firstScreen.text).find((form) => form.includes('name="handle"')) ?? "";
+    const agreeLine = partOf(applyForm, "data-host-agree", "</p>");
+    check("the line stands inside that form, right above its button, and its link opens exactly that version", agreeLine.includes(`href="/host-agreement?version=${agreementNow}"`) && applyForm.indexOf("data-host-agree") > 0 && applyForm.indexOf("data-host-agree") < applyForm.indexOf('data-start-continue="price"') && !applyForm.slice(applyForm.indexOf("data-host-agree"), applyForm.indexOf('data-start-continue="price"')).includes("<input"), agreeLine.match(/href="[^"]*"/)?.[0]);
+    const hostLines = async () => (await db.select().from(schema.agreementAcceptances).where(eq(schema.agreementAcceptances.userId, maya.id))).filter((line) => line.document === "host-agreement");
     const stale = await press("/start", ['name="handle"'], maya.jar, { ...typed, shown: "host-agreement@2026-12-25" });
-    check("a form that showed an older version of the Host Agreement makes nothing: she is back on that screen, told why", stale.status === 303 && new URL(stale.to, BASE).pathname === "/start" && new URL(stale.to, BASE).searchParams.has("notice") && !(await profileOf()), `${stale.status} ${stale.to.slice(0, 80)}`);
+    check("a form that showed an older version of the Host Agreement makes nothing and writes no yes down: she is back on that screen, told that the documents have changed", stale.status === 303 && new URL(stale.to, BASE).pathname === "/start" && new URL(stale.to, BASE).searchParams.get("notice") === (await import("../src/legal/refusal-words")).AGREEMENT_REFUSALS.changed && !(await profileOf()) && (await hostLines()).length === 0, `${stale.status} ${stale.to.slice(0, 120)}`);
+    for (const [what, shown] of [["no version at all", ""], ["a version with something after it", `host-agreement@${agreementNow}@x`], ["two versions", `host-agreement@2026-12-25|host-agreement@${agreementNow}`]] as const) {
+      const odd = await press("/start", ['name="handle"'], maya.jar, { ...typed, shown });
+      check(`nor does a form that names ${what}`, odd.status === 303 && new URL(odd.to, BASE).searchParams.has("notice") && !(await profileOf()) && (await hostLines()).length === 0, `${odd.status} ${odd.to.slice(0, 120)}`);
+    }
     check("and the screen says it", words((await send(new URL(stale.to, BASE).pathname + new URL(stale.to, BASE).search, { jar: maya.jar })).text).includes(new URL(stale.to, BASE).searchParams.get("notice") ?? "no notice"));
     const sentIn = await press("/start", ['name="handle"'], maya.jar, typed);
     const profile = await profileOf();
-    const yesLines = (await db.select().from(schema.agreementAcceptances).where(eq(schema.agreementAcceptances.userId, maya.id))).filter((line) => line.document === "host-agreement");
+    const yesLines = await hostLines();
     check("pressing \"Continue\" writes her yes down: one line for the Host Agreement in the version she was shown", yesLines.length === 1 && yesLines[0].version === agreementNow && yesLines[0].occasion === "host_application", yesLines.map((line) => `${line.version} ${line.occasion}`).join(", "));
     check("her profile is made by that form, with the address she was shown or typed, and she is taken on", sentOn(sentIn, "/start") && profile?.handle === handle && profile.status === "pending" && profile.pricePer15Cents === 2000 && profile.sellerKind === "private" && profile.country === "US", `${sentIn.status} ${sentIn.to} ${profile?.handle}`);
     const nextScreen = await send("/start", { jar: maya.jar });
@@ -222,7 +230,7 @@ async function main() {
     // (With no sign-in switched on, `/start` has no screen for her until an account is proven some other way.)
     const canConnect = nextScreen.status === 200;
     const again = await send("/start?at=profile", { jar: maya.jar });
-    check("the way back shows her profile filled in, to change: no address to type any more, and no agreement to accept twice", canConnect ? again.status === 200 && again.text.includes('data-start-form="save"') && again.text.includes('value="Maya Check"') && !again.text.includes('id="start-handle"') && !again.text.includes('name="hostAgreement"') : sentOn(again, "/host"), again.status);
+    check("the way back shows her profile filled in, to change: no address to type any more, and no agreement to accept twice", canConnect ? again.status === 200 && again.text.includes('data-start-form="save"') && again.text.includes('value="Maya Check"') && !again.text.includes('id="start-handle"') && !again.text.includes('name="hostAgreement"') && !again.text.includes("data-host-agree") && !(formsOf(again.text).find((form) => form.includes('data-start-form="save"')) ?? "").includes('name="shown"') : sentOn(again, "/host"), again.status);
     // A form left open while someone else signed in in this browser: Olga sends Maya's form. Nothing of hers changes, and Olga gets no profile.
     const olga = await person("olga");
     if (canConnect) {

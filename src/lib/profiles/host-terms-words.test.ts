@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/db", async () => ({ db: {}, schema: await import("@/db/schema") }));
 vi.mock("server-only", () => ({}));
 
-import { STALE_AGREEMENTS } from "@/legal/accept";
+import { readShown, STALE_AGREEMENTS } from "@/legal/accept";
 import { HOSTING_DOCUMENTS } from "@/legal/versions";
 import { APP_NAME } from "@/lib/home/app-name";
 import { isRefusal } from "@/lib/home/refusal";
@@ -35,6 +35,15 @@ describe("what a host agrees to when she applies (the area \"host-terms\", plans
     expect(agreementSaid(hostPressSentences(HOST_TERMS), "Save", ["a", "b", "c"], "en")).toBeNull();
     // The website has no sentence for a tick any more.
     expect(Object.keys(HOST_TERMS)).not.toContain("tickTwo");
+  });
+
+  it("what a form showed is read strictly: a part that is not \"name@version\", or a document with two versions, says nothing", () => {
+    expect(readShown("host-agreement@2026-12-26")).toEqual({ "host-agreement": "2026-12-26" });
+    expect(readShown("host-agreement@2026-12-26|identity-check-notice@2026-12-26")).toEqual({ "host-agreement": "2026-12-26", "identity-check-notice": "2026-12-26" });
+    expect(readShown("host-agreement@2026-12-26|host-agreement@2026-12-26")).toEqual({ "host-agreement": "2026-12-26" });
+    for (const sent of [null, undefined, "", "host-agreement", "host-agreement@", "@2026-12-26", "host-agreement@2026-12-26@junk", "host-agreement@2026-12-25|host-agreement@2026-12-26", "host-agreement@2026-12-26|host-agreement@2026-12-25", "something-else@2026-12-26"]) expect(readShown(sent)).toEqual({});
+    // One unclear document takes nothing from another that is clear.
+    expect(readShown("host-agreement@2026-12-25|host-agreement@2026-12-26|identity-check-notice@2026-12-26")).toEqual({ "identity-check-notice": "2026-12-26" });
   });
 
   it("the tick in the phone apps, to the letter: the Host Agreement alone, and with the Identity Check Notice", () => {

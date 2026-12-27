@@ -374,9 +374,30 @@ at a phone's width: "My price" with the line and no box, a profile made by "Cont
 "We have updated the Host Agreement", accepted it, and answered the Hosting page's box with "Save" and no tick;
 the new version's page shows the new 1.3.
 
-**Not checked.** `stand-in-check` (it covers the box for a host who owes the Identity Check Notice) was changed
-but not run: it needs the seeded test accounts, which the database made for checking does not have. The box with
-two documents was therefore not seen in a browser; its sentence is tested to the letter. A screen reader.
+**Not checked.** A screen reader.
+
+**Astra's check of the code (gpt-6.3-astra, high; 26 December 2026).** Its verdict was "not sound": the normal
+ways were right, with six points at the edges. All six taken, one in part:
+
+1. *A `shown` field that is not quite right ("host-agreement@2026-12-26@junk", or one document with two
+   versions) was still read as the version in effect.* It is read strictly now: such a part says nothing, and the
+   form is refused. (This was so before the change too; with no tick, the field is all there is.)
+2. *The box on the Hosting page, left open while another host signed in in the same browser, would accept for
+   that other host.* The box now names the account it was drawn for, and answers only for it. Not taken: signing
+   the account and the versions together on both forms. The server reads which version is in effect itself, so a
+   signature would add nothing here.
+3. *The check of a stale version did not look whether a yes was written.* It does now, and it looks for the
+   sentence "These documents have changed…"; three more forms (no version, a version with something after it,
+   two versions) are tried too.
+4. *The check of the box let "Host Agreement and the" be left out.* It asks for the whole sentence, both links
+   and both acceptances.
+5. *The check of the line looked at neither where its link leads nor where it stands.* It does now; and the form
+   for changing a profile is checked to have no such line.
+6. *A test that says "the newest Host Agreement" still read the draft of 25 December.* It reads the newest.
+
+After the fixes: all unit tests, the types and lint; `two-steps-check`, `agreements-check`, `journey-check`; and
+`stand-in-check`, which could run after all once the database made for checking was given its seeded accounts:
+the box with two documents, pressed by a paused host, with "Save" and no tick.
 
 ## How it is built
 
