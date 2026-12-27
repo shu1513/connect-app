@@ -8511,3 +8511,34 @@ That is why 1.3 keeps the sentence about the app's box.
    it. Does that matter anywhere?
 6. In the app the document's name inside the line is plain text, and the link "Read the Host
    Agreement" stands on the line above. Is that as good as a link inside the line?
+
+## 130. A host's own currency (new, plan 182, 27 December 2026; asked for by the founder; a plan only, nothing is built)
+
+The plan is `plans/182-a-hosts-own-currency.md`. Today every price is in US dollars. The plan lets a host
+outside the United States choose between US dollars and the currency of her own country, starting with
+Australia. Tom in Australia sets "A$80.00 for 30 minutes". Everyone who books him is charged in Australian
+dollars: Mia in Australia with no exchange, and Sam in the United States through the company behind his card.
+Sam sees a rough figure beside the price before he books, "(about US$52)", which is only shown. Stripe's 2% for
+the exchange is no longer taken from Tom; our fee for hosting stays 2%; the customer pays the listed price.
+Nothing changes until the plan is built, and the agreements stay as they are until then.
+
+1. Payment Terms, section 1.3 says "Prices are in US dollars, and so is every hold, charge and refund". What
+   should it say when a price can be in the host's currency: that each price is in the currency shown when the
+   customer agrees, that the hold, the charge and every refund are in it, and that the customer's card company
+   sets what that comes to in his own money and may charge for it?
+2. The rough figure in the customer's own currency is worked out from one published rate a day and is not what
+   the card is charged. Is "about" beside it enough, or must the page say more, in any of the countries we
+   serve? Is there any duty about where the rate comes from?
+3. A refund gives back the amount in the currency of the charge. Sam can get a little more or less back in US
+   dollars than he was charged. Is the present sentence about this in 1.3 enough once the charge is not in US
+   dollars?
+4. Memberships and tips (Payment Terms, section 11 and the membership sections): a monthly charge in the host's
+   currency, and a member asked to agree again before a month is charged in another currency (when her host
+   moves to another country). Is asking again required, and is it enough?
+5. The Host Agreement, sections 6, 7 and 21: the price rule, the fees and fixed amounts in the host's own
+   currency, the charge for a collection of earnings in her currency, the sentences about the exchange, and
+   money a host owes us. What must change?
+6. Does showing a consumer in Australia a price in Australian dollars, for a service sold in the host's name,
+   bring duties of its own (for example how tax is shown in a price)? The same question for each later country.
+7. In the first version a host cannot change her currency once she has a request, a member or another money
+   promise. Does that need to be said in the Host Agreement?
