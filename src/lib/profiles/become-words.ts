@@ -116,7 +116,7 @@ export const BECOME = {
   whoCountry: "You live in one of these countries.",
   /** The line of the countries' names under it, with its full stop. Two names in a row are joined as a host's card joins her languages (src/lib/home/host-card-words.ts, `list`). */
   countries: "{countries}.",
-  whoId: "You can confirm who you are with a photo of your ID and a selfie. You do this before you accept your first call.",
+  whoId: "You can confirm who you are with a photo of your ID and a selfie.",
   whoBank: "You have a bank account, to be paid.",
   instagramKind: "Instagram needs a Creator or Business account. Switching is free.",
 

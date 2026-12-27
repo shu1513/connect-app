@@ -172,8 +172,7 @@ promises no income.
 > - You live in a country where Connect can pay hosts. **See the countries** *(opens a list
 >   in place: every country by its name, in the order of the alphabet, the same list the
 >   sign-up form offers that day.)*
-> - You can confirm who you are with a photo of your ID and a selfie. You do this before
->   you accept your first call.
+> - You can confirm who you are with a photo of your ID and a selfie.
 > - You have a bank account, to be paid.
 
 Only the networks whose sign-in is switched on that day are named. If Instagram is one of
