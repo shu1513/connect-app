@@ -2802,6 +2802,10 @@ export type AppHosting = {
   coming: AppHostingComing[];
   /** A host who still owes the agreement or "business or private" is asked in a box. */
   box: { title: string; words: string } | null;
+  /**
+   * "Business or private": one short question and its two choices. `hint` was a sentence under them; it is sent
+   * empty since 27 December 2026 and stays only because installed copies of the app ask for a text there.
+   */
   seller: { question: string; choices: AppChoice[]; hint: string; chosen: string | null };
   profile: AppHostingProfile | null;
   /** What the forms say and allow. The app knows no limit of its own. */

@@ -6,9 +6,11 @@ import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
-import { applyBody, changeBody, countryStartOf, guidedAfter, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
-import { pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
+import { applyBody, changeBody, guidedAfter, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
+import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
+import { PressLine } from "@/hosting/press-line";
+import { SellerChoice } from "@/hosting/seller-choice";
 import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
 import { openOutside, openWebsite } from "@/lib/website";
@@ -162,6 +164,7 @@ export default function HostProfileScreen() {
   const change = (part: Partial<ProfileForm>) => (sending ? undefined : setForm((now) => (now ? { ...now, ...part } : now)));
   const labelOf = (choices: AppChoice[], value: string) => choices.find((one) => one.value === value)?.label ?? "";
   const pressLine = applying ? pressSaid(rules, own.create, agreements) : null;
+  const pressLineParts = applying ? pressParts(rules, own.create, agreements) : null;
 
   /** `pressed`: for a new profile, the documents that stood on the screen at the press, and whether the line stood there. */
   async function send(pressed?: { agreements: AppHosting["agreements"]; byButton: boolean }) {
@@ -257,7 +260,8 @@ export default function HostProfileScreen() {
       <Title>{own.title}</Title>
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
-      {applying ? <Words soft>{rules.intro}</Words> : null}
+      {/* A new host's form carries no explaining sentences, as the website's screens (the founder, 27 December 2026): none above it, none under her handle, her languages, her price or her country. Only what someone who connected accounts as a customer must read stands above it. */}
+      {applying && rules.intro.trim() !== "" ? <Words soft>{rules.intro}</Words> : null}
 
       <Field label={own.nameApply} value={form.displayName} onChangeText={(displayName) => change({ displayName })} editable={!sending} maxLength={rules.name.max} />
       {applying ? null : <Words soft>{rules.name.hint}</Words>}
@@ -265,7 +269,6 @@ export default function HostProfileScreen() {
       {applying ? (
         <>
           <Field label={own.handle} value={form.handle} onChangeText={(handle) => change({ handle })} editable={!sending} maxLength={rules.handle.max} autoCapitalize="none" autoCorrect={false} />
-          <Words soft>{rules.handle.hint}</Words>
         </>
       ) : (
         <>
@@ -339,15 +342,13 @@ export default function HostProfileScreen() {
       <Card>
         <Heading>{own.languages}</Heading>
         {/* The names in a row as a host's card says them ("English, German"): the same sentence joins them. */}
-        <Words>{form.languages.length > 0 ? cardRow(listed, form.languages.map((code) => labelOf(rules.languages, code)), language) : rules.languagesNone}</Words>
+        {form.languages.length > 0 ? <Words>{cardRow(listed, form.languages.map((code) => labelOf(rules.languages, code)), language)}</Words> : applying ? null : <Words>{rules.languagesNone}</Words>}
         <TextLink label={open === "languages" ? closeList : say(own.languagesOpen, { most: rules.languagesMost }, language)} onPress={() => setOpen(open === "languages" ? null : "languages")} />
         {open === "languages" ? rules.languages.map((one) => <Tick key={one.value} label={one.label} checked={form.languages.includes(one.value)} onChange={() => change({ languages: tickLanguage(form.languages, one.value, rules.languagesMost) })} />) : null}
       </Card>
 
       <Field label={rules.price.label} value={form.price} onChangeText={(price) => change({ price })} editable={!sending} keyboardType="decimal-pad" />
-      {rules.price.notes.map((note) => (
-        <Words key={note}>{note}</Words>
-      ))}
+      {applying ? null : rules.price.notes.map((note) => <Words key={note}>{note}</Words>)}
 
       {applying ? (
         <Card>
@@ -367,28 +368,28 @@ export default function HostProfileScreen() {
                 />
               ))
             : null}
-          {form.country !== "" && form.country === countryStartOf(page) && rules.countryStartNote ? <Words>{rules.countryStartNote}</Words> : null}
           {/* A country whose hosts have a fee of their own: shown as soon as it is picked, before she applies (plans/78, part 6). */}
           {form.country !== "" && rules.countryFees?.[form.country] ? <Words>{rules.countryFees[form.country]}</Words> : null}
-          <Words soft>{rules.countryHint}</Words>
         </Card>
       ) : null}
 
       <Card>
-        <Words>{seller.question}</Words>
-        {seller.choices.map((choice) => (
-          <Tick key={choice.value} label={choice.label} checked={form.sellerKind === choice.value} onChange={() => change({ sellerKind: choice.value })} />
-        ))}
-        <Words soft>{seller.hint}</Words>
+        <SellerChoice seller={seller} chosen={form.sellerKind} onChoose={(sellerKind) => change({ sellerKind })} />
       </Card>
 
       {applying ? (
         <Card>
-          {agreements.map((one) => (
-            <TextLink key={one.name} label={readSaid(one)} onPress={() => void openWebsite(one.href)} />
-          ))}
-          {/* No box is ticked (the founder, 26 December 2026): one line above the button names it. A server from before sends no such line: the tick, as before. */}
-          {pressLine ? <Words>{pressLine}</Words> : <Tick label={tickSaid(rules, agreements)} checked={form.agreed} onChange={(agreed) => change({ agreed })} />}
+          {/* No box is ticked (the founder, 26 December 2026): one line above the button names it, and the document's name in it is the link (27 December). A server from before sends no such line: each document's link and the tick, as before. */}
+          {pressLineParts ? (
+            <PressLine parts={pressLineParts} agreements={agreements} />
+          ) : (
+            <>
+              {agreements.map((one) => (
+                <TextLink key={one.name} label={readSaid(one)} onPress={() => void openWebsite(one.href)} />
+              ))}
+              <Tick label={tickSaid(rules, agreements)} checked={form.agreed} onChange={(agreed) => change({ agreed })} />
+            </>
+          )}
         </Card>
       ) : null}
 

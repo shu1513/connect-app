@@ -268,14 +268,17 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
         )}
         <fieldset className="text-sm">
           <legend>{said.sellerQuestion}</legend>
-          <label className="mt-2 flex items-center gap-2">
-            <input type="radio" name="sellerKind" value="private" required defaultChecked={start.sellerKind === "private"} />
-            <span>{said.sellerPrivate}</span>
-          </label>
-          <label className="mt-2 flex items-center gap-2">
-            <input type="radio" name="sellerKind" value="business" required defaultChecked={start.sellerKind === "business"} />
-            <span>{said.sellerBusiness}</span>
-          </label>
+          {/* The two short choices beside each other (the founder, 27 December 2026). */}
+          <div className="flex flex-wrap gap-x-6" data-seller-choices>
+            <label className="mt-2 flex items-center gap-2">
+              <input type="radio" name="sellerKind" value="private" required defaultChecked={start.sellerKind === "private"} />
+              <span>{said.sellerPrivate}</span>
+            </label>
+            <label className="mt-2 flex items-center gap-2">
+              <input type="radio" name="sellerKind" value="business" required defaultChecked={start.sellerKind === "business"} />
+              <span>{said.sellerBusiness}</span>
+            </label>
+          </div>
         </fieldset>
         {children}
         <Send label={said.goOn} />

@@ -30,11 +30,12 @@ export const HOST_TERMS = {
   /** In the phone apps, above the tick: opens the document on the website. */
   read: "Read the {document}",
 
-  // "Business or private" (plans/46, decision 10).
-  sellerQuestion: "Do you offer calls as a business, or as a private person?",
-  sellerPrivate: "As a private person",
-  sellerBusiness: "As a business (it is part of your work or trade, or you do it regularly to earn money)",
-  sellerHint: "People can see this where they ask you for a call. In some countries a customer has more rights when buying from a business.",
+  // "Business or private" (plans/46, decision 10). One short line with two choices, and no sentence under it (the
+  // founder, 27 December 2026): her own answer is still asked, because the law has us pass on what she herself
+  // said (docs/for-the-lawyer.md, point 131). Neither choice is marked as the usual one.
+  sellerQuestion: "How do you offer paid calls?",
+  sellerPrivate: "Privately",
+  sellerBusiness: "As a business",
 
   /** The box at the top of the Hosting page, by what the host still owes. */
   box: {

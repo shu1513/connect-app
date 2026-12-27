@@ -26194,3 +26194,40 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
   `agreed: true` with the versions shown.
 - The door's rule has not changed: a form with `agreed` not true is refused ("Please tick the box…"), which only
   an older copy of the app can still send.
+
+## "Business or private" in one short line (27 December 2026)
+
+- The founder wanted a new host to choose less. Four ideas of his and one of the builder's (cover "both"; ask only
+  in the European Union; every host private; "(most common)"; every host a business) were checked against the law by Astra
+  before anything was built, and none was built: `docs/for-the-lawyer.md`, point 131, says why.
+- Built: the words only (`src/lib/profiles/host-terms-words.ts`). "How do you offer paid calls?", "Privately",
+  "As a business". The sentence under the choices (`sellerHint`) is gone.
+- Website: the two choices stand beside each other on `/start` ("My price") and on the Hosting page (the box and
+  her profile's form), inside `data-seller-choices`.
+- Phone apps: `mobile/src/hosting/seller-choice.tsx` draws the question for the form and for the box, as two round
+  choices. Beside each other when both are short (`besideEachOther` in `mobile/src/lib/hosting-rules.ts`, tested),
+  under each other when not. The door still sends `seller.hint`, empty, because installed copies ask for a text.
+- Not changed: that she must answer, what the customer is told, the agreements, the refusal "Please say whether
+  you offer calls as a business or as a private person."
+- Not built, and why: the two answers as two buttons (a lawyer's question first); the customer's line in plain
+  view beside the price (the founder's decision of section 74 stands until he changes it); the 14-day promise of
+  Payment Terms 12.2 in the cancelling rules; a business host's name and address (the founder will not show
+  them); tax reporting. All are questions in point 131.
+- Other languages show these three sentences in English until the next round of translating.
+- Astra's check of the code (27 December 2026), three points, all taken: the two choices stand beside each other
+  only where the phone has room (`besideEachOther` now also takes the screen's width and the person's text size);
+  two sentences in the records were worded wrongly ("is a trader" is "is likely to be a trader"; "ask only
+  outside Europe" was the wrong way round).
+- Asked for by the founder the same day, in the phone apps: "Read the Host Agreement" above the line is gone, and
+  the name "Host Agreement" inside 'By pressing "…" you agree to the Host Agreement.' is the link, as on the
+  website (`pressParts` in `mobile/src/lib/hosting-tick.ts`, tested; `mobile/src/hosting/press-line.tsx`). On the
+  profile form and in the box. Where an older server makes the app draw the tick, the link above it stays.
+- Also asked for by the founder that day ("so much text. do users need to know all of those?" - "Cut all six"): the
+  app's form for a NEW host loses six explaining sentences, as the website's screens lost them on 26 December
+  (`docs/for-the-lawyer.md`, point 128): the top paragraph, the line under the handle, "You have not chosen your
+  languages yet…", the fee example under the price, "We guessed your country…" and "For now, hosts can only be
+  paid in these countries…". The server sends `form.intro` empty now, or only the sentence for someone who
+  connected accounts as a customer (plans/129); the other five the app no longer draws while she applies. A host
+  who changes her profile later reads what she read before. Kept: a country's own fee as soon as it is picked,
+  and the question the app asks before it sends the form (her handle and her country).
+

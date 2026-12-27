@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { isHosting } from "./hosting-rules";
-import { pressSaid, readSaid, tickSaid } from "./hosting-tick";
+import { pressParts, pressSaid, readSaid, tickSaid } from "./hosting-tick";
 import { wordsIn } from "./words";
 
 const one = [{ name: "host-agreement", title: "Host Agreement", version: "2026-11-20", href: "/host-agreement?version=2026-11-20" }];
@@ -33,6 +33,16 @@ describe("the line above the button that accepts, with no tick (plans/181, part 
     expect(pressSaid({ pressWhole: ONE }, "Save", [{ ...one[0], title: " " }])).toBeNull();
     expect(pressSaid({ pressWhole: 'By pressing "{button}" you agree to the <first>a</first> and the <second>b</second>.' }, "Save", [one[0], { ...two[1], title: "" }])).toBeNull();
     expect(pressSaid({ pressWhole: ONE }, "Save", [])).toBeNull();
+  });
+
+  it("the same line in its parts: each document's place, where the screen draws the name as the link", () => {
+    expect(pressParts({ pressWhole: ONE }, "Create my host profile", one)).toEqual(['By pressing "Create my host profile" you agree to the ', { document: 0 }, "."]);
+    expect(pressParts({ pressWhole: TWO }, "Save", two)).toEqual(['By pressing "Save" you agree to the ', { document: 0 }, " and the ", { document: 1 }, "."]);
+    // Null exactly when the sentence is: nothing is drawn as a line that the button's spoken words do not say.
+    for (const [form, button, documents] of [[{}, "Save", one], [{ pressWhole: ONE }, " ", one], [{ pressWhole: ONE }, "Save", two], [{ pressWhole: "<first>By pressing {button} you agree</first>." }, "Save", one]] as const) {
+      expect(pressParts(form, button, documents)).toBeNull();
+      expect(pressSaid(form, button, documents)).toBeNull();
+    }
   });
 });
 

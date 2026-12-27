@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, bytesOf, changeBody, consentKey, countryStartOf, guidedAfter, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn } from "./hosting-rules";
+import { applyBody, besideEachOther, bytesOf, changeBody, consentKey, countryStartOf, guidedAfter, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -131,6 +131,29 @@ describe("the server's answer for the Hosting screens", () => {
     expect(isHosting({ ...hosting(), start: { ...hosting().start, steps: [{ key: "x", done: false, words: "…", note: null, where: "elsewhere" }] } })).toBe(false);
     expect(isHosting({ ...hosting(), rules: { cancel: hosting().rules.cancel } })).toBe(false);
     expect(isHosting({ ...hosting(), form: { ...hosting().form, price: { label: "Price" } } })).toBe(false);
+  });
+});
+
+describe("\"business or private\": two short answers beside each other", () => {
+  const usual = { width: 390, fontScale: 1 };
+  const short = [{ label: "Privately" }, { label: "As a business" }];
+  it("beside each other only when there are two and both are short", () => {
+    expect(besideEachOther(short, usual)).toBe(true);
+    // A server from before the short words, and a language with long ones: under each other.
+    expect(besideEachOther([{ label: "As a private person" }, { label: "As a business (it is part of your work or trade, or you do it regularly to earn money)" }], usual)).toBe(false);
+    expect(besideEachOther([{ label: "Privately" }, { label: "Als Unternehmerin oder Unternehmer" }], usual)).toBe(false);
+    expect(besideEachOther([{ label: "Privately" }], usual)).toBe(false);
+    expect(besideEachOther([{ label: "A" }, { label: "B" }, { label: "C" }], usual)).toBe(false);
+  });
+  it("and only where the phone has room: a narrow screen or large text puts them under each other", () => {
+    expect(besideEachOther(short, { width: 320, fontScale: 1 })).toBe(false);
+    expect(besideEachOther(short, { width: 360, fontScale: 1 })).toBe(true);
+    expect(besideEachOther(short, { width: 390, fontScale: 1.3 })).toBe(false);
+    expect(besideEachOther(short, { width: 430, fontScale: 2 })).toBe(false);
+    // Text set smaller than usual makes no more room than usual text is given.
+    expect(besideEachOther(short, { width: 340, fontScale: 0.8 })).toBe(false);
+    // On a wide screen the row stays with somewhat larger text.
+    expect(besideEachOther(short, { width: 820, fontScale: 2 })).toBe(true);
   });
 });
 
