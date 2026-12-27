@@ -135,10 +135,25 @@ export function countryStartOf(hosting: AppHosting): string {
   return start && hosting.form.countries.some((one) => one.value === start) ? start : "";
 }
 
-/** The form as it starts: empty for someone who applies, the profile as it stands for a host. */
+/**
+ * The form as it starts: for someone who applies, her name and a free address made from it (plans/181; a server
+ * from before it sends none, and the field starts empty); the profile as it stands for a host.
+ */
 export function startOf(hosting: AppHosting): ProfileForm {
   const { profile, form, seller } = hosting;
-  return { displayName: form.name.start, handle: "", about: profile?.about ?? "", price: form.price.start, country: countryStartOf(hosting), languages: profile?.languages ?? [], sellerKind: seller.chosen, agreed: false };
+  return { displayName: form.name.start, handle: profile ? "" : typeof form.handle.start === "string" ? form.handle.start : "", about: profile?.about ?? "", price: form.price.start, country: countryStartOf(hosting), languages: profile?.languages ?? [], sellerKind: seller.chosen, agreed: false };
+}
+
+/**
+ * Where "Continue" leads someone who has just made her profile (plans/181-steps-on-their-own-pages.md): from her
+ * profile to her accounts, from there to her hours, each only while her page still lacks it. Null: nothing more
+ * here, back to the Hosting screen, where the button of step 3 stands. (A server from before the two steps of
+ * plans/176 says nothing about what is missing: back to the Hosting screen.)
+ */
+export function guidedAfter(hosting: AppHosting, after: "profile" | "accounts"): "/hosting/accounts" | "/hosting/calendar" | null {
+  const missing = hosting.start?.two?.steps.find((one) => one.key === "page")?.missing ?? [];
+  if (after === "profile" && missing.includes("accounts") && hosting.accounts) return "/hosting/accounts";
+  return missing.includes("calendar") ? "/hosting/calendar" : null;
 }
 
 /** A language ticked or unticked. Past the most the server allows, a further tick does nothing: the server would refuse it. */

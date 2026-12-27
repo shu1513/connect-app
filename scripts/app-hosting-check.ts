@@ -202,6 +202,9 @@ async function main() {
     check("and the three large steps: her account done, \"Set up my profile\" the one she is on, the third to come", three?.map((one) => `${one.key} ${one.state} ${one.name}`).join(" | ") === "account done Create my account | page now Set up my profile | accept later Verify who I am and set up payouts" && three[0].says === "Done: Create my account" && three[1].says === "To do: Set up my profile", JSON.stringify(three));
     check("the Host Agreement to accept: its name, today's version and the link to exactly that version", empty.agreements.length === 1 && empty.agreements[0].name === "host-agreement" && empty.agreements[0].version === today && empty.agreements[0].href === versionHref("host-agreement", today) && empty.box === null);
     check("the form's limits and sentences are the server's: the name starts as the person's own, the price at $20", empty.form.name.start === hana.name && empty.form.price.start === "20.00" && empty.form.price.label === PROFILE_SAID.priceLabel && empty.form.handle.min === 3 && empty.form.handle.max === 30 && empty.form.countries.length > 20 && empty.form.languages.length > 40 && empty.form.languagesMost === 5);
+    // Her page's address comes filled in (plans/181-steps-on-their-own-pages.md): made from her name, valid, and nobody's.
+    const offered = empty.form.handle.start ?? "";
+    check("her page's address starts filled in: made from her name, allowed as an address, and one that nobody has", /^[a-z0-9_]{3,30}$/.test(offered) && offered.startsWith(hana.name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 8)) && (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.handle, offered))).length === 0, offered);
     check("the two rules as they stand for someone new: free cancelling any time, anyone may ask", empty.rules.cancel.chosen === 0 && empty.rules.cancel.choices.length === 4 && empty.rules.verified.on === false);
     check("reading wrote nothing: no settings row was made", (await settingsOf(hana)) === undefined);
     // Her own country is shown first on the form (the founder, 4 December 2026): from her time zone, as her phone reported it.
@@ -253,6 +256,7 @@ async function main() {
 
     // ----------------------------------------------------------------------
     // plans/83-a-host-changes-her-country.md, part 1: a wrong country, changed by the host herself in the app.
+    check("a host's form has no address to start with: hers is made and fixed", after.form.handle.start === "");
     console.log("\n2b. A wrong country, while nobody has asked her for a call");
     check("the screen offers the change, with every country but her own, and her form has no country to start on", Boolean(after.profile?.countryChange) && after.profile!.countryChange!.countries.some((one) => one.value === "CA") && !after.profile!.countryChange!.countries.some((one) => one.value === "US") && after.form.countryStart === null, JSON.stringify(after.profile?.countryChange).slice(0, 200));
     check("a country that is not on the list, her own country, and no country at all: each refused with its sentence", said(await step(hana, "country", { country: "BR" })) === `refused: ${COUNTRY_WORDS.notInList}` && said(await step(hana, "country", { country: "US" })) === `refused: ${COUNTRY_WORDS.same}` && said(await step(hana, "country", {})) === `refused: ${COUNTRY_WORDS.notInList}`);

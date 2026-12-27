@@ -6,7 +6,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
-import { applyBody, changeBody, countryStartOf, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
+import { applyBody, changeBody, countryStartOf, guidedAfter, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
 import { readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { useSigns } from "@/ui/signs";
@@ -39,12 +39,16 @@ export default function HostProfileScreen() {
   const noPage = useWords("payouts").noPage;
   const listed = useWords("host-card");
   const closeList = useWords("app").closeList;
+  // "Continue": the word of the sign-in screens (a sentence stands once).
+  const goOn = useWords("sign-in").goOn;
   const language = useLanguage();
   const [page, setPage] = useState<AppHosting | null>(null);
   const [form, setForm] = useState<ProfileForm | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  /** What was sent was a new profile: "Continue" then leads on to what her page still lacks (plans/181). */
+  const [applied, setApplied] = useState(false);
   const [sending, setSending] = useState(false);
   const [open, setOpen] = useState<"countries" | "languages" | "newCountry" | null>(null);
   /** The country a host has chosen in "Change my country", not sent yet. */
@@ -109,11 +113,15 @@ export default function HostProfileScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
   if (done) {
+    // After a new profile the app leads on, as the website's small screens do: her accounts, then her hours, then the
+    // Hosting screen, where the button of step 3 stands. (This screen makes way for the next: "back" from there is
+    // the Hosting screen, not a form that is sent already.)
+    const next = applied && page?.profile ? guidedAfter(page, "profile") : null;
     return (
       <Page>
         <Title>{own.title}</Title>
         <Notice>{done}</Notice>
-        <Button label={own.backToHosting} onPress={back} />
+        {next ? <Button label={goOn} onPress={() => router.replace({ pathname: next, params: { guided: "1" } })} /> : <Button label={applied ? goOn : own.backToHosting} onPress={applied ? () => router.dismissTo("/hosting") : back} />}
       </Page>
     );
   }
@@ -147,6 +155,11 @@ export default function HostProfileScreen() {
     if (answer.ok && typeof answer.data?.said === "string") {
       // A profile's state decides what the rest of the app offers: someone who has just applied is a host from now on.
       void askOpening();
+      // After a new profile the screen reads how things stand now: what "Continue" leads to depends on it.
+      if (shown.profile === null) {
+        await read(true);
+        setApplied(true);
+      }
       setDone(answer.data.said);
     } else {
       setSaid(answer.ok ? unreachable() : answer.message);

@@ -140,7 +140,9 @@ export default function HostCalendarScreen() {
   const mine = useWords("hours");
   const app = useWords("app");
   /** She came by "Add hours just for members" on her Membership screen (plans/123): what she adds on the calendar is for members only, until she saves. */
-  const { members: cameForMembers, waiting: cameForWaiting } = useLocalSearchParams<{ members?: string; waiting?: string }>();
+  const { members: cameForMembers, waiting: cameForWaiting, guided } = useLocalSearchParams<{ members?: string; waiting?: string; guided?: string }>();
+  // Opened by "Continue" after a new profile (plans/181): once she has saved hours, "Continue" leads back to the Hosting screen, where the button of step 3 stands.
+  const goOn = useWords("sign-in").goOn;
   /** She came by her home page's line about the people who wait (plans/162, part 2): once, the calendar shows the most wanted hour she can still open, and the page goes there. */
   const [landing, setLanding] = useState(cameForWaiting === "1");
   const [ahead, setAhead] = useState(0);
@@ -435,6 +437,9 @@ export default function HostCalendarScreen() {
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said && !atKept ? <Notice>{said}</Notice> : null}
       {problem ? <Notice>{problem}</Notice> : null}
+      {/* The guided way after a new profile (plans/181): with hours saved, and nothing painted that is not, on to the
+          Hosting screen, wherever she came from. At the top, under "Your hours are saved.": a save brings the screen back up here. */}
+      {guided && !hours.none && !painted ? <Button label={goOn} disabled={Boolean(busy)} onPress={() => router.dismissTo("/hosting")} /> : null}
       {/* The opening sentence was taken out (the founder, 7 December 2026): the server sends no words for it. */}
       {page.intro ? <Words soft>{page.intro}</Words> : null}
 

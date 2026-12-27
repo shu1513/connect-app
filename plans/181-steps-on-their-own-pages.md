@@ -298,6 +298,33 @@ After the fixes the same checks were run again (types, lint, all unit tests, `tw
    taken: such a refusal is rare (the browser checks the same limits first), the form has five short fields, and
    keeping a second draft would need its own rule for when it is forgotten.
 
+### Part 1 in the phone apps, as built (26 December 2026)
+
+- **Her page's address comes filled in.** The server sends a free address made from her name with the form
+  (`form.handle.start`), and the field starts with it. An app from before this ignores it; a server from before
+  this sends none, and the field starts empty.
+- **"Continue" after a new profile.** The screen that said "Your host profile is saved" had one button, "Back to
+  Hosting". After a NEW profile it now says "Continue", which leads to "My social media accounts", from there
+  to "Available hours", and from there to the Hosting screen, where the one button of step 3 stands. Each stop
+  only while her page still lacks it. On the hours screen "Continue" stands at the top, under "Your hours are
+  saved." (a save brings the screen back up there), and only once hours are saved and nothing painted is unsaved.
+  After a change to a profile that exists the button is "Back to Hosting", as before.
+- **"Languages I speak"** came with the website's part: the apps read the same words.
+
+**The builder's own choices.** The apps keep their one long form (the website has two small screens): splitting
+it is a larger change to a form that older copies of the app also depend on. In the apps an account is still
+connected on the website, so "My social media accounts" there says so in its one line, and "Continue" is always
+offered on it. The Host Agreement tick stays until part 2.
+
+**Checked.** The phone project's types, lint and all its tests (706, with new ones for the address and for where
+"Continue" leads); `app-hosting-check` against a test site (the address offered is valid, made from her name and
+free; none for a host). By hand on the iPhone simulator with a new account: the address filled in, "Languages I
+speak", a profile made, "Continue" to the accounts, "Continue" to the hours, an hour added and saved, "Continue"
+to the Hosting screen with the button of step 3.
+
+**Not checked.** An Android phone; a screen reader; an app from before this against the new server by hand (the
+check script reads the same answer an old app reads).
+
 ## How it is built
 
 - `src/app/start/page.tsx`: reads the same facts as "Getting started" (`startFacts`, `startPlan`,

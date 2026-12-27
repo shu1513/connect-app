@@ -26150,4 +26150,16 @@ step is read once, by its name ("Done: Create my account").
 (seven points, six taken):** in
 plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
 
-**Still to come.** Part 1 in the phone apps; part 2 (no tick box, a new version of the Host Agreement).
+**Still to come.** Part 2 (no tick box, a new version of the Host Agreement).
+
+## Steps 2 and 3 in the phone apps: "Continue" after a new profile (plan 181, part 1, the apps; 26 December 2026)
+
+- The app door sends `form.handle.start`: a free address made from her name (`freeHandleFor`), "" for a host.
+  `startOf` (`mobile/src/lib/hosting-rules.ts`) starts the field with it.
+- `guidedAfter` (same file, tested): where "Continue" leads after a new profile. `mobile/src/app/hosting/profile.tsx`
+  reads the Hosting answer again after applying and offers "Continue"; `accounts.tsx` and `calendar.tsx` take
+  `guided=1` and offer "Continue" (the calendar only with hours saved and nothing unsaved); the last one goes to
+  the Hosting screen with `router.dismissTo("/hosting")`.
+- Older copies of the app: nothing they read has changed; the new field is one they do not look at.
+
+**Checked, and not checked:** in plans/181-steps-on-their-own-pages.md, "Part 1 in the phone apps, as built".
