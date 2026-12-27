@@ -12,6 +12,8 @@ import { isNoteNumber, NOTES_READ, noteText } from "./notes-rules";
  */
 export class NoteError<T extends string = string> extends Refusal<T> {}
 
+export const NOTE_AFTER_REMOVAL = "This person deleted their account and their details were removed. Nothing was added.";
+
 export type NoteRow = { id: string; text: string; createdAt: Date; adminName: string };
 
 /** The notes about a person, newest first (the newest `NOTES_READ` of them), and how many there are in all. */
@@ -38,7 +40,14 @@ export async function addNote(input: { id: string; adminId: string; userId: stri
   const note = noteText(input.typed);
   if ("problem" in note) throw new NoteError(note.problem);
   if (!isNoteNumber(input.id)) throw new NoteError("That form is out of date. Reload the page and write the note again. Nothing was added.");
-  const [person] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, input.userId));
-  if (!person) throw new NoteError("That account is not there. Nothing was added.");
-  await db.insert(schema.adminNotes).values({ id: input.id, userId: person.id, adminId: input.adminId, text: note.text }).onConflictDoNothing();
+  await db.transaction(async (tx) => {
+    // The person's row is held while the note is written. The step that removes a deleted person's details
+    // (profiles/wiping.ts) removes the notes about them with that row held too: so a note is written either before
+    // that step, which removes it, or after it, where it is refused. None is left behind about a person whose
+    // details are gone (the automatic security check's point).
+    const [person] = await tx.select({ id: schema.user.id, wipeFinishedAt: schema.user.wipeFinishedAt }).from(schema.user).where(eq(schema.user.id, input.userId)).for("share");
+    if (!person) throw new NoteError("That account is not there. Nothing was added.");
+    if (person.wipeFinishedAt) throw new NoteError(NOTE_AFTER_REMOVAL);
+    await tx.insert(schema.adminNotes).values({ id: input.id, userId: person.id, adminId: input.adminId, text: note.text }).onConflictDoNothing();
+  });
 }

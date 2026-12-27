@@ -18,6 +18,7 @@ import { ContributionError, readSum } from "@/lib/contributions/rules";
 import { formatMoney } from "@/lib/payments/access";
 import { MAX_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
 import { decideProfile, ProfileError, setTopPrice, takeAccountOff } from "@/lib/profiles/profiles";
+import { errorSummary } from "@/lib/email";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { moveIdClaim } from "@/lib/safety/id-claims";
 import { identityState, setIdentityAside } from "@/lib/safety/identity";
@@ -30,7 +31,7 @@ function back(text: string, formData?: FormData): never {
 }
 
 function problem(error: unknown): string {
-  if (error instanceof ProfileError || error instanceof NoteError || error instanceof LoginHelpError) return error.message;
+  if (error instanceof ProfileError) return error.message;
   console.error("[admin] action failed", error);
   return "Something went wrong. Nothing was changed. Please try again.";
 }
@@ -312,7 +313,12 @@ export async function addNoteAction(formData: FormData) {
   try {
     await addNote({ id: String(formData.get("noteId") ?? ""), adminId: admin.id, userId: String(formData.get("userId") ?? ""), typed: String(formData.get("text") ?? "") });
   } catch (error) {
-    notice = problem(error);
+    // The error itself is never written out: a database error quotes the query, with the note in it.
+    if (error instanceof NoteError) notice = error.message;
+    else {
+      console.error(`[admin] a note could not be added (${errorSummary(error)})`);
+      notice = "Something went wrong. The note was not added. Please try again.";
+    }
   }
   back(notice, formData);
 }
@@ -326,7 +332,7 @@ export async function sendLoginEmailAction(formData: FormData) {
     if (isLoginEmail(kind)) notice = await sendLoginEmail({ adminId: admin.id, userId: String(formData.get("userId") ?? ""), kind });
   } catch (error) {
     notice = error instanceof LoginHelpError ? error.message : "Something went wrong. The email may not have been sent: look at their emails below.";
-    if (!(error instanceof LoginHelpError)) console.error("[admin] a login email asked for by staff failed", error instanceof Error ? error.name : "unknown error");
+    if (!(error instanceof LoginHelpError)) console.error(`[admin] a login email asked for by staff failed (${errorSummary(error)})`);
   }
   back(notice, formData);
 }

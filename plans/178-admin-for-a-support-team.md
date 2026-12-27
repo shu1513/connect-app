@@ -315,6 +315,7 @@ review page for each. Taken: these three.)*
 - **Notes go when a deleted account's details are removed**, in the same step that replaces the name and the email
   address (`src/lib/profiles/wiping.ts`): a note is free text about the person. Until then, while something is still
   open for the person, staff keep them. An account that staff closed keeps its notes, like everything else of it.
+  Once a person's details are removed, no note can be written about them any more, and their page has no notes box.
 - **A person's emails** were on the page since part 1, with "sent", "waiting", "failed" or "bounced" and the reason.
   Nothing was added.
 - **"Signs in with a password and Google"** is a line under the email address. It names the ways the account logs

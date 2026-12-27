@@ -12,6 +12,11 @@ describe("a note by staff", () => {
     expect(noteText(`${"a".repeat(NOTE_MAX - 2)}\r\nb`)).toEqual({ text: `${"a".repeat(NOTE_MAX - 2)}\nb` });
   });
 
+  it("leaves out the character the database refuses", () => {
+    expect(noteText("one\u0000two")).toEqual({ text: "onetwo" });
+    expect(noteText("\u0000")).toEqual({ problem: "Write the note first. Nothing was added." });
+  });
+
   it("is refused when nothing is written", () => {
     expect(noteText("")).toEqual({ problem: "Write the note first. Nothing was added." });
     expect(noteText("  \n ")).toEqual({ problem: "Write the note first. Nothing was added." });

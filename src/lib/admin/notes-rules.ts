@@ -11,10 +11,11 @@ export const NOTES_READ = 200;
 
 /**
  * A note as it is kept, or why it cannot be kept: without the space around it, and each line break as one
- * character (a form sends two, and the box in the browser counts one against its limit).
+ * character (a form sends two, and the box in the browser counts one against its limit). The "null" character,
+ * which the database refuses, is left out.
  */
 export function noteText(typed: string): { text: string } | { problem: string } {
-  const text = typed.replace(/\r\n?/g, "\n").trim();
+  const text = typed.replace(/\u0000/g, "").replace(/\r\n?/g, "\n").trim();
   if (text === "") return { problem: "Write the note first. Nothing was added." };
   if (text.length > NOTE_MAX) return { problem: `A note can be up to ${NOTE_MAX.toLocaleString("en-US")} characters long. Nothing was added.` };
   return { text };

@@ -28,6 +28,8 @@ export type PersonFacts = {
   closedReason: string | null;
   /** The person deleted the account themselves: it is never opened again. */
   deletedByOwner: boolean;
+  /** The person deleted the account and their details were removed: nothing about them is written down any more. */
+  detailsRemoved: boolean;
   /** An admin's own account can be neither paused nor closed here. */
   admin: boolean;
   host: HostFacts | null;
@@ -107,6 +109,7 @@ export async function personFacts(id: string, now: Date): Promise<PersonFacts | 
     closedAt: person.closedAt,
     closedReason: person.closedReason,
     deletedByOwner: person.deletedByOwnerAt !== null,
+    detailsRemoved: person.wipeFinishedAt !== null,
     admin: Boolean(admin),
     host,
   };

@@ -49,7 +49,8 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
   const page = readPage(query.page);
   const lists = await personLists(person, { whole, page, now });
   // Staff's notes about this person (part 4). Never on one's own page: the person never sees the notes about them.
-  const notes = whole || admin.id === person.id ? null : await notesOf(person.id);
+  // And none about a person whose details were removed: their notes went with their name.
+  const notes = whole || admin.id === person.id || person.detailsRemoved ? null : await notesOf(person.id);
   const host = person.host;
   /** A hold is not in effect while staff have the face check switched off (safety/hold.ts). */
   const holdsCount = !(await switches()).faceCheckOff;

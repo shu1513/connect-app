@@ -9,7 +9,8 @@
  *   1. Notes: a note is added with who wrote it and when, newest first, with its line breaks; the same press sent
  *      twice writes one note; an empty note and one that is too long are refused; a support person adds one too;
  *      the newest five stand open and the older ones are folded; the person never sees them, a member of staff
- *      neither reads nor writes the notes about their own account.
+ *      neither reads nor writes the notes about their own account; a person whose details were removed after they
+ *      deleted their account has no notes box, and a note about them sent anyway is refused.
  *   2. Help with logging in: the page says how the person signs in; "Send the confirmation email again" stands
  *      only on an address that is not confirmed, writes the person's own email, counts against the address's own
  *      allowance and says so when it is used up; "Send a password reset email" writes the person's own reset
@@ -27,6 +28,7 @@ import { readFileSync } from "node:fs";
 import { and, eq, gte, inArray, like, or } from "drizzle-orm";
 import { OWN_REFUSAL } from "../src/lib/admin/levels";
 import { NOTE_MAX } from "../src/lib/admin/notes-rules";
+import { DELETED_NAME } from "../src/lib/profiles/wiped-names";
 import { EMAIL_LIMITS } from "../src/lib/email";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
@@ -182,6 +184,13 @@ async function main() {
     check("a member of staff has no notes on their own page, and a note about oneself sent anyway is refused", own.includes("data-person-sign-in") && !own.includes("data-person-notes") && !own.includes("data-note-add") && noticeOf(aboutSelf.to) === OWN_REFUSAL && (await notesAbout(admin.id)).length === 0, noticeOf(aboutSelf.to));
     const whole = (await send(`${pageOf(sam.id)}?list=emails`, { jar: staff })).text;
     check("one list shown alone has no notes beside it", whole.includes("data-person-list-whole") && !whole.includes("data-person-notes"));
+
+    // Wim deleted his account, and his details were removed since.
+    const wim = await person("wim");
+    await db.update(s.user).set({ closedAt: now, deletedByOwnerAt: now, wipedAt: now, wipeFinishedAt: now, name: DELETED_NAME }).where(eq(s.user.id, wim.id));
+    const wimPage = await read(wim.id);
+    const aboutWim = await addNote(sam.id, `NOTESCHECK${RUN} about a removed person`, { userId: wim.id });
+    check("a person whose details were removed has no notes box, and a note about them sent anyway is refused", wimPage.includes("data-person-sign-in") && !wimPage.includes("data-person-notes") && noticeOf(aboutWim.to) === "This person deleted their account and their details were removed. Nothing was added." && (await notesAbout(wim.id)).length === 0, noticeOf(aboutWim.to));
 
     console.log("\n2. Help with logging in");
     const unaPage = await read(una.id);

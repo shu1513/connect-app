@@ -25967,10 +25967,17 @@ The last of the four parts of `plans/178-admin-for-a-support-team.md`.
 - The handbook ("Notes", "Help with logging in"), the plan ("Built" notes, five more lines under what is not built),
   and the lawyer file (section 125: what is built, question 2 widened).
 
-**Real check.** `scripts/admin-notes-check.ts` against a private database and the running app: 28 points, all
+**Real check.** `scripts/admin-notes-check.ts` against a private database and the running app: 29 points, all
 pass. The first run found one fault: a form sends a line break as two characters, so a note was kept with them and
 a note of exactly 2,000 characters with a line break would have been refused; a line break is kept as one character
 now. `scripts/app-delete-check.ts` got points for the notes of a deleted person (kept while a case holds the name,
 gone with it).
 
 **Not tried:** the emails leaving through the sending service (the check reads them where they are written).
+
+**The automatic security check** read the first commit and found two things, both right, both fixed. A note could
+still be written about a person whose details had been removed after they deleted their account, and it would have
+stayed for ever: `addNote` now holds the person's row, as the removing step does, and refuses with "This person
+deleted their account and their details were removed. Nothing was added."; such a person's page has no notes box.
+And a note the database refused would have been written into the server's log with its text: the action logs only
+the kind of error now, and the one character the database refuses is left out of a note.
