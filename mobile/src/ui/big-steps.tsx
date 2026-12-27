@@ -19,7 +19,8 @@ export function BigSteps({ steps, under }: { steps: readonly AppBigStep[]; under
         const filled = step.state !== "later";
         return (
           <View key={step.key} style={styles.row}>
-            <View style={styles.rail}>
+            {/* The circle and the line are for the eye: a screen reader is told the step once, by its name's label. */}
+            <View style={styles.rail} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <View style={[styles.dot, filled ? { backgroundColor: colors.good, borderColor: colors.good } : { backgroundColor: colors.surface, borderColor: colors.line }]}>
                 <Text maxFontSizeMultiplier={1.3} style={[styles.sign, { color: filled ? colors.surface : colors.soft }]}>
                   {step.state === "done" ? "✓" : at + 1}

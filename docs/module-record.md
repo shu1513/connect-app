@@ -26107,4 +26107,8 @@ while this part was being built (see the plan).
 (the three steps of someone with no profile); and the iPhone simulator with a new account signed in: the card
 "Getting started" shows the tick, the green line, the bold second step with its button, and the third step.
 
+**Astra's check of the code (gpt-6.3-astra, high).** "Otherwise sound", with one point, taken: *a screen reader
+could read the tick or the number by itself before the step.* The circle and the line are hidden from it; the
+step is read once, by its name ("Done: Create my account").
+
 **What was not checked.** The Android test phone, and the dark look of the card.
