@@ -9,14 +9,14 @@ import { idAgreement, startButtonSaid, type AcceptNeeds } from "@/lib/profiles/a
  * The one button for what a host still needs before she can accept a call
  * (plans/176-two-steps-to-start.md, part 3): "Confirm my ID and set up payouts", or the one of the two that is left.
  * It stands under step 2 of "Getting started" and in the place of "Accept" on a request she cannot accept yet.
- * `from`: the page it stands on, to which a refused press comes back.
+ * `from`: the page it stands on, to which a refused press comes back ("start": the small screens of `/start`, plans/181).
  *
  * Under a button that starts an ID check stands one small line, "By continuing you agree to the Identity Check
  * Notice." (part 4): pressing the button is her agreement to the notice in effect, whose version the form carries.
  *
  * Nothing is drawn when no button helps (`needs.button` is null); the caller says what stands there instead.
  */
-export async function AcceptSetup({ needs, from, small = false }: { needs: AcceptNeeds; from: "host" | "requests"; /** Drawn as the answer buttons of a request are. Otherwise it is the green button of "Getting started" (the founder, 25 December 2026). */ small?: boolean }) {
+export async function AcceptSetup({ needs, from, owner, small = false }: { needs: AcceptNeeds; from: "host" | "requests" | "start"; /** On `/start`: whose button it is, so that a tab left open while someone else signed in starts nothing for that other account. */ owner?: string; /** Drawn as the answer buttons of a request are. Otherwise it is the green button of "Getting started" (the founder, 25 December 2026). */ small?: boolean }) {
   if (needs.button === null) return null;
   const language = await viewerLanguage();
   const startsCheck = needs.button !== "payouts";
@@ -24,6 +24,7 @@ export async function AcceptSetup({ needs, from, small = false }: { needs: Accep
   return (
     <form action={startAcceptSetup} data-accept-setup={needs.button}>
       <input type="hidden" name="from" value={from} />
+      {owner && <input type="hidden" name="owner" value={owner} />}
       {agreement && <input type="hidden" name="shown" value={shownValue([{ name: agreement.name, version: agreement.version }])} />}
       <button type="submit" className={small ? "min-h-11 rounded bg-blue-600 px-4 py-1.5 font-medium text-white" : "rounded bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800"}>
         {startButtonSaid({ button: needs.button, payoutsBegun: needs.payoutsBegun }, language)}

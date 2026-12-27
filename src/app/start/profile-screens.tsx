@@ -1,0 +1,295 @@
+"use client";
+
+import { type FormEvent, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useFormStatus } from "react-dom";
+import { CountryField } from "@/app/host/country-field";
+import { warm } from "@/components/warm-ui";
+import { checkFirstPart, createFromStart, saveFromStart } from "./actions";
+
+/** What the two screens say, in the reader's language: handed in by the page, nothing a person reads is written here. */
+export type ProfileScreensSaid = {
+  profileTitle: string;
+  priceTitle: string;
+  name: string;
+  address: string;
+  about: string;
+  languages: string;
+  languagesChoose: string;
+  price: string;
+  countryAsk: string;
+  countryChoose: string;
+  sellerQuestion: string;
+  sellerPrivate: string;
+  sellerBusiness: string;
+  goOn: string;
+  back: string;
+  wentWrong: string;
+};
+
+/** What the fields hold. */
+export type ProfileValues = { displayName: string; handle: string; about: string; languages: string[]; price: string; country: string; sellerKind: string };
+
+type Part = "profile" | "price";
+type Kept = ProfileValues & { part: Part };
+
+const never = () => () => {};
+const text = (value: unknown): string => (typeof value === "string" ? value : "");
+
+/**
+ * What this browser tab kept of a form that was not sent yet. Null when there is nothing, or nothing that can be
+ * read. Read from the tab once and remembered (React asks for it again and again, and must be given the same
+ * thing each time); what the form writes or removes afterwards is remembered here too, so that coming back to the
+ * page without loading it anew shows the newest answers, not the first ones.
+ */
+let read: { key: string; kept: Kept | null } | null = null;
+function keptIn(key: string): Kept | null {
+  if (read?.key === key) return read.kept;
+  let kept: Kept | null = null;
+  try {
+    const raw = window.sessionStorage.getItem(key);
+    const sent: unknown = raw ? JSON.parse(raw) : null;
+    if (sent && typeof sent === "object") {
+      const was = sent as Record<string, unknown>;
+      kept = {
+        displayName: text(was.displayName),
+        handle: text(was.handle),
+        about: text(was.about),
+        languages: Array.isArray(was.languages) ? was.languages.filter((one): one is string => typeof one === "string") : [],
+        price: text(was.price),
+        country: text(was.country),
+        sellerKind: text(was.sellerKind),
+        part: was.part === "price" ? "price" : "profile",
+      };
+    }
+  } catch {
+    // A browser that keeps nothing, or something that is not ours: the form starts as the page gave it.
+  }
+  read = { key, kept };
+  return kept;
+}
+
+/**
+ * "Set up my profile" and "My price" on `/start` (plans/181-steps-on-their-own-pages.md): one form, shown one part
+ * at a time, so that "Back" keeps what she typed and nothing is stored on the server before her profile is made.
+ * "Continue" on the first part asks the server whether that part is fine (an address someone else has is said
+ * there, under its field); "Continue" on the second sends the whole form.
+ *
+ * `made`: her profile exists already (she came back with "Back"). The form then saves her changes; her page's
+ * address and her country are not fields any more.
+ *
+ * What she typed is also kept in this browser tab until the form went through, so a refused form, or a reload,
+ * does not empty it. Without the page's script both parts stand under each other and the form is sent as a whole.
+ *
+ * `children`: what stands above the second part's button: the Host Agreement, and for someone who connected
+ * accounts before, the line that they will show on her page.
+ */
+/** Her profile is made (or she is a host already): nothing of the form is kept in this tab any more. On every screen of `/start`. */
+export function ForgetStartDraft({ owner }: { owner: string }) {
+  useEffect(() => {
+    const key = `start-profile:${owner}`;
+    read = { key, kept: null };
+    try {
+      window.sessionStorage.removeItem(key);
+    } catch {
+      // Nothing was kept.
+    }
+  }, [owner]);
+  return null;
+}
+
+export function ProfileScreens(props: {
+  said: ProfileScreensSaid;
+  start: ProfileValues;
+  /** The part to open on. */
+  part: Part;
+  /** Open on `part` whatever the tab kept: a form that was refused comes back on the part with the field to put right. */
+  forced?: boolean;
+  made: boolean;
+  /** Whose form this is: what the tab keeps is kept under it, so it is never shown to another account. */
+  owner: string;
+  /** "creatorblvd.com/h/": what stands before the field of her page's address. */
+  addressStart: string;
+  limits: { nameMin: number; nameMax: number; aboutMax: number; priceMin: number; priceMax: number; handleMin: number; handleMax: number; languagesMost: number };
+  languageList: readonly { code: string; name: string }[];
+  countries: readonly { code: string; name: string }[];
+  countryFees: Record<string, string>;
+  children?: ReactNode;
+}) {
+  const key = `start-profile:${props.owner}`;
+  // Only a form for a profile that is not made yet is kept, and only such a one is read back.
+  const kept = useSyncExternalStore(never, () => (props.made ? null : keptIn(key)), () => null);
+  // (Drawn anew once what the tab kept is known, and for another account: the fields start with what is theirs.)
+  return <Screens key={`${props.owner}:${kept ? "kept" : "given"}`} {...props} start={kept ?? props.start} part={props.forced ? props.part : (kept?.part ?? props.part)} storeKey={key} />;
+}
+
+function Screens({ said, start, part: firstPart, made, owner, addressStart, limits, languageList, countries, countryFees, children, storeKey }: Parameters<typeof ProfileScreens>[0] & { storeKey: string }) {
+  /** False until the page's script runs: until then both parts show, and the form is sent as a whole. */
+  const scripted = useSyncExternalStore(never, () => true, () => false);
+  const [part, setPart] = useState<Part>(firstPart);
+  const [languages, setLanguages] = useState<string[]>(start.languages);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const first = useRef<HTMLDivElement>(null);
+  const second = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+
+  function keep(next: Part = part) {
+    if (made || !form.current) return;
+    const sent = new FormData(form.current);
+    const kept: Kept = { displayName: text(sent.get("displayName")), handle: text(sent.get("handle")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text), price: text(sent.get("price")), country: text(sent.get("country")), sellerKind: text(sent.get("sellerKind")), part: next };
+    read = { key: storeKey, kept };
+    try {
+      window.sessionStorage.setItem(storeKey, JSON.stringify(kept));
+    } catch {
+      // A browser that keeps nothing: the form works without it.
+    }
+  }
+
+  function show(next: Part) {
+    setPart(next);
+    keep(next);
+    // The new part's name is read out, and the page stands at its top.
+    requestAnimationFrame(() => title.current?.focus());
+  }
+
+  /** The browser's own check of one part's fields (the form as a whole is not checked by the browser: a part that is not shown could not say what is wrong with it). */
+  function partFine(within: HTMLDivElement | null): boolean {
+    for (const field of within?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input, textarea, select") ?? []) if (!field.reportValidity()) return false;
+    return true;
+  }
+
+  async function goOn() {
+    if (!partFine(first.current)) return;
+    setProblem(null);
+    if (!made && form.current) {
+      const sent = new FormData(form.current);
+      setAsking(true);
+      // The answer is a sentence in her language, or nothing: the first part is fine.
+      const wrong = await checkFirstPart({ owner, handle: text(sent.get("handle")), displayName: text(sent.get("displayName")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text) }).catch(() => said.wentWrong);
+      setAsking(false);
+      if (wrong) return setProblem(wrong);
+    }
+    show("price");
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    // On the first part every way of sending the form (its button, Enter in a field) is "Continue".
+    if (part === "profile") {
+      event.preventDefault();
+      void goOn();
+    } else if (!partFine(second.current)) event.preventDefault();
+  }
+
+  const hide = (which: Part) => (scripted && part !== which ? { display: "none" } : undefined);
+  const chosen = languageList.filter((one) => languages.includes(one.code));
+
+  return (
+    <form ref={form} action={made ? saveFromStart : createFromStart} onSubmit={onSubmit} onChange={() => keep()} noValidate={scripted} className="space-y-4" data-start-form={made ? "save" : "create"}>
+      {scripted && part === "price" && (
+        <p className="text-sm">
+          <button type="button" className={warm.startBack} onClick={() => show("profile")} data-start-back="profile">
+            ‹ {said.back}
+          </button>
+        </p>
+      )}
+      {/* Whose form this is: it goes back with it, so that a tab left open while someone else signed in in this browser writes nothing to that other account. */}
+      <input type="hidden" name="owner" value={owner} />
+      <h1 ref={title} tabIndex={-1} className={`${warm.title} outline-none`} data-start-screen={scripted ? part : "profile"}>
+        {scripted && part === "price" ? said.priceTitle : said.profileTitle}
+      </h1>
+
+      <div ref={first} className="space-y-4" style={hide("profile")}>
+        <label className="block text-sm">
+          {said.name}
+          <input dir="auto" name="displayName" type="text" defaultValue={start.displayName} required minLength={limits.nameMin} maxLength={limits.nameMax} />
+        </label>
+        {/* Her page's address: a field only until her profile is made. It starts with one made from her name that is free. */}
+        {!made && (
+          <div className="text-sm">
+            <label htmlFor="start-handle">{said.address}</label>
+            <div className={warm.startAddress}>
+              <span dir="ltr">{addressStart}</span>
+              <input id="start-handle" dir="ltr" name="handle" type="text" defaultValue={start.handle} required minLength={limits.handleMin} maxLength={limits.handleMax} pattern="[A-Za-z0-9_]+" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-describedby={problem ? "start-problem" : undefined} />
+            </div>
+          </div>
+        )}
+        <label className="block text-sm">
+          {said.about}
+          <textarea dir="auto" name="about" rows={3} maxLength={limits.aboutMax} defaultValue={start.about} />
+        </label>
+        {/* The list folds behind one line that names what is ticked. The server checks the number: one to five. */}
+        <details className={`${warm.startLanguages} text-sm`} open={chosen.length === 0} data-language-picker>
+          <summary>{chosen.length > 0 ? `${said.languages}: ${chosen.map((one) => one.name).join(", ")}` : said.languagesChoose}</summary>
+          <fieldset className="mt-2 grid grid-cols-2 gap-x-4">
+            <legend className="sr-only">{said.languages}</legend>
+            {languageList.map((one) => {
+              const on = languages.includes(one.code);
+              return (
+                <label key={one.code} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    name="languages"
+                    value={one.code}
+                    checked={on}
+                    disabled={scripted && !on && languages.length >= limits.languagesMost}
+                    onChange={(event) => setLanguages((now) => (event.target.checked ? [...now, one.code] : now.filter((code) => code !== one.code)))}
+                  />
+                  {one.name}
+                </label>
+              );
+            })}
+          </fieldset>
+        </details>
+        {problem && (
+          <p id="start-problem" role="alert" className="text-sm text-red-700" data-start-problem>
+            {problem}
+          </p>
+        )}
+        {scripted && (
+          <button type="submit" disabled={asking} className="w-full" data-start-continue="profile">
+            {said.goOn}
+          </button>
+        )}
+      </div>
+
+      <div ref={second} className="space-y-4" style={hide("price")}>
+        {!scripted && <h2 className={warm.title}>{said.priceTitle}</h2>}
+        <label className="block text-sm">
+          {said.price}
+          <input dir="ltr" name="price" type="number" inputMode="decimal" min={limits.priceMin} max={limits.priceMax} step="0.01" defaultValue={start.price} required />
+        </label>
+        {/* Her country is asked once: afterwards it is changed on the Hosting page (plans/83). */}
+        {!made && (
+          <label className="block text-sm">
+            {said.countryAsk}
+            <CountryField choose={said.countryChoose} countries={countries} start={start.country} fees={countryFees} className="" />
+          </label>
+        )}
+        <fieldset className="text-sm">
+          <legend>{said.sellerQuestion}</legend>
+          <label className="mt-2 flex items-center gap-2">
+            <input type="radio" name="sellerKind" value="private" required defaultChecked={start.sellerKind === "private"} />
+            <span>{said.sellerPrivate}</span>
+          </label>
+          <label className="mt-2 flex items-center gap-2">
+            <input type="radio" name="sellerKind" value="business" required defaultChecked={start.sellerKind === "business"} />
+            <span>{said.sellerBusiness}</span>
+          </label>
+        </fieldset>
+        {children}
+        <Send label={said.goOn} />
+      </div>
+    </form>
+  );
+}
+
+/** The second part's button: it cannot be pressed twice while the form is on its way. */
+function Send({ label }: { label: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending} className="w-full" data-start-continue="price">
+      {label}
+    </button>
+  );
+}

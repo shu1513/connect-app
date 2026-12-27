@@ -56,4 +56,11 @@ export const warm = {
   stepDot: "warm-stepDot",
   stepText: "warm-stepText",
   stepName: "warm-stepName",
+  /** The small screens of `/start` (plans/181-steps-on-their-own-pages.md). */
+  startBack: "warm-startBack",
+  startAddress: "warm-startAddress",
+  startLanguages: "warm-startLanguages",
+  startWide: "warm-startWide",
+  startPlain: "warm-startPlain",
+  startChoice: "warm-startChoice",
 } as const;

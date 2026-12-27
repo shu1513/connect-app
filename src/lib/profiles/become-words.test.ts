@@ -14,13 +14,14 @@ const NONE: NetworksOn = { instagram: false, tiktok: false, youtube: false };
 describe("the button, by who is looking", () => {
   it("takes a visitor through sign-up to the Hosting page", () => {
     // "Start", the founder's word of 26 December 2026. Before, the button read "Become a host".
-    expect(button("visitor")).toEqual({ label: "Start", href: "/signup?next=%2Fhost" });
-    expect(BECOME_SIGN_UP).toBe("/signup?next=%2Fhost");
+    expect(button("visitor")).toEqual({ label: "Start", href: "/signup?next=%2Fstart" });
+    expect(BECOME_SIGN_UP).toBe("/signup?next=%2Fstart");
   });
 
   it("takes a signed-in person straight to Hosting, with words for where she stands", () => {
-    expect(button("member")).toEqual({ label: "Start", href: "/host" });
-    expect(button("started")).toEqual({ label: "Continue host setup", href: "/host" });
+    // Whoever has not finished is led to the small screens of `/start` (plans/181); a host who has, to her Hosting page.
+    expect(button("member")).toEqual({ label: "Start", href: "/start" });
+    expect(button("started")).toEqual({ label: "Continue host setup", href: "/start" });
     expect(button("live")).toEqual({ label: "Go to Hosting", href: "/host" });
   });
 });
@@ -168,7 +169,7 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
   it("another language puts the names, the rates and the price where they belong, and writes a number its own way", () => {
     expect(button("live")).toEqual({ label: "Go to Hosting", href: "/host" });
     expect(becomeButton("live", GERMAN)).toEqual({ label: "Zu Hosting", href: "/host" });
-    expect(becomeButton("member", GERMAN)).toEqual({ label: "Los geht's", href: "/host" });
+    expect(becomeButton("member", GERMAN)).toEqual({ label: "Los geht's", href: "/start" });
     expect(networkNames(GERMAN, ALL, "de")).toBe("Instagram, YouTube oder TikTok");
     expect(whoCreator(GERMAN, ALL, "de")).toBe("Du hast ein Konto bei Instagram, YouTube oder TikTok und möchtest mit deinen Followern sprechen.");
     expect(whoCreator(GERMAN, { instagram: false, tiktok: true, youtube: true }, "de")).toBe("Du hast ein Konto bei YouTube oder TikTok und möchtest mit deinen Followern sprechen.");

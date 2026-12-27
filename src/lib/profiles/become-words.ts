@@ -24,15 +24,22 @@ import { countryNamesIn, HOME_COUNTRY, type HostCountry } from "./countries";
 
 export const BECOME_PATH = "/become-a-host";
 
-/** Where every button leads in the end: the Hosting page. A visitor is carried there through sign-up or sign-in. */
+/** Where the button of a host who has finished leads: the Hosting page. */
 const HOSTING = "/host";
-export const BECOME_SIGN_UP = `/signup?next=${encodeURIComponent(HOSTING)}`;
 /**
- * Whether the page a person is carried to after signing up is the Hosting page, as it is for someone who pressed
- * "Start": then the three large steps stand beside the form (plans/180-three-large-steps.md).
+ * Where it leads for everyone who has not: the small screens of starting out
+ * (plans/181-steps-on-their-own-pages.md). A visitor is carried there through sign-up or sign-in, so the link in
+ * her confirmation email opens step 2, not the Hosting page.
  */
-export const leadsToHosting = (next: string): boolean => next === HOSTING;
-export const BECOME_SIGN_IN = `/login?next=${encodeURIComponent(HOSTING)}`;
+const START = "/start";
+export const BECOME_SIGN_UP = `/signup?next=${encodeURIComponent(START)}`;
+/**
+ * Whether the page a person is carried to after signing up is where hosting starts, as it is for someone who
+ * pressed "Start": then the three large steps stand beside the form (plans/180-three-large-steps.md). A link from
+ * before plans/181 names the Hosting page, which sends her on to the same screens.
+ */
+export const leadsToHosting = (next: string): boolean => next === START || next === HOSTING;
+export const BECOME_SIGN_IN = `/login?next=${encodeURIComponent(START)}`;
 
 /** The made-up call of the page's pictures: Sam books one hour with Maya, whose price is $25.00 for 15 minutes. */
 export const BECOME_STORY = { host: "Maya", follower: "Sam", handle: "maya", pricePer15Cents: 2500, minutes: 60 } as const;
@@ -144,8 +151,8 @@ type BecomeWords = typeof BECOME;
  */
 export function becomeButton(viewer: BecomeViewer, words: BecomeWords): { label: string; href: string } {
   if (viewer === "live" || viewer === "stopped") return { label: words.goToHosting, href: HOSTING };
-  if (viewer === "started") return { label: words.continueSetup, href: HOSTING };
-  return { label: words.start, href: viewer === "visitor" ? BECOME_SIGN_UP : HOSTING };
+  if (viewer === "started") return { label: words.continueSetup, href: START };
+  return { label: words.start, href: viewer === "visitor" ? BECOME_SIGN_UP : START };
 }
 
 /** The three networks by their own names, which no language changes, in the order the page names them: YouTube before TikTok (the founder, 26 December 2026). */

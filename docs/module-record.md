@@ -26112,3 +26112,42 @@ could read the tick or the number by itself before the step.* The circle and the
 step is read once, by its name ("Done: Create my account").
 
 **What was not checked.** The Android test phone, and the dark look of the card.
+
+## Steps 2 and 3 on pages of their own: `/start` (plan 181, part 1, the website; 26 December 2026)
+
+- `src/app/start/page.tsx` draws one card beside the three large steps: "Set up my profile" and "My price"
+  (`profile-screens.tsx`, one form shown a part at a time; both parts under each other without scripts),
+  "Connect one account", "My available hours" (`zone-form.tsx` over the `HoursGrid` of the hours page), and step 3
+  (`AcceptSetup`, `HostIdNeeded`, "Do this later"). `actions.ts` holds its steps, which come back to `/start`
+  whether they went through or not.
+- Which screen: `src/lib/profiles/start-screens.ts` (plain, tested): `nextStartScreen`, `startScreen` (a screen
+  asked for with `?at=` is shown only if she has reached it), `backFrom`, `screenAfterSignIn`.
+  `start-stand.ts` reads the facts once, the same ones "Getting started" uses.
+- Her page's address: `suggestedHandle` (`handles.ts`), `freeHandleFor` and `firstPartProblem` (`profiles.ts`);
+  `checkFirstPart` says a taken address under its field before she goes on.
+- Coming back from a sign-in: `src/lib/profiles/start-back.ts`. `connectInstagram`, `connectYouTube` and
+  `connectTikTok` take the pressed form and note that it stood on `/start`; the three return addresses read the
+  note once and send a host on to `/start`, or back to "Connect one account" when no account more is proven. A
+  customer's return and TikTok's photo return are as before.
+- The Hosting page: no form to apply with; someone with no profile is sent to `/start` (a paused account is
+  not); the links under "Set up my profile" lead to their screens. `startAcceptSetup` knows `from: "start"`.
+- "Become a host": `BECOME_SIGN_UP` and `BECOME_SIGN_IN` carry `/start`; "Continue host setup" also for a live
+  page with no hours or with step 3 open. `leadsToHosting` is true for `/start` and for the old `/host`.
+- Words: `screens` in the area "hosting" (six short labels), and "Languages I speak" in place of "Languages I
+  can hold a call in" (also what the phone apps are sent). The other 23 languages wait for "translate".
+- Look: `warm-ui.css` (`startBack`, `startAddress`, `startLanguages`, `startWide`, `startPlain`, `startChoice`);
+  a text box and a radio button now look right inside a warm card. `HoursGrid` draws its sentence about the time
+  zone only when it is given one.
+
+- Whose step it is: every form of `/start` sends `owner`. `stepUser` (`actions.ts`) takes a step only for the
+  person signed in, only if the form was drawn for them, and only while `/start` has a screen for them; the
+  buttons shared with the Hosting page (`connectInstagram`, `connectYouTube`, `connectTikTok`,
+  `startAcceptSetup`) ask `notOwnStartForm` (`start-back.ts`) first. The note of `start-back.ts` is one per
+  network (path `/api/social/<network>`). `saveCalendarZone` writes the time zone alone. `HoursGrid` takes `then`: where a save
+  that went through leads (`/start`). `ForgetStartDraft` empties what the tab kept once her profile is made.
+
+**Checked, and not checked; Astra's check of the code (ten points, nine taken, one in part); CodeRabbit's review
+(seven points, six taken):** in
+plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
+
+**Still to come.** Part 1 in the phone apps; part 2 (no tick box, a new version of the Host Agreement).

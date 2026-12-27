@@ -12,6 +12,7 @@ import { YOUTUBE_COOKIE, YOUTUBE_COOKIE_PATH, youtubeSettings } from "@/lib/prof
 import { finishYouTubeLogin } from "@/lib/profiles/youtube-login";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { isHost } from "@/lib/profiles/profiles";
+import { afterStartSignIn, provenCount, takeStartBack } from "@/lib/profiles/start-back";
 import { requireUser } from "@/lib/session";
 import { viewerLanguage } from "@/lib/language";
 
@@ -25,9 +26,13 @@ export async function GET(request: NextRequest) {
   // person for the same channel, and saving the same channel twice gives the same result.)
   jar.delete({ name: YOUTUBE_COOKIE, path: YOUTUBE_COOKIE_PATH });
 
+  // Whether the button was pressed on `/start` (plans/181): read, and gone, with the note.
+  const fromStart = takeStartBack(jar, "youtube");
+
   // Someone who is not logged in is sent to log in, and has to start again: from the Account page, which everyone has.
   const user = await requireUser("/account");
   const host = await isHost(user.id);
+  const provenBefore = fromStart && host ? await provenCount(user.id) : 0;
   const query = request.nextUrl.searchParams;
   const message = await finishYouTubeLogin({
     settings: youtubeSettings(),
@@ -45,5 +50,7 @@ export async function GET(request: NextRequest) {
   });
   // Where to is decided afterwards: someone who became a host while Google was answering finds the account in the list
   // on the Hosting page (the Account page of a host has no such list).
+  // Started on `/start` by a host: on to her next screen with one account more, otherwise back to "Connect one account".
+  if (fromStart && host) redirect(afterStartSignIn(message, provenBefore, await provenCount(user.id)));
   redirect(host || (await isHost(user.id)) ? `${withNotice("/host", message)}#social` : photoAddress("/account", message));
 }

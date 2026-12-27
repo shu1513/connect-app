@@ -1,0 +1,128 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { calendarOf, CalendarError, saveCalendarZone } from "@/lib/booking/calendar";
+import type { Language } from "@/lib/home/languages";
+import { viewerLanguage } from "@/lib/language";
+import { readShown } from "@/legal/accept";
+import { withNotice } from "@/lib/notice";
+import { priceCents } from "@/lib/profiles/hosting-steps";
+import { createHostProfile, firstPartProblem, isHost, ProfileError, updateHostProfile, wordsProblem } from "@/lib/profiles/profiles";
+import { nextStartScreen, startAddress, type StartScreen } from "@/lib/profiles/start-screens";
+import { startStandOf } from "@/lib/profiles/start-stand";
+import { getUser, requireActiveUser } from "@/lib/session";
+import { words } from "@/words/areas";
+import { refusalSaid } from "@/words/said";
+
+// The steps of the page `/start` (plans/181-steps-on-their-own-pages.md): the same rules as the Hosting page's
+// steps (createHostProfile, updateHostProfile, the calendar's choices), which come back to `/start` whether they
+// went through or not. Connecting an account and the one button of step 3 are the Hosting page's own actions,
+// which are told that the press came from here.
+
+/** Back to `/start`, on a screen of it, with what there is to say. Without a screen: the one she has not done yet. */
+function to(screen?: StartScreen, said?: string): never {
+  redirect(said ? withNotice(startAddress(screen), said) : startAddress(screen));
+}
+
+/** What a step that failed says, in the reader's language: a refusal its own sentence, anything else "Something went wrong. …". */
+function problemSaid(error: unknown, language: Language): string {
+  if (error instanceof ProfileError || error instanceof CalendarError) return refusalSaid(error, language);
+  console.error("[start] a step failed", error);
+  return words(language, "following").wentWrong;
+}
+
+const typed = (value: unknown): string => (typeof value === "string" ? value : "");
+
+/**
+ * Who a step here is taken for: the person signed in now, and only if the form was drawn for them and `/start`
+ * still has a screen for them.
+ *
+ * A form left open while someone else signed in in this browser writes nothing to that other account (the hours'
+ * save has the same guard): the page is drawn again, for the account that is signed in. And whoever the page
+ * itself would send to the Hosting page (a declined or suspended host, an age under 18, a move to another
+ * country, a host who has finished) is sent there by its steps too, from a page left open.
+ */
+async function stepUser(formData: FormData) {
+  const user = await requireActiveUser("/start");
+  if (typed(formData.get("owner")) !== user.id) to(undefined, words(await viewerLanguage(), "following").wentWrong);
+  if (nextStartScreen((await startStandOf(user)).facts) === "hosting") redirect("/host");
+  return user;
+}
+
+/**
+ * "Continue" on "Set up my profile": whether that part is fine, asked before she goes on to "My price", so that
+ * an address someone else has is said under its field. Null when it is fine, otherwise the sentence to show. It
+ * writes nothing, and what it checks is checked again where her profile is made.
+ */
+export async function checkFirstPart(sent: { owner: string; handle: string; displayName: string; about: string; languages: string[] }): Promise<string | null> {
+  const language = await viewerLanguage();
+  // Asked without sending the browser to the sign-in page: she keeps what she typed.
+  const user = await getUser();
+  // Only for the person the form was drawn for, while she can still make a profile: nobody else is told whether an
+  // address is taken. (The old form told the same to the same people: it refused a taken address and made nothing.)
+  if (!user || user.paused || typed(sent?.owner) !== user.id || (await isHost(user.id))) return words(language, "following").wentWrong;
+  const problem = await firstPartProblem({ handle: typed(sent?.handle), displayName: typed(sent?.displayName), about: typed(sent?.about), languages: Array.isArray(sent?.languages) ? sent.languages.map(typed) : [] });
+  return problem ? refusalSaid(problem, language) : null;
+}
+
+/** "Continue" on "My price", for someone with no profile yet: her profile is made, with what both parts of the form hold. */
+export async function createFromStart(formData: FormData) {
+  const user = await stepUser(formData);
+  const language = await viewerLanguage();
+  const first = { handle: typed(formData.get("handle")), displayName: typed(formData.get("displayName")), about: typed(formData.get("about")), languages: formData.getAll("languages").map(typed) };
+  try {
+    await createHostProfile(user.id, {
+      handle: typed(formData.get("handle")),
+      displayName: typed(formData.get("displayName")),
+      about: typed(formData.get("about")),
+      pricePer15Cents: priceCents(formData.get("price")),
+      country: typed(formData.get("country")),
+      languages: formData.getAll("languages").map(typed),
+      sellerKind: typed(formData.get("sellerKind")),
+      // The Host Agreement as the form showed it; nothing when its box was not ticked.
+      agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null,
+    });
+  } catch (error) {
+    // She is back on the form, which still holds what she typed (the browser tab kept it): on the part that
+    // has the field to put right. (An address someone took a moment ago is on the first part.)
+    const firstPart = (await firstPartProblem(first).catch(() => null)) !== null;
+    to(firstPart ? "profile" : "price", problemSaid(error, language));
+  }
+  to();
+}
+
+/** "Continue" on "My price", for someone who came back to the form: her changes are saved. Her page's address and her country are not changed here. */
+export async function saveFromStart(formData: FormData) {
+  const user = await stepUser(formData);
+  const language = await viewerLanguage();
+  const changed = { displayName: typed(formData.get("displayName")), about: typed(formData.get("about")), languages: formData.getAll("languages").map(typed) };
+  try {
+    await updateHostProfile(user.id, {
+      ...changed,
+      pricePer15Cents: priceCents(formData.get("price")),
+      sellerKind: typed(formData.get("sellerKind")),
+    });
+  } catch (error) {
+    // Back on the part that has the field to put right: a refused name, text or language on the first, anything
+    // else (her price, which staff may have capped meanwhile) on the second.
+    to(wordsProblem(changed) ? "profile" : "price", problemSaid(error, language));
+  }
+  to();
+}
+
+/**
+ * "My time zone" over the week she paints her hours on: saved as soon as she picks one. Her other choices for the
+ * calendar (call lengths, notice, how far ahead, breaks) stay as they are: those are changed on the hours page.
+ */
+export async function saveZoneFromStart(formData: FormData) {
+  const user = await stepUser(formData);
+  const language = await viewerLanguage();
+  try {
+    // (Her calendar is there: opening the screen made it.)
+    await calendarOf(user.id, user.timeZone);
+    await saveCalendarZone(user.id, typed(formData.get("timeZone")));
+  } catch (error) {
+    to("hours", problemSaid(error, language));
+  }
+  to("hours");
+}

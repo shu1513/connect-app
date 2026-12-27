@@ -65,9 +65,10 @@ describe("the words of a host's profile, in English as before", () => {
     // The hint's two numbers are the rule's own.
     expect([HANDLE_MIN, HANDLE_MAX]).toEqual([3, 30]);
     expect(english.about(300)).toBe("About me (up to 300 characters)");
-    expect(HOST_PROFILE_WORDS.languages).toBe("Languages I can hold a call in");
+    // "Languages I speak": the founder's words (26 December 2026).
+    expect(HOST_PROFILE_WORDS.languages).toBe("Languages I speak");
     expect(MAX_LANGUAGES).toBe(5);
-    expect(english.languagesChoose).toBe("Languages I can hold a call in (choose 1 to 5)");
+    expect(english.languagesChoose).toBe("Languages I speak (choose 1 to 5)");
     expect(say(HOST_PROFILE_WORDS.languagesOpen, { most: 5 }, "en")).toBe("Choose (up to 5)");
     expect(HOST_PROFILE_WORDS.languagesNone).toBe("You have not chosen your languages yet. Tick the ones you can hold a call in, so people know they can talk with you.");
     expect(HOST_PROFILE_WORDS.countryAsk).toBe("Where are you based?");

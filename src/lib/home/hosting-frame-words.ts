@@ -82,6 +82,20 @@ export const HOSTING_FRAME_WORDS = {
     toDo: "<sr>To do:</sr> {step}",
   },
   /**
+   * The small screens of `/start` (plans/181-steps-on-their-own-pages.md): steps 2 and 3 on pages of their own. The
+   * names of the screens, and what is theirs alone. "Set up my profile" and the third step's name are the steps'
+   * own (above); "Continue" is the sign-in pages' word, "Back" the phone apps': a sentence stands once.
+   */
+  screens: {
+    price: "My price",
+    address: "My page's address",
+    account: "Connect one account",
+    hours: "My available hours",
+    zone: "My time zone",
+    /** Under the one button of step 3: she can do it later, and is taken to her Hosting page. */
+    later: "Do this later",
+  },
+  /**
    * The one button for the ID check and the payout set-up together (plans/176, part 3): Stripe's ID check opens at
    * once, and Stripe's payout form after it. When one of the two is done already the button does only the other,
    * and reads as that one's own button does ("Verify who I am", the page's name, the area "booking"; "Set up payouts", the
@@ -173,7 +187,12 @@ export function startPlan(facts: StartFacts, steps: StepWords): PlannedStep[] {
   const notes = steps.page.notes;
   // Only while something keeps her page from showing, and never about what the links under the line already say.
   const note =
-    facts.status === "pending"
+    // (Someone with no profile whose ID check gave an age under 18 cannot make one: the line says why nothing leads on.)
+    facts.status === null
+      ? facts.underage
+        ? notes.underage
+        : undefined
+      : facts.status === "pending"
       ? facts.underage
         ? notes.underage
         : facts.proven

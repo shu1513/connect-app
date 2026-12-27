@@ -191,22 +191,31 @@ async function main() {
   try {
     // ----------------------------------------------------------------------
     console.log("\n1. A new host signs up and gets ready");
-    const host = await signUp("host");
+    // She pressed "Start" on "Become a host": the sign-up form carries where she is heading, the small screens of
+    // starting out (plans/181-steps-on-their-own-pages.md).
+    const host = await signUp("host", "/start");
     hostJar = host.jar;
-    check("the link in the confirmation email leads to the welcome step", host.landedOn === "/welcome", host.landedOn);
+    check("the link in the confirmation email leads to the welcome step, which keeps where she is heading: the screens of starting out, not the Hosting page", host.landedOn === "/welcome?next=%2Fstart", host.landedOn);
     {
       // The three large steps of someone who pressed "Start" on "Become a host" (plans/180-three-large-steps.md).
       const three = (html: string) => html.includes("data-start-steps") && words(html).includes("To do: Create my account") && words(html).includes("To do: Set up my profile") && words(html).includes("To do: Verify who I am and set up payouts");
-      const formPage = await page("/signup?next=%2Fhost");
+      const formPage = await page("/signup?next=%2Fstart");
       check("\"Create my account\" on the way to hosting shows the three large steps, the first the one she is on", three(formPage.text) && /data-start-step="account"[^>]*data-state="now"/.test(formPage.text), `${formPage.status}`);
-      check("so does \"Check your email\" on that way, and the welcome step", three((await page("/check-email?next=%2Fhost")).text) && three((await page("/welcome?next=%2Fhost", host.jar)).text));
+      check("so does \"Check your email\" on that way, and the welcome step", three((await page("/check-email?next=%2Fstart")).text) && three((await page("/welcome?next=%2Fstart", host.jar)).text));
+      check("a link from before plans/181, which names the Hosting page, still shows them", three((await page("/signup?next=%2Fhost")).text) && three((await page("/welcome?next=%2Fhost", host.jar)).text));
       check("and none of the three shows them to someone who is not on the way to hosting", ![(await page("/signup")).text, (await page("/check-email")).text, (await page("/welcome", host.jar)).text].some((html) => html.includes("data-start-steps")));
     }
     await tickWelcome(host.id);
     handle = `jrn_${RUN}`;
     {
       const start = await page("/host", host.jar);
-      check("the Hosting page opens with a \"Getting started\" list", start.status === 200 && start.words.includes("Getting started") && !start.words.includes("You need step 2") && start.words.includes("Done: Create my account") && start.words.includes("To do: Set up my profile") && start.words.includes("To do: Verify who I am and set up payouts"), `${start.status} ${start.words.slice(start.words.indexOf("Getting started"), start.words.indexOf("Getting started") + 400)}`);
+      check("her Hosting page sends someone with no profile to the screens of starting out", start.status >= 300 && start.status < 400 && pathOf(start.location) === "/start", `${start.status} ${pathOf(start.location)}`);
+      const screens = await page("/start", host.jar);
+      check(
+        "they open with the three large steps and \"Set up my profile\", her page's address filled in from her name",
+        screens.status === 200 && !screens.words.includes("You need step 2") && screens.words.includes("Done: Create my account") && screens.words.includes("To do: Set up my profile") && screens.words.includes("To do: Verify who I am and set up payouts") && screens.text.includes('data-start-screen="profile"') && /id="start-handle"[^>]*value="journey_host\d?"/.test(screens.text),
+        `${screens.status} ${screens.text.match(/id="start-handle"[^>]*/)?.[0] ?? "no address field"}`,
+      );
       await profiles.createHostProfile(host.id, { handle, displayName: `Jo Journey ${RUN}`, about: "Here to talk.", pricePer15Cents: 500, country: "US", languages: ["en"], ...consent });
       // Pretended: a host from before 19 November 2026, when a host could still set a price of zero. The first half of this journey is a call without payment.
       await db.update(schema.hostProfiles).set({ pricePer15Cents: 0 }).where(eq(schema.hostProfiles.userId, host.id));
@@ -425,7 +434,8 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n5. Every page, for each kind of person");
-    const BARE = ["/login", "/signup", "/forgot-password", "/check-email", "/reset-password"];
+    // (`/start`: the small screens of starting out stand beside the three large steps, as the sign-up pages do, with no top bar's links.)
+    const BARE = ["/login", "/signup", "/forgot-password", "/check-email", "/reset-password", "/start"];
     /** Opens each page and checks its answer, its top bar and its tab title; then opens every link found on those pages once. */
     async function walk(who: string, jar: Jar | undefined, pages: Array<[string, number | string]>) {
       const wrong: string[] = [];
@@ -484,11 +494,13 @@ async function main() {
       // A contribution's pages ask for the login first, and bring the person back to where they were.
       ["/contributions/new", `/login?next=${encodeURIComponent("/contributions/new?project=&kind=once&amount=")}`], [`/contributions/${noContribution}`, `/login?next=${encodeURIComponent(`/contributions/${noContribution}`)}`],
     ]);
-    const signedIn = (jar: Jar): [string, Jar, Array<[string, number | string]>] => [
+    // `hosting`: where the Hosting page and the screens of starting out (plans/181) lead for this person.
+    const signedIn = (jar: Jar, hosting: Array<[string, number | string]>): [string, Jar, Array<[string, number | string]>] => [
       "",
       jar,
       [
-        ["/", 200], ["/account", 200], ["/contacts", 200], ["/search", 200], ["/host", 200], ["/host/calendar", 200], ["/host/requests", 200], ["/host/now", "/"], ["/identity", 200],
+        ...hosting,
+        ["/", 200], ["/account", 200], ["/contacts", 200], ["/search", 200], ["/host/calendar", 200], ["/host/requests", 200], ["/host/now", "/"], ["/identity", 200],
         [`/bookings/${freeBookingId}`, `/calls/${freeCallId}`], [`/calls/${freeCallId}`, 200], [`/calls/${freeCallId}/results`, 200], [`/report?call=${freeCallId}`, 200], [`/h/${handle}`, 200],
         ["/rules", 200], ["/terms", 200], ["/privacy", 200], ["/unsubscribe", 200], ["/paused", "/"], ["/login", "/"], ["/signup", "/"], ["/welcome", "/"],
         [`/h/${handle}/now?length=15`, `/h/${handle}?call=now&length=15#call-now`], [`/h/${handle}?call=now&length=15`, 200], ["/admin", 404], ["/admin/people", 404], ["/admin/reports", 404], ["/admin/outbox", 404], ["/admin/secure", 404], ["/calls/new", 404], [`/bookings/${randomUUID()}`, 404],
@@ -498,8 +510,9 @@ async function main() {
         ["/messages", 200], [`/conversations/${noContribution}`, 404],
       ],
     ];
-    await walk("the customer", ...(signedIn(customerJar).slice(1) as [Jar, Array<[string, number | string]>]));
-    await walk("the host", ...(signedIn(hostJar).slice(1) as [Jar, Array<[string, number | string]>]));
+    // Someone with no host profile is sent from the Hosting page to the screens of starting out; a host who has finished, the other way.
+    await walk("the customer", ...(signedIn(customerJar, [["/host", "/start"], ["/start", 200]]).slice(1) as [Jar, Array<[string, number | string]>]));
+    await walk("the host", ...(signedIn(hostJar, [["/host", 200], ["/start", "/host"]]).slice(1) as [Jar, Array<[string, number | string]>]));
 
     const accounts = existsSync("test-accounts.local.md") ? readFileSync("test-accounts.local.md", "utf8").split("\n") : [];
     const adminSecret = accounts.find((l) => l.startsWith("admin TOTP secret:"))?.replace("admin TOTP secret:", "").trim();

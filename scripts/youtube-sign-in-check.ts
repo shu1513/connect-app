@@ -15,7 +15,8 @@
  * meanwhile gets nothing. While the sign-in is on, a YouTube name cannot be typed in, "I've done it" from an old
  * page starts no check, the other networks are as before, the slide of a channel confirmed with a code asks her to
  * sign in once, and the slide of a channel confirmed by signing in opens from the number Connect holds, with no bio
- * read. With `--app`, the return address of the running app removes the note and saves nothing. (What the phone
+ * read. With `--app`, the return address of the running app removes the note and saves nothing, and a sign-in
+ * started on the small screens of `/start` (plans/181) comes back there. (What the phone
  * app is told is checked by scripts/app-hosting-check.ts, which asks the running app.)
  *
  * It sets the founder's switch for posts, so it only runs against a database made for checking (its name must end
@@ -381,6 +382,60 @@ async function main() {
         const ourSetUp = told.includes("try again later");
         check("back from Google with a code Google never gave: the real Google is asked once, nothing is saved, and she is told plainly", noteRemoved(back) && (told.includes("YouTube was not connected") || ourSetUp) && (await entryOf(row.id)) === undefined && (await sourceOf(row.id)) === undefined, told.slice(0, 160));
         console.log(ourSetUp ? "       (Google refused our own set-up at this step: the keys, or the return address, are not accepted for this app's address.)" : "       (Google answered that it does not take the code: the keys were accepted as far as this step shows.)");
+      }
+
+      // The same button on the small screens of starting out (plans/181-steps-on-their-own-pages.md): a sign-in that
+      // was started on `/start` comes back to `/start`, and one started anywhere else never does.
+      const START_NOTE = "connect_start_back";
+      const cookieLine = () => [...login.jar].map(([k, v]) => `${k}=${v}`).join("; ");
+      /** Presses "Connect my YouTube" on a page, the way a browser without scripts presses it. */
+      const pressConnect = async (path: string, mark: string, change: Record<string, string> = {}) => {
+        const drawn = await send(path, { jar: login.jar });
+        const at = drawn.text.indexOf(mark);
+        const form = at < 0 ? "" : drawn.text.slice(drawn.text.lastIndexOf("<form", at), drawn.text.indexOf("</form>", at));
+        const body = new FormData();
+        for (const field of form.matchAll(/<input[^>]*type="hidden"[^>]*>/g)) {
+          const name = field[0].match(/name="([^"]+)"/)?.[1];
+          if (name) body.set(name.replace(/&amp;/g, "&"), field[0].match(/value="([^"]*)"/)?.[1] ?? "");
+        }
+        for (const [name, value] of Object.entries(change)) body.set(name, value);
+        const pressed = await fetch(`${APP}${path}`, { method: "POST", headers: { origin: APP, cookie: cookieLine() }, body, redirect: "manual" });
+        const lines = pressed.headers.getSetCookie();
+        const valueOf = (name: string) => (lines.find((line) => line.startsWith(`${name}=`)) ?? "").split(";")[0].slice(name.length + 1);
+        return { from: body.get("from"), to: new URL(pressed.headers.get("location") ?? "about:blank", APP), lines, note: valueOf(Y.YOUTUBE_COOKIE), startNote: lines.find((line) => line.startsWith(`${START_NOTE}=`)) ?? "" };
+      };
+      const startNoteRemoved = (lines: string[]) => lines.some((line) => line.startsWith(`${START_NOTE}=;`) && /;\s*path=\/api\/social\/youtube(;|$)/i.test(line) && (/;\s*max-age=0(;|$)/i.test(line) || /;\s*expires=thu, 01 jan 1970/i.test(line)));
+      const startPage = await send("/start", { jar: login.jar });
+      if (!hasButton) {
+        check("with YouTube's sign-in switched off in the app, `/start` offers no YouTube button", !startPage.text.includes('data-connect="youtube"'), `${startPage.status}`);
+      } else {
+        check("a host with no proven account finds \"Connect one account\" on `/start`, with the button", startPage.status === 200 && startPage.text.includes('data-start-screen="account"') && startPage.text.includes('data-connect="youtube"'), `${startPage.status}`);
+        // The button names whose it is: pressed from a tab that was drawn for another account, it starts no sign-in.
+        const stale = await pressConnect("/start", 'data-connect="youtube"', { owner: "someone-else" });
+        check("the button on `/start` drawn for another account starts no sign-in at Google: back to `/start`, told so, with no note set", stale.to.origin === APP && stale.to.pathname === "/start" && stale.to.searchParams.has("notice") && stale.note === "" && stale.startNote === "", `${stale.to.pathname}${stale.to.search.slice(0, 40)}`);
+        const there = await pressConnect("/start", 'data-connect="youtube"');
+        check(
+          "pressing it there sends her to Google as from the Hosting page, with a second note that says she came from `/start`: kept where only this server reads it, and sent only to YouTube's return address",
+          there.from === "start" && there.to.origin + there.to.pathname === "https://accounts.google.com/o/oauth2/v2/auth" && there.startNote.startsWith(`${START_NOTE}=start;`) && /;\s*httponly/i.test(there.startNote) && /;\s*secure/i.test(there.startNote) && /;\s*samesite=lax/i.test(there.startNote) && /;\s*path=\/api\/social\/youtube(;|$)/i.test(there.startNote),
+          `${there.to.origin}${there.to.pathname} ${there.startNote}`,
+        );
+        login.jar.set(Y.YOUTUBE_COOKIE, there.note);
+        login.jar.set(START_NOTE, "start");
+        const backToStart = await send(`/api/social/youtube/return?code=made-up-code&state=${encodeURIComponent(there.to.searchParams.get("state") ?? "")}&scope=${encodeURIComponent(Y.YOUTUBE_SCOPE)}`, { jar: login.jar });
+        const landedOn = new URL(backToStart.location ?? "about:blank", APP);
+        const toldThere = landedOn.searchParams.get("notice") ?? "";
+        check(
+          "back with a code Google never gave: nothing is saved, both notes are gone, and she is on \"Connect one account\" again, told plainly",
+          landedOn.pathname === "/start" && landedOn.searchParams.get("at") === "account" && (toldThere.includes("YouTube was not connected") || toldThere.includes("try again later")) && noteRemoved(backToStart) && startNoteRemoved(backToStart.setCookies) && (await entryOf(row.id)) === undefined,
+          `${backToStart.status} ${landedOn.pathname}${landedOn.search.slice(0, 60)}`,
+        );
+        const shown = await send(`${landedOn.pathname}${landedOn.search}`, { jar: login.jar });
+        check("and that screen says it, above the button", shown.status === 200 && shown.text.includes("data-start-notice") && shown.text.includes('data-connect="youtube"'), `${shown.status}`);
+        // A sign-in started on `/start` and never finished leaves its note behind. The next press anywhere else takes it away.
+        login.jar.set(START_NOTE, "start");
+        const elsewhere = await pressConnect("/host", "data-connect-youtube");
+        check("a press on the Hosting page afterwards takes a note left from `/start` away, so that sign-in comes back to the Hosting page", elsewhere.from !== "start" && startNoteRemoved(elsewhere.lines), elsewhere.lines.filter((line) => line.startsWith(START_NOTE)).join(" | "));
+        login.jar.delete(START_NOTE);
       }
     }
   } finally {

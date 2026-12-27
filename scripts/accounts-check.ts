@@ -1211,13 +1211,14 @@ async function main() {
       check("parts of the login tool we do not use are switched off", rename.status === 404 && (await userByEmail(visitor.email))?.name === visitor.name, String(rename.status));
 
       const words = `Words-from-a-stranger-${RUN}`;
-      const forged = await send(`/host?notice=${words}&ns=aaaaaaaaaaaaaaaaaaaaaa`, { jar: visitor.jar });
-      const genuine = await send(withNotice("/host", words), { jar: visitor.jar });
+      // On `/start`: the page someone with no host profile is shown in place of the Hosting page (plans/181).
+      const forged = await send(`/start?notice=${words}&ns=aaaaaaaaaaaaaaaaaaaaaa`, { jar: visitor.jar });
+      const genuine = await send(withNotice("/start", words), { jar: visitor.jar });
       // The words must not appear in the message box (the page address itself is always somewhere in the page's code).
       const inMessageBox = (html: string) => new RegExp(`<p role="status"[^>]*>[^<]*${words}`).test(html);
       check("a message put in a link by someone else is not shown on our pages", forged.status === 200 && !inMessageBox(forged.text), String(forged.status));
       check("our own messages are shown", inMessageBox(genuine.text));
-      const moved = await send(withNotice("/admin", words).replace("/admin", "/host"), { jar: visitor.jar });
+      const moved = await send(withNotice("/admin", words).replace("/admin", "/start"), { jar: visitor.jar });
       check("but not when moved from the page they were made for to another page", moved.status === 200 && !inMessageBox(moved.text));
     }
 

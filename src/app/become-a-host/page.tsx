@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { LanguageLink } from "@/components/language-link";
 import { anyLanguageOpen, LEGAL_LINKS } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
-import { db, schema } from "@/db";
 import { afterSaid, BECOME_CARD, BECOME_PATH, BECOME_SIGN_IN, BECOME_STORY, becomeAnswers, becomeButton, countriesLine, whoCreator, type BecomeViewer } from "@/lib/profiles/become-words";
 import { BECOME_CALL_PICTURE, BECOME_SHOTS, type BecomeShot } from "@/lib/profiles/become-shots";
 import { hostCountries } from "@/lib/profiles/countries";
@@ -29,6 +27,8 @@ import { RequestDates, WeekDates } from "./picture-dates";
  * card and the line a search engine reads stay English: they name no language (`BECOME_CARD`). Only the name on
  * the browser's tab follows the reader, and it is the front page's own word for this page (plans/171, piece 3b).
  */
+import { nextStartScreen } from "@/lib/profiles/start-screens";
+import { startStandOf } from "@/lib/profiles/start-stand";
 export async function generateMetadata(): Promise<Metadata> {
   // Full addresses on the site's public address: a bare path would be sent out with "localhost" in front.
   const address = `${siteAddress()}${BECOME_PATH}`;
@@ -95,9 +95,11 @@ export default async function BecomeAHostPage() {
   // Who is looking. Someone whose address is not confirmed yet is a visitor here: the button takes them through sign-up or sign-in.
   let viewer: BecomeViewer = "visitor";
   if (person && !person.closed && person.emailVerified) {
-    const [profile] = await db.select({ status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, person.id));
+    // How far she has come, as the screens of `/start` read it (plans/181), from what was last known (Stripe is not asked for this page).
+    const { profile, facts } = await startStandOf(person);
     // A declined or suspended profile is changed by staff only: she is sent to Hosting, which says so, and is not told to continue.
-    viewer = !profile ? "member" : profile.status === "approved" ? "live" : profile.status === "pending" ? "started" : "stopped";
+    // A page can be live with no hours and no payouts yet: she has not finished, and the button leads her on.
+    viewer = !profile ? "member" : profile.status === "approved" ? (nextStartScreen(facts) === "hosting" ? "live" : "started") : profile.status === "pending" ? "started" : "stopped";
   }
   // The page in the language of whoever reads it, signed in or not (plans/171, piece 3b), as the front page asks it.
   const language = await viewerLanguage();
