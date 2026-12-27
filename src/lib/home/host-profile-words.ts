@@ -20,9 +20,8 @@ export const HOST_PROFILE_WORDS = {
   title: "My host profile",
 
   // Where a profile stands.
-  pending: "Your page is not public yet. It goes live by itself once you have proven one Instagram, TikTok or YouTube account.",
-  /** The same in the phone apps, where the steps above it say what the page waits for (the founder, 27 December 2026). */
-  pendingShort: "Your page is not public yet.",
+  /** Short (the founder, 27 December 2026): the steps above it say what the page waits for. */
+  pending: "Your page is not public yet.",
   // A declined page stays declined until staff change it: an edit no longer sends it back for another look (plans/62-stand-in-hosts.md, decision 26).
   declined: "Your profile was not approved and is not public. Contact support if you think this is a mistake.",
   suspended: "Your profile has been suspended and is not public. Contact support if you think this is a mistake.",

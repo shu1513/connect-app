@@ -18,14 +18,13 @@
  */
 export const INTRO_VIDEO_WORDS = {
   title: "My intro video",
-  about: "A short video of you at the top of your page. It starts by itself, without sound.",
   linkLabel: "Link to a YouTube video from my channel",
   linkHint: "It can be public or unlisted.",
   /** On her Hosting page, while she has one. */
   isSet: "Your intro video is on your page.",
   seePage: "See my page",
   /** A host with no YouTube channel (the founder, 15 December 2026: she is invited to connect one). */
-  connectFirst: "Connect your YouTube channel first. A new channel with one video is enough.",
+  connectFirst: "Connect your YouTube channel first.",
   connectNotOpen: "Connecting YouTube is not open yet.",
   notOpen: "Not open yet.",
 

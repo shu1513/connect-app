@@ -123,7 +123,7 @@ export async function hostingFor(
   const boxNeeded = Boolean(profile) && (!holdsAgreement || sellerKind === null || owesNotice);
   const agreementOnly = Boolean(profile) && !holdsAgreement && sellerKind !== null;
 
-  const boxWords = boxNeeded ? hostBoxSaid({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(person.id) : false, notice: !owesNotice ? undefined : holdsAgreement && sellerKind !== null ? "only" : "also", short: true }, terms, APP_NAME, language) : null;
+  const boxWords = boxNeeded ? hostBoxSaid({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(person.id) : false, notice: !owesNotice ? undefined : holdsAgreement && sellerKind !== null ? "only" : "also" }, terms, APP_NAME, language) : null;
 
   const facts = {
     status: profile?.status ?? null,
@@ -194,8 +194,7 @@ export async function hostingFor(
     profile: profile
       ? {
           status: profile.status,
-          // A page that is not live yet: the short sentence in the apps (the founder, 27 December 2026); the steps above say what it waits for.
-          words: profile.status === "pending" ? mine.said.pendingShort : mine.stands(profile),
+          words: mine.stands(profile),
           // What a person at Connect typed is never sent: only that there is a reason, and where it can be read.
           reason: (profile.status === "declined" || profile.status === "suspended") && profile.decidedReason ? mine.said.reasonElsewhere : null,
           page: profile.status === "approved" && !profile.hidden ? `/h/${profile.handle}` : null,
@@ -367,8 +366,7 @@ async function introPart(userId: string, mine: AccountsSaid): Promise<AppHosting
   const note = !intro.channel
     ? youtubeOn
       ? mine.introConnectFirstApp
-      : // (The short sentence, without "A new channel with one video is enough.": the founder, 27 December 2026.)
-        `${own.noChannel} ${own.connectNotOpen}`
+      : `${own.connectFirst} ${own.connectNotOpen}`
     : !introVideoOpen()
       ? own.notOpen
       : !intro.channel.hasNumber
@@ -379,7 +377,7 @@ async function introPart(userId: string, mine: AccountsSaid): Promise<AppHosting
         : null;
   return {
     title: own.title,
-    // (What an intro video is, is no longer explained in the apps: the founder, 27 December 2026. The place stays, empty.)
+    // (What an intro video is, is no longer explained, on the website or in the apps: the founder, 27 December 2026. The place stays, empty.)
     about: "",
     form: note === null ? { label: own.linkLabel, hint: own.linkHint, button: mine.save, most: INTRO.linkMax } : null,
     note,
@@ -440,8 +438,8 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
         hostVideos: hostVideosSlide(social, mine.language),
       })),
     introVideo,
-    // ("Connecting another account of the same network replaces the old one." is no longer said in the apps:
-    // the founder, 27 December 2026. The places stay, empty, for installed copies.)
+    // ("Connecting another account of the same network replaces the old one." is no longer said, on the website
+    // or in the apps: the founder, 27 December 2026. The places stay, empty, for installed copies.)
     hint: "",
     // For an app from before plans/106-sign-in-only.md (see the type): no network to choose and no letter to type.
     add: { network: say(said.onWebsiteOnly, { app: APP_NAME }, mine.language), networks: [], name: "", nameMost: 0, hint: "", button: said.title },
