@@ -167,7 +167,7 @@ describe("her intro video (the area \"intro\")", () => {
     expect(INTRO_WORDS.toHosting).toBe("Hosting");
     expect(INTRO_WORDS.ownCannotPlayApp).toBe('Your intro video cannot be played. Choose another one under "Hosting", "My accounts".');
     expect(INTRO_WORDS.needsSignInApp).toBe(`On ${APP_NAME}'s website, under "Hosting", press "Connect my YouTube" once more. Then save your video here.`);
-    expect(INTRO_WORDS.connectFirstApp).toBe(`Connect your YouTube channel first, on ${APP_NAME}'s website, under "Hosting". A new channel with one video is enough.`);
+    expect(INTRO_WORDS.connectFirstApp).toBe(`Connect your YouTube channel first, on ${APP_NAME}'s website, under "Hosting".`);
   });
 
   it("a translation names the button as its own screen says it, and may move the blanks", () => {

@@ -54,7 +54,7 @@ export const INTRO_VIDEO_WORDS = {
   ownCannotPlayApp: 'Your intro video cannot be played. Choose another one under "Hosting", "My accounts".',
   needsSignInApp: 'On {app}\'s website, under "Hosting", press "{button}" once more. Then save your video here.',
   /** In the phone apps, where an account is connected on the website. */
-  connectFirstApp: 'Connect your YouTube channel first, on {app}\'s website, under "Hosting". A new channel with one video is enough.',
+  connectFirstApp: 'Connect your YouTube channel first, on {app}\'s website, under "Hosting".',
 } as const;
 
 export type IntroVideoWords = typeof INTRO_VIDEO_WORDS;

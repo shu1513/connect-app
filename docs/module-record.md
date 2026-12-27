@@ -26230,4 +26230,21 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
   connected accounts as a customer (plans/129); the other five the app no longer draws while she applies. A host
   who changes her profile later reads what she read before. Kept: a country's own fee as soon as it is picked,
   and the question the app asks before it sends the form (her handle and her country).
+- Six more cuts on a new host's path in the phone apps, the same day ("maybe there are other things that is just
+  unnecessary annoying text for users" - my list of six - "Cut all six"). In the apps only; the website's pages say
+  what they said:
+  1. After applying: "Your host profile is saved." and nothing after it (the app's door answers with `appliedLive`
+     for everyone).
+  2. "My social media accounts": "Connecting another account of the same network replaces the old one." is gone
+     (`accounts.hint` and `accounts.add.hint` are sent empty).
+  3. "My intro video": the sentence that says what it is is gone (`introVideo.about` is sent empty), and
+     `connectFirstApp` ends after 'under "Hosting".'.
+  4. "Available hours": `howPhone` is "Tap an empty time to add an hour."
+  5. "My host profile" on the Hosting screen, while the page is not live: "Your page is not public yet."
+     (`pendingShort`, a new sentence).
+  6. The box "Two things we need from you": no sentence under the title (`hostBoxSaid` with `short`); the boxes
+     for a new version and for the Identity Check Notice keep their text.
+  An empty sentence is no line in the app (`accounts.tsx`, `index.tsx`). Not cut: the sign-in screen's line for
+  people who joined with Google or Facebook (without it they cannot get into the app). The changed and the new
+  English sentences show in English in other languages until the next round of translating.
 
