@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { readNotice } from "@/lib/notice";
 import { photoAddress, photoPageOf } from "./photo-address";
 import { backFrom, nextStartScreen, startAddress, startScreen, type StartScreenFacts } from "./start-screens";
 
@@ -98,7 +99,8 @@ describe("where a photo step comes back to", () => {
     const told = new URL(photoAddress("/start", "That picture cannot be used."), "https://creatorblvd.com");
     expect(told.pathname).toBe("/start");
     expect(told.searchParams.get("at")).toBe("account");
-    expect(told.searchParams.get("notice")).toBe("That picture cannot be used.");
+    // The sentence is signed for `/start`, so that page shows it.
+    expect(readNotice("/start", Object.fromEntries(told.searchParams))).toBe("That picture cannot be used.");
     // The other two pages open at their photo part, as before.
     expect(photoAddress("/host", "")).toBe("/host#photo");
     expect(photoAddress("/account", "")).toBe("/account#photo");

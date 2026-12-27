@@ -8,7 +8,7 @@ vi.mock("./photo", () => ({ takePhoto: (...given: unknown[]) => takePhoto(...giv
 vi.mock("./bio-check", () => ({ bioSettings: () => bioSettings() }));
 vi.mock("./youtube-photo", () => ({ youtubePhotoOn: () => youtubePhotoOn() }));
 
-import { photoAfterConnecting } from "./photo-after-connect";
+import { photoAfterConnecting, photoAfterConnectOn } from "./photo-after-connect";
 
 const maya = "host-maya";
 
@@ -20,7 +20,21 @@ beforeEach(() => {
   youtubePhotoOn.mockReturnValue(true);
 });
 
-describe("her photo by itself, right after a host connects an account", () => {
+describe("the switch", () => {
+  it("is off unless `PHOTO_AFTER_CONNECT` says \"on\"", () => {
+    vi.stubEnv("PHOTO_AFTER_CONNECT", "");
+    expect(photoAfterConnectOn()).toBe(false);
+    for (const other of ["true", "1", "ON", "off"]) {
+      vi.stubEnv("PHOTO_AFTER_CONNECT", other);
+      expect(photoAfterConnectOn()).toBe(false);
+    }
+    vi.stubEnv("PHOTO_AFTER_CONNECT", "on");
+    expect(photoAfterConnectOn()).toBe(true);
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("her photo by itself, right after a host connects an account (when switched on)", () => {
   it("takes the account's picture when the sign-in connected one account more and she has no photo", async () => {
     await photoAfterConnecting({ userId: maya, network: "instagram", before: 0, after: 1 });
     expect(takePhoto).toHaveBeenCalledExactlyOnceWith({ userId: maya, network: "instagram" }, {});
@@ -51,6 +65,21 @@ describe("her photo by itself, right after a host connects an account", () => {
     await photoAfterConnecting({ userId: maya, network: "youtube", before: 0, after: 1 });
     expect(ownPhotoState).not.toHaveBeenCalled();
     expect(takePhoto).not.toHaveBeenCalled();
+  });
+
+  it("does not keep her waiting for a photo that takes long: back after 8 seconds, and the try goes on", async () => {
+    vi.useFakeTimers();
+    let finish: () => void = () => {};
+    takePhoto.mockReturnValueOnce(new Promise<{ outcome: string }>((done) => (finish = () => done({ outcome: "shown" }))));
+    let back = false;
+    const waited = photoAfterConnecting({ userId: maya, network: "instagram", before: 0, after: 1 }).then(() => (back = true));
+    await vi.advanceTimersByTimeAsync(7_900);
+    expect(back).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    await waited;
+    expect(back).toBe(true);
+    finish();
+    vi.useRealTimers();
   });
 
   it("never throws: the account is connected, whatever becomes of the photo", async () => {

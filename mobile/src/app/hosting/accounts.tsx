@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Switch, Text, View } from "react-native";
+import { AppState, Switch, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppHosting, AppHostingAccount, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
@@ -62,6 +62,12 @@ export default function HostAccountsScreen() {
   useFocusEffect(
     useCallback(() => {
       void read();
+      // She connects an account on the website and comes back: that is no new focus for this screen, so it reads
+      // again when the app is in front again (Astra's check), as her Insights do.
+      const listener = AppState.addEventListener("change", (state) => {
+        if (state === "active") void read();
+      });
+      return () => listener.remove();
     }, [read]),
   );
 

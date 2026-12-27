@@ -26484,32 +26484,51 @@ are three of the four; her photo after connecting an account is its own change.
 The fourth of the founder's "Build all four": "so after the host links a social, then the profile picture thing
 appears. (before linking at least 1 social, maybe not have that profile picture thing appear)".
 
-- **By itself** (`src/lib/profiles/photo-after-connect.ts`, `photoAfterConnecting`): called where a host's
-  sign-in at Instagram or Google comes back (the two `return` routes), with how many of her accounts counted
-  before and count now. One more, no photo, not locked, and Connect's key for that network set: `takePhoto`, the
-  same press as "Use my Instagram photo". It never throws and says nothing. Wherever a host connects by signing
-  in, so from the Hosting page too. TikTok: not possible without a sign-in of its own.
 - **The screen** (`src/app/start/start-photo.tsx`, drawn by the account screen of `/start` only when an account
-  of hers counts): with a photo, the photo and "Change photo" (`screens.changePhoto`), a `details` that opens the
-  ways in place; without one, her letter and the ways, open. The ways are the photo part's own forms, each with
-  `back=start` (the upload: `/photo?from=start`), so she comes back to `/start?at=account`
-  (`photoAddress("/start", …)`, `photoPageOf`; TikTok's sign-in remembers "start" in its own cookie). Nothing is
-  drawn for a host whose photo was removed and reported.
+  of hers counts). No photo: her letter beside a button for each connected account that can give one ("Use my
+  Instagram photo"), and "Upload a photo", a `details` that opens in place; where no account can give one, the
+  upload stands open. With a photo: the photo and "Change photo" (`screens.changePhoto`), a `details` with the
+  same ways. The ways are the photo part's own forms, each with `back=start` (the upload: `/photo?from=start`),
+  so she comes back to `/start?at=account` (`photoAddress("/start", …)`, `photoPageOf`; TikTok's sign-in
+  remembers "start" in its own cookie). Nothing is drawn for a host whose photo was removed and reported.
 - **After a sign-in started on `/start`** she is back on the account screen whether it connected an account or
   not (`afterStartSignIn`); before, one account more led straight to "My page is live". `screenAfterSignIn` is
   gone.
+- **By itself: built, switched off** (`src/lib/profiles/photo-after-connect.ts`; the switch is
+  `PHOTO_AFTER_CONNECT=on`, read in the Instagram and YouTube `return` routes, which count nothing while it is
+  off). When on: one account more, no photo, not locked, Connect's key for that network set: `takePhoto`, the
+  same press as "Use my Instagram photo", waited for at most 8 seconds on her way back. Off because it would
+  contradict the line under the sign-in buttons and the Privacy Policy (see Astra's check below).
 - **Apps** (`mobile/src/app/hosting/accounts.tsx`): on the guided way, once she has an account, her photo (or
-  letter) with "Change photo" to the app's photo screen. The app cannot connect an account, so nothing is taken
-  by itself there. Also here, from CodeRabbit's check of the change before: a press on "Continue" whose answer
-  comes after she has left the screen leads nowhere.
+  letter) with "Change photo" to the app's photo screen, right under her accounts. The screen reads again when
+  the app comes back to the front. Also here, from CodeRabbit's check of the change before: a press on
+  "Continue" whose answer comes after she has left the screen leads nowhere.
 - **Not built, and why**: TikTok by itself (no key kept); customers (plan 129: they press the button); a
-  sentence saying where the picture came from, and any question before it is taken (the founder wants no
-  explaining text; lawyer file, section 133); "Remove" on this screen.
+  sentence saying where the picture came from; "Remove" on this screen.
+- **Astra's check** ("not ready", eleven points). Taken: (1) the photo by itself contradicts what people are
+  told ("we read … its number and its @name, and nothing else"; "When you choose to use the account's profile
+  picture as your photo, we fetch that public picture"), so it is behind a switch that is off, and the founder
+  decides; (2) the way back from a sign-in no longer waits for the whole photo step (up to about 46 seconds of
+  outside calls): 8 seconds at most; (6) the app's accounts screen reads again when she comes back from the
+  browser; (9) every button names its account, "Use my Instagram photo", never a bare "Update"; (10) in part:
+  the switch and the wait have tests, and the address test proves the sentence's signature.
+  Not taken, to be done before the switch is turned on (they stand at the top of `photo-after-connect.ts`):
+  (3) "one account more" does not see an account that took another one's place, and two sign-ins coming back at
+  the same moment can be mixed up; (5) a photo she uploads in the very second the sign-in comes back could be
+  replaced.
+  Not taken: (4) an old tab left open, in which someone else has signed in since, uploads to that person's
+  account: the photo forms on the Hosting page and the Account page are the same since plan 35, and the person
+  at the browser is the one signed in. (7) The app shows the photo for any confirmed account, the website for
+  one that counts for going live: a few old accounts differ, and showing her own photo to her harms nothing.
+  (8) A customer who builds a form by hand with `back=start` lands on "Set up my profile": our pages give a
+  customer no such form. (11) was no point: the existing rules hold.
 - **Checks**: unit tests `photo-after-connect.test.ts` and, for the way back, `start-screens.test.ts`;
-  `scripts/photo-check.ts`, journey 18 (the real step against the database, with stand-ins for the network and
-  the checking services); `scripts/two-steps-check.ts` (no photo part before an account; with one, the ways
-  open; with a photo, "Change photo"). Not tried: a real sign-in at Instagram or Google on a test site, so the
-  two lines in the `return` routes that call it were read, not run.
+  `scripts/photo-check.ts`, journey 18 (the step that is switched off, against the database, with stand-ins for
+  the network and the checking services; the script now takes `--app=` for an app on another port);
+  `scripts/two-steps-check.ts` (no photo part before an account; with one, the ways; with a photo, "Change
+  photo"). Looked at in a browser at computer and phone width, with a real upload from the screen, and on an
+  iPhone simulator. Not tried: pressing "Use my Instagram photo" or "Use my YouTube photo" on this screen
+  against the real networks (the same action as on the Hosting page), and a real sign-in.
 
 ## A call and its payment in the host's money (plan 182, part 6; 27 December 2026)
 

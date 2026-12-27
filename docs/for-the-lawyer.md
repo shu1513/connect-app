@@ -8723,24 +8723,37 @@ has no place for them, so the "i" says nothing about it until a lawyer has answe
    work alone." The founder's wording was kept until a lawyer has read both. Which is right, or what
    should stand there?
 
-## 133. A host's photo is taken from her account by itself when she connects it (new, 27 December 2026; the founder's decision; built on the website)
+## 133. A host's photo taken from her account by itself when she connects it (new, 27 December 2026; asked for by the founder; built but SWITCHED OFF)
 
 **What the founder asked for.** A new host should not have to upload a photo. "Take the picture from the
 Instagram, YouTube or TikTok account she connects", and show it "after the host links a social".
 
-**What was built.** When a host connects her Instagram account or her YouTube channel by signing in there, and
-she has no photo yet, Connect copies that account's public profile picture and makes it her photo. She presses
-nothing for it. It is the same step as the existing button "Use my Instagram photo", with all its rules: our copy
-of the picture is sent to the checking services (as the privacy page names them) before anyone sees it, and it is
-shown only if it passes; a host whose photo was removed and reported gets none. The photo then stands on her
-public page. Right after connecting she sees it on the screen "Connect one of my accounts", with "Change photo"
-beside it; "Remove" is on her Hosting page and her Account page. Nothing on the screen says where the picture
-came from.
+**What is live in the build.** After she connects an account, the screen "Connect one of my accounts" shows her
+letter beside a button "Use my Instagram photo" (or YouTube, TikTok). One press takes that account's public
+profile picture, as the same button on her Hosting page has done since plan 29: our copy is sent to the checking
+services (as the privacy page names them) before anyone sees it, and it is shown only if it passes. Nothing new
+happens without a press.
 
-**What was not built.** TikTok (its picture can only be had at a second sign-in, which she starts herself with
-"Use my TikTok photo"). People with no host profile. Any sentence or question before the picture is taken.
+**What is built but switched off.** The same step with no press: when a host connects her Instagram account or
+her YouTube channel by signing in, and has no photo yet, Connect would copy the account's public profile picture
+and make it her photo. It is off because the second AI model (GPT-6.3 Astra), checking the build, found that it
+contradicts two things we tell people today:
 
-**Questions.**
+- the line under the sign-in buttons: "we read which channel is yours, its number and its @name, and nothing
+  else" (YouTube; Instagram's line says the same of the account's number and name);
+- the Privacy Policy (version of 26 December 2026): "When you choose to use the account's profile picture as
+  your photo, we fetch that public picture", and, on YouTube, "its public picture when you use that as your
+  photo".
+
+It also found that the phone apps ask "I agree" once before a first photo is sent to the checking companies,
+which a picture taken on the website with no press would pass by.
+
+**What was not built.** TikTok (its picture can only be had at a second sign-in, which she starts herself).
+People with no host profile. Any sentence or question before the picture is taken.
+
+**Questions, before the switch may be turned on.**
+
+1. Until now a person pressed a button ("Use my Instagram photo")**Questions.**
 
 1. Until now a person pressed a button ("Use my Instagram photo") before a picture was taken from her account.
    Now connecting the account is enough. Is connecting the account, on a screen that says nothing about a
@@ -8755,3 +8768,7 @@ came from.
 4. A profile picture can show another person, or be a picture someone else owns. With the button, the host
    chose to use it. Now she has not chosen. Does that change who answers for it (the Host Agreement's promise
    that her pictures are hers to use)?
+5. Which words would have to change, and how, for the step to be allowed: the line under the sign-in buttons,
+   the Privacy Policy's two sentences quoted above, and the Host Agreement's part on her pictures (Astra named
+   its section on the photo)? Astra's own proposal was a second button, "Connect my Instagram and use my photo",
+   beside "Connect without a photo". Is a plain sentence under the button enough instead?

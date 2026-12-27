@@ -92,25 +92,25 @@ the profile picture thing appears. (before linking at least 1 social, maybe not 
 appear)"; the fourth of "Build all four").
 
 - Before she has an account, the account screen has nothing about a photo.
-- When a host connects her Instagram account or her YouTube channel by signing in, and has no photo, the
-  account's public profile picture becomes her photo by itself. It is the very same step as the button "Use my
-  Instagram photo": the picture is checked before anyone sees it, a host whose photo was removed and reported
-  gets none, and it counts as one of her five tries a day. A photo she already has stays. This happens wherever
-  a host connects an account by signing in, so on her Hosting page too, not only on `/start`.
-- After the sign-in she is back on "Connect one of my accounts" (before this change: straight on to "My page is
-  live"). The screen now shows her account, her photo with a small "Change photo", and "Continue". "Change
-  photo" opens the ways to get another one in place: a button for each connected account that can give one, and
-  uploading a picture. Each comes back to this screen.
-- If no photo came (the picture did not pass the check, the network did not answer, or her account is at
-  TikTok), the screen shows her letter and the same ways, open. Nothing is said about why; the button she
-  presses then says it.
-- Apps: an account is connected on the website only, so the photo comes by itself there. On the guided accounts
-  screen, once she has an account, the app shows her photo (or her letter) with "Change photo", which opens the
-  app's own photo screen.
-- Not built: TikTok's picture by itself (Connect keeps no key from TikTok, so its picture needs a sign-in of
-  its own: "Use my TikTok photo" stands on the screen); the same for someone with no host profile (a customer
-  presses the button, plan 129); a sentence saying where the picture came from; "Remove" on this screen (it is
-  on her Hosting page and her Account page). Lawyer file, section 133.
+- After a sign-in she is back on "Connect one of my accounts" (before this change: straight on to "My page is
+  live"). The screen now shows her account, her photo's place, and "Continue".
+- With no photo yet: her letter beside one button for each connected account that can give a photo ("Use my
+  Instagram photo", "Use my YouTube photo", "Use my TikTok photo"), so one press gives her a photo, and a small
+  "Upload a photo" that opens in place. With a photo: the photo and a small "Change photo", which opens the same
+  ways in place. Each comes back to this screen.
+- **Built but switched off: the photo by itself.** The founder had agreed that the picture should come by itself
+  when she connects Instagram or YouTube, with no press. It is built (`photo-after-connect.ts`) and stays off
+  (`PHOTO_AFTER_CONNECT`), because Astra's check found it would make two things we tell people untrue: the line
+  under the sign-in button says we read the account's number and name "and nothing else", and the Privacy
+  Policy says we fetch the picture "when you choose to use the account's profile picture as your photo". To
+  switch it on, both texts have to change first (a new version of the Privacy Policy), and three smaller points
+  in the code are still open (they stand at the top of that file). The founder decides; lawyer file, section 133.
+- Apps: an account is connected on the website only. On the guided accounts screen, once she has an account,
+  the app shows her photo (or her letter) with "Change photo", which opens the app's own photo screen. The
+  screen reads again when she comes back to the app from the browser.
+- Not built: TikTok's picture by itself, even when the switch is on (Connect keeps no key from TikTok, so its
+  picture needs a sign-in of its own); the same for someone with no host profile; a sentence saying where the
+  picture came from; "Remove" on this screen (it is on her Hosting page and her Account page).
 
 What she has is read afresh after every save, so a screen is never shown twice by mistake. Someone who connected
 an account as a customer before (plan 129) has one already: her page goes live when her profile is made, and
