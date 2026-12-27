@@ -966,6 +966,13 @@ export type AppIdNeeded = { line: string; button: string | null };
 export type AppAcceptSetup = { does: "both" | "identity" | "payouts"; button: string; agree: { line: string; name: string; version: string; href: string } | null };
 /** One of the two steps of "Getting started" (plans/176, part 1). `missing`: what step 1 still lacks, each by the screen it is done on. */
 export type AppStartStep = { key: "page" | "accept"; done: boolean; line: string; note: string | null; missing: Array<"profile" | "accounts" | "calendar"> };
+/**
+ * One of the three large steps of starting out (plans/180-three-large-steps.md): "Create my account", then the two
+ * steps above under the names the founder gave them. "done": finished (a tick in a green circle, and a green line
+ * to the next). "now": the one she is on (its number in a green circle, its name bold). "later": one to come.
+ * `says`: what a screen reader is told for the step ("Done: Create my account").
+ */
+export type AppBigStep = { key: "account" | "page" | "accept"; state: "done" | "now" | "later"; name: string; says: string };
 
 /**
  * How a host answers a request that waits for her: the two buttons, and the question the app asks
@@ -2781,8 +2788,10 @@ export type AppHosting = {
    * way, under step 2). `intro` and `steps` are the six steps of before, which a copy of the app from before then
    * draws; a server from before then sends no `two`. `two.intro` was one sentence above the two steps; it is gone
    * (the founder, 25 December 2026) and sent empty, for a copy of the app that still asks for a text there.
+   * `three`: the three large steps (plans/180-three-large-steps.md). An app that knows them draws them, with what
+   * `two` holds for the second and the third under their names; a server from before then sends none.
    */
-  start: { title: string; intro: string; steps: AppHostingStep[]; onWebsite: string; two?: { intro?: string; steps: AppStartStep[]; link: string | null; accept: AppAcceptSetup | null; idNeeded: AppIdNeeded | null } } | null;
+  start: { title: string; intro: string; steps: AppHostingStep[]; onWebsite: string; three?: AppBigStep[]; two?: { intro?: string; steps: AppStartStep[]; link: string | null; accept: AppAcceptSetup | null; idNeeded: AppIdNeeded | null } } | null;
   /**
    * The Host Agreement as it is accepted today: opened on the website, and sent back with its version. For a host
    * who passed the identity check under an earlier Identity Check Notice, the notice in effect is in the list too:

@@ -97,6 +97,18 @@ describe("the server's answer for the Hosting screens", () => {
     const withTwo = (over: Record<string, unknown>) => ({ ...hosting(), start: { ...hosting().start, two: { ...two, ...over } } });
     expect(isHosting(withTwo({}))).toBe(true);
     expect(isHosting(hosting())).toBe(true);
+    // plans/180-three-large-steps.md: the three large steps beside the two; a server from before them sends none.
+    const three = [
+      { key: "account", state: "done", name: "Create my account", says: "Done: Create my account" },
+      { key: "page", state: "now", name: "Set up my profile", says: "To do: Set up my profile" },
+      { key: "accept", state: "later", name: "Verify who I am and set up payouts", says: "To do: Verify who I am and set up payouts" },
+    ];
+    const withThree = (steps: unknown) => ({ ...withTwo({}), start: { ...withTwo({}).start, three: steps } });
+    expect(isHosting(withThree(three))).toBe(true);
+    expect(isHosting(withThree(three.slice(1)))).toBe(false);
+    expect(isHosting(withThree([three[1], three[0], three[2]]))).toBe(false);
+    expect(isHosting(withThree(three.map((step) => ({ ...step, state: "open" }))))).toBe(false);
+    expect(isHosting(withThree(three.map(({ says: _says, ...step }) => step)))).toBe(false);
     expect(isHosting(withTwo({ link: "/h/maya", accept: { does: "payouts", button: "Set up payouts", agree: null }, idNeeded: { line: "Your ID check is still being looked at.", button: "See my check" } }))).toBe(true);
     expect(isHosting(withTwo({ accept: null }))).toBe(true);
     // A button that starts an ID check without its notice is no answer; nor is a step of another name, or a screen the app does not have.

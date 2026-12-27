@@ -40,7 +40,8 @@ import { idNeededSaid } from "@/lib/safety/identity-said";
 import { appSetup } from "./requests";
 import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
 import { APP_NAME } from "@/lib/home/app-name";
-import { startLine, startReadings, startShown, withoutStretches } from "@/lib/home/hosting-frame-words";
+import { needsPayouts, startLine, startReadings, startShown, withoutStretches } from "@/lib/home/hosting-frame-words";
+import { threeStepsSaid } from "@/lib/profiles/three-steps";
 import { countryWayOf, moveCountries, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
@@ -158,6 +159,9 @@ export async function hostingFor(
           // (The payout account's state is what Connect last knew: this reading does not ask Stripe afresh.)
           steps: six.map((step, at) => ({ key: step.key, done: step.done, words: step.text, line: `${at + 1}. ${step.text}`, note: step.key === "payouts" ? say(said.payoutsLastKnown, { app: APP_NAME }, language) : (step.note ?? null), where: step.done ? null : (WHERE[step.key] ?? null) })),
           onWebsite: say(said.onWebsite, { app: APP_NAME }, language),
+          // The three large steps (plans/180-three-large-steps.md), as the website's Hosting page draws them: her
+          // account, which she has, then the two steps below under their names.
+          three: threeStepsSaid(language, steps, needsPayouts(facts)).map((step) => ({ key: step.key, state: step.state, name: startLine(step.said), says: withoutStretches(step.said, []) })),
           two: {
             // No sentence above the two steps any more (the founder, 25 December 2026). Sent empty, not left out: a copy
             // of the app from between plans/176 and that day takes the answer only with a text here.

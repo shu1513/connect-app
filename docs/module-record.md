@@ -26092,3 +26092,23 @@ real Google or Facebook account); the welcome step they lead to is read by `jour
 
 **Not built:** the phone apps (part 2), and a page of its own for step 2 and step 3, which the founder asked for
 while this part was being built (see the plan).
+
+## Three large steps on the phone apps' Hosting screen (plan 180, part 2; 26 December 2026)
+
+- `src/lib/app-door/hosting.ts` sends `start.three` (`AppBigStep` in `src/lib/app-door/types.ts`): "Create my
+  account", "Set up my profile", "Verify who I am and set up payouts" (or "Verify who I am" for a host with no
+  price), each "done", "now" or "later", with what a screen reader is told. `start.two` and the six steps of
+  before are sent as they were, for the copies of the app that are already installed.
+- `mobile/src/ui/big-steps.tsx` draws them; `mobile/src/app/hosting/index.tsx` puts the buttons of the two steps
+  under the second and the third, and still draws the two lines for a server that sends no `three`.
+  `mobile/src/lib/hosting-rules.ts` takes `three` only as exactly these three steps in this order.
+
+**Checked.** The app's unit tests for the answer, its types and lint; `app-hosting-check` against the running app
+(the three steps of someone with no profile); and the iPhone simulator with a new account signed in: the card
+"Getting started" shows the tick, the green line, the bold second step with its button, and the third step.
+
+**Astra's check of the code (gpt-6.3-astra, high).** "Otherwise sound", with one point, taken: *a screen reader
+could read the tick or the number by itself before the step.* The circle and the line are hidden from it; the
+step is read once, by its name ("Done: Create my account").
+
+**What was not checked.** The Android test phone, and the dark look of the card.
