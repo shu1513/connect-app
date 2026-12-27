@@ -68,6 +68,12 @@ export type Switches = {
    */
   sixCountriesOff: boolean;
   /**
+   * A price in the host's own money (plans/182-a-hosts-own-currency.md): closed until the founder opens it, also
+   * where no switch has been saved yet. "named": only the hosts in `ownCurrencyHosts` can choose.
+   */
+  ownCurrency: MembershipsSwitch;
+  ownCurrencyHosts: string[];
+  /**
    * The networks whose videos are shown as posts (plans/103-new-videos-as-posts.md, C14). Born empty, and empty
    * also where no switch has been saved yet: nothing is read from a network and no post is shown anywhere until
    * the founder names it. Every place that reads a network or shows a post asks this each time.
@@ -132,6 +138,9 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     faceCheckOff: row?.faceCheckOff ?? false,
     // The six countries are open unless the founder closed them: no row yet means open, like the column's own default.
     sixCountriesOff: row?.sixCountriesOff ?? false,
+    // A price in the host's own money is closed until the founder opens it: no row yet means off, like the column's own default.
+    ownCurrency: asPosition(row?.ownCurrency),
+    ownCurrencyHosts: (row?.ownCurrencyHosts ?? "").split(",").filter(Boolean),
     // Posts from YouTube are on unless the founder unticked it: no row yet means "youtube", like the column's own default.
     postsNetworks: readNetworks(row ? row.postsNetworks : "youtube"),
     textPosts: row?.textPosts ?? false,
@@ -165,6 +174,8 @@ export async function setSwitches(values: Partial<Omit<Switches, "pageVisitsOnAt
     ...(values.accountDeletion !== undefined ? { accountDeletion: values.accountDeletion } : {}),
     ...(values.faceCheckOff !== undefined ? { faceCheckOff: values.faceCheckOff } : {}),
     ...(values.sixCountriesOff !== undefined ? { sixCountriesOff: values.sixCountriesOff } : {}),
+    ...(values.ownCurrency !== undefined ? { ownCurrency: asPosition(values.ownCurrency) } : {}),
+    ...(values.ownCurrencyHosts !== undefined ? { ownCurrencyHosts: [...new Set(values.ownCurrencyHosts)].join(",") } : {}),
     ...(values.postsNetworks !== undefined ? { postsNetworks: readNetworks(values.postsNetworks.join(",")).join(",") } : {}),
     ...(values.textPosts !== undefined ? { textPosts: values.textPosts } : {}),
     ...(values.postResults !== undefined ? { postResults: values.postResults } : {}),
@@ -196,6 +207,16 @@ export async function setPageVisits(on: boolean, now: Date = new Date()): Promis
  */
 export async function sixCountriesOpen(reader: Pick<typeof db, "select"> = db): Promise<boolean> {
   return !(await switches(reader)).sixCountriesOff;
+}
+
+/**
+ * Can this host choose her own money for her price (plans/182-a-hosts-own-currency.md)? "everyone", or "named"
+ * with this host on the list. `hostId` null: someone who applies and has no profile yet, who can only be covered
+ * by "everyone". Read in the step that saves her price as well as by the page that draws the choice.
+ */
+export async function ownCurrencyOnFor(hostId: string | null, reader: Pick<typeof db, "select"> = db): Promise<boolean> {
+  const { ownCurrency, ownCurrencyHosts } = await switches(reader);
+  return ownCurrency === "everyone" || (ownCurrency === "named" && hostId !== null && ownCurrencyHosts.includes(hostId));
 }
 
 /**

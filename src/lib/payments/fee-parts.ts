@@ -88,6 +88,18 @@ const homeIn = (view: FeeWordsView, inside: Language): string => (inside === ENG
 const partIn = (partCents: number, wholeCents: number, inside: Language): string => (wholeCents > 0 ? percentIn(Math.round((partCents * 1000) / wholeCents) * 10, inside) : "");
 
 /**
+ * What a collection of earnings costs, as one sentence: "Each collection costs 25 cents, which is Stripe's
+ * charge.", and in a money where Stripe's charge grows with the amount (Australian dollars, plans/182, decision
+ * 9) "Each collection costs 0.25% plus 25 cents, which is Stripe's charge." Said to a host before she earns
+ * anything (the founder, 27 December 2026): among her fee lines, and under her country on the sign-up form.
+ */
+export function feeCollectionSaid(terms: FeeSentences, view: FeeWordsView = CONNECT_WAY_VIEW, language: Language = ENGLISH): string {
+  const limits = priceLimitsOf(view.currency);
+  if (limits.payoutFeeBps === 0) return filled(terms.rule.collection, FEE_TERMS.rule.collection, language, () => ({ cents: limits.payoutFeeCents }));
+  return filled(terms.rule.collectionWithPercent, FEE_TERMS.rule.collectionWithPercent, language, (inside) => ({ percent: percentIn(limits.payoutFeeBps, inside), cents: limits.payoutFeeCents }));
+}
+
+/**
  * The fee in words, for the lines behind "Fees and how I am paid" (the website and the phone apps): one whole
  * sentence each. The numbers are read from the terms the code charges by, so a sentence cannot drift from them.
  * `terms`: the area "fee-terms" as handed out for the reader.
@@ -104,7 +116,7 @@ export function feeRuleLinesSaid(terms: FeeSentences, view: FeeWordsView = CONNE
     ...(view.exchangeIncluded ? [terms.rule.exchange] : []),
     ...(dearer.length === 1 ? [one("cardOutside", (inside) => ({ home: homeIn(view, inside), more: percentIn(dearer[0].bps, inside) }))] : []),
     ...(dearer.length === 2 ? [one("cardsNearAndElsewhere", (inside) => ({ home: homeIn(view, inside), near: percentIn(dearer[0].bps, inside), far: percentIn(dearer[1].bps, inside) }))] : []),
-    one("collection", () => ({ cents: priceLimitsOf(view.currency).payoutFeeCents })),
+    feeCollectionSaid(terms, view, language),
   ];
 }
 

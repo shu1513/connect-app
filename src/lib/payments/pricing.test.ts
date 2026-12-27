@@ -11,6 +11,7 @@ import {
   HIGHEST_TOP_PRICE_PER_15_CENTS,
   hostPriceProblem,
   asPriceCurrency,
+  collectionChargeOf,
   isPriceCurrency,
   MAX_PRICE_PER_15_CENTS,
   MIN_CHARGE_CENTS,
@@ -381,13 +382,13 @@ describe("a price in a money of its own (plans/182, part 1)", () => {
   });
 
   it("the limits in US dollars are the numbers the code has always read by name, and nobody who names no money gets others", () => {
-    const dollars = { minChargeCents: MIN_CHARGE_CENTS, minPricePer15Cents: MIN_PRICE_PER_15_CENTS, maxPricePer15Cents: MAX_PRICE_PER_15_CENTS, highestTopPricePer15Cents: HIGHEST_TOP_PRICE_PER_15_CENTS, stripeMaxChargeCents: STRIPE_MAX_CHARGE_CENTS, payoutFeeCents: PAYOUT_FEE_CENTS };
+    const dollars = { minChargeCents: MIN_CHARGE_CENTS, minPricePer15Cents: MIN_PRICE_PER_15_CENTS, maxPricePer15Cents: MAX_PRICE_PER_15_CENTS, highestTopPricePer15Cents: HIGHEST_TOP_PRICE_PER_15_CENTS, stripeMaxChargeCents: STRIPE_MAX_CHARGE_CENTS, payoutFeeCents: PAYOUT_FEE_CENTS, payoutFeeBps: 0 };
     expect(priceLimitsOf("usd")).toEqual(dollars);
     expect(priceLimitsOf()).toEqual(dollars);
   });
 
-  it("in Australian dollars the numbers are the same: A$1.00 to A$1,000.00, A$2,500.00 at most for one host, A$0.50 Stripe's smallest charge, 25 cents for a collection", () => {
-    expect(priceLimitsOf("aud")).toEqual({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25 });
+  it("in Australian dollars the numbers are the same: A$1.00 to A$1,000.00, A$2,500.00 at most for one host, A$0.50 Stripe's smallest charge; a collection costs Stripe's 0.25% and 25 cents", () => {
+    expect(priceLimitsOf("aud")).toEqual({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25, payoutFeeBps: 25 });
   });
 
   it("a money a price cannot be in has no limits: it is refused, never judged by another money's numbers", () => {
@@ -446,9 +447,53 @@ describe("a price in a money of its own (plans/182, part 1)", () => {
 
   it("a collection of Australian-dollar shares takes the Australian collection charge once, from the largest share", () => {
     const shares = [{ id: "a", shareCents: 7678 }, { id: "b", shareCents: 7530 }];
-    expect(collectionAmounts(shares, { currency: "aud" })).toEqual([{ id: "a", amountCents: 7653, payoutFeeCents: 25 }, { id: "b", amountCents: 7530, payoutFeeCents: 0 }]);
+    // A$152.08 in all: 0.25% is 38.02 cents, rounded up to 39, and 25: 64 cents (decision 9).
+    expect(collectionAmounts(shares, { currency: "aud" })).toEqual([{ id: "a", amountCents: 7614, payoutFeeCents: 64 }, { id: "b", amountCents: 7530, payoutFeeCents: 0 }]);
     expect(collectionAmounts([{ id: "a", shareCents: 25 }], { currency: "aud" })).toBeNull();
     expect(collectionAmounts([{ id: "a", shareCents: 25 }], { currency: "aud", wholeIfSmall: true })).toEqual([{ id: "a", amountCents: 25, payoutFeeCents: 0 }]);
     expect(collectionAmounts(shares)).toEqual(collectionAmounts(shares, { currency: "usd" }));
+    expect(collectionAmounts(shares)).toEqual([{ id: "a", amountCents: 7653, payoutFeeCents: 25 }, { id: "b", amountCents: 7530, payoutFeeCents: 0 }]);
+  });
+});
+
+describe("what a collection costs, by the money it is in (plans/182, decision 9)", () => {
+  it("US dollars: 25 cents whatever the amount, as it always was", () => {
+    for (const total of [0, 26, 1238, 7530, 5_000_000]) expect(collectionChargeOf(total), String(total)).toBe(25);
+    expect(collectionChargeOf(7530, "usd")).toBe(25);
+    expect(collectionAmounts([{ id: "a", shareCents: 7530 }])).toEqual([{ id: "a", amountCents: 7505, payoutFeeCents: 25 }]);
+    expect(collectionAmounts([{ id: "a", shareCents: 7530 }], { currency: "usd" })).toEqual([{ id: "a", amountCents: 7505, payoutFeeCents: 25 }]);
+  });
+
+  it("Australian dollars: Stripe's own price for a payment to a bank, 0.25% and 25 cents, so Connect pays none of it", () => {
+    // A$75.30: 0.25% is 18.8 cents, rounded up to 19, and 25: 44 cents.
+    expect(collectionChargeOf(7530, "aud")).toBe(44);
+    expect(collectionChargeOf(100, "aud")).toBe(26);
+    expect(collectionChargeOf(0, "aud")).toBe(25);
+    expect(collectionChargeOf(100_000, "aud")).toBe(275);
+    // Never less than what Stripe takes on what then reaches the bank (its 0.25% rounded either way, and 25 cents).
+    for (let total = 30; total <= 300_000; total += 7) {
+      const charge = collectionChargeOf(total, "aud");
+      const stripes = Math.ceil(((total - charge) * 25) / 10_000) + 25;
+      if (charge < stripes) throw new Error(`A$${total / 100}: ${charge} cents taken, Stripe takes ${stripes}`);
+    }
+  });
+
+  it("a collection in Australian dollars takes that charge once, from the largest share", () => {
+    expect(collectionAmounts([{ id: "a", shareCents: 7530 }], { currency: "aud" })).toEqual([{ id: "a", amountCents: 7486, payoutFeeCents: 44 }]);
+    // Two shares, A$75.30 and A$13.87: 0.25% of A$89.17 is 22.3 cents, rounded up to 23, and 25: 48 cents.
+    expect(collectionAmounts([{ id: "b", shareCents: 1387 }, { id: "a", shareCents: 7530 }], { currency: "aud" })).toEqual([{ id: "b", amountCents: 1387, payoutFeeCents: 0 }, { id: "a", amountCents: 7482, payoutFeeCents: 48 }]);
+    // 26 cents or less is not worth collecting: the charge would take all of it.
+    expect(collectionAmounts([{ id: "a", shareCents: 26 }], { currency: "aud" })).toBeNull();
+    expect(collectionAmounts([{ id: "a", shareCents: 27 }], { currency: "aud" })).toEqual([{ id: "a", amountCents: 1, payoutFeeCents: 26 }]);
+    // Many small shares: the charge is more than the largest share, and is still taken whole (Connect pays none of it).
+    const small = Array.from({ length: 400 }, (_, at) => ({ id: `s${String(at).padStart(3, "0")}`, shareCents: 100 }));
+    const sent = collectionAmounts(small, { currency: "aud" })!;
+    expect(collectionChargeOf(40_000, "aud")).toBe(125);
+    expect(sent.reduce((sum, one) => sum + one.payoutFeeCents, 0)).toBe(125);
+    expect(sent.reduce((sum, one) => sum + one.amountCents, 0)).toBe(40_000 - 125);
+    expect(sent.slice(0, 3)).toEqual([{ id: "s000", amountCents: 0, payoutFeeCents: 100 }, { id: "s001", amountCents: 75, payoutFeeCents: 25 }, { id: "s002", amountCents: 100, payoutFeeCents: 0 }]);
+    expect(collectionAmounts([{ id: "a", shareCents: 20 }, { id: "b", shareCents: 20 }], { currency: "aud" })).toEqual([{ id: "a", amountCents: 0, payoutFeeCents: 20 }, { id: "b", amountCents: 14, payoutFeeCents: 6 }]);
+    // A closed account's small rest is sent whole, as in US dollars.
+    expect(collectionAmounts([{ id: "a", shareCents: 26 }], { currency: "aud", wholeIfSmall: true })).toEqual([{ id: "a", amountCents: 26, payoutFeeCents: 0 }]);
   });
 });

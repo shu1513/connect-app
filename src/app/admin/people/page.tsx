@@ -4,7 +4,6 @@ import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { db, schema } from "@/db";
 import { readNotice } from "@/lib/notice";
-import { formatMoney } from "@/lib/payments/access";
 import { hostCountryName } from "@/lib/profiles/countries";
 import { languageNames } from "@/lib/profiles/languages";
 import { photosForAdmin } from "@/lib/profiles/photo";
@@ -18,7 +17,8 @@ import { identityState } from "@/lib/safety/identity";
 import { switches } from "@/lib/safety/switches";
 import { requireAdmin } from "@/lib/session";
 import { RULES } from "@/lib/terms";
-import { MAX_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
+import { asPriceCurrency, topPriceOf } from "@/lib/payments/pricing";
+import { moneyText } from "@/lib/home/money";
 import { closeAccountAction, decideProfileAction, identityAsideAction, idMoveAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction, takeAccountOffAction, takeCallsAgainAsAdminAction } from "./actions";
 import { AdminFrame } from "../admin-frame";
 import { peoplePage } from "@/lib/admin/people";
@@ -450,13 +450,13 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                 .sort((a, b) => a.profile.displayName.localeCompare(b.profile.displayName))
                 .map(({ profile }) => (
                   <option key={profile.userId} value={profile.userId}>
-                    {profile.displayName} @{profile.handle}: price {formatMoney(profile.pricePer15Cents)}, top price {formatMoney(topPriceOf(profile))}
+                    {profile.displayName} @{profile.handle}: price {moneyText(profile.pricePer15Cents, profile.priceCurrency)}, top price {moneyText(topPriceOf(profile, asPriceCurrency(profile.priceCurrency)), profile.priceCurrency)}
                   </option>
                 ))}
             </select>
           </label>
           <label className="block">
-            Top price per 15 minutes, in US dollars
+            Top price per 15 minutes, in the money of that host&apos;s price (a number only)
             <input
               name="topPrice"
               type="text"
@@ -470,7 +470,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
             Save the top price
           </button>
           <button type="submit" name="takeAway" value="1" className={button}>
-            Put back to {formatMoney(MAX_PRICE_PER_15_CENTS)}
+            Put back to every host&apos;s top price
           </button>
         </form>
       )}
@@ -478,8 +478,8 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
         <ul className="mt-3 space-y-1 text-sm" data-top-prices>
           {raised.map(({ profile, email }) => (
             <li key={profile.userId}>
-              {profile.displayName} <span className="opacity-70">@{profile.handle}</span>, {email}: up to {formatMoney(topPriceOf(profile))} per 15 minutes. Their price now:{" "}
-              {formatMoney(profile.pricePer15Cents)}.
+              {profile.displayName} <span className="opacity-70">@{profile.handle}</span>, {email}: up to {moneyText(topPriceOf(profile, asPriceCurrency(profile.priceCurrency)), profile.priceCurrency)} per 15 minutes. Their price now:{" "}
+              {moneyText(profile.pricePer15Cents, profile.priceCurrency)}.
             </li>
           ))}
         </ul>

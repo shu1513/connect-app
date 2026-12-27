@@ -1156,6 +1156,13 @@
       "when": 1798403031312,
       "tag": "0164_hosts_own_currency",
       "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1798405221336,
+      "tag": "0165_own_currency_switch",
+      "breakpoints": true
     }
   ]
 }

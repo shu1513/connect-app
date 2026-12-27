@@ -1,6 +1,6 @@
 # Plan 182: a host's own currency
 
-**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 3 are built (nothing
+**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 4 are built (nothing
 visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
@@ -71,10 +71,18 @@ Yes. And three more things he said the same day (27 December 2026):
 8. **The limits in Australian dollars: the same numbers as today.** A$1.00 to A$1,000.00 for 15 minutes, and up
    to A$2,500.00 for a host the founder allows more. An Australian dollar is worth less than a US dollar, so
    Connect's risk gets smaller, not larger. The same for a tip (A$2.00 or more).
-9. **What a collection of earnings costs Tom.** Today it is 25 US cents, turned into his money at the rate of a
-   payment. With no exchange there is no rate. Recommended: the fixed amount Stripe itself states for a payment
-   to a bank in his country, which Stripe's Australian price list gives as A$0.25. (Astra suggested A$0.40, which
-   is about 25 US cents.) It waits for Stripe's answer about what a payout really costs Connect there.
+9. **What a collection of earnings costs Tom: decided by the founder (27 December 2026).** "We can not lose that
+   money": Tom pays what Stripe really charges for moving his earnings to his bank, and Connect pays none of it.
+   Stripe's Australian price list gives 0.25% of the payment and A$0.25, so a collection of A$75.30 costs him 44
+   cents, not a flat 25. Stripe sends that bill to Connect, not to Tom, so the app takes it out of his
+   collection: worked out from Stripe's published rate on everything he collects, rounded up to a whole cent, so
+   it is never less than Stripe's bill (and at most a cent more). He is told ahead of time (the founder: "so Tom is clear about this"): among his fee lines ("Each
+   collection costs 0.25% plus 25 cents, which is Stripe's charge."), under his country when he starts, and as
+   the exact amount before he confirms a collection (part 9). The numbers are each country's own (the founder:
+   "people in different countries may get different things"): a US dollar price keeps its 25 cents, and each
+   later country gets the numbers of Stripe's price list there. Stripe's written answer on the exact figure is
+   still asked for. *One point for the founder:* a host of the six whose price is in US dollars pays 25 US cents
+   today (plan 78), and Stripe charges for her payout by her country's list too; not changed here.
 10. **Whether the rough figure is built on its own, earlier.** It needs nothing else in this plan, and it would
     already help a customer abroad who looks at a US host's dollar price. Recommended: build it last, unless
     customers abroad ask.
@@ -318,9 +326,8 @@ the member price's "less for the host" figure (`membership/host-page.ts`, part 7
   twice) is false for an Australian-dollar payment: it needs its own-money reading, on the website and in the
   apps.
 - Not taken: a way of working out the fee of its own for Australian dollars (Stripe's and Connect's part rounded
-  apart); the cent of rounding is the same as in US dollars today. "Each collection costs 25 cents, which is
-  Stripe's charge" stays as the founder worded it (7 December 2026); whether 25 cents cover it is the question to
-  Stripe above, in both moneys.
+  apart); the cent of rounding is the same as in US dollars today. (The collection sentence and charge for
+  Australian dollars were changed afterwards by the founder's decision 9, in part 4.)
 
 **Part 4. Tom chooses and types his price.** One small bar with two words, "A$" and "US$", at the price field:
 on the screen "My price" of step 2 when he starts (`src/app/start/profile-screens.tsx`; plan 181), where his
@@ -328,6 +335,59 @@ country is asked on the same screen, and on his Hosting page (`src/app/host/`, `
 `mobile/src/hosting/`). The two words follow the country he picked himself; the bar is not there for a country
 without the choice. `profiles/profiles.ts`, `price-changes.ts`: decision 7 and the allowed currency are checked
 on the server when he saves. The founder's top price for one host carries its currency.
+
+*Part 4 as built (27 December 2026).* The founder's switch: `site_switches.own_currency` ("off", "named",
+"everyone"; born "off") with `own_currency_hosts`, read by `ownCurrencyOnFor` (`safety/switches.ts`). It has no
+place on the founder's settings page yet, on purpose: that comes with the last part, so nobody opens the choice
+while a customer would still be charged in US dollars. `profiles/price-currency.ts` is the one place that says
+who has the choice: her country has a money of its own on the fee list, the switch is open for her, and nothing
+with an amount stands with her yet (a request that was sent or whose card step is open, a call, a membership she
+offers or has, a contribution to a project or a thank-you, a debt: decision 7; a request dropped before its card
+was entered never reached her and fixes nothing, as for her country in plan 83). `createHostProfile` and `updateHostProfile` take `priceCurrency`; without it a new profile is
+in US dollars and an existing one keeps its money (an older app, a form without the bar). Anything else than her
+choice is refused with one sentence, "The currency of your price cannot be changed." Her price is judged by the
+limits of its money and refused in its words ("…at least A$1.00…"). With another money a top price of her own
+from the founder is taken away (it was an amount in the money she had), and no line is written for her price
+graph; a later change of price writes its line with its money. `setTopPrice` judges and says a top price in the
+money of her price; so do the founder's people page and the email about a lowered price.
+
+The screens: `src/components/price-field.tsx`, the field with its label and, where she has the choice, one small
+bar "A$ | US$" (her own money first, and chosen first when she picks her country). On `/start` ("My price") the
+bar follows the country she picks; on the Hosting page it stands while she still has the choice. The label says
+the money ("Price per 15 minutes, in Australian dollars (at least A$1)"). In the phone apps the same bar
+(`mobile/src/ui/two-words.tsx`, moved out of "Insights") on the profile form; the door sends `form.price.money`
+and takes `priceCurrency`.
+
+The collection charge (decision 9, the founder on 27 December 2026): `collectionChargeOf` in `pricing.ts`. In
+Australian dollars it is 0.25% of what is collected, rounded up, and 25 cents; in US dollars 25 cents as before.
+It is taken whole: where the largest share cannot carry it, the rest comes from the next largest (in US dollars
+it is still one share's, as always). One exception stays as the Host Agreement has it (7.7): a closed account's
+rest of no more than the charge is sent whole.
+She is told ahead of time: the last of her fee lines reads "Each collection costs 0.25% plus 25 cents, which is
+Stripe's charge.", and the same sentence stands in the note under her country once she chose its own money
+(`signUpOwnMoneyNotesSaid`, with her fee worked out in that money). The exact amount before she confirms a
+collection is part 9, which also takes the charge.
+
+Checked: unit tests; `scripts/own-currency-check.ts` on a private database (switch closed, by name, for
+everyone; the choice gone after a first call; the top price; the price graph); and in a browser on that
+database: the bar on "My price" follows the country, a profile was made at A$45.00, and the Hosting page shows
+"At A$45.00 per 15 minutes you get A$43.06 with a card from Australia."
+
+*Astra's check of part 4 (ready with changes).* Taken: the charge taken whole from many small shares; a dropped
+card-step request no longer fixes her money; the money of a new profile is checked inside its own step, for the
+country that is saved; the bar only once the page's script runs, with a label of its own for a screen reader;
+what stands under the price about her saved money is taken away while another one is picked (website and apps);
+the tab keeps the money that is shown; the app keeps her pick only while the bar still offers it; the founder's
+top-price form no longer says "US dollars". Not taken: a lock between the founder's switch and a save that is on
+its way (a profile made in the moment the switch is closed keeps its money, and closing takes no host's money
+away anyway). For part 9: `collect.ts` (three places), `own-account-collect.ts` (it expects one share to carry
+the charge) and `become-words.ts` still read the flat charge, and the flat 25 cents is named in
+`collect-refusals.ts`, `earnings-box-words.ts`, `payout-email-words.ts` and `delete-words.ts`.
+
+For the parts that follow: every step that writes a promise must read the money of her price in its own step (a
+request written at the very moment she changes her money keeps the money it was written in, and nothing else
+breaks: a promise keeps its money). Until part 5 her public page still writes her price with a plain "$".
+`changeOwnCountry` and a move still leave the money of her price alone: part 11.
 
 **Part 5. The price Mia and Sam agree to.** From Tom's page through his posts, calendar, offered and kept
 times, requests and the card step: `booking/book-page.ts`, `bookings.ts`, `book-words.ts`, `now-page.ts`,
@@ -426,7 +486,7 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 4 to 14.** Parts 1 to 3 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
+- **Parts 5 to 14.** Parts 1 to 4 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
   currency, no price or payment is in Australian dollars, and no page changed. Opening also waits for Stripe's
   written answers above.
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does

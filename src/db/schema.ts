@@ -845,6 +845,14 @@ export const siteSwitches = pgTable("site_switches", {
    */
   sixCountriesOff: boolean("six_countries_off").notNull().default(false),
   /**
+   * A price in the host's own money (plans/182-a-hosts-own-currency.md): "off", "named" (open for the hosts in
+   * ownCurrencyHosts only) or "everyone". Born "off": no host can choose another money than US dollars until the
+   * founder opens it. Closing it again takes no host's money away: a price already in her own money stays.
+   */
+  ownCurrency: text("own_currency").notNull().default("off"),
+  /** The account IDs of the hosts the founder named for it, separated by commas. Only read when ownCurrency is "named". */
+  ownCurrencyHosts: text("own_currency_hosts").notNull().default(""),
+  /**
    * No longer read (the founder's decision of 6 December 2026): a call now of a host who charges is always paid for
    * after the call (plans/85-call-now-pay-after.md), with no switch. The column stays so that no database step is
    * needed for taking a tick box away.

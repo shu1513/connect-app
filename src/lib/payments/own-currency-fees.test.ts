@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { HOST_COUNTRIES, SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { ownCurrencyWords, ownCurrencySaid } from "@/lib/profiles/currency-words";
-import { feeExampleWords, feeParts, feeRuleWords, feeShortWords } from "./fee-parts";
+import { feeExampleWords, feeParts, feeRuleLinesSaid, feeRuleWords, feeShortWords } from "./fee-parts";
 import { FEE_TERMS } from "./fee-terms";
-import { exactTipTermsFor, feeTermsOnCard, feeWordsViewFor, hostWayFeeCents, hostWayTipTerms, ownCurrencyOf, paymentTermsFor, priceCurrenciesOf } from "./pay-way";
+import { exactTipTermsFor, feeTermsOnCard, feeWordsViewFor, hostWayFeeCents, hostWayTipTerms, ownCurrencyOf, paymentTermsFor, priceCurrenciesOf, signUpFeeNotes, signUpOwnMoneyNotesSaid } from "./pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -143,7 +143,7 @@ describe("Tom's fee in his own words and money (plans/182, part 3)", () => {
     const rules = feeRuleWords(view);
     expect(rules).toContain("The fee is 3.65% plus 30 cents per paid call");
     expect(rules).toContain("A card from outside Australia costs another 1.85%.");
-    expect(rules).toContain("Each collection costs 25 cents");
+    expect(rules).toContain("Each collection costs 0.25% plus 25 cents");
     expect(rules).not.toContain(FEE_TERMS.rule.exchange);
     expect(feeShortWords(4000, view)).toBe("At A$40.00 per 15 minutes you get A$38.24 with a card from Australia.");
   });
@@ -162,5 +162,26 @@ describe("Tom's fee in his own words and money (plans/182, part 3)", () => {
     expect(ownCurrencySaid(FEE_TERMS, "AU", "en", "aud")).toBeNull();
     // Another money than her country's own changes nothing: it cannot be hers.
     expect(ownCurrencySaid(FEE_TERMS, "GB", "en", "aud")).toBe(ownCurrencyWords("GB"));
+  });
+});
+
+describe("what a host is told ahead of time about a collection (the founder, 27 December 2026)", () => {
+  it("among her fee lines: each money's own charge, and never Australia's numbers for a US dollar price", () => {
+    const last = (lines: string[]) => lines[lines.length - 1];
+    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU", "aud")))).toBe("Each collection costs 0.25% plus 25 cents, which is Stripe's charge.");
+    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU")))).toBe("Each collection costs 25 cents, which is Stripe's charge.");
+    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("US")))).toBe("Each collection costs 25 cents, which is Stripe's charge.");
+    expect(last(feeRuleLinesSaid(FEE_TERMS))).toBe("Each collection costs 25 cents, which is Stripe's charge.");
+    for (const { code } of [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES]) expect(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor(code)).join(" "), code).not.toContain("0.25%");
+  });
+
+  it("under her country when she starts, once she chose its own money: her fee in that money, and the collection charge", () => {
+    const notes = signUpOwnMoneyNotesSaid(FEE_TERMS);
+    expect(Object.keys(notes)).toEqual(["AU"]);
+    expect(notes.AU).toContain("of a 15-minute call at A$20.00, paid with a card from Australia, you get A$18.97");
+    expect(notes.AU).toContain("Each collection costs 0.25% plus 25 cents, which is Stripe's charge.");
+    // Nothing is exchanged, so nothing says so; the US dollar note of the same country is left as it was.
+    expect(notes.AU).not.toMatch(/convert|turning dollars|US dollars/i);
+    expect(signUpFeeNotes().AU).not.toContain("0.25%");
   });
 });

@@ -23,7 +23,7 @@ import { hoursGridSaid } from "@/lib/hours-grid-said";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice, withNotice } from "@/lib/notice";
 import { feeSaidIn } from "@/lib/payments/fee-said";
-import { MAX_PRICE_PER_15_CENTS, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
+import { newPriceField, priceFieldOf } from "@/lib/profiles/price-currency";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
 import { accountsSaid } from "@/lib/profiles/accounts-said";
 import { countryChoicesIn, hostCountries } from "@/lib/profiles/countries";
@@ -125,8 +125,20 @@ export default async function StartPage(props: PageProps<"/start">) {
     // says so before she applies (plans/129-customers-connect-accounts.md; the Privacy Policy promises it).
     const connectedBefore = !profile && accounts.some(countsForLive);
     const ownLanguage = HOST_LANGUAGES.some((one) => one.code === language) ? [language] : [];
+    // The money of her price (plans/182, part 4): a host there is has hers, and the choice while it is still open
+    // to her; someone who applies gets the choice of the country she picks, where the founder opened it.
+    const fees = feeSaidIn(language);
+    const field = profile ? await priceFieldOf(db, profile) : null;
+    const fresh = profile ? null : await newPriceField(hostCountries(sixOpen));
+    const guessed = profile ? "" : (guessHostCountry({ timeZone: user.timeZone, network: networkCountry(await headers()), sixOpen }) ?? "");
+    const money = {
+      byCountry: field ? (field.choices.length > 1 ? { [profile!.country]: field.choices } : {}) : fresh!.byCountry,
+      labels: mine.priceLabels,
+      limits: field ? field.limits : fresh!.limits,
+      countryFees: fees.countryNotesOwnMoney(),
+    };
     const start = profile
-      ? { displayName: profile.displayName, handle: profile.handle, about: profile.about ?? "", languages: [...profile.languages], price: (profile.pricePer15Cents / 100).toFixed(2), country: profile.country, sellerKind: sellerKindOf(profile) ?? "" }
+      ? { displayName: profile.displayName, handle: profile.handle, about: profile.about ?? "", languages: [...profile.languages], price: (profile.pricePer15Cents / 100).toFixed(2), priceCurrency: field!.currency, country: profile.country, sellerKind: sellerKindOf(profile) ?? "" }
       : {
           displayName: user.name,
           // An address made from her name that nobody has at this moment; she can type her own over it.
@@ -135,8 +147,10 @@ export default async function StartPage(props: PageProps<"/start">) {
           // The language she reads the app in is ticked to begin with; she sees it named, and can change it.
           languages: ownLanguage,
           price: "20",
+          // Her own country's money first, where she has the choice.
+          priceCurrency: fresh!.byCountry[guessed]?.[0]?.value ?? "usd",
           // Her own country first, as far as it can be guessed from her time zone or her network (profiles/country-guess.ts).
-          country: guessHostCountry({ timeZone: user.timeZone, network: networkCountry(await headers()), sixOpen }) ?? "",
+          country: guessed,
           sellerKind: "",
         };
     card = (
@@ -153,7 +167,6 @@ export default async function StartPage(props: PageProps<"/start">) {
             about: mine.about(ABOUT_MAX),
             languages: mine.said.languages,
             languagesChoose: mine.languagesChoose,
-            price: mine.priceLabel,
             countryAsk: mine.said.countryAsk,
             countryChoose: mine.said.countryChoose,
             sellerQuestion: terms.sellerQuestion,
@@ -171,10 +184,11 @@ export default async function StartPage(props: PageProps<"/start">) {
           made={Boolean(profile)}
           owner={user.id}
           addressStart={hostPageAddress("").replace(/^https?:\/\//, "")}
-          limits={{ nameMin: NAME_MIN, nameMax: NAME_MAX, aboutMax: ABOUT_MAX, priceMin: MIN_PRICE_PER_15_CENTS / 100, priceMax: (profile ? topPriceOf(profile) : MAX_PRICE_PER_15_CENTS) / 100, handleMin: HANDLE_MIN, handleMax: HANDLE_MAX, languagesMost: MAX_LANGUAGES }}
+          money={money}
+          limits={{ nameMin: NAME_MIN, nameMax: NAME_MAX, aboutMax: ABOUT_MAX, handleMin: HANDLE_MIN, handleMax: HANDLE_MAX, languagesMost: MAX_LANGUAGES }}
           languageList={HOST_LANGUAGES.map(({ code, name }) => ({ code, name }))}
           countries={countryChoicesIn(hostCountries(sixOpen), mine.language)}
-          countryFees={feeSaidIn(language).countryNotes(sixOpen)}
+          countryFees={fees.countryNotes(sixOpen)}
         >
           {!profile && (
             <>

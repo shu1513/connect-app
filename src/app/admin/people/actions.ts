@@ -15,8 +15,8 @@ import { withNotice } from "@/lib/notice";
 import { closeAccount, reopenAccount } from "@/lib/profiles/closing";
 import { lockPhotoAsFounder, recordPhotoReportMade, removePhotoAsFounder } from "@/lib/profiles/photo";
 import { ContributionError, readSum } from "@/lib/contributions/rules";
-import { formatMoney } from "@/lib/payments/access";
-import { MAX_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
+import { priceLimitsOf } from "@/lib/payments/pricing";
+import { moneyText } from "@/lib/home/money";
 import { decideProfile, ProfileError, setTopPrice, takeAccountOff } from "@/lib/profiles/profiles";
 import { errorSummary } from "@/lib/email";
 import { recordAdminAction } from "@/lib/safety/audit";
@@ -177,7 +177,7 @@ export async function setTopPriceAction(formData: FormData) {
     const userId = String(formData.get("userId") ?? "");
     if (!userId) throw new ProfileError("Choose a host first. Nothing was changed.");
     const takeAway = formData.get("takeAway") === "1";
-    if (!takeAway && typed === "") throw new ProfileError(`Type the top price first. To take a host's higher top price away, press "Put back to ${formatMoney(MAX_PRICE_PER_15_CENTS)}". Nothing was changed.`);
+    if (!takeAway && typed === "") throw new ProfileError(`Type the top price first. To take a host's higher top price away, press "Put back to every host's top price". Nothing was changed.`);
     // "Put back" uses nothing of what stands in the field. Otherwise the amount is read by the app's one strict reader of
     // dollars and cents ("2000", "$2,000", "1500.50"); anything else ("20,00", "2e3", "abc") is refused, never guessed.
     let topPricePer15Cents: number | null = null;
@@ -191,12 +191,13 @@ export async function setTopPriceAction(formData: FormData) {
     }
     const done = await setTopPrice({ userId, topPricePer15Cents, by: admin.id });
     notice =
-      (done.topPricePer15Cents === MAX_PRICE_PER_15_CENTS
-        ? `${done.displayName} is back to the top price of every host, ${formatMoney(MAX_PRICE_PER_15_CENTS)} per 15 minutes.`
-        : `${done.displayName} can now charge up to ${formatMoney(done.topPricePer15Cents)} per 15 minutes.`) +
+      // (Her top price is in the money of her price, plans/182: said in it.)
+      (done.topPricePer15Cents === priceLimitsOf(done.currency).maxPricePer15Cents
+        ? `${done.displayName} is back to the top price of every host, ${moneyText(done.topPricePer15Cents, done.currency)} per 15 minutes.`
+        : `${done.displayName} can now charge up to ${moneyText(done.topPricePer15Cents, done.currency)} per 15 minutes.`) +
       (done.priceLoweredFrom === null
         ? ""
-        : ` Their price was ${formatMoney(done.priceLoweredFrom)}, so it came down to ${formatMoney(done.topPricePer15Cents)}${done.told ? ", and they were told by email" : ". No email was sent, because their account is closed"}. Requests and calls already made keep their price.`);
+        : ` Their price was ${moneyText(done.priceLoweredFrom, done.currency)}, so it came down to ${moneyText(done.topPricePer15Cents, done.currency)}${done.told ? ", and they were told by email" : ". No email was sent, because their account is closed"}. Requests and calls already made keep their price.`);
   } catch (error) {
     notice = problem(error);
   }

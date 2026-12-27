@@ -28,6 +28,8 @@ export const HOST_PROFILE_REFUSALS = {
   priceWhole: "The price must be a whole number of cents.",
   priceAtLeast: "Your price must be at least {amount} per 15 minutes.",
   priceUpTo: "Your price can be up to {amount} per 15 minutes.",
+  /** The money of her price (plans/182): one her country does not have, or a change after her first request, member or thank-you. */
+  priceCurrency: "The currency of your price cannot be changed.",
   /** A regular price is never below what a member pays (plans/123). */
   priceUnderMembers: "Your regular price cannot be lower than your member price ({amount} per 15 minutes). Lower the member price first. Your regular price can follow when the months at the old price have ended.",
 

@@ -10,6 +10,7 @@ import { FollowersGraph } from "@/hosting/followers-graph";
 import { InsightsGraph } from "@/hosting/insights-graph";
 import { PostResult } from "@/hosting/post-result";
 import { Photo } from "@/ui/photo";
+import { TwoWords } from "@/ui/two-words";
 import { RequestsChart } from "@/hosting/requests-chart";
 import { ResultLine } from "@/posts/result-line";
 import { BackLink, Button, Heading, Loading, Notice, Page, Problem, Title, Words } from "@/ui/pieces";
@@ -143,31 +144,6 @@ export default function HostInsightsScreen() {
 }
 
 /**
- * One rounded bar that holds two words with a thin line between them: a choice of two (the founder, 23 December
- * 2026). The chosen word stands strong on the page's own colour; the other is grey on grey. As the website's
- * `TWO_WORD_BAR`. Kept small on purpose (the founder, on the first try at 44 high: "a bit too big").
- */
-function TwoWords<T extends string>({ choices, chosen, onChoose }: { choices: readonly (readonly [T, string])[]; chosen: T; onChoose: (which: T) => void }) {
-  const colors = useColors();
-  return (
-    <View style={[styles.bar, { borderColor: colors.edge }]}>
-      {choices.map(([which, label], at) => (
-        <Pressable
-          key={which}
-          accessibilityRole="button"
-          accessibilityState={{ selected: chosen === which }}
-          onPress={() => onChoose(which)}
-          hitSlop={{ top: 6, bottom: 6 }}
-          style={[styles.half, at > 0 ? { borderStartWidth: 1, borderStartColor: colors.edge } : null, chosen === which ? null : { backgroundColor: colors.line }]}
-        >
-          <Text style={[styles.word, chosen === which ? [styles.bold, { color: colors.text }] : { color: colors.soft }]}>{label}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
-/**
  * "People I talked with" (plans/161-post-results.md, part 7): the people she earned from or talked with in the graph's
  * days, the one she earned the most from first, or by the time talked. The first few, then "Show all 23". A name
  * opens the screen about that person, where there is one.
@@ -253,9 +229,6 @@ const styles = StyleSheet.create({
   parts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginStart: -16 },
   part: { flexDirection: "row", alignItems: "center", maxWidth: "100%" },
   dot: { width: 16, textAlign: "center", fontSize: type.small, lineHeight: 20 },
-  bar: { flexDirection: "row", alignSelf: "flex-start", maxWidth: "100%", borderWidth: 1, borderRadius: 999, overflow: "hidden", marginTop: 4, marginBottom: 4 },
-  half: { minHeight: 32, justifyContent: "center", paddingHorizontal: 12, flexShrink: 1 },
-  word: { fontSize: 13, lineHeight: 18 },
   order: { fontSize: type.small, lineHeight: 22 },
   other: { textDecorationLine: "underline" },
   post: { gap: 2 },
