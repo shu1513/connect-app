@@ -85,6 +85,8 @@ describe("the code in the picture's address (choice J)", () => {
       { ...shown, photoId: null },
       { ...shown, photoId: "9f8d3c1e-7a6b-4b2a-8c1d-2e3f4a5b6c7d" },
       { ...shown, pricePer15Cents: 2500 },
+      // The same number in another money is another picture (plans/182, part 5); naming US dollars changes nothing.
+      { ...shown, priceCurrency: "aud" },
       { ...shown, displayName: "Maya K" },
       { ...shown, socials: [{ label: "YouTube", name: "mayabakes" }] },
       { ...shown, socials: [{ label: "TikTok", name: "mayacooks" }] },

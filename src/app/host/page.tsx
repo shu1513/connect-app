@@ -363,7 +363,7 @@ export default async function HostPage(props: PageProps<"/host">) {
       {profile && (
       <div className={warm.parts} data-parts="page">
       {profile && (
-      <FoldPart id="profile" title={mine.said.title} value={profile.pricePer15Cents > 0 ? say(mine.said.rowPrice, { price: formatMoney(profile.pricePer15Cents) }, language) : null} open={open("profile")} said={saidIn("profile")}>
+      <FoldPart id="profile" title={mine.said.title} value={profile.pricePer15Cents > 0 ? say(mine.said.rowPrice, { price: formatMoney(profile.pricePer15Cents, profile.priceCurrency) }, language) : null} open={open("profile")} said={saidIn("profile")}>
           <>
             {/* Above the profile's own form, not inside it: the change of country is a form of its own, so that Enter in a field of the profile saves the profile. */}
             <div className="max-w-md space-y-3">

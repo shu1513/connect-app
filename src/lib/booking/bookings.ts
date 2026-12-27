@@ -1277,7 +1277,7 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
       if (!offer || !(isOrdinaryRequest(booking) ? offer.takesRequests : offer.canTakePaid)) return end("the host can no longer be booked");
       // The deadlines come from the terms fixed on this request, so the time is checked against those
       // same terms, not against whatever the host's settings are now.
-      const asAsked = { ...offer, pricePer15Cents: booking.pricePer15Cents, freeCancelMinutes: booking.freeCancelMinutes, breakMinutes: booking.breakMinutes };
+      const asAsked = { ...offer, pricePer15Cents: booking.pricePer15Cents, currency: asPriceCurrency(booking.currency), freeCancelMinutes: booking.freeCancelMinutes, breakMinutes: booking.breakMinutes };
       try {
         await checkMayAsk(tx, asAsked, booking, at);
       } catch (error) {

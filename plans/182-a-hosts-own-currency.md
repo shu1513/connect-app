@@ -405,9 +405,13 @@ after a call. The words take the money as one more, optional, value: a caller th
 dollars exactly as before, which is every host today. A request is written with the money of her price
 (`bookings.currency`), in the step that re-reads her offer under the calendar lock, so the row and the price
 are always from the same reading. The form and the phone app hand back the money they were shown
-(`seenCurrency`, `seen.currency`): if her money is another one by now, nothing is sent and the person is shown
-the new price first, the same refusal as for a changed price. An app from before this part hands back none and
-is not asked: its words came from the server and already named the money. Stripe's card field on the website
+(`seenCurrency`, `seen.currency`): if her money is another one by now, nothing is sent and the person is told
+that her price changed and to check the details again, the same refusal as for a changed price. A sending that
+names no money (an app that builds what it hands back itself) is not asked: its words came from the server and
+already named the money. In the phone app the box under her calendar reads the request's price afresh, while
+the calendar still shows the price from when her page was read: when the two differ (her price or its money
+changed in between), the box now says its own price in bold, so nobody agrees to an amount that is not in
+sight. On the website the calendar and the box are drawn from one reading of the page. Stripe's card field on the website
 is drawn for the money of the price. Search engines are told the money's three letters ("AUD").
 The smallest amount a card can be charged is read by money (`priceLimitsOf(...).minChargeCents`).
 In the apps nothing new is drawn: every amount they show a customer is a line the server writes; the one amount
@@ -418,6 +422,24 @@ with member time) is still written with a plain "$" until part 7; the emails abo
 what she earned, and the old and new price in "Insights", until part 12; a payment's own amount (a hold that was
 let go when a call moved) until part 6. None of it can show a wrong mark today: no price is in another money
 while the switch is closed.
+
+*Astra's check of part 5 (not ready as sent; ready with these).* Taken: the phone box says its price when it is
+not the calendar's; the apps' two routes refuse a money that is no string; the link preview's picture gets a
+new address when the money changes; the check script only runs with a Stripe test key and looks for the exact
+refusal; a request gone on with at its card step keeps its own money in the offer it is checked against; the
+folded profile row on Hosting and the founder's two request lists write the request's money. Not taken: making
+the website reload by itself after "her price changed" (it never did for a price; the sentence asks the person
+to look again), and a check of `askNow` in the script (it needs a host who is available now; the rule is the
+same two lines as for a request).
+
+What the later parts must not miss (Astra's list, checked): **part 6** the call written from an accepted
+request (`bookings.ts`, the insert into `calls`), `payments/hold.ts` (`paymentTermsOfCall`,
+`createPaymentForCall`), `booking/known-card.ts`, `booking/move-call.ts` (the hold let go),
+`api/app/calls/[id]/live/route.ts`, `createTestCall`; **part 7** `membership/book.ts` (both inserts into
+`bookings` take the month's money), `membership/part-words.ts`, `membership/member-words.ts` (the comparison
+with her ordinary price), the member line in `booking/request-words.ts`; **part 8** `contributions/tip-box.ts`,
+`tip-rules.ts`; **part 12** `posts/results.ts`, `home/host-calendar-words.ts`; **part 14** `booking/emails.ts`,
+and a gate for an installed app old enough to write a price itself.
 
 **Part 6. Hold, charge, more minutes, a call now.** `payments/hold.ts` already sends the payment's currency;
 the payment of a call must be written with the agreed one (today the database's `usd`). Follow it through

@@ -35,6 +35,8 @@ class Undo extends Error {}
 
 async function main() {
   requireLocalDatabase();
+  // (Part 7 asks Stripe for a card step: only ever with a test key.)
+  if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) throw new Error("This script only runs with a Stripe test key.");
   const address = new URL(process.env.DATABASE_URL ?? "");
   const database = address.pathname.replace(/^\//, "");
   // (The database driver lets "?database=" in the address win over the name in it, so an address that carries one is refused.)
@@ -148,6 +150,7 @@ async function main() {
       console.log("\n7. What a customer agrees to is in the host's money (part 5)");
       const B = await import("../src/lib/booking/bookings");
       const { BookingError } = await import("../src/lib/booking/refused");
+      const { BOOKING_REFUSALS } = await import("../src/lib/booking/refusal-words");
       const { priceSaid, ENGLISH_BOOK } = await import("../src/lib/booking/book-words");
       const bookable = async (hostId: string) => {
         await db.update(schema.hostProfiles).set({ status: "approved", hidden: false }).where(eq(schema.hostProfiles.userId, hostId));
@@ -174,13 +177,13 @@ async function main() {
         );
       const requestsOf = async (customerId: string) => db.select().from(schema.bookings).where(eq(schema.bookings.customerId, customerId));
       const wrong = await ask(sam, tom, slot(tom, 1), { pricePer15Cents: 7000, currency: "usd" });
-      check("Sam, who was shown US dollars, sends nothing: he is shown the new price first", typeof wrong === "string" && (await requestsOf(sam)).length === 0, wrong);
+      check("Sam, who was shown US dollars, sends nothing: he is shown the new price first", wrong === BOOKING_REFUSALS.termsChanged && (await requestsOf(sam)).length === 0, wrong);
       const right = await ask(sam, tom, slot(tom, 1), { pricePer15Cents: 7000, currency: "aud" });
       check("shown Australian dollars, his request is written in them: A$140.00 for 30 minutes", typeof right !== "string" && right.currency === "aud" && right.totalCents === 14_000 && right.pricePer15Cents === 7000, right);
       const older = await ask(mia, tom, slot(tom, 2), { pricePer15Cents: 7000 });
       check("an older phone app names no money: its words came from the server, and its request is in Tom's money", typeof older !== "string" && older.currency === "aud", older);
       const dollars = await ask(mia, ben, slot(ben, 3), { pricePer15Cents: 4000, currency: "aud" });
-      check("a request to Ben that was shown Australian dollars is refused", typeof dollars === "string", dollars);
+      check("a request to Ben that was shown Australian dollars is refused", dollars === BOOKING_REFUSALS.termsChanged && (await requestsOf(mia)).filter((one) => one.hostId === ben).length === 0, dollars);
       const plain = await ask(mia, ben, slot(ben, 3), { pricePer15Cents: 4000, currency: "usd" });
       check("and one shown US dollars is written in US dollars, as always", typeof plain !== "string" && plain.currency === "usd" && plain.totalCents === 8000, plain);
     } finally {

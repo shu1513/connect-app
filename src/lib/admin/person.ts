@@ -133,7 +133,7 @@ export type CallRow = Other & {
   memberTimeBack: boolean;
 };
 /** `payAfter`: a call with no fixed length, paid by the minute after it. Its `totalCents` is only its first stretch, so its price is its rate. */
-export type RequestRow = Other & { id: string; startsAt: Date; totalCents: number; payAfter: boolean; pricePer15Cents: number; stage: string };
+export type RequestRow = Other & { id: string; startsAt: Date; totalCents: number; payAfter: boolean; pricePer15Cents: number; /** The money the request was made in (plans/182). */ currency: string; stage: string };
 export type MembershipRow = Other & { id: string; status: string };
 export type SupportRow = Other & { id: string; kind: string; amountCents: number; status: string; createdAt: Date };
 export type ReportRow = { reference: number; side: "about" | "by"; reason: string; status: string; createdAt: Date };
@@ -233,7 +233,7 @@ export async function personLists(person: { id: string; email: string; joinedAt:
       rows: rows.map((booking) => {
         const role = booking.hostId === id ? "host" : "customer";
         const otherId = role === "host" ? booking.customerId : booking.hostId;
-        return { id: booking.id, startsAt: booking.startsAt, totalCents: booking.totalCents, payAfter: booking.payAfter, pricePer15Cents: booking.pricePer15Cents, stage: booking.stage, role, otherId, otherName: names.get(otherId) ?? "?" };
+        return { id: booking.id, startsAt: booking.startsAt, totalCents: booking.totalCents, payAfter: booking.payAfter, pricePer15Cents: booking.pricePer15Cents, currency: booking.currency, stage: booking.stage, role, otherId, otherName: names.get(otherId) ?? "?" };
       }),
     };
   };
@@ -358,6 +358,7 @@ export async function requestForStaff(id: string) {
     totalCents: booking.totalCents,
     payAfter: booking.payAfter,
     pricePer15Cents: booking.pricePer15Cents,
+    currency: booking.currency,
     memberMinutes: booking.memberMinutes,
     stage: booking.stage,
     requestedAt: booking.requestedAt,

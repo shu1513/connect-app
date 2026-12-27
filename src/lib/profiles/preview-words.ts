@@ -103,7 +103,8 @@ export function previewCode(profile: Shown & { photoId: string | null }): string
   const first = profile.socials[0];
   return createHash("sha256")
     // "name first": the order of the picture's lines (15 December 2026). A picture drawn in the old order has another code, so no app keeps showing it.
-    .update(JSON.stringify([profile.photoId, profile.pricePer15Cents, profile.displayName, first?.label ?? null, first?.name ?? null, APP_NAME, "name first"]))
+    // The money of her price is in the picture too (plans/182, part 5): named here only when it is not US dollars, so every picture of today keeps its code.
+    .update(JSON.stringify([profile.photoId, profile.pricePer15Cents, profile.displayName, first?.label ?? null, first?.name ?? null, APP_NAME, "name first", ...((profile.priceCurrency ?? "usd") === "usd" ? [] : [profile.priceCurrency])]))
     .digest("hex")
     .slice(0, 12);
 }

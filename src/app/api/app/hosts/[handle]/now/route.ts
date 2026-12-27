@@ -57,6 +57,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
   if (given.length !== undefined && !whole(given.length)) return refuse("not_valid", undefined, undefined, asked.language);
   if (typeof given.requestKey !== "string" || !whole(seen.price)) return refuse("not_valid", undefined, undefined, asked.language);
+  // (The money the summary showed: a string, or left out by an app from before plans/182, part 5.)
+  if (seen.currency !== undefined && typeof seen.currency !== "string") return refuse("not_valid", undefined, undefined, asked.language);
   if (given.cardTerms !== undefined && typeof given.cardTerms !== "boolean") return refuse("not_valid", undefined, undefined, asked.language);
   if (given.cardTermsVersion !== undefined && given.cardTermsVersion !== null && typeof given.cardTermsVersion !== "string") return refuse("not_valid", undefined, undefined, asked.language);
   // A tick always says which words it was given for: a tick without them is no tick.
@@ -106,7 +108,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
       requestKey,
       // Only the box itself, ticked: nothing else counts as a yes.
       agreedToCardTerms: given.cardTerms === true,
-      seen: { pricePer15Cents: seen.price, cardTermsVersion: typeof given.cardTermsVersion === "string" ? given.cardTermsVersion : null, ...(seen.currency !== undefined ? { currency: String(seen.currency) } : {}) },
+      seen: { pricePer15Cents: seen.price, cardTermsVersion: typeof given.cardTermsVersion === "string" ? given.cardTermsVersion : null, ...(seen.currency !== undefined ? { currency: seen.currency } : {}) },
       savedCardId,
       fromApp: true,
       now: new Date(),
