@@ -158,7 +158,11 @@ async function main() {
     check("it is kept without the space around it, with who wrote it", kept.length === 1 && kept[0].text === text && kept[0].adminId === admin.id);
     check("the page shows it with the name of who wrote it, and its line break", words(partOf(one, "section", "data-person-notes")).includes("Notes (1)") && notesOn(one).length === 1 && notesOn(one)[0].includes(admin.name) && notesOn(one)[0].includes("Sam called about the refund.") && one.includes("refund.\nHe waits"));
     const twice = await send(pageOf(sam.id), { form, jar: staff });
-    check("the same press sent twice writes one note", twice.status === 303 && (await notesAbout(sam.id)).length === 1);
+    check("the same press sent twice writes one note", twice.status === 303 && noticeOf(twice.to) === "The note was added." && (await notesAbout(sam.id)).length === 1);
+    const oldForm = new FormData();
+    for (const [name, value] of form.entries()) oldForm.append(name, name === "text" ? `NOTESCHECK${RUN} another text in an old copy of the form` : value);
+    const fromOldForm = await send(pageOf(sam.id), { form: oldForm, jar: staff });
+    check("an old copy of the form sent with another text is refused, and the page says the note was not added", noticeOf(fromOldForm.to).startsWith("That form is out of date.") && (await notesAbout(sam.id)).length === 1 && (await notesAbout(sam.id))[0].text === text, noticeOf(fromOldForm.to));
     const blank = await addNote(sam.id, "  \n ");
     const long = await addNote(sam.id, "a".repeat(NOTE_MAX + 1));
     check("an empty note and one that is too long are refused", noticeOf(blank.to) === "Write the note first. Nothing was added." && noticeOf(long.to) === "A note can be up to 2,000 characters long. Nothing was added." && (await notesAbout(sam.id)).length === 1, `${noticeOf(blank.to)} / ${noticeOf(long.to)}`);
@@ -179,9 +183,11 @@ async function main() {
     const samAccount = await send("/account", { jar: sam.jar });
     const samAdmin = await send(pageOf(sam.id), { jar: sam.jar });
     check("the person never sees them: not on their Account page, and the admin page is not theirs", samAccount.status === 200 && !samAccount.text.includes(`NOTESCHECK${RUN}`) && samAdmin.status === 404, `${samAccount.status} ${samAdmin.status}`);
+    // A note about the test admin, written by somebody else: it is nowhere on the admin's own page.
+    await db.insert(s.adminNotes).values({ id: randomUUID(), userId: admin.id, adminId: sam.id, text: `NOTESCHECK${RUN} a note about the test admin` });
     const own = await read(admin.id);
     const aboutSelf = await addNote(sam.id, `NOTESCHECK${RUN} about myself`, { userId: admin.id });
-    check("a member of staff has no notes on their own page, and a note about oneself sent anyway is refused", own.includes("data-person-sign-in") && !own.includes("data-person-notes") && !own.includes("data-note-add") && noticeOf(aboutSelf.to) === OWN_REFUSAL && (await notesAbout(admin.id)).length === 0, noticeOf(aboutSelf.to));
+    check("a member of staff has no notes on their own page, not one that is there either, and a note about oneself sent anyway is refused", own.includes("data-person-sign-in") && !own.includes("data-person-notes") && !own.includes("data-note-add") && !own.includes(`NOTESCHECK${RUN}`) && noticeOf(aboutSelf.to) === OWN_REFUSAL && (await notesAbout(admin.id)).length === 1, noticeOf(aboutSelf.to));
     const whole = (await send(`${pageOf(sam.id)}?list=emails`, { jar: staff })).text;
     check("one list shown alone has no notes beside it", whole.includes("data-person-list-whole") && !whole.includes("data-person-notes"));
 
@@ -224,8 +230,15 @@ async function main() {
     const supportReset = await loginEmail(una.id, "reset");
     await setLevel("master");
     check("a support person sends one too", noticeOf(supportReset.to) === "A password reset email was sent." && (await emailsTo(una.email, "reset")).length === 1, noticeOf(supportReset.to));
+    const codesFor = (userId: string) => db.select().from(s.verification).where(and(eq(s.verification.value, userId), like(s.verification.identifier, "reset-password:%")));
+    for (let n = (await emailsTo(una.email, "reset")).length; n < EMAIL_LIMITS.reset.max; n++) await loginEmail(una.id, "reset");
+    const codesAtLimit = (await codesFor(una.id)).length;
+    const pastLimit = await loginEmail(una.id, "reset");
+    check("past the allowance, a reset email is refused and no further reset code is made", codesAtLimit === EMAIL_LIMITS.reset.max && noticeOf(pastLimit.to) === "This address has had 5 of these emails in the last hour. Nothing was sent." && (await codesFor(una.id)).length === codesAtLimit && (await emailsTo(una.email, "reset")).length === EMAIL_LIMITS.reset.max, `${codesAtLimit} ${noticeOf(pastLimit.to)}`);
+    const [bothA, bothB] = await Promise.all([loginEmail(sam.id, "reset"), loginEmail(sam.id, "reset")]);
+    check("two presses at the same moment are answered one after the other: two emails, two lines in the history", noticeOf(bothA.to) === "A password reset email was sent." && noticeOf(bothB.to) === "A password reset email was sent." && (await emailsTo(sam.email, "reset")).length === 3 && (await stepsAbout(sam.id, "password reset email sent")).length === 3, `${noticeOf(bothA.to)} / ${noticeOf(bothB.to)} / ${(await emailsTo(sam.email, "reset")).length}`);
     const otherKind = await loginEmail(sam.id, "reset", { kind: "magic" });
-    check("a form with another kind of email sends nothing", noticeOf(otherKind.to) === "Nothing was sent." && (await emailsTo(sam.email, "reset")).length === 1, noticeOf(otherKind.to));
+    check("a form with another kind of email sends nothing", noticeOf(otherKind.to) === "Nothing was sent." && (await emailsTo(sam.email, "reset")).length === 3, noticeOf(otherKind.to));
 
     const gonePage = await read(gone.id);
     const closed = await loginEmail(sam.id, "reset", { userId: gone.id });

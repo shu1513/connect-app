@@ -393,6 +393,8 @@ Four changes, one per part, each with its own check.
   address, and the person chooses the password.
 - **Confirming an email address by hand.** The person confirms it by the link. It needs: a rule for proving who is
   asking, as for changing an address.
+- **"Signs in with …" naming only the ways that would be let in today** (Astra). The line names the ways the account
+  has, also one that is switched off or, for an admin, not allowed. It needs: a case where that misled somebody.
 - **A faster look-up for names.** Search reads the whole list of people, which is quick for thousands. It needs: a
   special index in the database once there are very many.
 

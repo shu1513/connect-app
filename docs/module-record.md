@@ -25967,7 +25967,7 @@ The last of the four parts of `plans/178-admin-for-a-support-team.md`.
 - The handbook ("Notes", "Help with logging in"), the plan ("Built" notes, five more lines under what is not built),
   and the lawyer file (section 125: what is built, question 2 widened).
 
-**Real check.** `scripts/admin-notes-check.ts` against a private database and the running app: 29 points, all
+**Real check.** `scripts/admin-notes-check.ts` against a private database and the running app: 32 points, all
 pass. The first run found one fault: a form sends a line break as two characters, so a note was kept with them and
 a note of exactly 2,000 characters with a line break would have been refused; a line break is kept as one character
 now. `scripts/app-delete-check.ts` got points for the notes of a deleted person (kept while a case holds the name,
@@ -25981,3 +25981,34 @@ stayed for ever: `addNote` now holds the person's row, as the removing step does
 deleted their account and their details were removed. Nothing was added."; such a person's page has no notes box.
 And a note the database refused would have been written into the server's log with its text: the action logs only
 the kind of error now, and the one character the database refuses is left out of a note.
+
+**Astra** (GPT-6.3 Astra, high effort, read-only) read commit d9b29c34 and made six points. It found no leak of a
+login link, a password or a note, and called the lock between adding a note and the removing step sound.
+
+Taken:
+
+- *A different note could disappear in silence* (point 3). Anna adds a note, goes back to an old copy of the form
+  with the browser's "Back", writes another text and sends it: the form's number was taken, so nothing was written,
+  and the page said "The note was added." Now the same note sent again is still fine, and anything else is refused
+  with "That form is out of date. Reload the page and write the note again. Nothing was added."
+- *Reset codes were made after the allowance was used up* (point 4). The login tool made a code before the place
+  where emails are written refused the email. The allowance is looked at first now; past it, nothing is asked of
+  the login tool.
+- *Two members of staff pressing at the same moment* (point 1) could both be told "sent", with two lines in the
+  history, for one email. One press at a time for one address and kind now. A failure where emails are written is no
+  longer called "this address has had 5 of these emails": it says "The email could not be written. Nothing was sent.
+  Try again in a moment."
+- *The check of one's own page used an account with no notes* (point 6). It now puts a note about the test admin
+  there first, written by somebody else, and reads that the admin's own page has nothing of it.
+
+Not taken:
+
+- *A request number in each of the two email forms, the email's outcome passed back through the login tool, the
+  history line in the same step as the email* (the rest of point 1). A double press sends two emails, as the
+  person's own button does; the look after the sending is enough to say truthfully whether an email was written.
+- *An account closed in the moment between the look and the sending still gets the reset email* (point 2). The
+  person's own "Forgot password?" sends that email to a closed account at any time, and it opens nothing: a closed
+  account cannot log in with any password.
+- *"Signs in with a password and Google" for an admin, whom the app does not let in with Google* (point 5). The
+  line says which ways the account has. Working out which of them would be let in today, for whom, is more than
+  the line is for.
