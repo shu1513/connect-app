@@ -1,6 +1,6 @@
 # Plan 182: a host's own currency
 
-**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Part 1 is built (nothing
+**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 and 2 are built (nothing
 visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
@@ -244,6 +244,40 @@ column already. Old rows are US dollars. `payments/operations.ts`: `addLedgerEnt
 payment, month or tip; today the database fills in `usd` by itself. A test fails if an Australian-dollar charge
 writes one US-dollar line.
 
+*Part 2 as built (27 December 2026).* Migration `drizzle/0164_hosts_own_currency.sql` adds one column, with `usd`
+for every old row: `host_profiles.price_currency`, and `currency` on `host_price_changes`, `bookings` (requests),
+`calls`, `call_extensions`, `membership_offers`, `membership_agreements`, `membership_months`, `contributions`,
+`contribution_agreements`, `contribution_payments` and `owed_by_hand` (a line of money owed by hand can stand
+without a payment beside it, so it carries its own; Astra's point). Every writer of a price still leaves them to
+the database, so every one is `usd`. `addLedgerEntry` no longer leaves the line's money to the database's `usd`:
+the database reads it from the owner's own row (the payment, the month, or the tip's payment) in the same write,
+so a line always has its owner's money and nobody passes one. (Whether the owner itself was written with the
+right money is each later part's job: the list below.) `scripts/own-currency-check.ts` tries it on a real
+database (every new column is there and fills in `usd`; a line of an Australian-dollar payment, month and tip
+is in Australian dollars; a line without an owner is refused for its missing money) and leaves no row behind; it
+grows with the later parts. Not added: a currency on `memberships.own_price_per_15_cents` (part 7 below), and a
+database rule for the three letters (the rule for every writer: only a money from the list in `pricing.ts`).
+
+*The writers that still leave the money to the database, for the parts that follow* (Astra's list, checked
+against the code; each must write the money of what it belongs to before an Australian-dollar price exists):
+
+- Part 4: the host's price and its history (`profiles/profiles.ts`, `price-changes.ts`).
+- Parts 5 and 6: requests and calls (`booking/bookings.ts`, `membership/book.ts`), added minutes
+  (`extend/extend.ts`, `booking/pay-after.ts`, `membership/part-call.ts`), and a call's payment
+  (`payments/hold.ts`).
+- Part 7: offers and agreements (`membership/offers.ts`, `join.ts`, `ending.ts`), months and their replacements
+  (`membership/charge.ts`), and **the share payments under a month** (`membership/months.ts`, `book.ts`,
+  `part-call.ts`, `extend/extend.ts`): easiest to miss, since a month in Australian dollars with a share payment
+  left at `usd` would write its fee and the host's share as US dollars. A member's own price
+  (`memberships.own_price_per_15_cents`) has no money of its own: it is only ever used with an agreement of the
+  same money, a price is never lowered across two moneys, and after a change of money a member agrees afresh
+  (`offers.ts`, `close.ts`, which compares it with the offer today).
+- Part 8: tips and their agreements (`contributions/tip-start.ts`, `start.ts`), their payments **and the share
+  payments under them** (`contributions/charge.ts`).
+- Part 10: `owed_by_hand` gets the money of the payment or month it comes from wherever a line is written
+  (`disputes/takeback.ts`, `membership/payback.ts`, `contributions/refund.ts`).
+- Part 12: `payments/statement.ts` reads the lines' amounts without their money.
+
 **Part 3. The two fee lists.** `payments/pay-way.ts`, `place.ts`: `paymentTermsFor` takes the country and the
 currency (rule 6); the tip terms too. `fee-parts.ts`, `fee-terms.ts`, `fee-said.ts`,
 `profiles/currency-words.ts`: Tom's fee example in his currency, and no sentence about an exchange where there
@@ -353,7 +387,7 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 2 to 14.** Only part 1 is built (the founder, 27 December 2026: "build part 1"). No host can choose a
+- **Parts 3 to 14.** Parts 1 and 2 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
   currency, no price or payment is in Australian dollars, and no page changed. Opening also waits for Stripe's
   written answers above.
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does

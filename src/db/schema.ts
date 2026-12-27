@@ -390,10 +390,15 @@ export const hostProfiles = pgTable("host_profiles", {
   handleKey: text("handle_key").notNull().unique(),
   displayName: text("display_name").notNull(),
   about: text("about").notNull().default(""),
-  /** Price in US cents per 15 minutes. Zero means free calls. */
+  /** Price per 15 minutes, in the cents of `priceCurrency`. Zero means free calls. */
   pricePer15Cents: integer("price_per_15_cents").notNull(),
   /**
-   * The highest price this one host may set, in US cents per 15 minutes, when the founder gave her a higher
+   * The money her price is in, as Stripe's three small letters: US dollars, or the money of her own country
+   * (plans/182-a-hosts-own-currency.md, rule 1). All she sells is in it. Her top price below is in it too.
+   */
+  priceCurrency: text("price_currency").notNull().default("usd"),
+  /**
+   * The highest price this one host may set, in the cents of `priceCurrency` per 15 minutes, when the founder gave her a higher
    * one than everyone's $1,000 (plans/48). Empty for every other host. Only the founder writes it (setTopPrice
    * in profiles/profiles.ts); nothing a host sends can. Always more than $1,000 and at most $2,500.
    */
@@ -1055,6 +1060,8 @@ export const bookings = pgTable(
     breakMinutes: integer("break_minutes").notNull(),
     pricePer15Cents: integer("price_per_15_cents").notNull(),
     totalCents: integer("total_cents").notNull(),
+    /** The money of this price, as Stripe's three small letters (plans/182, rule 3): fixed when it was written down. Old rows are US dollars. */
+    currency: text("currency").notNull().default("usd"),
     freeCancelMinutes: integer("free_cancel_minutes").notNull(),
     /** What the customer wants to talk about. The host sees it; the founder only in a report one of the two made about the other (it is copied there). */
     note: text("note").notNull().default(""),
@@ -1352,6 +1359,8 @@ export const calls = pgTable(
     endReportEffect: text("end_report_effect"),
     /** Price in cents per 15 minutes. Zero means a free call with no payment. */
     pricePer15Cents: integer("price_per_15_cents").notNull().default(0),
+    /** The money of this price, as Stripe's three small letters (plans/182, rule 3): fixed when it was written down. Old rows are US dollars. */
+    currency: text("currency").notNull().default("usd"),
     /** What time is paid for: "host" (the host's time in the room, booked calls) or "together" (time both were in, instant calls). Fixed at creation. */
     billing: text("billing").notNull().default("host"),
     /**
@@ -1439,6 +1448,8 @@ export const callExtensions = pgTable(
     newEndsAt: timestamp("new_ends_at", { withTimezone: true }).notNull(),
     /** The price of the extra minutes, at the call's own price. Zero for a free call. */
     priceCents: integer("price_cents").notNull(),
+    /** The money of this price, as Stripe's three small letters (plans/182, rule 3): fixed when it was written down. Old rows are US dollars. */
+    currency: text("currency").notNull().default("usd"),
     /** open, accepted, declined, ran_out or failed. */
     status: text("status").notNull().default("open"),
     /** How the added time is paid: by "card", or from the member's "membership" time. Once set it never changes. */
@@ -2755,6 +2766,8 @@ export const membershipOffers = pgTable(
     on: boolean("on").notNull().default(false),
     /** The member price in cents per 15 minutes. Never above the host's regular price. */
     pricePer15Cents: integer("price_per_15_cents").notNull(),
+    /** The money of this price, as Stripe's three small letters (plans/182, rule 3): fixed when it was written down. Old rows are US dollars. */
+    currency: text("currency").notNull().default("usd"),
     /** The time included each month. */
     includedMinutes: integer("included_minutes").notNull(),
     /** Goes up with every change. An invitation and an agreement say which version they were for. */
@@ -2908,6 +2921,8 @@ export const membershipAgreements = pgTable(
     kind: text("kind").notNull(),
     offerVersion: integer("offer_version").notNull(),
     pricePer15Cents: integer("price_per_15_cents").notNull(),
+    /** The money of this price, as Stripe's three small letters (plans/182, rule 3): fixed when it was written down. Old rows are US dollars. */
+    currency: text("currency").notNull().default("usd"),
     minutes: integer("minutes").notNull(),
     cardWordingVersion: text("card_wording_version"),
     /** The first month this applies to. */
@@ -3018,6 +3033,8 @@ export const membershipMonths = pgTable(
     pricePer15Cents: integer("price_per_15_cents").notNull(),
     includedMinutes: integer("included_minutes").notNull(),
     totalCents: integer("total_cents").notNull(),
+    /** The money of this price, as Stripe's three small letters (plans/182, rule 3): fixed when it was written down. Old rows are US dollars. */
+    currency: text("currency").notNull().default("usd"),
     feePercentBps: integer("fee_percent_bps").notNull(),
     feeFixedCents: integer("fee_fixed_cents").notNull(),
     feeForeignCardBps: integer("fee_foreign_card_bps").notNull(),
@@ -3373,6 +3390,8 @@ export const contributions = pgTable(
     kind: text("kind").notNull(),
     /** What the person pays. For a tip that is the tip itself: its payment fee comes out of it (plans/117; before, it was added on top). */
     amountCents: integer("amount_cents").notNull(),
+    /** The money of this price, as Stripe's three small letters (plans/182, rule 3): fixed when it was written down. Old rows are US dollars. */
+    currency: text("currency").notNull().default("usd"),
     /** For a tip: what of it reaches the host, the payment fee taken off (plans/117; before, the whole tip, with the fee on top). Empty for a contribution. */
     tipCents: integer("tip_cents"),
     /** card_step, running or ended. */
@@ -3429,6 +3448,8 @@ export const contributionAgreements = pgTable("contribution_agreements", {
   version: text("version").notNull(),
   kind: text("kind").notNull(),
   amountCents: integer("amount_cents").notNull(),
+  /** The money of this amount, as Stripe's three small letters (plans/182, rule 3). Old rows are US dollars. */
+  currency: text("currency").notNull().default("usd"),
   agreedAt: timestamp("agreed_at", { withTimezone: true }).notNull(),
 });
 
@@ -3469,6 +3490,8 @@ export const contributionPayments = pgTable(
     /** Makes each payment exist once. */
     originKey: text("origin_key").notNull().unique(),
     amountCents: integer("amount_cents").notNull(),
+    /** The money of this price, as Stripe's three small letters (plans/182, rule 3): fixed when it was written down. Old rows are US dollars. */
+    currency: text("currency").notNull().default("usd"),
     // The fee terms as they were when the payment was written down.
     feePercentBps: integer("fee_percent_bps").notNull(),
     feeFixedCents: integer("fee_fixed_cents").notNull(),
@@ -3969,6 +3992,11 @@ export const owedByHand = pgTable(
     reason: text("reason").notNull(),
     /** The amount as the app told it to the founder, to read. Nothing is worked out from it. */
     amountCents: integer("amount_cents").notNull(),
+    /**
+     * The money of that amount (plans/182): a line can stand without a payment, a take-back or a refund beside
+     * it, so it carries its own. Old rows are US dollars.
+     */
+    currency: text("currency").notNull().default("usd"),
     /** What it is about: the share's payment, and the take-back or the refund where there is one. */
     paymentId: uuid("payment_id").references(() => payments.id, { onDelete: "cascade" }),
     debtId: uuid("debt_id").references(() => hostDebts.id, { onDelete: "cascade" }),
@@ -4396,6 +4424,8 @@ export const hostPriceChanges = pgTable(
     changedAt: timestamp("changed_at", { withTimezone: true }).notNull(),
     wasPer15Cents: integer("was_per_15_cents").notNull(),
     nowPer15Cents: integer("now_per_15_cents").notNull(),
+    /** The money both prices are in (plans/182). A change of the money itself is not a line here. Old rows are US dollars. */
+    currency: text("currency").notNull().default("usd"),
     /** The length a customer sees chosen first on her page at that moment, in minutes. */
     lengthMinutes: integer("length_minutes").notNull(),
   },

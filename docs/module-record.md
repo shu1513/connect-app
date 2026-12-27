@@ -26278,3 +26278,16 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
   weakness Astra found in the limits ("constructor" was taken for a mark); it is a `Map` now, with a test.
 - The Stripe tries of that day (a dispute, a member's month, the smallest and largest charge, collecting, a
   payment that comes back) are written in `plans/182-a-hosts-own-currency.md`, "The second try".
+
+## The price and the promise carry their money (plan 182, part 2; 27 December 2026)
+
+- Migration 0164: `price_currency` on `host_profiles`, `currency` on `host_price_changes`, `bookings`, `calls`,
+  `call_extensions`, `membership_offers`, `membership_agreements`, `membership_months`, `contributions`,
+  `contribution_agreements`, `contribution_payments`, `owed_by_hand`. Every old row is `usd`, and every writer of
+  a price still leaves the column to the database.
+- `addLedgerEntry` (`src/lib/payments/operations.ts`): the line's money is read by the database from its owner's
+  row in the same write (`ledger-currency.test.ts`). No caller changed.
+- `scripts/own-currency-check.ts`: on a database whose name ends in "_check" (asked of the database itself);
+  undoes all it writes.
+- Astra checked it (ready with changes): the currency on `owed_by_hand`, the stricter check script, and the list
+  of writers that later parts must not forget (in the plan) are from it.
