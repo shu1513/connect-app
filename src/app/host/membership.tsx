@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FoldPart } from "@/components/fold-part";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { MonthTotal } from "@/components/month-total";
 import { LocalTime } from "@/components/local-time";
@@ -33,21 +34,16 @@ function Parts({ parts, dateOnly = false }: { parts: Part[]; dateOnly?: boolean 
  *
  * Every sentence is said in the reader's language (plans/171, part 4, piece 4d): `hostSaidIn`.
  */
-export async function MembershipPart(props: { hostId: string; regularPricePer15Cents: number | null; payoutsReady: boolean; now: Date }) {
+export async function MembershipPart(props: { hostId: string; regularPricePer15Cents: number | null; payoutsReady: boolean; now: Date; /** Drawn open: a step was just done in it (plans/183). */ open?: boolean; /** What that step has to say, at the top of the open part. */ notice?: string | null }) {
   const page = await gatherHostMembership(props);
   const language = await viewerLanguage();
   const said = hostSaidIn(language);
-  const heading = (
-    <h2 className="text-lg font-semibold" id="membership-heading">
-      {said.title}
-    </h2>
-  );
+  // A row of the Hosting page that opens in place, like its other parts (plans/183-hosting-rows-open-in-place.md).
   if (page.closed) {
     return (
-      <section id="membership" className="mt-10 scroll-mt-4">
-        {heading}
-        <p className="mt-2 text-sm opacity-70">{said.notOpenYet}</p>
-      </section>
+      <FoldPart id="membership" title={said.title} open={props.open} said={props.notice}>
+        <p className="text-sm opacity-70">{said.notOpenYet}</p>
+      </FoldPart>
     );
   }
 
@@ -55,9 +51,7 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
   const regular = props.regularPricePer15Cents;
 
   return (
-    <section id="membership" className="mt-10 scroll-mt-4">
-      {heading}
-
+    <FoldPart id="membership" title={said.title} open={props.open} said={props.notice}>
       {!open && <p className="mt-3 rounded border border-neutral-400 p-3 text-sm">{said.notOpenNow}</p>}
 
       {offer?.on ? (
@@ -151,7 +145,7 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
           )}
         </>
       )}
-    </section>
+    </FoldPart>
   );
 }
 

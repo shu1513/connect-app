@@ -56,6 +56,13 @@ export const warm = {
   stepDot: "warm-stepDot",
   stepText: "warm-stepText",
   stepName: "warm-stepName",
+  /** The Hosting page's parts, each a row that opens in place (plans/183-hosting-rows-open-in-place.md; `FoldPart`). */
+  parts: "warm-parts",
+  part: "warm-part",
+  partHead: "warm-partHead",
+  partName: "warm-partName",
+  partValue: "warm-partValue",
+  partBody: "warm-partBody",
   /** The small screens of `/start` (plans/181-steps-on-their-own-pages.md). */
   startBack: "warm-startBack",
   startAddress: "warm-startAddress",
