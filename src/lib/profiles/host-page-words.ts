@@ -28,8 +28,8 @@ const CANCEL_RULE: Record<number, string> = {
  * December 2026. It is read by a copy of the app from before then (which names no language, and is answered in
  * English) and by the card a chat app makes from her link (which names none either).
  */
-export function priceWords(pricePer15Cents: number): string {
-  return pricePer15Cents === 0 ? "Free private video call" : `${moneyText(pricePer15Cents)} per 15 minutes`;
+export function priceWords(pricePer15Cents: number, currency?: string): string {
+  return pricePer15Cents === 0 ? "Free private video call" : `${moneyText(pricePer15Cents, currency)} per 15 minutes`;
 }
 
 /** What the call is, and until when it can be cancelled for free. English on purpose, as `priceWords`: only a copy of the app from before 14 December 2026 shows it. */
@@ -42,13 +42,13 @@ export function callWords(freeCancelMinutes: number): string {
  * lengths are where a host's page says her price: the price box left the page.) `said`: the areas "host-page" and
  * "lengths" as the page says them to its reader.
  */
-export function lengthChoiceIn(said: { page: typeof HOST_WORDS; lengths: typeof LENGTH_WORDS }, minutes: number, pricePer15Cents: number, language: string): string {
-  return lengthChoiceSaid(said.page, lengthSaid(said.lengths, minutes, language), lengthPrice(minutes, pricePer15Cents), language);
+export function lengthChoiceIn(said: { page: typeof HOST_WORDS; lengths: typeof LENGTH_WORDS }, minutes: number, pricePer15Cents: number, language: string, currency?: string): string {
+  return lengthChoiceSaid(said.page, lengthSaid(said.lengths, minutes, language), lengthPrice(minutes, pricePer15Cents, currency), language);
 }
 
 /** The same in English: "30 minutes, $40.00", or "30 minutes, free". For a screen whose own sentences have not been moved yet (plans/171: the box of a call now). */
-export function lengthChoice(minutes: number, pricePer15Cents: number): string {
-  return lengthChoiceIn({ page: HOST_WORDS, lengths: LENGTH_WORDS }, minutes, pricePer15Cents, ENGLISH);
+export function lengthChoice(minutes: number, pricePer15Cents: number, currency?: string): string {
+  return lengthChoiceIn({ page: HOST_WORDS, lengths: LENGTH_WORDS }, minutes, pricePer15Cents, ENGLISH, currency);
 }
 
 /**
@@ -56,8 +56,8 @@ export function lengthChoice(minutes: number, pricePer15Cents: number): string {
  * Money reads the same in every language. ("free" only for a host page from before 19 November 2026, when a price
  * of zero was still allowed: no host has one now, and that one old word is not handed out for translating.)
  */
-export function lengthPrice(minutes: number, pricePer15Cents: number): string {
-  return pricePer15Cents > 0 ? moneyText(bookedTotalCents(pricePer15Cents, minutes * 60)) : "free";
+export function lengthPrice(minutes: number, pricePer15Cents: number, currency?: string): string {
+  return pricePer15Cents > 0 ? moneyText(bookedTotalCents(pricePer15Cents, minutes * 60), currency) : "free";
 }
 
 /** The button that led down to the calendar of open times (plans/75-easier-to-use.md, choice A). The website has no such button since 14 December 2026 (plans/120); an app built before still shows its own. */

@@ -18,7 +18,7 @@ import type { Booking, DayBlock, KeptTime } from "@/db/schema";
 import { bookingCardRemoved, bookingCardSeen } from "@/lib/membership/cards";
 import { lockPartMonth, lockPartRows, MEMBER_TIME_GONE, otherPartWaiting, PART_NO_LONGER, PART_WORDS, PartGoneError, partOfferFor, writeMemberPart, type PartOffer } from "@/lib/membership/part-call";
 import { createPaymentForCall, stripeCustomerFor } from "@/lib/payments/hold";
-import { bookedTotalCents, MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
+import { asPriceCurrency, bookedTotalCents, priceLimitsOf, type PriceCurrency } from "@/lib/payments/pricing";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
@@ -161,6 +161,8 @@ export type Offer = {
   timeZone: string;
   lengths: number[];
   pricePer15Cents: number;
+  /** The money of her price (plans/182-a-hosts-own-currency.md). A request is written, and later charged, in it. */
+  currency: PriceCurrency;
   freeCancelMinutes: number;
   breakMinutes: number;
   /** Her shortest notice, in minutes: how close to its start a time can still be asked for (plans/101). */
@@ -239,6 +241,7 @@ export async function offerOf(hostId: string, reader: Pick<typeof db, "select"> 
     timeZone: row.calendar.timeZone,
     lengths,
     pricePer15Cents: row.profile.pricePer15Cents,
+    currency: asPriceCurrency(row.profile.priceCurrency),
     freeCancelMinutes: row.settings?.freeCancelMinutes ?? 0,
     // Never less than the time kept free after every call, also for a host whose stored break is older than that rule.
     breakMinutes: Math.max(row.calendar.breakMinutes, AFTER_CALL_MINUTES),
@@ -742,8 +745,12 @@ export async function askForCall(input: {
    * ticked; if those words have been changed since, nothing is sent either (the tick was for the old ones). A
    * form hands in what it was sent, or null when it was sent none: null is no version, and is refused for a paid
    * request. Only code that leaves the field out altogether (the check scripts) is not asked.
+   *
+   * `currency`: the money the price was shown in (plans/182, part 5). The website and the phone app hand in what
+   * they were sent, and nothing is sent when the host's money is another one by now. Only a caller from before
+   * this (an older app, whose words came from the server and named the money) leaves it out and is not asked.
    */
-  seen: { pricePer15Cents: number; freeCancelMinutes: number; cardTermsVersion?: string | null };
+  seen: { pricePer15Cents: number; freeCancelMinutes: number; cardTermsVersion?: string | null; currency?: string };
   /**
    * The request is for a time the host keeps for this customer (plans/56-a-time-for-one-person.md). The start and
    * the length are then read from the kept time's own row, and `startsAt` and `lengthMinutes` above count for
@@ -848,9 +855,9 @@ export async function askForCall(input: {
       }
       const totalCents = part ? part.parts.cardCents : bookedTotalCents(current.pricePer15Cents, lengthMinutes * 60);
       const paid = totalCents > 0;
-      if (paid && totalCents < MIN_CHARGE_CENTS) throw new BookingError(NO.tooShortToCharge);
+      if (paid && totalCents < priceLimitsOf(current.currency).minChargeCents) throw new BookingError(NO.tooShortToCharge);
       if (paid && !input.agreedToCardTerms) throw new BookingError(NO.tickTheBox);
-      if (current.pricePer15Cents !== input.seen.pricePer15Cents || current.freeCancelMinutes !== input.seen.freeCancelMinutes) {
+      if (current.pricePer15Cents !== input.seen.pricePer15Cents || current.freeCancelMinutes !== input.seen.freeCancelMinutes || (input.seen.currency !== undefined && input.seen.currency !== current.currency)) {
         throw new BookingError(NO.termsChanged);
       }
       await checkMayAsk(tx, current, { customerId: customer.id, startsAt, lengthMinutes, totalCents, keptTimeId }, now);
@@ -901,6 +908,7 @@ export async function askForCall(input: {
           lengthMinutes,
           breakMinutes: current.breakMinutes,
           pricePer15Cents: current.pricePer15Cents,
+          currency: current.currency,
           totalCents,
           freeCancelMinutes: current.freeCancelMinutes,
           note,
@@ -948,7 +956,7 @@ export async function askNow(input: {
    * was ticked. A call now that costs something is paid for afterwards, and its sending must name those words
    * (`PAY_AFTER_CARD_VERSION`), from the website and from the phone app alike.
    */
-  seen: { pricePer15Cents: number; cardTermsVersion?: string | null };
+  seen: { pricePer15Cents: number; cardTermsVersion?: string | null; /** The money the price was shown in; as for a request, only an older app leaves it out. */ currency?: string };
   /**
    * The saved card the box showed as chosen (plans/151, part 5; plans/121, decisions 13 and 14), for a call that
    * is paid for afterwards; null or left out for a card typed now. The bank is then asked at once whether the
@@ -980,7 +988,7 @@ export async function askNow(input: {
   const lengthMinutes = payAfter ? PAY_AFTER.firstMinutes : input.lengthMinutes!;
   const totalCents = bookedTotalCents(open.offer.pricePer15Cents, lengthMinutes * 60);
   const paid = totalCents > 0;
-  if (paid && totalCents < MIN_CHARGE_CENTS) throw new BookingError(NO.tooShortToCharge);
+  if (paid && totalCents < priceLimitsOf(open.offer.currency).minChargeCents) throw new BookingError(NO.tooShortToCharge);
   if (paid && !input.agreedToCardTerms) throw new BookingError(NO.tickTheBox);
   // A tick given for other words is not one for these (as for a booked request). A call now that costs something
   // is always paid for afterwards, and the sending must say which words it showed: a page that does not show
@@ -1018,7 +1026,7 @@ export async function askNow(input: {
         .where(and(eq(schema.bookings.customerId, customer.id), eq(schema.bookings.source, "now"), eq(schema.bookings.stage, "card")));
       const current = await offerOf(input.hostId, tx);
       if (!current || !current.canTakePaid) throw new BookingError(NO.hostNotAvailable);
-      if (current.pricePer15Cents !== input.seen.pricePer15Cents || current.pricePer15Cents !== open.offer.pricePer15Cents) {
+      if (current.pricePer15Cents !== input.seen.pricePer15Cents || current.pricePer15Cents !== open.offer.pricePer15Cents || current.currency !== open.offer.currency || (input.seen.currency !== undefined && input.seen.currency !== current.currency)) {
         throw new BookingError(NO.priceChanged);
       }
       // The nominal time: as late as the call could start if the host takes their full time to answer.
@@ -1055,6 +1063,7 @@ export async function askNow(input: {
           // she is kept free the 2 minutes everyone is.
           breakMinutes: payAfter ? AFTER_CALL_MINUTES : current.breakMinutes,
           pricePer15Cents: current.pricePer15Cents,
+          currency: current.currency,
           totalCents,
           payAfter,
           // An instant call can be cancelled for free until it starts. Never a late-cancellation charge.

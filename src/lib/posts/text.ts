@@ -375,7 +375,7 @@ export async function textPostsOnPage(hostUserId: string, viewerId: string | nul
 export async function textPostsForFeed(viewerId: string, now: Date, ids?: readonly string[]) {
   if ((ids && ids.length === 0) || !(await switches()).textPosts) return [];
   return db
-    .select({ id: posts.id, words: posts.words, publishedAt: posts.createdAt, hostId: posts.userId, handle: profiles.handle, hostName: profiles.displayName, pricePer15Cents: profiles.pricePer15Cents })
+    .select({ id: posts.id, words: posts.words, publishedAt: posts.createdAt, hostId: posts.userId, handle: profiles.handle, hostName: profiles.displayName, pricePer15Cents: profiles.pricePer15Cents, priceCurrency: profiles.priceCurrency })
     .from(posts)
     .innerJoin(profiles, eq(profiles.userId, posts.userId))
     .innerJoin(schema.user, eq(schema.user.id, posts.userId))

@@ -65,7 +65,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
   // Her one to three call lengths (plans/146-three-typed-call-lengths.md), and her price, which stands beside each as the price of such a call.
   const saved = readLengths(calendar.lengths);
   const lengths = saved.length > 0 ? saved : DEFAULT_LENGTHS;
-  const [ownProfile] = await db.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
+  const [ownProfile] = await db.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents, priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
   const ownPrice = ownProfile && ownProfile.pricePer15Cents > 0 ? ownProfile.pricePer15Cents : null;
   // How many people asked to be told when a time opens, for each hour of her week (plans/149, part 2): numbers only.
   const waiting = await waitNumbersOf(user.id, calendar.timeZone, new Date());
@@ -182,6 +182,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
             key={lengths.join(",")}
             saved={lengths}
             pricePer15Cents={ownPrice}
+            currency={ownProfile?.priceCurrency}
             className={field}
             words={{ lengthsLabel: said.lengthsLabel, lengthsMinutes: said.lengthsMinutes, lengthsPrice: said.lengthsPrice, addLength: said.addLength, removeLength: said.removeLength }}
             lengths={lengthsSaid}

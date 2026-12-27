@@ -144,13 +144,57 @@ async function main() {
       check("Ana's profile is made in Australian dollars", (await profileOf(ana)).priceCurrency === "aud" && (await profileOf(ana)).pricePer15Cents === 4000);
       await apply(ben, "US");
       check("Ben's, with no money named, in US dollars", (await profileOf(ben)).priceCurrency === "usd");
+
+      console.log("\n7. What a customer agrees to is in the host's money (part 5)");
+      const B = await import("../src/lib/booking/bookings");
+      const { BookingError } = await import("../src/lib/booking/refused");
+      const { priceSaid, ENGLISH_BOOK } = await import("../src/lib/booking/book-words");
+      const bookable = async (hostId: string) => {
+        await db.update(schema.hostProfiles).set({ status: "approved", hidden: false }).where(eq(schema.hostProfiles.userId, hostId));
+        await db.insert(schema.hostCalendars).values({ userId: hostId, timeZone: "Australia/Sydney", lengths: "30", noticeMinutes: 10, horizonWeeks: 2, breakMinutes: 2 }).onConflictDoNothing();
+        await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId, weekday, startMinute: 0, endMinute: 1440 })));
+      };
+      await bookable(tom);
+      await bookable(ben);
+      const tomOffer = await B.offerOf(tom);
+      const benOffer = await B.offerOf(ben);
+      check("Tom's offer carries his money, Ben's US dollars", tomOffer?.currency === "aud" && tomOffer.pricePer15Cents === 7000 && benOffer?.currency === "usd", `${tomOffer?.currency} ${benOffer?.currency}`);
+      check("30 minutes with Tom read \"A$140.00 for 30 minutes\"", tomOffer !== null && priceSaid(ENGLISH_BOOK, 14_000, 30, tomOffer.currency) === "A$140.00 for 30 minutes");
+      const sam = await person("sam", "America/Chicago");
+      // A time each host really has open, a different one for every request.
+      const times = { [tom]: await B.openTimes(tomOffer!, 30, now), [ben]: await B.openTimes(benOffer!, 30, now) };
+      const slot = (hostId: string, nth: number) => times[hostId][nth * 8];
+      const ask = (customerId: string, hostId: string, at: Date, seen: { pricePer15Cents: number; currency?: string }) =>
+        B.askForCall({ customer: { id: customerId, name: "Mia of the check", email: `${customerId}@example.test` }, hostId, startsAt: at, lengthMinutes: 30, note: "", requestKey: randomUUID(), agreedToCardTerms: true, seen: { ...seen, freeCancelMinutes: 0 }, now }).then(
+          (made) => made.booking,
+          (error: unknown) => {
+            if (error instanceof BookingError) return error.message;
+            throw error;
+          },
+        );
+      const requestsOf = async (customerId: string) => db.select().from(schema.bookings).where(eq(schema.bookings.customerId, customerId));
+      const wrong = await ask(sam, tom, slot(tom, 1), { pricePer15Cents: 7000, currency: "usd" });
+      check("Sam, who was shown US dollars, sends nothing: he is shown the new price first", typeof wrong === "string" && (await requestsOf(sam)).length === 0, wrong);
+      const right = await ask(sam, tom, slot(tom, 1), { pricePer15Cents: 7000, currency: "aud" });
+      check("shown Australian dollars, his request is written in them: A$140.00 for 30 minutes", typeof right !== "string" && right.currency === "aud" && right.totalCents === 14_000 && right.pricePer15Cents === 7000, right);
+      const older = await ask(mia, tom, slot(tom, 2), { pricePer15Cents: 7000 });
+      check("an older phone app names no money: its words came from the server, and its request is in Tom's money", typeof older !== "string" && older.currency === "aud", older);
+      const dollars = await ask(mia, ben, slot(ben, 3), { pricePer15Cents: 4000, currency: "aud" });
+      check("a request to Ben that was shown Australian dollars is refused", typeof dollars === "string", dollars);
+      const plain = await ask(mia, ben, slot(ben, 3), { pricePer15Cents: 4000, currency: "usd" });
+      check("and one shown US dollars is written in US dollars, as always", typeof plain !== "string" && plain.currency === "usd" && plain.totalCents === 8000, plain);
     } finally {
       await setSwitches({ ownCurrency: before.ownCurrency, ownCurrencyHosts: before.ownCurrencyHosts }).catch((error) => console.error("could not put the switch back", error));
       const after = await switches();
       check("afterwards the founder's switch is as it was", after.ownCurrency === before.ownCurrency && after.ownCurrencyHosts.join(",") === before.ownCurrencyHosts.join(","));
       if (ids.length > 0) {
         await db.transaction(async (tx) => {
+          const requests = (await tx.select({ id: schema.bookings.id }).from(schema.bookings).where(inArray(schema.bookings.hostId, ids))).map((one) => one.id);
+          if (requests.length > 0) await tx.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, requests));
           await tx.delete(schema.bookings).where(inArray(schema.bookings.hostId, ids));
+          await tx.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids));
+          await tx.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
+          await tx.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
           await tx.delete(schema.calls).where(inArray(schema.calls.hostId, ids));
           await tx.delete(schema.hostPriceChanges).where(inArray(schema.hostPriceChanges.hostId, ids));
           await tx.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));

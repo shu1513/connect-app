@@ -86,7 +86,7 @@ function LengthRows({ lengths, rows, onRows, disabled }: { lengths: AppCalendar[
                 onChangeText={(next) => onRows(rows.map((row, at) => (at === index ? minutesTyped(next) : row)))}
                 style={[lengthStyles.input, lengthStyles.box, { backgroundColor: colors.surface, borderColor: colors.edge, color: colors.text }]}
               />
-              <Text style={[lengthStyles.body, lengthStyles.price, { color: colors.text }]}>{minutes !== null && price !== null ? lengthPriceWords(price, minutes) : ""}</Text>
+              <Text style={[lengthStyles.body, lengthStyles.price, { color: colors.text }]}>{minutes !== null && price !== null ? lengthPriceWords(price, minutes, lengths.currency) : ""}</Text>
               {rows.length > 1 && !disabled ? (
                 <Pressable accessibilityRole="button" accessibilityLabel={lengths.remove} onPress={() => (Keyboard.dismiss(), setAdded(null), onRows(rows.filter((_, at) => at !== index)))} style={[lengthStyles.remove, lengthStyles.removeButton, { borderColor: colors.edge }]}>
                   <Text style={[lengthStyles.body, { color: colors.text }]}>×</Text>

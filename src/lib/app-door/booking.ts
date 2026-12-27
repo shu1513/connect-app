@@ -91,8 +91,8 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
   // ("Choose this time" is the words of "Propose another time": the area "proposal", piece 3p.)
   const button = proposed ? words(language, "proposal").chooseSend : forKept ? book.keptSend : book.send;
   // The two sentences beside the tick box of an app from before plans/121, and the rest of that wording.
-  const beside = page.paid ? cardTermsWords(page.totalCents, forKept, said) : null;
-  const more = page.paid ? cardTermsMore(page.totalCents, forKept, null, said) : null;
+  const beside = page.paid ? cardTermsWords(page.totalCents, forKept, said, offer.currency) : null;
+  const more = page.paid ? cardTermsMore(page.totalCents, forKept, null, said, offer.currency) : null;
   // The person's cards that can be used, the one a new call uses on top (plans/121-saved-cards.md), each named in
   // the asker's language (plans/171, piece 2h).
   const usable = page.paid ? (await savedCardsOf(person.id, now, language)).filter((card) => !card.expired) : [];
@@ -110,11 +110,11 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     // With member time and the rest by card (plans/169): the line says both parts, and they go back with the request.
     ...(page.part ? { part: { memberMinutes: page.part.memberMinutes, cardCents: page.part.cardCents } } : {}),
     // (With member time: a sentence of the area "member-time", plans/171, part 4, piece 4c.)
-    price: page.part ? partOfferLine(page.part, memberTimeSaid(language)) : priceSaid(said, page.totalCents, page.minutes),
+    price: page.part ? partOfferLine(page.part, memberTimeSaid(language)) : priceSaid(said, page.totalCents, page.minutes, offer.currency),
     what: whatIsAskedFor(page.paid, offer.freeCancelMinutes, page.cancelPassed, said),
     pointsTitle: forKept ? book.keptPointsTitle : say(book.pointsTitle, { host: name }, language),
     seller: await sellerLine(profile.userId, name, said),
-    points: bookPoints({ hostName: name, totalCents: page.totalCents, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept, proposed }, said),
+    points: bookPoints({ hostName: name, totalCents: page.totalCents, freeCancelMinutes: offer.freeCancelMinutes, answerBy: page.answerBy, payBy: page.payBy, cancelPassed: page.cancelPassed, hostToo: page.hostToo, kept: forKept, proposed, currency: offer.currency }, said),
     // Every point travels, as before; this says which of them are in view from the start (plans/75-easier-to-use.md,
     // choice V). An app that does not know it shows them all.
     inView: pointsInView({ totalCents: page.totalCents, hostToo: page.hostToo, kept: forKept, proposed, freeCancelMinutes: offer.freeCancelMinutes, cancelPassed: page.cancelPassed, askedBefore: page.askedBefore }),
@@ -130,13 +130,13 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
       ? {
           title: cards.title,
           publishableKey: stripePublishableKey(),
-          saved: usable.map((card) => ({ id: card.id, label: card.label, terms: cardTermsMore(page.totalCents, forKept, { button, card: { label: card.label } }, said) })),
+          saved: usable.map((card) => ({ id: card.id, label: card.label, terms: cardTermsMore(page.totalCents, forKept, { button, card: { label: card.label } }, said, offer.currency) })),
           full: usable.length >= MAX_SAVED_CARDS ? cards.full : null,
           change: cards.change,
           useNew: cards.useNew,
           savedLine: cards.savedLine,
           termsTitle: book.cardTermsTitle,
-          termsNew: cardTermsMore(page.totalCents, forKept, { button, card: "new" }, said),
+          termsNew: cardTermsMore(page.totalCents, forKept, { button, card: "new" }, said, offer.currency),
           // (The request's own words, plans/171, piece 2i.)
           notSaved: words(language, "request").cardNotSaved,
         }
@@ -147,7 +147,7 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     // Made here, as the website's page makes it when it is shown: sent twice with it, a request counts once.
     // (A key for the app carries the moment it was made, and makes a request for half a day and no longer.)
     requestKey: newRequestKey(now),
-    seen: { price: offer.pricePer15Cents, freeCancel: offer.freeCancelMinutes },
+    seen: { price: offer.pricePer15Cents, freeCancel: offer.freeCancelMinutes, currency: offer.currency },
   };
 }
 

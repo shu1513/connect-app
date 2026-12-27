@@ -237,6 +237,7 @@ async function feedRows(viewerId: string, now: Date, of: { ids?: readonly string
       handle: schema.hostProfiles.handle,
       hostName: schema.hostProfiles.displayName,
       pricePer15Cents: schema.hostProfiles.pricePer15Cents,
+      priceCurrency: schema.hostProfiles.priceCurrency,
     })
     .from(posts)
     .innerJoin(sources, eq(sources.id, posts.sourceId))
@@ -268,7 +269,7 @@ type TextRow = Awaited<ReturnType<typeof textPostsForFeed>>[number];
 async function asCards(rows: ReadonlyArray<VideoRow | TextRow>, available: ReadonlySet<string>, suggested: ReadonlySet<string> = new Set()): Promise<HomeCard[]> {
   const photos = await openPhotosOf([...new Set(rows.map((row) => row.hostId))]);
   return rows.flatMap((row): HomeCard[] => {
-    const host = { id: row.hostId, handle: row.handle, name: row.hostName, photoId: photos.get(row.hostId) ?? null, price: row.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(row.pricePer15Cents)} per 15 minutes`, available: available.has(row.hostId) };
+    const host = { id: row.hostId, handle: row.handle, name: row.hostName, photoId: photos.get(row.hostId) ?? null, price: row.pricePer15Cents === 0 ? "Free calls" : `${formatMoney(row.pricePer15Cents, row.priceCurrency)} per 15 minutes`, available: available.has(row.hostId) };
     // A text post has no network.
     if (!("network" in row)) return [{ suggested: false, post: { text: true, id: row.id, words: row.words, publishedIso: row.publishedAt.toISOString(), takenDown: null, waiting: false }, host }];
     const [post] = shownOf(row);

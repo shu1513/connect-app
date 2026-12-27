@@ -5,7 +5,7 @@ import { say } from "@/lib/home/say";
 import { translated } from "@/lib/home/translated";
 import { BLOCK_WORDS } from "@/lib/safety/block-words";
 import { REPORT_WORDS } from "@/lib/safety/report-words";
-import { ASK_WORDS, lengthChoice, lengthChoiceIn, lengthPrice } from "./host-page-words";
+import { ASK_WORDS, lengthChoice, lengthChoiceIn, lengthPrice, priceWords } from "./host-page-words";
 
 // Made-up translations, only to show that each language orders a sentence its own way. No translation file is read.
 const GERMAN = {
@@ -35,5 +35,13 @@ describe("a length with its price on a host's page (plans/171, piece 2e)", () =>
     // Elsewhere they are English until part 4 of the plan moves them: until then the two must not drift apart.
     expect(HOST_WORDS.report).toBe(REPORT_WORDS.reportPage);
     expect(say(HOST_WORDS.block, { name: "Maya Makes" }, "en")).toBe(BLOCK_WORDS.label("Maya Makes"));
+  });
+  it("a price in another money says whose it is, and a US dollar price reads as it always did (plans/182, part 5)", () => {
+    expect(lengthPrice(30, 5000, "aud")).toBe("A$100.00");
+    expect(lengthChoice(30, 5000, "aud")).toBe(lengthChoice(30, 5000).replace("$100.00", "A$100.00"));
+    expect(lengthChoiceIn(GERMAN, 30, 5000, "de", "aud")).toContain("A$100.00");
+    expect(priceWords(5000, "aud")).toBe("A$50.00 per 15 minutes");
+    expect(priceWords(5000, "usd")).toBe(priceWords(5000));
+    expect(lengthPrice(30, 5000, "usd")).toBe("$100.00");
   });
 });

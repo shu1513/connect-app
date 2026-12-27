@@ -68,8 +68,8 @@ export async function NowBox({ profile, length, here, now }: { profile: { userId
   }
 
   const { offer, paid, payAfter } = page;
-  const per15 = formatMoney(offer.pricePer15Cents);
-  const perMinute = formatMoney(perMinuteCents(offer.pricePer15Cents));
+  const per15 = formatMoney(offer.pricePer15Cents, offer.currency);
+  const perMinute = formatMoney(perMinuteCents(offer.pricePer15Cents), offer.currency);
   // Everything there is to know stays in the box, folded: nobody has to open it before pressing the button.
   const points = payAfter ? payAfterPoints({ hostName: profile.displayName, per15, perMinute, hostToo: page.hostToo, where: "website" }, said) : nowPoints({ hostName: profile.displayName, hostToo: page.hostToo, where: "website" }, said);
   const seller = await sellerLine(profile.userId, profile.displayName, booking);
@@ -80,7 +80,7 @@ export async function NowBox({ profile, length, here, now }: { profile: { userId
     <div className="mt-2" data-now-box="ok">
       {/* The price, from the same look at her offer that the button sends as the price seen. */}
       <p className="font-medium" data-now-price={payAfter ? "by-the-minute" : "length"}>
-        {payAfter ? payAfterPrice(per15, perMinute, "customer", said) : lengthChoiceIn({ page: words(language, "host-page"), lengths: booking.lengths }, page.minutes, offer.pricePer15Cents, language)}
+        {payAfter ? payAfterPrice(per15, perMinute, "customer", said) : lengthChoiceIn({ page: words(language, "host-page"), lengths: booking.lengths }, page.minutes, offer.pricePer15Cents, language, offer.currency)}
       </p>
       {paid && (
         <p className="mt-3" data-now-nothing>
@@ -104,9 +104,9 @@ export async function NowBox({ profile, length, here, now }: { profile: { userId
       </details>
       <RequestForm
         // Other terms are another form (her price changed while the box stood open): nothing begun under the old ones is gone on with.
-        key={`${offer.pricePer15Cents}:${page.minutes}:${payAfter}`}
+        key={`${offer.pricePer15Cents}:${offer.currency}:${page.minutes}:${payAfter}`}
         asked={null}
-        now={{ handle: profile.handle, length: payAfter ? null : page.minutes, seenPrice: offer.pricePer15Cents, cardTermsVersion: paid ? PAY_AFTER_CARD_VERSION : null }}
+        now={{ handle: profile.handle, length: payAfter ? null : page.minutes, seenPrice: offer.pricePer15Cents, seenCurrency: offer.currency, cardTermsVersion: paid ? PAY_AFTER_CARD_VERSION : null }}
         notHere={{ ids: notForNow, words: said.now.notForNow }}
         paid={paid}
         cards={cards}

@@ -13,7 +13,7 @@ import { publicProfile } from "@/lib/profiles/profiles";
  *
  *   GET  /api/app/hosts/[handle]/now?length=30   what the customer reads before sending
  *   POST /api/app/hosts/[handle]/now             send the request
- *        { length, requestKey, cardTerms?, cardTermsVersion?, savedCardId?, seen: { price } }
+ *        { length, requestKey, cardTerms?, cardTermsVersion?, savedCardId?, seen: { price, currency? } }
  *
  * An instant request is a request with other clocks: the summary has the shape of the one for a booked
  * call, the request that is made is opened on the same screen, and its card is entered in the same
@@ -53,7 +53,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   const { handle } = await ctx.params;
   const sent: unknown = await request.json().catch(() => null);
   const given = (sent !== null && typeof sent === "object" ? sent : {}) as { length?: unknown; requestKey?: unknown; cardTerms?: unknown; cardTermsVersion?: unknown; savedCardId?: unknown; seen?: unknown };
-  const seen = (given.seen !== null && typeof given.seen === "object" ? given.seen : {}) as { price?: unknown };
+  const seen = (given.seen !== null && typeof given.seen === "object" ? given.seen : {}) as { price?: unknown; currency?: unknown };
   const whole = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
   if (given.length !== undefined && !whole(given.length)) return refuse("not_valid", undefined, undefined, asked.language);
   if (typeof given.requestKey !== "string" || !whole(seen.price)) return refuse("not_valid", undefined, undefined, asked.language);
@@ -106,7 +106,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
       requestKey,
       // Only the box itself, ticked: nothing else counts as a yes.
       agreedToCardTerms: given.cardTerms === true,
-      seen: { pricePer15Cents: seen.price, cardTermsVersion: typeof given.cardTermsVersion === "string" ? given.cardTermsVersion : null },
+      seen: { pricePer15Cents: seen.price, cardTermsVersion: typeof given.cardTermsVersion === "string" ? given.cardTermsVersion : null, ...(seen.currency !== undefined ? { currency: String(seen.currency) } : {}) },
       savedCardId,
       fromApp: true,
       now: new Date(),

@@ -20,6 +20,8 @@ export type HostForMember = {
   about: string;
   /** The regular price per 15 minutes, shown beside the member price. */
   pricePer15Cents: number;
+  /** The money of her price (plans/182-a-hosts-own-currency.md). */
+  priceCurrency: string;
   /** False while the host's page is not live (her last confirmed account was taken off, say): it can be looked at, but nothing new can be booked. */
   canBook: boolean;
   /** True while the host is paused for missed calls (plans/99-host-misses-calls.md): `canBook` is false then, and the pages say this in place of "her page is being checked". */
@@ -75,13 +77,13 @@ export async function hostForMember(viewerId: string, hostId: string, now: Date 
   if (link.status === "invited" && !(link.inviteExpiresAt && link.inviteExpiresAt > now)) return null;
   if (link.status === "joining" && !link.since && !(link.cardStepExpiresAt && link.cardStepExpiresAt > now)) return null;
   const [row] = await db
-    .select({ userId: schema.hostProfiles.userId, handle: schema.hostProfiles.handle, displayName: schema.hostProfiles.displayName, about: schema.hostProfiles.about, pricePer15Cents: schema.hostProfiles.pricePer15Cents, status: schema.hostProfiles.status, callsPausedAt: schema.hostProfiles.callsPausedAt, languages: schema.hostProfiles.languages, freeCancelMinutes: schema.hostSettings.freeCancelMinutes })
+    .select({ userId: schema.hostProfiles.userId, handle: schema.hostProfiles.handle, displayName: schema.hostProfiles.displayName, about: schema.hostProfiles.about, pricePer15Cents: schema.hostProfiles.pricePer15Cents, priceCurrency: schema.hostProfiles.priceCurrency, status: schema.hostProfiles.status, callsPausedAt: schema.hostProfiles.callsPausedAt, languages: schema.hostProfiles.languages, freeCancelMinutes: schema.hostSettings.freeCancelMinutes })
     .from(schema.hostProfiles)
     .innerJoin(schema.user, eq(schema.user.id, schema.hostProfiles.userId))
     .leftJoin(schema.hostSettings, eq(schema.hostSettings.userId, schema.hostProfiles.userId))
     .where(and(eq(schema.hostProfiles.userId, hostId), inArray(schema.hostProfiles.status, ["approved", "pending"]), isNull(schema.user.closedAt), isNull(schema.user.pausedAt)));
   if (!row) return null;
-  return { userId: row.userId, handle: row.handle, displayName: row.displayName, about: row.about, pricePer15Cents: row.pricePer15Cents, canBook: row.status === "approved" && !row.callsPausedAt, notTakingCalls: Boolean(row.callsPausedAt), freeCancelMinutes: row.freeCancelMinutes ?? 0, languages: row.languages };
+  return { userId: row.userId, handle: row.handle, displayName: row.displayName, about: row.about, pricePer15Cents: row.pricePer15Cents, priceCurrency: row.priceCurrency, canBook: row.status === "approved" && !row.callsPausedAt, notTakingCalls: Boolean(row.callsPausedAt), freeCancelMinutes: row.freeCancelMinutes ?? 0, languages: row.languages };
 }
 
 /**

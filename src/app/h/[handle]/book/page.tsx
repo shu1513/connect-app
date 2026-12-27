@@ -109,7 +109,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
           </div>
           <div>
             <dt className="sr-only">{book.priceLabel}</dt>
-            <dd className="font-medium">{priceSaid(said, page.totalCents, page.minutes)}</dd>
+            <dd className="font-medium">{priceSaid(said, page.totalCents, page.minutes, page.offer.currency)}</dd>
           </div>
         </dl>
       )}

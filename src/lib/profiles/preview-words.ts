@@ -12,7 +12,7 @@ import { APP_NAME } from "@/lib/home/app-name";
 export const PREVIEW_SIZE = { width: 1200, height: 630 } as const;
 
 /** What the card is made from: only what anyone may see of the host. */
-type Shown = { displayName: string; pricePer15Cents: number; socials: Array<{ label: string; name: string }> };
+type Shown = { displayName: string; pricePer15Cents: number; /** The money of her price; US dollars when left out. */ priceCurrency?: string; socials: Array<{ label: string; name: string }> };
 
 /**
  * "Maya (YouTube @mayacooks)", or "Maya" for a host with no confirmed account to show (choice A; her name first
@@ -25,7 +25,7 @@ export function previewTitle(profile: Shown): string {
 
 /** "Book a video call with Maya. $20.00 per 15 minutes." The price part is the page's own words (choice B). */
 export function previewDescription(profile: Shown): string {
-  return `Book a video call with ${profile.displayName}. ${priceWords(profile.pricePer15Cents)}.`;
+  return `Book a video call with ${profile.displayName}. ${priceWords(profile.pricePer15Cents, profile.priceCurrency)}.`;
 }
 
 /**
@@ -89,7 +89,7 @@ export function previewLines(profile: Shown): PreviewLines {
     letter: drawn((Array.from(name)[0] ?? "").toUpperCase()),
     main: lines[0] ?? null,
     below: lines[1] ?? null,
-    price: priceWords(profile.pricePer15Cents),
+    price: priceWords(profile.pricePer15Cents, profile.priceCurrency),
     call: canBeDrawn(name) ? `Book a video call with ${name}.` : "Book a video call.",
   };
 }

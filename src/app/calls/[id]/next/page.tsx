@@ -97,7 +97,7 @@ export default async function NextCallPage(props: PageProps<"/calls/[id]/next">)
           </>
         ) : ordinary ? (
           <>
-            <CallLengths href={(minutes) => `${here}?length=${minutes}`} section="ask" lengths={ordinary.offer.lengths} chosen={ordinary.chosen} price={(minutes) => lengthPrice(minutes, ordinary.offer.pricePer15Cents)} language={language} />
+            <CallLengths href={(minutes) => `${here}?length=${minutes}`} section="ask" lengths={ordinary.offer.lengths} chosen={ordinary.chosen} price={(minutes) => lengthPrice(minutes, ordinary.offer.pricePer15Cents, ordinary.offer.currency)} language={language} />
             {ordinary.starts.length === 0 ? (
               <p className="mt-4 text-sm opacity-70">{noTimes}</p>
             ) : (

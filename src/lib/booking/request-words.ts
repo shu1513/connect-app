@@ -55,6 +55,8 @@ type Told = {
   /** A call now that is paid for after the call (plans/85-call-now-pay-after.md): its length and total only stand for its first part, and are shown to nobody. */
   payAfter?: boolean;
   pricePer15Cents?: number;
+  /** The money the request was made in (plans/182, part 5); US dollars when left out. */
+  currency?: string;
 };
 
 /** The heading of the page. */
@@ -162,13 +164,13 @@ export function requestPrice(booking: Told, role: "host" | "customer", said: Req
   const label = said.book.priceLabel;
   // No total to name: the price for 15 minutes and by the minute, as where the call was asked for (decision 2).
   // In the words of "Call now" (piece 2j), for the customer and for the host of the request (part 3, piece 3k).
-  if (booking.payAfter && booking.pricePer15Cents) return { label, words: payAfterPrice(formatMoney(booking.pricePer15Cents), formatMoney(perMinuteCents(booking.pricePer15Cents)), role, said.now ?? ENGLISH_NOW) };
+  if (booking.payAfter && booking.pricePer15Cents) return { label, words: payAfterPrice(formatMoney(booking.pricePer15Cents, booking.currency), formatMoney(perMinuteCents(booking.pricePer15Cents), booking.currency), role, said.now ?? ENGLISH_NOW) };
   // With member time and the rest by card (plans/169, rule 15): both parts.
   const member = memberOf(said);
   const parts = partsOfBooking(booking);
   if (parts) return { label, words: partPrice(parts, member) };
   if (byMember) return { label: member.words.paidLabel, words: say(member.words.paidWords, { minutes: booking.lengthMinutes, amount: formatMoney(booking.totalCents) }, member.language) };
-  return { label, words: booking.totalCents > 0 ? formatMoney(booking.totalCents) : said.book.priceNone };
+  return { label, words: booking.totalCents > 0 ? formatMoney(booking.totalCents, booking.currency) : said.book.priceNone };
 }
 
 // ("Your bank shows a held amount as pending: that is a hold, not a charge." stood here. Only the email about an

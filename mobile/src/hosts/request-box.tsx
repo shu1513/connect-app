@@ -114,9 +114,9 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
             ? // Only what the terms ARE, never how a line reads (plans/171, piece 2g): the price line is said in the reader's
               // language, and a change of language alone is no new request. Her price, her rule, the wording's version,
               // the time, the length, and the two parts of a call paid partly with member time.
-              `${answer.data.seen.price} ${answer.data.seen.freeCancel} ${answer.data.cardTermsVersion} ${answer.data.startsAt} ${answer.data.minutes} ${answer.data.part ? `${answer.data.part.memberMinutes}/${answer.data.part.cardCents}` : ""}`
+              `${answer.data.seen.price} ${answer.data.seen.currency ?? ""} ${answer.data.seen.freeCancel} ${answer.data.cardTermsVersion} ${answer.data.startsAt} ${answer.data.minutes} ${answer.data.part ? `${answer.data.part.memberMinutes}/${answer.data.part.cardCents}` : ""}`
             : // (With the saved cards: a card added or removed elsewhere since the first press is for a new request too.)
-              `now ${answer.data.seen.price} ${answer.data.minutes} ${answer.data.payAfter ? "after" : ""} ${nowBox(answer.data)?.version ?? ""} ${(nowBox(answer.data)?.card.saved ?? []).map((one) => one.id).join(",")}`;
+              `now ${answer.data.seen.price} ${answer.data.seen.currency ?? ""} ${answer.data.minutes} ${answer.data.payAfter ? "after" : ""} ${nowBox(answer.data)?.version ?? ""} ${(nowBox(answer.data)?.card.saved ?? []).map((one) => one.id).join(",")}`;
         // Her price or her rule changed since a request was begun here: what the box says now is for a new request.
         if (draft.current && terms !== shownTerms.current) draft.current = null;
         shownTerms.current = terms;

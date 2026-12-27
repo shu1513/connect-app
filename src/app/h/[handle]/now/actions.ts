@@ -16,6 +16,8 @@ export type NowAsked = {
   requestKey: string;
   /** What the box showed. If the host has changed her price since, nothing is sent. */
   seenPrice: number;
+  /** The money the price was shown in (plans/182, part 5). If it is another one by now, nothing is sent. */
+  seenCurrency: string;
   /** Which wording about the card the box showed (a call that costs something). If it has been changed since, nothing is sent. */
   cardTermsVersion: string | null;
   /** The saved card the box showed as chosen; null for a card typed now, and for a free call. */
@@ -61,7 +63,7 @@ export async function makeNowRequest(asked: NowAsked): Promise<NowAnswer> {
       lengthMinutes: Number.isInteger(length) && length > 0 ? length : undefined,
       requestKey,
       agreedToCardTerms: true,
-      seen: { pricePer15Cents: Number(asked.seenPrice), ...(typeof asked.cardTermsVersion === "string" ? { cardTermsVersion: asked.cardTermsVersion } : {}) },
+      seen: { pricePer15Cents: Number(asked.seenPrice), currency: typeof asked.seenCurrency === "string" ? asked.seenCurrency : "", ...(typeof asked.cardTermsVersion === "string" ? { cardTermsVersion: asked.cardTermsVersion } : {}) },
       savedCardId: withSaved ? asked.savedCardId : null,
       now: new Date(),
     });

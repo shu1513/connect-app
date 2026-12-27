@@ -59,6 +59,6 @@ export async function isAdmin(userId: string): Promise<boolean> {
 }
 
 /** "$13.33", "$1,250.00" */
-export function formatMoney(cents: number): string {
-  return moneyText(cents);
+export function formatMoney(cents: number, currency?: string): string {
+  return moneyText(cents, currency);
 }

@@ -106,6 +106,9 @@ describe("her call lengths, typed (plans/146-three-typed-call-lengths.md)", () =
     // $1.00 per 15 minutes: 7 minutes is 46.67 cents, 8 minutes 53.33.
     expect([5, 7, 8].map((minutes) => lengthPriceWords(100, minutes))).toEqual(["$0.33", "$0.47", "$0.53"]);
     expect(lengthPriceWords(250_000, 360)).toBe("$60,000.00");
+    // In the money of her price (plans/182, part 5); a server from before it names none, and the amounts are US dollars.
+    expect(lengthPriceWords(2500, 30, "aud")).toBe("A$50.00");
+    expect(lengthPriceWords(2500, 30, undefined)).toBe("$50.00");
   });
 
   it("from an hour on a length is said in words under its box", () => {

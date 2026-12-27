@@ -58,9 +58,9 @@ export async function calendarZoneOf(hostId: string): Promise<string | null> {
  */
 // English, as an app from before piece 3o glues its own English line around it: the price with member time in it,
 // and the bare word for a request with nothing to pay. No app since then draws either.
-export function requestPriceShort(booking: { totalCents: number; partMonthId?: string | null; memberMinutes?: number | null }): string {
+export function requestPriceShort(booking: { totalCents: number; currency?: string; partMonthId?: string | null; memberMinutes?: number | null }): string {
   const parts = partsOfBooking(booking);
-  return parts ? partPrice(parts) : booking.totalCents > 0 ? formatMoney(booking.totalCents) : "free";
+  return parts ? partPrice(parts) : booking.totalCents > 0 ? formatMoney(booking.totalCents, booking.currency) : "free";
 }
 
 /**
@@ -68,11 +68,11 @@ export function requestPriceShort(booking: { totalCents: number; partMonthId?: s
  * `inside`: the sentence the price goes into, as the reader gets it and as the code writes it. A price with member
  * time in it is a sentence itself, and follows the one that holds it.
  */
-function priceOf(booking: { totalCents: number; partMonthId?: string | null; memberMinutes?: number | null }, language: Language, inside: readonly [sentence: string, english: string]): string | null {
+function priceOf(booking: { totalCents: number; currency?: string; partMonthId?: string | null; memberMinutes?: number | null }, language: Language, inside: readonly [sentence: string, english: string]): string | null {
   const parts = partsOfBooking(booking);
   // (A price with member time in it, "10 min member time + $6.67": a sentence of the area "member-time", plans/171, part 4, piece 4c.)
   if (parts) return partPriceInside(parts, memberTimeSaid(language), inside[0], inside[1]);
-  return booking.totalCents > 0 ? formatMoney(booking.totalCents) : null;
+  return booking.totalCents > 0 ? formatMoney(booking.totalCents, booking.currency) : null;
 }
 
 /** What a host is told in the one-time form before she proposes: "Their request for this time ends at once, …" (the area "kept-time"). */
@@ -80,7 +80,7 @@ const proposeHintSaid = (language: Language): string => say(words(language, "kep
 
 /** After the name of the person who asks: "30 minutes, $40.00", or the line of a call now that has no length (plans/85). */
 function requestLine(booking: Waiting[number]["booking"], said: HostRequestsSaid): string {
-  if (booking.payAfter) return requestNoLengthSaid(said.own, formatMoney(booking.pricePer15Cents), said.language);
+  if (booking.payAfter) return requestNoLengthSaid(said.own, formatMoney(booking.pricePer15Cents, booking.currency), said.language);
   return requestLineSaid(said.own, booking.lengthMinutes, priceOf(booking, said.language, [said.own.line, HOST_REQUESTS_WORDS.line]), said.language);
 }
 
@@ -90,11 +90,11 @@ function requestLine(booking: Waiting[number]["booking"], said: HostRequestsSaid
  * one for a call right now, as on the website. `idNeeded`: for a host who has not passed the identity check
  * (`acceptNeeds`), who is offered neither Accept nor another time, as on the website (plans/82, part 2).
  */
-export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number; payAfter?: boolean; pricePer15Cents?: number; partMonthId?: string | null; memberMinutes?: number | null }, /** Who asked: the box "Decline" opens names them. */ name: string, zone: string | null, idNeeded: AppIdNeeded | null, /** A call of hers has taken this request's time (`requestsWithTimeTaken`, plans/135): no Accept, and a line that says so. */ taken = false, language: Language = ENGLISH, /** What she still needs before she can accept, with the one button for it (`setupFor`; plans/176, parts 2 and 3). Left out: nothing. */ needs: { payoutsOpen: boolean; setup: AppAcceptSetup | null } = { payoutsOpen: false, setup: null }): AppAnswer {
+export function answerFor(booking: { source: string; lengthMinutes: number; startsAt: Date; totalCents: number; currency?: string; payAfter?: boolean; pricePer15Cents?: number; partMonthId?: string | null; memberMinutes?: number | null }, /** Who asked: the box "Decline" opens names them. */ name: string, zone: string | null, idNeeded: AppIdNeeded | null, /** A call of hers has taken this request's time (`requestsWithTimeTaken`, plans/135): no Accept, and a line that says so. */ taken = false, language: Language = ENGLISH, /** What she still needs before she can accept, with the one button for it (`setupFor`; plans/176, parts 2 and 3). Left out: nothing. */ needs: { payoutsOpen: boolean; setup: AppAcceptSetup | null } = { payoutsOpen: false, setup: null }): AppAnswer {
   const said = hostRequestsSaid(language);
   const instant = booking.source === "now";
   // A call now that has no length and is paid for after the call (plans/85): the question names no length and no total.
-  const noLength = booking.payAfter && booking.pricePer15Cents ? formatMoney(booking.pricePer15Cents) : null;
+  const noLength = booking.payAfter && booking.pricePer15Cents ? formatMoney(booking.pricePer15Cents, booking.currency) : null;
   return {
     kind: instant ? "now" : "booked",
     accept: idNeeded || taken ? null : said.accept,
