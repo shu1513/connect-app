@@ -3994,7 +3994,8 @@ No amount, no rate and no rule changed. Only the page's words and one picture di
   days. For point 5: may a picture of a real screen be shown with a part of it cut out?
 
 **Three large steps after "Start" (26 December 2026; plan 180; decided by the founder).** A
-creator who presses "Start" on this page now sees three steps beside the sign-up form, and
+creator who presses "Start" on this page now sees three steps with the sign-up form (at its
+left on a computer; on a phone, or any screen under 1024 pixels wide, as a row above it), and
 again in "Getting started" on her Hosting page: "Create my account", "Set up my profile",
 "Verify who I am and set up payouts". So the ID check and the payout set-up are named to
 her before she makes an account. The steps are names only: no sentence says that her page

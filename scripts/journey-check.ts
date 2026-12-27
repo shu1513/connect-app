@@ -50,6 +50,8 @@ import { APP_NAME } from "../src/lib/home/app-name";
 
 // (Another address with --app=…, as the other check scripts take it: a worktree runs its own copy of the app on its own port.)
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
+// Only a copy of the app on this computer: the run signs people up there and, for the founder's pages, sends the test admin's login.
+if (!/^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/.test(new URL(BASE).hostname)) throw new Error(`--app must be an address on this computer, not ${new URL(BASE).hostname}.`);
 const RUN = randomUUID().slice(0, 8);
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
