@@ -24,7 +24,7 @@ import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { CONNECT_PART_BPS, EXAMPLE_PRICE_PER_15_CENTS, feeExampleSaid, type FeeWordsView } from "./fee-parts";
 import { FEE_TERMS, type FeeSentences } from "./fee-terms";
-import { DEFAULT_FEE_TERMS, splitCharge, type FeeTerms } from "./pricing";
+import { DEFAULT_FEE_TERMS, splitCharge, type FeeTerms, type PriceCurrency } from "./pricing";
 
 export type PayWay = "connect" | "host";
 
@@ -48,6 +48,42 @@ const HOST_WAY: Record<string, { name: string; homeBps: number; otherBps: number
   NZ: { name: "New Zealand", homeBps: 465, otherBps: 550, fixedCents: 16 },
   SG: { name: "Singapore", homeBps: 540, otherBps: 590, fixedCents: 39 },
 };
+
+/**
+ * Stripe's stated part of a payment made in a host's name IN HER OWN MONEY, by the host's country
+ * (plans/182-a-hosts-own-currency.md, rule 6): Stripe's price in that country with nothing for an exchange,
+ * because none takes place, and its fixed amount in the cents of that money. From Stripe's Australian price
+ * list, read on 27 December 2026 (1.65% and 30 Australian cents with an Australian card, 3.5% and 30 cents with
+ * any other), and seen to the cent in its test mode that day. A country is listed here when a host there may
+ * price in its money; every other host prices in US dollars only.
+ */
+const OWN_MONEY: Record<string, { currency: PriceCurrency; homeBps: number; otherBps: number; nearBps?: number; fixedCents: number }> = {
+  AU: { currency: "aud", homeBps: 165, otherBps: 350, fixedCents: 30 },
+};
+
+/** The money, other than US dollars, that a host in this country may price in: her country's own. Null where there is none yet. */
+export function ownCurrencyOf(hostCountry: string | null | undefined): PriceCurrency | null {
+  return (hostCountry && Object.hasOwn(OWN_MONEY, hostCountry) ? OWN_MONEY[hostCountry].currency : null) ?? null;
+}
+
+/** The moneys a host in this country may price in (plans/182, decision 3): US dollars, and her country's own where there is one. */
+export function priceCurrenciesOf(hostCountry: string | null | undefined): PriceCurrency[] {
+  const own = ownCurrencyOf(hostCountry);
+  return own ? ["usd", own] : ["usd"];
+}
+
+/**
+ * Stripe's part for a payment in a host's name, by her country and the money of the payment: the list above for
+ * her own money, the list with the exchange in it for US dollars. Null for a country of Connect's way in US
+ * dollars. A pair that has no fee list (Australian dollars for a host in London) is refused: a payment is never
+ * written with another pair's fee.
+ */
+function ratesOf(hostCountry: string, currency: PriceCurrency): { homeBps: number; otherBps: number; nearBps?: number; fixedCents: number } | null {
+  if (currency === "usd") return Object.hasOwn(HOST_WAY, hostCountry) ? HOST_WAY[hostCountry] : null;
+  const own = ownCurrencyOf(hostCountry);
+  if (own === null || own !== currency) throw new Error(`There is no fee list for a payment in "${String(currency)}" for a host in "${hostCountry}".`);
+  return OWN_MONEY[hostCountry];
+}
 
 /**
  * The smallest amount Stripe pays to a bank in a host-way country, in the smallest unit of that country's money
@@ -87,13 +123,40 @@ const EEA = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR",
  * Null for a host who is paid Connect's way: a tip's usual terms.
  */
 export function hostWayTipTerms(hostCountry: string): FeeTerms | null {
-  const rates = HOST_WAY[hostCountry];
+  const rates = Object.hasOwn(HOST_WAY, hostCountry) ? HOST_WAY[hostCountry] : null;
   return rates ? { percentBps: rates.otherBps, fixedCents: rates.fixedCents, foreignCardBps: 0 } : null;
 }
 
+/**
+ * What the card payment of a tip costs, to the cent, by the card that pays it (plans/182, decision 12 and rule 6):
+ * Stripe's price for a card from home, how much more a card from elsewhere costs, and nothing of Connect's own,
+ * which keeps nothing of a tip. For a host who is paid in her own name it is Stripe's price in her country, in the
+ * money of the tip; for every other host Stripe's price in the United States (2.9% and 30 cents, and 1.5% more
+ * with a card from abroad). In the shape a payment is written with, so that the fee is worked out by
+ * `feeTermsOnCard` like every other.
+ */
+export function exactTipTermsFor(hostCountry: string, currency: PriceCurrency = "usd"): PaymentTerms {
+  const rates = ratesOf(hostCountry, currency);
+  if (!rates) return { sellerCountry: null, feePercentBps: US_CARD.homeBps, feeFixedCents: US_CARD.fixedCents, feeForeignCardBps: US_CARD.otherBps - US_CARD.homeBps, feeNearCardBps: null };
+  return {
+    sellerCountry: hostCountry,
+    feePercentBps: rates.homeBps,
+    feeFixedCents: rates.fixedCents,
+    feeForeignCardBps: rates.otherBps - rates.homeBps,
+    feeNearCardBps: rates.nearBps === undefined ? null : rates.nearBps - rates.homeBps,
+  };
+}
+
+/**
+ * Stripe's price for a card payment by Connect itself, in the United States: 2.9% and 30 cents, 4.4% with a card
+ * from abroad. Written out, not worked out from the fee of a call: a change of Connect's own part must not move
+ * what the app takes for Stripe's price. (A test holds the two together as they are today.)
+ */
+const US_CARD = { homeBps: 290, otherBps: 440, fixedCents: 30 };
+
 /** Which way a host in this country is paid. Every country that is not one of the six: Connect's way. */
 export function payWayOf(country: string): PayWay {
-  return country in HOST_WAY ? "host" : "connect";
+  return Object.hasOwn(HOST_WAY, country) ? "host" : "connect";
 }
 
 /** The fee terms a payment is written with, and the way it is made: the columns of the same names on a payment. */
@@ -108,12 +171,14 @@ export type PaymentTerms = {
 };
 
 /**
- * What a new card payment for a host in this country is written with. For Connect's way it is
- * what every payment has always had. For the host's way: Connect's 2% plus Stripe's part with a
- * card from the host's own country, and how much more a card from elsewhere costs.
+ * What a new card payment for a host in this country is written with, in the money of the payment (US dollars
+ * when it is not said). For Connect's way it is what every payment has always had. For the host's way: Connect's
+ * 2% plus Stripe's part with a card from the host's own country, and how much more a card from elsewhere costs;
+ * in her own money that is Stripe's price without the exchange (plans/182, rule 6), with the fixed amount in the
+ * cents of that money.
  */
-export function paymentTermsFor(hostCountry: string): PaymentTerms {
-  const rates = HOST_WAY[hostCountry];
+export function paymentTermsFor(hostCountry: string, currency: PriceCurrency = "usd"): PaymentTerms {
+  const rates = ratesOf(hostCountry, currency);
   if (!rates) return { sellerCountry: null, feePercentBps: DEFAULT_FEE_TERMS.percentBps, feeFixedCents: DEFAULT_FEE_TERMS.fixedCents, feeForeignCardBps: DEFAULT_FEE_TERMS.foreignCardBps, feeNearCardBps: null };
   return {
     sellerCountry: hostCountry,
@@ -185,16 +250,17 @@ export function hostWayFeeCents(payment: PaymentTerms & { cardCountry: string | 
  * What the sentences about the fee say for a host in this country (fee-parts.ts). Nothing for the
  * 33 countries of Connect's way: their sentences are the ones written there.
  */
-export function feeWordsViewFor(hostCountry: string): FeeWordsView | undefined {
-  const rates = HOST_WAY[hostCountry];
-  if (!rates) return undefined;
-  const written = paymentTermsFor(hostCountry);
+export function feeWordsViewFor(hostCountry: string, currency: PriceCurrency = "usd"): FeeWordsView | undefined {
+  if (!ratesOf(hostCountry, currency)) return undefined;
+  const written = paymentTermsFor(hostCountry, currency);
   return {
     terms: { percentBps: written.feePercentBps, fixedCents: written.feeFixedCents, foreignCardBps: written.feeForeignCardBps },
-    home: rates.name,
+    home: HOST_WAY[hostCountry].name,
     homeCode: hostCountry,
     nearCardBps: written.feeNearCardBps,
-    exchangeIncluded: true,
+    // In her own money nothing is exchanged, so the sentence about the exchange is not said, and every amount is in that money.
+    exchangeIncluded: currency === "usd",
+    currency,
   };
 }
 

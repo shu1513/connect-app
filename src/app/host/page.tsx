@@ -10,7 +10,7 @@ import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { feeSaidIn } from "@/lib/payments/fee-said";
 import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/payments/hosts";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
-import { MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
+import { asPriceCurrency, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { countryChoicesIn, HOME_COUNTRY, hostCountries } from "@/lib/profiles/countries";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
@@ -476,12 +476,12 @@ export default async function HostPage(props: PageProps<"/host">) {
                 {/* The fee in its two parts, for the price in the field as it opens (plans/78, part 1): her saved price, or the lowest one
                     as an example for a host from before free calls ended. It does not follow the field while she types. */}
                 <span className="mt-1 block opacity-70" data-fee-short>
-                  {fees.short(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country))}
+                  {fees.short(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency)))}
                 </span>
                 {/* A host abroad types dollars but is paid in her own currency, named here (the founder's words of 4 December 2026). */}
-                {fees.ownCurrency(profile.country) && (
+                {fees.ownCurrency(profile.country, profile.priceCurrency) && (
                   <span className="mt-1 block opacity-70" data-own-currency>
-                    {fees.ownCurrency(profile.country)}
+                    {fees.ownCurrency(profile.country, profile.priceCurrency)}
                   </span>
                 )}
                 {/* Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */}
@@ -500,7 +500,7 @@ export default async function HostPage(props: PageProps<"/host">) {
               <details className="-mt-2 text-sm opacity-70" data-fee-fold>
                 <summary className="cursor-pointer underline underline-offset-2">{paidSaid.feeFold}</summary>
                 <span className="mt-1 block" data-fee-example>
-                  {fees.example(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country) })}
+                  {fees.example(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency)) })}
                 </span>
               </details>
               <button type="submit" className={smallButton}>
@@ -718,7 +718,7 @@ export default async function HostPage(props: PageProps<"/host">) {
               {/* Short lines, one sentence each (the founder, 21 December 2026): opened, it must not be a wall of text. */}
               <ul className="mt-1 space-y-1 opacity-70" data-paid-rule-lines>
                 {/* When her money is ready (the area "earnings-terms"), then the fee for her country, which closes the list (the area "fee-terms"): each line in the reader's language. */}
-                {earned.rules(feeWordsViewFor(profile.country)).map((line) => (
+                {earned.rules(feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency))).map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>

@@ -10,6 +10,7 @@ import {
   DEFAULT_FEE_TERMS,
   HIGHEST_TOP_PRICE_PER_15_CENTS,
   hostPriceProblem,
+  asPriceCurrency,
   isPriceCurrency,
   MAX_PRICE_PER_15_CENTS,
   MIN_CHARGE_CENTS,
@@ -373,6 +374,10 @@ describe("a price in a money of its own (plans/182, part 1)", () => {
     expect(isPriceCurrency("usd")).toBe(true);
     expect(isPriceCurrency("aud")).toBe(true);
     for (const other of ["AUD", "gbp", "jpy", "", null, undefined, 5, {}]) expect(isPriceCurrency(other), String(other)).toBe(false);
+    // What is written on a row is taken as it is, or refused.
+    expect(asPriceCurrency("usd")).toBe("usd");
+    expect(asPriceCurrency("aud")).toBe("aud");
+    for (const other of ["AUD", "gbp", "", "constructor"]) expect(() => asPriceCurrency(other), other).toThrow(/not a money a price can be in/);
   });
 
   it("the limits in US dollars are the numbers the code has always read by name, and nobody who names no money gets others", () => {

@@ -17,6 +17,7 @@ import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { AT_CONNECT } from "./collect-place";
 import { paymentTermsFor, payWayOf, type MadeFor, type PaymentTerms } from "./pay-way";
+import type { PriceCurrency } from "./pricing";
 
 type Reader = Pick<typeof db, "select">;
 
@@ -58,9 +59,10 @@ export async function fillOwnAccount(tx: Pick<typeof db, "select" | "update">, h
     .where(and(eq(schema.payments.sellerCountry, country), isNull(schema.payments.sellerAccountId), or(inArray(schema.payments.callId, calls), inArray(schema.payments.monthId, months), inArray(schema.payments.contributionPaymentId, contributionPays))));
 }
 
-export async function paymentTermsOfHost(reader: Reader, hostId: string): Promise<PaymentTerms & MadeFor> {
+export async function paymentTermsOfHost(reader: Reader, hostId: string, currency: PriceCurrency = "usd"): Promise<PaymentTerms & MadeFor> {
   const place = await placeOf(reader, hostId);
-  const terms = paymentTermsFor(place.country ?? "US");
+  // The fee list of her country AND the money of what is paid (plans/182, rule 6); US dollars when it is not said.
+  const terms = paymentTermsFor(place.country ?? "US", currency);
   return { ...terms, sellerAccountId: terms.sellerCountry ? place.accountId : null };
 }
 
