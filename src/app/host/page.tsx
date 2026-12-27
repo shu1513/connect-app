@@ -287,8 +287,8 @@ export default async function HostPage(props: PageProps<"/host">) {
           )}
         </p>
       )}
-      {/* Only while something else keeps a page that is not public yet from showing (her account paused: the box below says so). */}
-      {profile?.status === "pending" && !user.paused && pageStep?.note && (
+      {/* Only while something else keeps a page that is not public yet from showing; and for someone with no profile whose ID check gave an age under 18, why nothing leads on. (A declined or suspended page says so in the line above.) */}
+      {(!profile || profile.status === "pending") && pageStep?.note && (
         <p className="mt-1 text-sm opacity-80" data-start-note>
           {pageStep.note}
         </p>
@@ -799,7 +799,7 @@ export default async function HostPage(props: PageProps<"/host">) {
         </form>
       </FoldPart>
 
-      <FoldPart id="who-can-ask" title={mine.said.verifiedTitle} value={settings.verifiedOnly ? mine.said.rowConfirmed : mine.said.rowAnyone} open={open("who-can-ask")} said={saidIn("who-can-ask")}>
+      <FoldPart id="who-can-ask" title={mine.said.verifiedTitle} value={settings.verifiedOnly || profile?.pricePer15Cents === 0 ? mine.said.rowConfirmed : mine.said.rowAnyone} open={open("who-can-ask")} said={saidIn("who-can-ask")}>
         <form action={saveVerifiedOnly} className="space-y-2">
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="verifiedOnly" defaultChecked={settings.verifiedOnly} className="mt-1" />
@@ -820,6 +820,12 @@ export default async function HostPage(props: PageProps<"/host">) {
         <Link href="/host/requests" className="inline-flex min-h-11 items-center underline underline-offset-2">
           {said.requests}
         </Link>
+        {/* Her hours: the only way there for a host whom neither the button above nor Home's line leads on (Astra's check). */}
+        {profile && (
+          <Link href="/host/calendar" className="inline-flex min-h-11 items-center underline underline-offset-2">
+            {said.app.hours}
+          </Link>
+        )}
         {/* The link's words are this page's; the page of the connection check reads them for its own name too (plans/171, part 4, piece 4j). */}
         <Link href="/connection-test" className="inline-flex min-h-11 items-center underline underline-offset-2">
           {said.testConnection}

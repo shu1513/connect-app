@@ -224,10 +224,11 @@ async function main() {
       // No "Getting started" box since plans/183-hosting-rows-open-in-place.md: one green button for the step she is on.
       const nextStep = (html: string) => /data-next-step="(page|accept)"/.exec(html)?.[1] ?? "none";
       // Which button it is depends on this copy of the app: "Set up my profile" where an account can be connected (it leads to that screen), and
-      // otherwise the next thing she can do herself, "Verify who I am".
-      const setUp = /data-next-step="page"[^>]*><a[^>]*href="\/start"[^>]*>Set up my profile</.test(sent.text);
-      const verify = nextStep(sent.text) === "accept" && sent.words.includes("Verify who I am");
-      check("with the profile sent there is no \"Getting started\" box: one button for her next step, and the page says that it is not public yet", (setUp || verify) && !sent.words.includes("Getting started") && !sent.text.includes("data-start-step") && sent.words.includes("Your page is not public yet."), nextStep(sent.text));
+      // otherwise the next thing she can do herself, "Verify who I am". The script reads the same switches as the app it asks.
+      const canConnect = (await import("../src/lib/profiles/tiktok")).tiktokSignInOn() || (await import("../src/lib/profiles/instagram")).instagramSignInOn() || (await import("../src/lib/profiles/youtube")).youtubeSignInOn();
+      const setUpLink = (html: string) => /data-next-step="page"[^>]*><a[^>]*href="\/start"[^>]*>Set up my profile</.test(html);
+      const verifyButton = (html: string) => /data-next-step="accept"[\s\S]*?<form[^>]*data-accept-setup="identity"[\s\S]*?<button[^>]*type="submit"[^>]*>Verify who I am</.test(html);
+      check(`with the profile sent there is no "Getting started" box: one button for her next step (${canConnect ? '"Set up my profile"' : '"Verify who I am", as no account can be connected here'}), and the page says that it is not public yet`, (canConnect ? setUpLink(sent.text) && nextStep(sent.text) === "page" : verifyButton(sent.text) && !setUpLink(sent.text)) && !sent.words.includes("Getting started") && !sent.text.includes("data-start-step") && sent.words.includes("Your page is not public yet."), nextStep(sent.text));
       check("a free host is not asked to set up payouts", !sent.words.includes("Confirm my ID and set up payouts") && !sent.words.includes("Verify who I am and set up payouts"));
       check("the page is not public yet", (await page(`/h/${handle}`)).status === 404);
 
@@ -246,14 +247,14 @@ async function main() {
       const identity = await import("../src/lib/safety/identity");
       check("with the account confirmed, the page is live at once: no person approved it, and the ID check is not done yet", live.status === "approved" && live.decidedBy === null && (await page(`/h/${handle}`)).status === 200 && !(await identity.identityState(host.id)).passed, live.status);
       const beforeId = await page("/host", host.jar);
-      check("her hours are still missing: the one button is still \"Set up my profile\"", nextStep(beforeId.text) === "page" && !beforeId.text.includes('data-next-step="accept"'), nextStep(beforeId.text));
+      check("her hours are still missing: the one button is still \"Set up my profile\"", setUpLink(beforeId.text) && !beforeId.text.includes('data-next-step="accept"'), nextStep(beforeId.text));
       await passIdCheck(host);
       await approve(); // staff press "Approve" on a page that is live already: nothing changes
       const mail = await emailTo(host.email, `Your ${APP_NAME} page is approved`);
       check("going live sends the host one email, with the address of their page", mail?.count === 1 && mail.body.includes(`/h/${handle}`), String(mail?.count));
 
       const approved = await page("/host", host.jar);
-      check("with the ID confirmed, one thing is left: her hours, behind the same button", nextStep(approved.text) === "page" && !approved.text.includes('data-next-step="accept"') && !approved.words.includes("Confirm my ID"), nextStep(approved.text));
+      check("with the ID confirmed, one thing is left: her hours, behind the same button", setUpLink(approved.text) && !approved.text.includes('data-next-step="accept"') && !approved.words.includes("Confirm my ID"), nextStep(approved.text));
       const noHours = await page(`/h/${handle}`);
       check("the page is public, and says the host is not taking calls yet", noHours.status === 200 && noHours.words.includes("is not taking calls at the moment."), String(noHours.status));
       check("a visitor sees the top bar with the ways in", barOf(noHours.text) === "visitor" && linksOf(noHours.text).includes("/signup") && linksOf(noHours.text).includes("/login"));

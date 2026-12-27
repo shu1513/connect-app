@@ -186,12 +186,15 @@ async function main() {
       // The row "On this page:" is gone (the founder, 25 December 2026: "way too much stuff on there").
       const top = await inPage<{ row: boolean; lead: boolean; links: string[]; box: boolean }>(`({ row: document.querySelector("[data-jump-links]") !== null, lead: document.body.innerText.includes("On this page"), links: [...document.querySelectorAll("[data-hosting-links] a")].map((a) => a.textContent.trim()), box: document.querySelector("[data-getting-started]") !== null || document.body.innerText.includes("Getting started") })`);
       check("there is no row of links that jump to the page's parts, and no \"Getting started\" box", !top.row && !top.lead && !top.box);
-      check("at the foot stand the two links that lead to other pages, and nothing else", top.links.join(" | ") === "Requests for calls | Test my connection", top.links.join(" | "));
+      check("at the foot stand the three links that lead to other pages, and nothing else", top.links.join(" | ") === "Requests for calls | Available hours | Test my connection", top.links.join(" | "));
       // plans/183-hosting-rows-open-in-place.md: each part is a row; a press opens it where it stands, and a second press closes it.
       const rows = () => inPage<string[]>(`[...document.querySelectorAll("[data-part]")].map((part) => part.id + (part.querySelector("details").open ? " open" : ""))`);
       check("opened plainly, every part is a closed row", (await rows()).length >= 6 && !(await rows()).some((row) => row.endsWith(" open")), (await rows()).join());
-      await inPage(`document.querySelector("#cancelling summary").click()`);
-      const opened = await inPage<{ rows: string[]; seen: boolean; path: string }>(`({ rows: [...document.querySelectorAll("[data-part]")].filter((part) => part.querySelector("details").open).map((part) => part.id), seen: document.querySelector("#cancelling form").getBoundingClientRect().height > 0, path: location.pathname })`);
+      // A real press of the mouse on the row, as she does it.
+      const rowAt = await inPage<{ x: number; y: number }>(`(() => { const row = document.querySelector("#cancelling summary"); row.scrollIntoView({ block: "center" }); const box = row.getBoundingClientRect(); return { x: box.left + 40, y: box.top + box.height / 2 }; })()`);
+      for (const type of ["mousePressed", "mouseReleased"]) await chromeDo("Input.dispatchMouseEvent", { type, x: rowAt.x, y: rowAt.y, button: "left", clickCount: 1 });
+      await pause(200);
+      const opened = await inPage<{ rows: string[]; seen: boolean; path: string }>(`(() => { const form = document.querySelector("#cancelling form").getBoundingClientRect(); return { rows: [...document.querySelectorAll("[data-part]")].filter((part) => part.querySelector("details").open).map((part) => part.id), seen: form.height > 0 && form.top >= 0 && form.top < window.innerHeight, path: location.pathname }; })()`);
       check("a press on a row opens that part in place: its form is in sight, on the same page, and no other part opens", opened.rows.join() === "cancelling" && opened.seen && opened.path === "/host", `${opened.rows.join()} ${opened.seen} ${opened.path}`);
       await inPage(`document.querySelector("#cancelling summary").click()`);
       check("a second press closes it again", !(await rows()).some((row) => row.endsWith(" open")));
@@ -200,7 +203,9 @@ async function main() {
       await open(width, "/host/requests", "h1");
       await chromeDo("Page.navigate", { url: `${BASE}/host#paid` });
       for (let i = 0; i < 80 && !(await inPage<boolean>(`location.pathname === "/host" && document.querySelector("#paid details[open]") !== null`)); i++) await pause(250);
-      check("a link that names a part opens that part, and only that one", (await rows()).filter((row) => row.endsWith(" open")).join() === "paid open", (await rows()).join());
+      await pause(300);
+      const paidTop = await inPage<number>(`document.querySelector("#paid").getBoundingClientRect().top`);
+      check("a link that names a part opens that part, and only that one, and the part is in sight", (await rows()).filter((row) => row.endsWith(" open")).join() === "paid open" && paidTop >= 0 && paidTop < 800, `${(await rows()).join()} top ${paidTop}`);
       await inPage(`location.hash = "#membership"`);
       await pause(300);
       check("and so does a part named while the page is already open", (await rows()).filter((row) => row.endsWith(" open")).join() === "paid open,membership open", (await rows()).join());
@@ -212,8 +217,8 @@ async function main() {
 
     console.log("\nThe names");
     const fromHosting = await linksTo("/host/calendar");
-    // Neither the row of links at the top nor the checklist is on the Hosting page any more (plans/183): Home's shortcut leads to her hours.
-    check("the Hosting page has no link of its own to the page of weekly hours any more", fromHosting.length === 0, fromHosting.join(" | "));
+    // The row of links at the top and the checklist are gone from the Hosting page (plans/183): one plain link at its foot is left.
+    check('on the Hosting page, the one link to the page of weekly hours is called "Available hours"', fromHosting.join(" | ") === "Available hours", fromHosting.join(" | "));
     await open(1280, "/", "[data-host-shortcuts]");
     const shortcuts = await inPage<string[]>(`[...document.querySelectorAll("[data-host-shortcuts] p:first-child a")].map((a) => a.textContent.trim())`);
     // "Your page" stands in the same row since 22 December 2026, when "Share my link" left the top (plans/161-post-results.md, part 5).

@@ -39,8 +39,9 @@ Mine (he has not ruled on these; each is easy to change):
   after connecting an account, after Stripe's form ("Getting paid") and after a membership change.
 - **A link that names a part opens that part**: "Earnings" on Home (`/host#paid`), and the links in emails already
   sent that end in `#membership`.
-- **Two plain links at the foot**: "Requests for calls" and "Test my connection". Home shows the way to the full
-  list of requests only while more wait than it shows, so that link stays here.
+- **Three plain links at the foot**: "Requests for calls", "Available hours" and "Test my connection". Home shows
+  the way to the full list of requests only while more wait than it shows, and its line for a host only once her
+  page is approved, so both links stay here.
 
 ## "My project"
 
@@ -64,8 +65,6 @@ installed copy of the app from before keeps working: everything it reads is stil
   not seen, and a wrong short word about money is worse than none.
 - **No price on the apps' "My host profile" row.** The website's row says "$20.00 for 15 minutes"; the server does
   not send the apps such a line yet, and the open row shows her name, address and country as before.
-- **No link to "Available hours" on the website's Hosting page.** Home's line for a host has it. The apps keep
-  their row, because the app's home screen has no such line.
 - **The two new words are English only** until the next round of translations, which he starts by saying
   "translate".
 - **The three steps themselves are untouched.** `/start` and the sign-up pages look as before.
@@ -80,3 +79,32 @@ installed copy of the app from before keeps working: everything it reads is stil
 - The check scripts that read the Hosting page: `two-steps-check`, `journey-check`, `hosting-browser-check`
   (brought in line with the new page), and the others that open it.
 - Astra's check of the code, and CodeRabbit's on the pull request.
+
+## What Astra's check found (27 December 2026)
+
+No serious fault, eleven smaller points. Taken:
+
+- A host whom neither the green button nor Home leads to her hours had no way there: "Available hours" is back, as
+  a plain link at the foot.
+- The sentence for an ID check that gave an age under 18 was hidden while the account is paused, and for someone
+  with no profile: it shows again, on the website and in the apps.
+- "Anyone" was wrong for a host from the days of a price of zero, whom only ID-confirmed people can ask: her row
+  says "ID confirmed only".
+- Back from Stripe's payout form, "Getting paid" said how her account stands twice: the part now comes back open
+  and says it once. A refused press on "Set up payouts", and the way back from an earlier payout account, come
+  back to "Getting paid" too.
+- The apps: where no network's sign-in is switched on, the server no longer sends a missing account as something
+  to do (the button led to a screen that could do nothing). A server from before "Share my link" still gets her
+  page's address shown.
+- The check scripts: `journey-check` now knows which button to expect, and `hosting-browser-check` presses the row
+  with the mouse and looks whether the part is in sight.
+
+Not taken, and why:
+
+- **An app that talks to a server from before plan 176 shows no button.** No such server exists any more: the
+  server is always brought online before a new copy of the app goes out.
+- **A real sentence of hers can be shown in another row by changing the address by hand.** Nobody can make up a
+  sentence that way (it is signed), and she can only move her own; the photo part has worked like this since
+  plan 35.
+- **Connecting YouTube from "My intro video" comes back to her accounts, with the video part closed.** YouTube
+  sign-in is switched off; to be looked at when it is switched on.

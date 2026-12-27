@@ -110,9 +110,11 @@ async function startPayoutSetupFrom(from: string) {
     url = await websitePayoutForm(user);
   } catch (error) {
     // A reason the host can read (no profile yet, or an account in another country than their profile's).
-    if (error instanceof PayoutSetupError) redirect(withNotice(from, refusalSaid(error, language)));
+    // (On the Hosting page the reason is said in "Getting paid", where the button was pressed.)
+    const refused = (text: string) => (from === "/host" ? hostPartAddress("paid", text) : withNotice(from, text));
+    if (error instanceof PayoutSetupError) redirect(refused(refusalSaid(error, language)));
     console.error("[payments] could not start payout setup", error);
-    redirect(withNotice(from, words(language, "payouts").notStartedNow));
+    redirect(refused(words(language, "payouts").notStartedNow));
   }
   redirect(url);
 }
@@ -284,7 +286,7 @@ export async function openEarlierAccount(formData: FormData) {
   const earlier = (await earlierAccountsOf(user.id)).find((one) => one.id === id);
   if (!earlier) back(notStarted, "paid");
   const base = publicAppUrl();
-  const stripePage = await payoutSetupLink(earlier.accountId, { returnUrl: `${base}/host`, refreshUrl: `${base}/host` }).catch((error) => {
+  const stripePage = await payoutSetupLink(earlier.accountId, { returnUrl: `${base}${hostPartAddress("paid", "")}`, refreshUrl: `${base}${hostPartAddress("paid", "")}` }).catch((error) => {
     console.error("[profiles] Stripe's form for an earlier payout account could not be opened", error instanceof Error ? error.name : "error");
     return null;
   });

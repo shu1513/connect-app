@@ -154,12 +154,13 @@ export default function HostingScreen() {
         </>
       ) : profile ? (
         <>
-          <Words>{profile.words}</Words>
+          {/* (A server from before "Share my link" sends a public page's address without one to share: it stands after the sentence, as it did.) */}
+          <Words>{profile.page ? `${profile.words} ${profile.page}` : profile.words}</Words>
           {profile.reason ? <Words>{profile.reason}</Words> : null}
         </>
       ) : null}
-      {/* Only while something else keeps a page that is not public yet from showing. */}
-      {profile?.status === "pending" && !page.paused && pageStep?.note ? <Words soft>{pageStep.note}</Words> : null}
+      {/* Only while something else keeps a page that is not public yet from showing; and for someone with no profile whose ID check gave an age under 18, why nothing leads on. */}
+      {(!profile || profile.status === "pending") && pageStep?.note ? <Words soft>{pageStep.note}</Words> : null}
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
       {problem ? <Notice>{problem}</Notice> : null}

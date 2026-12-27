@@ -26303,8 +26303,8 @@ points are his and which are mine.
   words that say what is set now. The "Getting started" box is gone; in its place stands one green button for the
   step she is on (`data-next-step="page"` to `/start`, or `data-next-step="accept"` with the one button of plan
   176, named "Verify who I am and set up payouts"), and nothing once she is done. Where her page stands, and its
-  address with "Share my link", is at the top (`data-page-stands`). The three links under the heading are gone;
-  "Requests for calls" and "Test my connection" stand at the foot (`data-hosting-links`).
+  address with "Share my link", is at the top (`data-page-stands`). The three links under the heading stand at
+  the foot now (`data-hosting-links`): "Requests for calls", "Available hours", "Test my connection".
 - **A step done in a part comes back to that part, open, with its sentence in it**: `hostPartAddress(part, text)`
   (`src/lib/profiles/host-part.ts`) adds `&at=<part>#<part>` to the signed notice, as `photoAddress` did for the
   photo. The page's actions, the membership actions, the three "connect" returns and the two returns from Stripe
@@ -26316,6 +26316,9 @@ points are his and which are mine.
   profile, her accounts, her photo and her two rules open in place; payouts, earnings, requests and hours lead to
   the screens the app has. `AccountsCard` and `BigSteps` are no longer used and were removed. The server sends
   one new value, `rules.verified.value`; nothing an installed copy reads was taken away.
+- Astra's check (no serious fault; the plan lists what was taken and what was not): the under-18 sentence stays
+  in sight, "ID confirmed only" for a host with a price of zero, "Getting paid" says how her account stands once
+  after Stripe's form, and the server sends the apps no missing account where no sign-in is switched on.
 - Checked: the website's and the apps' tests; the real page in a browser at both widths; the apps' screen on the
   iPhone simulator and the Android test phone; `two-steps-check`, `journey-check` and `hosting-browser-check`
   (brought in line), and `share-link-check`, `app-hosting-check`, `phone-size-check`, `accounts-check`,
