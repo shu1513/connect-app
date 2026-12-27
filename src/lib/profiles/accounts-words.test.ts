@@ -33,7 +33,6 @@ describe("her accounts, in English as before (the area \"accounts\")", () => {
     expect(ACCOUNT_WORDS.asHeading).toBe("Use as my heading");
     expect(ACCOUNT_WORDS.isHeading).toBe("This account is your heading: it stands under your name wherever people find or book you, and first on your page.");
     expect(ACCOUNT_WORDS.headingChanged).toBe("Done. That account is now your heading.");
-    expect(ACCOUNT_WORDS.onePer).toBe("Connecting another account of the same network replaces the old one.");
     expect(ACCOUNT_WORDS.removed).toBe("That account is no longer on your profile.");
     expect(ACCOUNT_WORDS.connectYouTube).toBe("Connect my YouTube");
     expect(ACCOUNT_WORDS.connectTikTok).toBe("Connect my TikTok");
@@ -150,14 +149,13 @@ describe("her intro video (the area \"intro\")", () => {
 
   it("the part on her Hosting page and on her own page, to the letter", () => {
     expect(INTRO_WORDS.title).toBe("My intro video");
-    expect(INTRO_WORDS.about).toBe("A short video of you at the top of your page. It starts by itself, without sound.");
     expect(INTRO_WORDS.linkLabel).toBe("Link to a YouTube video from my channel");
     expect(INTRO_WORDS.linkHint).toBe("It can be public or unlisted.");
     expect(INTRO_WORDS.save).toBe("Save");
     expect(INTRO_WORDS.remove).toBe("Remove");
     expect(INTRO_WORDS.isSet).toBe("Your intro video is on your page.");
     expect(INTRO_WORDS.seePage).toBe("See my page");
-    expect(INTRO_WORDS.connectFirst).toBe("Connect your YouTube channel first. A new channel with one video is enough.");
+    expect(INTRO_WORDS.connectFirst).toBe("Connect your YouTube channel first.");
     expect(INTRO_WORDS.connectNotOpen).toBe("Connecting YouTube is not open yet.");
     expect(INTRO_WORDS.notOpen).toBe("Not open yet.");
     expect(INTRO_WORDS.removed).toBe("Removed. Your page shows no intro video.");

@@ -27,7 +27,7 @@ describe("the words of a host's profile, in English as before", () => {
   it("where her page stands", () => {
     // plans/62-stand-in-hosts.md, decisions 24, 26 and 27: no person approves a page, and an edit sends nothing for another look.
     // plans/82-id-check-before-the-first-call.md: the page waits for the proven account only; the identity check comes before the first call.
-    expect(HOST_PROFILE_WORDS.pending).toBe("Your page is not public yet. It goes live by itself once you have proven one Instagram, TikTok or YouTube account.");
+    expect(HOST_PROFILE_WORDS.pending).toBe("Your page is not public yet.");
     expect(HOST_PROFILE_WORDS.declined).toBe("Your profile was not approved and is not public. Contact support if you think this is a mistake.");
     expect(HOST_PROFILE_WORDS.suspended).toBe("Your profile has been suspended and is not public. Contact support if you think this is a mistake.");
     expect(HOST_PROFILE_WORDS.approvedHidden).toBe("Your page is ready, but hidden by you. Nobody can find it.");

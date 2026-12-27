@@ -244,7 +244,7 @@ async function main() {
     check("applied: the short sentence, a profile that is not live yet, the handle in small letters", said(applied) === HOSTING_WORDS.appliedLive && written?.status === "pending" && written.handle === handle.toLowerCase() && written.pricePer15Cents === 2000 && written.country === "US" && written.sellerKind === "private");
     check("the Host Agreement is recorded as accepted, in the version the app was shown", accepted?.version === today && accepted.occasion === "host_application");
     const after = await read(hana);
-    check("the screen now shows the profile, not live yet, with step 1 done", after.profile?.status === "pending" && after.profile.words === HOST_PROFILE_WORDS.pendingShort && after.profile.reason === null && after.profile.page === null && after.profile.shareUrl === null && after.start?.steps[0].done === true && after.seller.chosen === "private" && after.box === null);
+    check("the screen now shows the profile, not live yet, with step 1 done", after.profile?.status === "pending" && after.profile.words === HOST_PROFILE_WORDS.pending && after.profile.reason === null && after.profile.page === null && after.profile.shareUrl === null && after.start?.steps[0].done === true && after.seller.chosen === "private" && after.box === null);
     const twoAfter = after.start?.two;
     // (Without a Stripe key the app offers no payout set-up, so the one button is the ID check's alone: CodeRabbit, pull request 688.)
     const withStripe = Boolean(process.env.STRIPE_SECRET_KEY);

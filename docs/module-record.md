@@ -26247,6 +26247,12 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
   An empty sentence is no line in the app (`accounts.tsx`, `index.tsx`). Not cut: the sign-in screen's line for
   people who joined with Google or Facebook (without it they cannot get into the app). The changed and the new
   English sentences show in English in other languages until the next round of translating.
+- The website's Hosting page follows the same day ("Cut them there too"): the box "Two things we need from you" has
+  no sentence under its title (`hostBoxSaid`; `box.both.text` and the apps' own `short` are gone); the profile's
+  line is "Your page is not public yet." (`pending` itself is short now, and the apps' `pendingShort` is gone);
+  "Connecting another account of the same network replaces the old one." (`onePer`) and "A short video of you at the
+  top of your page. It starts by itself, without sound." (the intro's `about`) are said nowhere and are removed;
+  "Connect your YouTube channel first." (`connectFirst`) ends there. The door to the apps answers as before.
 
 ## An amount says whose money it is (plan 182, part 1; 27 December 2026)
 

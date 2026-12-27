@@ -41,7 +41,6 @@ export const ACCOUNTS_WORDS = {
   asHeading: "Use as my heading",
   isHeading: "This account is your heading: it stands under your name wherever people find or book you, and first on your page.",
   headingChanged: "Done. That account is now your heading.",
-  onePer: "Connecting another account of the same network replaces the old one.",
   removed: "That account is no longer on your profile.",
   /** The button that sends a person to the network's own sign-in: "Connect my Instagram". */
   connect: "Connect my {network}",
