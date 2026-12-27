@@ -367,7 +367,8 @@ async function introPart(userId: string, mine: AccountsSaid): Promise<AppHosting
   const note = !intro.channel
     ? youtubeOn
       ? mine.introConnectFirstApp
-      : `${own.connectFirst} ${own.connectNotOpen}`
+      : // (The short sentence, without "A new channel with one video is enough.": the founder, 27 December 2026.)
+        `${own.noChannel} ${own.connectNotOpen}`
     : !introVideoOpen()
       ? own.notOpen
       : !intro.channel.hasNumber
