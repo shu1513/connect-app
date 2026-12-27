@@ -8426,6 +8426,13 @@ are **not** on the new screens:
   proven one Instagram, TikTok or YouTube account. …";
 - under the buttons that connect an account: the sentences about what connecting does.
 
+**The phone apps follow since 27 December 2026 (asked for by the founder, who saw the old long
+form in the app):** the app's form for a new host no longer shows the top paragraph, the line
+under her handle ("3 to 30 letters, numbers and underscores. Choose carefully: only support can
+change it later."), "You have not chosen your languages yet. …", the fee example under the
+price, or the two country paragraphs. Before the app sends the form it still asks once more,
+and that question says her handle cannot be changed later and when her country can.
+
 What stays: the country field still starts with the guessed country, and a country that has
 a fee of its own still shows that fee as soon as it is picked. Someone who connected accounts
 as a customer still reads "The accounts you have connected and your photo will be shown on

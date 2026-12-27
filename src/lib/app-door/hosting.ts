@@ -224,8 +224,9 @@ export async function hostingFor(
       : null,
     form: {
       // Someone who connected an account as a customer reads that it will be public (plans/129-customers-connect-accounts.md).
-      // (Two whole sentences, one after the other, where the website has two paragraphs.)
-      intro: !profile && socials.some(countsForLive) ? `${say(said.applyIntro, { app: APP_NAME }, language)} ${said.applyConnected}` : say(said.applyIntro, { app: APP_NAME }, language),
+      // Nothing else stands above the form any more, as on the website's screens (the founder, 27 December 2026:
+      // "Fill this in to become a host. …" is gone). Empty for everyone else; the place stays for installed copies.
+      intro: !profile && socials.some(countsForLive) ? said.applyConnected : "",
       // The sentence's English beginning, for copies of the app from before plans/171, piece 3c, which put the
       // documents' names after it; and the whole sentence beside the tick, with a mark around each document's name.
       tick: HOSTING_WORDS.agreementTick,

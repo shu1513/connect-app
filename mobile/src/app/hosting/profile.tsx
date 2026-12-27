@@ -6,7 +6,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
-import { applyBody, changeBody, countryStartOf, guidedAfter, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
+import { applyBody, changeBody, guidedAfter, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { PressLine } from "@/hosting/press-line";
@@ -260,7 +260,8 @@ export default function HostProfileScreen() {
       <Title>{own.title}</Title>
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
-      {applying ? <Words soft>{rules.intro}</Words> : null}
+      {/* A new host's form carries no explaining sentences, as the website's screens (the founder, 27 December 2026): none above it, none under her handle, her languages, her price or her country. Only what someone who connected accounts as a customer must read stands above it. */}
+      {applying && rules.intro.trim() !== "" ? <Words soft>{rules.intro}</Words> : null}
 
       <Field label={own.nameApply} value={form.displayName} onChangeText={(displayName) => change({ displayName })} editable={!sending} maxLength={rules.name.max} />
       {applying ? null : <Words soft>{rules.name.hint}</Words>}
@@ -268,7 +269,6 @@ export default function HostProfileScreen() {
       {applying ? (
         <>
           <Field label={own.handle} value={form.handle} onChangeText={(handle) => change({ handle })} editable={!sending} maxLength={rules.handle.max} autoCapitalize="none" autoCorrect={false} />
-          <Words soft>{rules.handle.hint}</Words>
         </>
       ) : (
         <>
@@ -342,15 +342,13 @@ export default function HostProfileScreen() {
       <Card>
         <Heading>{own.languages}</Heading>
         {/* The names in a row as a host's card says them ("English, German"): the same sentence joins them. */}
-        <Words>{form.languages.length > 0 ? cardRow(listed, form.languages.map((code) => labelOf(rules.languages, code)), language) : rules.languagesNone}</Words>
+        {form.languages.length > 0 ? <Words>{cardRow(listed, form.languages.map((code) => labelOf(rules.languages, code)), language)}</Words> : applying ? null : <Words>{rules.languagesNone}</Words>}
         <TextLink label={open === "languages" ? closeList : say(own.languagesOpen, { most: rules.languagesMost }, language)} onPress={() => setOpen(open === "languages" ? null : "languages")} />
         {open === "languages" ? rules.languages.map((one) => <Tick key={one.value} label={one.label} checked={form.languages.includes(one.value)} onChange={() => change({ languages: tickLanguage(form.languages, one.value, rules.languagesMost) })} />) : null}
       </Card>
 
       <Field label={rules.price.label} value={form.price} onChangeText={(price) => change({ price })} editable={!sending} keyboardType="decimal-pad" />
-      {rules.price.notes.map((note) => (
-        <Words key={note}>{note}</Words>
-      ))}
+      {applying ? null : rules.price.notes.map((note) => <Words key={note}>{note}</Words>)}
 
       {applying ? (
         <Card>
@@ -370,10 +368,8 @@ export default function HostProfileScreen() {
                 />
               ))
             : null}
-          {form.country !== "" && form.country === countryStartOf(page) && rules.countryStartNote ? <Words>{rules.countryStartNote}</Words> : null}
           {/* A country whose hosts have a fee of their own: shown as soon as it is picked, before she applies (plans/78, part 6). */}
           {form.country !== "" && rules.countryFees?.[form.country] ? <Words>{rules.countryFees[form.country]}</Words> : null}
-          <Words soft>{rules.countryHint}</Words>
         </Card>
       ) : null}
 

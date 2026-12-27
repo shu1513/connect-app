@@ -26222,4 +26222,12 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
   the name "Host Agreement" inside 'By pressing "…" you agree to the Host Agreement.' is the link, as on the
   website (`pressParts` in `mobile/src/lib/hosting-tick.ts`, tested; `mobile/src/hosting/press-line.tsx`). On the
   profile form and in the box. Where an older server makes the app draw the tick, the link above it stays.
+- Also asked for by the founder that day ("so much text. do users need to know all of those?" - "Cut all six"): the
+  app's form for a NEW host loses six explaining sentences, as the website's screens lost them on 26 December
+  (`docs/for-the-lawyer.md`, point 128): the top paragraph, the line under the handle, "You have not chosen your
+  languages yet…", the fee example under the price, "We guessed your country…" and "For now, hosts can only be
+  paid in these countries…". The server sends `form.intro` empty now, or only the sentence for someone who
+  connected accounts as a customer (plans/129); the other five the app no longer draws while she applies. A host
+  who changes her profile later reads what she read before. Kept: a country's own fee as soon as it is picked,
+  and the question the app asks before it sends the form (her handle and her country).
 
