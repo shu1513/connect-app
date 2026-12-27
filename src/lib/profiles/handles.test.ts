@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handleKey, handleProblem, tidyHandle } from "./handles";
+import { handleKey, handleProblem, HANDLE_MAX, suggestedHandle, tidyHandle } from "./handles";
 
 describe("tidyHandle", () => {
   it("removes spaces, a leading @ and capital letters", () => {
@@ -40,5 +40,33 @@ describe("handleProblem", () => {
 
   it.each(["admin", "support", "ad_min", "sup_port", "connect", "creatorblvd", "creator_blvd", "creatorblvdapp", "official", "stripe"])("blocks %s", (handle) => {
     expect(handleProblem(handle)?.message).toBe("That handle is not available.");
+  });
+});
+
+describe("suggestedHandle (plans/181: the address the field starts with)", () => {
+  it("is made from her display name, and passes the rules of a handle", () => {
+    expect(suggestedHandle("Maya Lopez")).toBe("maya_lopez");
+    expect(suggestedHandle("  José  Ñandú-Pérez ")).toBe("jose_nandu_perez");
+    expect(suggestedHandle("Maya.Cooks 22")).toBe("maya_cooks_22");
+    for (const name of ["Maya Lopez", "Dr. O'Neil", "A B C"]) expect(handleProblem(suggestedHandle(name)!)).toBeNull();
+  });
+
+  it("gets a number at its end when the one before is taken", () => {
+    expect(suggestedHandle("Maya Lopez", 2)).toBe("maya_lopez2");
+    expect(suggestedHandle("Maya Lopez", 9)).toBe("maya_lopez9");
+    // A long name keeps to the longest a handle may be, number included, and never ends in "_" before it.
+    const long = suggestedHandle("Maximiliana Alexandrina Wolfeschlegelstein", 3)!;
+    expect(long.length).toBeLessThanOrEqual(HANDLE_MAX);
+    expect(long).toMatch(/[a-z]3$/);
+  });
+
+  it("is none for a name that gives no allowed handle", () => {
+    // Fewer than three plain letters: a name in another alphabet, or a very short one.
+    expect(suggestedHandle("真由美")).toBeNull();
+    expect(suggestedHandle("Li")).toBeNull();
+    expect(suggestedHandle("")).toBeNull();
+    // A handle nobody may take. With a number it is another handle, which the rules allow.
+    expect(suggestedHandle("Support")).toBeNull();
+    expect(suggestedHandle("Support", 2)).toBe("support2");
   });
 });

@@ -8399,3 +8399,55 @@ to, and no acceptance of it is recorded.
 1. Is "See our Privacy Policy." enough to tell people about the policy at the moment they give
    us their information, in the United States, the EU and the UK?
 2. Does its place, right after the documents a person agrees to, blur that it is not one of them?
+
+## 128. A new host fills in her profile on small screens, with less text (new, plan 181, part 1, 26 December 2026; asked for by the founder; built on the website)
+
+Until now someone who wanted to host filled in one long form on the Hosting page. Now she is
+led through small screens at the address `/start`, one after the other: "Set up my profile"
+(name, her page's address, "About me", "Languages I speak"), "My price" (price, country,
+"business or private person", and for now still the tick box for the Host Agreement),
+"Connect one account", "My available hours", and "Verify who I am and set up payouts". The link
+in her confirmation email leads there. What she agrees to, and what is recorded, has not
+changed in this part. (The tick box goes in part 2, with a new version of the Host Agreement;
+that gets a point of its own.)
+
+The founder's rule is that screens carry no explaining text. So these lines of the old form
+are **not** on the new screens:
+
+- under the price: the example of the fee in its two parts for a price of $20;
+- under the country: "We guessed your country from your device's time zone or your network.
+  Please check that the country shown is the one you live in.", and the paragraph that says
+  hosts can only be paid in the listed countries, that her payout account is opened for this
+  country, when she can still change it, and that outside the United States her price and
+  earnings are in US dollars and Stripe pays her in her own money at its exchange rate;
+- under "business or private person": "People can see this where they ask you for a call. In
+  some countries a customer has more rights when buying from a business.";
+- at the top: "Fill this in to become a host. Your page goes live by itself once you have
+  proven one Instagram, TikTok or YouTube account. …";
+- under the buttons that connect an account: the sentences about what connecting does.
+
+What stays: the country field still starts with the guessed country, and a country that has
+a fee of its own still shows that fee as soon as it is picked. Someone who connected accounts
+as a customer still reads "The accounts you have connected and your photo will be shown on
+your page." before her profile is made. The sentence a sign-in itself answers with (for
+example that her new YouTube videos will now appear on her page) is still shown, on the next
+screen. The fees are on the page "Become a host", which she comes from, and in the Host
+Agreement, which is linked beside the tick.
+
+Her page's address is now filled in for her, made from her display name ("Maya Lopez" becomes
+"maya_lopez", or "maya_lopez2" if someone has that). She can type another. The Terms of Service
+(4.5) and the Host Agreement (2.4b) say she chooses it; she still does, by leaving or changing
+what the field holds.
+
+1. Must a host be shown the fee, worked out in numbers, on the same screen where she sets her
+   price, or is it enough that it is on "Become a host" and in the Host Agreement she accepts
+   on that screen?
+2. The country field starts with a guess and no longer says that it is a guess. Is that a
+   problem anywhere, given that the country decides where her payout account is opened?
+3. Is anything in the paragraph about US dollars and Stripe's exchange rate something a host
+   outside the United States must be told before she sets a price, and not only in the Host
+   Agreement and the Payment Terms?
+4. Is the line about a customer's stronger rights when buying from a business needed where she
+   chooses "business or private person"?
+5. Does an address that is filled in for her, and that she can change before she continues,
+   still count as an address she chose?

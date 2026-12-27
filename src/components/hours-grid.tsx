@@ -612,7 +612,8 @@ function Painter({
         )
       ) : (
         <>
-          <p className="mt-2 text-sm text-[#57534e]">{sentences.zone}</p>
+          {/* Not on the hours screen of `/start` (plans/181), where her time zone stands right above the calendar, to choose. */}
+          {sentences.zone && <p className="mt-2 text-sm text-[#57534e]">{sentences.zone}</p>}
           <p className="mt-1 text-sm text-[#57534e]">{sentences.words.how}</p>
         </>
       )}

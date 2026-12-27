@@ -21,6 +21,7 @@ import { finishTikTokLogin } from "@/lib/profiles/tiktok-login";
 import { isAppPhotoNote } from "@/lib/profiles/login-note";
 import { finishTikTokPhoto, finishTikTokPhotoFromApp, isPhotoReturn } from "@/lib/profiles/tiktok-photo";
 import { isHost } from "@/lib/profiles/profiles";
+import { afterStartSignIn, provenCount, takeStartBack } from "@/lib/profiles/start-back";
 import { requireUser } from "@/lib/session";
 import { viewerLanguage } from "@/lib/language";
 
@@ -43,6 +44,8 @@ export async function GET(request: NextRequest) {
   // The page "Use my TikTok photo" was pressed on (the Hosting page unless this says the Account page). Removed with the note.
   const photoPage = jar.get(TIKTOK_BACK_COOKIE)?.value === "account" ? "/account" : "/host";
   jar.delete({ name: TIKTOK_BACK_COOKIE, path: TIKTOK_COOKIE_PATH });
+  // Whether "Connect my TikTok" was pressed on `/start` (plans/181): read, and gone, with the note.
+  const fromStart = takeStartBack(jar);
 
   // Someone who is not logged in is sent to log in, and has to start again: from the Account page, which everyone has.
   const user = await requireUser("/account");
@@ -56,7 +59,10 @@ export async function GET(request: NextRequest) {
   const language = await viewerLanguage();
   if (isPhotoReturn(note)) redirect(photoAddress(photoPage, await finishTikTokPhoto({ ...back, language })));
   const host = await isHost(user.id);
+  const provenBefore = fromStart && host ? await provenCount(user.id) : 0;
   const said = await finishTikTokLogin({ ...back, quiet: !host, language });
+  // Started on `/start` by a host: on to her next screen with one account more, otherwise back to "Connect one account".
+  if (fromStart && host) redirect(afterStartSignIn(said, provenBefore, await provenCount(user.id)));
   // Where to is decided afterwards: someone who became a host while TikTok was answering finds the account in the list
   // on the Hosting page (the Account page of a host has no such list).
   redirect(host || (await isHost(user.id)) ? `${withNotice("/host", said)}#social` : photoAddress("/account", said));

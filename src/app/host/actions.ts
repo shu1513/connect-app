@@ -21,7 +21,6 @@ import { countryRefusalSaid, countrySaid } from "@/lib/profiles/country-said";
 import { cancelMove, changeCountryFor, earlierAccountsOf, moveLink } from "@/lib/profiles/move";
 import {
   answerHostBox,
-  createHostProfile,
   isHost,
   ProfileError,
   removeSocialName,
@@ -40,6 +39,7 @@ import { youtubePhotoOn } from "@/lib/profiles/youtube-photo";
 import { giveUpTikTokPhoto, startTikTokPhoto } from "@/lib/profiles/tiktok-photo";
 import { INSTAGRAM_COOKIE, INSTAGRAM_COOKIE_PATH, instagramSettings } from "@/lib/profiles/instagram";
 import { startInstagramLogin } from "@/lib/profiles/instagram-login";
+import { noteStartBack } from "@/lib/profiles/start-back";
 import { TIKTOK_BACK_COOKIE, TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings } from "@/lib/profiles/tiktok";
 import { startTikTokLogin } from "@/lib/profiles/tiktok-login";
 import { YOUTUBE_COOKIE, YOUTUBE_COOKIE_PATH, youtubeSettings } from "@/lib/profiles/youtube";
@@ -121,11 +121,12 @@ export async function startPayoutSetup() {
  * and carries the check's own number, and the page there leads her on to Stripe's payout form
  * (src/app/identity/return/page.tsx). With only her payouts open, Stripe's payout form opens.
  *
- * `from`: the page the button stood on ("requests", or her Hosting page), where a refused press is said.
+ * `from`: the page the button stood on ("requests", "start" for the small screens of `/start`, or her Hosting
+ * page), where a refused press is said.
  */
 export async function startAcceptSetup(formData: FormData) {
   const user = await requireActiveUser();
-  const from = formData.get("from") === "requests" ? "/host/requests" : "/host";
+  const from = formData.get("from") === "requests" ? "/host/requests" : formData.get("from") === "start" ? "/start" : "/host";
   const needs = await acceptNeedsOf(user.id);
   // Nothing is open any more (a page left open), or only a check that is under way: the page says how things stand.
   if (needs.button === null) redirect(from);
@@ -192,30 +193,6 @@ export async function saveVerifiedOnly(formData: FormData) {
 /** Every language box that was ticked, as the form sent it. What is allowed is decided where the profile is written. */
 function tickedLanguages(formData: FormData): string[] {
   return formData.getAll("languages").map(String);
-}
-
-/** A person applies to host. The profile is not public until the founder approves it. */
-export async function createProfile(formData: FormData) {
-  const user = await requireActiveUser();
-  const language = await viewerLanguage();
-  let notice: string;
-  try {
-    const made = await createHostProfile(user.id, {
-      handle: String(formData.get("handle") ?? ""),
-      displayName: String(formData.get("displayName") ?? ""),
-      about: String(formData.get("about") ?? ""),
-      pricePer15Cents: priceCents(formData.get("price")),
-      country: String(formData.get("country") ?? ""),
-      languages: tickedLanguages(formData),
-      sellerKind: String(formData.get("sellerKind") ?? ""),
-      // The Host Agreement as the form showed it; nothing when its box was not ticked.
-      agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null,
-    });
-    notice = made.live ? words(language, "hosting").appliedLive : words(language, "hosting").applied;
-  } catch (error) {
-    notice = problemSaid(error, language);
-  }
-  back(notice);
 }
 
 /**
@@ -494,11 +471,13 @@ export async function removeOwnPhoto() {
  * (plans/129-customers-connect-accounts.md); the same holds for TikTok and YouTube below. A note of who started is kept in a cookie only this server can read and that is sent
  * only to the return address.
  */
-export async function connectInstagram() {
+export async function connectInstagram(sent?: unknown) {
   const user = await requireActiveUser();
   const settings = instagramSettings();
   if (!settings) return notConnected(user.id, await notSwitchedOn("instagram"));
   const login = startInstagramLogin({ userId: user.id, now: new Date(), settings });
+  // Pressed on `/start`: the sign-in comes back there (plans/181; the same for YouTube and TikTok below).
+  noteStartBack(await cookies(), sent, login.maxAgeSeconds);
   (await cookies()).set(INSTAGRAM_COOKIE, login.note, {
     httpOnly: true,
     secure: true,
@@ -556,11 +535,12 @@ export async function useTikTokPhoto(formData: FormData) {
  * allow Connect to see her YouTube account. A note of who started is kept in a cookie only this server can
  * read and that is sent only to the return address.
  */
-export async function connectYouTube() {
+export async function connectYouTube(sent?: unknown) {
   const user = await requireActiveUser();
   const settings = youtubeSettings();
   if (!settings) return notConnected(user.id, await notSwitchedOn("youtube"));
   const login = startYouTubeLogin({ userId: user.id, now: new Date(), settings });
+  noteStartBack(await cookies(), sent, login.maxAgeSeconds);
   (await cookies()).set(YOUTUBE_COOKIE, login.note, {
     httpOnly: true,
     secure: true,
@@ -576,11 +556,12 @@ export async function connectYouTube() {
  * "Connect my TikTok": sends the host to TikTok to log in there. A note of who started is kept
  * in a cookie only this server can read and that is sent only to the return address.
  */
-export async function connectTikTok() {
+export async function connectTikTok(sent?: unknown) {
   const user = await requireActiveUser();
   const settings = tiktokSettings();
   if (!settings) return notConnected(user.id, await notSwitchedOn("tiktok"));
   const login = startTikTokLogin({ userId: user.id, now: new Date(), settings });
+  noteStartBack(await cookies(), sent, login.maxAgeSeconds);
   (await cookies()).set(TIKTOK_COOKIE, login.note, {
     httpOnly: true,
     secure: true,

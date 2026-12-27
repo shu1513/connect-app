@@ -48,9 +48,9 @@ export const HOST_PROFILE_WORDS = {
   handle: "Handle (the address of my page: /h/my_handle)",
   handleHint: "3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.",
   about: "About me (up to {max, plural, one {# character} other {# characters}})",
-  languages: "Languages I can hold a call in",
+  languages: "Languages I speak",
   /** The line the website's list of languages folds behind. `{most}`: the most she can choose. */
-  languagesChoose: "Languages I can hold a call in (choose 1 to {most})",
+  languagesChoose: "Languages I speak (choose 1 to {most})",
   /** What opens the list in the phone apps. */
   languagesOpen: "Choose (up to {most})",
   languagesNone: "You have not chosen your languages yet. Tick the ones you can hold a call in, so people know they can talk with you.",

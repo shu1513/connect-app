@@ -9,14 +9,14 @@ import { idAgreement, startButtonSaid, type AcceptNeeds } from "@/lib/profiles/a
  * The one button for what a host still needs before she can accept a call
  * (plans/176-two-steps-to-start.md, part 3): "Confirm my ID and set up payouts", or the one of the two that is left.
  * It stands under step 2 of "Getting started" and in the place of "Accept" on a request she cannot accept yet.
- * `from`: the page it stands on, to which a refused press comes back.
+ * `from`: the page it stands on, to which a refused press comes back ("start": the small screens of `/start`, plans/181).
  *
  * Under a button that starts an ID check stands one small line, "By continuing you agree to the Identity Check
  * Notice." (part 4): pressing the button is her agreement to the notice in effect, whose version the form carries.
  *
  * Nothing is drawn when no button helps (`needs.button` is null); the caller says what stands there instead.
  */
-export async function AcceptSetup({ needs, from, small = false }: { needs: AcceptNeeds; from: "host" | "requests"; /** Drawn as the answer buttons of a request are. Otherwise it is the green button of "Getting started" (the founder, 25 December 2026). */ small?: boolean }) {
+export async function AcceptSetup({ needs, from, small = false }: { needs: AcceptNeeds; from: "host" | "requests" | "start"; /** Drawn as the answer buttons of a request are. Otherwise it is the green button of "Getting started" (the founder, 25 December 2026). */ small?: boolean }) {
   if (needs.button === null) return null;
   const language = await viewerLanguage();
   const startsCheck = needs.button !== "payouts";

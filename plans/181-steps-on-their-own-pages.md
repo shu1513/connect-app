@@ -106,8 +106,9 @@ Each screen after the first has "‹ Back" at the top.
   first screen's answers are gone: nothing is stored on the server before her profile is made.
 - Once her profile is made, "Back" shows the same two screens filled in with what is saved, and "Continue" saves
   her changes: her name, text, languages, price and "business or private person" by the profile's own save. Her
-  page's address and her country are shown, not changed here (her country is changed on the Hosting page, plan
-  83). The line about the Host Agreement is not shown a second time: she has accepted.
+  page's address and her country are not on these two screens any more (as built: not shown at all, they stand
+  on her Hosting page, where her country is changed, plan 83). The line about the Host Agreement is not shown a
+  second time: she has accepted.
 - "Back" from "My available hours" shows "Connect one account" with the account she connected and the buttons
   for the others.
 - "Back" from step 3 shows "My available hours".
@@ -136,7 +137,7 @@ opens the app.
 refusing its form when the tick is not set; only a form that says it was sent by the button with the line is
 taken without one.
 
-### Her page's address: filled in for her (proposed; the founder has not said yes)
+### Her page's address: filled in for her (the founder, 26 December 2026: "do what you think is the best")
 
 Today she types a "handle", and the form says "Choose carefully: only support can change it later." Astra found
 that this sentence is not true: nobody can change a handle today, not support either.
@@ -191,6 +192,59 @@ standing rule that the apps get everything).
    "Languages I speak"; the address filled in.
 2. **No tick**, on the website and in the apps, and the new Host Agreement version (1.3).
 
+### Part 1 on the website, as built (26 December 2026)
+
+Built as written above, with these differences and choices of mine (Fable's), for the founder to overrule:
+
+- **The tick is still there in part 1.** "My price" ends with the tick box for the Host Agreement, as the old
+  form did. It goes in part 2, together with the new version of the agreement that says how she accepts.
+- **The language she reads the app in is ticked** to begin with under "Languages I speak" (she sees it named
+  on the folded line and can change it). A list with nothing ticked would have stopped everyone at "Continue".
+- **Less is said than on the old form** (the founder's standing rule: no explaining text). Not on `/start`:
+  the opening sentence ("Fill this in to become a host. …"), the line under the address ("3 to 30 letters …
+  only support can change it later", which was not true), the fee example under the price, the two lines under
+  the country ("We guessed your country …" and the paragraph about payout countries and US dollars), the line
+  under "business or private person", the explanations under the buttons that connect an account (only "Instagram
+  needs a Creator or Business account. Switching is free." stays, because without it a personal account simply
+  fails), and the calendar's sentence that names her time zone (it stands right above, to choose). A country with
+  a fee of its own still shows that fee when it is picked. All of this is in `docs/for-the-lawyer.md`, point 128.
+- **After her profile is made, the two profile screens show neither her address nor her country.** Both stand
+  on her Hosting page.
+- **The hours screen** is wider than the other cards, so that seven days fit. Its own button reads "Continue"
+  and shows once she has painted something, as "Save" does on the hours page; with hours saved and nothing
+  changed a plain "Continue" stands under the calendar.
+- **Step 3's screen** has the one button and "Do this later". A check that is under way, or with no tries left,
+  shows the same line as on the Hosting page.
+- **The Hosting page** sends someone with no profile to `/start` (not a paused account, which the Hosting page
+  itself tells about the pause). The form she applied with is gone from it. Under "Set up my profile" in
+  "Getting started" the links "My social media accounts" and "Available hours" lead to their screens on `/start`.
+- **"Become a host"**: "Start" and "Continue host setup" lead to `/start`. A host whose page is live and who has
+  no hours yet, or has step 3 open, reads "Continue host setup" too.
+- **Where the sign-in comes back to** is kept in a small note of its own in her browser (a cookie only the
+  server reads, sent only to the three return addresses), next to the note each network's sign-in already keeps.
+  A press on any other page takes a left-over note away.
+- **A page's address that is taken** is said under the field at "Continue" on the first screen, and checked
+  again where her profile is made. `suggestedHandle(name, count)` makes the address; `freeHandleFor(name)` tries
+  "maya_lopez", then "maya_lopez2" up to "maya_lopez9", and leaves the field empty for a name that gives no
+  allowed address (a name in another alphabet, a very short one).
+
+**Checked.** All unit tests, the types and lint. Against the running app on a database made for checking:
+`two-steps-check` (now makes Maya's profile by pressing the form on `/start` the way a browser without scripts
+does, looks at every screen, and presses the one button of step 3 there: Stripe's test ID check starts),
+`journey-check` (sign-up by "Start": the confirmation link leads to the welcome step that carries `/start`; the
+Hosting page sends on; the address is filled in), `youtube-sign-in-check` (a sign-in started on `/start` comes
+back to "Connect one account" with the sentence that says why it failed, both notes gone; a later press on the
+Hosting page takes a left-over note away), `app-hosting-check`, `share-link-check`, and `accounts-check` as far
+as it runs without the seeded founder account. By hand in the browser, at computer and phone width: a new
+account through all five screens, an address someone has, back and forth with what was typed kept (also after a
+reload), a change saved from the way back, hours painted and saved, the time zone changed.
+
+**Not checked.** A sign-in that goes through at Google, Instagram or TikTok (their pages cannot be walked by a
+script; the three share the one function that decides where she lands, which is unit-tested). Instagram's and
+TikTok's buttons on `/start` (their sign-ins are not switched on for a test site; the code is the same line as
+YouTube's). Other browsers than Chrome's engine, a real screen reader, and the two parts of `journey-check` and
+`accounts-check` that need the seeded accounts.
+
 ## How it is built
 
 - `src/app/start/page.tsx`: reads the same facts as "Getting started" (`startFacts`, `startPlan`,
@@ -206,10 +260,12 @@ standing rule that the apps get everything).
 - Part 2: the actions read the agreement's shown version from the form without asking for a tick. The apps'
   door takes a form without a tick only when it says `acceptedBy: "button"`; a form from an older app is judged
   by its tick as today.
-- `suggestedHandle(displayName, isFree)` in `handles.ts` (plain, tested): the address the field starts with.
+- `suggestedHandle(displayName, count)` in `handles.ts` (plain, tested): the address the field starts with;
+  `freeHandleFor` in `profiles.ts` finds the first one nobody has.
 - Accounts: the three existing sign-in starts, with "from `/start`" carried in what the sign-in remembers; one
   function says where a return leads. A customer's return and TikTok's photo return are not touched.
-- Hours: the existing `HoursGrid` and its save, with a `next` that leads back to `/start`.
+- Hours: the existing `HoursGrid` and its save. (As built: no `next` is needed. The calendar's save refreshes the
+  page it stands on, and `/start` then shows the screen she has not done yet.)
 - Step 3: the existing `AcceptSetup` and `HostIdNeeded`.
 - Words: new ones in the area "hosting" ("My price", "Connect one account", "Languages I speak", the line by the
   button). The other 23 languages wait for the founder's "translate".

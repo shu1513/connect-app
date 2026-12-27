@@ -1,0 +1,55 @@
+/**
+ * Back to `/start` after signing in at Instagram, YouTube or TikTok (plans/181-steps-on-their-own-pages.md): the
+ * buttons of "Connect one account" there are the Hosting page's own, and the sign-in carries with it that it was
+ * started on `/start`, in a cookie only this server reads and that is sent only to the three return addresses.
+ * Every other sign-in comes back as it always did: to the Hosting page, a customer's Account page, the photo pages.
+ *
+ * For the server only.
+ */
+import "server-only";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import type { cookies } from "next/headers";
+import { db, schema } from "@/db";
+import { withNotice } from "@/lib/notice";
+import { screenAfterSignIn, startAddress } from "./start-screens";
+
+const COOKIE = "connect_start_back";
+/** The three return addresses are all under it. */
+const PATH = "/api/social";
+
+type Jar = Awaited<ReturnType<typeof cookies>>;
+
+/**
+ * Called where a sign-in starts. `sent`: what the pressed button's form sent. The form on `/start` says so; any
+ * other press takes a note left from an unfinished sign-in away, so that it is never read for another one.
+ */
+export function noteStartBack(jar: Jar, sent: unknown, maxAgeSeconds: number): void {
+  if (sent instanceof FormData && sent.get("from") === "start") jar.set(COOKIE, "start", { httpOnly: true, secure: true, sameSite: "lax", path: PATH, maxAge: maxAgeSeconds });
+  else jar.delete({ name: COOKIE, path: PATH });
+}
+
+/** Called where a sign-in returns: whether it was started on `/start`. Read once, then gone. */
+export function takeStartBack(jar: Jar): boolean {
+  const started = jar.get(COOKIE)?.value === "start";
+  jar.delete({ name: COOKIE, path: PATH });
+  return started;
+}
+
+/** How many of her accounts count for her page being live (`countsForLive`). */
+export async function provenCount(userId: string): Promise<number> {
+  const rows = await db
+    .select({ id: schema.socialAccounts.id })
+    .from(schema.socialAccounts)
+    .where(and(eq(schema.socialAccounts.userId, userId), isNotNull(schema.socialAccounts.confirmedAt), isNull(schema.socialAccounts.confirmedBy)));
+  return rows.length;
+}
+
+/**
+ * Where a sign-in that was started on `/start` leads. With one account more than before, on to the screen she has
+ * not done yet; otherwise back to "Connect one account", also when another account already counts. What the
+ * sign-in has to say goes with her either way.
+ */
+export function afterStartSignIn(said: string | null | undefined, before: number, after: number): string {
+  const to = startAddress(screenAfterSignIn(before, after));
+  return said ? withNotice(to, said) : to;
+}

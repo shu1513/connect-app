@@ -2,7 +2,8 @@
  * Testing tool: "two steps to start" (plans/176-two-steps-to-start.md), against a database made for checking, the
  * running app and Stripe's test area.
  *
- * The journey: Maya is a new host who charges. Her page is live and she has hours, and she has neither passed the
+ * The journey: Maya is a new host who charges. She makes her profile on the small screens of `/start`
+ * (plans/181-steps-on-their-own-pages.md), which are looked at one by one. Her page is live and she has hours, and she has neither passed the
  * ID check nor set up payouts. Sam and Ben ask her for a call. She cannot accept: the one button stands where
  * "Accept" would be. She does both, Stripe approves her, she gets one email, and she accepts.
  *
@@ -80,12 +81,14 @@ const formsOf = (html: string) => html.match(/<form[\s\S]*?<\/form>/g) ?? [];
  * Presses a form of one of our pages the way a browser without scripts does: the page is read, the form that holds
  * every one of `marks` is found, and its hidden fields (among them the one that names the form's step) are sent back.
  */
-async function press(path: string, marks: string[], jar: Jar) {
+async function press(path: string, marks: string[], jar: Jar, fields: Record<string, string> = {}) {
   const page = await send(path, { jar });
   const form = formsOf(page.text).find((one) => marks.every((mark) => one.includes(mark)));
   if (!form) throw new Error(`No form with ${marks.join(" and ")} on ${path} (status ${page.status}).`);
   const data = new FormData();
   for (const [, name, , value] of form.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) data.append(name, (value ?? "").replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
+  // What she typed or ticked herself, for a form that has more than its hidden fields.
+  for (const [name, value] of Object.entries(fields)) data.append(name, value);
   return send(path, { form: data, jar });
 }
 /** A page's words as a person reads them: no tags, the few marks React writes for quotes put back. */
@@ -188,15 +191,45 @@ async function main() {
     console.log("\n1. Maya sets up her page: profile with a price, one proven account, hours. Her page goes live");
     const maya = await person("maya");
     const handle = `two${RUN}maya`;
+    // Steps 2 and 3 stand on pages of their own (plans/181-steps-on-their-own-pages.md): `/start`.
+    const sentOn = (reply: { status: number; to: string }, path: string) => reply.status >= 300 && reply.status < 400 && new URL(reply.to, BASE).pathname + new URL(reply.to, BASE).search === path;
+    const screenOf = (html: string) => html.match(/data-start-screen="([a-z]+)"/)?.[1] ?? "none";
     const blank = await send("/host", { jar: maya.jar });
-    check("before she has a profile, \"Getting started\" has the three large steps (plans/180): her account done, the other two to do, and the way to her profile", (blank.text.match(/data-start-step=/g) ?? []).length === 3 && partOf(blank.text, 'data-start-step="account"', "</li>").includes('data-start-done="yes"') && (blank.text.match(/data-start-done="no"/g) ?? []).length === 2 && partOf(blank.text, "data-start-missing", "</p>").includes('href="#profile"'), blank.status);
-    await db.insert(schema.hostProfiles).values({ userId: maya.id, handle, handleKey: handle, displayName: "Maya Check", pricePer15Cents: 2000, status: "pending", usConfirmedAt: started, sellerKind: "private" });
+    check("before she has a profile, her Hosting page sends her to the small screens of starting out", sentOn(blank, "/start"), `${blank.status} ${blank.to}`);
+    const firstScreen = await send("/start", { jar: maya.jar });
+    check("there the three large steps (plans/180) stand beside one card: her account done, the other two to do", firstScreen.status === 200 && (firstScreen.text.match(/data-start-step=/g) ?? []).length === 3 && partOf(firstScreen.text, 'data-start-step="account"', "</li>").includes('data-start-done="yes"') && (firstScreen.text.match(/data-start-done="no"/g) ?? []).length === 2, firstScreen.status);
+    check("the card is \"Set up my profile\", her page's address is filled in from her name, and \"Languages I speak\" is asked", screenOf(firstScreen.text) === "profile" && /id="start-handle"[^>]*value="maya_check\d?"/.test(firstScreen.text) && words(firstScreen.text).includes("Languages I speak"), firstScreen.text.match(/id="start-handle"[^>]*/)?.[0]);
+    check("none of the Hosting page's other parts stands there", !firstScreen.text.includes("data-getting-started") && !words(firstScreen.text).includes("My host profile"));
+    // The form is pressed the way a browser without scripts presses it: both parts are one form.
+    const typed = { displayName: "Maya Check", handle, about: "", languages: "en", price: "20", country: "US", sellerKind: "private" };
+    const profileOf = async () => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, maya.id)))[0];
+    const noTick = await press("/start", ['name="handle"'], maya.jar, typed);
+    check("without the Host Agreement accepted nothing is made: she is back on that screen, told why", noTick.status === 303 && new URL(noTick.to, BASE).pathname === "/start" && new URL(noTick.to, BASE).searchParams.has("notice") && !(await profileOf()), `${noTick.status} ${noTick.to.slice(0, 80)}`);
+    check("and the screen says it", words((await send(new URL(noTick.to, BASE).pathname + new URL(noTick.to, BASE).search, { jar: maya.jar })).text).includes(new URL(noTick.to, BASE).searchParams.get("notice") ?? "no notice"));
+    const sentIn = await press("/start", ['name="handle"'], maya.jar, { ...typed, hostAgreement: "on" });
+    const profile = await profileOf();
+    check("with it her profile is made by that form, with the address she was shown or typed, and she is taken on", sentOn(sentIn, "/start") && profile?.handle === handle && profile.status === "pending" && profile.pricePer15Cents === 2000 && profile.sellerKind === "private" && profile.country === "US", `${sentIn.status} ${sentIn.to} ${profile?.handle}`);
+    const nextScreen = await send("/start", { jar: maya.jar });
+    // Which sign-ins are switched on is the running app's own setting: with none, the Hosting page says what to do.
+    check("next is \"Connect one account\", with a way back, where the app has a network's sign-in switched on; otherwise her Hosting page", nextScreen.status === 200 ? screenOf(nextScreen.text) === "account" && nextScreen.text.includes('data-start-back="price"') && /name="from" value="start"/.test(nextScreen.text) : sentOn(nextScreen, "/host"), `${nextScreen.status} ${nextScreen.to}`);
+    const again = await send("/start?at=profile", { jar: maya.jar });
+    check("the way back shows her profile filled in, to change: no address to type any more, and no agreement to accept twice", again.status === 200 && again.text.includes('data-start-form="save"') && again.text.includes('value="Maya Check"') && !again.text.includes('id="start-handle"') && !again.text.includes('name="hostAgreement"'), again.status);
     await db.insert(schema.socialAccounts).values({ userId: maya.id, network: "youtube", nameTyped: handle, nameKey: handle, url: `https://example.test/youtube/${handle}`, code: "check", codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: started, confirmedAt: started });
     check("with her profile and one proven account, her page goes live by itself", (await db.transaction((tx) => approveIfReadyIn(tx, maya.id))) && (await publicProfile(handle))?.userId === maya.id);
     const noHours = await send("/host", { jar: maya.jar });
-    check("step 1 is still to do: her hours are missing, and the line leads to them", partOf(noHours.text, 'data-start-step="page"', "</li>").includes('data-start-done="no"') && partOf(noHours.text, "data-start-missing", "</p>").includes('href="/host/calendar"') && !partOf(noHours.text, "data-start-missing", "</p>").includes("#profile"));
-    await db.insert(schema.hostCalendars).values({ userId: maya.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 4, breakMinutes: 5 });
+    check("step 1 is still to do: her hours are missing, and the line leads to their screen", partOf(noHours.text, 'data-start-step="page"', "</li>").includes('data-start-done="no"') && partOf(noHours.text, "data-start-missing", "</p>").includes('href="/start?at=hours"') && !partOf(noHours.text, "data-start-missing", "</p>").includes("at=account"));
+    const hoursScreen = await send("/start", { jar: maya.jar });
+    check("and `/start` is on \"My available hours\": her time zone to choose, the calendar to paint on, a way back", hoursScreen.status === 200 && screenOf(hoursScreen.text) === "hours" && hoursScreen.text.includes('name="timeZone"') && words(hoursScreen.text).includes("My time zone") && hoursScreen.text.includes('data-start-back="account"'), `${hoursScreen.status} ${screenOf(hoursScreen.text)}`);
+    // (Opening "My available hours" has made her calendar already, as opening the hours page does: its choices are set here.)
+    const choices = { timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 4, breakMinutes: 5 };
+    await db.insert(schema.hostCalendars).values({ userId: maya.id, ...choices }).onConflictDoUpdate({ target: schema.hostCalendars.userId, set: choices });
     for (let weekday = 1; weekday <= 7; weekday++) await db.insert(schema.weeklyHours).values({ hostId: maya.id, weekday, startMinute: 540, endMinute: 720 });
+    const verifyScreen = await send("/start", { jar: maya.jar });
+    const verifyForm = formsOf(verifyScreen.text).find((form) => form.includes('data-accept-setup="both"')) ?? "";
+    check("with her hours in, `/start` is on step 3: the one button, the line about the notice, and \"Do this later\" to her Hosting page", verifyScreen.status === 200 && screenOf(verifyScreen.text) === "verify" && words(verifyForm).includes("Confirm my ID and set up payouts") && AGREE.test(words(verifyForm)) && /data-start-later[^>]*href="\/host"|href="\/host"[^>]*data-start-later/.test(verifyScreen.text) && words(verifyScreen.text).includes("Do this later"), `${verifyScreen.status} ${screenOf(verifyScreen.text)}`);
+    check("step 2 is ticked there, step 3 is the one she is on, and the way back leads to her hours", partOf(verifyScreen.text, 'data-start-step="page"', "</li>").includes('data-state="done"') && partOf(verifyScreen.text, 'data-start-step="accept"', "</li>").includes('data-state="now"') && verifyScreen.text.includes('data-start-back="hours"'));
+    const hoursAgain = await send("/start?at=hours", { jar: maya.jar });
+    check("back on her hours she can go on without changing anything: a plain \"Continue\"", screenOf(hoursAgain.text) === "hours" && /data-start-continue="hours"/.test(hoursAgain.text));
 
     const hosting = await send("/host", { jar: maya.jar });
     const said = words(hosting.text);
@@ -252,13 +285,14 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n5. The one button: her agreement is written down, Stripe's ID check starts, and only that check leads on");
-    const pressed = await press("/host", ['data-accept-setup="both"'], maya.jar);
+    // Pressed where a new host stands: on the last screen of `/start`.
+    const pressed = await press("/start", ['data-accept-setup="both"'], maya.jar);
     const [checkRow] = await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, maya.id));
     check("the press leads to Stripe's own page for the ID check", pressed.status === 303 && /^https:\/\/verify\.stripe\.com\//.test(pressed.to), `${pressed.status} ${pressed.to.slice(0, 60)}`);
     check("once a try is used, her page says how many are left", words((await send("/identity", { jar: maya.jar })).text).includes("2 of 3 tries left"));
     check("the check is written down with the version of the notice she agreed to", checkRow?.status === "started" && checkRow.noticeVersion === noticeNow, checkRow);
     check("and her agreement to the notice is written down, once", (await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, maya.id), eq(schema.agreementAcceptances.document, "identity-check-notice")))).length === 1);
-    const back = (checkId: string, jar: Jar) => send(`/identity/return?next=${encodeURIComponent("/host")}&then=payouts&check=${encodeURIComponent(checkId)}`, { jar });
+    const back = (checkId: string, jar: Jar) => send(`/identity/return?next=${encodeURIComponent("/start")}&then=payouts&check=${encodeURIComponent(checkId)}`, { jar });
     const early = await back(checkRow.id, maya.jar);
     check("coming back before the check is sent in leads nowhere but to \"Verify who I am\": no payout account is made", /^\/identity(\?|$)/.test(new URL(early.to, BASE).pathname + new URL(early.to, BASE).search) && !(await settingsOf(maya.id))?.stripeAccountId, `${early.status} ${early.to}`);
     const madeUp = await back(randomUUID(), maya.jar);
@@ -316,6 +350,8 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n7. Both steps are done: she accepts");
+    const finished = await send("/start", { jar: maya.jar });
+    check("`/start` has nothing left for her: it sends her to her Hosting page", sentOn(finished, "/host"), `${finished.status} ${finished.to}`);
     const done = await send("/host", { jar: maya.jar });
     check("\"Getting started\" is gone from her Hosting page", done.status === 200 && !done.text.includes("data-getting-started"), done.status);
     check("and her link, with its button, now stands under \"My host profile\"", words(done.text).includes("Your page is public:") && words(done.text).includes(`/h/${handle} Share my link`), words(done.text).slice(0, 300));

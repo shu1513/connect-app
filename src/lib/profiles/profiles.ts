@@ -17,7 +17,7 @@ import { RULES } from "@/lib/terms";
 import { sixCountriesOpen, switches } from "@/lib/safety/switches";
 import { HOME_COUNTRY, isHostCountry } from "./countries";
 import { queueAccountTakenOffEmail, queueProfileDecisionEmail, queueTopPriceEmail } from "./emails";
-import { handleKey, handleProblem, tidyHandle } from "./handles";
+import { handleKey, handleProblem, suggestedHandle, tidyHandle } from "./handles";
 import { noteHostActive } from "./last-active";
 import { chooseAccount, type SharedAccount } from "./instagram";
 import { chosenLanguages } from "./languages";
@@ -117,8 +117,8 @@ function cleanText(typed: string): string {
   return typed.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim();
 }
 
-/** `topPricePer15Cents` is the highest price this host may set: everyone's, or her own from the founder (plans/48). */
-function checkedDetails(input: { displayName: string; about: string; pricePer15Cents: number }, topPricePer15Cents: number) {
+/** Her display name and her text, tidied and checked. */
+function checkedWords(input: { displayName: string; about: string }) {
   const displayName = cleanText(input.displayName);
   const about = cleanText(input.about);
   if (displayName.length < NAME_MIN || displayName.length > NAME_MAX) {
@@ -129,9 +129,15 @@ function checkedDetails(input: { displayName: string; about: string; pricePer15C
   // (Read in its plain form too: a wide "＠" from a phone keyboard, or a small "﹫", looks the same.)
   if (displayName.normalize("NFKC").includes("@")) throw new ProfileError(NAME_NO_AT);
   if (about.length > ABOUT_MAX) throw new ProfileError(HOST_PROFILE_REFUSALS.aboutLength, { max: ABOUT_MAX });
+  return { displayName, about };
+}
+
+/** `topPricePer15Cents` is the highest price this host may set: everyone's, or her own from the founder (plans/48). */
+function checkedDetails(input: { displayName: string; about: string; pricePer15Cents: number }, topPricePer15Cents: number) {
+  const written = checkedWords(input);
   const problem = hostPriceProblem(input.pricePer15Cents, topPricePer15Cents);
   if (problem) throw new ProfileError(problem.sentence, problem.values);
-  return { displayName, about, pricePer15Cents: input.pricePer15Cents };
+  return { ...written, pricePer15Cents: input.pricePer15Cents };
 }
 
 /** The languages a host ticked, as they are saved (languages.ts): one to five, all from the list. Never guessed, never trimmed. */
@@ -139,6 +145,47 @@ function checkedLanguages(sent: readonly string[]): string[] {
   const chosen = chosenLanguages(sent);
   if ("problem" in chosen) throw new ProfileError(chosen.problem.sentence, chosen.problem.values);
   return chosen.codes;
+}
+
+/** Whether nobody holds this handle. Two handles with the same key count as one (handles.ts). */
+async function handleFree(handle: string): Promise<boolean> {
+  const [held] = await db.select({ id: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.handleKey, handleKey(handle)));
+  return !held;
+}
+
+/**
+ * The address the first screen of `/start` shows in its field (plans/181-steps-on-their-own-pages.md): made from
+ * her display name, and free at this moment ("maya_lopez", or "maya_lopez2" when that is taken). Null when her name
+ * gives none; the field is empty then. Nothing is kept for her: whether it is still free is checked again when
+ * she goes on, and when her profile is made.
+ */
+export async function freeHandleFor(displayName: string): Promise<string | null> {
+  for (let count = 1; count <= 9; count += 1) {
+    const handle = suggestedHandle(displayName, count);
+    if (handle === null) return null;
+    if (await handleFree(handle)) return handle;
+  }
+  return null;
+}
+
+/**
+ * What is wrong with the first of the two parts of the form she applies with (her name, her page's address, her
+ * text, her languages), or null: asked when she presses "Continue" there, so that an address someone else has is
+ * said on that screen and not one screen later (plans/181, "Is it taken?"). It writes nothing; the same checks are
+ * made again where her profile is made.
+ */
+export async function firstPartProblem(input: { handle: string; displayName: string; about: string; languages: readonly string[] }): Promise<ProfileError | null> {
+  try {
+    checkedWords(input);
+    checkedLanguages(input.languages);
+  } catch (error) {
+    if (error instanceof ProfileError) return error;
+    throw error;
+  }
+  const handle = tidyHandle(input.handle);
+  const problem = handleProblem(handle);
+  if (problem) return new ProfileError(problem.sentence, problem.values);
+  return (await handleFree(handle)) ? null : new ProfileError(HOST_PROFILE_REFUSALS.handleTaken);
 }
 
 /** How a host offers calls, by her own statement (plans/46, decision 10). */

@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import Link from "next/link";
@@ -8,22 +7,19 @@ import { hasHours } from "@/lib/booking/calendar";
 import { readNotice, withNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
-import { EXAMPLE_PRICE_PER_15_CENTS } from "@/lib/payments/fee-parts";
 import { feeSaidIn } from "@/lib/payments/fee-said";
 import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/payments/hosts";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
-import { MAX_PRICE_PER_15_CENTS, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
+import { MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { countryChoicesIn, HOME_COUNTRY, hostCountries } from "@/lib/profiles/countries";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { languageNames } from "@/lib/profiles/languages";
-import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
 import { countrySaidIn } from "@/lib/profiles/country-said";
 import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
 import { needsPayouts, startReadings, startShown, type StartReading } from "@/lib/home/hosting-frame-words";
 import { AGREEMENT_PLACES } from "@/lib/home/welcome-words";
 import { APP_NAME } from "@/lib/home/app-name";
-import { say } from "@/lib/home/say";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
 import { Marked } from "@/components/marked";
@@ -69,7 +65,6 @@ import {
   connectYouTube,
   removeIntro,
   saveIntro,
-  createProfile,
   removeSocial,
   pickHeading,
   saveCancelRule,
@@ -82,6 +77,7 @@ import {
 import { AcceptSetup } from "@/components/accept-setup";
 import { StartSteps } from "@/components/start-steps";
 import { threeStepsSaid } from "@/lib/profiles/three-steps";
+import { startAddress } from "@/lib/profiles/start-screens";
 import { ShareLink } from "@/components/copy-link";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
@@ -124,6 +120,10 @@ export default async function HostPage(props: PageProps<"/host">) {
     redirect(withNotice("/host", countrySaid.switched(last?.to ?? (await profileCountry(user.id)) ?? "", last?.across)));
   }
   const [profile] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
+  // Someone with no host profile starts on the small screens of `/start` (plans/181-steps-on-their-own-pages.md): the
+  // form she applied with stood on this page until then. (Not a paused account, which `/start` would send to the page
+  // about the pause: this page says that she is paused, and nobody is sent back and forth.)
+  if (!profile && !user.paused) redirect("/start");
   // What a step on the photo has to say stands in the photo part, where the page opens; everything else at the top.
   // (Someone with no profile has no photo part here, so for them it stays at the top.)
   const photoSaid = profile && saidAtPhoto(query) ? sentence : null;
@@ -184,12 +184,8 @@ export default async function HostPage(props: PageProps<"/host">) {
       </>
     );
   };
-  const hostAgreementTick = agreementTick(hostAgreements);
   const ownAccounts = await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, user.id)).orderBy(schema.socialAccounts.network);
   const socials = profile ? ownAccounts : [];
-  // Someone who connected an account as a customer, for their photo, and now applies: a host's accounts are public
-  // (plans/129-customers-connect-accounts.md).
-  const connectedBefore = !profile && ownAccounts.some(countsForLive);
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
   const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
   const now = new Date();
@@ -223,8 +219,6 @@ export default async function HostPage(props: PageProps<"/host">) {
   // The payout accounts she had before a move: they stay open, and she can still put their bank details right.
   // (Not for a paused account, which gets no button that leads to Stripe; the app's screen does the same.)
   const earlierAccounts = profile && !user.paused && stripeConfigured() ? await earlierAccountsOf(user.id) : [];
-  // For someone who applies: the country the form shows first, from her time zone or her network.
-  const guessedCountry = profile ? null : guessHostCountry({ timeZone: user.timeZone, network: networkCountry(await headers()), sixOpen });
   // A host outside the United States is paid in their own money, which Stripe turns their dollars into.
   const abroad = profile ? profile.country !== HOME_COUNTRY : false;
   // The host's saved languages by name; none for a host who has not chosen yet (plans/34-host-languages.md).
@@ -260,7 +254,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   const startFacts = { status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: anyHours };
   const steps = startReadings(startFacts, said.steps, language);
   const startOpen = startShown(startFacts, steps);
-  const missingLinks = { profile: ["#profile", mine.said.title], account: ["#social", accountsMine.accounts.title], calendar: ["/host/calendar", said.app.hours] } as const;
+  // (Each leads to its small screen of `/start`, plans/181: the guided way, with "Continue" from one to the next.)
+  const missingLinks = { profile: [startAddress(), mine.said.title], account: [startAddress("account"), accountsMine.accounts.title], calendar: [startAddress("hours"), said.app.hours] } as const;
   // What she still needs to accept, and the one button for it (part 3): read as the button's own step reads it.
   const acceptNeeds = profile && startOpen ? await acceptNeedsOf(user.id) : null;
   // Her link with "Share", right under step 1 once that step is done and her page is showing (the founder, 25 December 2026).
@@ -383,55 +378,10 @@ export default async function HostPage(props: PageProps<"/host">) {
         </section>
       )}
 
+      {/* (The form someone applies with is not here any more: it is the first two screens of `/start`, plans/181.) */}
+      {profile && (
       <section id="profile" className="mt-8 scroll-mt-4">
         <h2 className="text-lg font-semibold">{mine.said.title}</h2>
-        {!profile ? (
-          <>
-            <p className="mt-2 text-sm opacity-70">{say(said.applyIntro, { app: APP_NAME }, language)}</p>
-            {connectedBefore && <p className="mt-2 text-sm" data-apply-connected>{said.applyConnected}</p>}
-            <form action={createProfile} className="mt-3 max-w-md space-y-3">
-              <label className="block text-sm">
-                {mine.said.nameApply}
-                <input dir="auto" name="displayName" type="text" defaultValue={user.name} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />
-              </label>
-              <label className="block text-sm">
-                {mine.said.handle}
-                <input dir="ltr" name="handle" type="text" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" autoCapitalize="none" className={field} />
-                <span className="mt-1 block opacity-70">{mine.said.handleHint}</span>
-              </label>
-              <label className="block text-sm">
-                {mine.about(ABOUT_MAX)}
-                <textarea dir="auto" name="about" rows={3} maxLength={ABOUT_MAX} className={field} />
-              </label>
-              <LanguagePicker chosen={[]} summary={mine.languagesChoose} legend={mine.said.languages} />
-              <label className="block text-sm">
-                {mine.priceLabel}
-                <input dir="ltr" name="price" type="number" min={MIN_PRICE_PER_15_CENTS / 100} max={MAX_PRICE_PER_15_CENTS / 100} step="0.01" defaultValue="20" required className={field} />
-                {/* The fee in its two parts, worked out for the price the form starts with (plans/78, part 1). */}
-                <span className="mt-1 block opacity-70" data-fee-example>
-                  {fees.example(EXAMPLE_PRICE_PER_15_CENTS, { example: true })}
-                </span>
-              </label>
-              <label className="block text-sm">
-                {mine.said.countryAsk}
-                {/* Her own country is shown first, as far as it can be guessed (profiles/country-guess.ts). She can choose another. */}
-                {/* A country with a fee of its own (the six of plans/78) shows that fee as soon as it is picked. */}
-                <CountryField choose={mine.said.countryChoose} countries={countryChoicesIn(hostCountries(sixOpen), mine.language)} start={guessedCountry ?? ""} fees={countryNotes} className={field} />
-                {guessedCountry && (
-                  <span className="mt-1 block" data-country-guessed>
-                    {mine.said.countryGuessed}
-                  </span>
-                )}
-                <span className="mt-1 block opacity-70">{mine.said.countryHint}</span>
-              </label>
-              {sellerChoice(null)}
-              {hostAgreementTick}
-              <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                {mine.said.create}
-              </button>
-            </form>
-          </>
-        ) : (
           <>
             {/* Not while "Getting started" shows her link: it stands once on the page. */}
             {!(linkInStart && profile.status === "approved" && !profile.hidden) && (
@@ -611,8 +561,8 @@ export default async function HostPage(props: PageProps<"/host">) {
               </button>
             </form>
           </>
-        )}
       </section>
+      )}
 
       {profile && (
         <section id="social" className="mt-10 scroll-mt-4">

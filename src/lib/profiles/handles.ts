@@ -59,3 +59,24 @@ export function handleProblem(handle: string): Refusal | null {
   if (BLOCKED.has(handleKey(handle))) return new Refusal(HOST_PROFILE_REFUSALS.handleTaken);
   return null;
 }
+
+/**
+ * The address the field "My page's address" starts with (plans/181-steps-on-their-own-pages.md): made from her
+ * display name, so that she only has to press "Continue". Small plain letters and numbers, words joined with "_"
+ * ("Maya Lopez" gives "maya_lopez"); an accent is dropped ("José" gives "jose"). `count`: 1 for the name alone, 2
+ * and up with that number at its end, for when the one before is taken.
+ *
+ * Null when no allowed handle comes of it: a name with fewer than three plain letters (one in another alphabet,
+ * say), or one that nobody may take. She types her own then, as she can in any case.
+ */
+export function suggestedHandle(displayName: string, count = 1): string | null {
+  const number = count > 1 ? String(count) : "";
+  const plain = displayName
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  const handle = `${plain.slice(0, HANDLE_MAX - number.length).replace(/_+$/, "")}${number}`;
+  return handleProblem(handle) ? null : handle;
+}
