@@ -26397,3 +26397,43 @@ Nothing changes for anyone yet: every host's price is in US dollars while the fo
 - Checked: the website's and the apps' tests; `scripts/own-currency-check.ts` on a private database (a request
   to a host in Australian dollars is refused when US dollars were shown, written in Australian dollars when
   they were, and a US dollar host is as before).
+
+## Her hours right after her price, connecting an account last (27 December 2026)
+
+The founder: "selecting prices and selecting available hours should be right next to each other." Until now a new
+host went: profile, price, "Connect one account", "My available hours", step 3. Now: profile, price, hours,
+account, step 3.
+
+- **Website** (`src/lib/profiles/start-screens.ts`): `nextStartScreen` asks for her hours before her account;
+  `backFrom` follows (hours back to price, account back to hours, step 3 back to her account, or to her hours
+  where no network's sign-in is switched on). With no sign-in switched on she still sets her hours on `/start`
+  first and is then forwarded to the Hosting page. What her page lacks is listed hours first
+  (`hosting-frame-words.ts`), so the Hosting page's one button and the apps' one button lead to her hours first.
+- **Apps**: after a new profile "Continue" leads to her hours, from there to her accounts, from there to the
+  Hosting screen (`guidedAfter`). The hours screen knows only her hours, so its "Continue" asks the server at
+  the press what her page still lacks.
+- Her page goes live by itself when one account counts, as before: for someone who connects her first account on
+  these screens that is now with her hours already in. (Someone who connected one as a customer before is live
+  when her profile is made, before her hours, as before.)
+- Check scripts brought in line: `two-steps-check`, `app-hosting-check`, `youtube-sign-in-check` (its host gets
+  hours, so that `/start` is on "Connect one account").
+- Not built, waiting for the founder's word: a new heading for "Connect one account", her photo on that screen
+  once an account is connected, a screen "My page is live" with her link at the end of step 2.
+- **Astra's check** ("ready with changes", ten points). Taken: the apps' hours screen keeps her there, told so,
+  when the question at "Continue" gets no answer; an answer that comes after she has left the screen leads
+  nowhere, and a second press does nothing; if her hours turn out to be missing after all she stays on her
+  hours; the Hosting screen's one button puts her hours before her accounts whatever order the server names
+  them in (a new app against an older server); the two-steps check also holds where no network's sign-in is
+  switched on, and looks for the calendar itself; two comments; the sentence about when her page goes live.
+  Not taken: (4) a host who is paused, declined, suspended, under age or changing country between saving her
+  hours and pressing "Continue" is led to her accounts screen, which has "Continue" to the Hosting screen that
+  says what is the matter; the same was true before this change, and leaving those things out of what the
+  server sends would change the Hosting screen of plan 183 too. (7) "Become a host" says "fill in your host
+  profile. Then you connect your … account": both still happen, in that order; the sentence is the founder's
+  and names no hours, so it stays until he says otherwise.
+- **CodeRabbit** (two points). Taken: while the apps' hours screen waits for the answer at "Continue" it is busy,
+  as during a save, so her hours cannot be changed under it. Not taken (its own word: trivial): a host who
+  starts a sign-in on "Connect one account", has her last hours removed elsewhere while the network's page is
+  open, and comes back without the account connected, sees why on "My available hours" and finds the buttons
+  again once her hours are in.
+

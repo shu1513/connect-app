@@ -205,7 +205,7 @@ export function startPlan(facts: StartFacts, steps: StepWords): PlannedStep[] {
         : facts.status === "suspended"
           ? notes.suspended
           : undefined;
-  const missing: StartMissing[] = !has ? ["profile"] : [...(facts.proven ? [] : ["account" as const]), ...(facts.hasHours ? [] : ["calendar" as const])];
+  const missing: StartMissing[] = !has ? ["profile"] : [...(facts.hasHours ? [] : ["calendar" as const]), ...(facts.proven ? [] : ["account" as const])];
   const paid = needsPayouts(facts);
   const open: StartOpen = { identity: !facts.identityPassed, payouts: paid && !facts.payoutsReady };
   return [

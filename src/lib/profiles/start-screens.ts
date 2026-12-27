@@ -3,14 +3,17 @@
  * small screens of their own, away from the Hosting page. Plain logic only, so it can be tested on its own.
  *
  * The screen is worked out from what she has done already, so she can leave and is put where she left off:
- * no profile yet, "Set up my profile" and "My price" (one form in two parts); a profile and no account that counts,
- * "Connect one account"; an account and no hours, "My available hours"; all of that and step 3 open, "Verify who I
- * am and set up payouts". Someone who has finished, or whom these screens cannot help, belongs on the Hosting page.
+ * no profile yet, "Set up my profile" and "My price" (one form in two parts); a profile and no hours, "My available
+ * hours"; hours and no account that counts, "Connect one account"; all of that and step 3 open, "Verify who I am
+ * and set up payouts". Someone who has finished, or whom these screens cannot help, belongs on the Hosting page.
+ *
+ * Her hours come right after her price, and connecting an account last (the founder, 27 December 2026: "selecting
+ * prices and selecting available hours should be right next to each other"). Before that the account came first.
  */
 import { needsPayouts, type StartFacts } from "@/lib/home/hosting-frame-words";
 
 /** The screens, in their order. "profile" and "price" are the two parts of the one profile form. */
-export const START_SCREENS = ["profile", "price", "account", "hours", "verify"] as const;
+export const START_SCREENS = ["profile", "price", "hours", "account", "verify"] as const;
 export type StartScreen = (typeof START_SCREENS)[number];
 
 export type StartScreenFacts = StartFacts & {
@@ -26,8 +29,8 @@ export function nextStartScreen(facts: StartScreenFacts): StartScreen | "hosting
   // page: the Hosting page says which it is.
   if (facts.status === "declined" || facts.status === "suspended" || facts.underage || facts.moving) return "hosting";
   if (facts.status === null) return "profile";
-  if (!facts.proven) return facts.canConnect ? "account" : "hosting";
   if (!facts.hasHours) return "hours";
+  if (!facts.proven) return facts.canConnect ? "account" : "hosting";
   if (!facts.identityPassed || (needsPayouts(facts) && !facts.payoutsReady)) return "verify";
   return "hosting";
 }
@@ -48,9 +51,9 @@ export function startScreen(facts: StartScreenFacts, asked?: string): StartScree
 
 /** Where "Back" on a screen leads, or null on the first one. (Between the form's two parts the form goes back itself.) */
 export function backFrom(screen: StartScreen, facts: { canConnect: boolean }): StartScreen | null {
-  if (screen === "account") return "price";
-  if (screen === "hours") return facts.canConnect ? "account" : "price";
-  if (screen === "verify") return "hours";
+  if (screen === "hours") return "price";
+  if (screen === "account") return "hours";
+  if (screen === "verify") return facts.canConnect ? "account" : "hours";
   return null;
 }
 

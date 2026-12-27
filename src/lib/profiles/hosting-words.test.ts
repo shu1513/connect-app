@@ -69,7 +69,7 @@ describe("the words of the Hosting page, as the website and the app both say the
   });
 
   it("step 1 names what is still missing, and is done with her profile, one proven account and hours", () => {
-    expect(gettingStarted({ ...nobody, status: "pending" })[0].missing).toEqual(["account", "calendar"]);
+    expect(gettingStarted({ ...nobody, status: "pending" })[0].missing).toEqual(["calendar", "account"]);
     expect(gettingStarted({ ...nobody, status: "approved", proven: true })[0].missing).toEqual(["calendar"]);
     expect(gettingStarted({ ...nobody, status: "approved", hasHours: true })[0].missing).toEqual(["account"]);
     const done = gettingStarted({ ...nobody, status: "approved", proven: true, hasHours: true })[0];
