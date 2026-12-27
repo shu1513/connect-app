@@ -4,7 +4,7 @@ import { Share, Text, View } from "react-native";
 import type { AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { isHosting, shownOf } from "@/lib/hosting-rules";
-import { readSaid, tickSaid } from "@/lib/hosting-tick";
+import { pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { AccountsCard } from "@/hosting/accounts-card";
 import { AcceptSetup } from "@/requests/accept-setup";
@@ -120,6 +120,8 @@ export default function HostingScreen() {
   }
 
   const { start, box, profile, rules, agreements } = page;
+  // The box's one line above "Save" (plans/181, part 2), or null where the server sends none: then its tick.
+  const boxLine = box ? pressSaid(page.form, save, agreements) : null;
   const chosenMinutes = minutes ?? rules.cancel.chosen;
   const chosenVerified = verified ?? rules.verified.on;
   /** What there is to press under a step of "Getting started": a button for each thing her page still lacks and her page's address with "Share"; under the other the one button, or the line about an ID check. */
@@ -227,8 +229,9 @@ export default function HostingScreen() {
           {agreements.map((one) => (
             <TextLink key={one.name} label={readSaid(one)} onPress={() => void openWebsite(one.href)} />
           ))}
-          <Tick label={tickSaid(page.form, agreements)} checked={agreed} onChange={setAgreed} />
-          <Button label={save} busy={busy === "box"} onPress={() => void step("box", { sellerKind: seller ?? undefined, agreed, agreements: agreed ? shownOf(agreements) : [] })} />
+          {/* No box is ticked (the founder, 26 December 2026): one line above the button names it, and pressing it is the yes. A server from before sends no such line: the tick, as before. */}
+          {boxLine ? <Words>{boxLine}</Words> : <Tick label={tickSaid(page.form, agreements)} checked={agreed} onChange={setAgreed} />}
+          <Button label={save} busy={busy === "box"} onPress={() => void step("box", { sellerKind: seller ?? undefined, agreed: boxLine ? true : agreed, agreements: boxLine || agreed ? shownOf(agreements) : [] })} />
         </Card>
       ) : null}
 

@@ -26182,3 +26182,15 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
 - Checks: `two-steps-check` (the line and where it stands, a stale or malformed version, the written
   acceptance), `stand-in-check` (the box with two documents).
 - The lawyer: `docs/for-the-lawyer.md`, point 129.
+
+## No tick box for the Host Agreement in the phone apps (plan 181, part 2; 26 December 2026)
+
+- The door sends `form.pressWhole` (`src/lib/app-door/hosting.ts`, `types.ts`): the website's sentence with
+  "{button}" left in for the app's own button.
+- `pressSaid` (`mobile/src/lib/hosting-tick.ts`, tested) puts the button's words and the documents' names in; null
+  when the server sends no usable sentence, and the tick is drawn as before.
+- `mobile/src/app/hosting/profile.tsx` (the form, button "Create my host profile") and
+  `mobile/src/app/hosting/index.tsx` (the box, button "Save") draw the line in place of the tick and send
+  `agreed: true` with the versions shown.
+- The door's rule has not changed: a form with `agreed` not true is refused ("Please tick the box…"), which only
+  an older copy of the app can still send.

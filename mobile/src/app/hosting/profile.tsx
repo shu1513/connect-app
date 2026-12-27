@@ -7,7 +7,7 @@ import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
 import { applyBody, changeBody, countryStartOf, guidedAfter, isHosting, isStripePayoutPage, startOf, tickLanguage, type ProfileForm } from "@/lib/hosting-rules";
-import { readSaid, tickSaid } from "@/lib/hosting-tick";
+import { pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
@@ -161,6 +161,7 @@ export default function HostProfileScreen() {
   // Nothing is typed or ticked while a sending is under way: what goes to the server is what is on the screen.
   const change = (part: Partial<ProfileForm>) => (sending ? undefined : setForm((now) => (now ? { ...now, ...part } : now)));
   const labelOf = (choices: AppChoice[], value: string) => choices.find((one) => one.value === value)?.label ?? "";
+  const pressLine = applying ? pressSaid(rules, own.create, agreements) : null;
 
   async function send() {
     // What is on the screen at this moment, not what was there when the question was put.
@@ -169,7 +170,9 @@ export default function HostProfileScreen() {
     busy.current = true;
     setSending(true);
     setSaid(null);
-    const answer = await ask<AppHostingDone>(`/api/app/hosting/${applying ? "apply" : "profile"}`, { body: applying ? applyBody(typed, shown.agreements) : changeBody(typed) });
+    // Where the line above the button stood and no tick, pressing the button is the yes (plans/181, part 2).
+    const byButton = pressSaid(shown.form, own.create, shown.agreements) !== null;
+    const answer = await ask<AppHostingDone>(`/api/app/hosting/${applying ? "apply" : "profile"}`, { body: applying ? applyBody(byButton ? { ...typed, agreed: true } : typed, shown.agreements) : changeBody(typed) });
     if (answer.ok && typeof answer.data?.said === "string") {
       // A profile's state decides what the rest of the app offers: someone who has just applied is a host from now on.
       void askOpening();
@@ -380,7 +383,8 @@ export default function HostProfileScreen() {
           {agreements.map((one) => (
             <TextLink key={one.name} label={readSaid(one)} onPress={() => void openWebsite(one.href)} />
           ))}
-          <Tick label={tickSaid(rules, agreements)} checked={form.agreed} onChange={(agreed) => change({ agreed })} />
+          {/* No box is ticked (the founder, 26 December 2026): one line above the button names it. A server from before sends no such line: the tick, as before. */}
+          {pressLine ? <Words>{pressLine}</Words> : <Tick label={tickSaid(rules, agreements)} checked={form.agreed} onChange={(agreed) => change({ agreed })} />}
         </Card>
       ) : null}
 

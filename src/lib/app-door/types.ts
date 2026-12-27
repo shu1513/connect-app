@@ -2815,6 +2815,14 @@ export type AppHosting = {
      * absent from a server older than this: the app then puts the documents' names after `tick`, as before.
      */
     tickWhole?: string | null;
+    /**
+     * The one line above the button that accepts, where no box is ticked (plans/181-steps-on-their-own-pages.md,
+     * part 2): the whole sentence in the asker's language, with a mark around each document's name, and
+     * "{button}" where the app puts the words of its own button. An app that draws it draws no tick and sends
+     * `agreed: true` with the versions it showed: pressing the button is the yes. Null when no sentence names
+     * that many documents, and absent from a server older than this: the app then shows its tick, as before.
+     */
+    pressWhole?: string | null;
     forGood: string;
     name: { min: number; max: number; hint: string; start: string };
     /**

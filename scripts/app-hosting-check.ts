@@ -206,6 +206,8 @@ async function main() {
     // Her page's address comes filled in (plans/181-steps-on-their-own-pages.md): made from her name, valid, and nobody's.
     const offered = empty.form.handle.start ?? "";
     check("her page's address starts filled in: made from her name, allowed as an address, and one that nobody has", handleProblem(offered) === null && [1, 2, 3, 4, 5, 6, 7, 8, 9].some((count) => suggestedHandle(hana.name, count) === offered) && (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.handleKey, handleKey(offered)))).length === 0, offered);
+    // No box is ticked (plans/181, part 2): the line above the app's own button, whose words the app puts in.
+    check("the form carries the line above the button, with a place for the button's own words and the Host Agreement's name marked; the tick's sentence is still sent for an app from before", empty.form.pressWhole === 'By pressing "{button}" you agree to the <first>Host Agreement</first>.' && empty.form.tickWhole === "I have read and accept the <first>Host Agreement</first>.", String(empty.form.pressWhole));
     check("the two rules as they stand for someone new: free cancelling any time, anyone may ask", empty.rules.cancel.chosen === 0 && empty.rules.cancel.choices.length === 4 && empty.rules.verified.on === false);
     check("reading wrote nothing: no settings row was made", (await settingsOf(hana)) === undefined);
     // Her own country is shown first on the form (the founder, 4 December 2026): from her time zone, as her phone reported it.

@@ -8486,9 +8486,15 @@ not a correction. Nobody is emailed about it (the founder's standing rule). A ho
 an earlier draft meets the new one the next time she opens the site, on the screen "We have
 updated the Host Agreement", and accepts it there with the button "Accept the new version".
 
-**The phone apps** still show the box and its tick today; they lose it in the part that
-follows this one. That is why 1.3 keeps the sentence about the app's box: copies of the app
-that people have not updated will keep showing it.
+**The phone apps** (built right after the website). The app's form has no tick either. Under
+the link "Read the Host Agreement" stands 'By pressing "Create my host profile" you agree to
+the Host Agreement.', right above the button with those words. The names in the line are not
+links in the app; the link stands on the line above it. After the press the app asks once more
+"Create your host profile?", with a button that has the same words, before anything is sent.
+The app's box on the Hosting screen says 'By pressing "Save" you agree to the Host Agreement.'
+(or with "and the Identity Check Notice"). Copies of the app that people have not updated keep
+showing the box with its tick, and the server keeps refusing their form when it is not ticked.
+That is why 1.3 keeps the sentence about the app's box.
 
 1. Is pressing "Continue" beside that one line, with the agreement linked and no box, a valid
    acceptance of the Host Agreement in every country a host can be based in (the United
@@ -8503,3 +8509,5 @@ that people have not updated will keep showing it.
    box?
 5. Until now "I have read and accept" was said by the host. Now nothing says that she has read
    it. Does that matter anywhere?
+6. In the app the document's name inside the line is plain text, and the link "Read the Host
+   Agreement" stands on the line above. Is that as good as a link inside the line?
