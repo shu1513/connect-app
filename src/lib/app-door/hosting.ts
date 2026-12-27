@@ -38,7 +38,8 @@ import { sixSteps, sixStepsIntro } from "@/lib/profiles/six-steps";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
 import { idNeededSaid } from "@/lib/safety/identity-said";
 import { appSetup } from "./requests";
-import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
+import { hostBoxSaid, hostPressSentences, hostTickSaid } from "@/lib/profiles/host-terms-words";
+import { agreementSaid } from "@/lib/home/welcome-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { needsPayouts, startLine, startReadings, startShown, withoutStretches } from "@/lib/home/hosting-frame-words";
 import { threeStepsSaid } from "@/lib/profiles/three-steps";
@@ -227,6 +228,8 @@ export async function hostingFor(
       // documents' names after it; and the whole sentence beside the tick, with a mark around each document's name.
       tick: HOSTING_WORDS.agreementTick,
       tickWhole: hostTickSaid(terms, agreements.map((one) => one.title), language),
+      // No box is ticked any more (plans/181, part 2): the line above the app's own button, whose words the app puts in.
+      pressWhole: agreementSaid(hostPressSentences(terms), "{button}", agreements.map((one) => one.title), language),
       forGood: mine.said.handleForGood,
       name: { min: NAME_MIN, max: NAME_MAX, hint: "", start: profile ? profile.displayName : person.name },
       // Her page's address comes filled in, with one made from her name that is free, as on the website (plans/181).

@@ -22,6 +22,25 @@ export function tickSaid(form: Pick<AppHosting["form"], "tick" | "tickWhole">, a
 }
 
 /**
+ * The one line above the button that accepts, where no box is ticked (plans/181, part 2): the server's sentence,
+ * with the words of the app's own button and each document's own name put in ('By pressing "Create my host
+ * profile" you agree to the Host Agreement.'). Null when there is nothing to draw it from: a server from before
+ * sends none, and a sentence is not used that does not name the button exactly once in its plain words (inside a
+ * mark the place would be dropped with the mark's own words), does not mark every document exactly once, or
+ * would name a document that has no title. The tick is then shown, as before.
+ */
+export function pressSaid(form: Pick<AppHosting["form"], "pressWhole">, button: string, agreements: Agreements): string | null {
+  const whole = form.pressWhole;
+  if (typeof whole !== "string" || whole.split(BUTTON).length !== 2 || button.trim() === "") return null;
+  const pieces = agreementPieces(whole, agreements.length);
+  if (!pieces || agreements.some((one) => typeof one.title !== "string" || one.title.trim() === "")) return null;
+  // (Counted piece by piece, as it is put in: two halves of the place on either side of a mark are no place.)
+  if (pieces.reduce((count, piece) => count + (typeof piece === "string" ? piece.split(BUTTON).length - 1 : 0), 0) !== 1) return null;
+  return pieces.map((piece) => (typeof piece === "string" ? piece.split(BUTTON).join(button) : agreements[piece.document].title)).join("");
+}
+const BUTTON = "{button}";
+
+/**
  * The words of the link that opens a document: the server's, or the English ones for a server from before the piece.
  * (Those English words stay written here on purpose, plans/171, part 4, piece 4a: they belong to what a host agrees
  * to, which only the server says in a language (`read`, the area "host-terms"), and a server from before the piece

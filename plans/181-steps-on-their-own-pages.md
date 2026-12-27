@@ -399,6 +399,62 @@ After the fixes: all unit tests, the types and lint; `two-steps-check`, `agreeme
 `stand-in-check`, which could run after all once the database made for checking was given its seeded accounts:
 the box with two documents, pressed by a paused host, with "Save" and no tick.
 
+### Part 2 in the phone apps, as built (26 December 2026)
+
+- **The server** sends the app one more sentence with the form, `form.pressWhole`: 'By pressing "{button}" you
+  agree to the Host Agreement.', with a mark around each document's name and "{button}" where the app puts the
+  words of its own button. (The app's button, not the server's idea of it: the line always names what she
+  presses.)
+- **The app's profile form**: the tick is gone. Under "Read the Host Agreement" stands 'By pressing "Create my
+  host profile" you agree to the Host Agreement.', right above that button.
+- **The app's box on the Hosting screen**: no tick; 'By pressing "Save" you agree to the Host Agreement.' above
+  "Save".
+- **What the app sends** is what it sent with the box ticked: `agreed: true` and the versions it showed.
+
+**My choices.**
+
+- No new field says "accepted by the button". The plan had one (`acceptedBy`); it would only repeat what the
+  app says anyway, and the server could not check it. An app that drew the line sends `agreed: true`; the server
+  judges the versions as before.
+- **A copy of the app from before this** keeps its tick: it does not know the new sentence. **A new app with a
+  server from before this** gets no such sentence and shows the tick, as before. The line is not used either
+  when it does not name the button, or does not mark every document once: then the tick.
+- The names in the app's line are no links, as beside the tick before: the link stands on the line above.
+
+**Checked.** The phone project's types, lint and tests (with new ones for the line); the website's types;
+`app-hosting-check` (the sentence is sent, the tick's sentence too; an unticked form of an older app is still
+refused). By hand on the iPhone simulator: the form with the line and no tick, a profile made by "Create my host
+profile" (the acceptance written for the version of 26 December), and the box answered with "Save".
+
+**Not checked.** An Android phone; a screen reader; a copy of the app from before this, by hand.
+
+**Astra's check of the code (gpt-6.3-astra, high; 26 December 2026).** Its verdict was "not sound", with five
+points. Four taken, two of them in part:
+
+1. *(High) The app asks "Create your host profile?" before it sends. A new reading of the screen while that
+   question was open could put another version of the agreement on the screen, and the second press then
+   accepted that one.* The documents that stood on the screen at the first press now go with the question, and
+   are what the second press sends. If they are no longer the ones in effect, the server refuses, as it always
+   has, and she reads them again.
+2. *A sentence with the button's place inside a mark would be drawn without the button's name.* Such a sentence
+   is not used: the tick is drawn.
+3. *Not taken: after a refusal, a second reading of the screen can overtake the first, and if it fails the old
+   documents stay on the screen.* That was so before this change, and nothing wrong can be written: the server
+   refuses a version that is not in effect, and she is told to read them again.
+4. *A screen reader that jumps to the button heard only "Save".* The button now reads its word and then the
+   line. Not taken: keeping the button from being pressed while the line is scrolled out of sight; the line
+   stands right above it, as on the website.
+5. *A document with no title would leave a gap in the line.* Such a line is not used. Taken there, and not by
+   refusing the server's whole answer, which would take the Hosting screen away.
+
+After the fixes: the phone project's types, lint and tests, and once more by hand on the simulator (the line, the
+question, the profile made).
+
+**CodeRabbit's review (pull request 717, 26 December 2026).** One point, taken: the button's place was counted in
+the sentence's plain words joined together, so two halves of it on either side of a mark counted as one. It is
+counted piece by piece now, as it is put in. (For pull requests 715 and 716 CodeRabbit was at its limit: I read
+those changes myself and found nothing more.)
+
 ## How it is built
 
 - `src/app/start/page.tsx`: reads the same facts as "Getting started" (`startFacts`, `startPlan`,

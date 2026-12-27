@@ -1,12 +1,40 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { isHosting } from "./hosting-rules";
-import { readSaid, tickSaid } from "./hosting-tick";
+import { pressSaid, readSaid, tickSaid } from "./hosting-tick";
 import { wordsIn } from "./words";
 
 const one = [{ name: "host-agreement", title: "Host Agreement", version: "2026-11-20", href: "/host-agreement?version=2026-11-20" }];
 const two = [...one, { name: "identity-check-notice", title: "Identity Check Notice", version: "2026-12-01", href: "/identity-check-notice?version=2026-12-01" }];
 const START = "I have read and accept the";
+
+describe("the line above the button that accepts, with no tick (plans/181, part 2)", () => {
+  const ONE = 'By pressing "{button}" you agree to the <first>Host Agreement</first>.';
+  const TWO = 'By pressing "{button}" you agree to the <first>Host Agreement</first> and the <second>Identity Check Notice</second>.';
+  it("the server's sentence, with the app's own button and each document's own name", () => {
+    expect(pressSaid({ pressWhole: ONE }, "Create my host profile", one)).toBe('By pressing "Create my host profile" you agree to the Host Agreement.');
+    expect(pressSaid({ pressWhole: TWO }, "Save", two)).toBe('By pressing "Save" you agree to the Host Agreement and the Identity Check Notice.');
+    // A translation may put the button and the documents anywhere: each place still stands for its own document.
+    expect(pressSaid({ pressWhole: "<second>x</second> und <first>y</first>: mit „{button}“ stimmst du zu." }, "Speichern", two)).toBe("Identity Check Notice und Host Agreement: mit „Speichern“ stimmst du zu.");
+  });
+  it("nothing to draw it from: a server from before, a sentence that leaves a document or the button out, or a button with no words", () => {
+    expect(pressSaid({}, "Save", one)).toBeNull();
+    expect(pressSaid({ pressWhole: null }, "Save", one)).toBeNull();
+    expect(pressSaid({ pressWhole: 7 as unknown as string }, "Save", one)).toBeNull();
+    expect(pressSaid({ pressWhole: ONE }, "Save", two)).toBeNull();
+    expect(pressSaid({ pressWhole: TWO }, "Save", one)).toBeNull();
+    expect(pressSaid({ pressWhole: "By pressing the button you agree to the <first>Host Agreement</first>." }, "Save", one)).toBeNull();
+    expect(pressSaid({ pressWhole: 'By pressing "{button}" or "{button}" you agree to the <first>Host Agreement</first>.' }, "Save", one)).toBeNull();
+    expect(pressSaid({ pressWhole: ONE }, " ", one)).toBeNull();
+    // The button's place inside a mark would be dropped with the mark's own words: the line would not name the button.
+    expect(pressSaid({ pressWhole: "<first>By pressing {button} you agree to the Host Agreement</first>." }, "Save", one)).toBeNull();
+    expect(pressSaid({ pressWhole: 'By pressing "{but<first>{button}</first>ton}" you agree.' }, "Save", one)).toBeNull();
+    // A document with no title would leave a gap in the line.
+    expect(pressSaid({ pressWhole: ONE }, "Save", [{ ...one[0], title: " " }])).toBeNull();
+    expect(pressSaid({ pressWhole: 'By pressing "{button}" you agree to the <first>a</first> and the <second>b</second>.' }, "Save", [one[0], { ...two[1], title: "" }])).toBeNull();
+    expect(pressSaid({ pressWhole: ONE }, "Save", [])).toBeNull();
+  });
+});
 
 describe("the tick for the Host Agreement in the app (plans/171, piece 3c)", () => {
   it("the server's whole sentence is said, each document's own name at its place", () => {
