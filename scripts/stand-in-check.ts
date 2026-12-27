@@ -1121,19 +1121,20 @@ async function main() {
       const card = await cardOf();
       check("staff's card shows the reporter's picture and links to the host's confirmed accounts", card.includes(`src="/api/report/${filed.reference}/picture"`) && card.includes(`href="https://example.test/youtube/si${RUN}mia"`) && words(card).includes(`YouTube @si${RUN}mia`));
       check('it has "Open this host\'s ID check in Stripe", a plain link built from the check\'s Stripe number', card.includes(`href="${stripeIdentityUrl(started.stripeSessionId)}"`) && words(card).includes("Open this host's ID check in Stripe") && words(card).includes("The host has agreed to the Identity Check Notice that allows this look."));
-      // A host who passed under the earlier notice has not agreed to this look yet: no link, until she ticks the box on her Hosting page (decision 19).
+      // A host who passed under the earlier notice has not agreed to this look yet: no link, until she accepts it in the box on her Hosting page (decision 19).
       await db.delete(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, tom.id), eq(schema.agreementAcceptances.document, "identity-check-notice")));
       const before = await cardOf();
       check("for a host who has not agreed to the new notice, the card says so and has no link to Stripe", !before.includes("dashboard.stripe.com") && words(before).includes("do not open the picture of the identity check at Stripe"));
       const hosting = (await send("/host", { jar: tomJar })).text;
-      check("her Hosting page asks for the new notice in its box, with the one tick", hosting.includes("data-host-box") && hosting.includes(`data-agreement="identity-check-notice@${noticeNow}"`) && words(hosting).includes("our team may look at your ID picture at Stripe"));
-      // The app pauses a host at the second such report. She must still be able to tick the box, or staff could never look.
+      // No box is ticked for an agreement (plans/181, part 2): one line above the box's button names the button and the documents.
+      check("her Hosting page asks for the new notice in its box: nothing to tick, one line above \"Save\" that names it", hosting.includes("data-host-box") && hosting.includes(`data-agreement="identity-check-notice@${noticeNow}"`) && words(hosting).includes("our team may look at your ID picture at Stripe") && !hosting.includes('name="hostAgreement"') && /By pressing "Save" you agree to the\s+(Host Agreement\s+and the\s+)?Identity Check Notice\s*\./.test(words(hosting)));
+      // The app pauses a host at the second such report. She must still be able to answer the box, or staff could never look.
       await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, tom.id));
-      const boxed = await press("/host", ["data-agreement=", 'name="sellerKind"'], { sellerKind: "private", hostAgreement: "on" }, tomJar);
+      const boxed = await press("/host", ["data-agreement=", 'name="sellerKind"'], { sellerKind: "private" }, tomJar);
       const stillPaused = (await userOf(tom.id)).pausedAt !== null;
       await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, tom.id));
-      check("a paused host can tick the box all the same, and stays paused", noticeOf(boxed.to) === "Thank you. That is saved." && stillPaused, noticeOf(boxed.to));
-      check("once she has ticked it, the card has the link again", (await A.holdsIdentityNotice(tom.id, new Date())) && (await cardOf()).includes(`href="${stripeIdentityUrl(started.stripeSessionId)}"`));
+      check("a paused host can answer the box all the same, and stays paused", noticeOf(boxed.to) === "Thank you. That is saved." && stillPaused, noticeOf(boxed.to));
+      check("once she has accepted it, the card has the link again", (await A.holdsIdentityNotice(tom.id, new Date())) && (await cardOf()).includes(`href="${stripeIdentityUrl(started.stripeSessionId)}"`));
 
       // "The ID check was done by someone else" (decision 22).
       const people = (await send("/admin/people", { jar: staffJar })).text;

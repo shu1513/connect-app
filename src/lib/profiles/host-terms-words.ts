@@ -1,8 +1,9 @@
 /**
  * What a host AGREES to and states when she applies, or answers the box at the top of her Hosting page (the area
- * "host-terms", plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3c, rule 3): the tick beside the Host
- * Agreement with the link that opens it, the question "business or private" with its two answers, and the box that
- * asks for them.
+ * "host-terms", plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3c, rule 3): the one line above the
+ * button that accepts the Host Agreement, with the link that opens it (on the website; no box is ticked there, the
+ * founder, 26 December 2026, plans/181, part 2), the tick the phone apps still show, the question "business or
+ * private" with its two answers, and the box that asks for them.
  *
  * An area of its own, so that a round of translating can leave it out until a lawyer has read it. What is written
  * down with her yes does not depend on these words: one line for each document she was shown, with its version and
@@ -16,13 +17,15 @@ import { agreementSaid } from "@/lib/home/welcome-words";
 
 export const HOST_TERMS = {
   /**
-   * Beside the tick. One sentence for each number of documents; each document's name stands inside its own mark
-   * and is drawn as a link to exactly the version shown. The Host Agreement alone, or with the Identity Check
-   * Notice for a host who passed the check under an earlier notice.
+   * Right above the button that accepts, on the website: it names the button's own words. One sentence for each
+   * number of documents; each document's name stands inside its own mark and is drawn as a link to exactly the
+   * version shown. The Host Agreement alone, or with the Identity Check Notice for a host who passed the check
+   * under an earlier notice.
    */
+  pressOne: 'By pressing "{button}" you agree to the <first>{first}</first>.',
+  pressTwo: 'By pressing "{button}" you agree to the <first>{first}</first> and the <second>{second}</second>.',
+  /** Beside the tick, in the phone apps: for one document, and for two as the apps have always said it. */
   tickOne: "I have read and accept the <first>{first}</first>.",
-  tickTwo: "I have read and accept the <first>{first}</first> and the <second>{second}</second>.",
-  /** The same for two documents as the phone apps have always said it, where the names are no links. */
   tickTwoApp: "I have read and accept the <first>{first}</first>, <second>{second}</second>.",
   /** In the phone apps, above the tick: opens the document on the website. */
   read: "Read the {document}",
@@ -37,7 +40,7 @@ export const HOST_TERMS = {
   box: {
     both: {
       title: "Two things we need from you",
-      text: "Hosts on {app} accept the Host Agreement and say how they offer their calls. Please answer both below.",
+      text: "Hosts on {app} accept the Host Agreement and say how they offer their calls.",
     },
     newVersion: {
       title: "The Host Agreement has a new version",
@@ -54,7 +57,7 @@ export const HOST_TERMS = {
     },
     /** Said after one of the first three texts, when the notice is owed as well. */
     noticeToo:
-      "The Identity Check Notice has a new version too. It says that our team may look at your ID picture at Stripe when a customer reports that someone else took one of your calls. The one tick below accepts both.",
+      "The Identity Check Notice has a new version too. It says that our team may look at your ID picture at Stripe when a customer reports that someone else took one of your calls. You accept both together below.",
   },
 } as const;
 
@@ -67,7 +70,7 @@ export type HostTerms = typeof HOST_TERMS;
  * as the one thing missing if not.
  *
  * `notice`: she passed the identity check under an earlier Identity Check Notice, and accepts the one in effect
- * with the same tick (plans/62-stand-in-hosts.md, decision 19). "only": nothing else is owed.
+ * with the same button (plans/62-stand-in-hosts.md, decision 19). "only": nothing else is owed.
  */
 export function hostBoxSaid(owed: { agreementOnly: boolean; acceptedBefore: boolean; notice?: "also" | "only" }, terms: HostTerms, app: string, language: string): { title: string; text: string } {
   const { box } = terms;
@@ -77,12 +80,19 @@ export function hostBoxSaid(owed: { agreementOnly: boolean; acceptedBefore: bool
 }
 
 /**
- * The sentence beside the tick, said: each document's name put in, the marks around the names left in for whoever
- * draws it (`agreementPieces`, src/lib/home/welcome-words.ts). `where`: the phone apps keep their own sentence for
- * two documents. Null when no sentence names that many documents: nothing may then be drawn in its place, never
- * a sentence that leaves a document out.
+ * The sentence beside the tick in the phone apps, said: each document's name put in, the marks around the names
+ * left in for whoever draws it (`agreementPieces`, src/lib/home/welcome-words.ts). Null when no sentence names
+ * that many documents: nothing may then be drawn in its place, never a sentence that leaves a document out.
  */
-export function hostTickSaid(terms: HostTerms, titles: readonly string[], language: string, where: "website" | "app" = "website"): string | null {
+export function hostTickSaid(terms: HostTerms, titles: readonly string[], language: string): string | null {
   // (The sentence names no button: the tick itself is the yes.)
-  return agreementSaid([terms.tickOne, where === "app" ? terms.tickTwoApp : terms.tickTwo], "", titles, language);
+  return agreementSaid([terms.tickOne, terms.tickTwoApp], "", titles, language);
+}
+
+/**
+ * The sentences of the line above the website's button, for one document and for two (`AgreementSentence`,
+ * src/components/agreement-sentence.tsx, puts the button's words and the links in).
+ */
+export function hostPressSentences(terms: HostTerms): readonly string[] {
+  return [terms.pressOne, terms.pressTwo];
 }

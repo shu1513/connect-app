@@ -79,8 +79,9 @@ export async function createFromStart(formData: FormData) {
       country: typed(formData.get("country")),
       languages: formData.getAll("languages").map(typed),
       sellerKind: typed(formData.get("sellerKind")),
-      // The Host Agreement as the form showed it; nothing when its box was not ticked.
-      agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null,
+      // The Host Agreement as the form showed it, right above the button she pressed: pressing it is her yes
+      // (no box is ticked; the founder, 26 December 2026). A form that showed another version is refused.
+      agreements: readShown(formData.get("shown")),
     });
   } catch (error) {
     // She is back on the form, which still holds what she typed (the browser tab kept it): on the part that

@@ -319,7 +319,7 @@ export async function answerHostBoxAction(formData: FormData) {
   const language = await viewerLanguage();
   let notice: string;
   try {
-    await answerHostBox(user.id, { sellerKind: String(formData.get("sellerKind") ?? ""), agreements: formData.get("hostAgreement") === "on" ? readShown(formData.get("shown")) : null });
+    await answerHostBox(user.id, { sellerKind: String(formData.get("sellerKind") ?? ""), agreements: readShown(formData.get("shown")) });
     notice = words(language, "hosting").boxSaved;
   } catch (error) {
     notice = problemSaid(error, language);

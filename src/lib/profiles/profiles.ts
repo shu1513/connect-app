@@ -262,7 +262,7 @@ export async function sellerLine(
  */
 export async function createHostProfile(
   userId: string,
-  input: { handle: string; displayName: string; about: string; pricePer15Cents: number; country: string; languages: readonly string[]; sellerKind: string; /** The Host Agreement as the form showed it, or null when its box was not ticked. */ agreements: Shown | null },
+  input: { handle: string; displayName: string; about: string; pricePer15Cents: number; country: string; languages: readonly string[]; sellerKind: string; /** The Host Agreement as the form showed it. Null only from a phone app whose box was not ticked: the website has no box, its button is the yes (plans/181, part 2). */ agreements: Shown | null },
 ): Promise<{ live: boolean }> {
   // Someone who applies has no top price of her own: the founder can only give one to a host there already is.
   const details = { ...checkedDetails(input, MAX_PRICE_PER_15_CENTS), languages: checkedLanguages(input.languages) };

@@ -226,7 +226,7 @@ export async function hostingFor(
       // The sentence's English beginning, for copies of the app from before plans/171, piece 3c, which put the
       // documents' names after it; and the whole sentence beside the tick, with a mark around each document's name.
       tick: HOSTING_WORDS.agreementTick,
-      tickWhole: hostTickSaid(terms, agreements.map((one) => one.title), language, "app"),
+      tickWhole: hostTickSaid(terms, agreements.map((one) => one.title), language),
       forGood: mine.said.handleForGood,
       name: { min: NAME_MIN, max: NAME_MAX, hint: "", start: profile ? profile.displayName : person.name },
       // Her page's address comes filled in, with one made from her name that is free, as on the website (plans/181).

@@ -10,9 +10,9 @@ import { APP_NAME } from "@/lib/home/app-name";
 import { isRefusal } from "@/lib/home/refusal";
 import { partsOf } from "@/lib/home/say";
 import { sentencesOf } from "@/lib/home/translated";
-import { agreementPieces } from "@/lib/home/welcome-words";
+import { agreementPieces, agreementSaid } from "@/lib/home/welcome-words";
 import { refusalAreas, refusalSaid } from "@/words/said";
-import { HOST_TERMS, hostBoxSaid, hostTickSaid, type HostTerms } from "./host-terms-words";
+import { HOST_TERMS, hostBoxSaid, hostPressSentences, hostTickSaid, type HostTerms } from "./host-terms-words";
 import { HOSTING_REFUSALS } from "./hosting-refusals";
 import { HOST_PROFILE_REFUSALS } from "./host-profile-refusals";
 import { hostBoxWords, HOSTING_WORDS } from "./hosting-words";
@@ -25,20 +25,29 @@ const NOTICE = "It says that our team may look at your ID picture at Stripe when
 const KEPT = "Your answer about how you offer calls is kept; you can change it here.";
 
 describe("what a host agrees to when she applies (the area \"host-terms\", plans/171, piece 3c)", () => {
-  it("the tick, to the letter: the Host Agreement alone, and with the Identity Check Notice", () => {
-    expect(read(hostTickSaid(HOST_TERMS, ["Host Agreement"], "en"))).toBe("I have read and accept the Host Agreement.");
-    expect(read(hostTickSaid(HOST_TERMS, ["Host Agreement", "Identity Check Notice"], "en"))).toBe("I have read and accept the Host Agreement and the Identity Check Notice.");
+  it("the line above the website's button, to the letter: it names the button, and no box is ticked (plans/181, part 2)", () => {
+    const pressed = (titles: string[]) => read(agreementSaid(hostPressSentences(HOST_TERMS), "Continue", titles, "en"));
+    expect(pressed(["Host Agreement"])).toBe('By pressing "Continue" you agree to the Host Agreement.');
+    expect(pressed(["Host Agreement", "Identity Check Notice"])).toBe('By pressing "Continue" you agree to the Host Agreement and the Identity Check Notice.');
+    // Each document's name stands in its own mark, and no sentence is made up for more documents than two.
+    expect(agreementPieces(agreementSaid(hostPressSentences(HOST_TERMS), "Save", ["Host Agreement", "Identity Check Notice"], "en")!, 2)).toEqual(['By pressing "Save" you agree to the ', { document: 0 }, " and the ", { document: 1 }, "."]);
+    expect(agreementSaid(hostPressSentences(HOST_TERMS), "Save", [], "en")).toBeNull();
+    expect(agreementSaid(hostPressSentences(HOST_TERMS), "Save", ["a", "b", "c"], "en")).toBeNull();
+    // The website has no sentence for a tick any more.
+    expect(Object.keys(HOST_TERMS)).not.toContain("tickTwo");
+  });
+
+  it("the tick in the phone apps, to the letter: the Host Agreement alone, and with the Identity Check Notice", () => {
     // The phone apps have always put a comma between two documents.
-    expect(read(hostTickSaid(HOST_TERMS, ["Host Agreement"], "en", "app"))).toBe("I have read and accept the Host Agreement.");
-    expect(read(hostTickSaid(HOST_TERMS, ["Host Agreement", "Identity Check Notice"], "en", "app"))).toBe("I have read and accept the Host Agreement, Identity Check Notice.");
+    expect(read(hostTickSaid(HOST_TERMS, ["Host Agreement"], "en"))).toBe("I have read and accept the Host Agreement.");
+    expect(read(hostTickSaid(HOST_TERMS, ["Host Agreement", "Identity Check Notice"], "en"))).toBe("I have read and accept the Host Agreement, Identity Check Notice.");
     // The beginning older copies of the app put the names after is the beginning of the whole sentence.
     expect(HOST_TERMS.tickOne.startsWith(`${HOSTING_WORDS.agreementTick} `)).toBe(true);
   });
 
   it("each document's name stands in its own mark, so that it is drawn as a link to that document's version", () => {
     expect(agreementPieces(hostTickSaid(HOST_TERMS, ["Host Agreement"], "en")!, 1)).toEqual(["I have read and accept the ", { document: 0 }, "."]);
-    expect(agreementPieces(hostTickSaid(HOST_TERMS, ["Host Agreement", "Identity Check Notice"], "en")!, 2)).toEqual(["I have read and accept the ", { document: 0 }, " and the ", { document: 1 }, "."]);
-    expect(agreementPieces(hostTickSaid(HOST_TERMS, ["Host Agreement", "Identity Check Notice"], "en", "app")!, 2)).toEqual(["I have read and accept the ", { document: 0 }, ", ", { document: 1 }, "."]);
+    expect(agreementPieces(hostTickSaid(HOST_TERMS, ["Host Agreement", "Identity Check Notice"], "en")!, 2)).toEqual(["I have read and accept the ", { document: 0 }, ", ", { document: 1 }, "."]);
   });
 
   it("no sentence leaves a document out: there is one for each number of documents the tick can accept, and none is made up for more", () => {
@@ -46,11 +55,10 @@ describe("what a host agrees to when she applies (the area \"host-terms\", plans
     expect(HOSTING_DOCUMENTS).toEqual(["host-agreement"]);
     expect(hostTickSaid(HOST_TERMS, [], "en")).toBeNull();
     expect(hostTickSaid(HOST_TERMS, ["a", "b", "c"], "en")).toBeNull();
-    expect(hostTickSaid(HOST_TERMS, ["a", "b", "c"], "en", "app")).toBeNull();
   });
 
   it("a translation may name the documents in another order: each place still stands for its own document", () => {
-    const other = { ...HOST_TERMS, tickTwo: "<second>{second}</second> und <first>{first}</first> habe ich gelesen und nehme sie an." } as unknown as HostTerms;
+    const other = { ...HOST_TERMS, tickTwoApp: "<second>{second}</second> und <first>{first}</first> habe ich gelesen und nehme sie an." } as unknown as HostTerms;
     const said = hostTickSaid(other, ["Host Agreement", "Identity Check Notice"], "de")!;
     expect(read(said)).toBe("Identity Check Notice und Host Agreement habe ich gelesen und nehme sie an.");
     expect(agreementPieces(said, 2)).toEqual([{ document: 1 }, " und ", { document: 0 }, " habe ich gelesen und nehme sie an."]);
@@ -65,13 +73,13 @@ describe("what a host agrees to when she applies (the area \"host-terms\", plans
   });
 
   it("the box at the top asks for what is missing, each reading to the letter", () => {
-    expect(box({ agreementOnly: false, acceptedBefore: false })).toEqual({ title: "Two things we need from you", text: `Hosts on ${APP_NAME} accept the Host Agreement and say how they offer their calls. Please answer both below.` });
+    expect(box({ agreementOnly: false, acceptedBefore: false })).toEqual({ title: "Two things we need from you", text: `Hosts on ${APP_NAME} accept the Host Agreement and say how they offer their calls.` });
     expect(box({ agreementOnly: true, acceptedBefore: true })).toEqual({ title: "The Host Agreement has a new version", text: `Please read the new version and accept it below. ${KEPT}` });
     expect(box({ agreementOnly: true, acceptedBefore: false })).toEqual({ title: "One thing we need from you", text: `Hosts on ${APP_NAME} accept the Host Agreement. Please read it and accept it below. ${KEPT}` });
     expect(box({ agreementOnly: false, acceptedBefore: true, notice: "only" })).toEqual({ title: "The Identity Check Notice has a new version", text: `${NOTICE} Please read the new version and accept it below. ${KEPT}` });
-    const too = `The Identity Check Notice has a new version too. ${NOTICE} The one tick below accepts both.`;
+    const too = `The Identity Check Notice has a new version too. ${NOTICE} You accept both together below.`;
     expect(box({ agreementOnly: true, acceptedBefore: true, notice: "also" })).toEqual({ title: "The Host Agreement has a new version", text: `Please read the new version and accept it below. ${KEPT} ${too}` });
-    expect(box({ agreementOnly: false, acceptedBefore: false, notice: "also" }).text).toBe(`Hosts on ${APP_NAME} accept the Host Agreement and say how they offer their calls. Please answer both below. ${too}`);
+    expect(box({ agreementOnly: false, acceptedBefore: false, notice: "also" }).text).toBe(`Hosts on ${APP_NAME} accept the Host Agreement and say how they offer their calls. ${too}`);
     expect(box({ agreementOnly: true, acceptedBefore: false, notice: "also" }).title).toBe("One thing we need from you");
     // The English copy the check scripts read is the same thing.
     for (const agreementOnly of [true, false]) for (const acceptedBefore of [true, false]) for (const notice of [undefined, "also", "only"] as const) expect(hostBoxWords({ agreementOnly, acceptedBefore, notice })).toEqual(box({ agreementOnly, acceptedBefore, notice }));
