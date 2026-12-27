@@ -104,8 +104,7 @@ export default async function BecomeAHostPage() {
   const frame = words(language, "frame");
   const networks = { instagram: instagramSignInOn(), tiktok: tiktokSignInOn(), youtube: youtubeSignInOn() };
   const canConnect = networks.instagram || networks.tiktok || networks.youtube;
-  // "Become a host" on the button is the front page's word for this page.
-  const button = becomeButton(viewer, said, words(language, "front").becomeHost);
+  const button = becomeButton(viewer, said);
   // What happens after the button: only for someone who has not begun a host profile, and only while a network can be connected.
   const after = afterSaid(said, viewer, networks, language);
   const countries = hostCountries(await sixCountriesOpen());
