@@ -65,6 +65,17 @@ describe("a receipt is written in the payment's own money (plans/182, part 6)", 
     }
     expect(receiptWords(input({}, { currency: "aud" })).headline).toBe("Charged A$40.00 of the A$40.00 booked.");
   });
+  it("a card whose country is not known is counted at the dearer rate, and the label claims nothing about it", () => {
+    const own = { currency: "aud", sellerCountry: "AU", feePercentBps: 365, feeFixedCents: 30, feeForeignCardBps: 185, chargedCents: 4000, bookedCents: 4000 };
+    const split = { feeCents: 250, hostShareCents: 3750 };
+    const unknown = receiptWords(input({ split }, { ...own, cardCountry: null }));
+    const foreign = receiptWords(input({ split }, { ...own, cardCountry: "US" }));
+    expect(labels(foreign).some((label) => label.includes("outside Australia"))).toBe(true);
+    expect(labels(unknown).some((label) => label.includes("outside"))).toBe(false);
+    expect(labels(unknown)).toContain("Stripe's payment processing fee");
+    // The amounts are the same: only the label differs.
+    expect(unknown.rows.map((row) => row.value)).toEqual(foreign.rows.map((row) => row.value));
+  });
   it("said in US dollars it is the receipt it always was", () => {
     expect(all(receiptWords(input({}, { currency: "usd" })))).toBe(all(receiptWords(input())));
   });

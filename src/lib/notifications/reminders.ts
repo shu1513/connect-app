@@ -78,7 +78,7 @@ export async function writeCallReminders(now: Date): Promise<number> {
       const P = bookingEmailFor(person, language);
       const paidNote =
         // Only for a call paid by card: a member's call uses the membership's time, and nothing more is charged for it.
-        payment?.kind === "card" && person.id === call.customerId ? [P.term("paidNote", (inside) => ({ name: inside.name(otherName), amount: formatMoney(payment.bookedCents) }))] : [];
+        payment?.kind === "card" && person.id === call.customerId ? [P.term("paidNote", (inside) => ({ name: inside.name(otherName), amount: formatMoney(payment.bookedCents, payment.currency) }))] : [];
       for (const kind of missing(person.id)) {
         // The hour-before reminder has the call's time in its subject, not "In an hour" (the founder, 16 December
         // 2026): it is written any time between 60 and 30 minutes before the start, so "an hour" could be wrong.

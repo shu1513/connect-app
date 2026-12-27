@@ -236,8 +236,8 @@ export function homeCardCountryName(terms: Pick<PaymentTerms, "sellerCountry">):
  * the fee it is given. So a card whose country Stripe does not tell counts as a card from elsewhere: counted as
  * from home, a card that is not would leave Connect 6 cents of A$40.00 instead of 80.
  */
-export function feeTermsOnCard(payment: PaymentTerms & { cardCountry: string | null; currency?: string }): { terms: FeeTerms; foreignCard: boolean; nearCard: boolean } {
-  const ownMoney = payment.sellerCountry !== null && payment.currency !== undefined && payment.currency !== "usd";
+export function feeTermsOnCard(payment: PaymentTerms & { cardCountry: string | null; /** The money of the payment. Asked of everyone: left out, a card of unknown country would silently get the cheaper rate. */ currency: string }): { terms: FeeTerms; foreignCard: boolean; nearCard: boolean } {
+  const ownMoney = payment.sellerCountry !== null && payment.currency !== "usd";
   const foreignCard = payment.cardCountry === null ? ownMoney : payment.cardCountry !== homeCardCountry(payment);
   const nearCard = foreignCard && payment.feeNearCardBps !== null && EEA.has(payment.cardCountry!);
   return { terms: { percentBps: payment.feePercentBps, fixedCents: payment.feeFixedCents, foreignCardBps: nearCard ? payment.feeNearCardBps! : payment.feeForeignCardBps }, foreignCard, nearCard };
@@ -247,7 +247,7 @@ export function feeTermsOnCard(payment: PaymentTerms & { cardCountry: string | n
  * The fee of a taking in the host's name: the whole fee by the payment's own terms and the card that paid (Stripe's
  * part and Connect's together). Stripe gives it to Connect and the rest to the host.
  */
-export function hostWayFeeCents(payment: PaymentTerms & { cardCountry: string | null; currency?: string }, amountCents: number): number {
+export function hostWayFeeCents(payment: PaymentTerms & { cardCountry: string | null; currency: string }, amountCents: number): number {
   const onCard = feeTermsOnCard(payment);
   return splitCharge(amountCents, onCard.terms, onCard.foreignCard).feeCents;
 }

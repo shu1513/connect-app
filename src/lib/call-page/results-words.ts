@@ -505,7 +505,9 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
       const withPercent = (cents: number) => (paid > 0 ? say(H.part, { amount: money(cents), percent: numberIn("part", percentOf(cents)) }, language) : money(cents));
       // A card that is not from home costs more: said in the label, with the payment's own rate and its own home (plans/78, piece 2a).
       const onCard = feeTermsOnCard(payment);
-      const dearer = paid > 0 && onCard.foreignCard && onCard.terms.foreignCardBps > 0;
+      // (A card whose country Stripe did not tell can be counted at the dearer rate, plans/182, part 6: the label then
+      // says nothing about where the card is from, because nobody knows.)
+      const dearer = paid > 0 && onCard.foreignCard && payment.cardCountry !== null && onCard.terms.foreignCardBps > 0;
       const extra = onCard.terms.foreignCardBps / 100;
       row(
         // The founder, 21 December 2026: each row says what the fee is for, as the "Become a host" page does.

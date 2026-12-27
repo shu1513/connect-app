@@ -11,7 +11,8 @@
  * Parts 0 to 2 are written inside one piece of work that is undone at the end: nothing is left in the database.
  * Still, it only runs against a database made for checking (a name ending in "_check").
  *
- * Usage: DATABASE_URL=…/something_check npx tsx scripts/own-currency-check.ts
+ * Usage: DATABASE_URL=…/something_check npx tsx --conditions=react-server scripts/own-currency-check.ts
+ * (`--conditions=react-server`: section 8 reads a row of the list of calls, and that file is the website's own.)
  */
 import { randomUUID } from "node:crypto";
 import { config } from "dotenv";
@@ -197,6 +198,7 @@ async function main() {
       const { settleOrdinaryCharges } = await import("../src/lib/payments/take");
       const { paymentTermsFor } = await import("../src/lib/payments/pay-way");
       const { cardIsKnown } = await import("../src/lib/booking/known-card");
+      const { listCalls } = await import("../src/lib/home/list-calls");
       const { hostsTyping } = await import("./host-way-test-hosts");
       // Tom's payout account, as payout setup would write it: opened without a dashboard and filled in with Stripe's
       // own test values for a person in Australia (as scripts/host-way-call-check.ts does).
@@ -247,14 +249,34 @@ async function main() {
         // No exchange took place: Stripe's own part is its Australian price, and what is left of the fee is Connect's 2%.
         check(`${who}: Stripe's own part is A$${(wanted.stripes / 100).toFixed(2)} with no exchange, so Connect keeps its 2%, A$2.80`, atConnect?.currency === "aud" && atConnect.exchange_rate === null && atConnect.fee === wanted.stripes && wanted.fee - wanted.stripes === 280, { currency: atConnect?.currency, rate: atConnect?.exchange_rate, fee: atConnect?.fee });
         const lines = await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.paymentId, payment.id));
-        check(`${who}: every line of the books for it is in Australian dollars`, lines.length >= 3 && lines.every((line) => line.currency === "aud") && lines.find((line) => line.kind === "platform_fee")?.amountCents === wanted.fee && lines.find((line) => line.kind === "host_share")?.amountCents === 14_000 - wanted.fee, lines);
+        const amountOf = (kind: string) => lines.find((line) => line.kind === kind)?.amountCents;
+        check(`${who}: the books have exactly three lines for it, all in Australian dollars: the charge, the fee, Tom's share`, lines.length === 3 && lines.every((line) => line.currency === "aud") && amountOf("customer_charge") === 14_000 && amountOf("platform_fee") === wanted.fee && amountOf("host_share") === 14_000 - wanted.fee, lines);
+        const transfer = charge.transfer && typeof charge.transfer === "object" ? charge.transfer : null;
+        const goesTo = typeof transfer?.destination === "string" ? transfer.destination : transfer?.destination?.id;
+        check(`${who}: the money went to Tom's own Stripe account, in Australian dollars`, goesTo === account.id && transfer?.currency === "aud" && transfer.amount === 14_000, { goesTo, currency: transfer?.currency, amount: transfer?.amount });
+        // What Tom reads in his list of calls: his share of this call, in its money.
+        // (The list goes by the real clock, and this call's booked time is still to come: the row is asked for the call as it would stand a day later.)
+        const [row] = await listCalls(tom, [{ ...(await db.select().from(schema.calls).where(eq(schema.calls.id, callId)))[0], startsAt: new Date(Date.now() - DAY), endsAt: new Date(Date.now() - DAY + 30 * MIN) }], new Date(), "en");
+        const share = `A$${((14_000 - wanted.fee) / 100).toFixed(2)}`;
+        check(`${who}: Tom's row for the call says he earned ${share}`, row?.earned?.text === share && (row.earned.line ?? "").includes(share) && !/(^|[^A])\$/.test(row.earned.line ?? ""), row?.earned ?? "no earned line");
+        return { callId, paymentId: payment.id, bookingId: request.id };
       };
       // Sam's card is from Australia (Stripe's test card): 1.65% + 2% of A$140.00 is A$5.11, plus 30 cents.
-      await paidCall("Sam, a card from Australia", sam, right, "pm_card_au", "AU", { fee: 541, stripes: 261 });
+      const sams = await paidCall("Sam, a card from Australia", sam, right, "pm_card_au", "AU", { fee: 541, stripes: 261 });
       // Mia's card is from the United States: Stripe takes 3.5%, so the fee is 5.5% of A$140.00, A$7.70, plus 30 cents.
       await paidCall("Mia, a card from the United States", mia, older, "pm_card_visa", "US", { fee: 800, stripes: 520 });
-      // A card is known by what it paid in the same money (a call now, paid afterwards): nothing here is one, so only the rule is asked.
-      check("a card that paid nothing in a call now is not known in either money", !(await cardIsKnown(db, { customerId: sam, fingerprint: "none", pricePer15Cents: 7000, currency: "aud" })) && !(await cardIsKnown(db, { customerId: sam, fingerprint: "none", pricePer15Cents: 7000, currency: "usd" })));
+      // A card is known by what it paid, in a call now, in the same money. Pretended: that Sam's call was a call now
+      // paid for afterwards with a card Stripe marks "fp_occ" (the rows are marked; the A$140.00 was really charged).
+      if (sams) {
+        const mark = `fp_occ_${RUN}`;
+        await db.update(schema.bookings).set({ payAfter: true, cardFingerprint: mark }).where(eq(schema.bookings.id, sams.bookingId));
+        await db.update(schema.calls).set({ payAfter: true }).where(eq(schema.calls.id, sams.callId));
+        await db.update(schema.payments).set({ payAfter: true }).where(eq(schema.payments.id, sams.paymentId));
+        // (At A$20.00 per 15 minutes a first stretch of 75 minutes costs A$100.00: the A$140.00 he paid is enough.)
+        const known = (currency: string) => cardIsKnown(db, { customerId: sam, fingerprint: mark, pricePer15Cents: 2000, currency });
+        check("Sam's card, which paid A$140.00, is known for a call in Australian dollars", await known("aud"));
+        check("and it is not known for a call in US dollars: what it paid in other money does not count", !(await known("usd")));
+      }
     } finally {
       await setSwitches({ ownCurrency: before.ownCurrency, ownCurrencyHosts: before.ownCurrencyHosts }).catch((error) => console.error("could not put the switch back", error));
       const after = await switches();

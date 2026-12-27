@@ -483,6 +483,26 @@ the refund itself). The Home line "These 3 days … scheduled · All time … ea
 for a host who has since moved to a country with no fee list for the call's money stops with an error and
 writes nothing: what is said then is decided with the move, in part 11.
 
+*Astra's check of part 6 (ready with changes; it found no way for an Australian-dollar call to be charged in US
+dollars or with the US dollar fee list).* Taken: a host's "You earned A$134.59" on a call's row (it still had a
+plain "$"); the receipt no longer says "a card from outside Australia" when the card's country is simply not
+known (the dearer rate stays, the label claims nothing); the founder's note of a charge after a review is
+written for US dollars exactly as before; "Past calls" leaves out a plain "Charged A$50.00" as it does
+"Charged $50.00"; whoever works out a fee must now name the payment's money (left out, an unknown card would
+silently get the cheaper rate); a payment is never written for a call that is not there; the reminder email's
+"held" amount. In the real check: where the money went at Stripe, exactly three lines in the books, Tom's row,
+and the known-card rule on real rows in both moneys. Not taken now: journeys in Australian dollars for added
+minutes, a call now, a part charge and a hold let go (each copies the call's own payment and is tested in US
+dollars; to be run once before the switch is opened, with part 14).
+
+What the later parts must not miss (Astra's list, checked): **part 7** minutes added from a membership
+(`extend/extend.ts`, the `member_call` payment) and the member's part of a call (`membership/part-call.ts`)
+write no money yet, and a month in one money must never be offered together with a card price in another;
+**part 10** the founder's review page says "Charge (US dollars, up to $140.00)" (`admin/payments/page.tsx`);
+**part 11** an open request accepted after a move, and minutes by card on a member's call, look up her place
+of today (`payments/hold.ts`, `extend/extend.ts`); **part 12** the calendar's earned and scheduled cents carry
+no money (`home/calendar.ts`, `app-door/home.ts`); **part 14** `booking/emails.ts`.
+
 **Part 7. Mia's membership.** `membership/charge.ts` asks Stripe for `usd`: it uses the currency of the agreed
 month. Follow it through `offers.ts`, `join.ts`, `months.ts`, `book.ts`, `calls.ts`, `payback.ts`. A call that
 uses member minutes and a card together, and added minutes, are in one currency, which rule 1 gives, except

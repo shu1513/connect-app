@@ -55,9 +55,9 @@ describe("which way a host is paid", () => {
 });
 
 describe("the fee for the card that paid", () => {
-  const today = { ...paymentTermsFor("US"), cardCountry: null as string | null };
-  const tom = { ...paymentTermsFor("AU"), cardCountry: null as string | null };
-  const gib = { ...paymentTermsFor("GI"), cardCountry: null as string | null };
+  const today = { ...paymentTermsFor("US"), cardCountry: null as string | null, currency: "usd" };
+  const tom = { ...paymentTermsFor("AU"), cardCountry: null as string | null, currency: "usd" };
+  const gib = { ...paymentTermsFor("GI"), cardCountry: null as string | null, currency: "usd" };
   const fee = (payment: typeof today, cents = 2000) => {
     const onCard = feeTermsOnCard(payment);
     return splitCharge(cents, onCard.terms, onCard.foreignCard).feeCents;
@@ -96,7 +96,7 @@ describe("the fee for the card that paid", () => {
   });
 
   it("Japan has one rate for every card", () => {
-    const yuki = { ...paymentTermsFor("JP"), cardCountry: "US" as string | null };
+    const yuki = { ...paymentTermsFor("JP"), cardCountry: "US" as string | null, currency: "usd" };
     expect(fee(yuki)).toBe(152);
     expect(fee({ ...yuki, cardCountry: "JP" })).toBe(152);
   });
@@ -138,7 +138,7 @@ describe("the fee sentences for a host paid the host's way", () => {
 });
 
 describe("the fee Stripe is told to give Connect at a taking in the host's name", () => {
-  const payment = (country: string, cardCountry: string | null) => ({ ...paymentTermsFor(country), cardCountry });
+  const payment = (country: string, cardCountry: string | null) => ({ ...paymentTermsFor(country), cardCountry, currency: "usd" });
   it("is the whole fee by the payment's own terms: Stripe's part and Connect's together", () => {
     // Australia, a card from home: 3.65% + 2% of $13.33, plus 20 cents.
     expect(hostWayFeeCents(payment("AU", "AU"), 1333)).toBe(splitCharge(1333, { percentBps: 565, fixedCents: 20, foreignCardBps: 185 }, false).feeCents);
@@ -158,8 +158,8 @@ describe("the fee Stripe is told to give Connect at a taking in the host's name"
     // Not known: as a card from elsewhere, so that Connect is never left with 6 cents of its 80.
     expect(hostWayFeeCents(own(null), 4000)).toBe(250);
     expect(feeTermsOnCard(own(null))).toMatchObject({ foreignCard: true, nearCard: false });
-    // A payment in US dollars for the same host is counted as it always was, said or not.
-    expect(hostWayFeeCents({ ...payment("AU", null), currency: "usd" }, 1333)).toBe(hostWayFeeCents(payment("AU", "AU"), 1333));
+    // A payment in US dollars for the same host is counted as it always was.
+    expect(hostWayFeeCents(payment("AU", null), 1333)).toBe(hostWayFeeCents(payment("AU", "AU"), 1333));
     expect(hostWayFeeCents(payment("AU", null), 1333)).toBe(95);
     // And so is Connect's way, whatever is said of the money.
     expect(feeTermsOnCard({ ...paymentTermsFor("US"), cardCountry: null, currency: "aud" }).foreignCard).toBe(false);

@@ -26453,6 +26453,9 @@ Nothing changes for anyone yet: every host's price is in US dollars while the fo
   receipt, more time, the line of a call now, the message about a hold let go when a call moved.
 - **Left for later parts**: the refund box (part 10), totals on Home (part 12), what arrived and collecting
   (part 9), a host who moved (part 11).
+- Astra's check: what was taken and what was not is in the plan ("Astra's check of part 6"), with the list of
+  places the later parts must not miss.
 - Checked: unit tests; `scripts/own-currency-check.ts` section 8 in Stripe's test mode (A$140.00 held and
   charged in Australian dollars in the host's name, fee A$5.41 with an Australian card and A$8.00 with a US
-  card, Connect keeps A$2.80 both times); the call and result pages in the browser.
+  card, Connect keeps A$2.80 both times, the money goes to the host's own Stripe account, her row says "You
+  earned A$134.59"); the call and result pages in the browser.

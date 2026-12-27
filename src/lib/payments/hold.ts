@@ -14,7 +14,7 @@ import { CallMovedError, lockPayment, MayNotActError, MoneyError, OutcomeUnknown
 import { CALL_REFUSALS } from "./refusal-words";
 import { hostWayHold } from "./host-side";
 import { cardPayment } from "./own";
-import { paymentTermsFor, type MadeFor, type PaymentTerms } from "./pay-way";
+import type { MadeFor, PaymentTerms } from "./pay-way";
 import { paymentTermsOfHost } from "./place";
 import { asPriceCurrency, bookedTotalCents, type PriceCurrency } from "./pricing";
 import { APPROVE_NOTE, cardShown, holdExpiry, onlyApprovalMissing, payWindow } from "./rules";
@@ -32,7 +32,8 @@ import { stripe } from "./stripe";
  */
 export async function paymentTermsOfCall(tx: Tx, callId: string): Promise<PaymentTerms & MadeFor & { currency: PriceCurrency }> {
   const [call] = await tx.select({ hostId: schema.calls.hostId, currency: schema.calls.currency }).from(schema.calls).where(eq(schema.calls.id, callId));
-  if (!call) return { ...paymentTermsFor("US"), sellerAccountId: null, currency: "usd" };
+  // (A call that is not there says nothing about its money: no payment is written for it.)
+  if (!call) throw new Error(`There is no call ${callId} to write a payment for.`);
   const currency = asPriceCurrency(call.currency);
   return { ...(await paymentTermsOfHost(tx, call.hostId, currency)), currency };
 }

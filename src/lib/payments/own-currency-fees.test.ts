@@ -8,7 +8,7 @@ import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
 
 /** The fee of a payment written with these terms, for a card from this country. */
-const fee = (terms: ReturnType<typeof paymentTermsFor>, cardCountry: string | null, amount: number) => hostWayFeeCents({ ...terms, cardCountry }, amount);
+const fee = (terms: ReturnType<typeof paymentTermsFor>, cardCountry: string | null, amount: number) => hostWayFeeCents({ ...terms, cardCountry, currency: "aud" }, amount);
 
 describe("the money a host may price in (plans/182, decision 3)", () => {
   it("a host in Australia: US dollars or Australian dollars; every other host: US dollars only", () => {
@@ -33,8 +33,8 @@ describe("the two fee lists (plans/182, part 3 and rule 6)", () => {
   it("Tom's price in Australian dollars: 3.65% and 30 Australian cents with an Australian card, 5.5% with any other", () => {
     const terms = paymentTermsFor("AU", "aud");
     expect(terms).toEqual({ sellerCountry: "AU", feePercentBps: 365, feeFixedCents: 30, feeForeignCardBps: 185, feeNearCardBps: null });
-    expect(feeTermsOnCard({ ...terms, cardCountry: "AU" })).toMatchObject({ foreignCard: false });
-    expect(feeTermsOnCard({ ...terms, cardCountry: "US" })).toMatchObject({ foreignCard: true });
+    expect(feeTermsOnCard({ ...terms, cardCountry: "AU", currency: "aud" })).toMatchObject({ foreignCard: false });
+    expect(feeTermsOnCard({ ...terms, cardCountry: "US", currency: "aud" })).toMatchObject({ foreignCard: true });
   });
 
   it("the fees are the ones tried in Stripe's test mode on 27 December 2026, to the cent", () => {
@@ -49,8 +49,8 @@ describe("the two fee lists (plans/182, part 3 and rule 6)", () => {
     // The largest and the smallest: A$1,000.00 and A$0.50 with an Australian card.
     expect(fee(terms, "AU", 100_000)).toBe(3680);
     expect(fee(terms, "AU", 50)).toBe(32);
-    // A card whose country is not known yet counts as a card from home, as always.
-    expect(fee(terms, null, 4000)).toBe(176);
+    // A card whose country is not known counts as a card from elsewhere in her own money (part 6): 5.5% plus 30 cents.
+    expect(fee(terms, null, 4000)).toBe(250);
   });
 
   it("the saving of the exchange goes to Tom: A$40.00 leaves him A$38.24, where the same number in US dollars leaves him $37.54", () => {
