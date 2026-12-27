@@ -35,7 +35,7 @@
  * It removes its requests and emails and hides its host; the people, calls and payments stay as
  * test data, like the other scripts leave them.
  *
- * Usage: npx tsx scripts/journey-check.ts
+ * Usage: npx tsx scripts/journey-check.ts [--app=http://localhost:<port>]
  */
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
@@ -48,7 +48,8 @@ import { requireLocalDatabase } from "./local-only";
 import { totpCode } from "./totp";
 import { APP_NAME } from "../src/lib/home/app-name";
 
-const BASE = "http://localhost:3000";
+// (Another address with --app=…, as the other check scripts take it: a worktree runs its own copy of the app on its own port.)
+const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -195,7 +196,7 @@ async function main() {
       // The three large steps of someone who pressed "Start" on "Become a host" (plans/180-three-large-steps.md).
       const three = (html: string) => html.includes("data-start-steps") && words(html).includes("To do: Create my account") && words(html).includes("To do: Set up my profile") && words(html).includes("To do: Verify who I am and set up payouts");
       const formPage = await page("/signup?next=%2Fhost");
-      check("\"Create my account\" on the way to hosting shows the three large steps, the first the one she is on", three(formPage.text) && /data-state="now"[^>]*data-start-step="account"/.test(formPage.text), `${formPage.status}`);
+      check("\"Create my account\" on the way to hosting shows the three large steps, the first the one she is on", three(formPage.text) && /data-start-step="account"[^>]*data-state="now"/.test(formPage.text), `${formPage.status}`);
       check("so does \"Check your email\" on that way, and the welcome step", three((await page("/check-email?next=%2Fhost")).text) && three((await page("/welcome?next=%2Fhost", host.jar)).text));
       check("and none of the three shows them to someone who is not on the way to hosting", ![(await page("/signup")).text, (await page("/check-email")).text, (await page("/welcome", host.jar)).text].some((html) => html.includes("data-start-steps")));
     }

@@ -26,9 +26,10 @@ export type DrawnStep = { key: ThreeKey; state: ThreeState; said: string; under?
  */
 export function StartSteps({ steps, beside = false, label }: { steps: readonly DrawnStep[]; beside?: boolean; label?: string }) {
   return (
-    <ol className={beside ? `${warm.steps} ${warm.stepsBeside}` : warm.steps} aria-label={label} data-start-steps>
+    // (role="list": without its numbers a list is not read out as a list by every screen reader.)
+    <ol role="list" className={beside ? `${warm.steps} ${warm.stepsBeside}` : warm.steps} aria-label={label} data-start-steps>
       {steps.map((step, at) => (
-        <li key={step.key} className={warm.step} data-state={step.state} data-start-step={step.key} data-start-done={step.state === "done" ? "yes" : "no"} aria-current={step.state === "now" ? "step" : undefined}>
+        <li key={step.key} className={warm.step} data-start-step={step.key} data-start-done={step.state === "done" ? "yes" : "no"} data-state={step.state} aria-current={step.state === "now" ? "step" : undefined}>
           <span aria-hidden className={warm.stepDot}>
             {step.state === "done" ? (
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">

@@ -24,11 +24,12 @@ export default async function CheckEmailPage(props: PageProps<"/check-email">) {
   const said = words(language, "sign-in");
   const way = words(language, "on-the-way");
   const hostName = (await bookingWayOf(next))?.hostName ?? null;
-  // (Not for someone who is signed in with a confirmed email and opens this page again: her account is made.)
-  const making = !(await getSignedIn())?.emailVerified;
+  // The three large steps, for someone on her way to hosting. (Not for someone who is signed in with a confirmed email
+  // and opens this page again: her account is made. A look-up that fails never keeps this page from being drawn.)
+  const steps = leadsToHosting(next) && !(await getSignedIn().catch(() => null))?.emailVerified;
   return (
     // Someone who pressed "Start" on "Become a host" sees the three large steps here too: her account is not usable before she has pressed the link in the email (plans/180-three-large-steps.md).
-    <SitePage bare className={warm.auth} beside={making && leadsToHosting(next) ? <StartSteps beside steps={threeStepsSaid(language, null)} label={words(language, "hosting").startTitle} /> : undefined}>
+    <SitePage bare className={warm.auth} beside={steps ? <StartSteps beside steps={threeStepsSaid(language, null)} label={words(language, "hosting").startTitle} /> : undefined}>
       <h1 className={warm.title}>{said.checkTitle}</h1>
       {/* The link signs the person in and leads on by itself (plans/147-sign-up-to-book.md): where to, is said here. */}
       <p className="mt-4 text-sm">{hostName ? say(way.checkEmailBooking, { host: hostName }, language) : way.checkEmail}</p>
