@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connectInstagram, connectTikTok, connectYouTube } from "@/app/host/actions";
 import { AcceptSetup } from "@/components/accept-setup";
+import { ShareLink } from "@/components/copy-link";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { HoursGrid } from "@/components/hours-grid";
 import { SitePage } from "@/components/site-page";
@@ -22,6 +23,7 @@ import { needsPayouts, startPlan } from "@/lib/home/hosting-frame-words";
 import { hoursGridSaid } from "@/lib/hours-grid-said";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice, withNotice } from "@/lib/notice";
+import { shareLinkSaid } from "@/lib/share-link-said";
 import { feeSaidIn } from "@/lib/payments/fee-said";
 import { newPriceField, priceFieldOf } from "@/lib/profiles/price-currency";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
@@ -57,7 +59,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * Steps 2 and 3 of starting out, on small screens of their own (plans/181-steps-on-their-own-pages.md): where
  * "Start" on "Become a host" and the link in the confirmation email lead. The three large steps stand at the left
  * (above, on a phone), and one card holds the screen she is on: "Set up my profile" and "My price" (one form),
- * "My available hours", "Connect one account", then "Verify who I am and set up payouts".
+ * "My available hours", "Connect one of my accounts", "My page is live", then "Verify who I am and set up payouts".
  *
  * Which screen is worked out from what she has done (src/lib/profiles/start-screens.ts), read afresh every time
  * the page is made. Whoever these screens cannot help is sent to the Hosting page, which says what is the matter;
@@ -107,11 +109,14 @@ export default async function StartPage(props: PageProps<"/start">) {
     </p>
   );
   /** "Continue" on a screen she came back to, or whose step is done already: on to the one she has not done yet. */
-  const onwardLink = (
-    <Link href="/start" className={`${warm.button} mt-6 flex w-full items-center justify-center`} data-start-continue={screen}>
+  const onwardTo = (to: string) => (
+    <Link href={to} className={`${warm.button} mt-6 flex w-full items-center justify-center`} data-start-continue={screen}>
       {goOn}
     </Link>
   );
+  const onwardLink = onwardTo("/start");
+  // What ends step 2 leads to "My page is live", which shows the screen she has not done yet while her page is not public.
+  const toLive = startAddress("live");
 
   let card: React.ReactNode;
   if (screen === "profile" || screen === "price") {
@@ -172,6 +177,7 @@ export default async function StartPage(props: PageProps<"/start">) {
             sellerQuestion: terms.sellerQuestion,
             sellerPrivate: terms.sellerPrivate,
             sellerBusiness: terms.sellerBusiness,
+            sellerAbout: { label: terms.sellerAbout, lines: [terms.sellerAboutRule, terms.sellerAboutAlone], close: words(language, "home-calendar").close },
             goOn,
             back: backWord,
             wentWrong: words(language, "following").wentWrong,
@@ -217,6 +223,10 @@ export default async function StartPage(props: PageProps<"/start">) {
     card = (
       <>
         {top(said.screens.account)}
+        {/* One short line: what connecting is for (the founder, 27 December 2026). */}
+        <p className="mt-2 text-sm" data-account-why>
+          {said.screens.accountWhy}
+        </p>
         {status && <div className="mt-4">{status}</div>}
         {connected.length > 0 && (
           <ul className="mt-4 space-y-1 text-sm" data-start-accounts>
@@ -243,7 +253,29 @@ export default async function StartPage(props: PageProps<"/start">) {
               </form>
             ))}
         </div>
-        {facts.proven && onwardLink}
+        {facts.proven && onwardTo(toLive)}
+      </>
+    );
+  } else if (screen === "live" && profile) {
+    // The end of step 2: her page is public. Its address, a way to look at it (in a tab of its own, so these
+    // screens stay where they are), the same "Share my link" her Hosting page has, and the way on to step 3.
+    const address = hostPageAddress(profile.handle);
+    card = (
+      <>
+        {top(said.screens.live)}
+        {status && <div className="mt-4">{status}</div>}
+        <p className="mt-4 text-sm break-all select-all" dir="ltr" data-live-address>
+          {address.replace(/^https?:\/\//, "")}
+        </p>
+        <div className="mt-6 space-y-3">
+          <a href={address} target="_blank" rel="noopener" className={`${warm.secondary} flex w-full items-center justify-center`} data-live-look>
+            {said.screens.look}
+          </a>
+          <div className={warm.startShare} data-live-share>
+            <ShareLink address={address} said={await shareLinkSaid()} />
+          </div>
+        </div>
+        {onwardLink}
       </>
     );
   } else if (screen === "hours") {
@@ -276,8 +308,9 @@ export default async function StartPage(props: PageProps<"/start">) {
           waiting={await waitNumbersOf(user.id, calendar.timeZone, now)}
           taken={keepWeek.taken}
           land={false}
-          // Saved hours lead on, also when this screen was asked for by its address ("Back", or the Hosting page's link).
-          then="/start"
+          // Saved hours lead on, also when this screen was asked for by its address ("Back", or the Hosting page's link):
+          // to "My page is live" where her hours were the last thing of step 2, else to the screen she has not done yet.
+          then={toLive}
           booking={{ noticeMinutes: Math.max(calendar.noticeMinutes, SHORTEST_NOTICE_MINUTES), horizonWeeks: calendar.horizonWeeks }}
         />
         {/* With hours saved, the way on is a plain "Continue": nothing has to be changed to go on. (While she has

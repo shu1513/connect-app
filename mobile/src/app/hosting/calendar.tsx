@@ -4,7 +4,7 @@ import { AccessibilityInfo, Keyboard, Pressable, StyleSheet, Text, TextInput, Vi
 import { askAt } from "@/ui/ask-box";
 import type { AppCalendar, AppCalendarCut, AppKeepCard, AppNumberChoice } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
-import { guidedAfter, isHosting } from "@/lib/hosting-rules";
+import { guidedAfter, guidedEnd, isHosting } from "@/lib/hosting-rules";
 import { isChanged, setOf, startDraft, type Draft, type HoursToSave } from "../../../../src/lib/home/hours-draft";
 import { HoursGrid } from "@/hosting/hours-grid";
 import { KeepWeek } from "@/hosting/keep-week";
@@ -370,6 +370,8 @@ export default function HostCalendarScreen() {
     // Her hours are missing after all (taken away elsewhere since): the screen is read again, and she stays.
     if (next === "/hosting/calendar") return void read();
     if (next) router.replace({ pathname: next, params: { guided: "1" } });
+    // Nothing is missing: "My page is live" where her page is open to everyone, the Hosting screen where not.
+    else if (guidedEnd(answer.data) === "/hosting/live") router.replace("/hosting/live");
     else router.dismissTo("/hosting");
   };
   if (!page) {

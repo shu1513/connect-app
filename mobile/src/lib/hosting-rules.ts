@@ -121,6 +121,8 @@ export function isHosting(value: unknown): value is AppHosting {
   if (!Array.isArray(coming) || !coming.every((one) => isThing(one) && isText(one.version) && isText(one.words) && isText(one.link) && isText(one.href))) return false;
   if (box !== null && !(isThing(box) && isText(box.title) && isText(box.words))) return false;
   if (!isThing(seller) || !isText(seller.question) || !isChoices(seller.choices) || !isText(seller.hint) || !isTextOrNull(seller.chosen)) return false;
+  // (The small "i" beside the question came on 27 December 2026: a server from before it sends none.)
+  if (seller.about !== undefined && !(isThing(seller.about) && isText(seller.about.label) && Array.isArray(seller.about.lines) && seller.about.lines.every(isText))) return false;
   if (profile !== null) {
     if (!isThing(profile) || !isText(profile.status) || !isText(profile.words) || !isTextOrNull(profile.reason) || !isTextOrNull(profile.page) || !isTextOrAbsent(profile.shareUrl)) return false;
     if (!isCountryChange(profile.countryChange) || !(profile.countryFixed === undefined || isText(profile.countryFixed)) || !isMove(profile.move)) return false;
@@ -233,6 +235,13 @@ export function guidedAfter(hosting: AppHosting): "/hosting/accounts" | "/hostin
  * then an account, whatever order the server names them in (a server from before 27 December 2026 names her
  * accounts first; Astra's check). An account only where there is an accounts part to open. Null: nothing to open.
  */
+/**
+ * Where the guided way ends: on "My page is live" when her page is open to everyone (the server then sends its
+ * address to share), and on the Hosting screen when it is not yet.
+ */
+export function guidedEnd(hosting: AppHosting): "/hosting/live" | "/hosting" {
+  return hosting.profile?.shareUrl ? "/hosting/live" : "/hosting";
+}
 export function firstMissing(missing: readonly string[], hasAccounts: boolean): "profile" | "calendar" | "accounts" | null {
   return (["profile", "calendar", "accounts"] as const).find((what) => missing.includes(what) && (what !== "accounts" || hasAccounts)) ?? null;
 }

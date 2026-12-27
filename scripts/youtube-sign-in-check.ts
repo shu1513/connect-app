@@ -405,14 +405,14 @@ async function main() {
         return { from: body.get("from"), to: new URL(pressed.headers.get("location") ?? "about:blank", APP), lines, note: valueOf(Y.YOUTUBE_COOKIE), startNote: lines.find((line) => line.startsWith(`${START_NOTE}=`)) ?? "" };
       };
       const startNoteRemoved = (lines: string[]) => lines.some((line) => line.startsWith(`${START_NOTE}=;`) && /;\s*path=\/api\/social\/youtube(;|$)/i.test(line) && (/;\s*max-age=0(;|$)/i.test(line) || /;\s*expires=thu, 01 jan 1970/i.test(line)));
-      // "Connect one account" comes after her hours (the founder, 27 December 2026): she has hours, so `/start` is on it.
+      // "Connect one of my accounts" comes after her hours (the founder, 27 December 2026): she has hours, so `/start` is on it.
       await db.insert(schema.hostCalendars).values({ userId: row.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 4, breakMinutes: 5 }).onConflictDoNothing();
       for (let weekday = 1; weekday <= 7; weekday++) await db.insert(schema.weeklyHours).values({ hostId: row.id, weekday, startMinute: 540, endMinute: 720 });
       const startPage = await send("/start", { jar: login.jar });
       if (!hasButton) {
         check("with YouTube's sign-in switched off in the app, `/start` offers no YouTube button", !startPage.text.includes('data-connect="youtube"'), `${startPage.status}`);
       } else {
-        check("a host with no proven account finds \"Connect one account\" on `/start`, with the button", startPage.status === 200 && startPage.text.includes('data-start-screen="account"') && startPage.text.includes('data-connect="youtube"'), `${startPage.status}`);
+        check("a host with no proven account finds \"Connect one of my accounts\" on `/start`, with the button", startPage.status === 200 && startPage.text.includes('data-start-screen="account"') && startPage.text.includes('data-connect="youtube"'), `${startPage.status}`);
         // The button names whose it is: pressed from a tab that was drawn for another account, it starts no sign-in.
         const stale = await pressConnect("/start", 'data-connect="youtube"', { owner: "someone-else" });
         check("the button on `/start` drawn for another account starts no sign-in at Google: back to `/start`, told so, with no note set", stale.to.origin === APP && stale.to.pathname === "/start" && stale.to.searchParams.has("notice") && stale.note === "" && stale.startNote === "", `${stale.to.pathname}${stale.to.search.slice(0, 40)}`);
@@ -428,7 +428,7 @@ async function main() {
         const landedOn = new URL(backToStart.location ?? "about:blank", APP);
         const toldThere = landedOn.searchParams.get("notice") ?? "";
         check(
-          "back with a code Google never gave: nothing is saved, both notes are gone, and she is on \"Connect one account\" again, told plainly",
+          "back with a code Google never gave: nothing is saved, both notes are gone, and she is on \"Connect one of my accounts\" again, told plainly",
           landedOn.pathname === "/start" && landedOn.searchParams.get("at") === "account" && (toldThere.includes("YouTube was not connected") || toldThere.includes("try again later")) && noteRemoved(backToStart) && startNoteRemoved(backToStart.setCookies) && (await entryOf(row.id)) === undefined,
           `${backToStart.status} ${landedOn.pathname}${landedOn.search.slice(0, 60)}`,
         );

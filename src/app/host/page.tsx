@@ -25,6 +25,7 @@ import { startReadings, startShown } from "@/lib/home/hosting-frame-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
+import { AboutPop } from "@/components/about-pop";
 import { Marked } from "@/components/marked";
 import { countryWayOf, earlierAccountsOf, lastSwitchOf, moveCountries, projectNoteFor, settleMove, type CountryWay } from "@/lib/profiles/move";
 import { headingChoice } from "@/lib/profiles/heading";
@@ -150,8 +151,12 @@ export default async function HostPage(props: PageProps<"/host">) {
   const agreementOnly = Boolean(profile) && !holdsAgreement && sellerKind !== null;
   const boxWords = hostBoxSaid({ agreementOnly, acceptedBefore: agreementOnly ? await acceptedHostAgreementBefore(user.id) : false, notice: !owesNotice ? undefined : holdsAgreement && sellerKind !== null ? "only" : "also" }, terms, APP_NAME, language);
   const sellerChoice = (chosen: string | null) => (
-    <fieldset className="text-sm">
-      <legend>{terms.sellerQuestion}</legend>
+    // (Positioned: the little box of the "i" hangs under the two choices, covers neither, and greys out nothing.)
+    <fieldset className="relative text-sm">
+      <legend className="flex w-full items-center gap-1" data-seller-question>
+        {terms.sellerQuestion}
+        <AboutPop label={terms.sellerAbout} lines={[terms.sellerAboutRule, terms.sellerAboutAlone]} close={words(language, "home-calendar").close} />
+      </legend>
       {/* The two short choices beside each other, and no sentence under them (the founder, 27 December 2026). */}
       <div className="flex flex-wrap gap-x-6" data-seller-choices>
         <label className="mt-1 flex items-start gap-2">

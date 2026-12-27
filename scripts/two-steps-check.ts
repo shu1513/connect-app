@@ -245,9 +245,12 @@ async function main() {
     for (let weekday = 1; weekday <= 7; weekday++) await db.insert(schema.weeklyHours).values({ hostId: maya.id, weekday, startMinute: 540, endMinute: 720 });
     const accountScreen = await send("/start", { jar: maya.jar });
     // Which sign-ins are switched on is the running app's own setting: with none, the Hosting page says what to do.
-    check("with her hours in, next is \"Connect one account\", with a way back to her hours, where the app has a network's sign-in switched on; otherwise her Hosting page", accountScreen.status === 200 ? screenOf(accountScreen.text) === "account" && accountScreen.text.includes('data-start-back="hours"') && /name="from" value="start"/.test(accountScreen.text) : sentOn(accountScreen, "/host"), `${accountScreen.status} ${accountScreen.to}`);
+    check("with her hours in, next is \"Connect one of my accounts\" with its one line, and a way back to her hours, where the app has a network's sign-in switched on; otherwise her Hosting page", accountScreen.status === 200 ? screenOf(accountScreen.text) === "account" && words(accountScreen.text).includes("Connect one of my accounts") && words(partOf(accountScreen.text, "data-account-why", "</p>")).includes("This helps your followers know it's really you.") && accountScreen.text.includes('data-start-back="hours"') && /name="from" value="start"/.test(accountScreen.text) : sentOn(accountScreen, "/host"), `${accountScreen.status} ${accountScreen.to}`);
     // (With no sign-in switched on, `/start` has no screen for her until an account is proven some other way.)
     const canConnect = accountScreen.status === 200;
+    // "My page is live" (the founder, 27 December 2026) is only for a page that is open to everyone.
+    const liveTooEarly = await send("/start?at=live", { jar: maya.jar });
+    check("asked for \"My page is live\" before her page is: the screen she is on, not that one", canConnect ? screenOf(liveTooEarly.text) === "account" : sentOn(liveTooEarly, "/host"), `${liveTooEarly.status} ${liveTooEarly.to}`);
     const noAccount = await send("/host", { jar: maya.jar });
     // No "Getting started" box on the Hosting page since plans/183-hosting-rows-open-in-place.md: one green button for the step she is on.
     check(
@@ -263,6 +266,30 @@ async function main() {
     const verifyForm = formsOf(verifyScreen.text).find((form) => form.includes('data-accept-setup="both"')) ?? "";
     check("with her hours in, `/start` is on step 3: the one button, the line about the notice, and \"Do this later\" to her Hosting page", verifyScreen.status === 200 && screenOf(verifyScreen.text) === "verify" && words(verifyForm).includes("Confirm my ID and set up payouts") && AGREE.test(words(verifyForm)) && /data-start-later[^>]*href="\/host"|href="\/host"[^>]*data-start-later/.test(verifyScreen.text) && words(verifyScreen.text).includes("Do this later"), `${verifyScreen.status} ${screenOf(verifyScreen.text)}`);
     check("step 2 is ticked there, step 3 is the one she is on, and the way back leads to the screen before it", partOf(verifyScreen.text, 'data-start-step="page"', "</li>").includes('data-state="done"') && partOf(verifyScreen.text, 'data-start-step="accept"', "</li>").includes('data-state="now"') && verifyScreen.text.includes(`data-start-back="${canConnect ? "account" : "hours"}"`));
+    // "My page is live": the last screen of step 2, between her accounts and step 3.
+    const liveScreen = await send("/start?at=live", { jar: maya.jar });
+    const liveSaid = words(liveScreen.text);
+    check(
+      "with her page live, \"My page is live\" shows its address, \"Look at my page\" (her page, in a new tab), \"Share my link\" and \"Continue\" to step 3, with a way back to her accounts",
+      liveScreen.status === 200 &&
+        screenOf(liveScreen.text) === "live" &&
+        liveSaid.includes("My page is live") &&
+        words(partOf(liveScreen.text, "data-live-address", "</p>")).trim().endsWith(`/h/${handle}`) &&
+        new RegExp(`<a[^>]*href="[^"]*/h/${handle}"[^>]*data-live-look|<a[^>]*data-live-look[^>]*href="[^"]*/h/${handle}"`).test(liveScreen.text) &&
+        /<a[^>]*target="_blank"[^>]*data-live-look/.test(liveScreen.text) &&
+        /data-live-share[^>]*>\s*(<!--[^>]*-->\s*)*<button[^>]*data-share-link/.test(liveScreen.text) &&
+        liveSaid.includes("Look at my page") &&
+        liveSaid.includes("Share my link") &&
+        /data-start-continue="live"/.test(liveScreen.text) &&
+        liveScreen.text.includes('data-start-back="account"'),
+      `${liveScreen.status} ${screenOf(liveScreen.text)}`,
+    );
+    const accountAgain = await send("/start?at=account", { jar: maya.jar });
+    check("back on her accounts, \"Continue\" leads to \"My page is live\"", screenOf(accountAgain.text) === "account" && /href="\/start\?at=live"[^>]*data-start-continue="account"|data-start-continue="account"[^>]*href="\/start\?at=live"/.test(accountAgain.text), partOf(accountAgain.text, 'data-start-continue="account"', ">").slice(0, 200));
+    await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, maya.id));
+    const liveHidden = await send("/start?at=live", { jar: maya.jar });
+    check("a page she has hidden is not called live: asked for that screen, she is on step 3", screenOf(liveHidden.text) === "verify", `${liveHidden.status} ${screenOf(liveHidden.text)}`);
+    await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, maya.id));
     const hoursAgain = await send("/start?at=hours", { jar: maya.jar });
     check("back on her hours she can go on without changing anything: a plain \"Continue\"", screenOf(hoursAgain.text) === "hours" && /data-start-continue="hours"/.test(hoursAgain.text));
 

@@ -26437,6 +26437,31 @@ account, step 3.
   open, and comes back without the account connected, sees why on "My available hours" and finds the buttons
   again once her hours are in.
 
+## "Connect one of my accounts", a small "i", and "My page is live" (27 December 2026)
+
+The founder: "Build all four / Heading, photo after linking, "My page is live" screen and the short "i"". These
+are three of the four; her photo after connecting an account is its own change.
+
+- **Heading** (`hosting-frame-words.ts`, `screens.account` and `screens.accountWhy`): the account screen of
+  `/start` is headed "Connect one of my accounts", with "This helps your followers know it's really you." under
+  it. In the apps the guided accounts screen is headed the same while she has no account.
+- **The small "i"** beside "How do you offer paid calls?" (`AboutPop`; words `sellerAbout…` in
+  `host-terms-words.ts`): two lines in place, on "My price" (`profile-screens.tsx`), in the Hosting page's box
+  (`host/page.tsx`) and in the apps (`seller-choice.tsx`, opened with `askAt`; the server sends
+  `seller.about`, and an app takes an answer without it). The little box hangs under the two choices. Inside
+  the card's forms the "i" and its "✕" are marks, not outlined buttons (`warm-ui.css`).
+- **"My page is live"** (`start-screens.ts`: screen `live`, fact `pageLive`; `start/page.tsx`): her address,
+  "Look at my page" in a new tab, `ShareLink`, "Continue" to step 3. Reached from a finished sign-in
+  (`screenAfterSignIn`), from "Continue" on the account screen, and after her hours when an account is there
+  already; never the screen `/start` opens on by itself. Asked for with a page that is not open to everyone
+  (no account yet, hidden): the screen she is on. Apps: `hosting/live.tsx`, reached by `guidedEnd` from the
+  guided accounts and hours screens when the server sends her page's address to share.
+- Lawyer file: section 132 (the two lines of the "i").
+- Not built: the longer "i" about what a business owes her customers; "(most common)"; her photo on the
+  account screen (next change). No translations: new words are English until the founder says "translate".
+- Check scripts: `two-steps-check` looks at the heading, its line, "My page is live" (also asked for too early
+  and with a hidden page) and "Continue" from her accounts; `youtube-sign-in-check` says the new heading.
+
 ## A call and its payment in the host's money (plan 182, part 6; 27 December 2026)
 
 Nothing changes for anyone yet: every host's price is in US dollars while the founder's switch is closed.

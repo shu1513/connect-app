@@ -8682,3 +8682,37 @@ read again by the builder on eur-lex.europa.eu and legislation.govt.nz):
     answers "Privately": do the two fit together, and does 19.1 (different courts for a host who is a
     business) need the answer to be right?
 
+
+## 132. A small "i" beside "How do you offer paid calls?" (new, 27 December 2026; the founder's decision; built on the website and in the phone apps)
+
+**What the founder asked.** A new host does not know why she is asked "How do you offer paid calls?"
+("Privately" / "As a business", section 131). The founder wanted a small "i" beside the question that
+says so briefly, and he chose the short version of the builder's wording.
+
+**What was built.** A small "i" beside the question, on the screen "My price" of `/start`, in the box
+on the Hosting page, and in the phone apps. Pressed, it opens two lines in place:
+
+- "EU rules require us to tell customers how you offer paid calls."
+- "You can be a business even if you work alone."
+
+Nothing else changed: the question, the two choices, where the answer is kept and what a customer is
+shown are as in section 131. It is shown to every new host, also outside the European Union, as the
+question is.
+
+**What was not built, and why.** A longer text that would also say what a host who answers "As a
+business" owes her customers (her identity, a geographical address, contact details; question 5 of
+section 131). The founder will not give a host's real name and home address to customers, and the app
+has no place for them, so the "i" says nothing about it until a lawyer has answered that question.
+"(most common)" beside "Privately" was not built either (section 131).
+
+**Questions.**
+
+1. Is "EU rules require us to tell customers how you offer paid calls" right as a one-line reason
+   (Directive 2011/83/EU, Article 6a(1)(b)), also for a host and a customer who are both outside the
+   European Union?
+2. "You can be a business even if you work alone" is meant to stop a creator who earns her living
+   alone from answering "Privately" only because she has no company. Is it right, and is it enough?
+   Does a host need to be told more before she answers (for example that it is about whether the
+   calls are part of her work or trade, as the old wording said)?
+3. Does leaving out what a business owes her customers (question 5 of section 131) make the line
+   misleading for a host who answers "As a business"?

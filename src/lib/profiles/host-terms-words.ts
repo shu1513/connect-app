@@ -36,6 +36,14 @@ export const HOST_TERMS = {
   sellerQuestion: "How do you offer paid calls?",
   sellerPrivate: "Privately",
   sellerBusiness: "As a business",
+  /**
+   * The small "i" beside the question (the founder, 27 December 2026): what a screen reader hears for it, and the
+   * two short lines it opens. Only what the product does today: it says nothing of what a business owes a
+   * customer, and marks neither answer as better (docs/for-the-lawyer.md, point 132).
+   */
+  sellerAbout: "About this question",
+  sellerAboutRule: "EU rules require us to tell customers how you offer paid calls.",
+  sellerAboutAlone: "You can be a business even if you work alone.",
 
   /** The box at the top of the Hosting page, by what the host still owes. */
   box: {

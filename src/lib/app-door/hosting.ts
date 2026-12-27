@@ -199,6 +199,8 @@ export async function hostingFor(
       // copies of the app that are already installed: they ask for a text here.
       hint: "",
       chosen: sellerKind,
+      // The small "i" beside the question (the founder, 27 December 2026): two short lines, opened in place.
+      about: { label: terms.sellerAbout, lines: [terms.sellerAboutRule, terms.sellerAboutAlone] },
     },
     profile: profile
       ? {

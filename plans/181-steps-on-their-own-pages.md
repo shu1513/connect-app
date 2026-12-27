@@ -49,7 +49,7 @@ later and is put where she left off:
 | --- | --- |
 | no profile yet | "Set up my profile", then "My price" |
 | a profile, no available hours | "My available hours" |
-| hours, no connected account that counts | "Connect one account" |
+| hours, no connected account that counts | "Connect one of my accounts" |
 | all of step 2, step 3 still open | "Verify who I am and set up payouts" |
 | everything | the Hosting page (`/start` forwards there) |
 
@@ -60,9 +60,32 @@ itself when one account counts, as before: for someone who connects her first ac
 now with her hours already in. (Someone who connected one as a customer before is live when her profile is made,
 before her hours, as before.) The Hosting page's one
 green button and the apps' guided way after a new profile follow the same order (apps: her hours, then her
-accounts, then the Hosting screen). Not built with this, they wait for the founder's word: a new heading for
-"Connect one account", her photo on that screen once an account is connected, and a screen "My page is live"
-with her link at the end of step 2.
+accounts, then the Hosting screen).
+
+**The heading, the small "i" and "My page is live"** (the founder, 27 December 2026: "Build all four"; these are
+three of the four, her photo after connecting an account is the fourth and comes on its own).
+
+- The account screen is headed "Connect one of my accounts", with one line under it: "This helps your followers
+  know it's really you." (The founder had proposed "Connect and verify my socials"; "verify" is step 3's word
+  and "socials" is not said anywhere else in the app.)
+- Beside "How do you offer paid calls?" stands a small "i". Pressed, it opens two lines in place and greys out
+  nothing: "EU rules require us to tell customers how you offer paid calls." and "You can be a business even if
+  you work alone." On "My price", in the box on the Hosting page, and in the apps.
+- "My page is live" is the last screen of step 2: her page's address, "Look at my page" (her page as a customer
+  sees it, in a new tab), "Share my link" (the Hosting page's own button), and "Continue" to step 3. She comes
+  to it after a sign-in that connected an account, from "Continue" on the account screen, and from "Continue" on
+  her hours when she has an account already. "Back" leads to her accounts. Only for a page that is open to
+  everyone: asked for it before that (or with her page hidden) she gets the screen she is on. It is never where
+  `/start` opens by itself: someone who comes back later lands on step 3, as before.
+- Apps: the "i" is the same. On the guided way after a new profile, the accounts screen is headed "Connect one
+  of my accounts" with the line while she has no account, and its "Continue" (and the hours screen's, when
+  nothing is missing) leads to a screen "My page is live" where her page is open to everyone: its address,
+  "Look at my page" (her page inside the app), "Share my link" (the phone's own share sheet), "Continue" to the
+  Hosting screen. An account is still connected on the website only, so in the apps she reaches that screen
+  only if she has connected one there, or had one as a customer.
+- Not built: a longer "i" that also says what a host who is a business owes her customers (lawyer file, section
+  132); "(most common)" beside "Privately"; another wording of the question itself. The words of the "i" and of
+  the new screen are English until the founder says "translate".
 
 What she has is read afresh after every save, so a screen is never shown twice by mistake. Someone who connected
 an account as a customer before (plan 129) has one already: her page goes live when her profile is made, and
@@ -122,9 +145,9 @@ Each screen after the first has "‹ Back" at the top.
   on her Hosting page, where her country is changed, plan 83). The line about the Host Agreement is not shown a
   second time: she has accepted.
 - "Back" from "My available hours" shows "My price" (since 27 December 2026; before, "Connect one account").
-- "Back" from "Connect one account" shows "My available hours".
-- "Back" from step 3 shows "Connect one account" with the account she connected and the buttons for the others
-  ("My available hours" where no network's sign-in is switched on).
+- "Back" from "Connect one of my accounts" shows "My available hours".
+- "Back" from "My page is live" and from step 3 shows "Connect one of my accounts" with the account she
+  connected and the buttons for the others ("My available hours" where no network's sign-in is switched on).
 
 A step at the left stays words, never a button (plan 180).
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { AboutPop } from "@/components/about-pop";
 import { type FormEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 import { CountryField } from "@/app/host/country-field";
@@ -24,6 +25,8 @@ export type ProfileScreensSaid = {
   sellerQuestion: string;
   sellerPrivate: string;
   sellerBusiness: string;
+  /** The small "i" beside the question: its name for a screen reader, the lines it opens, and the word for its ✕. */
+  sellerAbout: { label: string; lines: ReadonlyArray<string>; close: string };
   goOn: string;
   back: string;
   wentWrong: string;
@@ -375,8 +378,12 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
             <CountryField choose={said.countryChoose} countries={countries} start={start.country} fees={currency === "usd" ? countryFees : { ...countryFees, ...money.countryFees }} className="" onPick={pickCountry} />
           </label>
         )}
-        <fieldset className="text-sm">
-          <legend>{said.sellerQuestion}</legend>
+        {/* (Positioned: the little box of the "i" hangs under the two choices, covers neither, and greys out nothing.) */}
+        <fieldset className="relative text-sm">
+          <legend className="flex w-full items-center gap-1" data-seller-question>
+            {said.sellerQuestion}
+            <AboutPop label={said.sellerAbout.label} lines={said.sellerAbout.lines} close={said.sellerAbout.close} />
+          </legend>
           {/* The two short choices beside each other (the founder, 27 December 2026). */}
           <div className="flex flex-wrap gap-x-6" data-seller-choices>
             <label className="mt-2 flex items-center gap-2">

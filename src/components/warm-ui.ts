@@ -72,4 +72,5 @@ export const warm = {
   startWide: "warm-startWide",
   startPlain: "warm-startPlain",
   startChoice: "warm-startChoice",
+  startShare: "warm-startShare",
 } as const;
