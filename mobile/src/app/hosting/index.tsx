@@ -231,7 +231,7 @@ export default function HostingScreen() {
           ))}
           {/* No box is ticked (the founder, 26 December 2026): one line above the button names it, and pressing it is the yes. A server from before sends no such line: the tick, as before. */}
           {boxLine ? <Words>{boxLine}</Words> : <Tick label={tickSaid(page.form, agreements)} checked={agreed} onChange={setAgreed} />}
-          <Button label={save} busy={busy === "box"} onPress={() => void step("box", { sellerKind: seller ?? undefined, agreed: boxLine ? true : agreed, agreements: boxLine || agreed ? shownOf(agreements) : [] })} />
+          <Button label={save} says={boxLine ? `${save}. ${boxLine}` : undefined} busy={busy === "box"} onPress={() => void step("box", { sellerKind: seller ?? undefined, agreed: boxLine ? true : agreed, agreements: boxLine || agreed ? shownOf(agreements) : [] })} />
         </Card>
       ) : null}
 

@@ -163,16 +163,18 @@ export default function HostProfileScreen() {
   const labelOf = (choices: AppChoice[], value: string) => choices.find((one) => one.value === value)?.label ?? "";
   const pressLine = applying ? pressSaid(rules, own.create, agreements) : null;
 
-  async function send() {
-    // What is on the screen at this moment, not what was there when the question was put.
+  /** `pressed`: for a new profile, the documents that stood on the screen at the press, and whether the line stood there. */
+  async function send(pressed?: { agreements: AppHosting["agreements"]; byButton: boolean }) {
+    // What is typed on the screen at this moment, not what was there when the question was put. What she accepts
+    // is the other way round: the documents as they stood when she pressed the button, never ones that a new
+    // reading put on the screen while the question was open (the server refuses a version that is not current).
     const { form: typed, page: shown } = latest.current;
     if (busy.current || !typed || !shown) return;
     busy.current = true;
     setSending(true);
     setSaid(null);
     // Where the line above the button stood and no tick, pressing the button is the yes (plans/181, part 2).
-    const byButton = pressSaid(shown.form, own.create, shown.agreements) !== null;
-    const answer = await ask<AppHostingDone>(`/api/app/hosting/${applying ? "apply" : "profile"}`, { body: applying ? applyBody(byButton ? { ...typed, agreed: true } : typed, shown.agreements) : changeBody(typed) });
+    const answer = await ask<AppHostingDone>(`/api/app/hosting/${applying ? "apply" : "profile"}`, { body: applying ? applyBody(pressed?.byButton ? { ...typed, agreed: true } : typed, pressed?.agreements ?? shown.agreements) : changeBody(typed) });
     if (answer.ok && typeof answer.data?.said === "string") {
       // A profile's state decides what the rest of the app offers: someone who has just applied is a host from now on.
       void askOpening();
@@ -239,13 +241,15 @@ export default function HostProfileScreen() {
     setSending(false);
   }
 
-  const press = () =>
-    applying
-      ? askAt(own.createAsk, rules.forGood, [
-          { text: own.notYet, style: "cancel" },
-          { text: own.create, onPress: () => void send() },
-        ])
-      : void send();
+  const press = () => {
+    if (!applying) return void send();
+    // What stood on the screen at this press goes with the question, and is what the second press sends.
+    const pressed = { agreements, byButton: pressLine !== null };
+    askAt(own.createAsk, rules.forGood, [
+      { text: own.notYet, style: "cancel" },
+      { text: own.create, onPress: () => void send(pressed) },
+    ]);
+  };
 
   return (
     <Page said={said}>
@@ -388,7 +392,8 @@ export default function HostProfileScreen() {
         </Card>
       ) : null}
 
-      <Button label={applying ? own.create : own.save} busy={sending} disabled={Boolean(page.paused)} onPress={press} />
+      {/* A screen reader that jumps to the button hears what pressing it accepts. */}
+      <Button label={applying ? own.create : own.save} says={pressLine ? `${own.create}. ${pressLine}` : undefined} busy={sending} disabled={Boolean(page.paused)} onPress={press} />
     </Page>
   );
 }

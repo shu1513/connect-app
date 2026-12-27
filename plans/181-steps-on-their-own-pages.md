@@ -428,6 +428,28 @@ profile" (the acceptance written for the version of 26 December), and the box an
 
 **Not checked.** An Android phone; a screen reader; a copy of the app from before this, by hand.
 
+**Astra's check of the code (gpt-6.3-astra, high; 26 December 2026).** Its verdict was "not sound", with five
+points. Four taken, two of them in part:
+
+1. *(High) The app asks "Create your host profile?" before it sends. A new reading of the screen while that
+   question was open could put another version of the agreement on the screen, and the second press then
+   accepted that one.* The documents that stood on the screen at the first press now go with the question, and
+   are what the second press sends. If they are no longer the ones in effect, the server refuses, as it always
+   has, and she reads them again.
+2. *A sentence with the button's place inside a mark would be drawn without the button's name.* Such a sentence
+   is not used: the tick is drawn.
+3. *Not taken: after a refusal, a second reading of the screen can overtake the first, and if it fails the old
+   documents stay on the screen.* That was so before this change, and nothing wrong can be written: the server
+   refuses a version that is not in effect, and she is told to read them again.
+4. *A screen reader that jumps to the button heard only "Save".* The button now reads its word and then the
+   line. Not taken: keeping the button from being pressed while the line is scrolled out of sight; the line
+   stands right above it, as on the website.
+5. *A document with no title would leave a gap in the line.* Such a line is not used. Taken there, and not by
+   refusing the server's whole answer, which would take the Hosting screen away.
+
+After the fixes: the phone project's types, lint and tests, and once more by hand on the simulator (the line, the
+question, the profile made).
+
 ## How it is built
 
 - `src/app/start/page.tsx`: reads the same facts as "Getting started" (`startFacts`, `startPlan`,
