@@ -8451,3 +8451,55 @@ what the field holds.
    chooses "business or private person"?
 5. Does an address that is filled in for her, and that she can change before she continues,
    still count as an address she chose?
+
+## 129. No tick box for the Host Agreement: the button accepts it (new, plan 181, part 2, 26 December 2026; the founder's decision; built on the website, the phone apps follow)
+
+The founder decided that agreements are accepted by the button, with one line beside it, and
+that no box is ticked ("we should avoid these check box things if possible and have everything
+in the implicit agreement"). Sign-up already works this way. Now applying to host does too.
+
+**What a new host sees.** On the screen "My price", right above the button "Continue", stands
+one line: 'By pressing "Continue" you agree to the Host Agreement.' The words "Host Agreement"
+are a link, drawn as a link, that opens exactly the version in effect. There is no box. Before
+this there was a box with "I have read and accept the Host Agreement." that had to be ticked.
+
+**The box on the Hosting page** (for a host who has not yet said "business or private person",
+or who owes the Identity Check Notice in effect) has no tick either. Above its button "Save"
+stands 'By pressing "Save" you agree to the Host Agreement.', or '... to the Host Agreement and
+the Identity Check Notice.' when she owes both. Its text no longer says "Please answer both
+below." and "The one tick below accepts both."; it now ends "You accept both together below."
+
+**What is recorded** is the same as before: who, which document, which version, when, and on
+which occasion ("host_application" or "host_new_version"). The form still carries the version
+it showed, and the app still refuses a form that showed a version that is no longer the one in
+effect. Nothing records that a box was ticked, and nothing did before: the record was always
+the line written when the form was sent.
+
+**The Host Agreement has a new draft, of 26 December 2026.** Only section 1.3 changed. Before:
+"You accept this agreement by ticking its box when you apply to host." Now: "You accept this
+agreement when you apply to host: by pressing the button on the form, beside the line that
+names and links this agreement. Where our phone app shows a box for it, you accept by ticking
+that box." The rest of 1.3 says, as before, that a new version is accepted by pressing the
+button on a screen that names and links it, and now "Pressing such a button is your agreement
+and your signature." The draft of 25 December had been online, so this is a new version and
+not a correction. Nobody is emailed about it (the founder's standing rule). A host who accepted
+an earlier draft meets the new one the next time she opens the site, on the screen "We have
+updated the Host Agreement", and accepts it there with the button "Accept the new version".
+
+**The phone apps** still show the box and its tick today; they lose it in the part that
+follows this one. That is why 1.3 keeps the sentence about the app's box: copies of the app
+that people have not updated will keep showing it.
+
+1. Is pressing "Continue" beside that one line, with the agreement linked and no box, a valid
+   acceptance of the Host Agreement in every country a host can be based in (the United
+   States, the United Kingdom, the European Union and the others on the list)? Does any of
+   them ask for a separate, unticked box for an agreement of this kind, or for any single
+   clause in it (for example the arbitration clause or the limits of liability)?
+2. The button's word is "Continue", which does not itself say "I agree". Is the line right
+   above it enough, or should the button say so?
+3. On the Hosting page's box the button's word is "Save". Is that good enough for accepting
+   the Host Agreement and the Identity Check Notice there?
+4. Is the new wording of 1.3 right, including the sentence for phone apps that still show a
+   box?
+5. Until now "I have read and accept" was said by the host. Now nothing says that she has read
+   it. Does that matter anywhere?

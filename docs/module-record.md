@@ -26163,3 +26163,19 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
 - Older copies of the app: nothing they read has changed; the new field is one they do not look at.
 
 **Checked, and not checked:** in plans/181-steps-on-their-own-pages.md, "Part 1 in the phone apps, as built".
+
+## No tick box for the Host Agreement on the website (plan 181, part 2; 26 December 2026)
+
+- The founder's rule: an agreement is accepted by the button, with one line beside it; no box is ticked.
+- `src/app/start/page.tsx` ("My price") and the box on `src/app/host/page.tsx` draw `AgreementSentence` right
+  above their button, with the sentences `pressOne` and `pressTwo` of the area "host-terms"
+  (`hostPressSentences`, `src/lib/profiles/host-terms-words.ts`). No `name="hostAgreement"` field any more; the
+  actions hand on what the form showed (`readShown(formData.get("shown"))`) and the shared functions refuse a
+  version that is not the one in effect, as before.
+- `src/legal/documents/host-agreement/2026-12-26.ts`: a new draft, only 1.3 changed (`NO_TICK_HOST_AGREEMENT` in
+  `src/legal/versions.ts`). A test holds that nothing else differs from the draft of 25 December.
+- `hostTickSaid` is the phone apps' sentence only now. `createHostProfile` and `answerHostBox` still refuse
+  `agreements: null`, which only an app's unticked form sends.
+- Checks: `two-steps-check` (the line, a stale version, the written acceptance), `stand-in-check` (changed, not
+  run: it needs seeded accounts).
+- The lawyer: `docs/for-the-lawyer.md`, point 129.

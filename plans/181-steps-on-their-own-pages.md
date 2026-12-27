@@ -340,6 +340,44 @@ points, all taken:
 After the fixes: the phone project's types, lint and tests, `app-hosting-check`, and the walk on the simulator
 once more with a second new account.
 
+### Part 2 on the website, as built (26 December 2026)
+
+- **"My price" on `/start`** has no tick. Right above "Continue" stands one line, 'By pressing "Continue" you
+  agree to the Host Agreement.', with the agreement's name a link to the version in effect. It is the line
+  sign-up already uses (`AgreementSentence`), with two new sentences in the area "host-terms" (`pressOne`,
+  `pressTwo`). The form still carries the version it showed; a form that showed another version is refused as
+  before.
+- **The box on the Hosting page** (plan 46) has no tick either: above "Save" stands 'By pressing "Save" you agree
+  to the Host Agreement.', or with "and the Identity Check Notice" when she owes both.
+- **A new draft of the Host Agreement, 26 December 2026**: 1.3 says she accepts by pressing the form's button,
+  beside the line that names and links the agreement. The draft of 25 December had been online, so this is a new
+  file. Nobody is emailed. A host who accepted an earlier draft meets it on plan 91's screen.
+- **What is stored** has not changed: who, which version, when, on which occasion.
+- **The phone apps** keep their tick until their own part: the server still refuses an app's form whose box is
+  not ticked, and still sends the apps the tick's sentence.
+
+**My choices** (the founder said "do what you think is the best").
+
+- The box's button keeps its word "Save"; the line above names it.
+- The box's text lost "Please answer both below." and now ends "You accept both together below." where it said
+  "The one tick below accepts both.": words that are true on the website (no tick) and in the apps (still a
+  tick).
+- The new 1.3 keeps one sentence for the apps' box ("Where our phone app shows a box for it, you accept by
+  ticking that box."), so that it is true for copies of the app that people have not updated.
+- The website's tick sentence for two documents (`tickTwo`) is gone: nothing draws it any more.
+
+**Checked.** All unit tests, the types and lint. Against the running app on a database made for checking:
+`two-steps-check` (no box to tick, the line names "Continue" and links the version in effect; a form that showed
+an older version makes nothing; pressing "Continue" writes one line for the Host Agreement in that version, with
+the occasion "host_application"), `agreements-check`, `journey-check`, `app-hosting-check`. By hand in a browser
+at a phone's width: "My price" with the line and no box, a profile made by "Continue"; an existing host met
+"We have updated the Host Agreement", accepted it, and answered the Hosting page's box with "Save" and no tick;
+the new version's page shows the new 1.3.
+
+**Not checked.** `stand-in-check` (it covers the box for a host who owes the Identity Check Notice) was changed
+but not run: it needs the seeded test accounts, which the database made for checking does not have. The box with
+two documents was therefore not seen in a browser; its sentence is tested to the letter. A screen reader.
+
 ## How it is built
 
 - `src/app/start/page.tsx`: reads the same facts as "Getting started" (`startFacts`, `startPlan`,
