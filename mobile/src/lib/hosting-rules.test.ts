@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { addressStandOf, applyBody, besideEachOther, bytesOf, changeBody, consentKey, countryStartOf, guidedAfter, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, worthAskingAbout } from "./hosting-rules";
+import { addressStandOf, applyBody, besideEachOther, bytesOf, changeBody, consentKey, countryStartOf, firstMissing, guidedAfter, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, worthAskingAbout } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -212,18 +212,25 @@ describe("the form", () => {
     };
     const accounts = { title: "My social media accounts" } as unknown as AppHosting["accounts"];
     // Her hours first, right after her price (the founder, 27 December 2026).
-    expect(guidedAfter(lacking(["calendar", "accounts"], { accounts }), "profile")).toBe("/hosting/calendar");
-    expect(guidedAfter(lacking(["calendar"], { accounts }), "profile")).toBe("/hosting/calendar");
-    // Hours she has already: straight to her accounts.
-    expect(guidedAfter(lacking(["accounts"], { accounts }), "profile")).toBe("/hosting/accounts");
-    expect(guidedAfter(lacking(["calendar", "accounts"], { accounts }), "calendar")).toBe("/hosting/accounts");
-    expect(guidedAfter(lacking(["accounts"], { accounts }), "calendar")).toBe("/hosting/accounts");
-    // (No accounts part to open, or an account that counts already: back to the Hosting screen.)
-    expect(guidedAfter(lacking(["accounts"], { accounts: null }), "calendar")).toBeNull();
-    expect(guidedAfter(lacking(["calendar"], { accounts }), "calendar")).toBeNull();
-    expect(guidedAfter(lacking([], { accounts }), "profile")).toBeNull();
+    expect(guidedAfter(lacking(["calendar", "accounts"], { accounts }))).toBe("/hosting/calendar");
+    expect(guidedAfter(lacking(["calendar"], { accounts }))).toBe("/hosting/calendar");
+    // A server from before that day names her accounts first: her hours come first all the same.
+    expect(guidedAfter(lacking(["accounts", "calendar"], { accounts }))).toBe("/hosting/calendar");
+    // Hours she has: on to her accounts.
+    expect(guidedAfter(lacking(["accounts"], { accounts }))).toBe("/hosting/accounts");
+    // (No accounts part to open, or nothing missing: back to the Hosting screen.)
+    expect(guidedAfter(lacking(["accounts"], { accounts: null }))).toBeNull();
+    expect(guidedAfter(lacking([], { accounts }))).toBeNull();
     // A server from before the two steps says nothing about what is missing: back to the Hosting screen.
-    expect(guidedAfter(hosting({ accounts }), "profile")).toBeNull();
+    expect(guidedAfter(hosting({ accounts }))).toBeNull();
+  });
+  it("the Hosting screen's one button: her profile, then her hours, then an account, in whatever order the server names them", () => {
+    expect(firstMissing(["profile"], true)).toBe("profile");
+    expect(firstMissing(["calendar", "accounts"], true)).toBe("calendar");
+    expect(firstMissing(["accounts", "calendar"], true)).toBe("calendar");
+    expect(firstMissing(["accounts"], true)).toBe("accounts");
+    expect(firstMissing(["accounts"], false)).toBeNull();
+    expect(firstMissing([], true)).toBeNull();
   });
   it("takes the fee sentences for a picked country, by country, and an answer without them (plans/78, part 6)", () => {
     const withFees = (countryFees: unknown) => hosting({ form: { ...hosting().form, countryFees } as AppHosting["form"] });

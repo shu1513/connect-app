@@ -29,7 +29,7 @@ export default function HostAccountsScreen() {
   const colors = useColors();
   const own = useWords("accounts");
   const notNow = useWords("app").notNow;
-  // Opened by "Continue" after a new profile (plans/181): one more "Continue" at the foot leads on to her hours.
+  // Opened by "Continue" after a new profile (plans/181): her accounts are the last of its screens (since 27 December 2026), so "Continue" at the foot leads to the Hosting screen.
   const { guided } = useLocalSearchParams<{ guided?: string }>();
   const goOn = useWords("sign-in").goOn;
   /** Said when a step's answer cannot be read: it may have been done or not. */

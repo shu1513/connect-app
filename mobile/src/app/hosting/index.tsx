@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { Share } from "react-native";
 import type { AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
-import { isHosting, shownOf } from "@/lib/hosting-rules";
+import { firstMissing, isHosting, shownOf } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { PressLine } from "@/hosting/press-line";
@@ -129,7 +129,7 @@ export default function HostingScreen() {
   const two = start?.two ?? null;
   const pageStep = two?.steps.find((one) => one.key === "page") ?? null;
   const acceptStep = two?.steps.find((one) => one.key === "accept") ?? null;
-  const missing = pageStep && !pageStep.done ? pageStep.missing.find((what) => what !== "accounts" || page.accounts) ?? null : null;
+  const missing = pageStep && !pageStep.done ? firstMissing(pageStep.missing, Boolean(page.accounts)) : null;
   const stepName = (key: "page" | "accept") => start?.three?.find((one) => one.key === key)?.name;
   const share = () => void Share.share({ message: profile?.shareUrl ?? "" }).catch(() => {});
 

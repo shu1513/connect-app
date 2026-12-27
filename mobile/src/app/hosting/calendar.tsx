@@ -142,7 +142,7 @@ export default function HostCalendarScreen() {
   const app = useWords("app");
   /** She came by "Add hours just for members" on her Membership screen (plans/123): what she adds on the calendar is for members only, until she saves. */
   const { members: cameForMembers, waiting: cameForWaiting, guided } = useLocalSearchParams<{ members?: string; waiting?: string; guided?: string }>();
-  // Opened by "Continue" after a new profile (plans/181): once she has saved hours, "Continue" leads back to the Hosting screen, where the button of step 3 stands.
+  // Opened by "Continue" after a new profile (plans/181): once she has saved hours, "Continue" leads on to her accounts while her page lacks one, else back to the Hosting screen, where the button of step 3 stands.
   const goOn = useWords("sign-in").goOn;
   /** She came by her home page's line about the people who wait (plans/162, part 2): once, the calendar shows the most wanted hour she can still open, and the page goes there. */
   const [landing, setLanding] = useState(cameForWaiting === "1");
@@ -341,12 +341,34 @@ export default function HostCalendarScreen() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
   // "Continue" on the guided way: what her page still lacks is read at the press (this screen knows only her hours).
+  // An answer that does not come keeps her here, told so, to press again; one that comes after she has left this
+  // screen leads nowhere; a second press while the first is on its way does nothing (Astra's check).
   const [leading, setLeading] = useState(false);
+  const leadTurn = useRef(0);
+  const leadingNow = useRef(false);
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        leadTurn.current += 1;
+        leadingNow.current = false;
+        setLeading(false);
+      },
+      [],
+    ),
+  );
   const leadOn = async () => {
+    if (leadingNow.current) return;
+    leadingNow.current = true;
+    const turn = ++leadTurn.current;
     setLeading(true);
     const answer = await ask<unknown>("/api/app/hosting");
+    if (turn !== leadTurn.current) return;
+    leadingNow.current = false;
     setLeading(false);
-    const next = answer.ok && isHosting(answer.data) ? guidedAfter(answer.data, "calendar") : null;
+    if (!answer.ok || !isHosting(answer.data)) return setProblem(answer.ok ? unreachable() : answer.message);
+    const next = guidedAfter(answer.data);
+    // Her hours are missing after all (taken away elsewhere since): the screen is read again, and she stays.
+    if (next === "/hosting/calendar") return void read();
     if (next) router.replace({ pathname: next, params: { guided: "1" } });
     else router.dismissTo("/hosting");
   };

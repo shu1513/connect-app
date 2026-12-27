@@ -226,7 +226,7 @@ async function main() {
     check("her profile is made by that form, with the address she was shown or typed, and she is taken on", sentOn(sentIn, "/start") && profile?.handle === handle && profile.status === "pending" && profile.pricePer15Cents === 2000 && profile.sellerKind === "private" && profile.country === "US", `${sentIn.status} ${sentIn.to} ${profile?.handle}`);
     const nextScreen = await send("/start", { jar: maya.jar });
     // Her hours come right after her price, and connecting an account last (the founder, 27 December 2026).
-    check("next is \"My available hours\", right after her price: her time zone to choose, the calendar to paint on, a way back to her price", nextScreen.status === 200 && screenOf(nextScreen.text) === "hours" && nextScreen.text.includes('name="timeZone"') && words(nextScreen.text).includes("My time zone") && nextScreen.text.includes('data-start-back="price"'), `${nextScreen.status} ${screenOf(nextScreen.text)}`);
+    check("next is \"My available hours\", right after her price: her time zone to choose, the calendar to paint on, a way back to her price", nextScreen.status === 200 && screenOf(nextScreen.text) === "hours" && nextScreen.text.includes('name="timeZone"') && nextScreen.text.includes("data-hours-grid") && words(nextScreen.text).includes("My time zone") && nextScreen.text.includes('data-start-back="price"'), `${nextScreen.status} ${screenOf(nextScreen.text)}`);
     const again = await send("/start?at=profile", { jar: maya.jar });
     check("the way back shows her profile filled in, to change: no address to type any more, and no agreement to accept twice", again.status === 200 && again.text.includes('data-start-form="save"') && again.text.includes('value="Maya Check"') && !again.text.includes('id="start-handle"') && !again.text.includes('name="hostAgreement"') && !again.text.includes("data-host-agree") && !(formsOf(again.text).find((form) => form.includes('data-start-form="save"')) ?? "").includes('name="shown"'), again.status);
     // A form left open while someone else signed in in this browser: Olga sends Maya's form. Nothing of hers changes, and Olga gets no profile.
@@ -250,7 +250,13 @@ async function main() {
     const canConnect = accountScreen.status === 200;
     const noAccount = await send("/host", { jar: maya.jar });
     // No "Getting started" box on the Hosting page since plans/183-hosting-rows-open-in-place.md: one green button for the step she is on.
-    check("her account is still missing: her Hosting page has the one button \"Set up my profile\", which leads to the screens of starting out, and no button to verify yet", partOf(noAccount.text, 'data-next-step="page"', "</p>").includes('href="/start"') && words(partOf(noAccount.text, 'data-next-step="page"', "</p>")).includes("Set up my profile") && !noAccount.text.includes('data-next-step="accept"') && !noAccount.text.includes("data-start-step"), words(partOf(noAccount.text, 'data-next-step="page"', "</p>")));
+    check(
+      "her account is still missing: where one can be connected, her Hosting page has the one button \"Set up my profile\", which leads to the screens of starting out, and no button to verify yet; where none can, no such button",
+      (canConnect
+        ? partOf(noAccount.text, 'data-next-step="page"', "</p>").includes('href="/start"') && words(partOf(noAccount.text, 'data-next-step="page"', "</p>")).includes("Set up my profile") && !noAccount.text.includes('data-next-step="accept"')
+        : !noAccount.text.includes('data-next-step="page"')) && !noAccount.text.includes("data-start-step"),
+      canConnect ? words(partOf(noAccount.text, 'data-next-step="page"', "</p>")) : "no sign-in switched on",
+    );
     await db.insert(schema.socialAccounts).values({ userId: maya.id, network: "youtube", nameTyped: handle, nameKey: handle, url: `https://example.test/youtube/${handle}`, code: "check", codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: started, confirmedAt: started });
     check("with her profile and one proven account, her page goes live by itself", (await db.transaction((tx) => approveIfReadyIn(tx, maya.id))) && (await publicProfile(handle))?.userId === maya.id);
     const verifyScreen = await send("/start", { jar: maya.jar });

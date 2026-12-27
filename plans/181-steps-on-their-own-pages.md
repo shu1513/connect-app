@@ -56,7 +56,9 @@ later and is put where she left off:
 **Her hours right after her price, her account last** (the founder, 27 December 2026: "selecting prices and
 selecting available hours should be right next to each other"). Until then "Connect one account" stood between
 the two. The order is now: her profile, her price, her hours, one account, then step 3. Her page goes live by
-itself when one account counts, as before, so it now goes live with her hours already in. The Hosting page's one
+itself when one account counts, as before: for someone who connects her first account on these screens that is
+now with her hours already in. (Someone who connected one as a customer before is live when her profile is made,
+before her hours, as before.) The Hosting page's one
 green button and the apps' guided way after a new profile follow the same order (apps: her hours, then her
 accounts, then the Hosting screen). Not built with this, they wait for the founder's word: a new heading for
 "Connect one account", her photo on that screen once an account is connected, and a screen "My page is live"

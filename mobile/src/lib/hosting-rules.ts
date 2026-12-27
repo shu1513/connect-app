@@ -170,16 +170,26 @@ export function startOf(hosting: AppHosting): ProfileForm {
 }
 
 /**
- * Where "Continue" leads someone who has just made her profile (plans/181-steps-on-their-own-pages.md): from her
- * profile to her hours, from there to her accounts, each only while her page still lacks it. (Her hours right after
- * her price, the founder, 27 December 2026; before that her accounts came first.) Null: nothing more here, back to
- * the Hosting screen, where the button of step 3 stands. (A server from before the two steps of plans/176 says
- * nothing about what is missing: back to the Hosting screen.)
+ * Where "Continue" leads someone who has just made her profile (plans/181-steps-on-their-own-pages.md): to her
+ * hours while her page lacks them, then to her accounts while it lacks one. (Her hours right after her price, the
+ * founder, 27 December 2026; before that her accounts came first.) Asked on her profile screen and again on her
+ * hours screen: there, "/hosting/calendar" means her hours are missing after all (taken away elsewhere), so she
+ * stays (Astra's check). Null: nothing more here, back to the Hosting screen, where the button of step 3 stands.
+ * (A server from before the two steps of plans/176 says nothing about what is missing: back to the Hosting screen.)
  */
-export function guidedAfter(hosting: AppHosting, after: "profile" | "calendar"): "/hosting/accounts" | "/hosting/calendar" | null {
+export function guidedAfter(hosting: AppHosting): "/hosting/accounts" | "/hosting/calendar" | null {
   const missing = hosting.start?.two?.steps.find((one) => one.key === "page")?.missing ?? [];
-  if (after === "profile" && missing.includes("calendar")) return "/hosting/calendar";
+  if (missing.includes("calendar")) return "/hosting/calendar";
   return missing.includes("accounts") && hosting.accounts ? "/hosting/accounts" : null;
+}
+
+/**
+ * What the Hosting screen's one green button leads to while her page lacks something: her profile, then her hours,
+ * then an account, whatever order the server names them in (a server from before 27 December 2026 names her
+ * accounts first; Astra's check). An account only where there is an accounts part to open. Null: nothing to open.
+ */
+export function firstMissing(missing: readonly string[], hasAccounts: boolean): "profile" | "calendar" | "accounts" | null {
+  return (["profile", "calendar", "accounts"] as const).find((what) => missing.includes(what) && (what !== "accounts" || hasAccounts)) ?? null;
 }
 
 /** A language ticked or unticked. Past the most the server allows, a further tick does nothing: the server would refuse it. */

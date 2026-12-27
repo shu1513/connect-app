@@ -164,7 +164,7 @@ export default function HostProfileScreen() {
     // read how things stand with her new profile: until then the button waits, and a reading that failed can be
     // tried again.
     const fresh = applied && page?.profile ? page : null;
-    const next = fresh ? guidedAfter(fresh, "profile") : null;
+    const next = fresh ? guidedAfter(fresh) : null;
     return (
       <Page>
         <Title>{own.title}</Title>
