@@ -49,19 +49,21 @@ export const PAYMENT_LINE_WORDS = {
 export function paymentLine(words: typeof PAYMENT_LINE_WORDS, all: Payment[], language: Language): string {
   const own = all.find((p) => p.extensionId === null);
   if (!own) return words.free;
+  // Every payment of a call is in the call's own money (plans/182, part 6).
+  const money = (cents: number) => moneyText(cents, own.currency);
   // A call now that is paid for after the call (plans/85-call-now-pay-after.md): nothing is asked for before it.
   // While none of its parts is held or charged, the line says that it is paid afterwards, or what is owed for it
   // when a card payment did not go through. Later, what is held and charged is added up as for every call.
   if (own.payAfter) {
     const owed = all.filter((p) => p.status === "awaiting_payment" && p.unpaidAt !== null);
-    if (owed.length > 0) return say(words.notPaid, { amount: moneyText(owed.reduce((sum, p) => sum + p.bookedCents, 0)) }, language);
+    if (owed.length > 0) return say(words.notPaid, { amount: money(owed.reduce((sum, p) => sum + p.bookedCents, 0)) }, language);
     if (all.every((p) => p.status === "awaiting_payment")) return words.paidAfter;
     // Nothing is paid before a call: its price is held on the card, and charged after it. So "not held yet", never "not paid yet".
   } else if (own.status === "awaiting_payment") {
     // (A call with member time and the rest by card, plans/169: the member's part is set aside since the host's yes.)
     const aside = all.filter((p) => p.kind === "member_call" && p.status === "held");
-    const price = moneyText(own.bookedCents);
-    return aside.length > 0 ? say(words.asideNotHeldYet, { aside: moneyText(aside.reduce((sum, p) => sum + p.bookedCents, 0)), price }, language) : say(words.notHeldYet, { price }, language);
+    const price = money(own.bookedCents);
+    return aside.length > 0 ? say(words.asideNotHeldYet, { aside: money(aside.reduce((sum, p) => sum + p.bookedCents, 0)), price }, language) : say(words.notHeldYet, { price }, language);
   }
   const charged = all.filter((p) => p.status === "charged");
   const held = all.filter((p) => p.status === "held");
@@ -69,8 +71,8 @@ export function paymentLine(words: typeof PAYMENT_LINE_WORDS, all: Payment[], la
   // A call booked with a membership is paid from the member's month: nothing is held or charged on a card for it.
   const fromMembership = own.kind === "member_call";
   // Each kind on its own: time added to a member's call can be paid by card, and that part is a card charge like any other.
-  const paid = (some: Payment[]) => moneyText(some.reduce((sum, p) => sum + (p.chargedCents ?? 0) - p.refundedCents, 0));
-  const booked = (some: Payment[]) => moneyText(some.reduce((sum, p) => sum + p.bookedCents, 0));
+  const paid = (some: Payment[]) => money(some.reduce((sum, p) => sum + (p.chargedCents ?? 0) - p.refundedCents, 0));
+  const booked = (some: Payment[]) => money(some.reduce((sum, p) => sum + p.bookedCents, 0));
   const fromMonth = (p: Payment) => p.kind === "member_call";
   const byCard = (p: Payment) => p.kind !== "member_call";
   if (charged.some(fromMonth)) parts.push(say(words.paidFromMembership, { amount: paid(charged.filter(fromMonth)) }, language));

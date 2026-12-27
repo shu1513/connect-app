@@ -1,6 +1,6 @@
 # Plan 182: a host's own currency
 
-**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 5 are built (nothing
+**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 6 are built (nothing
 visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
@@ -448,6 +448,41 @@ the payment of a call must be written with the agreed one (today the database's 
 earlier US-dollar calls do not make his card known for an Australian-dollar call. The call screens and result
 screens carry the currency (`call-page/`, `app-door/hold.ts`, `more-time.ts`, `mobile/src/room/`).
 
+*Part 6 as built (27 December 2026).* A call made from an accepted request is written with the request's money
+(`calls.currency`), and its own payment with it too: `paymentTermsOfCall` in `payments/hold.ts` now reads the
+call's money and gives the fee terms of her country for that money, so a call with Tom in Australian dollars
+gets a payment in `aud`, in his name, with 3.65% and 30 Australian cents (1.85% more for a card from elsewhere).
+Every later payment of the call copies the call's own payment as before (added minutes, the stretches of a call
+now), and each stretch of added time is written with its money (`call_extensions.currency`). Stripe was already
+sent the payment's own money for a hold. A card is "known" (plan 152) by what it paid in the same money as the
+call that is being fixed. The amounts of a call are written in its money: the call page before a call, the
+line in "My calls", the result page with its receipt (for a host: the fee rows, her share), the price of more
+time on the call screen and in the host's question, the line under the clock of a call now, the message about
+a hold that was let go when a call moved. The apps draw nothing new: all of these are lines the server writes.
+
+One rule is new, and is my choice (Astra's point from part 3): for a payment in the host's name in her own
+money, a card whose country Stripe does not tell counts as a card from elsewhere. Stripe's price for a card
+from home is far below its price for any other there (1.65% against 3.5%), and Connect pays Stripe out of the
+fee it is given: counted as from home, such a card would leave Connect 6 cents of its 80 on A$40.00. For a
+payment in US dollars nothing changes (a card of unknown country counts as from home, as always). What a host
+is shown as her share of a call that is not held yet is therefore the lower figure until the card is known.
+
+The lowest amount a card can be charged is the same number in both moneys (50), so the steps that take a
+call's money still read the one number; a test fails the day a money with another lowest charge is added.
+
+Checked for real in Stripe's test mode (`scripts/own-currency-check.ts`, section 8): Tom gets an Australian
+test account; Sam's and Mia's requests go from the card step to Tom's yes, to the hold with the saved card, to
+the charge. A$140.00 was held and taken in Australian dollars with Tom's account as the seller. With Sam's
+Australian card the fee was A$5.41, of which Stripe kept A$2.61; with Mia's US card A$8.00, of which Stripe
+kept A$5.20; no exchange took place, and Connect kept exactly its 2%, A$2.80, both times. Looked at in the
+browser with a test host in Australian dollars: the call page and the result page, as customer and as host.
+
+Not in this part, on purpose. The refund box on the result page still says "US dollars" and "$" (part 10, with
+the refund itself). The Home line "These 3 days … scheduled · All time … earned" still adds with a plain "$"
+(part 12). What arrived in her Stripe account and collecting are part 9. A request or added minutes by card
+for a host who has since moved to a country with no fee list for the call's money stops with an error and
+writes nothing: what is said then is decided with the move, in part 11.
+
 **Part 7. Mia's membership.** `membership/charge.ts` asks Stripe for `usd`: it uses the currency of the agreed
 month. Follow it through `offers.ts`, `join.ts`, `months.ts`, `book.ts`, `calls.ts`, `payback.ts`. A call that
 uses member minutes and a card together, and added minutes, are in one currency, which rule 1 gives, except
@@ -531,9 +566,10 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 6 to 14.** Parts 1 to 5 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
-  currency, no price or payment is in Australian dollars, and no page changed. A request already carries the
-  money of the host's price (part 5), but its payment is still made in US dollars: part 6. Opening also waits for Stripe's
+- **Parts 7 to 14.** Parts 1 to 6 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
+  currency, no price or payment is in Australian dollars, and no page changed. A call and its payment would now
+  be made in the money of the host's price (part 6); a membership, a tip, collecting, refunds, a move to another
+  country, the totals and the rough figure are not ready for another money. Opening also waits for Stripe's
   written answers above.
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does
   not work with a card that is held first and charged later, nor with our card form (Stripe's page, read 27

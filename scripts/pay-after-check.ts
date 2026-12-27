@@ -992,7 +992,7 @@ async function main() {
       const one = await startCall(anna, ben, far(), CARD);
       check("a card that has paid for nothing yet gets the first 15 minutes", minutesOf(one.call) === 15, `${minutesOf(one.call)}`);
       const mark = (await reload(one.bookingId)).cardFingerprint!;
-      const known = (customerId: string, fingerprint = mark, price = PRICE) => cardIsKnown(db, { customerId, fingerprint, pricePer15Cents: price });
+      const known = (customerId: string, fingerprint = mark, price = PRICE) => cardIsKnown(db, { customerId, fingerprint, pricePer15Cents: price, currency: "usd" });
       await bothJoin(one.call, one.call.startsAt);
       await lookAt(one.call, askMoment(one.call.endsAt));
       const oneLonger = await callOf(one.call.id);

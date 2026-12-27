@@ -38,7 +38,7 @@ export type MoreTimeSaid = { words: MoreTimeWords; terms: MoreTimeTerms; upTo: s
 export const ENGLISH_MORE_TIME: MoreTimeSaid = { words: MORE_TIME_WORDS, terms: MORE_TIME_TERMS, upTo: MORE_TIME_REFUSALS.upTo, row: CARD_TERMS_WORDS.row, language: ENGLISH };
 
 /** What the customer may add right now, as the server says it: how many minutes fit, the call's price, and for a member's call how many minutes the membership covers. */
-export type MoreTimeChoices = { fits: number; pricePer15Cents: number; membershipCovers?: number };
+export type MoreTimeChoices = { fits: number; pricePer15Cents: number; membershipCovers?: number; /** The money of the call's price (plans/182, part 6); US dollars when it is not said. */ currency?: string };
 
 /** What a screen showed for a request on a member's call, sent along so the server never charges a way or a price that was not shown. */
 export type Shown = { paidFrom: "membership" } | { paidFrom: "card"; priceCents: number };
@@ -62,7 +62,7 @@ export function shownFor(choices: MoreTimeChoices, minutes: number): Shown | und
 }
 
 /** The price of these minutes by card, written out: "$6.67". */
-const priceOf = (choices: MoreTimeChoices, minutes: number) => dollars(extensionPriceCents(choices.pricePer15Cents, minutes));
+const priceOf = (choices: MoreTimeChoices, minutes: number) => dollars(extensionPriceCents(choices.pricePer15Cents, minutes), choices.currency);
 
 /** On a button: "+5 min", "+5 min $6.67", "+5 min · from your membership", "+5 min · $6.67 by card". */
 export function choiceSaid(said: MoreTimeSaid, choices: MoreTimeChoices, minutes: number): string {
@@ -124,8 +124,8 @@ export function endedSaid(said: MoreTimeSaid, status: string, host: string): str
 }
 
 /** The host's question: "Sam asks for 10 more minutes ($13.33 more)." */
-export function asksSaid(said: MoreTimeSaid, customer: string, minutes: number, priceCents: number): string {
-  return priceCents > 0 ? say(said.terms.asks, { customer, minutes, price: dollars(priceCents) }, said.language) : say(said.words.asks, { customer, minutes }, said.language);
+export function asksSaid(said: MoreTimeSaid, customer: string, minutes: number, priceCents: number, currency?: string): string {
+  return priceCents > 0 ? say(said.terms.asks, { customer, minutes, price: dollars(priceCents, currency) }, said.language) : say(said.words.asks, { customer, minutes }, said.language);
 }
 
 /** "10 minutes added.": said for a moment after the call's end has moved later. */

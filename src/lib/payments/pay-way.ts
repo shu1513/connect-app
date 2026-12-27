@@ -230,9 +230,15 @@ export function homeCardCountryName(terms: Pick<PaymentTerms, "sellerCountry">):
  * `splitCharge` is given. A card whose country is not known yet counts as a card from home, as it
  * always has. For Gibraltar a card from the European Economic Area has the smaller extra
  * percentage that was written on the payment, and `nearCard` says so.
+ *
+ * One exception (plans/182, part 6): a payment in the host's name in her own money. There Stripe's price for a card
+ * from home is far below its price for any other (1.65% against 3.5% in Australia), and Connect pays Stripe out of
+ * the fee it is given. So a card whose country Stripe does not tell counts as a card from elsewhere: counted as
+ * from home, a card that is not would leave Connect 6 cents of A$40.00 instead of 80.
  */
-export function feeTermsOnCard(payment: PaymentTerms & { cardCountry: string | null }): { terms: FeeTerms; foreignCard: boolean; nearCard: boolean } {
-  const foreignCard = payment.cardCountry !== null && payment.cardCountry !== homeCardCountry(payment);
+export function feeTermsOnCard(payment: PaymentTerms & { cardCountry: string | null; currency?: string }): { terms: FeeTerms; foreignCard: boolean; nearCard: boolean } {
+  const ownMoney = payment.sellerCountry !== null && payment.currency !== undefined && payment.currency !== "usd";
+  const foreignCard = payment.cardCountry === null ? ownMoney : payment.cardCountry !== homeCardCountry(payment);
   const nearCard = foreignCard && payment.feeNearCardBps !== null && EEA.has(payment.cardCountry!);
   return { terms: { percentBps: payment.feePercentBps, fixedCents: payment.feeFixedCents, foreignCardBps: nearCard ? payment.feeNearCardBps! : payment.feeForeignCardBps }, foreignCard, nearCard };
 }
@@ -241,7 +247,7 @@ export function feeTermsOnCard(payment: PaymentTerms & { cardCountry: string | n
  * The fee of a taking in the host's name: the whole fee by the payment's own terms and the card that paid (Stripe's
  * part and Connect's together). Stripe gives it to Connect and the rest to the host.
  */
-export function hostWayFeeCents(payment: PaymentTerms & { cardCountry: string | null }, amountCents: number): number {
+export function hostWayFeeCents(payment: PaymentTerms & { cardCountry: string | null; currency?: string }, amountCents: number): number {
   const onCard = feeTermsOnCard(payment);
   return splitCharge(amountCents, onCard.terms, onCard.foreignCard).feeCents;
 }

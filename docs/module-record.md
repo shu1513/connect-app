@@ -26397,3 +26397,23 @@ Nothing changes for anyone yet: every host's price is in US dollars while the fo
 - Checked: the website's and the apps' tests; `scripts/own-currency-check.ts` on a private database (a request
   to a host in Australian dollars is refused when US dollars were shown, written in Australian dollars when
   they were, and a US dollar host is as before).
+
+## A call and its payment in the host's money (plan 182, part 6; 27 December 2026)
+
+Nothing changes for anyone yet: every host's price is in US dollars while the founder's switch is closed.
+
+- **The call carries the money of its request** (`calls.currency`, written in `accept` in
+  `src/lib/booking/bookings.ts`), and its own payment is written in it with the fee terms of the host's country
+  for that money (`paymentTermsOfCall` in `src/lib/payments/hold.ts`). Added minutes and the stretches of a call
+  now copy the call's own payment, as before; each stretch carries its money (`call_extensions.currency`).
+- **A card is known by what it paid in the same money** (`cardIsKnown` in `src/lib/booking/known-card.ts`).
+- **A card of unknown country, for a payment in the host's own money, counts as a card from elsewhere**
+  (`feeTermsOnCard` in `src/lib/payments/pay-way.ts`); in US dollars as always. My choice; lawyer point 11 of
+  section 130.
+- **A call's amounts are written in its money**: the call page, the line in "My calls", the result page and its
+  receipt, more time, the line of a call now, the message about a hold let go when a call moved.
+- **Left for later parts**: the refund box (part 10), totals on Home (part 12), what arrived and collecting
+  (part 9), a host who moved (part 11).
+- Checked: unit tests; `scripts/own-currency-check.ts` section 8 in Stripe's test mode (A$140.00 held and
+  charged in Australian dollars in the host's name, fee A$5.41 with an Australian card and A$8.00 with a US
+  card, Connect keeps A$2.80 both times); the call and result pages in the browser.

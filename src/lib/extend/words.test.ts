@@ -53,6 +53,10 @@ describe("the sentences of more time", () => {
     expect(choiceSaid(E, paid, 5)).toBe("+5 min $6.67");
     expect(choiceSaid(E, member, 5)).toBe("+5 min · from your membership");
     expect(choiceSaid(E, member, 15)).toBe("+15 min · $20.00 by card");
+    // In the call's own money (plans/182, part 6).
+    expect(choiceSaid(E, { ...paid, currency: "aud" }, 5)).toBe("+5 min A$6.67");
+    expect(choiceSaid(E, { ...member, currency: "aud" }, 15)).toBe("+15 min · A$20.00 by card");
+    expect(choiceSaid(E, { ...member, currency: "aud" }, 5)).toBe("+5 min · from your membership");
   });
   it("says under the choices how it is paid, and how much fits when that is less than an hour", () => {
     expect(smallSaid(E, free)).toBe("The host is asked right away.");
@@ -81,6 +85,9 @@ describe("the sentences of more time", () => {
     expect(endedSaid(E, "failed", "Maya")).toBe("The time could not be added. The call ends as booked.");
     expect(asksSaid(E, "Sam", 10, 1333)).toBe("Sam asks for 10 more minutes ($13.33 more).");
     expect(asksSaid(E, "Sam", 5, 0)).toBe("Sam asks for 5 more minutes.");
+    // In the call's own money (plans/182, part 6); US dollars, said or not, read as always.
+    expect(asksSaid(E, "Sam", 10, 1333, "aud")).toBe("Sam asks for 10 more minutes (A$13.33 more).");
+    expect(asksSaid(E, "Sam", 10, 1333, "usd")).toBe("Sam asks for 10 more minutes ($13.33 more).");
     expect(addedSaid(E, 10)).toBe("10 minutes added.");
   });
   it("counts one minute as one", () => {

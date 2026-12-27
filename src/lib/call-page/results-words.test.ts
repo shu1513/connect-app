@@ -51,6 +51,25 @@ const input = (over: Partial<ReceiptInput> = {}, payment: Partial<Payment> = {})
 });
 const labels = (words: ReturnType<typeof receiptWords>) => words.rows.map((row) => row.label);
 
+describe("a receipt is written in the payment's own money (plans/182, part 6)", () => {
+  /** Every word of a receipt, in one string. */
+  const all = (words: ReturnType<typeof receiptWords>) => JSON.stringify(words);
+  it("a payment in Australian dollars reads A$ in every amount, for the host and for the customer", () => {
+    for (const role of ["host", "customer"] as const) {
+      const dollars = all(receiptWords(input({ role })));
+      const own = all(receiptWords(input({ role }, { currency: "aud" })));
+      expect(dollars).toContain("$40.00");
+      expect(dollars).not.toContain("A$");
+      // The same receipt, with "A$" wherever the US dollar one has "$".
+      expect(own).toBe(dollars.replaceAll("$", "A$"));
+    }
+    expect(receiptWords(input({}, { currency: "aud" })).headline).toBe("Charged A$40.00 of the A$40.00 booked.");
+  });
+  it("said in US dollars it is the receipt it always was", () => {
+    expect(all(receiptWords(input({}, { currency: "usd" })))).toBe(all(receiptWords(input())));
+  });
+});
+
 describe("a receipt, by who reads it", () => {
   it("the host reads Connect's fee, her share and its payout", () => {
     const words = receiptWords(input());
@@ -325,6 +344,13 @@ describe("the one line about a call's money (plans/153)", () => {
     expect(line("customer", one())).toEqual({ words: "You paid $40.00", open: false, quiet: true });
     expect(line("customer", one({ status: "awaiting_payment", chargedCents: null }, 0))?.quiet).toBe(true);
     expect(line("host", one())?.quiet).toBeUndefined();
+  });
+
+  it("the line is in the call's own money (plans/182, part 6)", () => {
+    expect(line("host", one({ currency: "aud" }))).toEqual({ words: "You earned A$38.04", open: false });
+    expect(line("customer", one({ currency: "aud" }))?.words).toBe("You paid A$40.00");
+    expect(line("customer", one({ currency: "aud", status: "awaiting_payment", unpaidAt: new Date(), chargedCents: null }, 0))?.words).toBe(line("customer", one({ status: "awaiting_payment", unpaidAt: new Date(), chargedCents: null }, 0))?.words.replace("$", "A$"));
+    expect(line("host", one({ currency: "usd" }))).toEqual({ words: "You earned $38.04", open: false });
   });
 
   it("every payment of the call is added up: its own, and each stretch of time added", () => {

@@ -1562,7 +1562,7 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
       // this moment, and only for a request whose own card words said so.
       // (With the card locked, in `accept`: of two calls fixed in the same second with one card, the second sees
       // the first still waiting to be charged, and is tested near minute 12.)
-      const known = Boolean(booking.cardFingerprint) && knownCardSaid(booking.cardConsentVersion) && (await cardIsKnown(tx, { customerId: booking.customerId, fingerprint: booking.cardFingerprint!, pricePer15Cents: booking.pricePer15Cents }));
+      const known = Boolean(booking.cardFingerprint) && knownCardSaid(booking.cardConsentVersion) && (await cardIsKnown(tx, { customerId: booking.customerId, fingerprint: booking.cardFingerprint!, pricePer15Cents: booking.pricePer15Cents, currency: booking.currency }));
       const first = payAfterEnd({ startsAt, from: startsAt, minutes: known ? PAY_AFTER.knownFirstMinutes : PAY_AFTER.firstMinutes, ...(await nextStartsFor(tx, { hostId: booking.hostId, customerId: booking.customerId, exceptBookingId: booking.id, from: at })) });
       if (first.endsAt.getTime() - startsAt.getTime() < PAY_AFTER.shortestMinutes * 60_000) throw new BookingError(TOO_NEAR);
       endsAt = first.endsAt;
@@ -1599,6 +1599,8 @@ async function acceptInStep(tx: Tx, booking: Booking, at: Date): Promise<{ callI
       endsAt,
       roomName: `call-${randomUUID()}`,
       pricePer15Cents: booking.pricePer15Cents,
+      // The money that was agreed to in the request (plans/182, part 6): the call, and every payment of it, is in it.
+      currency: booking.currency,
       freeCancelMinutes: booking.freeCancelMinutes,
       // An instant call charges the time both people were in; a booked call the host's time.
       billing: instant ? "together" : "host",
@@ -1673,6 +1675,8 @@ export async function createTestCall(input: {
   endsAt: Date;
   pricePer15Cents: number;
   freeCancelMinutes: number;
+  /** The money of the price (plans/182); US dollars when it is not said. */
+  currency?: PriceCurrency;
 }): Promise<{ callId: string }> {
   // A host can collect 24 hours after a call's end, and the customer can ask for a refund until 24 hours and
   // 3 minutes after its start (payments/rules.ts). A paid call shorter than that grace would turn the order round.
@@ -1698,6 +1702,7 @@ export async function createTestCall(input: {
           lengthMinutes,
           breakMinutes: AFTER_CALL_MINUTES,
           pricePer15Cents: input.pricePer15Cents,
+          ...(input.currency ? { currency: input.currency } : {}),
           totalCents: bookedTotalCents(input.pricePer15Cents, Math.floor((input.endsAt.getTime() - input.startsAt.getTime()) / 1000)),
           freeCancelMinutes: input.freeCancelMinutes,
           stage: "accepted",

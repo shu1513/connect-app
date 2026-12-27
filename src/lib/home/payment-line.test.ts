@@ -23,6 +23,17 @@ describe("what a list of calls says about a call's money", () => {
     expect(paymentLine(PAYMENT_LINE_WORDS, [payment({ status: "awaiting_payment" })], "en")).toBe("$40.00, not held yet");
   });
 
+  it("every amount of a call is written in the call's own money (plans/182, part 6)", () => {
+    const aud = (fields: Parameters<typeof payment>[0]) => ({ ...payment(fields), currency: "aud" }) as Payment;
+    expect(paymentLine(PAYMENT_LINE_WORDS, [aud({ status: "awaiting_payment" })], "en")).toBe("A$40.00, not held yet");
+    expect(paymentLine(PAYMENT_LINE_WORDS, [aud({ status: "held" })], "en")).toBe(paymentLine(PAYMENT_LINE_WORDS, [payment({ status: "held" })], "en").replace("$", "A$"));
+    expect(paymentLine(PAYMENT_LINE_WORDS, [aud({ status: "charged", charged: 4000 }), aud({ status: "charged", added: true, booked: 1333, charged: 1333 })], "en")).toBe(
+      paymentLine(PAYMENT_LINE_WORDS, [payment({ status: "charged", charged: 4000 }), payment({ status: "charged", added: true, booked: 1333, charged: 1333 })], "en").replace("$53.33", "A$53.33"),
+    );
+    // Said in US dollars, or not said at all, the line is the one it always was.
+    expect(paymentLine(PAYMENT_LINE_WORDS, [{ ...payment({ status: "awaiting_payment" }), currency: "usd" } as Payment], "en")).toBe("$40.00, not held yet");
+  });
+
   it("a call with member time and the rest by card (plans/169) says both parts, before and after the hold and after the call", () => {
     const aside = payment({ kind: "member_call", status: "held", added: true, booked: 1000 });
     expect(paymentLine(PAYMENT_LINE_WORDS, [payment({ status: "awaiting_payment", booked: 667 }), aside], "en")).toBe("$10.00 of membership time set aside, $6.67 not held yet");

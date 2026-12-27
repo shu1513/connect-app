@@ -16,7 +16,7 @@ import { hostWayHold } from "./host-side";
 import { cardPayment } from "./own";
 import { paymentTermsFor, type MadeFor, type PaymentTerms } from "./pay-way";
 import { paymentTermsOfHost } from "./place";
-import { bookedTotalCents } from "./pricing";
+import { asPriceCurrency, bookedTotalCents, type PriceCurrency } from "./pricing";
 import { APPROVE_NOTE, cardShown, holdExpiry, onlyApprovalMissing, payWindow } from "./rules";
 import { stripe } from "./stripe";
 
@@ -25,10 +25,16 @@ import { stripe } from "./stripe";
  * host's profile (plans/78, piece 2a) and, for a payment in the host's name, the account linked to
  * her at this moment (place.ts). A host without a profile (a call written by a check script)
  * has the terms every payment has always had.
+ *
+ * And the money of the payment: the one the call was agreed in (plans/182-a-hosts-own-currency.md, part 6), never
+ * the one her price is in today. The fee terms are those of her country for that money (rule 6): Australian
+ * dollars for a host in Australia have Stripe's price without the exchange.
  */
-export async function paymentTermsOfCall(tx: Tx, callId: string): Promise<PaymentTerms & MadeFor> {
-  const [call] = await tx.select({ hostId: schema.calls.hostId }).from(schema.calls).where(eq(schema.calls.id, callId));
-  return call ? paymentTermsOfHost(tx, call.hostId) : { ...paymentTermsFor("US"), sellerAccountId: null };
+export async function paymentTermsOfCall(tx: Tx, callId: string): Promise<PaymentTerms & MadeFor & { currency: PriceCurrency }> {
+  const [call] = await tx.select({ hostId: schema.calls.hostId, currency: schema.calls.currency }).from(schema.calls).where(eq(schema.calls.id, callId));
+  if (!call) return { ...paymentTermsFor("US"), sellerAccountId: null, currency: "usd" };
+  const currency = asPriceCurrency(call.currency);
+  return { ...(await paymentTermsOfHost(tx, call.hostId, currency)), currency };
 }
 
 /** Creates the payment record for a paid call (the call's own payment, for the whole booked time), fixing its terms and its way at this moment. */
@@ -54,6 +60,7 @@ export async function createPaymentForCall(
     coversUntil,
     pricePer15Cents: call.pricePer15Cents,
     bookedCents: bookedTotalCents(call.pricePer15Cents, bookedSeconds),
+    // Its terms, its way, and its money: the call's own (plans/182, part 6).
     ...(await paymentTermsOfCall(tx, call.id)),
   });
 }
