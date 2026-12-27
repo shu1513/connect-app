@@ -73,8 +73,8 @@ three of the four, her photo after connecting an account is the fourth and comes
   you work alone." On "My price", in the box on the Hosting page, and in the apps.
 - "My page is live" is the last screen of step 2: her page's address, "Look at my page" (her page as a customer
   sees it, in a new tab), "Share my link" (the Hosting page's own button), and "Continue" to step 3. She comes
-  to it after a sign-in that connected an account, from "Continue" on the account screen, and from "Continue" on
-  her hours when she has an account already. "Back" leads to her accounts. Only for a page that is open to
+  to it from "Continue" on the account screen, and from "Continue" on her hours when she has an account already.
+  (A sign-in that connected an account leads back to the account screen, where her photo now is: see below.) "Back" leads to her accounts. Only for a page that is open to
   everyone: asked for it before that (or with her page hidden) she gets the screen she is on. It is never where
   `/start` opens by itself: someone who comes back later lands on step 3, as before.
 - Apps: the "i" is the same. On the guided way after a new profile, the accounts screen is headed "Connect one
@@ -86,6 +86,31 @@ three of the four, her photo after connecting an account is the fourth and comes
 - Not built: a longer "i" that also says what a host who is a business owes her customers (lawyer file, section
   132); "(most common)" beside "Privately"; another wording of the question itself. The words of the "i" and of
   the new screen are English until the founder says "translate".
+
+**Her photo after connecting an account** (the founder, 27 December 2026: "so after the host links a social, then
+the profile picture thing appears. (before linking at least 1 social, maybe not have that profile picture thing
+appear)"; the fourth of "Build all four").
+
+- Before she has an account, the account screen has nothing about a photo.
+- When a host connects her Instagram account or her YouTube channel by signing in, and has no photo, the
+  account's public profile picture becomes her photo by itself. It is the very same step as the button "Use my
+  Instagram photo": the picture is checked before anyone sees it, a host whose photo was removed and reported
+  gets none, and it counts as one of her five tries a day. A photo she already has stays. This happens wherever
+  a host connects an account by signing in, so on her Hosting page too, not only on `/start`.
+- After the sign-in she is back on "Connect one of my accounts" (before this change: straight on to "My page is
+  live"). The screen now shows her account, her photo with a small "Change photo", and "Continue". "Change
+  photo" opens the ways to get another one in place: a button for each connected account that can give one, and
+  uploading a picture. Each comes back to this screen.
+- If no photo came (the picture did not pass the check, the network did not answer, or her account is at
+  TikTok), the screen shows her letter and the same ways, open. Nothing is said about why; the button she
+  presses then says it.
+- Apps: an account is connected on the website only, so the photo comes by itself there. On the guided accounts
+  screen, once she has an account, the app shows her photo (or her letter) with "Change photo", which opens the
+  app's own photo screen.
+- Not built: TikTok's picture by itself (Connect keeps no key from TikTok, so its picture needs a sign-in of
+  its own: "Use my TikTok photo" stands on the screen); the same for someone with no host profile (a customer
+  presses the button, plan 129); a sentence saying where the picture came from; "Remove" on this screen (it is
+  on her Hosting page and her Account page). Lawyer file, section 133.
 
 What she has is read afresh after every save, so a screen is never shown twice by mistake. Someone who connected
 an account as a customer before (plan 129) has one already: her page goes live when her profile is made, and

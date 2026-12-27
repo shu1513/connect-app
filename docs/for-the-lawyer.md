@@ -8722,3 +8722,36 @@ has no place for them, so the "i" says nothing about it until a lawyer has answe
    customers whether you offer calls as a business." and "Calls can be part of your work even if you
    work alone." The founder's wording was kept until a lawyer has read both. Which is right, or what
    should stand there?
+
+## 133. A host's photo is taken from her account by itself when she connects it (new, 27 December 2026; the founder's decision; built on the website)
+
+**What the founder asked for.** A new host should not have to upload a photo. "Take the picture from the
+Instagram, YouTube or TikTok account she connects", and show it "after the host links a social".
+
+**What was built.** When a host connects her Instagram account or her YouTube channel by signing in there, and
+she has no photo yet, Connect copies that account's public profile picture and makes it her photo. She presses
+nothing for it. It is the same step as the existing button "Use my Instagram photo", with all its rules: our copy
+of the picture is sent to the checking services (as the privacy page names them) before anyone sees it, and it is
+shown only if it passes; a host whose photo was removed and reported gets none. The photo then stands on her
+public page. Right after connecting she sees it on the screen "Connect one of my accounts", with "Change photo"
+beside it; "Remove" is on her Hosting page and her Account page. Nothing on the screen says where the picture
+came from.
+
+**What was not built.** TikTok (its picture can only be had at a second sign-in, which she starts herself with
+"Use my TikTok photo"). People with no host profile. Any sentence or question before the picture is taken.
+
+**Questions.**
+
+1. Until now a person pressed a button ("Use my Instagram photo") before a picture was taken from her account.
+   Now connecting the account is enough. Is connecting the account, on a screen that says nothing about a
+   photo, a good enough basis for copying her profile picture and showing it on her public page? Or must the
+   screen say so before she connects (one line), or ask?
+2. Before a first photo the phone apps ask "I agree" once (section on the photo agreement: our copy is sent to
+   the checking companies). The website asks nothing and points to the privacy page. With this change a picture
+   is sent to those companies with no press at all. Is the privacy page enough for that?
+3. Do Meta's and Google's rules for the sign-ins we use allow copying the profile picture this way, without a
+   separate request by the person each time? (Instagram: the public profile picture read with Connect's own
+   key. YouTube: the channel's picture from the YouTube Data API.)
+4. A profile picture can show another person, or be a picture someone else owns. With the button, the host
+   chose to use it. Now she has not chosen. Does that change who answers for it (the Host Agreement's promise
+   that her pictures are hers to use)?

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { connectInstagram, connectTikTok, connectYouTube } from "@/app/host/actions";
 import { AcceptSetup } from "@/components/accept-setup";
 import { ShareLink } from "@/components/copy-link";
+import { StartPhoto } from "./start-photo";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { HoursGrid } from "@/components/hours-grid";
 import { SitePage } from "@/components/site-page";
@@ -237,6 +238,8 @@ export default async function StartPage(props: PageProps<"/start">) {
             ))}
           </ul>
         )}
+        {/* Her photo, only once she has connected an account (the founder, 27 December 2026). */}
+        {facts.proven && <StartPhoto userId={user.id} name={profile?.displayName ?? user.name} changeLabel={said.screens.changePhoto} />}
         <div className="mt-6 space-y-3">
           {buttons
             .filter((button) => button.on)

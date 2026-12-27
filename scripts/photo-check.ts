@@ -12,6 +12,7 @@
  *
  * Usage: npx tsx scripts/photo-check.ts            (everything)
  *        npx tsx scripts/photo-check.ts --only=4   (one journey)
+ *        npx tsx scripts/photo-check.ts --app=http://localhost:3231   (the app on another port)
  */
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
@@ -52,7 +53,8 @@ async function main() {
   const RUN = randomUUID().slice(0, 8);
   const TAG = RUN.slice(0, 6);
   const MIN = 60_000;
-  const BASE = "http://localhost:3000";
+  // Where the app runs, for the journeys through its pages: `--app=http://localhost:3231` for one on another port.
+  const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice(6) ?? "http://localhost:3000";
   const GOOD = "https://scontent-test-1.xx.fbcdn.net/v/t51/photo.jpg?oe=1";
   const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice(7).split(",").map(Number);
   const startedAt = new Date();
@@ -2381,6 +2383,47 @@ async function main() {
     check("Ben removes the account: no host is shown it any more", await none(anna));
     await closing.closeAccount({ userId: cara.id, by: admin.id });
     check("Cara's account is closed: the host she asked is handed nothing", (await seenBy(anna, cara)).length === 0);
+  });
+
+  // ------------------------------------------------------------------------
+  // 18. Her photo by itself, right after a host connects an account (the founder, 27 December 2026)
+  // ------------------------------------------------------------------------
+  journey("A host connects an account: its picture becomes her photo by itself", async () => {
+    await settleDiary();
+    await fresh();
+    const { photoAfterConnecting } = await import("../src/lib/profiles/photo-after-connect");
+    /** What the return from a sign-in calls, with the stand-ins: `before` and `after` are how many of her accounts count. */
+    const connected = (host: Host, before: number, after: number, network: "instagram" | "youtube" = "instagram") =>
+      photoAfterConnecting(
+        { userId: host.id, network, before, after },
+        { read: async () => ({ kind: "picture", accountId: host.igNumber, address: GOOD }), fetch: async () => (fetched++, host.picture), services: standIns(), clock: now, diaryHosts: people },
+      );
+    const maya = await newHost({ bySignIn: true, spare: true });
+    forget();
+    await connected(maya, 1, 1);
+    check("a sign-in that connected no account: no photo, no try, nothing fetched", !(await photoOf(maya)) && (await triesOf(maya)).length === 0 && fetched === 0);
+    await connected(maya, 0, 1);
+    const first = await photoOf(maya);
+    const [line] = await triesOf(maya);
+    check("one account more and no photo: the account's picture is her photo, through the same check as a press (one try, one service asked)", first?.network === "instagram" && first.sourceNameKey === maya.igName && line?.result === "shown" && (await triesOf(maya)).length === 1 && fetched === 1 && asked.join() === "openai", { first: first?.network, line: line?.result, fetched, asked });
+    check("it is the photo her pages show", (await Photo.ownPhotoState(maya.id)).photo?.id === first?.id && (await Photo.photosOf([maya.id])).get(maya.id) === first?.id);
+    forget();
+    await connected(maya, 1, 2);
+    check("she has a photo already: connecting another account leaves it, and costs no try", (await photoOf(maya))?.id === first?.id && (await triesOf(maya)).length === 1 && fetched === 0);
+
+    // A picture the check refuses: she simply has none, and connecting the account is not held up.
+    const nora = await newHost({ bySignIn: true });
+    says.openai = "flagged";
+    const ended = await connected(nora, 0, 1).then(() => "came back", () => "threw");
+    check("a picture the check refuses: nothing thrown, no photo, and the try is written down as not accepted", ended === "came back" && !(await photoOf(nora)) && (await triesOf(nora)).map((row) => row.result).join() === "not_accepted", (await triesOf(nora)).map((row) => row.result));
+    says.openai = "clean";
+
+    // A host whose photo was removed and reported gets none this way either.
+    const olga = await newHost({ bySignIn: true });
+    await db.insert(photos).values({ userId: olga.id, network: "upload", sha256: `locked-${RUN}-${made}`, bytes: Buffer.from([255, 216, 255]), takenAt: now(), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3, lockedAt: now() });
+    forget();
+    await connected(olga, 0, 1);
+    check("a host whose photo was removed and reported: nothing is taken", (await Photo.ownPhotoState(olga.id)).photo === null && (await triesOf(olga)).length === 0 && fetched === 0);
   });
 
   // ------------------------------------------------------------------------

@@ -26478,6 +26478,39 @@ are three of the four; her photo after connecting an account is its own change.
   there. (7) The two lines of the "i" are the founder's choice; Astra's softer wording is in the lawyer file,
   section 132, question 4. (12) A share sheet that cannot be opened says nothing, as on the Hosting screen.
 
+
+## Her photo after connecting an account (27 December 2026)
+
+The fourth of the founder's "Build all four": "so after the host links a social, then the profile picture thing
+appears. (before linking at least 1 social, maybe not have that profile picture thing appear)".
+
+- **By itself** (`src/lib/profiles/photo-after-connect.ts`, `photoAfterConnecting`): called where a host's
+  sign-in at Instagram or Google comes back (the two `return` routes), with how many of her accounts counted
+  before and count now. One more, no photo, not locked, and Connect's key for that network set: `takePhoto`, the
+  same press as "Use my Instagram photo". It never throws and says nothing. Wherever a host connects by signing
+  in, so from the Hosting page too. TikTok: not possible without a sign-in of its own.
+- **The screen** (`src/app/start/start-photo.tsx`, drawn by the account screen of `/start` only when an account
+  of hers counts): with a photo, the photo and "Change photo" (`screens.changePhoto`), a `details` that opens the
+  ways in place; without one, her letter and the ways, open. The ways are the photo part's own forms, each with
+  `back=start` (the upload: `/photo?from=start`), so she comes back to `/start?at=account`
+  (`photoAddress("/start", …)`, `photoPageOf`; TikTok's sign-in remembers "start" in its own cookie). Nothing is
+  drawn for a host whose photo was removed and reported.
+- **After a sign-in started on `/start`** she is back on the account screen whether it connected an account or
+  not (`afterStartSignIn`); before, one account more led straight to "My page is live". `screenAfterSignIn` is
+  gone.
+- **Apps** (`mobile/src/app/hosting/accounts.tsx`): on the guided way, once she has an account, her photo (or
+  letter) with "Change photo" to the app's photo screen. The app cannot connect an account, so nothing is taken
+  by itself there. Also here, from CodeRabbit's check of the change before: a press on "Continue" whose answer
+  comes after she has left the screen leads nowhere.
+- **Not built, and why**: TikTok by itself (no key kept); customers (plan 129: they press the button); a
+  sentence saying where the picture came from, and any question before it is taken (the founder wants no
+  explaining text; lawyer file, section 133); "Remove" on this screen.
+- **Checks**: unit tests `photo-after-connect.test.ts` and, for the way back, `start-screens.test.ts`;
+  `scripts/photo-check.ts`, journey 18 (the real step against the database, with stand-ins for the network and
+  the checking services); `scripts/two-steps-check.ts` (no photo part before an account; with one, the ways
+  open; with a photo, "Change photo"). Not tried: a real sign-in at Instagram or Google on a test site, so the
+  two lines in the `return` routes that call it were read, not run.
+
 ## A call and its payment in the host's money (plan 182, part 6; 27 December 2026)
 
 Nothing changes for anyone yet: every host's price is in US dollars while the founder's switch is closed.

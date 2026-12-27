@@ -12,6 +12,7 @@ import { finishYouTubeLogin } from "@/lib/profiles/youtube-login";
 import { hostPartAddress } from "@/lib/profiles/host-part";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { isHost } from "@/lib/profiles/profiles";
+import { photoAfterConnecting } from "@/lib/profiles/photo-after-connect";
 import { afterStartSignIn, provenCount, takeStartBack } from "@/lib/profiles/start-back";
 import { requireUser } from "@/lib/session";
 import { viewerLanguage } from "@/lib/language";
@@ -32,7 +33,8 @@ export async function GET(request: NextRequest) {
   // Someone who is not logged in is sent to log in, and has to start again: from the Account page, which everyone has.
   const user = await requireUser("/account");
   const host = await isHost(user.id);
-  const provenBefore = fromStart && host ? await provenCount(user.id) : 0;
+  // How many of her accounts count before the sign-in is finished: one more afterwards is an account she has just connected.
+  const provenBefore = host ? await provenCount(user.id) : 0;
   const query = request.nextUrl.searchParams;
   const message = await finishYouTubeLogin({
     settings: youtubeSettings(),
@@ -50,7 +52,10 @@ export async function GET(request: NextRequest) {
   });
   // Where to is decided afterwards: someone who became a host while Google was answering finds the account in the list
   // on the Hosting page (the Account page of a host has no such list).
-  // Started on `/start` by a host: on to her next screen with one account more, otherwise back to "Connect one account".
-  if (fromStart && host) redirect(afterStartSignIn(message, provenBefore, await provenCount(user.id)));
+  // A host who has just connected an account and has no photo gets the account's picture as her photo, by itself and
+  // through the same check as "Use my … photo" (the founder, 27 December 2026; src/lib/profiles/photo-after-connect.ts).
+  if (host) await photoAfterConnecting({ userId: user.id, network: "youtube", before: provenBefore, after: await provenCount(user.id) });
+  // Started on `/start` by a host: back to "Connect one of my accounts", which shows the account, her photo and the way on.
+  if (fromStart && host) redirect(afterStartSignIn(message));
   redirect(host || (await isHost(user.id)) ? hostPartAddress("social", message) : photoAddress("/account", message));
 }

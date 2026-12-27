@@ -257,6 +257,8 @@ async function main() {
     const canConnect = accountScreen.status === 200;
     // "My page is live" (the founder, 27 December 2026) is only for a page that is open to everyone.
     const liveTooEarly = await send("/start?at=live", { jar: maya.jar });
+    // Her photo stands on that screen only once she has connected an account (the founder, same day).
+    if (canConnect) check("with no account yet, the screen has no photo and no \"Change photo\"", !accountScreen.text.includes("data-start-photo") && !words(accountScreen.text).includes("Change photo"));
     check("asked for \"My page is live\" before her page is: the screen she is on, not that one", canConnect ? screenOf(liveTooEarly.text) === "account" : sentOn(liveTooEarly, "/host"), `${liveTooEarly.status} ${liveTooEarly.to}`);
     const noAccount = await send("/host", { jar: maya.jar });
     // No "Getting started" box on the Hosting page since plans/183-hosting-rows-open-in-place.md: one green button for the step she is on.
@@ -298,6 +300,21 @@ async function main() {
       canConnect ? screenOf(accountAgain.text) === "account" && /href="\/start\?at=live"[^>]*data-start-continue="account"|data-start-continue="account"[^>]*href="\/start\?at=live"/.test(accountAgain.text) : screenOf(accountAgain.text) === "verify",
       `${accountAgain.status} ${screenOf(accountAgain.text)}`,
     );
+    if (canConnect) {
+      // No photo yet: her letter, and the ways to get one, each saying that it was pressed here. With a photo: the photo and "Change photo".
+      const photoPart = partOf(accountAgain.text, "data-start-photo=", "data-start-continue");
+      check(
+        "with an account, the screen has her photo's place: no photo yet, so the ways to get one, open, and each comes back to this screen",
+        accountAgain.text.includes('data-start-photo="none"') && photoPart.includes('action="/photo?from=start"') && !photoPart.includes("<details") && !words(photoPart).includes("Change photo") && !words(photoPart).includes("Remove"),
+        words(photoPart).slice(0, 200),
+      );
+      const [picture] = await db.insert(schema.hostPhotos).values({ userId: maya.id, network: "upload", sha256: `two-steps-${handle}`, bytes: Buffer.from([255, 216, 255]), takenAt: started, checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3 }).returning({ id: schema.hostPhotos.id });
+      const withPhoto = await send("/start?at=account", { jar: maya.jar });
+      const part = partOf(withPhoto.text, "data-start-photo=", "data-start-continue");
+      check("with a photo: the photo and a small \"Change photo\" that opens the same ways in place", withPhoto.text.includes('data-start-photo="has"') && words(partOf(part, "<summary", "</summary>")).includes("Change photo") && part.includes('action="/photo?from=start"'), words(part).slice(0, 200));
+      // Taken away again: the rest of this journey is about a host with no photo.
+      await db.delete(schema.hostPhotos).where(eq(schema.hostPhotos.id, picture.id));
+    }
     await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, maya.id));
     const liveHidden = await send("/start?at=live", { jar: maya.jar });
     check("a page she has hidden is not called live: asked for that screen, she is on step 3", screenOf(liveHidden.text) === "verify", `${liveHidden.status} ${screenOf(liveHidden.text)}`);
