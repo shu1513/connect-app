@@ -91,6 +91,15 @@ three steps, with the same names, ticks and green line. The apps' own sign-up sc
 it from "Start" (the page "Become a host" is a page of the website), so the app cannot know that a person signing
 up wants to host. A phone app from before part 2 keeps its two lines.
 
+**Part 2 as built (26 December 2026).** The server sends the three steps beside the two (`start.three` in the
+answer of `/api/app/hosting`: each with its place, "done", "now" or "later", its name, and what a screen reader
+is told). An app that knows them draws them (`mobile/src/ui/big-steps.tsx`): the circle with a tick or the
+number, the line to the next, the name; under "Set up my profile" and under the third step stand the same buttons
+as before. An app from before part 2 does not read `three` and draws its two lines; a server from before part 2
+sends none, and the new app then draws the two lines too. Seen on the iPhone simulator with a new account: her
+account ticked, "Set up my profile" the step she is on with the button "My host profile", the third to come.
+Not looked at on the Android test phone: the screen is the same code, and nothing in it is the phone's own.
+
 ## How it is built (part 1)
 
 - **The names** are words of the Hosting page's area (`src/lib/home/hosting-frame-words.ts`): "Set up my profile"
