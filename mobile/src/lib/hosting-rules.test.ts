@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, bytesOf, changeBody, consentKey, countryStartOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn } from "./hosting-rules";
+import { applyBody, bytesOf, changeBody, consentKey, countryStartOf, guidedAfter, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -150,6 +150,32 @@ describe("the form", () => {
     expect(isHosting(hosting())).toBe(true);
     expect(isHosting(guessed(listed))).toBe(true);
     expect(isHosting(guessed(7))).toBe(false);
+  });
+
+  it("her page's address starts with the free one the server made from her name; empty from an older server, and for a host", () => {
+    const withStart = (start: string | undefined, more: Partial<AppHosting> = {}) => hosting({ ...more, form: { ...hosting().form, handle: { ...hosting().form.handle, ...(start === undefined ? {} : { start }) } } });
+    expect(startOf(withStart("hana_ito")).handle).toBe("hana_ito");
+    expect(startOf(withStart(undefined)).handle).toBe("");
+    expect(startOf(withStart("")).handle).toBe("");
+    expect(startOf(withStart("hana_ito", { profile })).handle).toBe("");
+  });
+
+  it("after a new profile, Continue leads to her accounts, then her hours, each only while her page lacks it", () => {
+    const lacking = (missing: ("profile" | "accounts" | "calendar")[], more: Partial<AppHosting> = {}) => {
+      const base = hosting(more);
+      const two = { steps: [{ key: "page" as const, done: missing.length === 0, line: "1.", note: null, missing }, { key: "accept" as const, done: false, line: "2.", note: null, missing: [] }], link: null, idNeeded: null, accept: null };
+      return { ...base, start: { title: "Getting started", intro: "", onWebsite: "", steps: [], two } } as unknown as AppHosting;
+    };
+    const accounts = { title: "My social media accounts" } as unknown as AppHosting["accounts"];
+    expect(guidedAfter(lacking(["accounts", "calendar"], { accounts }), "profile")).toBe("/hosting/accounts");
+    // (No accounts part to open: on to her hours.)
+    expect(guidedAfter(lacking(["accounts", "calendar"], { accounts: null }), "profile")).toBe("/hosting/calendar");
+    expect(guidedAfter(lacking(["calendar"], { accounts }), "profile")).toBe("/hosting/calendar");
+    expect(guidedAfter(lacking(["accounts", "calendar"], { accounts }), "accounts")).toBe("/hosting/calendar");
+    expect(guidedAfter(lacking(["accounts"], { accounts }), "accounts")).toBeNull();
+    expect(guidedAfter(lacking([], { accounts }), "profile")).toBeNull();
+    // A server from before the two steps says nothing about what is missing: back to the Hosting screen.
+    expect(guidedAfter(hosting({ accounts }), "profile")).toBeNull();
   });
   it("takes the fee sentences for a picked country, by country, and an answer without them (plans/78, part 6)", () => {
     const withFees = (countryFees: unknown) => hosting({ form: { ...hosting().form, countryFees } as AppHosting["form"] });

@@ -2817,7 +2817,12 @@ export type AppHosting = {
     tickWhole?: string | null;
     forGood: string;
     name: { min: number; max: number; hint: string; start: string };
-    handle: { min: number; max: number; hint: string };
+    /**
+     * `start`: what the field of her page's address starts with, for someone who applies: an address made from her
+     * name that nobody has (plans/181-steps-on-their-own-pages.md), or "" when none could be made. She can change
+     * it. "" for a host; absent from a server older than this, and the field starts empty.
+     */
+    handle: { min: number; max: number; hint: string; start?: string };
     about: { max: number };
     countries: AppChoice[];
     /**

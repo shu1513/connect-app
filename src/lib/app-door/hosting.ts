@@ -47,7 +47,7 @@ import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { photoPartSaid } from "@/lib/profiles/photo-said";
 import { HOST_LANGUAGES, languageNames, MAX_LANGUAGES } from "@/lib/profiles/languages";
-import { ABOUT_MAX, countsForLive, isShownToOthers, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
+import { ABOUT_MAX, countsForLive, freeHandleFor, isShownToOthers, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { youtubeSignInOn } from "@/lib/profiles/youtube";
@@ -229,7 +229,8 @@ export async function hostingFor(
       tickWhole: hostTickSaid(terms, agreements.map((one) => one.title), language, "app"),
       forGood: mine.said.handleForGood,
       name: { min: NAME_MIN, max: NAME_MAX, hint: "", start: profile ? profile.displayName : person.name },
-      handle: { min: HANDLE_MIN, max: HANDLE_MAX, hint: mine.said.handleHint },
+      // Her page's address comes filled in, with one made from her name that is free, as on the website (plans/181).
+      handle: { min: HANDLE_MIN, max: HANDLE_MAX, hint: mine.said.handleHint, start: profile ? "" : ((await freeHandleFor(person.name)) ?? "") },
       about: { max: ABOUT_MAX },
       countries: countryChoicesIn(hostCountries(sixOpen), language).map((country) => ({ value: country.code, label: country.name })),
       // Shown as soon as a country is picked, before she applies: the fee of the six (plans/78, part 6), and for every country abroad its currency.
