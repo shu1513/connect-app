@@ -27,6 +27,11 @@ export const BECOME_PATH = "/become-a-host";
 /** Where every button leads in the end: the Hosting page. A visitor is carried there through sign-up or sign-in. */
 const HOSTING = "/host";
 export const BECOME_SIGN_UP = `/signup?next=${encodeURIComponent(HOSTING)}`;
+/**
+ * Whether the page a person is carried to after signing up is the Hosting page, as it is for someone who pressed
+ * "Start": then the three large steps stand beside the form (plans/180-three-large-steps.md).
+ */
+export const leadsToHosting = (next: string): boolean => next === HOSTING;
 export const BECOME_SIGN_IN = `/login?next=${encodeURIComponent(HOSTING)}`;
 
 /** The made-up call of the page's pictures: Sam books one hour with Maya, whose price is $25.00 for 15 minutes. */

@@ -108,6 +108,35 @@ up wants to host. A phone app from before part 2 keeps its two lines.
   `data-start-missing`, `data-start-note` and `data-start-link`; the new first step is `data-start-step="account"`.
   The check scripts that read the two sentences (`two-steps-check`, `journey-check`) are changed to read the names.
 
+## Astra's check of the plan (gpt-6.3-astra, high; 26 December 2026)
+
+"The plan is sound overall", with four points. All four were taken:
+
+1. *A host who is only asked to accept new terms would see "Create my account" as the step she is on.* The
+   welcome step also serves a returning person who owes new terms or a new Host Agreement, and she arrives there
+   on her way to her Hosting page. The steps stand on the welcome step only at the last step of signing up
+   (`welcomeKind` is "last"). "Check your email" shows them only to someone who is not signed in with a confirmed
+   email.
+2. *A unit test pins `startReadings(` in the Hosting page, and the check script asks for exactly two steps and
+   the class of the old green dot.* The page still reads the two steps with `startReadings` (for what is done,
+   what is missing and the note); `two-steps-check` now asks for three steps, the tick and the names.
+3. *The third name needs to know whether she charges.* A host whose payouts are approved and a host with no
+   price both have nothing open for payouts. `needsPayouts` says it from her price, and `startPlan` uses the same.
+4. *The real "Start" journey needs a check.* `journey-check` now opens the sign-up form, "Check your email" and
+   the welcome step on the way to hosting and expects the three steps, and expects none on the same three pages
+   without that way.
+
+## Asked by the founder while part 1 was being built: step 2 on its own page
+
+26 December 2026: "right now after the person do the email verification … that link takes them to the host page.
+so I want that to change. instead of that link take them to hosting page, they should take them back to this very
+page but on step 2 right? so step 2 gets its own fill in your profile info plus linking handles, set your price and
+hours yes? with a simpler UI? the host page is a disaster really with too many things cramped on it".
+
+Not in part 1. Part 1 leaves the link as it is: it leads to her Hosting page, where the three steps stand in
+"Getting started". A page of its own for step 2 is a part of its own; the founder is shown a picture of it first
+and it is planned here before it is built.
+
 ## Not built, and why
 
 - **Another address for "Become a host".** The founder: "probably we should not use 'become-a-host' for the url

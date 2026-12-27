@@ -6,8 +6,12 @@ import { say } from "@/lib/home/say";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
 import { SitePage } from "@/components/site-page";
+import { StartSteps } from "@/components/start-steps";
+import { leadsToHosting } from "@/lib/profiles/become-words";
+import { threeStepsSaid } from "@/lib/profiles/three-steps";
 import { warm } from "@/components/warm-ui";
 import { returnPath } from "@/lib/safe-next";
+import { getSignedIn } from "@/lib/session";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: words(await viewerLanguage(), "sign-in").checkTitle };
@@ -20,8 +24,11 @@ export default async function CheckEmailPage(props: PageProps<"/check-email">) {
   const said = words(language, "sign-in");
   const way = words(language, "on-the-way");
   const hostName = (await bookingWayOf(next))?.hostName ?? null;
+  // (Not for someone who is signed in with a confirmed email and opens this page again: her account is made.)
+  const making = !(await getSignedIn())?.emailVerified;
   return (
-    <SitePage bare className={warm.auth}>
+    // Someone who pressed "Start" on "Become a host" sees the three large steps here too: her account is not usable before she has pressed the link in the email (plans/180-three-large-steps.md).
+    <SitePage bare className={warm.auth} beside={making && leadsToHosting(next) ? <StartSteps beside steps={threeStepsSaid(language, null)} label={words(language, "hosting").startTitle} /> : undefined}>
       <h1 className={warm.title}>{said.checkTitle}</h1>
       {/* The link signs the person in and leads on by itself (plans/147-sign-up-to-book.md): where to, is said here. */}
       <p className="mt-4 text-sm">{hostName ? say(way.checkEmailBooking, { host: hostName }, language) : way.checkEmail}</p>

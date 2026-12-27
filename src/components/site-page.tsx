@@ -45,6 +45,9 @@ export const LEGAL_LINKS = [
  * have no frame: the live call, where a bar would invite leaving the call by accident, and the
  * visitor's front page, which draws its own top bar and footer (src/app/page.tsx).
  *
+ * `beside` is for the three large steps of starting out (plans/180-three-large-steps.md): they stand with the
+ * page's card, at its left on a computer and above it on a phone (warm-ui.css).
+ *
  * On a phone (under 640 pixels wide) the bar is one line (plans/75-easier-to-use.md, choices J and K). A
  * signed-in person's links, name and "Sign out" fold behind one button, "Menu"; each link is on the page once, and
  * the styles show the row or the folded list (warm-ui.css). A visitor's "Find a host" is left out there: "Connect"
@@ -53,11 +56,18 @@ export const LEGAL_LINKS = [
  * Everyone who is signed in is greeted in the bar, on the home page only (21 December 2026); a host has the "Available now" slide there on
  * every page, beside the greeting (plans/89-available-now-everywhere.md). On a phone both stand in a second line under the bar.
  */
-export async function SitePage({ bare = false, home = false, className, children }: { bare?: boolean; /** The home page: the only one that greets by name (the founder, 21 December 2026: less to read). */ home?: boolean; className: string; children: React.ReactNode }) {
+export async function SitePage({ bare = false, home = false, className, beside, children }: { bare?: boolean; /** The home page: the only one that greets by name (the founder, 21 December 2026: less to read). */ home?: boolean; className: string; /** Stands with the page's card: at its left on a computer, above it on a phone (the three large steps, plans/180-three-large-steps.md). */ beside?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className={`${warm.root} ${warm.page}`}>
       <SiteHeader bare={bare} home={home} />
-      <main className={className}>{children}</main>
+      {beside ? (
+        <div className={warm.withSteps}>
+          {beside}
+          <main className={className}>{children}</main>
+        </div>
+      ) : (
+        <main className={className}>{children}</main>
+      )}
       <SiteFooter />
     </div>
   );

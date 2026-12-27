@@ -20,7 +20,7 @@ import { languageNames } from "@/lib/profiles/languages";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
 import { countrySaidIn } from "@/lib/profiles/country-said";
 import { hostBoxSaid, hostTickSaid } from "@/lib/profiles/host-terms-words";
-import { startReadings, startShown } from "@/lib/home/hosting-frame-words";
+import { needsPayouts, startReadings, startShown, type StartReading } from "@/lib/home/hosting-frame-words";
 import { AGREEMENT_PLACES } from "@/lib/home/welcome-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { say } from "@/lib/home/say";
@@ -80,6 +80,8 @@ import {
   startPayoutSetup,
 } from "./actions";
 import { AcceptSetup } from "@/components/accept-setup";
+import { StartSteps } from "@/components/start-steps";
+import { threeStepsSaid } from "@/lib/profiles/three-steps";
 import { ShareLink } from "@/components/copy-link";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
@@ -251,9 +253,10 @@ export default async function HostPage(props: PageProps<"/host">) {
   // Less to read (the founder, 21 December 2026): the part is drawn only when there is something to do in it, or a
   // video to remove. "Not open yet." with nothing under it is not a part.
   const introShown = Boolean(intro) && (Boolean(intro?.videoKey) || (intro?.channel ? introOpen : youtubeOn));
-  // "Getting started" in two steps (plans/176-two-steps-to-start.md, part 1). The list's own words are the app's too
-  // (src/lib/home/hosting-frame-words.ts); where the links of step 1 lead, and what they are called, is this page's:
-  // each by the name its place already has.
+  // "Getting started": the two steps of plans/176-two-steps-to-start.md, part 1, which the page draws as the second
+  // and third of three large steps (plans/180-three-large-steps.md, further down). The rule is the app's too
+  // (src/lib/home/hosting-frame-words.ts); where the links of "Set up my profile" lead, and what they are called, is
+  // this page's: each by the name its place already has.
   const startFacts = { status: profile?.status ?? null, identityPassed: identity.passed, proven, paused: Boolean(user.paused), underage: identity.underage, paid, payoutsReady: settings.payoutsReady, hasHours: anyHours };
   const steps = startReadings(startFacts, said.steps, language);
   const startOpen = startShown(startFacts, steps);
@@ -267,6 +270,48 @@ export default async function HostPage(props: PageProps<"/host">) {
   // "Getting started" shows it under step 1, the line "Your page is public: …" under "My host profile" is not drawn.
   const linkInStart = startOpen && Boolean(shareSaid) && steps.some((step) => step.key === "page" && step.done);
   const projectsOn = await projectsOnFor(user.id);
+  // The three large steps (plans/180-three-large-steps.md): "Create my account", which she has done, then the two
+  // steps above under the names the founder gave them (26 December 2026). The two sentences of plans/176 are not
+  // drawn any more: the names stand in their place. What there is to press for a step stands under its name.
+  const three = threeStepsSaid(language, steps, needsPayouts(startFacts));
+  const underStep = (step: StartReading | undefined) =>
+    step && (
+      <>
+        {/* "Set up my profile": a link for each thing that is still missing. */}
+        {step.key === "page" && (step.missing ?? []).length > 0 && (
+          <p className="flex flex-wrap gap-x-4" data-start-missing>
+            {(step.missing ?? []).map((what) => (
+              <Link key={what} href={missingLinks[what][0]} className="inline-flex min-h-11 items-center underline underline-offset-2">
+                {missingLinks[what][1]}
+              </Link>
+            ))}
+          </p>
+        )}
+        {/* Only while something keeps her page from showing. */}
+        {step.note && (
+          <p className="mt-1 opacity-80" data-start-note>
+            {step.note}
+          </p>
+        )}
+        {/* Her link, to share: people can already ask her (plans/176, part 1). While it stands here, it does not stand under her profile. */}
+        {step.key === "page" && step.done && shareSaid && profile && (
+          <p className="mt-1" data-start-link>
+            <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
+              {hostPageAddress(profile.handle)}
+            </Link>{" "}
+            <ShareLink address={hostPageAddress(profile.handle)} said={shareSaid} />
+          </p>
+        )}
+        {/* "Verify who I am and set up payouts": the one button, or the line about an ID check that is under way or has no tries left. */}
+        {step.key === "accept" && !step.done && acceptNeeds && (
+          <div className="mt-2 space-y-2">
+            {acceptNeeds.idStand !== "passed" && acceptNeeds.idStand !== "to_do" && <HostIdNeeded stand={acceptNeeds.idStand} line="toUse" next="/host" />}
+            {/* Not for a paused account: the press would only lead to the page about the pause, which the line above the list names. */}
+            {!user.paused && <AcceptSetup needs={acceptNeeds} from="host" />}
+          </div>
+        )}
+      </>
+    );
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
@@ -313,59 +358,11 @@ export default async function HostPage(props: PageProps<"/host">) {
       {startOpen && (
         <section className="mt-6 rounded border border-blue-600 p-4 text-sm" data-getting-started>
           <h2 className="text-base font-semibold">{said.startTitle}</h2>
-          {/* (No sentence above the two steps: the founder, 25 December 2026, on "You need step 2 to accept a call.": "it is as if you don't need step 1".) */}
-          <ol className="mt-3 space-y-3">
-            {steps.map((step) => (
-              <li key={step.key} className="flex gap-2" data-start-step={step.key} data-start-done={step.done ? "yes" : "no"}>
-                {/* A done step: a green dot with a tick in it (the founder, 25 December 2026). One still to do: a ring of the same size. */}
-                <span
-                  aria-hidden
-                  className={
-                    step.done
-                      ? "mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-green-700 text-[10px] font-bold leading-none text-white"
-                      : "mt-0.5 inline-block h-4 w-4 shrink-0 rounded-full border border-current opacity-50"
-                  }
-                >
-                  {step.done ? "✓" : null}
-                </span>
-                <div className="min-w-0">
-                  {/* One whole sentence for each reading of a step, counted: what only a screen reader is told stands inside it, marked. */}
-                  <p>
-                    <Marked sentence={step.said} marks={{ sr: (label) => <span className="sr-only">{label}</span> }} />
-                  </p>
-                  {/* Step 1: a link for each thing that is still missing. */}
-                  {step.key === "page" && (step.missing ?? []).length > 0 && (
-                    <p className="flex flex-wrap gap-x-4" data-start-missing>
-                      {(step.missing ?? []).map((what) => (
-                        <Link key={what} href={missingLinks[what][0]} className="inline-flex min-h-11 items-center underline underline-offset-2">
-                          {missingLinks[what][1]}
-                        </Link>
-                      ))}
-                    </p>
-                  )}
-                  {/* Only while something keeps her page from showing. */}
-                  {step.note && <p className="opacity-80" data-start-note>{step.note}</p>}
-                  {/* Her link, to share: people can already ask her (plans/176, part 1). While it stands here, it does not stand under her profile. */}
-                  {step.key === "page" && step.done && shareSaid && profile && (
-                    <p className="mt-1" data-start-link>
-                      <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
-                        {hostPageAddress(profile.handle)}
-                      </Link>{" "}
-                      <ShareLink address={hostPageAddress(profile.handle)} said={shareSaid} />
-                    </p>
-                  )}
-                  {/* Step 2: the one button, or the line about an ID check that is under way or has no tries left. */}
-                  {step.key === "accept" && !step.done && acceptNeeds && (
-                    <div className="mt-2 space-y-2">
-                      {acceptNeeds.idStand !== "passed" && acceptNeeds.idStand !== "to_do" && <HostIdNeeded stand={acceptNeeds.idStand} line="toUse" next="/host" />}
-                      {/* Not for a paused account: the press would only lead to the page about the pause, which the line above the list names. */}
-                      {!user.paused && <AcceptSetup needs={acceptNeeds} from="host" />}
-                    </div>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
+          {/* (No sentence above the steps: the founder, 25 December 2026, on "You need step 2 to accept a call.": "it is as if you don't need step 1".) */}
+          {/* The three large steps (plans/180-three-large-steps.md): a done step has a white tick in a green circle. */}
+          <div className="mt-4">
+            <StartSteps steps={three.map((big) => ({ ...big, under: underStep(steps.find((step) => step.key === big.key)) }))} />
+          </div>
         </section>
       )}
 

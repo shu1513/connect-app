@@ -12,6 +12,9 @@ import { getSignedIn } from "@/lib/session";
 import { finishSignUp } from "./actions";
 import { acceptedBefore, welcomeAgreements } from "@/lib/welcome";
 import { SitePage } from "@/components/site-page";
+import { StartSteps } from "@/components/start-steps";
+import { leadsToHosting } from "@/lib/profiles/become-words";
+import { threeStepsSaid } from "@/lib/profiles/three-steps";
 import { warm } from "@/components/warm-ui";
 import { switches } from "@/lib/safety/switches";
 import { words } from "@/words/areas";
@@ -58,11 +61,14 @@ export default async function WelcomePage(props: PageProps<"/welcome">) {
   const returning = await acceptedBefore(person.id);
   // What this person is asked to accept, and the step's words for it: the same rule the phone app's address asks.
   const agreements = welcomeAgreements(person.owes, new Date());
-  const step = welcomeSaid(said, welcomeKind(person.owes, returning), person.name, language);
+  const kind = welcomeKind(person.owes, returning);
+  const step = welcomeSaid(said, kind, person.name, language);
   const deletion = (await switches()).accountDeletion;
 
   return (
-    <SitePage bare className={warm.auth}>
+    // Someone who pressed "Start" on "Become a host" and then "Continue with Google" or "Continue with Facebook" never sees the form: she sees the three large steps here, the first one the step she is on (plans/180-three-large-steps.md).
+    // (Only at the last step of signing up: a host who is asked to accept new terms on her way to her Hosting page made her account long ago.)
+    <SitePage bare className={warm.auth} beside={kind === "last" && leadsToHosting(next) ? <StartSteps beside steps={threeStepsSaid(language, null)} label={words(language, "hosting").startTitle} /> : undefined}>
       <h1 className={warm.title}>{step.title}</h1>
       <p className="mt-2 text-sm opacity-70">{step.intro}</p>
 
