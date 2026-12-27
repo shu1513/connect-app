@@ -133,6 +133,7 @@ async function main() {
   const { youtubeSignInOn } = await import("../src/lib/profiles/youtube");
   const { instagramSignInOn } = await import("../src/lib/profiles/instagram");
   const { LAST_CONFIRMED_ACCOUNT } = await import("../src/lib/profiles/profiles");
+  const { handleKey, handleProblem, suggestedHandle } = await import("../src/lib/profiles/handles");
   const { currentVersion, versionHref } = await import("../src/legal/versions");
   const { STALE_AGREEMENTS } = await import("../src/legal/accept");
 
@@ -204,7 +205,7 @@ async function main() {
     check("the form's limits and sentences are the server's: the name starts as the person's own, the price at $20", empty.form.name.start === hana.name && empty.form.price.start === "20.00" && empty.form.price.label === PROFILE_SAID.priceLabel && empty.form.handle.min === 3 && empty.form.handle.max === 30 && empty.form.countries.length > 20 && empty.form.languages.length > 40 && empty.form.languagesMost === 5);
     // Her page's address comes filled in (plans/181-steps-on-their-own-pages.md): made from her name, valid, and nobody's.
     const offered = empty.form.handle.start ?? "";
-    check("her page's address starts filled in: made from her name, allowed as an address, and one that nobody has", /^[a-z0-9_]{3,30}$/.test(offered) && offered.startsWith(hana.name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 8)) && (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.handle, offered))).length === 0, offered);
+    check("her page's address starts filled in: made from her name, allowed as an address, and one that nobody has", handleProblem(offered) === null && [1, 2, 3, 4, 5, 6, 7, 8, 9].some((count) => suggestedHandle(hana.name, count) === offered) && (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.handleKey, handleKey(offered)))).length === 0, offered);
     check("the two rules as they stand for someone new: free cancelling any time, anyone may ask", empty.rules.cancel.chosen === 0 && empty.rules.cancel.choices.length === 4 && empty.rules.verified.on === false);
     check("reading wrote nothing: no settings row was made", (await settingsOf(hana)) === undefined);
     // Her own country is shown first on the form (the founder, 4 December 2026): from her time zone, as her phone reported it.

@@ -64,6 +64,8 @@ export default function HostProfileScreen() {
   const latest = useRef<{ form: ProfileForm | null; page: AppHosting | null }>({ form: null, page: null });
   /** The form that was last on the screen was the one for applying. */
   const wasApplying = useRef(false);
+  /** The server has answered that her new profile is made: the rest of the app was already told. */
+  const confirmed = useRef(false);
   useEffect(() => {
     latest.current = { form, page };
     if (page) wasApplying.current = page.profile === null;
@@ -77,12 +79,17 @@ export default function HostProfileScreen() {
       if (mine !== newest.current) return true;
       if (answer.ok && isHosting(answer.data)) {
         const fresh = answer.data;
-        // An application whose answer was lost is found here: the person is told that it is on file, the form becomes
-        // the one for changing it, and the rest of the app learns that they are a host now.
+        // A new profile is found here: after the server's own answer to "Create my host profile", or, when that
+        // answer was lost, by this reading alone. Either way she is told that it is on file and led on with
+        // "Continue" (plans/181); the form becomes the one for changing it, and the rest of the app learns that
+        // she is a host now (once: after the server's own answer it was told already).
         if (wasApplying.current && fresh.profile !== null) {
-          setSaid(fresh.profile.words);
+          const words = fresh.profile.words;
+          wasApplying.current = false;
           setForm(startOf(fresh));
-          void askOpening();
+          if (!confirmed.current) void askOpening();
+          setApplied(true);
+          setDone((now) => now ?? words);
         } else setForm((now) => (keep && now ? { ...now, agreed: false, country: fresh.form.countries.some((one) => one.value === now.country) ? now.country : "" } : startOf(fresh)));
         setPage(fresh);
         setProblem(null);
@@ -115,13 +122,24 @@ export default function HostProfileScreen() {
   if (done) {
     // After a new profile the app leads on, as the website's small screens do: her accounts, then her hours, then the
     // Hosting screen, where the button of step 3 stands. (This screen makes way for the next: "back" from there is
-    // the Hosting screen, not a form that is sent already.)
-    const next = applied && page?.profile ? guidedAfter(page, "profile") : null;
+    // the Hosting screen, not a form that is sent already.) Where "Continue" leads is known once the screen has
+    // read how things stand with her new profile: until then the button waits, and a reading that failed can be
+    // tried again.
+    const fresh = applied && page?.profile ? page : null;
+    const next = fresh ? guidedAfter(fresh, "profile") : null;
     return (
       <Page>
         <Title>{own.title}</Title>
         <Notice>{done}</Notice>
-        {next ? <Button label={goOn} onPress={() => router.replace({ pathname: next, params: { guided: "1" } })} /> : <Button label={applied ? goOn : own.backToHosting} onPress={applied ? () => router.dismissTo("/hosting") : back} />}
+        {!applied ? (
+          <Button label={own.backToHosting} onPress={back} />
+        ) : fresh ? (
+          <Button label={goOn} onPress={() => (next ? router.replace({ pathname: next, params: { guided: "1" } }) : router.dismissTo("/hosting"))} />
+        ) : problem ? (
+          <Problem words={problem} onRetry={() => void read(true)} />
+        ) : (
+          <Button label={goOn} busy disabled onPress={() => undefined} />
+        )}
       </Page>
     );
   }
@@ -155,12 +173,14 @@ export default function HostProfileScreen() {
     if (answer.ok && typeof answer.data?.said === "string") {
       // A profile's state decides what the rest of the app offers: someone who has just applied is a host from now on.
       void askOpening();
-      // After a new profile the screen reads how things stand now: what "Continue" leads to depends on it.
-      if (shown.profile === null) {
-        await read(true);
-        setApplied(true);
-      }
       setDone(answer.data.said);
+      // After a new profile she is told at once, and the screen reads how things stand now: what "Continue" leads
+      // to depends on it.
+      if (shown.profile === null) {
+        confirmed.current = true;
+        setApplied(true);
+        void read(true);
+      }
     } else {
       setSaid(answer.ok ? unreachable() : answer.message);
       // The tick is cleared at once: it was for the documents as they were shown. What is allowed and which

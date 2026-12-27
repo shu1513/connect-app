@@ -325,6 +325,21 @@ to the Hosting screen with the button of step 3.
 **Not checked.** An Android phone; a screen reader; an app from before this against the new server by hand (the
 check script reads the same answer an old app reads).
 
+**Astra's check of the code (gpt-6.3-astra, high; 26 December 2026).** Its verdict was "not sound", with four
+points, all taken:
+
+1. *If the reading after a new profile failed, "Continue" went straight to the Hosting screen, past her accounts
+   and hours; and a slow reading held back "Your host profile is saved".* She is now told at once; "Continue"
+   waits until the screen knows how things stand, and a reading that failed can be tried again there.
+2. *A profile that was made while the server's answer was lost showed the form for changing it, with no
+   "Continue".* The reading that finds the new profile now leads to the same screen with "Continue".
+3. *The rest of the app was told twice that she is a host now, and the second telling could undo the first.* Once.
+4. *The check script's test of the offered address was too loose.* It now uses the app's own rule for an address,
+   the suggestion made from her name, and the same comparison the database uses for "taken".
+
+After the fixes: the phone project's types, lint and tests, `app-hosting-check`, and the walk on the simulator
+once more with a second new account.
+
 ## How it is built
 
 - `src/app/start/page.tsx`: reads the same facts as "Getting started" (`startFacts`, `startPlan`,
