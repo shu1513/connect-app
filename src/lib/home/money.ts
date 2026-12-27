@@ -20,7 +20,7 @@
  * it, so that a dollar that is not a US dollar says whose it is. A money that is not here is written with its
  * three capital letters and a space ("SGD 25.10", "CHF 14.02").
  */
-const MARKS: Record<string, string> = { usd: "$", aud: "A$", nzd: "NZ$", hkd: "HK$", cad: "CA$", gbp: "£", eur: "€", jpy: "¥" };
+const MARKS = new Map([["usd", "$"], ["aud", "A$"], ["nzd", "NZ$"], ["hkd", "HK$"], ["cad", "CA$"], ["gbp", "£"], ["eur", "€"], ["jpy", "¥"]]);
 
 /**
  * The moneys Stripe counts in whole units, with nothing smaller (docs.stripe.com/currencies, "Zero-decimal
@@ -47,5 +47,5 @@ export function moneyText(cents: number, currency: string = "usd"): string {
   const abs = Math.abs(Math.round(cents));
   const whole = String(Math.floor(abs / unit)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   const number = places === 0 ? whole : `${whole}.${String(abs % unit).padStart(places, "0")}`;
-  return `${cents < 0 ? "-" : ""}${MARKS[code] ?? `${code.toUpperCase()} `}${number}`;
+  return `${cents < 0 ? "-" : ""}${MARKS.get(code) ?? `${code.toUpperCase()} `}${number}`;
 }

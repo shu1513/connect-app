@@ -26215,5 +26215,7 @@ plans/181-steps-on-their-own-pages.md, "Part 1 on the website, as built".
 - Astra checked the code (gpt-6.3-astra, high): the US dollar side sound; taken from it: the forint path above,
   the refusal by the list (not by what the table holds, which let "constructor" through), the top price of a
   host's own, the frozen limits, an honest old-writing test, and two comments that claimed too much.
+- CodeRabbit was at its review limit, so I read the change myself: the table of marks in `money.ts` had the same
+  weakness Astra found in the limits ("constructor" was taken for a mark); it is a `Map` now, with a test.
 - The Stripe tries of that day (a dispute, a member's month, the smallest and largest charge, collecting, a
   payment that comes back) are written in `plans/182-a-hosts-own-currency.md`, "The second try".

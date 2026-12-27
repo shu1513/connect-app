@@ -38,6 +38,8 @@ describe("an amount as it is written (plans/61; plans/182, part 1)", () => {
     expect(moneyText(2510, "sgd")).toBe("SGD 25.10");
     expect(moneyText(1402, "chf")).toBe("CHF 14.02");
     expect(moneyText(-1402, "sek")).toBe("-SEK 14.02");
+    // Letters that are no money at all are written the same plain way, never as something of the language's own.
+    expect(moneyText(1402, "constructor")).toBe("CONSTRUCTOR 14.02");
   });
 
   it("the yen has no cents: the amount is whole yen", () => {
