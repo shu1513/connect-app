@@ -540,6 +540,13 @@ describe("the box under her calendar says the price when it is not the one the c
   it("says its own price when her price, or its money, changed after the page was read", () => {
     expect(priceIsNews("$50.00", "$60.00 for 30 minutes")).toBe(true);
     expect(priceIsNews("A$50.00", "$50.00 for 30 minutes")).toBe(true);
+    // The same number in another money, or inside a larger amount, is not the amount that was shown.
+    expect(priceIsNews("$50.00", "A$50.00 for 30 minutes")).toBe(true);
+    expect(priceIsNews("$50.00", "30 Minuten für A$50.00")).toBe(true);
+    expect(priceIsNews("$50.00", "$150.00 for 30 minutes")).toBe(true);
+    expect(priceIsNews("$50.00", "$50.005 for 30 minutes")).toBe(true);
+    expect(priceIsNews("$5.00", "$5.00 for 5 minutes")).toBe(false);
+    expect(priceIsNews("$50.00", "$50.00.")).toBe(false);
   });
   it("a page that wrote no price for the length asks for nothing", () => {
     expect(priceIsNews(undefined, "$50.00 for 30 minutes")).toBe(false);
