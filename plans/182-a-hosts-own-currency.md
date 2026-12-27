@@ -24,7 +24,10 @@ Yes. And three more things he said the same day (27 December 2026):
 - On a tip, after reading that a part of its card fee can stay with Connect: "I thought that Creator Blvd
   doesn't take any percentage out of tips", and: "so how about show how much Tom really receives at the card
   step? this way we would have the exact right amount?" Then: "should we do the same exact fee for US dollar
-  tips too?", and after hearing what it changes: "Yes, write it in".
+  tips too?", and after hearing what it changes: "Yes, write it in". And on the card step: "on that screen
+  where we show the host actually gets $9.41. I think we should say that Creator Blvd does not take any fees,
+  the only thing that made it $9.41 was the payment processing fee", "so the customer who gives the tip knows
+  and won't feel ripped off".
 
 ## For the founder: what changes
 
@@ -84,7 +87,10 @@ Yes. And three more things he said the same day (27 December 2026):
     shown before the card step, and with Mia's card about 19 Australian cents of it would have stayed with
     Connect. **The same for a tip in US dollars, for every host.** Maya is a host in the United States: of a
     $10.00 tip she receives $9.41 with an American card, as today, and $9.26 with a card from abroad, which
-    costs Stripe 1.5% more. Today she gets $9.41 there too, and Connect pays the 15 cents.
+    costs Stripe 1.5% more. Today she gets $9.41 there too, and Connect pays the 15 cents. **The card step says
+    so in one short line** (the founder), so that the person who tips sees that the whole difference is the
+    card fee and that none of it goes to Creator Blvd: "Maya receives $9.41. Creator Blvd takes no fee: the
+    $0.59 is the payment processing fee." The content is the founder's; the exact words are Fable's.
 13. **A customer in a country outside the 39.** Recommended: he sees the rough figure in his own currency
     whenever the daily rate list has it (the common ones are there), and in US dollars otherwise.
 
@@ -223,7 +229,11 @@ currency of the call. `tips.ts`, `tip-start.ts`, `tip-rules.ts`: the suggested a
 host's currency (decision 8). Decision 12: today the summary before the card step says what the host receives
 and is what the customer agrees to (`tip-start.ts`); for every tip, in US dollars too, that line moves to
 the card step, where the card is known, and what is agreed to is the amount shown there. The piece for
-US-dollar tips needs nothing else of this plan and can be built by itself, before the rest. A saved card's
+US-dollar tips needs nothing else of this plan and can be built by itself, before the rest. The line of
+decision 12 stands there for every host (`tip-terms-words.ts`: today "A payment fee of {fee} comes out of it,
+and {host} receives {reaches}." and "{app} keeps nothing of your tip.", the second only for hosts outside the
+six countries; with the exact fee it is true for all, and the other sentence for the six goes). The same line
+is in the apps, and the host's own page says the fee the same way. A saved card's
 country is known at once. For a card typed there, to be tried before building: Stripe tells the card's country
 once the card is entered and before the last press. If the card is changed, the line follows it. The $1,000
 waiting rule (`rules.ts`, `countPair`) counts each currency by itself, with A$1,000.00 as the line for
