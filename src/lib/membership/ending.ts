@@ -25,7 +25,7 @@ import { abandonMonth, giveUpInStep, letHoldGo } from "./charge";
 import { ACCOUNT_PAUSE, queueLessTimeOfferEmail, queueLessTimeOutcomeEmail, queueMoreTimeAcceptedEmail, queueMoreTimeOfferEmail, queueMoreTimeOutcomeEmail, queueRenewalBackEmail, queueRenewalStoppedEmail } from "./emails";
 import { requestOnRecord } from "./fourteen-days";
 import { endInvitation, lockPeople, mustBeFreeToAgree, mustBeOpen, stoppedRefusal } from "./join";
-import { lockCalendar, lockForMonth, lockMembership, lockMonth, type LockedMonth } from "./locks";
+import { agreedMoney, lockCalendar, lockForMonth, lockMembership, lockMonth, type LockedMonth } from "./locks";
 import { finishIfSettled, owePayBack, setDispute } from "./months";
 import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 import { fitsMoreTime, wouldKeepPlace } from "./room";
@@ -459,9 +459,12 @@ export async function acceptLessTime(input: { membershipId: string; memberId: st
     if (shortest !== null && offeredMinutes < shortest) throw new MembershipError(NO.offerGone);
     const [last] = await tx.select({ number: sql<number>`coalesce(max(${months.number}), 0)::int` }).from(months).where(eq(months.membershipId, membershipId));
     const [offer] = await tx.select({ version: schema.membershipOffers.version }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId));
+    // Less time at the member's own price: in the money that price was agreed in (plans/182, part 7).
+    const currency = await agreedMoney(tx, membership);
+    if (!currency) throw new MembershipError(NO.offerGone);
     const [agreement] = await tx
       .insert(schema.membershipAgreements)
-      .values({ membershipId, requestId: offerId, kind: "less_time", offerVersion: offer?.version ?? 0, pricePer15Cents: membership.ownPricePer15Cents ?? 0, minutes: offeredMinutes, firstMonthNumber: last.number + 1, at: now })
+      .values({ membershipId, requestId: offerId, kind: "less_time", offerVersion: offer?.version ?? 0, pricePer15Cents: membership.ownPricePer15Cents ?? 0, currency, minutes: offeredMinutes, firstMonthNumber: last.number + 1, at: now })
       .returning();
     await tx.update(schema.memberships).set({ ownMinutes: offeredMinutes, agreementId: agreement.id, ...noOffer, updatedAt: now }).where(eq(schema.memberships.id, membershipId));
     await queueLessTimeOutcomeEmail(tx, membership, { offerId, outcome: "accepted", offeredMinutes });
@@ -618,6 +621,8 @@ export async function acceptMoreTime(input: { membershipId: string; memberId: st
     const offer = await mustBeOpen(tx, membership.hostId, membership.customerId);
     await mustBeFreeToAgree(tx, membership.customerId, { forApp: input.fromApp });
     if (!(await fitsMoreTime(tx, membership, minutes, now))) throw new MembershipError(NO.noRoomForMore);
+    // (The two prices are only compared in one money: plans/182, part 7.)
+    if ((await agreedMoney(tx, membership)) !== offer.currency) throw new MembershipError(NO.offerNotNow);
     const pricePer15Cents = Math.min(membership.ownPricePer15Cents ?? 0, offer.pricePer15Cents);
     // The offer must still be one she could make today: her shortest call may have grown since, or his time changed.
     if (moreTimeWhy({ offeredMinutes: minutes, minutesNow: membership.ownMinutes ?? 0, pricePer15Cents, shortestCallMinutes: await shortestCallOf(tx, membership.hostId) })) throw new MembershipError(NO.offerGone);
@@ -626,7 +631,7 @@ export async function acceptMoreTime(input: { membershipId: string; memberId: st
     const [last] = await tx.select({ number: sql<number>`coalesce(max(${months.number}), 0)::int` }).from(months).where(eq(months.membershipId, membershipId));
     const [agreement] = await tx
       .insert(schema.membershipAgreements)
-      .values({ membershipId, requestId: offerId, kind: "more_time", offerVersion: offer.version, pricePer15Cents, minutes, firstMonthNumber: last.number + 1, at: now })
+      .values({ membershipId, requestId: offerId, kind: "more_time", offerVersion: offer.version, pricePer15Cents, currency: offer.currency, minutes, firstMonthNumber: last.number + 1, at: now })
       .returning();
     await tx.update(schema.memberships).set({ ownMinutes: minutes, agreementId: agreement.id, ...noOffer, updatedAt: now }).where(eq(schema.memberships.id, membershipId));
     await queueMoreTimeAcceptedEmail(tx, membership, { offerId, minutes, monthlyCents, from: endsAt });

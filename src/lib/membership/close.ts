@@ -13,7 +13,7 @@ import type { Tx } from "@/lib/payments/operations";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { tryHold, writeDownMonth } from "./charge";
 import { owedAfterEnding } from "./ending";
-import { isCurrent, lockForMonth } from "./locks";
+import { agreedMoney, isCurrent, lockForMonth } from "./locks";
 import { closeAtEnd, finishIfSettled } from "./months";
 import { keepsPlace } from "./room";
 import { earlierStop, HOST_CALLS_PAUSE } from "./rules";
@@ -40,6 +40,9 @@ async function whyNoRenewal(tx: Tx, membership: Membership): Promise<{ pause: st
   const [offer] = await tx.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId));
   if (!offer || !offer.on || !membership.ownPricePer15Cents || !membership.ownMinutes || !membership.agreementId) return { pause: "offer_off" };
   if (!(await membershipsOnFor(membership.hostId, tx))) return { pause: "switch" };
+  // A month is never charged in another money than the member agreed to (plans/182, part 7): the membership as the
+  // member knows it is no longer offered, and they agree afresh to the one that is.
+  if ((await agreedMoney(tx, membership)) !== offer.currency) return { pause: "offer_off" };
   if (!(await keepsPlace(tx, membership))) return { pause: "no_room" };
   // The time the member agreed to, at the lower of two prices: their own, and the membership's member price now.
   return { pricePer15Cents: Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents), includedMinutes: membership.ownMinutes, agreementId: membership.agreementId };

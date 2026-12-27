@@ -49,6 +49,7 @@ async function writeOwnPayment(tx: Tx, month: MembershipMonth, at: Date): Promis
     .values({
       kind: "member_month",
       monthId: month.id,
+      currency: month.currency,
       // No call. The stretch it stands for is the month itself.
       coversFrom: month.startsAt ?? at,
       coversUntil: month.endsAt ?? at,
@@ -282,6 +283,7 @@ export async function closeAtEnd(tx: Tx, month: MembershipMonth, now: Date): Pro
       .values({
         kind: "member_expired",
         monthId: month.id,
+        currency: month.currency,
         // No call. The stretch it stands for is the month itself.
         coversFrom: month.startsAt ?? now,
         coversUntil: month.endsAt ?? now,
