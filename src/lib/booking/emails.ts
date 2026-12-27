@@ -242,7 +242,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
 
   if (booking.source === "member") {
     // Booked from a membership: no request, no answer from the host, and no hold on a card.
-    const amount = moneyText(booking.totalCents);
+    const amount = moneyText(booking.totalCents, booking.currency);
     // A host who is paused for missed calls cannot be booked for now (plans/99-host-misses-calls.md): the email must not say she can.
     // (Nor a host on hold, plans/179, part 3.)
     const [hostPage] = await tx.select({ callsPausedAt: schema.hostProfiles.callsPausedAt, onHoldAt: schema.hostProfiles.onHoldAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, booking.hostId));
@@ -374,7 +374,7 @@ export async function queueBookingEmails(tx: Writer, booking: Booking, event: Bo
         C.say("bookedFor", (inside) => ({ minutes, name: hostShown, when: inside.when(startsAt) })),
         // With member time and the rest by card (plans/169, rule 17): both parts, where the price is said.
         ...(booking.partMonthId && booking.memberMinutes ? [C.term("partFromMember", () => ({ minutes: booking.memberMinutes ?? 0 }))] : []),
-        booking.totalCents > 0 ? C.together(C.term("heldBefore", () => ({ amount: moneyText(booking.totalCents) })), C.term("holdNotCharge"), C.term("chargedAfter")) : C.term("callFree"),
+        booking.totalCents > 0 ? C.together(C.term("heldBefore", () => ({ amount: moneyText(booking.totalCents, booking.currency) })), C.term("holdNotCharge"), C.term("chargedAfter")) : C.term("callFree"),
       ]);
       // The host is written to only about a time she kept: she pressed nothing then. After "Accept" she is not
       // (plans/140): she has just pressed it.

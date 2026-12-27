@@ -1,6 +1,6 @@
 # Plan 182: a host's own currency
 
-**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 6 are built (nothing
+**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 7 are built (nothing
 visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
@@ -533,13 +533,68 @@ Left for part 11, named here so that it is not missed: a member who resumes afte
 their own price (`rules.ts`, `resumeTerms`), which must not happen across two moneys; and the sentence a member
 reads when a renewal is stopped for the money.
 
+The words. Every membership screen, sentence and email takes the money of what it is about, on the website and
+in what the phone apps are sent (a helper did this piece; I checked it and looked at the pages): a month's
+amounts are in the month's money, her offer and an invitation in the offer's, a member's own price in the money
+of their current month (else of what they agreed to last), and a list of memberships writes each row in its
+own. The writers take the money once where they serve one membership or one host's page (`memberSaid`,
+`hostSaid`), and an email is written with its month's money when it is queued (`emails.ts`). The limits (lowest
+member price, dearest month) are the same numbers in every money. Two labels are new, for a host whose price is
+not in US dollars: "Member price per 15 minutes" with and without "(your regular price is A$40.00; it cannot be
+more)", where the US-dollar label says "in US dollars". Her "about A$19.27 less for you" figure goes by the fee
+list of her country for her money (`membership/host-page.ts`). An installed phone app that is older than this
+still writes "$" in one line ("Members pay … a month"): part 14 turns such a copy away before the opening.
+
+Still with a plain "$", on purpose: a staff note inside a money step (`months.ts`), the bank evidence for a
+disputed month (`disputes/proof.ts`, part 10), Insights' "a month" (`posts/results.ts`, part 12), and the other
+amounts of `booking/emails.ts` (part 14).
+
+Looked at in a browser, with a test host in Australian dollars and one member: her Hosting page ("Members pay
+A$80.00 a month for 1 hour (A$20.00 per 15 minutes). Your regular price for 1 hour is A$160.00."), the page
+that says what a change does ("Together they will pay A$20.00 less a month. After our fee that is about A$19.27
+less for you."), the two refusals with a limit ("at least A$1.00 per 15 minutes"), and as the member: "My
+membership" with its next payment and its receipt, her page and the Home row.
+
 Checked for real (`scripts/own-currency-check.ts`, section 9, Stripe's test mode): Tom switches a membership on
 at A$20.00 per 15 minutes; Mia is invited, joins and pays A$80.00 with an Australian card; the hold and the
 charge are in Australian dollars with Tom's account as the seller and the card kept; the fee is A$3.22 (3.65%
 and 30 cents), Stripe's own part A$1.62 with no exchange, so Connect keeps its 2%, A$1.60; the month's own
 payment and the books are in Australian dollars; Mia books 30 minutes with member time, and the booking, the
 call and its payment are in Australian dollars; at the month's end the next A$80.00 is held on the kept card
-with nobody there.
+with nobody there, in Tom's name and on the same fee list.
+
+*Astra's check of part 7 (ready with changes; no change found for a US-dollar membership, and no month, booking,
+call or payment of a membership that misses its money).* Taken: the mark a host confirms a change of her
+membership with now holds the money (she could preview in one money, change the money of her price in another
+tab, and save); a member's booking email and the email of a call paid partly with member time say their amounts
+in the booking's money; the founder's note about a month Stripe took a wrong amount for; and in the real check
+the exact lines of the books, where the month's money went, the kept card and the seller of the renewal, and a
+clean-up that lets every hold go and looks at both switches. Not taken, because each belongs to a later part,
+and written here so that none is missed:
+
+- **Part 8:** a tip after a member's call in Australian dollars still starts and is charged in US dollars
+  (`contributions/tip-start.ts`, `charge.ts`).
+- **Part 9:** collecting still works out its charge with the US-dollar default (`payments/collect.ts`, three
+  places): of A$76.78 it would take 25 cents, not 0.25% plus 25 cents.
+- **Part 10:** a member's pay-back that Stripe refuses for good is written on "Owed by hand" and into the
+  founder's email with no money, so as US dollars (`disputes/takeback.ts`, `tellFoundersRefundStopped`;
+  `disputes/owed-by-hand.ts`, where every writer must say the money); the email about member time given back
+  (`refunds/emails.ts`); the refund boxes that say "US dollars" (`call-page/refund-words.ts`,
+  `home/refund-words.ts`, `admin/payments/page.tsx`); the bank evidence and the limit that decides a dispute
+  (`disputes/proof.ts`, `rules.ts`).
+- **Part 11** (a host whose money changes with a move; simplest if the move itself ends what cannot go on, in
+  one step, so that the guards below are never the only thing in the way): a member who resumes keeps their own
+  price after several kinds of pause, also the new one for the money (`rules.ts`, `resumeTerms`, `join.ts`); a
+  lowered member price is only kept from crossing two moneys on the first save after the move (`offers.ts`:
+  compare each member's agreed money, not the old offer's); more time can still be offered, a stop undone and a
+  renewal promised in a reminder across two moneys (`host-page.ts`, `ending.ts`,
+  `notifications/membership-reminders.ts`), and an old month's price holds down her new regular price
+  (`room.ts`, `memberPriceFloor`); a move today leaves her price and her offer in the old money, and the next
+  renewal then finds no fee list and stops the whole closing step (`profiles/move.ts`, `country-change.ts`,
+  `close.ts`); minutes by card on an old member's call (`extend/extend.ts`).
+- **Part 12:** Insights adds member prices of two moneys and writes "$" (`posts/results.ts`).
+- **Before the opening (part 14):** the first booking of a membership whose money is still only held (the
+  "paying" step of `membership/book.ts`) is not in the real check in Australian dollars.
 
 **Part 8. Sam's tip.** `contributions/charge.ts` asks for `usd`: it uses the tip's currency, which is the
 currency of the call. `tips.ts`, `tip-start.ts`, `tip-rules.ts`: the suggested amounts and the least tip in the
@@ -618,9 +673,9 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 7 to 14.** Parts 1 to 6 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
+- **Parts 8 to 14.** Parts 1 to 7 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
   currency, no price or payment is in Australian dollars, and no page changed. A call and its payment would now
-  be made in the money of the host's price (part 6); a membership, a tip, collecting, refunds, a move to another
+  be made in the money of the host's price (part 6), and so would a membership (part 7); a tip, collecting, refunds, a move to another
   country, the totals and the rough figure are not ready for another money. Opening also waits for Stripe's
   written answers above.
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does

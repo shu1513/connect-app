@@ -123,7 +123,8 @@ async function workOut(reader: Reader, hostId: string, input: OfferInput): Promi
   const paying = members.filter((member) => member.status === "active" || member.status === "unpaid");
   const lowered = input.on && !otherMoney ? paying.filter((member) => member.own !== null && member.own > price).map((member) => ({ membershipId: member.id, fromPricePer15Cents: member.own!, toPricePer15Cents: price, minutes: member.minutes ?? 0 })) : [];
   const mark = createHash("sha256")
-    .update(JSON.stringify({ confirms: [input.on, price, minutes], current: current ? [current.on, current.pricePer15Cents, current.includedMinutes, current.version] : null, regular: profile?.pricePer15Cents ?? null, hours, open, members: members.map((member) => [member.id, member.status, member.own, member.minutes, member.inviteId, member.offerId, member.stopped?.getTime() ?? null, member.monthId, member.monthStatus]) }))
+    // (The money is part of what she confirms: plans/182, part 7. Named only when it is not US dollars, so every mark of today stays what it is.)
+    .update(JSON.stringify({ ...(money === "usd" ? {} : { money }), confirms: [input.on, price, minutes], current: current ? [current.on, current.pricePer15Cents, current.includedMinutes, current.version] : null, regular: profile?.pricePer15Cents ?? null, hours, open, members: members.map((member) => [member.id, member.status, member.own, member.minutes, member.inviteId, member.offerId, member.stopped?.getTime() ?? null, member.monthId, member.monthStatus]) }))
     .digest("hex")
     .slice(0, 24);
   return {

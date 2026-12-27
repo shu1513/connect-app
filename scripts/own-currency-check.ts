@@ -323,7 +323,7 @@ async function main() {
         );
         const taken = await C.takeMonth(joined.monthId, new Date());
         const monthFee = hostWayFeeCents(taken, 8000);
-        const monthCharge = await stripe().charges.retrieve(taken.stripeChargeId!, { expand: ["application_fee", "balance_transaction"] });
+        const monthCharge = await stripe().charges.retrieve(taken.stripeChargeId!, { expand: ["application_fee", "balance_transaction", "transfer"] });
         const feeAtStripe = monthCharge.application_fee && typeof monthCharge.application_fee === "object" ? monthCharge.application_fee : null;
         const monthAtConnect = monthCharge.balance_transaction && typeof monthCharge.balance_transaction === "object" ? monthCharge.balance_transaction : null;
         // 3.65% of A$80.00 is A$2.92, plus 30 cents: A$3.22. Stripe's own Australian price is 1.65% plus 30 cents: A$1.62.
@@ -335,11 +335,15 @@ async function main() {
         const [ownOfMonth] = await db.select().from(schema.payments).where(and(eq(schema.payments.monthId, joined.monthId), eq(schema.payments.kind, "member_month")));
         const monthLines = await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.monthId, joined.monthId));
         const ownLines = ownOfMonth ? await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.paymentId, ownOfMonth.id)) : [];
+        const lineOf = (rows: typeof monthLines, kind: string) => rows.find((row) => row.kind === kind)?.amountCents;
         check(
-          "the month's own payment (fee A$3.22, Tom's share A$76.78) and every line of the books for the month are in Australian dollars",
-          ownOfMonth?.currency === "aud" && ownOfMonth.originalFeeCents === 322 && ownOfMonth.originalHostShareCents === 7678 && inAud(monthLines) && inAud(ownLines),
+          "the month's own payment (fee A$3.22, Tom's share A$76.78) and the books are in Australian dollars: exactly the charge for the month, and the fee and Tom's share for its payment",
+          ownOfMonth?.currency === "aud" && ownOfMonth.originalFeeCents === 322 && ownOfMonth.originalHostShareCents === 7678 && inAud(monthLines) && inAud(ownLines) && monthLines.length === 1 && lineOf(monthLines, "customer_charge") === 8000 && ownLines.length === 2 && lineOf(ownLines, "platform_fee") === 322 && lineOf(ownLines, "host_share") === 7678,
           { own: ownOfMonth?.currency, monthLines, ownLines },
         );
+        const monthTransfer = monthCharge.transfer && typeof monthCharge.transfer === "object" ? monthCharge.transfer : null;
+        const monthGoesTo = typeof monthTransfer?.destination === "string" ? monthTransfer.destination : monthTransfer?.destination?.id;
+        check("the month's money went to Tom's own Stripe account, in Australian dollars", monthGoesTo === account.id && monthTransfer?.currency === "aud" && monthTransfer.amount === 8000, { monthGoesTo, currency: monthTransfer?.currency, amount: monthTransfer?.amount });
         // Mia books 30 minutes with her member time: A$40.00 of the month's A$80.00.
         const view = await MB.memberBookingView(mia, tom, new Date());
         const openForHer = view ? await MB.memberOpenTimes(view, 30, new Date()) : [];
@@ -360,18 +364,35 @@ async function main() {
         const [member] = await db.select().from(schema.memberships).where(eq(schema.memberships.id, joined.membershipId));
         const next = member.currentMonthId && member.currentMonthId !== joined.monthId ? await monthOf(member.currentMonthId) : null;
         const nextIntent = next?.stripePaymentIntentId ? await stripe().paymentIntents.retrieve(next.stripePaymentIntentId) : null;
+        const nextSeller = typeof nextIntent?.on_behalf_of === "string" ? nextIntent.on_behalf_of : nextIntent?.on_behalf_of?.id;
+        const cardOf = (intent: typeof nextIntent) => (typeof intent?.payment_method === "string" ? intent.payment_method : intent?.payment_method?.id);
         check(
-          "the next month is A$80.00 in Australian dollars too, held on the kept card without Mia",
-          next?.currency === "aud" && next.totalCents === 8000 && next.sellerCountry === "AU" && next.status === "held" && nextIntent?.currency === "aud" && nextIntent.amount === 8000 && nextIntent.status === "requires_capture",
-          { currency: next?.currency, total: next?.totalCents, status: next?.status, stripe: nextIntent?.status, at: nextIntent?.currency },
+          "the next month is A$80.00 in Australian dollars too, held on the kept card without Mia, in Tom's name and on the same fee list",
+          next?.currency === "aud" && next.totalCents === 8000 && next.sellerCountry === "AU" && next.sellerAccountId === account.id && next.feePercentBps === 365 && next.feeFixedCents === 30 && next.feeForeignCardBps === 185 && next.status === "held" && nextIntent?.currency === "aud" && nextIntent.amount === 8000 && nextIntent.status === "requires_capture" && nextSeller === account.id && cardOf(nextIntent) !== undefined && cardOf(nextIntent) === cardOf(monthIntent),
+          { currency: next?.currency, total: next?.totalCents, status: next?.status, stripe: nextIntent?.status, at: nextIntent?.currency, seller: nextSeller, sameCard: cardOf(nextIntent) === cardOf(monthIntent) },
         );
-        // (A check renews nothing: the hold is let go again.)
+        // (A check renews nothing: the hold is let go again, and once more in the clean-up, whatever happened here.)
         if (next) await C.abandonMonth(next.id, "ending", new Date(endOfMonth.getTime() + 2 * MIN));
       }
     } finally {
       await setSwitches({ ownCurrency: before.ownCurrency, ownCurrencyHosts: before.ownCurrencyHosts, memberships: before.memberships, membershipsHosts: before.membershipsHosts }).catch((error) => console.error("could not put the switch back", error));
       const after = await switches();
-      check("afterwards the founder's switch is as it was", after.ownCurrency === before.ownCurrency && after.ownCurrencyHosts.join(",") === before.ownCurrencyHosts.join(","));
+      check("afterwards the founder's switches are as they were", after.ownCurrency === before.ownCurrency && after.ownCurrencyHosts.join(",") === before.ownCurrencyHosts.join(",") && after.memberships === before.memberships && after.membershipsHosts.join(",") === before.membershipsHosts.join(","));
+      // Nothing stays held on a test card: every month of this run that is still to pay or held is let go at Stripe.
+      if (ids.length > 0) {
+        const open = await db
+          .select({ id: schema.membershipMonths.id, intent: schema.membershipMonths.stripePaymentIntentId, status: schema.membershipMonths.status })
+          .from(schema.membershipMonths)
+          .innerJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
+          .where(inArray(schema.memberships.hostId, ids));
+        for (const month of open) {
+          if (!month.intent) continue;
+          const at = await stripe().paymentIntents.retrieve(month.intent);
+          if (at.status === "requires_capture" || at.status === "requires_payment_method" || at.status === "requires_confirmation" || at.status === "requires_action") await stripe().paymentIntents.cancel(month.intent).catch(() => undefined);
+          const left = (await stripe().paymentIntents.retrieve(month.intent)).status;
+          check(`clean-up: nothing stays held for month ${month.id.slice(0, 8)}`, left === "canceled" || left === "succeeded", left);
+        }
+      }
       // At Stripe: this run's test account and test customers, each by its exact id. (The test payments stay there as history.)
       for (const id of atStripe) await stripe().accounts.del(id).catch((error: unknown) => check(`clean-up: the test account ${id} at Stripe could be removed`, false, String((error as Error).message)));
       if (ids.length > 0) {
