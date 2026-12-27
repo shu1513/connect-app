@@ -2651,7 +2651,7 @@ export type AppHostMembership = {
      * for `monthTotalWords` to fill while she types. A server from before plans/171, piece 4d sends none: the app
      * then says the line in English, as it always did.
      */
-    total?: { words: { membersPay: string; membersPayRegular: string }; language: string };
+    total?: { words: { membersPay: string; membersPayRegular: string }; language: string; /** The money of her price, for the amounts of that line (plans/182, part 7). A server from before sends none: US dollars. */ currency?: string };
     button: string;
     small: string;
   } | null;

@@ -90,8 +90,12 @@ export const ENGLISH_HOST: HostSet = {
  * Money is written as everywhere (`formatMoney`). Member time that stands INSIDE a sentence is written in that
  * sentence's language: English while the sentence still waits for its translation, so that nobody reads a sentence
  * that is half one language and half another.
+ *
+ * `currency`: the money of this host's price, which her membership is offered in
+ * (plans/182-a-hosts-own-currency.md, part 7). US dollars when none is handed in. What is about ONE member (their
+ * own price, what more time would cost them) takes that member's money, `of`, which may be an older one.
  */
-export function hostSaid(set: HostSet, language: Language) {
+export function hostSaid(set: HostSet, language: Language, currency: string = "usd") {
   const { words: W, terms: T } = set;
   const [EW, ET] = [HOST_MEMBERSHIP_WORDS, HOST_MEMBERSHIP_TERMS];
   /** Member time inside a sentence: "2 hours", "2 hours 30 minutes". `said`: the sentence as the reader gets it; `english`: the same entry as written in the code. */
@@ -101,7 +105,7 @@ export function hostSaid(set: HostSet, language: Language) {
   };
   /** A sentence with marks, cut into the parts a page draws. `moments`: for each mark that stands for a moment, the moment. */
   const parts = (sentence: string, values: Values, moments: Record<string, Date> = {}): Part[] => sentenceParts(sentence, values, Object.fromEntries(Object.entries(moments).map(([mark, at]) => [mark, at.toISOString()])), language);
-  const money = formatMoney;
+  const money = (cents: number, of: string = currency) => formatMoney(cents, of);
 
   return {
     /** The language these sentences are said in. */
@@ -115,10 +119,11 @@ export function hostSaid(set: HostSet, language: Language) {
     notOpenNow: W.notOpenNow,
 
     // ---- How her offer stands.
-    offerOn: (monthlyCents: number, minutes: number, pricePer15Cents: number, regularMonthCents: number | null): Part[] =>
+    /** `of`: the money her offer is written in. (Her regular price is beside it only while it is in the same money: host-page.ts.) */
+    offerOn: (monthlyCents: number, minutes: number, pricePer15Cents: number, regularMonthCents: number | null, of?: string): Part[] =>
       regularMonthCents === null
-        ? parts(T.offerOn, { amount: money(monthlyCents), time: length(minutes, T.offerOn, ET.offerOn), price: money(pricePer15Cents) })
-        : parts(T.offerOnRegular, { amount: money(monthlyCents), time: length(minutes, T.offerOnRegular, ET.offerOnRegular), price: money(pricePer15Cents), regular: money(regularMonthCents) }),
+        ? parts(T.offerOn, { amount: money(monthlyCents, of), time: length(minutes, T.offerOn, ET.offerOn), price: money(pricePer15Cents, of) })
+        : parts(T.offerOnRegular, { amount: money(monthlyCents, of), time: length(minutes, T.offerOnRegular, ET.offerOnRegular), price: money(pricePer15Cents, of), regular: money(regularMonthCents, of) }),
     offerOff: W.offerOff,
     /** `placesLeft` is said only while her offer is on. */
     room: (hoursMinutes: number, promisedMinutes: number, placesLeft: number | null) =>
@@ -133,7 +138,12 @@ export function hostSaid(set: HostSet, language: Language) {
 
     // ---- The form that asks what a change would do.
     formOn: W.formOn,
-    formPrice: (regularPricePer15Cents: number | null) => (regularPricePer15Cents ? say(W.formPriceRegular, { price: money(regularPricePer15Cents) }, language) : W.formPrice),
+    // (The label says "in US dollars" only of a price that is: a host with another money reads it from her regular price, "A$40.00".)
+    formPrice: (regularPricePer15Cents: number | null, of?: string) => {
+      const own = (of ?? currency) !== "usd";
+      if (!regularPricePer15Cents) return own ? W.formPriceOwn : W.formPrice;
+      return say(own ? W.formPriceRegularOwn : W.formPriceRegular, { price: money(regularPricePer15Cents, of) }, language);
+    },
     formTime: W.formTime,
     /** One time of the form's list, drawn alone: written the reader's way at once. */
     formTimeChoice: (minutes: number) => lengthSaid(set.lengths, minutes, language),
@@ -155,7 +165,7 @@ export function hostSaid(set: HostSet, language: Language) {
     /** Drawn as the day alone, without the hour, on the website and in the apps (the founder, 16 December 2026). */
     memberSince: (since: Date): Part[] => parts(W.memberSince, {}, { when: since }),
     /** The member's own time and price, which may be an older one than her offer's. */
-    ownTerms: (minutes: number, pricePer15Cents: number) => say(T.ownTerms, { time: length(minutes, T.ownTerms, ET.ownTerms), price: money(pricePer15Cents) }, language),
+    ownTerms: (minutes: number, pricePer15Cents: number, of?: string) => say(T.ownTerms, { time: length(minutes, T.ownTerms, ET.ownTerms), price: money(pricePer15Cents, of) }, language),
     /** Paused. With an account: never which of the two, and never why. For every other pause the host is given no reason. */
     memberPaused: (withAccount: boolean) => (withAccount ? T.memberPausedAccount : T.memberPaused),
     atCardStep: W.atCardStep,
@@ -180,7 +190,7 @@ export function hostSaid(set: HostSet, language: Language) {
     lessSent: T.lessSent,
     moreButton: W.moreButton,
     moreLabel: W.moreLabel,
-    moreChoice: (minutes: number, monthlyCents: number) => say(W.moreChoice, { time: length(minutes, W.moreChoice, EW.moreChoice), amount: money(monthlyCents) }, language),
+    moreChoice: (minutes: number, monthlyCents: number, of?: string) => say(W.moreChoice, { time: length(minutes, W.moreChoice, EW.moreChoice), amount: money(monthlyCents, of) }, language),
     moreSend: W.moreSend,
     moreWhat: T.moreWhat,
     moreNoRoom: W.moreNoRoom,

@@ -69,9 +69,12 @@ export type PartOffer = { parts: PartCall; monthId: string; monthEndsAt: Date };
  * question, asked by the host's page (what it offers) and by the step that makes the request (whether what the
  * page showed is still so).
  */
-export async function partOfferFor(reader: Reader, input: { customerId: string; hostId: string; offer: { pricePer15Cents: number; lengths: readonly number[] }; now: Date }): Promise<PartOffer | null> {
+export async function partOfferFor(reader: Reader, input: { customerId: string; hostId: string; offer: { pricePer15Cents: number; /** The money of her price. */ currency: string; lengths: readonly number[] }; now: Date }): Promise<PartOffer | null> {
   const found = await monthFor(reader, input.customerId, input.hostId, input.now);
   if (!found || !found.month.endsAt) return null;
+  // One call is in one money (plans/182, part 7): member time of a month in another money than her price today is
+  // never put together with a card payment.
+  if (found.month.currency !== input.offer.currency) return null;
   const shortest = input.offer.lengths.length > 0 ? Math.min(...input.offer.lengths) : null;
   const parts = partCallOf({ freeCents: found.month.freeCents, memberPricePer15Cents: found.month.pricePer15Cents, regularPricePer15Cents: input.offer.pricePer15Cents, shortestMinutes: shortest });
   return parts ? { parts, monthId: found.month.id, monthEndsAt: found.month.endsAt } : null;
@@ -127,7 +130,7 @@ export async function lockPartRows(tx: Tx, booking: Pick<Booking, "partMonthId" 
  * member's part (after the calendars, the order a member's own booking uses) and gives the month if it can still
  * give that part for a call that ends at `endsAt`. Throws PartGoneError if it cannot. Null for every other request.
  */
-export async function lockPartMonth(tx: Tx, booking: Pick<Booking, "partMonthId" | "memberCents" | "customerId" | "hostId">, endsAt: Date, now: Date): Promise<MembershipMonth | null> {
+export async function lockPartMonth(tx: Tx, booking: Pick<Booking, "partMonthId" | "memberCents" | "customerId" | "hostId" | "currency">, endsAt: Date, now: Date): Promise<MembershipMonth | null> {
   if (!booking.partMonthId || !booking.memberCents) return null;
   const locked = await lockPartRows(tx, booking);
   if (!locked) throw new PartGoneError();
@@ -135,6 +138,7 @@ export async function lockPartMonth(tx: Tx, booking: Pick<Booking, "partMonthId"
   const stands =
     membership.customerId === booking.customerId &&
     membership.hostId === booking.hostId &&
+    month.currency === booking.currency &&
     canBookFrom({ membership, month }, now) &&
     !month.endedHow &&
     !month.problem &&
@@ -153,7 +157,7 @@ export async function writeMemberPart(tx: Tx, input: { callId: string; month: Me
   const { month, now } = input;
   const [extension] = await tx
     .insert(schema.callExtensions)
-    .values({ callId: input.callId, minutes: input.minutes, kind: MEMBER_PART, oldEndsAt: input.from, newEndsAt: input.until, priceCents: input.cents, status: "accepted", paidFrom: "membership", decidedAt: now })
+    .values({ callId: input.callId, minutes: input.minutes, kind: MEMBER_PART, oldEndsAt: input.from, newEndsAt: input.until, priceCents: input.cents, currency: month.currency, status: "accepted", paidFrom: "membership", decidedAt: now })
     .returning();
   const { hostCausedCents } = await setAside(tx, month, input.cents);
   const [payment] = await tx
@@ -162,6 +166,7 @@ export async function writeMemberPart(tx: Tx, input: { callId: string; month: Me
       kind: "member_call",
       callId: input.callId,
       monthId: month.id,
+      currency: month.currency,
       extensionId: extension.id,
       coversFrom: input.from,
       coversUntil: input.until,

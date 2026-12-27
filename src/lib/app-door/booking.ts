@@ -110,7 +110,7 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     // With member time and the rest by card (plans/169): the line says both parts, and they go back with the request.
     ...(page.part ? { part: { memberMinutes: page.part.memberMinutes, cardCents: page.part.cardCents } } : {}),
     // (With member time: a sentence of the area "member-time", plans/171, part 4, piece 4c.)
-    price: page.part ? partOfferLine(page.part, memberTimeSaid(language)) : priceSaid(said, page.totalCents, page.minutes, offer.currency),
+    price: page.part ? partOfferLine({ ...page.part, currency: offer.currency }, memberTimeSaid(language)) : priceSaid(said, page.totalCents, page.minutes, offer.currency),
     what: whatIsAskedFor(page.paid, offer.freeCancelMinutes, page.cancelPassed, said),
     pointsTitle: forKept ? book.keptPointsTitle : say(book.pointsTitle, { host: name }, language),
     seller: await sellerLine(profile.userId, name, said),

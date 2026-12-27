@@ -43,7 +43,7 @@ async function main() {
   // (The database driver lets "?database=" in the address win over the name in it, so an address that carries one is refused.)
   if (!database.endsWith("_check") || address.searchParams.has("database")) throw new Error(`This script only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
   const { db, schema } = await import("../src/db");
-  const { eq, inArray, like, sql } = await import("drizzle-orm");
+  const { and, eq, inArray, like, sql } = await import("drizzle-orm");
   const { addLedgerEntry } = await import("../src/lib/payments/operations");
   const now = new Date();
 
@@ -264,7 +264,7 @@ async function main() {
       // Sam's card is from Australia (Stripe's test card): 1.65% + 2% of A$140.00 is A$5.11, plus 30 cents.
       const sams = await paidCall("Sam, a card from Australia", sam, right, "pm_card_au", "AU", { fee: 541, stripes: 261 });
       // Mia's card is from the United States: Stripe takes 3.5%, so the fee is 5.5% of A$140.00, A$7.70, plus 30 cents.
-      await paidCall("Mia, a card from the United States", mia, older, "pm_card_visa", "US", { fee: 800, stripes: 520 });
+      const mias = await paidCall("Mia, a card from the United States", mia, older, "pm_card_visa", "US", { fee: 800, stripes: 520 });
       // A card is known by what it paid, in a call now, in the same money. Pretended: that Sam's call was a call now
       // paid for afterwards with a card Stripe marks "fp_occ" (the rows are marked; the A$140.00 was really charged).
       if (sams) {
@@ -277,10 +277,122 @@ async function main() {
         check("Sam's card, which paid A$140.00, is known for a call in Australian dollars", await known("aud"));
         check("and it is not known for a call in US dollars: what it paid in other money does not count", !(await known("usd")));
       }
+
+      console.log("\n9. Mia's membership is in Tom's money (part 7; Stripe's test mode)");
+      if (mias) {
+        const O = await import("../src/lib/membership/offers");
+        const J = await import("../src/lib/membership/join");
+        const C = await import("../src/lib/membership/charge");
+        const MB = await import("../src/lib/membership/book");
+        const { closeMonth } = await import("../src/lib/membership/close");
+        const { MEMBERSHIP_WORDING_VERSION } = await import("../src/lib/membership/wording");
+        const { CARD_CONSENT_VERSION } = await import("../src/lib/booking/rules");
+        const { hostWayFeeCents } = await import("../src/lib/payments/pay-way");
+        const monthOf = async (id: string) => (await db.select().from(schema.membershipMonths).where(eq(schema.membershipMonths.id, id)))[0];
+        const inAud = (rows: Array<{ currency: string }>) => rows.length > 0 && rows.every((row) => row.currency === "aud");
+        await setSwitches({ memberships: "everyone", membershipsHosts: [] });
+        // Tom's member price: A$20.00 per 15 minutes and one hour a month, so A$80.00 a month.
+        const wantedOffer = { on: true, pricePer15Cents: 2000, includedMinutes: 60 };
+        const preview = await O.previewOfferChange(tom, wantedOffer);
+        check("Tom can switch a membership on", preview.problem === null, preview.problem ?? "");
+        await O.saveOffer(tom, wantedOffer, preview.mark, new Date());
+        const [offer] = await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, tom));
+        check("his member price is written in Australian dollars", offer?.currency === "aud" && offer.pricePer15Cents === 2000, offer?.currency);
+        // (A host invites someone he has had a call with: Mia's call of section 8 is moved into the past for it.)
+        await db.update(schema.calls).set({ startsAt: new Date(Date.now() - 2 * DAY), endsAt: new Date(Date.now() - 2 * DAY + 30 * MIN) }).where(eq(schema.calls.id, mias.callId));
+        const invited = await J.invite({ hostId: tom, customerId: mia, now: new Date() });
+        const joined = await J.join({ customerId: mia, inviteId: invited.inviteId, requestId: randomUUID(), agreed: true, wordingVersion: MEMBERSHIP_WORDING_VERSION, now: new Date() });
+        const [agreement] = await db.select().from(schema.membershipAgreements).where(eq(schema.membershipAgreements.membershipId, joined.membershipId));
+        const written = await monthOf(joined.monthId);
+        check("what Mia agreed to is in Australian dollars", agreement?.currency === "aud" && agreement.pricePer15Cents === 2000, agreement?.currency);
+        check(
+          "her first month is A$80.00 in Australian dollars, in Tom's name, with the fee list for Australian dollars",
+          written.currency === "aud" && written.totalCents === 8000 && written.sellerCountry === "AU" && written.sellerAccountId === account.id && written.feePercentBps === 365 && written.feeFixedCents === 30 && written.feeForeignCardBps === 185,
+          { currency: written.currency, total: written.totalCents, seller: written.sellerCountry, percent: written.feePercentBps, fixed: written.feeFixedCents, foreign: written.feeForeignCardBps },
+        );
+        // Mia pays as her browser would, with Stripe's Australian test card.
+        check("the month can be paid", (await C.payNow({ monthId: joined.monthId, memberId: mia })) !== null);
+        await stripe().paymentIntents.confirm((await monthOf(joined.monthId)).stripePaymentIntentId!, { payment_method: "pm_card_au", return_url: "https://example.com/return" });
+        const heldMonth = await C.syncMonth(joined.monthId, new Date());
+        const monthIntent = await stripe().paymentIntents.retrieve(heldMonth.stripePaymentIntentId!);
+        const monthSeller = typeof monthIntent.on_behalf_of === "string" ? monthIntent.on_behalf_of : monthIntent.on_behalf_of?.id;
+        check(
+          "Stripe holds A$80.00 in Australian dollars with Tom's account as the seller, and the card is kept for the months that follow",
+          heldMonth.status === "held" && monthIntent.currency === "aud" && monthIntent.amount === 8000 && monthSeller === account.id && monthIntent.setup_future_usage === "off_session" && heldMonth.cardCountry === "AU",
+          { status: heldMonth.status, currency: monthIntent.currency, amount: monthIntent.amount, seller: monthSeller, card: heldMonth.cardCountry },
+        );
+        const taken = await C.takeMonth(joined.monthId, new Date());
+        const monthFee = hostWayFeeCents(taken, 8000);
+        const monthCharge = await stripe().charges.retrieve(taken.stripeChargeId!, { expand: ["application_fee", "balance_transaction", "transfer"] });
+        const feeAtStripe = monthCharge.application_fee && typeof monthCharge.application_fee === "object" ? monthCharge.application_fee : null;
+        const monthAtConnect = monthCharge.balance_transaction && typeof monthCharge.balance_transaction === "object" ? monthCharge.balance_transaction : null;
+        // 3.65% of A$80.00 is A$2.92, plus 30 cents: A$3.22. Stripe's own Australian price is 1.65% plus 30 cents: A$1.62.
+        check(
+          "the month is taken in Australian dollars: the fee is A$3.22, Stripe's own part A$1.62 with no exchange, and Connect keeps its 2%, A$1.60",
+          taken.status === "running" && monthFee === 322 && monthCharge.currency === "aud" && monthCharge.amount_captured === 8000 && feeAtStripe?.amount === 322 && feeAtStripe.currency === "aud" && monthAtConnect?.currency === "aud" && monthAtConnect.exchange_rate === null && monthAtConnect.fee === 162,
+          { status: taken.status, fee: monthFee, currency: monthCharge.currency, captured: monthCharge.amount_captured, feeAtStripe: feeAtStripe?.amount, stripes: monthAtConnect?.fee, rate: monthAtConnect?.exchange_rate },
+        );
+        const [ownOfMonth] = await db.select().from(schema.payments).where(and(eq(schema.payments.monthId, joined.monthId), eq(schema.payments.kind, "member_month")));
+        const monthLines = await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.monthId, joined.monthId));
+        const ownLines = ownOfMonth ? await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.paymentId, ownOfMonth.id)) : [];
+        const lineOf = (rows: typeof monthLines, kind: string) => rows.find((row) => row.kind === kind)?.amountCents;
+        check(
+          "the month's own payment (fee A$3.22, Tom's share A$76.78) and the books are in Australian dollars: exactly the charge for the month, and the fee and Tom's share for its payment",
+          ownOfMonth?.currency === "aud" && ownOfMonth.originalFeeCents === 322 && ownOfMonth.originalHostShareCents === 7678 && inAud(monthLines) && inAud(ownLines) && monthLines.length === 1 && lineOf(monthLines, "customer_charge") === 8000 && ownLines.length === 2 && lineOf(ownLines, "platform_fee") === 322 && lineOf(ownLines, "host_share") === 7678,
+          { own: ownOfMonth?.currency, monthLines, ownLines },
+        );
+        const monthTransfer = monthCharge.transfer && typeof monthCharge.transfer === "object" ? monthCharge.transfer : null;
+        const monthGoesTo = typeof monthTransfer?.destination === "string" ? monthTransfer.destination : monthTransfer?.destination?.id;
+        check("the month's money went to Tom's own Stripe account, in Australian dollars", monthGoesTo === account.id && monthTransfer?.currency === "aud" && monthTransfer.amount === 8000, { monthGoesTo, currency: monthTransfer?.currency, amount: monthTransfer?.amount });
+        // Mia books 30 minutes with her member time: A$40.00 of the month's A$80.00.
+        const view = await MB.memberBookingView(mia, tom, new Date());
+        const openForHer = view ? await MB.memberOpenTimes(view, 30, new Date()) : [];
+        check("Mia can book with her member time", view !== null && openForHer.length > 0, { view: view !== null, times: openForHer.length });
+        if (view && openForHer.length > 0) {
+          const booked = await MB.bookAsMember({ customer: { id: mia, name: "Mia of the check", email: `${mia}@example.test` }, hostId: tom, startsAt: openForHer[openForHer.length - 1].startsAt, lengthMinutes: 30, requestKey: randomUUID(), seen: { pricePer15Cents: view.month.pricePer15Cents, freeCancelMinutes: view.offer.freeCancelMinutes, wordsVersion: CARD_CONSENT_VERSION, monthId: view.month.id }, now: new Date() });
+          const [memberCall] = booked.booking.callId ? await db.select().from(schema.calls).where(eq(schema.calls.id, booked.booking.callId)) : [];
+          const [memberPayment] = memberCall ? await db.select().from(schema.payments).where(eq(schema.payments.callId, memberCall.id)) : [];
+          check(
+            "her member call, its booking and its payment are in Australian dollars: A$40.00, and A$40.00 of the month is left",
+            booked.outcome === "booked" && booked.booking.currency === "aud" && memberCall?.currency === "aud" && memberPayment?.currency === "aud" && memberPayment.kind === "member_call" && memberPayment.bookedCents === 4000 && (await monthOf(joined.monthId)).freeCents === 4000,
+            { outcome: booked.outcome, message: booked.message, booking: booked.booking.currency, call: memberCall?.currency, payment: memberPayment?.currency, booked: memberPayment?.bookedCents },
+          );
+        }
+        // The month ends: the next one is written down and its A$80.00 held on the kept card, with nobody there.
+        const endOfMonth = (await monthOf(joined.monthId)).endsAt!;
+        await closeMonth(joined.monthId, new Date(endOfMonth.getTime() + MIN));
+        const [member] = await db.select().from(schema.memberships).where(eq(schema.memberships.id, joined.membershipId));
+        const next = member.currentMonthId && member.currentMonthId !== joined.monthId ? await monthOf(member.currentMonthId) : null;
+        const nextIntent = next?.stripePaymentIntentId ? await stripe().paymentIntents.retrieve(next.stripePaymentIntentId) : null;
+        const nextSeller = typeof nextIntent?.on_behalf_of === "string" ? nextIntent.on_behalf_of : nextIntent?.on_behalf_of?.id;
+        const cardOf = (intent: typeof nextIntent) => (typeof intent?.payment_method === "string" ? intent.payment_method : intent?.payment_method?.id);
+        check(
+          "the next month is A$80.00 in Australian dollars too, held on the kept card without Mia, in Tom's name and on the same fee list",
+          next?.currency === "aud" && next.totalCents === 8000 && next.sellerCountry === "AU" && next.sellerAccountId === account.id && next.feePercentBps === 365 && next.feeFixedCents === 30 && next.feeForeignCardBps === 185 && next.status === "held" && nextIntent?.currency === "aud" && nextIntent.amount === 8000 && nextIntent.status === "requires_capture" && nextSeller === account.id && cardOf(nextIntent) !== undefined && cardOf(nextIntent) === cardOf(monthIntent),
+          { currency: next?.currency, total: next?.totalCents, status: next?.status, stripe: nextIntent?.status, at: nextIntent?.currency, seller: nextSeller, sameCard: cardOf(nextIntent) === cardOf(monthIntent) },
+        );
+        // (A check renews nothing: the hold is let go again, and once more in the clean-up, whatever happened here.)
+        if (next) await C.abandonMonth(next.id, "ending", new Date(endOfMonth.getTime() + 2 * MIN));
+      }
     } finally {
-      await setSwitches({ ownCurrency: before.ownCurrency, ownCurrencyHosts: before.ownCurrencyHosts }).catch((error) => console.error("could not put the switch back", error));
+      await setSwitches({ ownCurrency: before.ownCurrency, ownCurrencyHosts: before.ownCurrencyHosts, memberships: before.memberships, membershipsHosts: before.membershipsHosts }).catch((error) => console.error("could not put the switch back", error));
       const after = await switches();
-      check("afterwards the founder's switch is as it was", after.ownCurrency === before.ownCurrency && after.ownCurrencyHosts.join(",") === before.ownCurrencyHosts.join(","));
+      check("afterwards the founder's switches are as they were", after.ownCurrency === before.ownCurrency && after.ownCurrencyHosts.join(",") === before.ownCurrencyHosts.join(",") && after.memberships === before.memberships && after.membershipsHosts.join(",") === before.membershipsHosts.join(","));
+      // Nothing stays held on a test card: every month of this run that is still to pay or held is let go at Stripe.
+      if (ids.length > 0) {
+        const open = await db
+          .select({ id: schema.membershipMonths.id, intent: schema.membershipMonths.stripePaymentIntentId, status: schema.membershipMonths.status })
+          .from(schema.membershipMonths)
+          .innerJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
+          .where(inArray(schema.memberships.hostId, ids));
+        for (const month of open) {
+          if (!month.intent) continue;
+          const at = await stripe().paymentIntents.retrieve(month.intent);
+          if (at.status === "requires_capture" || at.status === "requires_payment_method" || at.status === "requires_confirmation" || at.status === "requires_action") await stripe().paymentIntents.cancel(month.intent).catch(() => undefined);
+          const left = (await stripe().paymentIntents.retrieve(month.intent)).status;
+          check(`clean-up: nothing stays held for month ${month.id.slice(0, 8)}`, left === "canceled" || left === "succeeded", left);
+        }
+      }
       // At Stripe: this run's test account and test customers, each by its exact id. (The test payments stay there as history.)
       for (const id of atStripe) await stripe().accounts.del(id).catch((error: unknown) => check(`clean-up: the test account ${id} at Stripe could be removed`, false, String((error as Error).message)));
       if (ids.length > 0) {
@@ -288,6 +400,21 @@ async function main() {
           await stripe().customers.del(row.id).catch((error: unknown) => check(`clean-up: the test customer ${row.id} at Stripe could be removed`, false, String((error as Error).message)));
         }
         await db.transaction(async (tx) => {
+          // A membership of this run: its months, their payments and lines, its cards and agreements (as scripts/host-way-member-check.ts removes them).
+          const memberships = (await tx.select({ id: schema.memberships.id }).from(schema.memberships).where(inArray(schema.memberships.hostId, ids))).map((one) => one.id);
+          const monthIds = memberships.length > 0 ? (await tx.select({ id: schema.membershipMonths.id }).from(schema.membershipMonths).where(inArray(schema.membershipMonths.membershipId, memberships))).map((one) => one.id) : [];
+          if (monthIds.length > 0) {
+            const ofMonths = (await tx.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.monthId, monthIds))).map((one) => one.id);
+            if (ofMonths.length > 0) {
+              await tx.delete(schema.collectionItems).where(inArray(schema.collectionItems.paymentId, ofMonths));
+              await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, ofMonths));
+              await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, ofMonths));
+            }
+            await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.monthId, monthIds));
+            await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.monthId, monthIds));
+            await tx.delete(schema.membershipRefunds).where(inArray(schema.membershipRefunds.monthId, monthIds));
+            if (ofMonths.length > 0) await tx.delete(schema.payments).where(inArray(schema.payments.id, ofMonths));
+          }
           const calls = (await tx.select({ id: schema.calls.id }).from(schema.calls).where(inArray(schema.calls.hostId, ids))).map((one) => one.id);
           const pays = calls.length > 0 ? (await tx.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, calls))).map((one) => one.id) : [];
           if (pays.length > 0) {
@@ -304,6 +431,15 @@ async function main() {
           await tx.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
           await tx.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
           await tx.delete(schema.calls).where(inArray(schema.calls.hostId, ids));
+          // (After the requests and calls, which name a month.)
+          if (monthIds.length > 0) await tx.delete(schema.membershipMonths).where(inArray(schema.membershipMonths.id, monthIds));
+          if (memberships.length > 0) {
+            await tx.delete(schema.membershipCards).where(inArray(schema.membershipCards.membershipId, memberships));
+            await tx.delete(schema.membershipAgreements).where(inArray(schema.membershipAgreements.membershipId, memberships));
+            await tx.delete(schema.membershipInvitations).where(inArray(schema.membershipInvitations.membershipId, memberships));
+            await tx.delete(schema.memberships).where(inArray(schema.memberships.id, memberships));
+          }
+          await tx.delete(schema.membershipOffers).where(inArray(schema.membershipOffers.hostId, ids));
           await tx.delete(schema.hostPriceChanges).where(inArray(schema.hostPriceChanges.hostId, ids));
           await tx.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
           await tx.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));

@@ -169,7 +169,7 @@ export function requestPrice(booking: Told, role: "host" | "customer", said: Req
   const member = memberOf(said);
   const parts = partsOfBooking(booking);
   if (parts) return { label, words: partPrice(parts, member) };
-  if (byMember) return { label: member.words.paidLabel, words: say(member.words.paidWords, { minutes: booking.lengthMinutes, amount: formatMoney(booking.totalCents) }, member.language) };
+  if (byMember) return { label: member.words.paidLabel, words: say(member.words.paidWords, { minutes: booking.lengthMinutes, amount: formatMoney(booking.totalCents, booking.currency) }, member.language) };
   return { label, words: booking.totalCents > 0 ? formatMoney(booking.totalCents, booking.currency) : said.book.priceNone };
 }
 

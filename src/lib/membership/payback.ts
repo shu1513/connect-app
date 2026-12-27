@@ -150,7 +150,7 @@ export async function closeStoppedByHand(tx: Tx, lineId: string, input: { how: "
     if (own && own.transferStatus !== "sent") throw new ByHandError("This month was paid in the host's own name, and Stripe refused this refund before it took anything out of the host's own Stripe account: the money for it is still with the host. The app cannot close this one in the membership's books yet. Nothing was changed.");
   }
   if (!(await payBackClosedByHand(tx, line, input.how, input.note, input.now))) return "left";
-  if (input.how === "paid") await queuePayBackEmail(tx, locked.membership, line, "by_hand");
+  if (input.how === "paid") await queuePayBackEmail(tx, locked.membership, line, "by_hand", month.currency);
   const [fresh] = await tx.select().from(schema.membershipMonths).where(eq(schema.membershipMonths.id, line.monthId));
   await finishIfSettled(tx, fresh, input.now);
   return "booked";
@@ -180,7 +180,7 @@ export async function applyPayBackOutcome(tx: Tx, locked: LockedMonth, outcome: 
   if (line.attempt !== outcome.attempt || line.status === "done") return;
   if (outcome.status === "done" && outcome.stripeRefundId) {
     if (!(await payBackDone(tx, line, outcome.stripeRefundId, now))) return;
-    await queuePayBackEmail(tx, locked.membership, line);
+    await queuePayBackEmail(tx, locked.membership, line, "card", locked.month.currency);
     const [month] = await tx.select().from(schema.membershipMonths).where(eq(schema.membershipMonths.id, line.monthId));
     await finishIfSettled(tx, month, now);
   } else if (outcome.status === "on_its_way" && outcome.stripeRefundId) {

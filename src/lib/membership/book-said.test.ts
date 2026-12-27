@@ -421,3 +421,15 @@ describe("where the sentences of piece 4c stand", () => {
     }
   });
 });
+
+describe("a member's booking in another money (plans/182-a-hosts-own-currency.md, part 7)", () => {
+  it("what a call uses and what is held are written in the month's money; US dollars read as before", () => {
+    const E = memberBookSaid(ENGLISH_MEMBER_BOOK, "en");
+    expect(E.paid(30, 1500, 6000, "aud")).toBe("Uses 30 minutes of your membership (A$15.00 of the A$60.00 you have left)");
+    expect(E.paid(30, 1500, 6000, "usd")).toBe(E.paid(30, 1500, 6000));
+    const first = { hostName: "Maya", minutes: 30, heldCents: 6000, freeCancelMinutes: 60, monthEndsAt: later, hostToo: true };
+    expect(plain(E.points({ ...first, currency: "aud" })[1])).toContain("so the A$60.00 that is held on your card is *taken now*");
+    expect(plain(E.points({ ...first, currency: "usd" })[1])).toBe(plain(E.points(first)[1]));
+    expect(plain(E.points(first)[1])).toContain("so the $60.00 that is held on your card is *taken now*");
+  });
+});

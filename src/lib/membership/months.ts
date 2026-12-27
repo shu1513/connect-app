@@ -15,6 +15,7 @@
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { schema } from "@/db";
 import type { MembershipMonth, MembershipRefund, Payment } from "@/db/schema";
+import { moneyText } from "@/lib/format";
 import { addLedgerEntry, lockPayment, MoneyError, type Tx } from "@/lib/payments/operations";
 import { hostWayFeeCents } from "@/lib/payments/pay-way";
 import { readyToCollectAt } from "@/lib/payments/rules";
@@ -49,6 +50,7 @@ async function writeOwnPayment(tx: Tx, month: MembershipMonth, at: Date): Promis
     .values({
       kind: "member_month",
       monthId: month.id,
+      currency: month.currency,
       // No call. The stretch it stands for is the month itself.
       coversFrom: month.startsAt ?? at,
       coversUntil: month.endsAt ?? at,
@@ -282,6 +284,7 @@ export async function closeAtEnd(tx: Tx, month: MembershipMonth, now: Date): Pro
       .values({
         kind: "member_expired",
         monthId: month.id,
+        currency: month.currency,
         // No call. The stretch it stands for is the month itself.
         coversFrom: month.startsAt ?? now,
         coversUntil: month.endsAt ?? now,
@@ -368,12 +371,15 @@ export async function recordChargeOwedBack(tx: Tx, month: MembershipMonth, taken
  * Stripe took a different amount than the month's whole amount. The month stays out of the six
  * places (they are all zero), remembers what Stripe really took, and waits for the founder.
  */
+const oddAmount = (cents: number, currency: string): string => (currency === "usd" ? `$${(cents / 100).toFixed(2)}` : moneyText(cents, currency));
+
 export async function recordOddCharge(tx: Tx, month: MembershipMonth, taken: { cents: number; chargeId: string | null; at: Date }): Promise<MembershipMonth> {
   if (month.takenAt) return month;
   const [marked] = await tx
     .update(months)
     .set({
-      problem: `Stripe took $${(taken.cents / 100).toFixed(2)} for this month, not the whole $${(month.totalCents / 100).toFixed(2)}. Nothing was given for it. Please settle it by hand.`,
+      // (In the month's money: plans/182, part 7. For US dollars exactly as it always read.)
+      problem: `Stripe took ${oddAmount(taken.cents, month.currency)} for this month, not the whole ${oddAmount(month.totalCents, month.currency)}. Nothing was given for it. Please settle it by hand.`,
       takenCents: taken.cents,
       takenAt: taken.at,
       stripeChargeId: taken.chargeId ?? month.stripeChargeId,

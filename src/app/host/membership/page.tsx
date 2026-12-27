@@ -39,7 +39,6 @@ export default async function MembershipChangePage(props: PageProps<"/host/membe
   const query = await props.searchParams;
   const notice = readNotice("/host/membership", query);
   const language = await viewerLanguage();
-  const said = hostSaidIn(language);
   const back = (
     <p className="text-sm">
       <Link href="/host#membership" className="inline-flex min-h-11 items-center underline underline-offset-2">
@@ -49,6 +48,8 @@ export default async function MembershipChangePage(props: PageProps<"/host/membe
   );
   // The price comes as the host typed it, in dollars: the reading turns it into cents.
   const page = await gatherOfferChange(user.id, { on: query.on === "1", price: query.price, minutes: query.minutes });
+  // (Every amount of the change in the money of her price: plans/182, part 7.)
+  const said = hostSaidIn(language, page.kind === "ok" ? page.currency : undefined);
 
   if (page.kind === "cannot_save") {
     return (

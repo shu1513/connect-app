@@ -399,7 +399,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           <p className="mt-1">
             {sentenceParts(
               memberWords.words.pageLeft,
-              { time: memberTimeIn(memberWords, memberView.minutesLeft, memberWords.words.pageLeft, MEMBER_TIME_WORDS.pageLeft), price: formatMoney(memberView.month.pricePer15Cents) },
+              { time: memberTimeIn(memberWords, memberView.minutesLeft, memberWords.words.pageLeft, MEMBER_TIME_WORDS.pageLeft), price: formatMoney(memberView.month.pricePer15Cents, memberView.month.currency) },
               { when: memberView.monthEndsAt.toISOString() },
               language,
             ).map((part, index) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={index} iso={part.time} /> : <strong key={index}>{part.bold}</strong>))}
@@ -413,14 +413,14 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           )}
           {memberView.month.status === "held" && (
             <p className="mt-2 text-sm opacity-70">
-              {say(memberWords.terms.heldFirst, { amount: formatMoney(memberView.month.totalCents) }, language)}
+              {say(memberWords.terms.heldFirst, { amount: formatMoney(memberView.month.totalCents, memberView.month.currency) }, language)}
             </p>
           )}
           {!memberChosen && part ? (
             <>
               {/* Her shortest call, with his time and the rest by card (plans/169, rule 1). It is a request, asked right under the chosen time. */}
               <p className="mt-2" data-part-offer>
-                {partOfferLine(part, memberWords)}
+                {partOfferLine({ ...part, currency: memberView.month.currency }, memberWords)}
               </p>
               {part.starts.length === 0 ? (
                 <p className="mt-4 text-sm opacity-70">{memberWords.words.noTimes}</p>

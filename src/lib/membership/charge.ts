@@ -24,6 +24,7 @@ import { canBePaidNow } from "@/lib/payments/hosts";
 import { MoneyError, OutcomeUnknownError, runOwnedOperation, type Tx } from "@/lib/payments/operations";
 import { hostWayFeeCents } from "@/lib/payments/pay-way";
 import { paymentTermsOfHost } from "@/lib/payments/place";
+import { asPriceCurrency } from "@/lib/payments/pricing";
 import { APPROVE_NOTE, holdExpiry, onlyApprovalMissing, saysApprovalMissing } from "@/lib/payments/rules";
 import { stripe } from "@/lib/payments/stripe";
 import { membershipsOnFor } from "@/lib/safety/switches";
@@ -85,7 +86,12 @@ export async function writeDownMonth(
   const [last] = await tx.select({ number: sql<number>`coalesce(max(${months.number}), 0)::int` }).from(months).where(eq(months.membershipId, membership.id));
   // The way the month is paid and its fee terms follow from the host's country, and are fixed here (pay-way.ts),
   // with the account a month in the host's name is paid into (place.ts).
-  const terms = input.inPlaceOf ?? (await paymentTermsOfHost(tx, membership.hostId));
+  // Its money is the money of what the member agreed to (plans/182, part 7): the fee terms are the ones of her
+  // country for that money.
+  const [agreed] = await tx.select({ currency: schema.membershipAgreements.currency }).from(schema.membershipAgreements).where(eq(schema.membershipAgreements.id, input.agreementId));
+  if (!agreed) throw new Error(`There is no agreement ${input.agreementId} to write a month for.`);
+  const currency = asPriceCurrency(input.inPlaceOf?.currency ?? agreed.currency);
+  const terms = input.inPlaceOf ?? (await paymentTermsOfHost(tx, membership.hostId, currency));
   const [month] = await tx
     .insert(months)
     .values({
@@ -95,6 +101,7 @@ export async function writeDownMonth(
       agreementId: input.agreementId,
       originKey: input.originKey,
       pricePer15Cents: input.pricePer15Cents,
+      currency,
       includedMinutes: input.includedMinutes,
       totalCents: monthTotalCents(input.pricePer15Cents, input.includedMinutes),
       feePercentBps: terms.feePercentBps,
@@ -176,7 +183,7 @@ export async function intentFor(monthId: string, now: Date = new Date()): Promis
     const customer = await stripeCustomerFor(who);
     const wanted: IntentRequest = {
       amount: seen.totalCents,
-      currency: "usd",
+      currency: seen.currency,
       customer,
       capture_method: "manual",
       // The card is kept for the months that follow.

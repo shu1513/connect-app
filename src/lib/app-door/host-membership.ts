@@ -94,7 +94,7 @@ function rowFor(member: HostMember, may: { stop: boolean; sell: boolean }, langu
   const said = hostSaidIn(language);
   const { membership, started } = member;
   const terms: AppPart[] = membership.since ? [...said.memberSince(membership.since)] : [];
-  if (membership.ownMinutes && membership.ownPricePer15Cents) terms.push(`${terms.length > 0 ? " " : ""}${said.ownTerms(membership.ownMinutes, membership.ownPricePer15Cents)}`);
+  if (membership.ownMinutes && membership.ownPricePer15Cents) terms.push(`${terms.length > 0 ? " " : ""}${said.ownTerms(membership.ownMinutes, membership.ownPricePer15Cents, member.currency)}`);
 
   // Where the member stands, sentence by sentence and in the order of the website's row. Each is a fact, and is
   // there whatever the host may do about it: also "You chose…" where there is no "Undo", and the offer she made
@@ -127,10 +127,10 @@ function rowFor(member: HostMember, may: { stop: boolean; sell: boolean }, langu
     more: may.stop && member.moreOffer ? { offerId: member.moreOffer.id, cancel: said.moreTakeBack } : null,
     offerMore:
       may.sell && member.moreTimes
-        ? { button: said.moreButton, label: said.moreLabel, choices: member.moreTimes.map((one) => ({ value: one.minutes, words: said.moreChoice(one.minutes, one.monthlyCents) })), send: said.moreSend, what: said.moreWhat, none: member.moreTimes.length === 0 ? said.moreNoRoom : null }
+        ? { button: said.moreButton, label: said.moreLabel, choices: member.moreTimes.map((one) => ({ value: one.minutes, words: said.moreChoice(one.minutes, one.monthlyCents, member.currency) })), send: said.moreSend, what: said.moreWhat, none: member.moreTimes.length === 0 ? said.moreNoRoom : null }
         : null,
     // "Offer less time" (plans/134): a "no" pauses the member, and "Undo" does not bring him back, so only where the apps offer memberships.
-    offerLess: may.sell && member.lessTimes ? { button: said.lessButton, label: said.moreLabel, choices: member.lessTimes.map((one) => ({ value: one.minutes, words: said.moreChoice(one.minutes, one.monthlyCents) })), send: said.lessSend, what: said.lessWhat } : null,
+    offerLess: may.sell && member.lessTimes ? { button: said.lessButton, label: said.moreLabel, choices: member.lessTimes.map((one) => ({ value: one.minutes, words: said.moreChoice(one.minutes, one.monthlyCents, member.currency) })), send: said.lessSend, what: said.lessWhat } : null,
     end: may.stop ? { button: said.end, sure: endSureFor(member, language) } : null,
   };
 }
@@ -167,7 +167,8 @@ function timeChoice(minutes: number, said: HostSaid): { minutes: number; words: 
  * website). `regularPricePer15Cents` is for the form's label, as on the website's page.
  */
 export function hostMembershipAnswer(page: HostMembershipPage, input: { position: AppMemberships; hostPaused: boolean; regularPricePer15Cents: number | null; notice: string | null }, language: Language = ENGLISH): AppHostMembership {
-  const said = hostSaidIn(language);
+  // (Her membership is written in the money of her price: plans/182, part 7.)
+  const said = hostSaidIn(language, page.closed ? undefined : page.currency);
   const base = { title: said.title, ...notKnownSaid(language), notice: input.notice };
   // Whether the apps show and do what belongs to offering a membership, as the switch stands.
   const sells = mayInApp(input.position, "host_sell");
@@ -183,7 +184,7 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
   if (!open) lines.push({ words: [said.notOpenNow], alert: true });
   if (sells) {
     // A host who has never offered one is told nothing here: the form says it (the founder, 14 December 2026).
-    if (offer) lines.push({ words: offer.on ? said.offerOn(page.monthlyCents ?? 0, offer.includedMinutes, offer.pricePer15Cents, page.regularMonthCents) : [said.offerOff] });
+    if (offer) lines.push({ words: offer.on ? said.offerOn(page.monthlyCents ?? 0, offer.includedMinutes, offer.pricePer15Cents, page.regularMonthCents, offer.currency) : [said.offerOff] });
     if (room) lines.push({ words: [said.room(room.hoursMinutes, room.promisedMinutes, room.placesLeft)] });
     // Whether her payout account is ready was read from what is stored, with Stripe not asked: said as what was last known.
     if (page.cannotOffer) lines.push({ words: [page.cannotOffer === "payouts" ? said.app.payoutsLastKnown : said.cannotOffer[page.cannotOffer]], soft: true });
@@ -205,11 +206,12 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
       may.sell && form
         ? {
             on: { label: said.formOn, value: form.on },
-            price: { label: said.formPrice(input.regularPricePer15Cents), value: form.price },
+            price: { label: said.formPrice(input.regularPricePer15Cents, page.currency), value: form.price },
             time: { label: said.formTime, value: form.minutes, choices: MEMBERSHIP_TIMES.map((minutes) => timeChoice(minutes, said)) },
             regularPricePer15Cents: input.regularPricePer15Cents,
             // The two sentences of the line that says what a month costs a member, for the app to fill while she types.
-            total: { words: words(language, "membership-total"), language },
+            // (The money of that line's amounts is sent only where it is not US dollars: an app reads none as US dollars. plans/182, part 7.)
+            total: { words: words(language, "membership-total"), language, ...(page.currency === "usd" ? {} : { currency: page.currency }) },
             button: said.formButton,
             small: "",
           }
@@ -240,7 +242,7 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
  * what it was taken as, before anything is saved.
  */
 export function offerChangeAnswer(page: OfferChangePage, typedPrice: string | null, language: Language = ENGLISH): AppHostOfferChange {
-  const said = hostSaidIn(language);
+  const said = hostSaidIn(language, page.kind === "ok" ? page.currency : undefined);
   const base = notKnownSaid(language);
   // (The server's reason is said from the sentence it is, with a length of time in it written the asker's way.)
   if (page.kind === "cannot_save") return { ...base, kind: "cannot_save", title: said.cannotSaveTitle, problem: page.why ? hostWhySaid(page.why, language) : (page.problem ?? said.enterPriceAndTime), small: said.nothingChanged };

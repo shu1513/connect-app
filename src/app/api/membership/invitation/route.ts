@@ -25,7 +25,7 @@ export async function GET(request: Request) {
   const meant = request.headers.get("x-connect-for");
   if (!user || (meant !== null && meant !== user.id)) return Response.json({ invitation: null }, { headers });
   const open = await invitationToShow(user.id, new Date());
-  const said = open ? memberSaidIn(await viewerLanguage()) : null;
+  const said = open ? memberSaidIn(await viewerLanguage(), open.currency) : null;
   const invitation: InvitationPop | null =
     open && said
       ? {

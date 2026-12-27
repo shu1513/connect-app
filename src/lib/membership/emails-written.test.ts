@@ -346,3 +346,48 @@ describe("every email about a membership is written in the language of the perso
     expect(words("en", "membership-email").pausedSubject).toBe("Your membership with {host} is paused");
   });
 });
+
+describe("the emails of a membership in another money (plans/182-a-hosts-own-currency.md, part 7)", () => {
+  const NO_PLAIN_DOLLAR = /(?<!A)\$\d/;
+  const AUD = { currency: "aud" };
+  /** Each email that names an amount, written for a month (or an offer) in Australian dollars, and the same one with no money said. */
+  const BOTH: Array<[name: string, aud: Case[1], usd: Case[1]]> = [
+    ["receipt", () => E.queueReceiptEmail(tx, membership(), month(AUD), LATER), () => E.queueReceiptEmail(tx, membership(), month(), LATER)],
+    ["payment failed", () => E.queuePaymentFailedEmail(tx, membership(), month(AUD), { failedTry: 1, needsAction: false, giveUpAt: LATER }), () => E.queuePaymentFailedEmail(tx, membership(), month(), { failedTry: 1, needsAction: false, giveUpAt: LATER })],
+    ["joined", () => E.queueJoinedEmail(tx, membership(), month({ ...AUD, includedMinutes: 150, totalCents: 15000 }), false), () => E.queueJoinedEmail(tx, membership(), month({ includedMinutes: 150, totalCents: 15000 }), false)],
+    ["paid back", () => E.queuePayBackEmail(tx, membership(), { id: "r1", amountCents: 1500, reason: HOST_CANCELLED_REASON }, "card", "aud"), () => E.queuePayBackEmail(tx, membership(), { id: "r1", amountCents: 1500, reason: HOST_CANCELLED_REASON }, "card")],
+    ["invited", () => E.queueInvitedEmail(tx, membership(), { inviteId: "inv1", pricePer15Cents: 1500, ...AUD, minutes: 90, expiresAt: LATER }), () => E.queueInvitedEmail(tx, membership(), { inviteId: "inv1", pricePer15Cents: 1500, minutes: 90, expiresAt: LATER })],
+    ["lower price", () => E.queueLowerPriceEmail(tx, membership(), { fromPricePer15Cents: 1500, toPricePer15Cents: 1200, ...AUD, minutes: 90, offerVersion: 4, openMonthCents: 9000 }), () => E.queueLowerPriceEmail(tx, membership(), { fromPricePer15Cents: 1500, toPricePer15Cents: 1200, minutes: 90, offerVersion: 4, openMonthCents: 9000 })],
+    ["less time offered", () => E.queueLessTimeOfferEmail(tx, membership(), { offerId: "of_1", offeredMinutes: 30, minutesNow: 90, pricePer15Cents: 1500, ...AUD, answerBy: ENDS }), () => E.queueLessTimeOfferEmail(tx, membership(), { offerId: "of_1", offeredMinutes: 30, minutesNow: 90, pricePer15Cents: 1500, answerBy: ENDS })],
+    ["more time offered", () => E.queueMoreTimeOfferEmail(tx, membership(), { offerId: "of_2", offeredMinutes: 150, minutesNow: 60, pricePer15Cents: 1500, ...AUD, answerBy: ENDS }), () => E.queueMoreTimeOfferEmail(tx, membership(), { offerId: "of_2", offeredMinutes: 150, minutesNow: 60, pricePer15Cents: 1500, answerBy: ENDS })],
+    ["more time accepted", () => E.queueMoreTimeAcceptedEmail(tx, membership(), { offerId: "of_2", minutes: 150, monthlyCents: 15000, ...AUD, from: ENDS }), () => E.queueMoreTimeAcceptedEmail(tx, membership(), { offerId: "of_2", minutes: 150, monthlyCents: 15000, from: ENDS })],
+    ["reminder: a renewal", reminder({ month: AUD }), reminder()],
+    ["reminder: a renewal at the member's own price and time", reminder({ membership: { ownPricePer15Cents: 1000, ownMinutes: 90 }, month: AUD }), reminder({ membership: { ownPricePer15Cents: 1000, ownMinutes: 90 } })],
+    ["reminder: an offer of less time", reminder({ membership: { offerId: "of_1", offeredMinutes: 30 }, month: AUD }), reminder({ membership: { offerId: "of_1", offeredMinutes: 30 } })],
+  ];
+  type Sent = { emails: Array<{ subject: unknown; body: unknown; facts: unknown }>; notices: Array<Record<string, unknown>> };
+
+  it("each is written in that money when it is queued, and one with no money said reads as US dollars, word for word", async () => {
+    for (const [name, inAud, inUsd] of BOTH) {
+      const aud = (await written(inAud)) as Sent;
+      const usd = (await written(inUsd)) as Sent;
+      expect(aud.emails.length, name).toBeGreaterThan(0);
+      expect(aud.emails.length, name).toBe(usd.emails.length);
+      // At least one email of the case names an amount.
+      expect(aud.emails.some((email) => `${email.subject}\n${email.body}`.includes("A$")), name).toBe(true);
+      aud.emails.forEach((email, at) => {
+        const text = `${email.subject}\n${email.body}`;
+        const before = `${usd.emails[at].subject}\n${usd.emails[at].body}`;
+        expect(text, name).not.toMatch(NO_PLAIN_DOLLAR);
+        expect(before, name).not.toContain("A$");
+        // Only the amounts differ.
+        expect(text.replaceAll("A$", "$"), name).toBe(before);
+        // What the reminder keeps beside the email to compare later is numbers only: the same in both.
+        expect(email.facts, name).toEqual(usd.emails[at].facts);
+      });
+      // The notification on the member's phone beside it says nothing in another money than its email.
+      expect(JSON.stringify(aud.notices), name).not.toMatch(NO_PLAIN_DOLLAR);
+      expect(JSON.stringify(aud.notices).replaceAll("A$", "$"), name).toBe(JSON.stringify(usd.notices));
+    }
+  });
+});

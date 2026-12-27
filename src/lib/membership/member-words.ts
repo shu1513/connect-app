@@ -128,8 +128,12 @@ function withEnglish(said: unknown, english: unknown, known: Map<string, string>
  * Money is written as everywhere (`formatMoney`). Member time and a day that stand INSIDE a sentence are written
  * in that sentence's language: English while the sentence still waits for its translation, so that nobody reads a
  * sentence that is half one language and half another.
+ *
+ * `currency`: the money of the membership these sentences are about (plans/182-a-hosts-own-currency.md, part 7):
+ * of its current month, else of what was agreed last, else of the host's offer. US dollars when none is handed in.
+ * A month's receipt and its pay-backs are written in that month's own money, whatever this is.
  */
-export function memberSaid(set: MemberSet, language: Language) {
+export function memberSaid(set: MemberSet, language: Language, currency: string = "usd") {
   const { words: W, terms: T } = set;
   /** The language of what stands inside a sentence: `said` as the reader gets it, `english` the same entry as written in the code. */
   const into = (said: string, english: string): Language => sentenceLanguage(said, english, language);
@@ -151,7 +155,7 @@ export function memberSaid(set: MemberSet, language: Language) {
   };
   /** A sentence with marks, cut into the parts a page draws. `moments`: for each mark that stands for a moment, the moment. */
   const parts = (sentence: string, values: Values, moments: Record<string, Date> = {}): Part[] => sentenceParts(sentence, named(sentence, values), Object.fromEntries(Object.entries(moments).map(([mark, at]) => [mark, at.toISOString()])), language);
-  const money = formatMoney;
+  const money = (cents: number, of: string = currency) => formatMoney(cents, of);
 
   return {
     /** The language these sentences are said in: for the sentences a person agrees to (wording.ts), which take it. */
@@ -311,27 +315,30 @@ export function memberSaid(set: MemberSet, language: Language) {
     /** What the month was, and what became of its money. */
     receipt: (month: MembershipMonth): Part[] => {
       const paid = month.takenCents ?? 0;
-      const what = say(T.receiptWhat, { time: length(month.includedMinutes, T.receiptWhat, MEMBER_TERMS.receiptWhat), price: money(month.pricePer15Cents), total: money(month.totalCents) }, language);
-      if (month.problem) return [`${what} ${paid > 0 ? say(T.receiptProblemTaken, { taken: money(paid) }, language) : T.receiptProblem}`];
+      // (A month is written in its own money: plans/182, part 7.)
+      const of = month.currency;
+      const what = say(T.receiptWhat, { time: length(month.includedMinutes, T.receiptWhat, MEMBER_TERMS.receiptWhat), price: money(month.pricePer15Cents, of), total: money(month.totalCents, of) }, language);
+      if (month.problem) return [`${what} ${paid > 0 ? say(T.receiptProblemTaken, { taken: money(paid, of) }, language) : T.receiptProblem}`];
       // Why nothing was charged, by how the month ended as the database keeps it; a way that has no sentence is not said.
       if (month.status === "given_up" || (month.status === "to_pay" && month.endedHow)) return [`${what} ${month.endedHow && Object.hasOwn(T.notCharged, month.endedHow) ? T.notCharged[month.endedHow as keyof MemberTerms["notCharged"]] : T.nothingCharged}`];
       if (month.status === "to_pay") return [`${what} ${T.receiptNotPaid}`];
       // When it is taken stands once, at the top of the page (the founder, 21 December 2026: less to read), not here again.
       if (month.status === "held") return [`${what} ${T.receiptHeld}`];
-      return month.takenAt ? [`${what} `, ...parts(T.receiptPaidOn, { amount: money(paid) }, { when: month.takenAt })] : [`${what} ${say(T.receiptPaid, { amount: money(paid) }, language)}`];
+      return month.takenAt ? [`${what} `, ...parts(T.receiptPaidOn, { amount: money(paid, of) }, { when: month.takenAt })] : [`${what} ${say(T.receiptPaid, { amount: money(paid, of) }, language)}`];
     },
     /**
      * Where a paid month's money is, place by place. Every figure is the month's own. The last one adds up everything
      * that is still to be paid back, also what is only owed or could not be sent yet: so it is not said to be "on its
      * way". How each amount stands is said line by line under it (`payBack`).
      */
-    receiptPlaces: (month: Pick<MembershipMonth, "usedCents" | "setAsideCents" | "freeCents" | "expiredCents" | "paidBackCents" | "toPayBackCents">, payBacks: Array<Pick<MembershipRefund, "amountCents" | "byHand">> = []) => {
+    receiptPlaces: (month: Pick<MembershipMonth, "usedCents" | "setAsideCents" | "freeCents" | "expiredCents" | "paidBackCents" | "toPayBackCents"> & { /** The month's own money. */ currency?: string }, payBacks: Array<Pick<MembershipRefund, "amountCents" | "byHand">> = []) => {
       // What was closed as not owed was never paid (plans/127-paid-by-hand.md): the month's books count it with "paid
       // back", and the member is not told that it was.
       const notOwedCents = Math.min(month.paidBackCents, payBacks.filter((line) => line.byHand === "not_owed").reduce((sum, line) => sum + line.amountCents, 0));
-      const places = { used: money(month.usedCents), aside: money(month.setAsideCents), free: money(month.freeCents), expired: money(month.expiredCents), paidBack: money(month.paidBackCents - notOwedCents) };
-      const said = month.toPayBackCents > 0 ? say(T.receiptPlacesToPay, { ...places, toPay: money(month.toPayBackCents) }, language) : say(T.receiptPlaces, places, language);
-      return notOwedCents > 0 ? `${said} ${say(T.receiptClosed, { amount: money(notOwedCents) }, language)}` : said;
+      const of = month.currency;
+      const places = { used: money(month.usedCents, of), aside: money(month.setAsideCents, of), free: money(month.freeCents, of), expired: money(month.expiredCents, of), paidBack: money(month.paidBackCents - notOwedCents, of) };
+      const said = month.toPayBackCents > 0 ? say(T.receiptPlacesToPay, { ...places, toPay: money(month.toPayBackCents, of) }, language) : say(T.receiptPlaces, places, language);
+      return notOwedCents > 0 ? `${said} ${say(T.receiptClosed, { amount: money(notOwedCents, of) }, language)}` : said;
     },
     receiptFrozen: T.receiptFrozen,
     /**
@@ -340,10 +347,12 @@ export function memberSaid(set: MemberSet, language: Language) {
      * plans/45-phone-apps/13-memberships.md: it read "is being paid back" like any other).
      *
      * The line's own reason, as the database keeps it, follows the sentence, shown through the look-up.
+     *
+     * `of`: the money of the month the amount was paid for (plans/182, part 7).
      */
-    payBack: (line: Pick<MembershipRefund, "amountCents" | "reason" | "finishedAt"> & { stoppedAt?: Date | null; byHand?: string | null }, state: PayBackState, hostName?: string): Part[] => {
+    payBack: (line: Pick<MembershipRefund, "amountCents" | "reason" | "finishedAt"> & { stoppedAt?: Date | null; byHand?: string | null }, state: PayBackState, hostName?: string, of?: string): Part[] => {
       const P = T.payBack;
-      const amount = money(line.amountCents);
+      const amount = money(line.amountCents, of);
       const on = line.finishedAt ? { when: line.finishedAt } : null;
       // `hostName`: the host as the reader may see her; a pay-back because she cancelled a booking names her (plans/130).
       // (Her stand-in begins the reason's own sentence, and follows that sentence's language.)

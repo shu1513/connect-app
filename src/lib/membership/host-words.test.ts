@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
 import type { Part } from "@/lib/booking/book-words";
-import { HOST_APP_WORDS, HOST_WORDS } from "./host-words";
+import { ENGLISH_HOST, HOST_APP_WORDS, HOST_WORDS, hostSaid } from "./host-words";
 
 /** A sentence in parts as plain words: a moment as <its ISO time>, stressed words between stars. */
 const plain = (parts: Part[]) => parts.map((part) => (typeof part === "string" ? part : "bold" in part ? `*${part.bold}*` : `<${part.time}>`)).join("");
@@ -287,5 +287,42 @@ describe("the rule above all others", () => {
     collect([HOST_WORDS.memberPaused(true), HOST_WORDS.memberPaused(false), HOST_WORDS.room(600, 240, 3), HOST_WORDS.offered(60)]);
     expect(said.length).toBeGreaterThan(40);
     for (const sentence of said) expect(sentence).not.toMatch(/project|contribut|diary|\btips?\b|gift/i);
+  });
+});
+
+describe("a host whose price is in another money (plans/182-a-hosts-own-currency.md, part 7)", () => {
+  const change = { monthlyCents: 4000, minutes: 120, pricePer15Cents: 500, regularMonthCents: 8000, newInvitations: false, invitationsTakenBack: 0, lowered: 2, loweredFromPer15Cents: 750, lessPerMonthCents: 4000, lessForHostCents: 3200, paying: 2 };
+  const NO_PLAIN_DOLLAR = /(?<!A)\$\d/;
+
+  it("every amount of her membership is written in the money the sentences were made for, and US dollars read as they did", () => {
+    const aud = hostSaid(ENGLISH_HOST, "en", "aud");
+    const usd = hostSaid(ENGLISH_HOST, "en", "usd");
+    expect(plain(aud.offerOn(6000, 120, 750, 8000))).toBe("*Your membership is on.* Members pay A$60.00 a month for 2 hours (A$7.50 per 15 minutes). Your regular price for 2 hours is A$80.00.");
+    expect(plain(usd.offerOn(6000, 120, 750, 8000))).toBe(plain(HOST_WORDS.offerOn(6000, 120, 750, 8000)));
+    expect(aud.formPrice(1000)).toContain("your regular price is A$10.00");
+    expect(aud.ownTerms(120, 750)).toBe("2 hours a month at A$7.50 per 15 minutes.");
+    expect(usd.ownTerms(120, 750)).toBe(HOST_WORDS.ownTerms(120, 750));
+    expect(aud.moreChoice(150, 7500)).toBe("2 hours 30 minutes, A$75.00 a month");
+    expect(usd.moreChoice(150, 7500)).toBe(HOST_WORDS.moreChoice(150, 7500));
+    expect(aud.app.priceTakenAs(750)).toContain("A$7.50");
+    const points = aud.changePoints(change).map(plain).join(" ");
+    for (const amount of ["A$40.00", "A$5.00", "A$80.00", "A$7.50", "A$32.00"]) expect(points, amount).toContain(amount);
+    expect(points).not.toMatch(NO_PLAIN_DOLLAR);
+    expect(usd.changePoints(change).map(plain)).toEqual(HOST_WORDS.changePoints(change).map(plain));
+    expect(usd.changePoints(change).map(plain).join(" ")).not.toContain("A$");
+  });
+
+  it("what is about one member, or about her offer as it stands, can be written in its own money, whatever the sentences were made for", () => {
+    // (The Hosting page and the people list: each row in the money of that member's own price.)
+    expect(HOST_WORDS.ownTerms(120, 750, "aud")).toBe("2 hours a month at A$7.50 per 15 minutes.");
+    expect(HOST_WORDS.moreChoice(150, 7500, "aud")).toBe("2 hours 30 minutes, A$75.00 a month");
+    expect(HOST_WORDS.formPrice(1000, "aud")).toContain("your regular price is A$10.00");
+    // The label says "in US dollars" only of a price that is in US dollars.
+    expect(HOST_WORDS.formPrice(1000, "aud")).toBe("Member price per 15 minutes (your regular price is A$10.00; it cannot be more)");
+    expect(HOST_WORDS.formPrice(null, "aud")).toBe("Member price per 15 minutes");
+    expect(plain(HOST_WORDS.offerOn(6000, 120, 750, null, "aud"))).toBe("*Your membership is on.* Members pay A$60.00 a month for 2 hours (A$7.50 per 15 minutes).");
+    expect(plain(HOST_WORDS.offerOn(6000, 120, 750, 8000, "aud"))).not.toMatch(NO_PLAIN_DOLLAR);
+    // Nothing handed in: US dollars, as before.
+    expect(HOST_WORDS.ownTerms(120, 750, undefined)).toBe("2 hours a month at $7.50 per 15 minutes.");
   });
 });

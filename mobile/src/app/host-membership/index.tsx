@@ -6,7 +6,7 @@ import { ask, unreachable } from "@/lib/api";
 import { plainWords } from "@/lib/book-rules";
 import { localTime } from "@/lib/home-rules";
 import { monthTotalWords } from "../../../../src/lib/home/membership-total";
-import { formKey, isHostMembership, timeBeside, timeChosen, timeSaid, totalSaidOf, typedFrom, type Typed } from "@/lib/host-membership-rules";
+import { formKey, isHostMembership, timeBeside, timeChosen, timeSaid, totalCurrencyOf, totalSaidOf, typedFrom, type Typed } from "@/lib/host-membership-rules";
 import { useWords } from "@/lib/language";
 import { MemberRow } from "@/memberships/member-row";
 import { useMemberSteps } from "@/memberships/member-steps";
@@ -155,7 +155,7 @@ export default function HostMembershipScreen() {
   // Not with the tick off: switching off keeps the price and the time she has, whatever the fields hold.
   // Its two sentences come with the form, as said to her (the area "membership-total" is not one the apps carry).
   const totalSaid = change ? totalSaidOf(change) : null;
-  const total = change && typed?.on ? monthTotalWords({ typedPrice: typed.price, minutes: typed.minutes, timeWords: timeChosen(change.time.choices, typed.minutes) ?? "", regularPricePer15Cents: change.regularPricePer15Cents ?? null }, totalSaid?.words, totalSaid?.language) : null;
+  const total = change && typed?.on ? monthTotalWords({ typedPrice: typed.price, minutes: typed.minutes, timeWords: timeChosen(change.time.choices, typed.minutes) ?? "", regularPricePer15Cents: change.regularPricePer15Cents ?? null, currency: totalCurrencyOf(change) }, totalSaid?.words, totalSaid?.language) : null;
 
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()} said={unsure ? page.notKnown : said}>

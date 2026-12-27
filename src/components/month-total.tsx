@@ -15,7 +15,7 @@ import { monthTotalWords, type MEMBERSHIP_TOTAL_WORDS } from "@/lib/home/members
  * language, handed in by the page (src/app/host/membership.tsx), because this is drawn in the browser; English
  * without. `times` are in the reader's language too, as her list says them.
  */
-export function MonthTotal({ on, price, minutes, times, regularPricePer15Cents, said }: { /** The three fields as the form starts. */ on: boolean; price: string; minutes: number; /** The times the list offers, each in words. */ times: Array<{ minutes: number; words: string }>; regularPricePer15Cents: number | null; said?: { words: typeof MEMBERSHIP_TOTAL_WORDS; language: Language } }) {
+export function MonthTotal({ on, price, minutes, times, regularPricePer15Cents, said, currency }: { /** The three fields as the form starts. */ on: boolean; price: string; minutes: number; /** The times the list offers, each in words. */ times: Array<{ minutes: number; words: string }>; regularPricePer15Cents: number | null; said?: { words: typeof MEMBERSHIP_TOTAL_WORDS; language: Language }; /** The money of her price (plans/182, part 7); US dollars when it is not said. */ currency?: string }) {
   const [typed, setTyped] = useState({ on, price, minutes });
   const line = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -37,7 +37,7 @@ export function MonthTotal({ on, price, minutes, times, regularPricePer15Cents, 
       form.removeEventListener("change", read);
     };
   }, []);
-  const words = !typed.on ? null : monthTotalWords({ typedPrice: typed.price, minutes: typed.minutes, timeWords: times.find((one) => one.minutes === typed.minutes)?.words ?? "", regularPricePer15Cents }, said?.words, said?.language);
+  const words = !typed.on ? null : monthTotalWords({ typedPrice: typed.price, minutes: typed.minutes, timeWords: times.find((one) => one.minutes === typed.minutes)?.words ?? "", regularPricePer15Cents, currency }, said?.words, said?.language);
   return (
     <p ref={line} className="basis-full font-semibold" aria-live="polite" hidden={words === null} data-membership-total>
       {words}

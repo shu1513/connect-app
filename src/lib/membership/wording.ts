@@ -22,10 +22,12 @@ import { MEMBERSHIP_TERMS } from "./terms-words";
 
 export const MEMBERSHIP_WORDING_VERSION = "2026-12-24";
 
-const money = moneyText;
-
-/** What the person agrees to, with this host's numbers in it, in the reader's language (English when none is given). */
-export function agreementSentences(input: { hostName: string; monthlyCents: number; includedMinutes: number }, language: Language = ENGLISH): string[] {
+/**
+ * What the person agrees to, with this host's numbers in it, in the reader's language (English when none is given).
+ * `currency`: the money of the amount, which is her offer's (plans/182-a-hosts-own-currency.md, part 7); US dollars
+ * when it is not said.
+ */
+export function agreementSentences(input: { hostName: string; monthlyCents: number; currency?: string; includedMinutes: number }, language: Language = ENGLISH): string[] {
   const { hostName, monthlyCents, includedMinutes } = input;
   const said = words(language, "membership-terms").sentences;
   // The time a month gives stands inside the third sentence, so it is counted in that sentence's language: English
@@ -37,7 +39,7 @@ export function agreementSentences(input: { hostName: string; monthlyCents: numb
   const standIn = words(language, "membership").yourHost;
   const host = (at: number) => hostInside(hostName, standIn, sentenceLanguage(said[at], MEMBERSHIP_TERMS.sentences[at], language));
   return [
-    say(said[0], { monthly: money(monthlyCents) }, language),
+    say(said[0], { monthly: moneyText(monthlyCents, input.currency) }, language),
     say(said[1], { host: host(1) }, language),
     say(said[2], { time, host: host(2) }, language),
     said[3],

@@ -7,7 +7,7 @@ import type { MembershipMonth } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { MEMBERSHIP_EMAIL } from "./email-sentences";
-import { MEMBER_BOOK_WORDS, MEMBER_WORDS, payBackState, standingWords } from "./member-words";
+import { ENGLISH_MEMBER, MEMBER_BOOK_WORDS, MEMBER_WORDS, memberSaid, payBackState, standingWords } from "./member-words";
 
 /** A sentence in parts as plain words: a moment as <its ISO time>, stressed words between stars. */
 const plain = (parts: Part[]) => parts.map((part) => (typeof part === "string" ? part : "bold" in part ? `*${part.bold}*` : `<${part.time}>`)).join("");
@@ -305,5 +305,39 @@ describe("the rule above all others", () => {
     expect(said.filter((sentence) => sentence.includes("14 days")).length).toBeGreaterThan(5);
     expect(said.length).toBeGreaterThan(40);
     for (const sentence of said) expect(sentence).not.toMatch(/project|contribut|diary|\btips?\b|gift/i);
+  });
+});
+
+describe("a membership in another money (plans/182-a-hosts-own-currency.md, part 7)", () => {
+  const NO_PLAIN_DOLLAR = /(?<!A)\$\d/;
+  const aud = memberSaid(ENGLISH_MEMBER, "en", "aud");
+  const usd = memberSaid(ENGLISH_MEMBER, "en", "usd");
+
+  it("what is agreed to, the card step and the payment are written in the money the sentences were made for", () => {
+    expect(aud.terms(6000, 120)).toBe("A$60.00 a month for 2 hours of calls");
+    expect(aud.termsPrices(750, "Maya", 1000, 8000)).toBe("Your member price is A$7.50 per 15 minutes. Maya's regular price is A$10.00 per 15 minutes, so the same time would cost A$80.00 the ordinary way.");
+    expect(plain(aud.cardWhat(6000, 120, "Maya", true))).toBe("*A$60.00 a month for 2 hours* of calls with Maya.");
+    expect(aud.cardButton(6000)).toBe("Hold A$60.00 and start my membership");
+    expect(aud.payButton(6000)).toContain("A$60.00");
+    expect(plain(aud.held(6000, null))).toContain("A$60.00");
+    // US dollars, said or not said, read as they always did.
+    expect(usd.terms(6000, 120)).toBe(MEMBER_WORDS.terms(6000, 120));
+    expect(usd.termsPrices(750, "Maya", 1000, 8000)).toBe(MEMBER_WORDS.termsPrices(750, "Maya", 1000, 8000));
+    expect(usd.cardButton(6000)).toBe("Hold $60.00 and start my membership");
+    expect(memberSaid(ENGLISH_MEMBER, "en").cardButton(6000)).toBe("Hold $60.00 and start my membership");
+  });
+
+  it("a month's receipt, its six places and a pay-back are written in that month's own money", () => {
+    // Sentences made for US dollars, and a month in Australian dollars: the month decides.
+    expect(plain(usd.receipt(month({ currency: "aud" })))).toBe(`2 hours at A$7.50 per 15 minutes: A$60.00. A$60.00 paid on ${T}.`);
+    expect(usd.receiptPlaces(month({ currency: "aud" }))).not.toMatch(NO_PLAIN_DOLLAR);
+    expect(usd.receiptPlaces(month({ currency: "aud" }))).toContain("A$30.00");
+    // And the other way round: a US-dollar month on a page whose membership is in Australian dollars now.
+    expect(plain(aud.receipt(month({ currency: "usd" })))).toBe(plain(MEMBER_WORDS.receipt(month({ currency: "usd" }))));
+    expect(aud.receiptPlaces(month({ currency: "usd" }))).not.toContain("A$");
+    const line = { amountCents: 750, reason: "The host cancelled the booking.", finishedAt: at };
+    expect(plain(usd.payBack(line, "paid", "Maya", "aud"))).toBe(`A$7.50 paid back to your card on ${T}. Maya cancelled the booking.`);
+    expect(plain(aud.payBack(line, "paid", "Maya", "usd"))).toBe(`$7.50 paid back to your card on ${T}. Maya cancelled the booking.`);
+    expect(plain(usd.payBack(line, "paid", "Maya"))).toBe(`$7.50 paid back to your card on ${T}. Maya cancelled the booking.`);
   });
 });

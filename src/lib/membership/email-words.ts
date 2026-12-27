@@ -13,7 +13,8 @@
  * for its translation, so that nobody reads a sentence that is half one language and half another. That goes for
  * member time ("1 hour 30 minutes"), a moment (in the receiver's own time zone), the name of a button or a page,
  * a reason the database keeps in English, and the stand-in for a host with no name to show. Money is written as
- * everywhere. A name is never touched.
+ * everywhere, in the money each email is handed (`currency`: the month's, the agreement's or the offer's,
+ * plans/182-a-hosts-own-currency.md, part 7; US dollars when none is handed in). A name is never touched.
  *
  * Plain words and plain logic: nothing here reads the database or the list of areas.
  */
@@ -97,7 +98,6 @@ export type StillStopped = "member" | "host" | "declined" | "offer_off" | null;
  */
 export function membershipEmails(set: MembershipEmailSet, language: Language) {
   const { words: W, terms: T } = set;
-  const money = moneyText;
 
   /** One sentence filled in. `said`: as the receiver's words have it; `english`: the same entry as written in the code. */
   const put = <S extends string>(said: S, english: string, values: (inside: Inside) => BlanksOf<S>): string => {
@@ -141,24 +141,24 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
     // ---- Money: a month is held, a payment did not go through, an amount went back.
 
     /** The monthly receipt: the amount is held now, when it will be taken, and that cancelling before then costs nothing. */
-    receipt: (member: Receiver, given: { host: string; totalCents: number; minutes: number; endsAt: Date; takenBy: Date; page: string }): Written => ({
-      subject: term("receiptSubject", () => ({ host: given.host, amount: money(given.totalCents) })),
+    receipt: (member: Receiver, given: { host: string; totalCents: number; /** The money of the amounts; US dollars when it is not said. */ currency?: string; minutes: number; endsAt: Date; takenBy: Date; page: string }): Written => ({
+      subject: term("receiptSubject", () => ({ host: given.host, amount: moneyText(given.totalCents, given.currency) })),
       text: text(
         member,
         term("receiptMonth", (i) => ({ host: given.host, time: i.time(given.minutes), when: i.when(member, given.endsAt) })),
-        term("receiptHeld", (i) => ({ amount: money(given.totalCents), when: i.when(member, given.takenBy) })),
+        term("receiptHeld", (i) => ({ amount: moneyText(given.totalCents, given.currency), when: i.when(member, given.takenBy) })),
         T.receiptCancel,
         yourMembership(given.page),
       ),
     }),
 
     /** A monthly payment did not go through. `triesAgain`: whether the app tries the card again by itself. */
-    paymentFailed: (member: Receiver, given: { host: string; totalCents: number; why: FailedWhy; triesAgain: boolean; giveUpAt: Date; payPage: string }): Written => ({
+    paymentFailed: (member: Receiver, given: { host: string; totalCents: number; /** The money of the amounts; US dollars when it is not said. */ currency?: string; why: FailedWhy; triesAgain: boolean; giveUpAt: Date; payPage: string }): Written => ({
       subject: term("failedSubject", () => ({ host: given.host })),
       text: text(
         member,
         together(
-          term("failedNotHeld", () => ({ amount: money(given.totalCents), host: given.host })),
+          term("failedNotHeld", () => ({ amount: moneyText(given.totalCents, given.currency), host: given.host })),
           given.why === "hold_lost" ? T.failedHoldLost : given.why === "no_card" ? T.failedNoCard : given.why === "approve" ? T.failedApprove : T.failedRefused,
           T.failedUntil,
         ),
@@ -168,8 +168,8 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
     }),
 
     /** A pay-back has gone through: to the card, or paid another way because it could not go to the card (plans/127). `reason`: the pay-back's own, as the database keeps it. */
-    payBack: (member: Receiver, given: { host: string; amountCents: number; reason: string; how: "card" | "by_hand"; page: string }): Written => {
-      const amount = money(given.amountCents);
+    payBack: (member: Receiver, given: { host: string; amountCents: number; /** The money of the amounts; US dollars when it is not said. */ currency?: string; reason: string; how: "card" | "by_hand"; page: string }): Written => {
+      const amount = moneyText(given.amountCents, given.currency);
       // The reason is a whole sentence of its own, looked up (the area "membership-reasons"): it names the host where she cancelled.
       const reason = payBackReasonFor(given.reason, given.host, set.reasons, language);
       return given.how === "by_hand"
@@ -241,12 +241,12 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
     // ---- How a membership comes to exist.
 
     /** The host invites someone. `link`: the address that carries this invitation. */
-    invited: (member: Receiver, given: { host: string; minutes: number; monthlyCents: number; pricePer15Cents: number; until: Date; link: string }): Written => ({
+    invited: (member: Receiver, given: { host: string; minutes: number; monthlyCents: number; pricePer15Cents: number; /** The money of the amounts; US dollars when it is not said. */ currency?: string; until: Date; link: string }): Written => ({
       // The heading of the invitation's own page.
       subject: put(set.membership.inviteTitle, MEMBERSHIP_WORDS.inviteTitle, () => ({ host: given.host })),
       text: text(
         member,
-        term("invited", (i) => ({ host: given.host, time: i.time(given.minutes), monthly: money(given.monthlyCents), price: money(given.pricePer15Cents) })),
+        term("invited", (i) => ({ host: given.host, time: i.time(given.minutes), monthly: moneyText(given.monthlyCents, given.currency), price: moneyText(given.pricePer15Cents, given.currency) })),
         term("invitedUntil", (i) => ({ when: i.when(member, given.until) })),
         given.link,
       ),
@@ -265,14 +265,14 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
     }),
 
     /** Someone joined, or came back after a pause. To the host. `ownAccount`: her customers' cards are charged in her own name (plans/78). */
-    joined: (host: Receiver, given: { member: string; resumed: boolean; minutes: number; totalCents: number; ownAccount: boolean; hostPage: string }): Written => ({
+    joined: (host: Receiver, given: { member: string; resumed: boolean; minutes: number; totalCents: number; /** The money of the amounts; US dollars when it is not said. */ currency?: string; ownAccount: boolean; hostPage: string }): Written => ({
       subject: given.resumed ? word("resumedSubject", () => ({ member: given.member })) : word("joinedSubject", () => ({ member: given.member })),
       text: text(
         host,
         together(
           given.resumed
-            ? term("joinedResumed", (i) => ({ member: given.member, time: i.time(given.minutes), amount: money(given.totalCents) }))
-            : term("joinedNew", (i) => ({ member: given.member, time: i.time(given.minutes), amount: money(given.totalCents) })),
+            ? term("joinedResumed", (i) => ({ member: given.member, time: i.time(given.minutes), amount: moneyText(given.totalCents, given.currency) }))
+            : term("joinedNew", (i) => ({ member: given.member, time: i.time(given.minutes), amount: moneyText(given.totalCents, given.currency) })),
           W.joinedCanBook,
           given.ownAccount ? T.joinedPaidOwnAccount : T.joinedPaid,
         ),
@@ -348,10 +348,10 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
      * there is no "next month for the same time" to promise (plans/134). `openMonthCents`: the amount of a month
      * whose payment is open now, which it keeps.
      */
-    lowerPrice: (member: Receiver, given: { host: string; pricePer15Cents: number; monthlyCents: number; beforeCents: number; minutes: number; openMonthCents: number | null; openOffer: { minutes: number; monthlyCents: number } | null; page: string }): Written => {
+    lowerPrice: (member: Receiver, given: { host: string; pricePer15Cents: number; monthlyCents: number; beforeCents: number; /** The money of the amounts; US dollars when it is not said. */ currency?: string; minutes: number; openMonthCents: number | null; openOffer: { minutes: number; monthlyCents: number } | null; page: string }): Written => {
       const { host, openOffer } = given;
       const subject = term("priceSubject", () => ({ host }));
-      if (openOffer) return { subject, text: text(member, term("priceWithOffer", (i) => ({ host, price: money(given.pricePer15Cents), time: i.time(openOffer.minutes), amount: money(openOffer.monthlyCents) })), given.page) };
+      if (openOffer) return { subject, text: text(member, term("priceWithOffer", (i) => ({ host, price: moneyText(given.pricePer15Cents, given.currency), time: i.time(openOffer.minutes), amount: moneyText(openOffer.monthlyCents, given.currency) })), given.page) };
       const openMonthCents = given.openMonthCents;
       return {
         subject,
@@ -360,8 +360,8 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
           together(
             term("priceLowered", () => ({ host })),
             openMonthCents !== null
-              ? term("priceOpenMonth", (i) => ({ open: money(openMonthCents), amount: money(given.monthlyCents), time: i.time(given.minutes) }))
-              : term("priceNextMonth", (i) => ({ amount: money(given.monthlyCents), before: money(given.beforeCents), time: i.time(given.minutes) })),
+              ? term("priceOpenMonth", (i) => ({ open: moneyText(openMonthCents, given.currency), amount: moneyText(given.monthlyCents, given.currency), time: i.time(given.minutes) }))
+              : term("priceNextMonth", (i) => ({ amount: moneyText(given.monthlyCents, given.currency), before: moneyText(given.beforeCents, given.currency), time: i.time(given.minutes) })),
             T.priceNoChange,
           ),
           given.page,
@@ -370,11 +370,11 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
     },
 
     /** The host offers this member less time instead of a pause (plans/134). `link`: the member's page, with this offer's own mark. */
-    lessOffer: (member: Receiver, given: { host: string; offeredMinutes: number; minutesNow: number; offeredCents: number; nowCents: number; answerBy: Date; link: string }): Written => ({
+    lessOffer: (member: Receiver, given: { host: string; offeredMinutes: number; minutesNow: number; offeredCents: number; nowCents: number; /** The money of the amounts; US dollars when it is not said. */ currency?: string; answerBy: Date; link: string }): Written => ({
       subject: word("lessOfferSubject", () => ({ host: given.host })),
       text: text(
         member,
-        term("lessOffer", (i) => ({ host: given.host, offered: i.time(given.offeredMinutes), now: i.time(given.minutesNow), offeredAmount: money(given.offeredCents), nowAmount: money(given.nowCents), when: i.when(member, given.answerBy) })),
+        term("lessOffer", (i) => ({ host: given.host, offered: i.time(given.offeredMinutes), now: i.time(given.minutesNow), offeredAmount: moneyText(given.offeredCents, given.currency), nowAmount: moneyText(given.nowCents, given.currency), when: i.when(member, given.answerBy) })),
         T.lessOfferElse,
         T.lessOfferStays,
         given.link,
@@ -410,21 +410,21 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
     },
 
     /** The host offers this member more time a month (plans/133): what it would cost, from when, and that nothing changes without a yes. */
-    moreOffer: (member: Receiver, given: { host: string; offeredMinutes: number; minutesNow: number; offeredCents: number; nowCents: number; answerBy: Date; page: string }): Written => ({
+    moreOffer: (member: Receiver, given: { host: string; offeredMinutes: number; minutesNow: number; offeredCents: number; nowCents: number; /** The money of the amounts; US dollars when it is not said. */ currency?: string; answerBy: Date; page: string }): Written => ({
       // The heading of that offer on the member's own page.
       subject: put(set.membership.moreTitle, MEMBERSHIP_WORDS.moreTitle, () => ({ host: given.host })),
       text: text(
         member,
-        term("moreOffer", (i) => ({ host: given.host, offered: i.time(given.offeredMinutes), now: i.time(given.minutesNow), offeredAmount: money(given.offeredCents), nowAmount: money(given.nowCents), when: i.when(member, given.answerBy) })),
+        term("moreOffer", (i) => ({ host: given.host, offered: i.time(given.offeredMinutes), now: i.time(given.minutesNow), offeredAmount: moneyText(given.offeredCents, given.currency), nowAmount: moneyText(given.nowCents, given.currency), when: i.when(member, given.answerBy) })),
         T.moreOfferElse,
         given.page,
       ),
     }),
 
     /** The member accepted more time: the new amount, the day it is first held, and how to stop it. */
-    moreAcceptedMember: (member: Receiver, given: { host: string; minutes: number; monthlyCents: number; from: Date; page: string }): Written => ({
+    moreAcceptedMember: (member: Receiver, given: { host: string; minutes: number; monthlyCents: number; /** The money of the amounts; US dollars when it is not said. */ currency?: string; from: Date; page: string }): Written => ({
       subject: term("moreAcceptedSubject", (i) => ({ host: given.host, time: i.time(given.minutes) })),
-      text: text(member, term("moreAccepted", (i) => ({ time: i.time(given.minutes), host: given.host, when: i.when(member, given.from), amount: money(given.monthlyCents) })), T.moreAcceptedCancel, given.page),
+      text: text(member, term("moreAccepted", (i) => ({ time: i.time(given.minutes), host: given.host, when: i.when(member, given.from), amount: moneyText(given.monthlyCents, given.currency) })), T.moreAcceptedCancel, given.page),
     }),
 
     /** The same, to the host: that they accepted. */
@@ -460,7 +460,7 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
      * words and the facts cannot say two things. `host`: null for a host with no name to show. `exception`: the
      * month has time that came back because the host cancelled a call.
      */
-    reminder: (member: Receiver, given: { host: string | null; facts: ReminderFacts; endsAt: Date; minutesLeft: number; exception: boolean; page: string }): Written => {
+    reminder: (member: Receiver, given: { host: string | null; facts: ReminderFacts; /** The money of the amounts; US dollars when it is not said. */ currency?: string; endsAt: Date; minutesLeft: number; exception: boolean; page: string }): Written => {
       const { facts, page } = given;
       const ends = (i: Inside) => i.when(member, given.endsAt);
       const subject = put(T.reminderSubject[facts.kind], MEMBERSHIP_EMAIL_TERMS.reminderSubject[facts.kind], (i) => ({ host: i.host(given.host) }));
@@ -471,13 +471,13 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
         !facts.goesBack && given.exception && term("reminderException", (i) => ({ host: i.host(given.host) })),
       );
       if (facts.kind === "renewal") {
-        return { subject, text: text(member, first, term("reminderRenewal", (i) => ({ amount: money(facts.totalCents), time: i.time(facts.minutes), when: ends(i) })), term("reminderCancelHere", (i) => ({ button: i.named(CANCEL), url: page }))) };
+        return { subject, text: text(member, first, term("reminderRenewal", (i) => ({ amount: moneyText(facts.totalCents, given.currency), time: i.time(facts.minutes), when: ends(i) })), term("reminderCancelHere", (i) => ({ button: i.named(CANCEL), url: page }))) };
       }
       if (facts.kind === "offer") {
         // An offer is named by its numbers and by the link that carries its own id.
         return {
           subject,
-          text: text(member, first, term("reminderOffer", (i) => ({ host: i.host(given.host), when: ends(i), time: i.time(facts.offeredMinutes), amount: money(facts.offeredTotalCents) })), word("reminderAnswerHere", () => ({ url: `${page}?offer=${facts.offerId}` }))),
+          text: text(member, first, term("reminderOffer", (i) => ({ host: i.host(given.host), when: ends(i), time: i.time(facts.offeredMinutes), amount: moneyText(facts.offeredTotalCents, given.currency) })), word("reminderAnswerHere", () => ({ url: `${page}?offer=${facts.offerId}` }))),
         };
       }
       const reason: PauseReason = facts.reason;
