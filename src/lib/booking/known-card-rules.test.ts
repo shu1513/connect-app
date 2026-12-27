@@ -27,6 +27,10 @@ describe("a known card (plans/152, part 3)", () => {
   it("counts only what this very card paid, in the money of this call", () => {
     expect(knownFrom([part({ chargedCents: 10000, sameCard: false })], needs)).toBe(false);
     expect(knownFrom([part({ chargedCents: 10000, currency: "eur" })], needs)).toBe(false);
+    // Sam's calls in US dollars do not make his card known for a call in Australian dollars, nor the other way round (plans/182, part 6).
+    expect(knownFrom([part({ chargedCents: 10000 })], { ...needs, currency: "aud" })).toBe(false);
+    expect(knownFrom([part({ chargedCents: 10000, currency: "aud" })], { ...needs, currency: "aud" })).toBe(true);
+    expect(knownFrom([part({ chargedCents: 6000, currency: "aud" }), part({ callId: "b", chargedCents: 6000 })], { ...needs, currency: "aud" })).toBe(false);
     expect(knownFrom([part({ chargedCents: 10000 }), part({ callId: "b", sameCard: false, chargedCents: 300 })], needs)).toBe(true);
   });
 

@@ -267,7 +267,7 @@ async function giveNextStretch(callId: string, clock: () => Date): Promise<boole
       const minutes = Math.round(added / 60_000);
       const [row] = await tx
         .insert(schema.callExtensions)
-        .values({ callId, kind: "stretch", minutes, oldEndsAt: call.endsAt, newEndsAt: next.endsAt, priceCents, status: "accepted", decidedAt: now })
+        .values({ callId, kind: "stretch", minutes, oldEndsAt: call.endsAt, newEndsAt: next.endsAt, priceCents, currency: call.currency, status: "accepted", decidedAt: now })
         .returning({ id: schema.callExtensions.id });
       // A payment of its own for the new stretch, on the terms fixed for this call. It waits: the bank is asked
       // shortly before this stretch is over, or after the call.

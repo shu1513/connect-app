@@ -59,7 +59,7 @@ type Standing = {
   endsAt: string;
   serverNow: string;
   /** The request that waits; not `ready` while its money is still being held. */
-  extension: { id: string; minutes: number; priceCents: number; ready: boolean } | null;
+  extension: { id: string; minutes: number; priceCents: number; currency?: string; ready: boolean } | null;
   /** The request that was answered or ended most recently. */
   lastExtension: { id: string; minutes: number; status: string } | null;
   /** For the customer, while asking is open: what fits, and how it would be paid. */
@@ -89,7 +89,7 @@ export function moreTimeFor(input: { role: "host" | "customer"; other: string; l
     // The host is only asked once the money is ready, and can accept only inside the time allowed (the server checks again).
     if (!request?.ready) return null;
     const inTime = canStillAccept({ now: new Date(live.serverNow), endsAt: new Date(live.endsAt) });
-    return { words: null, ask: null, answer: { id: request.id, words: asksSaid(said, other, request.minutes, request.priceCents), accept: inTime ? W.accept : null, decline: W.decline } };
+    return { words: null, ask: null, answer: { id: request.id, words: asksSaid(said, other, request.minutes, request.priceCents, request.currency), accept: inTime ? W.accept : null, decline: W.decline } };
   }
 
   if (request) return { words: request.ready ? waitingSaid(said, request.minutes, other) : W.checkingCard, ask: null, answer: null };

@@ -11,7 +11,8 @@
  * Parts 0 to 2 are written inside one piece of work that is undone at the end: nothing is left in the database.
  * Still, it only runs against a database made for checking (a name ending in "_check").
  *
- * Usage: DATABASE_URL=…/something_check npx tsx scripts/own-currency-check.ts
+ * Usage: DATABASE_URL=…/something_check npx tsx --conditions=react-server scripts/own-currency-check.ts
+ * (`--conditions=react-server`: section 8 reads a row of the list of calls, and that file is the website's own.)
  */
 import { randomUUID } from "node:crypto";
 import { config } from "dotenv";
@@ -59,6 +60,9 @@ async function main() {
     const consent = { sellerKind: "private", agreements: (await import("../src/legal/accept")).hostAgreementShown(new Date()) };
     const before = await switches();
     const ids: string[] = [];
+    /** The test accounts this run opened at Stripe, noted the moment each exists. */
+    const atStripe: string[] = [];
+    const { stripe } = await import("../src/lib/payments/stripe");
     const person = async (name: string, timeZone = "Australia/Sydney") => {
       const id = `occ-${RUN}-4${name}`;
       await db.insert(schema.user).values({ id, name, email: `${id}@example.test`, emailVerified: true, adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone });
@@ -186,16 +190,117 @@ async function main() {
       check("a request to Ben that was shown Australian dollars is refused", dollars === BOOKING_REFUSALS.termsChanged && (await requestsOf(mia)).filter((one) => one.hostId === ben).length === 0, dollars);
       const plain = await ask(mia, ben, slot(ben, 3), { pricePer15Cents: 4000, currency: "usd" });
       check("and one shown US dollars is written in US dollars, as always", typeof plain !== "string" && plain.currency === "usd" && plain.totalCents === 8000, plain);
+
+      console.log("\n8. The call and its payment are in the money that was agreed (part 6; Stripe's test mode)");
+      const { payoutAccountRequest } = await import("../src/lib/payments/host-account");
+      const { refreshPayoutsReady } = await import("../src/lib/payments/hosts");
+      const { placeHoldWithSavedCard } = await import("../src/lib/payments/hold");
+      const { settleOrdinaryCharges } = await import("../src/lib/payments/take");
+      const { paymentTermsFor } = await import("../src/lib/payments/pay-way");
+      const { cardIsKnown } = await import("../src/lib/booking/known-card");
+      const { listCalls } = await import("../src/lib/home/list-calls");
+      const { hostsTyping } = await import("./host-way-test-hosts");
+      // Tom's payout account, as payout setup would write it: opened without a dashboard and filled in with Stripe's
+      // own test values for a person in Australia (as scripts/host-way-call-check.ts does).
+      const tomAtStripe = { id: tom, name: "Tom Tester", email: `owncurrency-${RUN}@example.com` };
+      const account = (await stripe().v2.core.accounts.create({ ...payoutAccountRequest(tomAtStripe, "AU", "https://accessible.stripe.com").params, dashboard: "none" } as never)) as unknown as { id: string };
+      atStripe.push(account.id);
+      await stripe().accounts.update(account.id, hostsTyping("AU", tomAtStripe.email) as never);
+      await db.insert(schema.hostSettings).values({ userId: tom, stripeAccountId: account.id }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { stripeAccountId: account.id } });
+      let ready = false;
+      for (let i = 0; i < 60 && !ready; i++) {
+        if (i > 0) await new Promise((resolve) => setTimeout(resolve, 4000));
+        ready = await refreshPayoutsReady(tom);
+      }
+      check("Stripe made Tom's Australian test account ready", ready);
+      // (A host confirms who he is before he accepts a first request: pretended here, as in the other check scripts.)
+      await db.insert(schema.identityChecks).values({ userId: tom, stripeSessionId: `vs_owncurrency_${randomUUID()}`, status: "verified", adult: true, verifiedName: "Tom Tester", checkedAt: new Date() });
+      const terms = paymentTermsFor("AU", "aud");
+      /** One request from its card step to the charge: the card is typed, Tom accepts, the card is held, both are there for the 30 minutes, and the call is settled. */
+      const paidCall = async (who: string, customerId: string, request: typeof right, card: string, from: string, wanted: { fee: number; stripes: number }) => {
+        if (typeof request === "string") return check(`${who}: the request was made`, false, request);
+        await stripe().setupIntents.confirm(request.stripeSetupIntentId!, { payment_method: card, return_url: "https://example.com/return" });
+        const waiting = await B.finishCardStep({ bookingId: request.id, customerId, now });
+        check(`${who}: with the card typed, the request waits for Tom`, waiting.stage === "waiting" && waiting.currency === "aud", waiting.stage);
+        const { callId } = await B.accept({ bookingId: request.id, hostId: tom, now });
+        const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
+        const [payment] = await db.select().from(schema.payments).where(eq(schema.payments.callId, callId));
+        check(`${who}: the call is in Australian dollars, A$70.00 per 15 minutes`, call.currency === "aud" && call.pricePer15Cents === 7000, call.currency);
+        check(`${who}: its payment is in Australian dollars, A$140.00, in Tom's name and into his account`, payment.currency === "aud" && payment.bookedCents === 14_000 && payment.sellerCountry === "AU" && payment.sellerAccountId === account.id, { currency: payment.currency, booked: payment.bookedCents, seller: payment.sellerCountry });
+        check(`${who}: with the fee list for Australian dollars: 3.65% and 30 cents, 1.85% more for a card from elsewhere`, payment.feePercentBps === 365 && payment.feeFixedCents === 30 && payment.feeForeignCardBps === 185 && payment.feePercentBps === terms.feePercentBps && payment.feeFixedCents === terms.feeFixedCents && payment.feeForeignCardBps === terms.feeForeignCardBps, { percent: payment.feePercentBps, fixed: payment.feeFixedCents, foreign: payment.feeForeignCardBps });
+        const held = await placeHoldWithSavedCard({ payment, call, customer: { id: customerId, name: "Mia of the check", email: `${customerId}@example.test` }, paymentMethodId: waiting.stripePaymentMethodId!, now: new Date() });
+        const afterHold = (await db.select().from(schema.payments).where(eq(schema.payments.id, payment.id)))[0];
+        check(`${who}: the saved card is held, and its country is written down as ${from}`, held === "held" && afterHold.status === "held" && afterHold.cardCountry === from, { held, status: afterHold.status, country: afterHold.cardCountry });
+        const intent = await stripe().paymentIntents.retrieve(afterHold.stripePaymentIntentId!);
+        const seller = typeof intent.on_behalf_of === "string" ? intent.on_behalf_of : intent.on_behalf_of?.id;
+        check(`${who}: Stripe holds A$140.00 in Australian dollars, with Tom's account as the seller`, intent.currency === "aud" && intent.amount === 14_000 && intent.status === "requires_capture" && seller === account.id, { currency: intent.currency, amount: intent.amount, status: intent.status, seller });
+        for (const person of [tom, customerId]) {
+          const event = (type: string, seconds: number) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId, type, roomSessionId: "RM_owncurrency", participantIdentity: person, participantSessionId: `PA_${person.slice(-6)}_${callId.slice(0, 6)}`, providerTime: new Date(call.startsAt.getTime() + seconds * 1000), payload: "{}" });
+          await db.insert(schema.attendanceEvents).values([event("participant_joined", 0), event("participant_left", 1800)]);
+        }
+        await db.update(schema.calls).set({ closedAt: new Date(call.startsAt.getTime() + 31 * MIN) }).where(eq(schema.calls.id, callId));
+        await settleOrdinaryCharges(callId, new Date(call.endsAt.getTime() + (24 * 60 + 5) * MIN));
+        const charged = (await db.select().from(schema.payments).where(eq(schema.payments.id, payment.id)))[0];
+        check(`${who}: the call is charged A$140.00; the fee is A$${(wanted.fee / 100).toFixed(2)} and Tom's share A$${((14_000 - wanted.fee) / 100).toFixed(2)}`, charged.status === "charged" && charged.chargedCents === 14_000 && charged.originalFeeCents === wanted.fee && charged.originalHostShareCents === 14_000 - wanted.fee, { status: charged.status, charged: charged.chargedCents, fee: charged.originalFeeCents, share: charged.originalHostShareCents });
+        const charge = await stripe().charges.retrieve(charged.stripeChargeId!, { expand: ["application_fee", "balance_transaction", "transfer"] });
+        const fee = charge.application_fee && typeof charge.application_fee === "object" ? charge.application_fee : null;
+        const atConnect = charge.balance_transaction && typeof charge.balance_transaction === "object" ? charge.balance_transaction : null;
+        check(`${who}: Stripe took A$140.00 in Australian dollars and gave Connect exactly that fee, in Australian dollars`, charge.currency === "aud" && charge.amount_captured === 14_000 && fee?.amount === wanted.fee && fee?.currency === "aud", { currency: charge.currency, captured: charge.amount_captured, fee: fee?.amount, feeCurrency: fee?.currency });
+        // No exchange took place: Stripe's own part is its Australian price, and what is left of the fee is Connect's 2%.
+        check(`${who}: Stripe's own part is A$${(wanted.stripes / 100).toFixed(2)} with no exchange, so Connect keeps its 2%, A$2.80`, atConnect?.currency === "aud" && atConnect.exchange_rate === null && atConnect.fee === wanted.stripes && wanted.fee - wanted.stripes === 280, { currency: atConnect?.currency, rate: atConnect?.exchange_rate, fee: atConnect?.fee });
+        const lines = await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.paymentId, payment.id));
+        const amountOf = (kind: string) => lines.find((line) => line.kind === kind)?.amountCents;
+        check(`${who}: the books have exactly three lines for it, all in Australian dollars: the charge, the fee, Tom's share`, lines.length === 3 && lines.every((line) => line.currency === "aud") && amountOf("customer_charge") === 14_000 && amountOf("platform_fee") === wanted.fee && amountOf("host_share") === 14_000 - wanted.fee, lines);
+        const transfer = charge.transfer && typeof charge.transfer === "object" ? charge.transfer : null;
+        const goesTo = typeof transfer?.destination === "string" ? transfer.destination : transfer?.destination?.id;
+        check(`${who}: the money went to Tom's own Stripe account, in Australian dollars`, goesTo === account.id && transfer?.currency === "aud" && transfer.amount === 14_000, { goesTo, currency: transfer?.currency, amount: transfer?.amount });
+        // What Tom reads in his list of calls: his share of this call, in its money.
+        // (The list goes by the real clock, and this call's booked time is still to come: the row is asked for the call as it would stand a day later.)
+        const [row] = await listCalls(tom, [{ ...(await db.select().from(schema.calls).where(eq(schema.calls.id, callId)))[0], startsAt: new Date(Date.now() - DAY), endsAt: new Date(Date.now() - DAY + 30 * MIN) }], new Date(), "en");
+        const share = `A$${((14_000 - wanted.fee) / 100).toFixed(2)}`;
+        check(`${who}: Tom's row for the call says he earned ${share}`, row?.earned?.text === share && (row.earned.line ?? "").includes(share) && !/(^|[^A])\$/.test(row.earned.line ?? ""), row?.earned ?? "no earned line");
+        return { callId, paymentId: payment.id, bookingId: request.id };
+      };
+      // Sam's card is from Australia (Stripe's test card): 1.65% + 2% of A$140.00 is A$5.11, plus 30 cents.
+      const sams = await paidCall("Sam, a card from Australia", sam, right, "pm_card_au", "AU", { fee: 541, stripes: 261 });
+      // Mia's card is from the United States: Stripe takes 3.5%, so the fee is 5.5% of A$140.00, A$7.70, plus 30 cents.
+      await paidCall("Mia, a card from the United States", mia, older, "pm_card_visa", "US", { fee: 800, stripes: 520 });
+      // A card is known by what it paid, in a call now, in the same money. Pretended: that Sam's call was a call now
+      // paid for afterwards with a card Stripe marks "fp_occ" (the rows are marked; the A$140.00 was really charged).
+      if (sams) {
+        const mark = `fp_occ_${RUN}`;
+        await db.update(schema.bookings).set({ payAfter: true, cardFingerprint: mark }).where(eq(schema.bookings.id, sams.bookingId));
+        await db.update(schema.calls).set({ payAfter: true }).where(eq(schema.calls.id, sams.callId));
+        await db.update(schema.payments).set({ payAfter: true }).where(eq(schema.payments.id, sams.paymentId));
+        // (At A$20.00 per 15 minutes a first stretch of 75 minutes costs A$100.00: the A$140.00 he paid is enough.)
+        const known = (currency: string) => cardIsKnown(db, { customerId: sam, fingerprint: mark, pricePer15Cents: 2000, currency });
+        check("Sam's card, which paid A$140.00, is known for a call in Australian dollars", await known("aud"));
+        check("and it is not known for a call in US dollars: what it paid in other money does not count", !(await known("usd")));
+      }
     } finally {
       await setSwitches({ ownCurrency: before.ownCurrency, ownCurrencyHosts: before.ownCurrencyHosts }).catch((error) => console.error("could not put the switch back", error));
       const after = await switches();
       check("afterwards the founder's switch is as it was", after.ownCurrency === before.ownCurrency && after.ownCurrencyHosts.join(",") === before.ownCurrencyHosts.join(","));
+      // At Stripe: this run's test account and test customers, each by its exact id. (The test payments stay there as history.)
+      for (const id of atStripe) await stripe().accounts.del(id).catch((error: unknown) => check(`clean-up: the test account ${id} at Stripe could be removed`, false, String((error as Error).message)));
       if (ids.length > 0) {
+        for (const row of await db.select({ id: schema.stripeCustomers.stripeCustomerId }).from(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids))) {
+          await stripe().customers.del(row.id).catch((error: unknown) => check(`clean-up: the test customer ${row.id} at Stripe could be removed`, false, String((error as Error).message)));
+        }
         await db.transaction(async (tx) => {
+          const calls = (await tx.select({ id: schema.calls.id }).from(schema.calls).where(inArray(schema.calls.hostId, ids))).map((one) => one.id);
+          const pays = calls.length > 0 ? (await tx.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, calls))).map((one) => one.id) : [];
+          if (pays.length > 0) {
+            await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, pays));
+            await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, pays));
+            await tx.delete(schema.payments).where(inArray(schema.payments.id, pays));
+          }
+          if (calls.length > 0) await tx.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, calls));
           const requests = (await tx.select({ id: schema.bookings.id }).from(schema.bookings).where(inArray(schema.bookings.hostId, ids))).map((one) => one.id);
           if (requests.length > 0) await tx.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, requests));
           await tx.delete(schema.bookings).where(inArray(schema.bookings.hostId, ids));
           await tx.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids));
+          await tx.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids));
           await tx.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
           await tx.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
           await tx.delete(schema.calls).where(inArray(schema.calls.hostId, ids));

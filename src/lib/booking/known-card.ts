@@ -33,15 +33,14 @@ import { knownFrom, knownNeedsCents, type EarlierPart } from "./known-card-rules
 
 type Reader = Pick<typeof db, "select">;
 
-/** The money every call is charged in today (`payments.currency`): what a card paid in other money would not count. */
-const CALL_CURRENCY = "usd";
-
 /**
- * Whether this card is known, for a call now with this customer at this price. Asked in the step that fixes the
+ * Whether this card is known, for a call now with this customer at this price, in the money of that call
+ * (plans/182, part 6): what the card paid in other money does not count, so Sam's calls in US dollars do not make
+ * his card known for a call in Australian dollars. Asked in the step that fixes the
  * call, with the request's own card mark, and with the card locked (`accept` in bookings.ts): two calls with one
  * card are fixed one after the other, so the second sees the first still waiting to be charged.
  */
-export async function cardIsKnown(reader: Reader, input: { customerId: string; fingerprint: string; pricePer15Cents: number }): Promise<boolean> {
+export async function cardIsKnown(reader: Reader, input: { customerId: string; fingerprint: string; pricePer15Cents: number; currency: string }): Promise<boolean> {
   // The calls now this card paid for, on any account; and this customer's, with any card. Each by its own index.
   const ofCard = await reader
     .select({ callId: schema.bookings.callId, customerId: schema.bookings.customerId })
@@ -81,7 +80,7 @@ export async function cardIsKnown(reader: Reader, input: { customerId: string; f
     byStaff: row.chargeReason === "admin",
     bankSaidNo: row.payAfterStop === "bank_no",
   }));
-  if (!knownFrom(parts, { currency: CALL_CURRENCY, neededCents: knownNeedsCents(input.pricePer15Cents) })) return false;
+  if (!knownFrom(parts, { currency: input.currency, neededCents: knownNeedsCents(input.pricePer15Cents) })) return false;
   // Ever disputed, however it ended: any payment (a call, a membership, a contribution) of the customer, or of
   // anyone else who paid for a call now with this card.
   const people = [...new Set([input.customerId, ...ofCard.map((row) => row.customerId)])];

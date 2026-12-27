@@ -145,12 +145,14 @@ export type AddTimeChoices = {
    * request is paid by card.)
    */
   membershipCovers?: number;
+  /** The money of the call's price (plans/182, part 6). */
+  currency?: string;
 };
 
 /** The customer's choices right now: how many minutes fit, the call's price, and for a member's call how each choice would be paid. */
 export async function addTimeChoices(call: Call, now: Date = new Date()): Promise<AddTimeChoices> {
   // (A call that is paid for afterwards goes on by itself: there is nothing to choose, plans/85, decision 16.)
-  const choices = { fits: call.payAfter ? 0 : await minutesFitting(db, call, now), pricePer15Cents: call.pricePer15Cents };
+  const choices = { fits: call.payAfter ? 0 : await minutesFitting(db, call, now), pricePer15Cents: call.pricePer15Cents, currency: call.currency };
   const member = await membershipForMoreTime(db, call, now);
   return member ? { ...choices, membershipCovers: member.coversMinutes } : choices;
 }
@@ -179,8 +181,12 @@ const asShown = (way: Way, shown: Way | { paidFrom: "membership" } | undefined):
  * stands now, for the member to press again.
  */
 export class WayChanged extends ExtendError {
-  constructor(readonly way: Way) {
-    super(way.paidFrom === "card" ? SAYS.wayToCard : SAYS.wayToMembership, way.paidFrom === "card" ? { price: moneyText(way.priceCents) } : undefined);
+  constructor(
+    readonly way: Way,
+    /** The money of the call (plans/182, part 6). */
+    currency?: string,
+  ) {
+    super(way.paidFrom === "card" ? SAYS.wayToCard : SAYS.wayToMembership, way.paidFrom === "card" ? { price: moneyText(way.priceCents, currency) } : undefined);
   }
 }
 
@@ -190,7 +196,7 @@ export class WayChanged extends ExtendError {
 
 export type ExtensionView = {
   /** The request that is waiting, if any. `ready` is false while its money is still being held: the host is not asked yet. */
-  open: { id: string; minutes: number; priceCents: number; ready: boolean } | null;
+  open: { id: string; minutes: number; priceCents: number; /** The money of that price (plans/182, part 6). */ currency?: string; ready: boolean } | null;
   /** The request that was answered or ended most recently, so each screen can say what became of it. */
   last: { id: string; minutes: number; status: string } | null;
 };
@@ -209,7 +215,7 @@ export async function extensionView(callId: string): Promise<ExtensionView> {
   return {
     // A request is ready for the host as soon as its hold is on record, however that record got
     // there (Stripe's answer, Stripe's own message, or the helper's check). A free one is ready at once.
-    open: open ? { id: open.extension.id, minutes: open.extension.minutes, priceCents: open.extension.priceCents, ready: open.extension.priceCents === 0 || open.paymentStatus === "held" } : null,
+    open: open ? { id: open.extension.id, minutes: open.extension.minutes, priceCents: open.extension.priceCents, currency: open.extension.currency, ready: open.extension.priceCents === 0 || open.paymentStatus === "held" } : null,
     last: last ? { id: last.extension.id, minutes: last.extension.minutes, status: last.extension.status } : null,
   };
 }
@@ -321,7 +327,7 @@ export async function askForMoreTime(
       const member = await membershipForMoreTime(db, seen, clock());
       if (!member || member.locked.membership.customerId !== input.customerId) throw new ExtendError(NO_LONGER);
       const way = wayFor(member, seen, input.minutes);
-      if (!asShown(way, input.shown)) throw new WayChanged(way);
+      if (!asShown(way, input.shown)) throw new WayChanged(way, seen.currency);
       if (way.paidFrom === "card") {
         // The membership's card in use (this member's own, kept for exactly this), never a card of another booking.
         const card = await cardInUse(db, member.locked.membership.id);
@@ -394,10 +400,10 @@ export async function askForMoreTime(
         // she is now; minutes from the membership are part of a month that was paid for the place written on it.
         const hereNow = way.paidFrom === "card" || madeForHerPlaceNow(member.locked.month, host!);
         if (hereNow && !host!.payoutsReady) throw new ExtendError(NO_LONGER);
-        if (!asShown(way, input.shown) || (way.paidFrom === "card") !== (cardId !== null)) throw new WayChanged(way);
+        if (!asShown(way, input.shown) || (way.paidFrom === "card") !== (cardId !== null)) throw new WayChanged(way, call.currency);
         const [extension] = await tx
           .insert(schema.callExtensions)
-          .values({ callId: call.id, minutes: input.minutes, oldEndsAt: call.endsAt, newEndsAt, priceCents: way.priceCents, paidFrom: way.paidFrom })
+          .values({ callId: call.id, minutes: input.minutes, oldEndsAt: call.endsAt, newEndsAt, priceCents: way.priceCents, currency: call.currency, paidFrom: way.paidFrom })
           .returning();
         if (way.paidFrom === "membership") {
           // Set aside in the month in this same step, as a payment of its own for exactly the extra minutes: the host can be asked at once.
@@ -435,10 +441,10 @@ export async function askForMoreTime(
             extensionId: extension.id,
             coversFrom: call.endsAt,
             coversUntil: newEndsAt,
-            currency: own.currency,
             pricePer15Cents: call.pricePer15Cents,
             bookedCents: way.priceCents,
-            // The terms and the way of the host's country, as a call's own card payment has them (plans/78, piece 2a).
+            // The terms and the way of the host's country, as a call's own card payment has them (plans/78, piece 2a),
+            // and the call's money (plans/182, part 6).
             ...(await paymentTermsOfCall(tx, call.id)),
           })
           .returning();
@@ -447,7 +453,7 @@ export async function askForMoreTime(
 
       const [extension] = await tx
         .insert(schema.callExtensions)
-        .values({ callId: call.id, minutes: input.minutes, oldEndsAt: call.endsAt, newEndsAt, priceCents })
+        .values({ callId: call.id, minutes: input.minutes, oldEndsAt: call.endsAt, newEndsAt, priceCents, currency: call.currency })
         .returning();
       if (!own) return { extension, payment: null, call };
       // A payment of its own, on the terms fixed for this call, for exactly the extra minutes.

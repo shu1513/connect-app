@@ -187,7 +187,9 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
       };
     }
   }
-  const bookedPrice = payment ? formatMoney(payment.bookedCents) : null;
+  // Every amount of a call is in the call's own money (plans/182, part 6).
+  const money = (cents: number) => formatMoney(cents, call.currency);
+  const bookedPrice = payment ? money(payment.bookedCents) : null;
   // The booking's total grows when time is added during the call; the call's own payment (the figure above, used
   // for paying and cancelling before the call) does not.
   const [booking] = payment ? await db.select({ totalCents: schema.bookings.totalCents, memberMinutes: schema.bookings.memberMinutes, cardConsentVersion: schema.bookings.cardConsentVersion, payBy: schema.bookings.payBy, source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.callId, call.id)) : [];
@@ -202,10 +204,10 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
   const owed = !owedPayment
     ? null
     : owedPayment.status === "awaiting_payment"
-      ? { amount: formatMoney(owedPayment.bookedCents), paid: false }
+      ? { amount: money(owedPayment.bookedCents), paid: false }
       : owedPayment.status === "held" || owedPayment.status === "charged"
         ? // Once charged, what was taken: it can be less than what was asked for (lowered before the charge).
-          { amount: formatMoney(owedPayment.status === "charged" ? (owedPayment.chargedCents ?? owedPayment.bookedCents) : owedPayment.bookedCents), paid: true }
+          { amount: money(owedPayment.status === "charged" ? (owedPayment.chargedCents ?? owedPayment.bookedCents) : owedPayment.bookedCents), paid: true }
         : null;
   // The bank said no during the call, and the helper has not yet written down what is owed (it waits for the call's final record).
   const settling = role === "customer" && call.payAfter && !owedPayment && (await latestStretch(db, call.id))?.status === "awaiting_payment";
@@ -234,7 +236,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     const until = await bookableUntil(payment.monthId, now);
     const [me] = until ? await db.select({ timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, userId)) : [];
     // (The day is written where the sentence is said, in the reader's language: `hostCancelMemberWords`.)
-    hostMemberCancel = { amount: formatMoney(payment.bookedCents), monthEnds: until ? { at: until, timeZone: zoneFor({ timeZone: me?.timeZone ?? null }) } : null };
+    hostMemberCancel = { amount: money(payment.bookedCents), monthEnds: until ? { at: until, timeZone: zoneFor({ timeZone: me?.timeZone ?? null }) } : null };
   }
   const calendar = await calendarOnPage(await calendarEntryOf(call, role, otherName, now), call.id, userId);
   return {
@@ -249,8 +251,8 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     latestNote,
     together,
     bookedPrice,
-    pricePer15: payment ? formatMoney(payment.pricePer15Cents) : null,
-    upTo: payment ? formatMoney(booking?.totalCents ?? payment.bookedCents) : null,
+    pricePer15: payment ? money(payment.pricePer15Cents) : null,
+    upTo: payment ? money(booking?.totalCents ?? payment.bookedCents) : null,
     memberMinutes: booking?.memberMinutes ?? null,
     cancel,
     wholeBookingSaid: wholeBookingSaid(booking?.cardConsentVersion),
@@ -259,7 +261,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     hostMemberCancel,
     state,
     follows: unpaid && call.startsAt.getTime() - now.getTime() < FOLLOW_WITHIN_MS,
-    payAfter: call.payAfter && payment ? { perMinute: formatMoney(perMinuteCents(payment.pricePer15Cents)) } : null,
+    payAfter: call.payAfter && payment ? { perMinute: money(perMinuteCents(payment.pricePer15Cents)) } : null,
     owed,
     owedSoon,
     settling,

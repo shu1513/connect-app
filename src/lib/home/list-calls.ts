@@ -103,7 +103,8 @@ export function listedCall(call: Call, context: ListingContext): ListedCall {
     open: roomState(call, drawn) === "open",
     finished,
     payment: paymentLine(words(language, "payment-line"), paid, language),
-    ...(earned ? { earned: { text: formatMoney(earned.cents), cents: earned.cents, soFar: earned.soFar, line: earnedLine(formatMoney(earned.cents), earned.soFar, language) } } : {}),
+    // (In the call's own money: plans/182, part 6.)
+    ...(earned ? { earned: { text: formatMoney(earned.cents, call.currency), cents: earned.cents, soFar: earned.soFar, line: earnedLine(formatMoney(earned.cents, call.currency), earned.soFar, language) } } : {}),
     ...(parts && unsettled(parts) ? { moneyOpen: true } : {}),
     ...(scheduledCents > 0 ? { scheduled: { cents: scheduledCents } } : {}),
     // Only ever set for a call this person hosts that is not over: `customerDetailsFor` answers for no other.

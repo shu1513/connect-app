@@ -372,6 +372,11 @@ describe("what a host paid in her own name is short of after a refund that faile
 describe("a price in a money of its own (plans/182, part 1)", () => {
   it("a price can be in US dollars or Australian dollars, and in nothing else yet", () => {
     expect([...PRICE_CURRENCIES]).toEqual(["usd", "aud"]);
+    // The lowest amount a card can be charged is the same number in every money a price can be in today (50 US
+    // cents, 50 Australian cents). The steps that take a call's money read the one number (`MIN_CHARGE_CENTS`:
+    // payments/actions.ts, take.ts, call-page/results.ts, extend/rules.ts, membership, refunds). A money with
+    // another lowest charge (4 Hong Kong dollars, 50 yen) must first make them read `priceLimitsOf`.
+    for (const money of PRICE_CURRENCIES) expect(priceLimitsOf(money).minChargeCents).toBe(MIN_CHARGE_CENTS);
     expect(isPriceCurrency("usd")).toBe(true);
     expect(isPriceCurrency("aud")).toBe(true);
     for (const other of ["AUD", "gbp", "jpy", "", null, undefined, 5, {}]) expect(isPriceCurrency(other), String(other)).toBe(false);

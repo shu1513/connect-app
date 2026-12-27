@@ -23,6 +23,17 @@ describe("what a list of calls says about a call's money", () => {
     expect(paymentLine(PAYMENT_LINE_WORDS, [payment({ status: "awaiting_payment" })], "en")).toBe("$40.00, not held yet");
   });
 
+  it("every amount of a call is written in the call's own money (plans/182, part 6)", () => {
+    const aud = (fields: Parameters<typeof payment>[0]) => ({ ...payment(fields), currency: "aud" }) as Payment;
+    expect(paymentLine(PAYMENT_LINE_WORDS, [aud({ status: "awaiting_payment" })], "en")).toBe("A$40.00, not held yet");
+    expect(paymentLine(PAYMENT_LINE_WORDS, [aud({ status: "held" })], "en")).toBe(paymentLine(PAYMENT_LINE_WORDS, [payment({ status: "held" })], "en").replace("$", "A$"));
+    expect(paymentLine(PAYMENT_LINE_WORDS, [aud({ status: "charged", charged: 4000 }), aud({ status: "charged", added: true, booked: 1333, charged: 1333 })], "en")).toBe(
+      paymentLine(PAYMENT_LINE_WORDS, [payment({ status: "charged", charged: 4000 }), payment({ status: "charged", added: true, booked: 1333, charged: 1333 })], "en").replace("$53.33", "A$53.33"),
+    );
+    // Said in US dollars, or not said at all, the line is the one it always was.
+    expect(paymentLine(PAYMENT_LINE_WORDS, [{ ...payment({ status: "awaiting_payment" }), currency: "usd" } as Payment], "en")).toBe("$40.00, not held yet");
+  });
+
   it("a call with member time and the rest by card (plans/169) says both parts, before and after the hold and after the call", () => {
     const aside = payment({ kind: "member_call", status: "held", added: true, booked: 1000 });
     expect(paymentLine(PAYMENT_LINE_WORDS, [payment({ status: "awaiting_payment", booked: 667 }), aside], "en")).toBe("$10.00 of membership time set aside, $6.67 not held yet");
@@ -117,6 +128,12 @@ describe("a line that says nothing but what was charged (\"Past calls\" leaves i
     const german = translated(PAYMENT_LINE_WORDS, { charged: [PAYMENT_LINE_WORDS.charged, "{amount} (abgebucht)"] });
     expect(plainCharge(german).test(paymentLine(german, [payment({ charged: 5000 })], "de"))).toBe(true);
     expect(plainCharge(german).test("Charged $50.00")).toBe(false);
+    // A call in Australian dollars is left out the same way (plans/182, part 6).
+    const inAud = (words: typeof PAYMENT_LINE_WORDS, language: string, fields: Parameters<typeof payment>[0]) => paymentLine(words, [{ ...payment(fields), currency: "aud" } as Payment], language as never);
+    expect(inAud(PAYMENT_LINE_WORDS, "en", { charged: 5000 })).toBe("Charged A$50.00");
+    expect(plainCharge(PAYMENT_LINE_WORDS).test(inAud(PAYMENT_LINE_WORDS, "en", { charged: 5000 }))).toBe(true);
+    expect(plainCharge(german).test(inAud(german, "de", { charged: 5000 }))).toBe(true);
+    expect(plainCharge(PAYMENT_LINE_WORDS).test(inAud(PAYMENT_LINE_WORDS, "en", { status: "held" }))).toBe(false);
     const waiting = translated(PAYMENT_LINE_WORDS, {}, true);
     expect(plainCharge(waiting).test(paymentLine(waiting, [payment({ charged: 5000 })], "de"))).toBe(true);
   });

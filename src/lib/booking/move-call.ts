@@ -333,7 +333,7 @@ export async function chooseMovedTime(input: { proposalId: string; personId: str
       await tx.update(schema.timeProposals).set({ endedAt: now, endedHow: "chosen", movedFrom: from, movedTo: to }).where(eq(schema.timeProposals.id, proposal.id));
       await tx.update(schema.timeProposals).set({ endedAt: now, endedHow: "replaced" }).where(and(eq(schema.timeProposals.callId, call.id), ne(schema.timeProposals.id, proposal.id), isNull(schema.timeProposals.endedAt)));
 
-      await tellMoved(tx, { proposal, booking: moved, call, from, to, holdLetGo, amount: holdLetGo && payment ? formatMoney(payment.bookedCents) : null, now });
+      await tellMoved(tx, { proposal, booking: moved, call, from, to, holdLetGo, amount: holdLetGo && payment ? formatMoney(payment.bookedCents, payment.currency) : null, now });
       return { callId: call.id, from, to, holdLetGo };
     })
     .catch((error) => {

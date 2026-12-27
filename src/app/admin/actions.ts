@@ -53,7 +53,7 @@ export async function chargeReviewed(formData: FormData) {
   let notice: string;
   try {
     if (!Number.isFinite(dollars) || dollars <= 0) throw new MoneyError("Enter an amount to charge.");
-    await recordAdminAction({ adminId: admin.id, action: "payment charged after review", targetUserId: call.customerId, targetId: payment.id, detail: `$${dollars.toFixed(2)}` });
+    await recordAdminAction({ adminId: admin.id, action: "payment charged after review", targetUserId: call.customerId, targetId: payment.id, detail: payment.currency === "usd" ? `$${dollars.toFixed(2)}` : formatMoney(Math.round(dollars * 100), payment.currency) });
     // A call ended with the call's red button (the earlier "End call and report", whose money always comes here, or
     // "End call now" when its record did not add up) can only be charged for the time before the stop, and each
     // payment only for the stretch of the call it pays for.

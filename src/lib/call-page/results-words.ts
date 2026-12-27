@@ -195,7 +195,7 @@ const isPartOfOwnMonth = (payment: Pick<Payment, "kind" | "chargedCents" | "orig
 type MoneyPayment = Pick<
   Payment,
   "kind" | "status" | "needsReview" | "disputeOpen" | "flaggedAfterCharge" | "unpaidAt" | "bookedCents" | "chargedCents" | "refundedCents" | "originalFeeCents" | "originalHostShareCents"
->;
+> & { /** The money of the payment (plans/182); US dollars when it is not said. */ currency?: string };
 
 /**
  * The one line about a call's money, for one of its two people (plans/153-after-a-call-less-to-read.md; the
@@ -227,6 +227,8 @@ export function moneyLine(
   const { role } = input;
   const all = input.payments.map((one) => one.payment);
   if (all.length === 0) return null;
+  // Every payment of a call is in the call's own money (plans/182, part 6).
+  const money = (cents: number) => formatMoney(cents, all[0].currency);
   const said = all.some((payment) => payment.kind === "member_call") && !given.member ? ENGLISH_RECEIPT : given;
   const W = said.receipt.line;
   /** The lines that name member time. */
@@ -238,7 +240,7 @@ export function moneyLine(
   const open = all.some((payment) => payment.flaggedAfterCharge);
   const unpaid = all.filter((payment) => payment.status === "awaiting_payment" && payment.unpaidAt !== null);
   if (unpaid.length > 0) {
-    return { words: role === "customer" ? say(W.youOwe, { amount: formatMoney(unpaid.reduce((sum, payment) => sum + payment.bookedCents, 0)) }, said.language) : W.notPaidYet, open };
+    return { words: role === "customer" ? say(W.youOwe, { amount: money(unpaid.reduce((sum, payment) => sum + payment.bookedCents, 0)) }, said.language) : W.notPaidYet, open };
   }
   const pending = all.some(waiting);
   const charged = all.filter((payment) => payment.status === "charged");
@@ -250,8 +252,8 @@ export function moneyLine(
     const card = charged.filter((payment) => payment.kind !== "member_call").reduce((sum, payment) => sum + paidCents(payment), 0);
     const membership = charged.filter((payment) => payment.kind === "member_call").reduce((sum, payment) => sum + paidCents(payment), 0);
     // (What a customer paid is worked out and never drawn, `quiet`: nobody reads these two, so they are no sentences of the area.)
-    if (card > 0) return { words: `You paid ${formatMoney(card)}${membership > 0 ? ` · ${formatMoney(membership)} from your membership` : ""}${more}`, open, quiet: true };
-    if (membership > 0) return { words: `Used from your membership: ${formatMoney(membership)}${more}`, open, quiet: true };
+    if (card > 0) return { words: `You paid ${money(card)}${membership > 0 ? ` · ${money(membership)} from your membership` : ""}${more}`, open, quiet: true };
+    if (membership > 0) return { words: `Used from your membership: ${money(membership)}${more}`, open, quiet: true };
     if (pending) return { words: W.pending, open, quiet: true };
     // (Money of a membership that is over goes back to the card: that is a refund, not time returned.)
     if (all.every((payment) => payment.kind === "member_call") && !input.payments.some((one) => one.toCard)) return { words: givenBack ? M.timeReturned : M.noTimeUsed, open };
@@ -261,9 +263,9 @@ export function moneyLine(
   const ownMonth = charged.some(isPartOfOwnMonth);
   const share = input.payments.filter((one) => one.payment.status === "charged" && !isPartOfOwnMonth(one.payment)).reduce((sum, one) => sum + one.hostShareCents, 0);
   // A member call of a month that was charged in her own name: each reading a sentence of its own (the area "member-receipt").
-  if (share > 0 && ownMonth) return { words: say(pending ? M.earnedOwnMonthMore : M.earnedOwnMonth, { amount: formatMoney(share) }, member.language), open };
+  if (share > 0 && ownMonth) return { words: say(pending ? M.earnedOwnMonthMore : M.earnedOwnMonth, { amount: money(share) }, member.language), open };
   // What she earned, alone or with what is still to come: each a sentence of its own (the area "host-receipt").
-  if (share > 0) return { words: say(pending ? said.host.earnedMore : said.host.earned, { amount: formatMoney(share) }, said.language), open };
+  if (share > 0) return { words: say(pending ? said.host.earnedMore : said.host.earned, { amount: money(share) }, said.language), open };
   if (ownMonth) return { words: pending ? M.ownMonthMore : M.ownMonth, open };
   if (pending) return { words: W.pending, open };
   // Something was paid and is still paid, and none of it is hers: the fee was as much as the payment.
@@ -352,6 +354,8 @@ export const receiptSaysTogether = (payment: { status: string; frozenHostSeconds
  */
 export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_RECEIPT): ReceiptWords {
   const { payment, role, split } = input;
+  // Every amount of a payment is in the payment's own money (plans/182, part 6).
+  const money = (cents: number) => formatMoney(cents, payment.currency);
   const paid = paidCents(payment);
   const frozenHost = payment.frozenHostSeconds;
   const frozenTogether = payment.frozenTogetherSeconds;
@@ -372,8 +376,8 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
   const { language } = said;
   /** The reader is the customer: "your card". Everyone else reads "the customer's card". */
   const you = role === "customer";
-  const booked = formatMoney(payment.bookedCents);
-  const chargedSoFar = formatMoney(payment.chargedCents ?? 0);
+  const booked = money(payment.bookedCents);
+  const chargedSoFar = money(payment.chargedCents ?? 0);
   // What was set aside and not used came back: as membership time, or (once the member could no longer book from that month) to their card.
   const cameBack = payment.status === "held" ? 0 : payment.bookedCents - (payment.chargedCents ?? 0);
   const returned = input.toCard.find((line) => line.sourceKey.startsWith("callreturn:"));
@@ -396,8 +400,8 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
           twoSaid(member, part ? M.nothingUsedPart : extra ? M.nothingUsedExtra : M.nothingUsedCall, say(M.setAsideWent[whereBack], { amount: booked }, member.language))
         : payment.loweredBy && payment.recordCents !== null
           ? payment.loweredBy === "admin"
-            ? say(M.usedLoweredByApp, { charged: chargedSoFar, record: formatMoney(payment.recordCents), app: APP_NAME }, member.language)
-            : say(M.usedLoweredByHost, { charged: chargedSoFar, record: formatMoney(payment.recordCents) }, member.language)
+            ? say(M.usedLoweredByApp, { charged: chargedSoFar, record: money(payment.recordCents), app: APP_NAME }, member.language)
+            : say(M.usedLoweredByHost, { charged: chargedSoFar, record: money(payment.recordCents) }, member.language)
           : say(M.usedOfSetAside, { charged: chargedSoFar, booked }, member.language)
     : payment.status === "awaiting_payment"
       ? part
@@ -436,8 +440,8 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
           : payment.loweredBy && payment.recordCents !== null
             ? // Never mistaken for what the call's record gave: it says who lowered it.
               payment.loweredBy === "admin"
-              ? say(W.loweredByApp, { charged: chargedSoFar, record: formatMoney(payment.recordCents), app: APP_NAME }, language)
-              : say(W.loweredByHost, { charged: chargedSoFar, record: formatMoney(payment.recordCents) }, language)
+              ? say(W.loweredByApp, { charged: chargedSoFar, record: money(payment.recordCents), app: APP_NAME }, language)
+              : say(W.loweredByHost, { charged: chargedSoFar, record: money(payment.recordCents) }, language)
             : say(extra || part ? W.chargedOfHeld : W.chargedOfBooked, { charged: chargedSoFar, booked }, language);
   const waiting = payment.status === "held" && !payment.needsReview && !input.monthFrozen ? input.waiting : null;
 
@@ -445,7 +449,7 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
   const row = (label: string, ...value: Part[]) => rows.push({ label, value });
   if (payment.status === "charged") {
     // ("Price" and "$20.00 per 15 minutes" stand in the areas "booking" and "host-card": read from there.)
-    row(said.price, say(said.per15, { price: formatMoney(payment.pricePer15Cents) }, language));
+    row(said.price, say(said.per15, { price: money(payment.pricePer15Cents) }, language));
     // "Why this amount" is said to the two people only when the charge is not the ordinary one by the time in the
     // call: a late cancelling, a review, a call the customer ended. For an ordinary call the line told them nothing
     // (the founder, 21 December 2026: "I don't think that we need" it). The founder's own view always has it.
@@ -476,11 +480,11 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
       if (frozenHost > frozenTogether || role === "admin") row(W.hostWaited, formatDuration(Math.max(0, frozenHost - frozenTogether)));
     }
     // (This row, and the member's labels of the next two: the area "member-receipt".)
-    if (fromMembership && cameBack > 0) row(M.notUsedLabel, say(M.notUsed[whereBack], { amount: formatMoney(cameBack) }, member.language));
-    if (payment.refundedCents > 0) row(fromMembership ? M.givenBackLabel : W.refundedLabel, formatMoney(payment.refundedCents));
+    if (fromMembership && cameBack > 0) row(M.notUsedLabel, say(M.notUsed[whereBack], { amount: money(cameBack) }, member.language));
+    if (payment.refundedCents > 0) row(fromMembership ? M.givenBackLabel : W.refundedLabel, money(payment.refundedCents));
     // ("Paid by the customer" read like a ledger to the two people: the founder, 21 December 2026. And not "You paid": the founder, the same day.)
     // ("Paid by the customer" is the founder's own view: English.)
-    row(fromMembership ? M.paidLabel : role === "admin" ? "Paid by the customer" : W.total, formatMoney(paid));
+    row(fromMembership ? M.paidLabel : role === "admin" ? "Paid by the customer" : W.total, money(paid));
     // The fee in its two parts (plans/78, part 1), the host's share and whether it has been paid out: the host's (and the founder's) to see, never the customer's.
     // A member call of a month that was charged in the host's name (plans/78, part 5): the month is ONE earning, and
     // its fee was taken once, on the month. This call has no fee, no share and no payout of its own, so none is shown.
@@ -498,10 +502,12 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
       const percentOf = (cents: number) => Math.round((cents * 1000) / paid) / 10;
       // A number inside a sentence is written as the sentence's own language writes it: English while the sentence waits for its translation.
       const numberIn = (sentence: keyof HostReceiptWords, value: number) => numberSaid(value, sentenceLanguage(H[sentence], HOST_RECEIPT_WORDS[sentence], language));
-      const withPercent = (cents: number) => (paid > 0 ? say(H.part, { amount: formatMoney(cents), percent: numberIn("part", percentOf(cents)) }, language) : formatMoney(cents));
+      const withPercent = (cents: number) => (paid > 0 ? say(H.part, { amount: money(cents), percent: numberIn("part", percentOf(cents)) }, language) : money(cents));
       // A card that is not from home costs more: said in the label, with the payment's own rate and its own home (plans/78, piece 2a).
       const onCard = feeTermsOnCard(payment);
-      const dearer = paid > 0 && onCard.foreignCard && onCard.terms.foreignCardBps > 0;
+      // (A card whose country Stripe did not tell can be counted at the dearer rate, plans/182, part 6: the label then
+      // says nothing about where the card is from, because nobody knows.)
+      const dearer = paid > 0 && onCard.foreignCard && payment.cardCountry !== null && onCard.terms.foreignCardBps > 0;
       const extra = onCard.terms.foreignCardBps / 100;
       row(
         // The founder, 21 December 2026: each row says what the fee is for, as the "Become a host" page does.
@@ -513,7 +519,7 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
               ? say(H.feeStripeOutsideUs, { percent: numberIn("feeStripeOutsideUs", extra) }, language)
               : // Her home by its name, as her language writes it once the sentence around it is translated.
                 say(H.feeStripeOutside, { percent: numberIn("feeStripeOutside", extra), country: countryNameSaid(payment.sellerCountry, homeCardCountryName(payment), sentenceLanguage(H.feeStripeOutside, HOST_RECEIPT_WORDS.feeStripeOutside, language)) }, language),
-        paid > 0 ? say(H.partOfPayment, { amount: formatMoney(parts.stripeCents), percent: numberIn("partOfPayment", percentOf(parts.stripeCents)) }, language) : formatMoney(parts.stripeCents),
+        paid > 0 ? say(H.partOfPayment, { amount: money(parts.stripeCents), percent: numberIn("partOfPayment", percentOf(parts.stripeCents)) }, language) : money(parts.stripeCents),
       );
       row(say(H.feeHosting, { app: APP_NAME }, language), withPercent(parts.connectCents));
       row(H.feeTotal, withPercent(split.feeCents));
@@ -523,7 +529,7 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
         ...(input.monthFrozen && payment.transferStatus !== "sent"
           ? [M.payoutHeldBack]
           : payment.transferStatus === "sent"
-            ? [payment.payoutFeeCents ? say(H.payoutSentAfterCharge, { amount: formatMoney(payment.transferCents ?? 0), charge: formatMoney(payment.payoutFeeCents) }, language) : say(H.payoutSent, { amount: formatMoney(payment.transferCents ?? 0) }, language)]
+            ? [payment.payoutFeeCents ? say(H.payoutSentAfterCharge, { amount: money(payment.transferCents ?? 0), charge: money(payment.payoutFeeCents) }, language) : say(H.payoutSent, { amount: money(payment.transferCents ?? 0) }, language)]
             : payment.transferStatus === "not_owed"
               ? [H.payoutNothing]
               : input.awaitsAnswer
@@ -541,7 +547,7 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
   // What will be taken, as one sentence. With member time: what will be used, each reading a sentence of the area "member-receipt".
   const toBe = (taking: NonNullable<typeof waiting> & { cents: number }): Part[] => {
     const nothing = taking.cents === 0;
-    const amount = formatMoney(taking.cents);
+    const amount = money(taking.cents);
     if (fromMembership) {
       const used = (sentence: string, moments: Record<string, string> = {}): Part[] => sentenceParts(sentence, nothing ? {} : { amount }, moments, member.language);
       if (taking.decided) return used(nothing ? M.toBeNothingDecided : M.toBeDecided);
@@ -587,7 +593,7 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
       ...(input.monthFrozen ? [M.monthFrozen] : []),
     ],
     refunds: input.refunds.map((refund) => {
-      const amount = formatMoney(refund.amountCents);
+      const amount = money(refund.amountCents);
       const stands = refund.status === "done" ? "sent" : refund.status === "failed" ? "failed" : "progress";
       return {
         id: refund.id,

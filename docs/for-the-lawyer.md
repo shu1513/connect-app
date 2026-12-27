@@ -8576,6 +8576,12 @@ Nothing changes until the plan is built, and the agreements stay as they are unt
     founder's switch is closed). Before it opens: how must the Host Agreement state a charge that differs by
     currency, and may the sentence call it "Stripe's charge" when it is worked out from Stripe's price list and
     rounded up to a whole cent?
+11. A card whose country is not known (plan 182, part 6; my choice, the founder has not been asked). The Host
+    Agreement's fee lines give one rate for a card from the host's country and a higher one for any other card.
+    For a payment in the host's own currency the app counts a card whose country Stripe does not tell as "any
+    other card", so that Connect's 2% is never used up by Stripe's higher price; for a payment in US dollars
+    such a card still counts as a card from the host's country. It is rare (Stripe names the country of nearly
+    every card). Must the fee lines say which rate applies when the card's country is not known?
 
 ## 131. "Business or private" is one short line now, and what a check of the law found (new, 27 December 2026; the founder's decision; built on the website and in the phone apps)
 

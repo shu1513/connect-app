@@ -85,10 +85,10 @@ type Live = {
   cancelled: boolean;
   safetyEnded: boolean;
   /** The request for more time that is waiting. Not `ready` while its money is still being held. */
-  extension: { id: string; minutes: number; priceCents: number; ready: boolean } | null;
+  extension: { id: string; minutes: number; priceCents: number; currency?: string; ready: boolean } | null;
   lastExtension: { id: string; minutes: number; status: string } | null;
   /** For the customer, while the server's clock says asking is open: how many more minutes fit. */
-  addTime: { fits: number; pricePer15Cents: number; membershipCovers?: number } | null;
+  addTime: { fits: number; pricePer15Cents: number; membershipCovers?: number; currency?: string } | null;
   /** For a call that is paid for afterwards: why it ends where it ends, and the booked thing it will run into. */
   payAfter?: { ends: { why: EndsWhy; nextAt: string | null } | null; ahead: { at: string; why: "host_next" | "customer_next"; nextAt: string } | null } | null;
 };
@@ -109,13 +109,13 @@ function timeOfDay(at: number | string, locale: string | undefined): string {
  * price, and a box for another number of minutes. Its sentences, and how each
  * choice is paid, are the one set the phone app is sent too (src/lib/extend/words.ts).
  */
-function AddTime(props: { said: MoreTimeSaid; fits: number; pricePer15Cents: number; membershipCovers?: number; busy: boolean; onAsk: (minutes: number, shown?: Shown) => void }) {
+function AddTime(props: { said: MoreTimeSaid; fits: number; pricePer15Cents: number; membershipCovers?: number; currency?: string; busy: boolean; onAsk: (minutes: number, shown?: Shown) => void }) {
   const [other, setOther] = useState(false);
   const [typed, setTyped] = useState("");
   const { said } = props;
   const paid = props.pricePer15Cents > 0;
   // (A call booked with a membership: a request the membership covers is paid from it; a longer one by card, all of it.)
-  const choices = { fits: props.fits, pricePer15Cents: props.pricePer15Cents, membershipCovers: props.membershipCovers };
+  const choices = { fits: props.fits, pricePer15Cents: props.pricePer15Cents, membershipCovers: props.membershipCovers, currency: props.currency };
   const button = "rounded border border-blue-600 px-3 py-1.5 text-sm font-medium text-blue-600 disabled:opacity-50";
   if (props.fits < MIN_EXTENSION_MINUTES) {
     return <p className="text-sm opacity-80">{said.words.noRoom}</p>;
@@ -719,13 +719,13 @@ export function CallRoom(props: Props) {
       )}
       {canAsk && live?.addTime && (
         <div className="mt-2">
-          <AddTime said={moreTime} fits={live.addTime.fits} pricePer15Cents={live.addTime.pricePer15Cents} membershipCovers={live.addTime.membershipCovers} busy={asking} onAsk={askFor} />
+          <AddTime said={moreTime} fits={live.addTime.fits} pricePer15Cents={live.addTime.pricePer15Cents} membershipCovers={live.addTime.membershipCovers} currency={live.addTime.currency} busy={asking} onAsk={askFor} />
         </div>
       )}
       {props.role === "customer" && asking && !request && <p className="mt-2 text-sm">{askingByCard ? moreTime.words.checkingCard : moreTime.words.asking}</p>}
       {props.role === "host" && request?.ready && (
         <div className="mt-2 flex flex-wrap items-center gap-3 rounded border border-blue-600 px-3 py-2" role="alert">
-          <span className="font-medium">{asksSaid(moreTime, props.otherName, request.minutes, request.priceCents)}</span>
+          <span className="font-medium">{asksSaid(moreTime, props.otherName, request.minutes, request.priceCents, request.currency)}</span>
           <button
             type="button"
             disabled={answering || secondsLeft <= ACCEPT_CLOSES_SECONDS}
