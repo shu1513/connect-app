@@ -26394,4 +26394,9 @@ account, step 3.
   server sends would change the Hosting screen of plan 183 too. (7) "Become a host" says "fill in your host
   profile. Then you connect your … account": both still happen, in that order; the sentence is the founder's
   and names no hours, so it stays until he says otherwise.
+- **CodeRabbit** (two points). Taken: while the apps' hours screen waits for the answer at "Continue" it is busy,
+  as during a save, so her hours cannot be changed under it. Not taken (its own word: trivial): a host who
+  starts a sign-in on "Connect one account", has her last hours removed elsewhere while the network's page is
+  open, and comes back without the account connected, sees why on "My available hours" and finds the buttons
+  again once her hours are in.
 

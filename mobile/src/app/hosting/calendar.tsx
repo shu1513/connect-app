@@ -342,8 +342,8 @@ export default function HostCalendarScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
   // "Continue" on the guided way: what her page still lacks is read at the press (this screen knows only her hours).
   // An answer that does not come keeps her here, told so, to press again; one that comes after she has left this
-  // screen leads nowhere; a second press while the first is on its way does nothing (Astra's check).
-  const [leading, setLeading] = useState(false);
+  // screen leads nowhere; a second press while the first is on its way does nothing (Astra's check). While it
+  // waits the screen is busy, as during a save, so her hours cannot change under the answer (CodeRabbit).
   const leadTurn = useRef(0);
   const leadingNow = useRef(false);
   useFocusEffect(
@@ -351,20 +351,20 @@ export default function HostCalendarScreen() {
       () => () => {
         leadTurn.current += 1;
         leadingNow.current = false;
-        setLeading(false);
+        setBusy((was) => (was === "lead" ? null : was));
       },
       [],
     ),
   );
   const leadOn = async () => {
-    if (leadingNow.current) return;
+    if (leadingNow.current || busy) return;
     leadingNow.current = true;
     const turn = ++leadTurn.current;
-    setLeading(true);
+    setBusy("lead");
     const answer = await ask<unknown>("/api/app/hosting");
     if (turn !== leadTurn.current) return;
     leadingNow.current = false;
-    setLeading(false);
+    setBusy(null);
     if (!answer.ok || !isHosting(answer.data)) return setProblem(answer.ok ? unreachable() : answer.message);
     const next = guidedAfter(answer.data);
     // Her hours are missing after all (taken away elsewhere since): the screen is read again, and she stays.
@@ -472,7 +472,7 @@ export default function HostCalendarScreen() {
       {problem ? <Notice>{problem}</Notice> : null}
       {/* The guided way after a new profile (plans/181): with hours saved, and nothing painted that is not, on to her
           accounts while her page still lacks one, else to the Hosting screen, wherever she came from. At the top, under "Your hours are saved.": a save brings the screen back up here. */}
-      {guided && !hours.none && !painted ? <Button label={goOn} busy={leading} disabled={Boolean(busy) || leading} onPress={() => void leadOn()} /> : null}
+      {guided && !hours.none && !painted ? <Button label={goOn} busy={busy === "lead"} disabled={Boolean(busy)} onPress={() => void leadOn()} /> : null}
       {/* The opening sentence was taken out (the founder, 7 December 2026): the server sends no words for it. */}
       {page.intro ? <Words soft>{page.intro}</Words> : null}
 
