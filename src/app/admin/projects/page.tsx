@@ -7,8 +7,7 @@ import { LocalTime } from "@/components/local-time";
 import { AdminFrame } from "../admin-frame";
 import { readNotice } from "@/lib/notice";
 import type { ProjectPicture } from "@/db/schema";
-import { feeFollowsCard } from "@/lib/contributions/charge";
-import { tipShareKnown } from "@/lib/contributions/tip-rules";
+import { tipReachesHost } from "@/lib/contributions/tip-rules";
 import { ATTENTION, forFounder, projectPaymentsForFounder, stateOf, tipPaymentsForFounder, type FounderRow } from "@/lib/contributions/views";
 import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
@@ -506,6 +505,8 @@ function ContributionRow({ row, master }: { row: FounderRow; master: boolean }) 
   const sent = share?.transferStatus === "sent";
   // Every amount of this row is in the payment's own money: a tip's is the money of its call (plans/182, part 8); a contribution to a project is in US dollars.
   const money = (cents: number) => formatMoney(cents, payment.currency);
+  // What reaches the host of a tip: read from the payment alone, and not known before a hold was accepted where the fee follows the card.
+  const reaches = contribution.kind === "tip" ? tipReachesHost(contribution, payment) : null;
   // The line of the 30-day rule is 1,000 of each money by itself (plans/182, part 8).
   const overLine = payment.currency === "usd" ? "$1,000" : "1,000";
   // What her share would lose if everything that can still be refunded were, and never more than was sent to her
@@ -524,7 +525,7 @@ function ContributionRow({ row, master }: { row: FounderRow; master: boolean }) 
         {contribution.kind === "tip" ? (
           <>
             {/* What is the host's of a tip whose fee follows the card is not known before its card is (plans/182, decision 12). */}
-            a tip{tipShareKnown(payment, feeFollowsCard(payment)) ? ` (${money(contribution.tipCents ?? payment.amountCents)} of it for the host)` : ""} for{" "}
+            a tip{reaches === null ? "" : ` (${money(reaches)} of it for the host)`} for{" "}
             {contribution.callId ? (
               <Link href={`/calls/${contribution.callId}/results`} className="underline underline-offset-2">
                 a call

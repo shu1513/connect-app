@@ -37,6 +37,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/contributio
 
   try {
     const { feeCents } = await tipFeeOnCard(payment, token);
+    // Asked again now that Stripe has answered: the card step's time may have run out meanwhile, and a fee line
+    // would lead straight to a hold that is only let go again.
+    const again = (await contributionFor(user.id, id))?.payments.find((one) => one.id === payment.id);
+    if (!canPay(again, new Date())) return Response.json({ error: "Tip not found." }, { status: 404 });
     const language = await viewerLanguage();
     const [profile] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, found.contribution.hostId));
     const hostName: NameIn = profile?.displayName ?? ((inside) => contributionSaid(inside).shared.theHost);

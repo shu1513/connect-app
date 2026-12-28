@@ -19,7 +19,7 @@ import { askAfterCall } from "@/lib/projects/ask";
 import { myRating, ratingStateOf } from "@/lib/ratings/ratings";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { switches, tipsOn } from "@/lib/safety/switches";
-import { TIP_FEE_TERMS, whyNoTip, type TipFacts } from "./tip-rules";
+import { TIP_FEE_TERMS, tipReachesHost, whyNoTip, type TipFacts } from "./tip-rules";
 import { paymentRows, type PaymentRow } from "./views";
 
 type Reader = Pick<typeof db, "select">;
@@ -46,10 +46,15 @@ export async function tipThere(reader: Reader, callId: string): Promise<boolean>
 /**
  * The terms a tip for this host is written with, and whether its card payment is made in the host's own name
  * (plans/78, part 4): for a host in one of the six countries the card cost of that country, the country, and the
- * account linked to her at this moment (payments/place.ts). For every other host the tip's usual terms.
+ * account linked to her at this moment (payments/place.ts). For every other host the tip's usual terms. Null when
+ * no tip in this money can be given to her where she is now.
  */
-export async function tipTermsOfHost(reader: Reader, hostId: string, currency: PriceCurrency = "usd"): Promise<TipTerms> {
+export async function tipTermsOfHost(reader: Reader, hostId: string, currency: PriceCurrency = "usd"): Promise<TipTerms | null> {
   const place = await placeOf(reader, hostId);
+  // Null for a money that cannot be charged in her name where she is at this moment (Tom's call was in Australian
+  // dollars and he has moved to London since: plans/182, part 11 settles that). Judged by the very look the fee is
+  // read with, so a move in between cannot make the fee's own list refuse the pair.
+  if (!canBePaidIn(place.country, currency)) return null;
   // By the card that pays (plans/182, decision 12): a tip in the host's own money always; a tip in US dollars once
   // the founder has opened it (with the agreements that say so). Then the fee is Stripe's price for the very card.
   if (currency !== "usd" || (await switches(reader)).tipCardFee) {
@@ -145,7 +150,7 @@ export async function tipOfCall(callId: string, role: "host" | "customer" | "adm
   for (const tip of found) {
     const [row] = await paymentRows(tip.id);
     if (!row) continue;
-    if (began(row) || (role === "customer" && row.payment.status !== "given_up")) return { tip, tipCents: tip.tipCents ?? tip.amountCents, row };
+    if (began(row) || (role === "customer" && row.payment.status !== "given_up")) return { tip, tipCents: tipReachesHost(tip, row.payment) ?? tip.tipCents ?? tip.amountCents, row };
   }
   return null;
 }
@@ -160,7 +165,8 @@ export async function tipAfterCall(input: { viewerId: string; role: "host" | "cu
   const ask = input.role === "customer" && whyNoTip(await tipFacts(db, input.viewerId, input.call, input.now)) === null;
   // (What each amount in the box costs depends on the host's country.)
   const own = ask ? await tipTermsOfHost(db, input.call.hostId, asPriceCurrency(input.call.currency)) : null;
-  return { ask, tip, terms: own?.terms ?? TIP_FEE_TERMS, byCard: own ? termsFollowCard(own) : false };
+  // (No terms: she has moved away from the call's money since the question above was asked. Then nothing is offered.)
+  return { ask: ask && own !== null, tip, terms: own?.terms ?? TIP_FEE_TERMS, byCard: own ? termsFollowCard(own) : false };
 }
 
 export type GivenTip = TipView & { hostName: string; callId: string; callStartsAt: Date | null };

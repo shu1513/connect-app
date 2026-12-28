@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { splitCharge } from "@/lib/payments/pricing";
 import { CONTRIBUTION, ContributionError } from "./rules";
 import { HOST_WAY_COUNTRIES, hostWayTipTerms } from "@/lib/payments/pay-way";
-import { cardPaidCents, ENGLISH_TIP, feeFor, feeWords, MAX_TIP_CENTS, onCardWords, sureWords, mayTip, reachesHost, readTip, TIP, TIP_FEE_TERMS, TIP_WORDING_BY_CARD, TIP_WORDING_VERSION, tipChoices, tipShareKnown, tipSentences, tipWordingVersion, wholeMoney, whyNoTip, withCommas, type TipFacts } from "./tip-rules";
+import { cardPaidCents, ENGLISH_TIP, feeFor, feeWords, MAX_TIP_CENTS, onCardWords, sureWords, mayTip, reachesHost, readTip, TIP, TIP_FEE_TERMS, TIP_WORDING_BY_CARD, TIP_WORDING_VERSION, tipChoices, tipReachesHost, tipShareKnown, tipSentences, tipWordingVersion, wholeMoney, whyNoTip, withCommas, type TipFacts } from "./tip-rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
 describe("what reaches the host of a tip (plans/117: the payment fee comes out of the tip)", () => {
@@ -280,5 +280,28 @@ describe("when a page may say what reaches the host (plans/182, decision 12)", (
   it("a tip whose fee follows the card: only once a hold was accepted, which is when the card's fee is written", () => {
     expect(tipShareKnown({ holdExpiresAt: null }, true)).toBe(false);
     expect(tipShareKnown({ holdExpiresAt: at }, true)).toBe(true);
+  });
+});
+
+describe("what reaches the host is read from the payment alone (plans/182, decision 12)", () => {
+  const at = new Date("2026-12-27T10:00:00Z");
+  // A$10.00 for Tom in Sydney: Stripe's 1.65% and 30 cents with a card from Australia, 1.85% more with one from elsewhere.
+  const byCard = { sellerCountry: "AU", feePercentBps: 165, feeFixedCents: 30, feeForeignCardBps: 185, feeNearCardBps: null, currency: "aud", amountCents: 1000 };
+
+  it("a tip whose fee follows the card: nothing before a hold was accepted, then the card's own fee, whatever the tip's own line still says", () => {
+    // The tip's own line holds the amount from before the card was known: A$9.53, as for a card from Australia.
+    const tip = { tipCents: 953, amountCents: 1000 };
+    expect(tipReachesHost(tip, { ...byCard, cardCountry: null, holdExpiresAt: null })).toBeNull();
+    // A hold that was refused wrote the card's country and no end of a hold: still nothing.
+    expect(tipReachesHost(tip, { ...byCard, cardCountry: "US", holdExpiresAt: null })).toBeNull();
+    // A hold accepted with a card from the United States: A$9.35, also while the tip's own line was read before it.
+    expect(tipReachesHost(tip, { ...byCard, cardCountry: "US", holdExpiresAt: at })).toBe(935);
+    expect(tipReachesHost(tip, { ...byCard, cardCountry: "AU", holdExpiresAt: at })).toBe(953);
+  });
+
+  it("a tip with one rate: what was written when it started", () => {
+    const oneRate = { sellerCountry: null, feePercentBps: 290, feeFixedCents: 30, feeForeignCardBps: 0, feeNearCardBps: null, currency: "usd", amountCents: 1000, cardCountry: null };
+    expect(tipReachesHost({ tipCents: 941, amountCents: 1000 }, { ...oneRate, holdExpiresAt: null })).toBe(941);
+    expect(tipReachesHost({ tipCents: null, amountCents: 1000 }, { ...oneRate, holdExpiresAt: at })).toBe(1000);
   });
 });

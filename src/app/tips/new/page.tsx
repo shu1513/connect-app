@@ -79,6 +79,8 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
   const currency = asPriceCurrency(call.currency);
   // (Not looked up for a tip that cannot be given: a host who moved away from the call's money has no fee for it.)
   const tipTerms = why ? null : await tipTermsOfHost(db, call.hostId, currency);
+  // (Asked for, and none: she has moved away from the call's money in this very moment. The page says what it says for a host who cannot be given a tip.)
+  if (!why && !tipTerms) notFound();
   const feeTerms = tipTerms?.terms ?? TIP_FEE_TERMS;
   const byCard = tipTerms ? termsFollowCard(tipTerms) : false;
   let tipCents: number | null = null;

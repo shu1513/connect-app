@@ -26619,3 +26619,8 @@ tip in US dollars keeps its one rate.
   keeping the shown fee and refusing a hold with another one; one reading of a page in the moment of a hold; the
   fee that is first put on the payment; the two presses in the check script. Unit tests, the real check and the
   tips' own check were run again after these changes and pass.
+- **CodeRabbit** (pull request 737): three comments, all taken. The fee's address asks again after Stripe's
+  answer whether the payment can still be paid; what reaches the host is read from the payment alone
+  (`tipReachesHost`), on the tip's page, the call's page and the staff list; one look at where the host is decides
+  both whether a tip can be given and its fee. For the opening (part 14): the helper runs the new code before the
+  switch is opened.

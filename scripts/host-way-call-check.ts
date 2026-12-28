@@ -729,7 +729,7 @@ async function main() {
     const tipPayment = async (id: string) => (await db.select().from(schema.contributionPayments).where(eq(schema.contributionPayments.id, id)))[0];
     const tipRefused = (work: Promise<unknown>) => work.then(() => null, (error: unknown) => (error instanceof ContributionError ? error.message : Promise.reject(error)));
 
-    const { terms: tipTerms, sellerCountry: tipSeller } = await tipTermsOfHost(db, host.id);
+    const { terms: tipTerms, sellerCountry: tipSeller } = (await tipTermsOfHost(db, host.id))!;
     // The fee comes out of the tip (plans/117-tip-fee-out-of-the-tip.md): $5.00 is paid, and this reaches the host.
     const tipReaches = reachesHost(500, tipTerms);
     const tipBefore = await inAccount();

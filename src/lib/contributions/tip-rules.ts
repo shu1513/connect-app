@@ -12,6 +12,7 @@
  * step) and ./tip-refusals.ts (what a tip is refused with). A function that says one takes the reader's words
  * (`said`); without them it says English. The tip's own pages hand theirs in too (part 4 of that plan, piece 4k).
  */
+import { hostWayFeeCents } from "@/lib/payments/pay-way";
 import { splitCharge, type FeeTerms } from "@/lib/payments/pricing";
 import type { RateState } from "@/lib/ratings/rules";
 import { ContributionError, readSum } from "./rules";
@@ -170,6 +171,20 @@ export function readTip(typed: string, currency: string = "usd"): number {
  */
 export function tipShareKnown(payment: { holdExpiresAt: Date | null }, followsCard: boolean): boolean {
   return !followsCard || payment.holdExpiresAt !== null;
+}
+
+/**
+ * What reaches the host of a tip, or null while that is not known. For a tip whose fee follows the card it is read
+ * from the tip's payment ALONE (its amount, its terms and the card's country, by the rule the money is split with
+ * when it is taken), never from the tip's own line beside it: a page reads the two one after the other, and a hold
+ * that is accepted in between would pair the amount from before the card with the hold. For every other tip it is
+ * what was written when the tip started.
+ */
+export function tipReachesHost(tip: { tipCents: number | null; amountCents: number }, payment: Parameters<typeof hostWayFeeCents>[0] & { amountCents: number; holdExpiresAt: Date | null }): number | null {
+  const followsCard = payment.feeForeignCardBps > 0 || (payment.feeNearCardBps ?? 0) > 0;
+  if (!followsCard) return tip.tipCents ?? tip.amountCents;
+  if (!tipShareKnown(payment, true)) return null;
+  return payment.amountCents - hostWayFeeCents(payment, payment.amountCents);
 }
 
 /** Everything that decides whether the customer of a call may give a tip for it right now (decision 1). */

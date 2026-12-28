@@ -396,13 +396,13 @@ async function main() {
             await db.insert(schema.attendanceEvents).values([event("participant_joined", 0), event("participant_left", 1800)]);
           }
         }
-        const tipTerms = await tipTermsOfHost(db, tom, "aud");
+        const tipTerms = (await tipTermsOfHost(db, tom, "aud"))!;
         check(
           "a tip for Tom in Australian dollars goes by the card: Stripe's 1.65% and 30 cents, 1.85% more for a card from elsewhere, and nothing of Connect's",
           termsFollowCard(tipTerms) && tipTerms.terms.percentBps === 165 && tipTerms.terms.fixedCents === 30 && tipTerms.terms.foreignCardBps === 185 && tipTerms.sellerCountry === "AU" && tipTerms.sellerAccountId === account.id && tipTerms.currency === "aud",
           tipTerms,
         );
-        check("a tip in US dollars keeps its one rate while the founder's switch for it is closed", !(await switches()).tipCardFee && !termsFollowCard(await tipTermsOfHost(db, tom, "usd")));
+        check("a tip in US dollars keeps its one rate while the founder's switch for it is closed", !(await switches()).tipCardFee && !termsFollowCard((await tipTermsOfHost(db, tom, "usd"))!));
         check("a page with the older wording cannot start such a tip", /wording of this page has changed/.test(await refused(T.startTip({ customerId: sam, callId: sams.callId, amount: "10", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() }))));
         check("a tip under A$2 is refused, and the refusal names the limit in Tom's money", /A\$2/.test(await refused(T.startTip({ customerId: sam, callId: sams.callId, amount: "1", requestKey: randomUUID(), wordingVersion: TIP_WORDING_BY_CARD, now: new Date() }))));
 

@@ -696,12 +696,26 @@ Not taken, each with its reason:
   the same card (the token made of the card, then the charge on it), the customer pays the same A$10.00 either
   way, and what is written and paid follows the charge. A customer who places a hold without the card form has
   left the line out by his own doing.
-- A page read in the very moment a hold is accepted can show the amount from before the card for one reading.
-  The next reading is right.
+- (A page read in the very moment a hold is accepted: first left, then closed with CodeRabbit's comment below.)
 - The payment is still made with the home card's fee on it and gets the card's own fee when it is taken: every
   taking of the app sets it, and the app's recovery keeps it.
 - The two presses of the card form with a change of card in between are not in the check script: they were tried
   in a browser (above).
+
+*CodeRabbit on part 8 (pull request 737): three comments, all taken.*
+
+- The fee's address asks once more, after Stripe has answered, whether the payment can still be paid.
+- What reaches the host is read from the tip's payment alone (`tipReachesHost`): the customer's tip page, the
+  call's page and the staff list no longer pair the amount from before the card with a hold that was accepted
+  between two readings. (Astra's point of the same kind was first left; with this it is closed.)
+- Whether a tip can be given in the call's money and what its fee is are judged by one look at where the host is
+  (`tipTermsOfHost` gives nothing for a money her country cannot be paid in), so a move between two looks cannot
+  stop the page.
+
+Named by CodeRabbit and left where the plan already has them: the staff note and "Owed by hand" for a tip's
+refund that failed, and the refund refusals that write no money (part 10). One more for the day of opening
+(part 14): a taking that an older copy of the helper picks up again would use the fee that was first put on the
+payment, so the helper is brought to the new code before the switch for Australian dollars is opened.
 
 **Part 9. What arrived, and what Tom collects.** `payments/host-side.ts` already records what arrived also
 when there was no exchange (the rate is then empty). `own-money.ts`, `collect-place.ts`, `collect-preview.ts`,
