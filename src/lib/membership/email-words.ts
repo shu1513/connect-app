@@ -193,9 +193,11 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
       const because = put(W.pausedMember[why], MEMBERSHIP_EMAIL.pausedMember[why], () => ({ host }));
       const subject = word("pausedSubject", () => ({ host }));
       // Paused with an account (plans/53): the paid month is settled as after an ending, and resuming waits for the account.
-      if (reason === ACCOUNT_PAUSE) return { subject, text: text(member, because, T.pausedAccountMoney, term("pausedAccountResume", () => ({ host })), yourMembership(given.page)) };
+      // (For a member whose price is in another money than her membership of today, both of these end in the one
+      // sentence that is true for them, "you get her membership as it is then", in place of "at the price you had".)
+      if (reason === ACCOUNT_PAUSE) return { subject, text: text(member, because, T.pausedAccountMoney, term(given.anew ? "pausedResumeAnew" : "pausedAccountResume", () => ({ host })), yourMembership(given.page)) };
       // The host is paused for missed calls (plans/99-host-misses-calls.md). Never why she is paused.
-      if (reason === HOST_CALLS_PAUSE) return { subject, text: text(member, because, T.pausedCallsMoney, term("pausedCallsResume", () => ({ host })), yourMembership(given.page)) };
+      if (reason === HOST_CALLS_PAUSE) return { subject, text: text(member, because, T.pausedCallsMoney, term(given.anew ? "pausedResumeAnew" : "pausedCallsResume", () => ({ host })), yourMembership(given.page)) };
       return {
         subject,
         text: text(

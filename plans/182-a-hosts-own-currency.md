@@ -1078,6 +1078,17 @@ Not taken, and why:
 - *The founder's top-price form saved in the second in which a move switches* (point 8). The amount would be
   under everyone's ceiling in the new money, and the founder sees it on the next look.
 
+*CodeRabbit on part 11 (three comments, all taken).*
+
+- *The phone app's price field after a reading that failed.* The app now remembers the last answer that
+  arrived, so the field still starts from the price on file when the reading in between failed.
+- *The email to a member who is paused with an account, or because the host is paused for missed calls,*
+  still said "at the price you had" to a member whose price is in another money. Both now end in the
+  sentence that exists and is true for them: "When you resume, you get Tom's membership as it is then."
+  (This takes one of the two older emails off the "Not built" list above; "you can resume" stays for part 14.)
+- *The host's place was read twice* when a call's payment is written; a move saved between the two readings
+  would have stopped the step with a plain fault. It is read once now (`paymentTermsAt`).
+
 **Part 12. Totals.** Home, the calendar and Insights (`home/calendar.ts`, `earned-all-time.ts`,
 `posts/results.ts`), the page about a customer (`people/paid.ts`), the year's summary
 (`payments/statement.ts`), the founder's lists, and the same in the apps (`app-door/home.ts`, `insights.ts`,

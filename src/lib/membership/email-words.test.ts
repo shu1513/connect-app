@@ -211,6 +211,13 @@ describe("an email about a membership for a German receiver (made-up translation
     expect(otherMoney.text).not.toContain(kept);
     expect(otherMoney.text).toBe(sameMoney.text.replace("When you resume, you get Tom's membership time as it is then, at the price you had (or at Tom's member price of that day, if that is lower).", anew));
     for (const reason of ["offer", "host", "no_room", "switch"]) expect(english.pausedMember(SAM, { host: "Tom", reason, page: PAGE, anew: true }).text, reason).toContain(anew);
+    // Paused with an account, or because the host is paused for missed calls: the same sentence, and never "the price you had".
+    for (const reason of ["account", "host_calls"]) {
+      const said = english.pausedMember(SAM, { host: "Tom", reason, page: PAGE, anew: true }).text;
+      expect(said, reason).toContain(anew);
+      expect(said, reason).not.toMatch(/price you had/);
+      expect(english.pausedMember(SAM, { host: "Tom", reason, page: PAGE }).text, reason).toMatch(/price you had/);
+    }
     // A pause that was like joining again already reads the same either way.
     expect(english.pausedMember(SAM, { host: "Tom", reason: "payment", page: PAGE, anew: true })).toEqual(english.pausedMember(SAM, { host: "Tom", reason: "payment", page: PAGE }));
   });
