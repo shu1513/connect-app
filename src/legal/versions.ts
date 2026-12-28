@@ -775,6 +775,11 @@ const NO_TICK_HOST_AGREEMENT: DocumentVersion = {
  *
  * The Host Agreement's draft was corrected in place the same day, before it was ever online (the founder, 28
  * December 2026): section 7.1 no longer limits a host to one collection in any 24 hours.
+ *
+ * The Host Agreement of this day also names the 25 cents of a collection the "payout fee" (the founder, 28 December
+ * 2026: "collection charge" sounds like collecting a debt). This draft had not been online yet (the live site
+ * ended at the drafts of 26 December), so it was corrected in place. The drafts before keep the old name, and so do
+ * the notes on them in this file.
  */
 const OWN_CURRENCY_PAYMENT_TERMS: DocumentVersion = {
   version: "2026-12-28",
@@ -790,7 +795,7 @@ const OWN_CURRENCY_HOST_AGREEMENT: DocumentVersion = {
   addedOn: "2026-12-28",
   draft: true,
   summary:
-    "New section 21.8b, to which sections 6.1, 7.5, 21.2 to 21.5, 21.8a and 21.9 now point: where we let you set your prices in the currency of your own country (the Australian dollar, for a host in Australia), you are paid in it with nothing exchanged, the payment processing fee is Stripe's price without its 2% for an exchange, and a collection costs 0.25% plus 25 Australian cents in place of 25 cents. New section 10.8: a membership is not renewed in another currency. Sections 6.3 and 21.4: a tip's payment fee can be up to 1.5% of the tip more when the customer's card was issued outside the United States. Section 7.1: you can collect whenever more than 25 cents is ready, no longer only once in any 24 hours; each collection carries the collection charge.",
+    "New section 21.8b, to which sections 6.1, 7.5, 21.2 to 21.5, 21.8a and 21.9 now point: where we let you set your prices in the currency of your own country (the Australian dollar, for a host in Australia), you are paid in it with nothing exchanged, the payment processing fee is Stripe's price without its 2% for an exchange, and a collection costs 0.25% plus 25 Australian cents in place of 25 cents. Throughout, what the drafts before called the \"collection charge\" is called the \"payout fee\"; nothing about it changed but its name. New section 10.8: a membership is not renewed in another currency. Sections 6.3 and 21.4: a tip's payment fee can be up to 1.5% of the tip more when the customer's card was issued outside the United States. Section 7.1: you can collect whenever more than 25 cents is ready, no longer only once in any 24 hours; each collection carries the payout fee.",
 };
 /**
  * The second legal review, of 23 December 2026 (docs/legal/lawyer-review-2026-12-23/): every point of

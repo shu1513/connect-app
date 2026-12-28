@@ -63,7 +63,7 @@ export type Sums = {
    * written into the books, which can be later than the day the money moved.
    */
   takenBackCents: number;
-  /** The collection charges really taken from those transfers. Already off "sent". */
+  /** The payout fees really taken from those transfers. Already off "sent". */
   collectionChargesCents: number;
 };
 

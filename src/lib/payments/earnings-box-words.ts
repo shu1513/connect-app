@@ -6,7 +6,7 @@
  * - "earnings" (`EARNINGS_BOX_WORDS`): the box's own labels and the names of its lines.
  * - "earnings-terms" (`EARNINGS_TERMS`): what states when and how she is paid, what waits and why, what a press of
  *   "Collect earnings" does and costs, and what her last collection did. She relies on these, and she agrees to
- *   the collection charge by pressing the button, so they are an area of their own that a round of translating
+ *   the payout fee by pressing the button, so they are an area of their own that a round of translating
  *   can leave out until a lawyer has read them (part 3, rule 3).
  *
  * Only the server says them: the apps carry neither area, and are sent each sentence filled in.
@@ -98,13 +98,13 @@ export const EARNINGS_TERMS = {
   rulesAbroad: "Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.",
   /** In its place for a host who is paid in the host's own name (plans/78, piece 2d). */
   rulesOwnAccount:
-    "The customer pays in US dollars. When a call is paid, Stripe turns your share into your own money at its exchange rate of that moment and keeps it in your own Stripe account until you collect. So each amount here is in US dollars and, in brackets, in your own money as it stands in your Stripe account. Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days, we have what is ready paid to your bank ourselves, less the usual collection charge.",
+    "The customer pays in US dollars. When a call is paid, Stripe turns your share into your own money at its exchange rate of that moment and keeps it in your own Stripe account until you collect. So each amount here is in US dollars and, in brackets, in your own money as it stands in your Stripe account. Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days, we have what is ready paid to your bank ourselves, less the usual payout fee.",
   /**
    * In its place for a host whose price is in her own money (plans/182, part 9): nothing is exchanged, and every
    * amount is written once.
    */
   rulesOwnMoney:
-    "The customer pays in your own money, and it is kept in your own Stripe account until you collect. Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days, we have what is ready paid to your bank ourselves, less the usual collection charge.",
+    "The customer pays in your own money, and it is kept in your own Stripe account until you collect. Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days, we have what is ready paid to your bank ourselves, less the usual payout fee.",
   /** And for a host in the United States. */
   afterHome: "Stripe then pays your bank. A first payout typically takes 7 to 14 days.",
   // Under the box.
@@ -112,29 +112,29 @@ export const EARNINGS_TERMS = {
   afterOwnAccount: "Stripe pays your bank from your own Stripe account, in your own money. A payment usually arrives within a few working days; your first one can take longer.",
 
   // Why she cannot collect right now. One of these at most is said.
-  tooLittle: "That is not more than the 25-cent collection charge, so there is nothing to collect yet.",
+  tooLittle: "That is not more than the 25-cent payout fee, so there is nothing to collect yet.",
   /** The same for earnings in her own money (plans/182, decision 9), where the charge grows with the amount: it names no amount. */
-  tooLittleForCharge: "That is not more than the collection charge, so there is nothing to collect yet.",
+  tooLittleForCharge: "That is not more than the payout fee, so there is nothing to collect yet.",
   /** On the website, where "Getting paid" stands above the box. */
   payoutNotReady: "Your payout account at Stripe is not ready yet (see above). Once it is, you can collect this.",
   /** In the apps. */
   payoutNotReadyApp: "Your payout account at Stripe is not ready yet. Once it is, you can collect this.",
 
   // Beside the button: what a press sends, each amount written out ("$29.36"). She accepts the charge by pressing.
-  collect: "{sent} to your Stripe account after the {charge} collection charge.",
+  collect: "{sent} to your Stripe account after the {charge} payout fee.",
   /** What Stripe does next is said for a host abroad only, where the money changes. */
-  collectAbroad: "{sent} to your Stripe account after the {charge} collection charge. Stripe then pays your bank in your own money, at its exchange rate of that moment.",
+  collectAbroad: "{sent} to your Stripe account after the {charge} payout fee. Stripe then pays your bank in your own money, at its exchange rate of that moment.",
   /**
    * For a host who is paid in the host's own name (plans/78, piece 2d): her money is in her own Stripe account, in
    * her own money. The charge is 25 US cents and is taken there in her money, so its amount in her money is
    * "about" until it is taken. `{ready}`: "$56.16 (A$84.93)"; `{chargeOwn}`: "A$0.38"; `{paidOwn}`: "A$84.55".
    */
-  collectOwnAccount: "{ready}, less the {charge} collection charge (about {chargeOwn}): about {paidOwn} will be paid to your bank from your own Stripe account.",
+  collectOwnAccount: "{ready}, less the {charge} payout fee (about {chargeOwn}): about {paidOwn} will be paid to your bank from your own Stripe account.",
   /**
    * For a host whose payments are in her own money (plans/182, decision 9): the charge is counted in that money,
    * so she reads the exact amounts before she confirms. `{ready}`: "A$76.78"; `{charge}`: "A$0.45"; `{paid}`: "A$76.33".
    */
-  collectOwnMoney: "{ready}, less the {charge} collection charge: {paid} will be paid to your bank from your own Stripe account.",
+  collectOwnMoney: "{ready}, less the {charge} payout fee: {paid} will be paid to your bank from your own Stripe account.",
   /** After it, when money is missing in her Stripe account after a take-back: `{paid}` above is then less by `{kept}`, as the press pays it. */
   collectOwnMoneyKept: "A further {kept} of these earnings covers money that was taken back from your Stripe account.",
   /**
@@ -173,20 +173,20 @@ export const EARNINGS_TERMS = {
    */
   last: {
     sent: "{sent} sent to your Stripe payout account.",
-    sentAfterCharge: "{sent} sent to your Stripe payout account, after the {charge} collection charge.",
+    sentAfterCharge: "{sent} sent to your Stripe payout account, after the {charge} payout fee.",
     nothingConfirmed: "Nothing is confirmed as sent yet.",
-    nothingSent: "Nothing was sent, and no collection charge was taken.",
+    nothingSent: "Nothing was sent, and no payout fee was taken.",
     // Paid from her own Stripe account (plans/78, piece 2d): what her bank gets, in her own money, and the same in dollars.
     paidOwn: "{paid} paid to your bank from your own Stripe account ({sent}).",
-    paidOwnAfterCharge: "{paid} paid to your bank from your own Stripe account ({sent}, after the {charge} collection charge).",
+    paidOwnAfterCharge: "{paid} paid to your bank from your own Stripe account ({sent}, after the {charge} payout fee).",
     // Money had been taken back from her Stripe account before (plans/78, part 3a): these earnings covered it first.
     paidOwnPart: "{paid} paid to your bank from your own Stripe account.",
-    paidOwnPartAfterCharge: "{paid} paid to your bank from your own Stripe account, after the {charge} collection charge.",
+    paidOwnPartAfterCharge: "{paid} paid to your bank from your own Stripe account, after the {charge} payout fee.",
     furtherKept: "A further {kept} of these earnings covered money that had been taken back from your Stripe account.",
     /** The dollars of both parts together, said only once every share of the collection has its answer. */
     together: "Together that is {amount}.",
     nothingToBank: "Nothing went to your bank this time: {kept} of these earnings covered money that had been taken back from your Stripe account.",
-    nothingToBankAfterCharge: "Nothing went to your bank this time: {kept} of these earnings covered money that had been taken back from your Stripe account, after the {charge} collection charge.",
+    nothingToBankAfterCharge: "Nothing went to your bank this time: {kept} of these earnings covered money that had been taken back from your Stripe account, after the {charge} payout fee.",
     thatIs: "That is {amount}.",
     /** Her bank sent the payment back (plans/78, piece 3c). `{amount}`: in her own money. */
     cameBack: "Your bank sent the {amount} back: the payment could not be delivered, and the money is in your Stripe account again. Please check your bank details at Stripe. We try the payment again by ourselves, about once a day.",
@@ -194,7 +194,7 @@ export const EARNINGS_TERMS = {
     /** The same for a collection she started herself. One the site started needs no "do not press again": she did not press. */
     checkingNoPress: "{amount} is being checked. You do not need to press again.",
     /** A share that only carries the charge: nothing of it is being checked in cents, and the charge is not known yet. */
-    chargeChecking: "The collection charge of {amount} is still being checked.",
+    chargeChecking: "The payout fee of {amount} is still being checked.",
     notSent: "{amount} was not sent in this collection.",
     // After a collection the site started for her by itself.
     /** She had given no sign of life for 90 days (plans/79). */
@@ -208,7 +208,7 @@ export const EARNINGS_TERMS = {
   accepted: 'Your collection was accepted. What was sent is shown under "Getting paid".',
   acceptedApp: "Your collection was accepted. What was sent is shown below.",
   /** A press that was refused was refused before anything was accepted. `{refusal}`: the whole sentence it was refused with. */
-  refused: "{refusal} Nothing was sent and no charge was taken.",
+  refused: "{refusal} Nothing was sent and no payout fee was taken.",
   notConfirmed: 'We could not confirm what happened. Look under "Getting paid": if a collection is shown there, it was made and you do not need to press again.',
   /** An older collection on the screen proves nothing about this press, so the sentence points at the moment of the last one. */
   notConfirmedApp: 'We could not confirm what happened. Look at the time of "My last collection" below: if it is from just now, your collection was made and you do not need to press again.',

@@ -766,7 +766,7 @@ async function writeRefundDebt(refundId: string, now: Date): Promise<void> {
     if (!refund || refund.status !== "done" || !refund.afterCollection || refund.debtLookedAt !== null) return;
     const looked = () => tx.update(schema.refunds).set({ debtLookedAt: now }).where(eq(schema.refunds.id, refund.id));
     const others = await tx.select().from(debts).where(eq(debts.paymentId, share.id));
-    // Nothing to take back: her share lost nothing, or nothing was really sent for it (the collection charge ate it).
+    // Nothing to take back: her share lost nothing, or nothing was really sent for it (the payout fee ate it).
     if (others.some((other) => other.refundId === refund.id) || refund.hostOwesCents <= 0 || share.transferStatus !== "sent" || (!share.sellerCountry && !share.stripeTransferId) || (share.transferCents ?? 0) <= 0 || (!share.callId && !share.contributionPaymentId && share.kind !== "member_month")) {
       await looked();
       return;
@@ -1962,7 +1962,7 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
 
     // A refund given BEFORE she collected had made her share smaller, and that smaller share is what was sent. What
     // was therefore never sent to her is worked out where it happened, at the collection: her share after the OTHER
-    // refunds given before the sending, less what was really sent with its charge for collecting, and less what
+    // refunds given before the sending, less what was really sent with its payout fee, and less what
     // she was already told is owed to her for an earlier refund of this kind. (Refunds given after the sending do
     // not come into it: they are take-backs of their own.) The app does not send it by itself.
     let underpaid = 0;
@@ -2178,7 +2178,7 @@ async function unaccounted(reader: Reader, debt: Pick<HostDebt, "paymentId" | "s
  */
 export async function handReversalsOpen(debt: Pick<HostDebt, "paymentId" | "stripeTransferId">): Promise<HandReversalSeen[]> {
   // A payment made in the host's name (plans/78): its transfer is the payment's own, counted in the host's money, and
-  // the app itself takes parts of it back for a refund before collecting and for the collection charge. A reversal
+  // the app itself takes parts of it back for a refund before collecting and for the payout fee. A reversal
   // made by hand is not looked for on such a transfer (plans/78-six-more-host-countries/03-after-collecting.md).
   const [share] = await db.select({ sellerCountry: schema.payments.sellerCountry }).from(schema.payments).where(eq(schema.payments.id, debt.paymentId));
   if (share?.sellerCountry) return [];

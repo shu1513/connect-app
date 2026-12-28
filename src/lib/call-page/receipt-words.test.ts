@@ -325,7 +325,7 @@ describe("a receipt in another language (plans/171, piece 2o)", () => {
     // A card from outside her home: her home by the name her language has for it, and the rate as it writes numbers.
     const abroad = receiptWords(input({ role: "host" }, { sellerCountry: "AU", cardCountry: "US", feePercentBps: 365, feeForeignCardBps: 185 }), made);
     expect(abroad.rows.map((row) => row.label)).toContain("Stripes Gebühr für die Zahlungsabwicklung (Karte nicht aus Australien: darin 1,85 %)");
-    // Her payout, sent: with and without a collection charge.
+    // Her payout, sent: with and without a payout fee.
     expect(receiptWords(input({ role: "host" }, { transferStatus: "sent", transferCents: 3779, payoutFeeCents: 25 }), made).rows.at(-1)?.value).toEqual(["Nach $0.25 Einzugsgebühr gesendet: $37.79"]);
     expect(receiptWords(input({ role: "host" }, { transferStatus: "sent", transferCents: 3804 }), made).rows.at(-1)?.value).toEqual(["Sent $38.04"]);
     // The founder reads the same rows in English, whatever is handed.
@@ -433,7 +433,7 @@ describe("what only a host reads of her money (plans/171, part 3, piece 3k)", ()
       partOfPayment: "{amount} ({percent}% of the payment)",
       part: "{amount} ({percent}%)",
       payoutSent: "Sent {amount}",
-      payoutSentAfterCharge: "Sent {amount} after a {charge} collection charge",
+      payoutSentAfterCharge: "Sent {amount} after a {charge} payout fee",
       payoutNothing: "Nothing to pay out",
       payoutWaitsAnswer: "Not collected yet. It waits for your answer to the refund request.",
       payoutReadyFrom: "Not collected yet. Ready to collect from <when></when>",
@@ -464,7 +464,7 @@ describe("what only a host reads of her money (plans/171, part 3, piece 3k)", ()
     expect(label({ sellerCountry: "GI", cardCountry: "FR", feePercentBps: 350, feeForeignCardBps: 175, feeNearCardBps: 100 })).toBe("Stripe's payment processing fee (includes 1% for a card from the European Economic Area)");
     const payout = (over: Partial<ReceiptInput>, payment: Partial<Payment>) => rows(over, payment).at(-1)?.[1];
     expect(payout({}, { transferStatus: "sent", transferCents: 3804 })).toEqual(["Sent $38.04"]);
-    expect(payout({}, { transferStatus: "sent", transferCents: 3779, payoutFeeCents: 25 })).toEqual(["Sent $37.79 after a $0.25 collection charge"]);
+    expect(payout({}, { transferStatus: "sent", transferCents: 3779, payoutFeeCents: 25 })).toEqual(["Sent $37.79 after a $0.25 payout fee"]);
     expect(payout({}, { transferStatus: "not_owed" })).toEqual(["Nothing to pay out"]);
     expect(payout({ awaitsAnswer: true }, {})).toEqual(["Not collected yet. It waits for your answer to the refund request."]);
     expect(payout({}, { transferDueAt: null })).toEqual(["Not scheduled yet"]);

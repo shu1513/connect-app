@@ -18,7 +18,7 @@
  * reads this, and her Hosting page shows how it stands.
  *
  * A host who deleted her account has an opening of its own and no line that sends her to a page:
- * she can no longer sign in. It names a collection charge only when one was
+ * she can no longer sign in. It names a payout fee only when one was
  * really taken (25 cents or less is sent whole, with no charge).
  *
  * Each is written for the host who receives it, in her language
@@ -37,13 +37,13 @@ import { say } from "@/lib/home/say";
 export type UncollectedFacts = {
   /** Confirmed as sent to her Stripe payout account, written out: "$79.75". Null when nothing was. */
   sent: string | null;
-  /** The collection charge that was really taken. Null when none was. */
+  /** The payout fee that was really taken. Null when none was. */
   charge: string | null;
   /** What was not sent. Null when nothing was. */
   notSent: string | null;
   /** What has no clear answer from Stripe yet. Null when nothing is. */
   checking: string | null;
-  /** The collection charge carried by what has no clear answer yet: not known to be taken or not. Null when none is. */
+  /** The payout fee carried by what has no clear answer yet: not known to be taken or not. Null when none is. */
   checkingCharge: string | null;
   /** Her host profile is in another country than the United States, so her bank is probably not paid in US dollars. */
   abroad: boolean;

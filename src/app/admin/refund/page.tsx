@@ -123,7 +123,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
                       {estimate.hostOwesCents > 0
                         ? `If you refund all that is left, the host will owe about ${money(estimate.hostOwesCents)}.`
                         : estimate.sentCents <= 0
-                          ? `Nothing was sent to the host for this share (the charge for collecting used it up), so the host will owe nothing: ${APP_NAME} carries this refund.`
+                          ? `Nothing was sent to the host for this share (the payout fee used it up), so the host will owe nothing: ${APP_NAME} carries this refund.`
                           : one.reductionsCents >= estimate.sentCents
                             ? `Earlier refunds have already used up the ${money(estimate.sentCents)} that was sent to the host for this share, so the host will owe nothing more: ${APP_NAME} carries this refund.`
                             : "This refund takes nothing off the host's share, so the host will owe nothing for it."}

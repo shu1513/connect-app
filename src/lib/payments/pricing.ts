@@ -335,7 +335,7 @@ export function collectionAmounts(
     // what a page says before a press is what the collection then does.)
     if (!largest || share.shareCents > largest.shareCents || (share.shareCents === largest.shareCents && share.id < largest.id)) largest = share;
   }
-  // The collection charge of the money the shares are counted in (US dollars when it is not said), for this much.
+  // The payout fee of the money the shares are counted in (US dollars when it is not said), for this much.
   const charge = collectionChargeOf(total, options.currency);
   if (options.wholeIfSmall && total <= charge) return total > 0 ? shares.map((share) => ({ id: share.id, amountCents: share.shareCents, payoutFeeCents: 0 })) : null;
   if (!largest || total <= charge) return null;

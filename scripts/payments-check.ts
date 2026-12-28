@@ -626,7 +626,7 @@ async function main() {
           check("both ready shares were sent", pa.status === "sent" && pb.status === "sent", `${pa.status} ${pb.status}`);
           check("the share that is not ready yet stays", pc.status === "not_due" && pc.transfers.length === 0);
           check("another host's money is not touched", (await sent(other)).status === "not_due" && (await sent(other)).transfers.length === 0);
-          check("the 25-cent collection charge was taken once", pa.fee + pb.fee === 25 && pa.cents + pa.fee === 1238 && pb.cents + pb.fee === 1238, `${pa.fee} ${pb.fee}`);
+          check("the 25-cent payout fee was taken once", pa.fee + pb.fee === 25 && pa.cents + pa.fee === 1238 && pb.cents + pb.fee === 1238, `${pa.fee} ${pb.fee}`);
           check("Stripe made exactly one transfer per call, to the host's account", pa.transfers.length === 1 && pb.transfers.length === 1 && pa.transfers[0].destination === account && pa.transfers[0].amount + pb.transfers[0].amount === pa.cents + pb.cents);
           check("the money record matches", (await ledgerSum(a.payment.id, "host_transfer")) + (await ledgerSum(b.payment.id, "host_transfer")) === -(pa.cents + pb.cents) && (await ledgerSum(a.payment.id, "payout_fee")) + (await ledgerSum(b.payment.id, "payout_fee")) === 25);
           const view = (await lastCollectionOf(h))!;
@@ -641,7 +641,7 @@ async function main() {
           const later = await press(h, readyC);
           const lc = await sent(c);
           check("the moment it is ready a second press is accepted, however soon after the first, and takes it", later === null && readyC.getTime() - T.getTime() < DAY && lc.status === "sent" && lc.transfers.length === 1, later?.message);
-          check("that second collection carries its own 25-cent charge", lc.fee === 25 && lc.cents === 1238 - 25);
+          check("that second collection carries its own 25-cent payout fee", lc.fee === 25 && lc.cents === 1238 - 25);
 
           const again = await press(h, new Date(T.getTime() + 5 * DAY), first);
           check("the first press arriving again, days later, changes nothing", again === null && (await collectionsOf(h)).length === 2 && (await sent(a)).transfers.length === 1);
@@ -760,7 +760,7 @@ async function main() {
           const restoreZ = await breakCharge(z);
           const pressed = await press(h2, T);
           const view = (await lastCollectionOf(h2))!.last;
-          check("Stripe refuses everything: the press was accepted, nothing was sent and no charge was taken", pressed === null && view.sentCents === 0 && view.feeCents === 0 && view.refusedCents === 2 * 1238 && (await ledgerSum(y.payment.id, "payout_fee")) + (await ledgerSum(z.payment.id, "payout_fee")) === 0);
+          check("Stripe refuses everything: the press was accepted, nothing was sent and no payout fee was taken", pressed === null && view.sentCents === 0 && view.feeCents === 0 && view.refusedCents === 2 * 1238 && (await ledgerSum(y.payment.id, "payout_fee")) + (await ledgerSum(z.payment.id, "payout_fee")) === 0);
           await restoreY();
           await restoreZ();
           await press(h2, new Date(T.getTime() + HOUR));
@@ -785,7 +785,7 @@ async function main() {
           check("and goes out with the host's next collection", (await sent(callOf(never.paymentId))).status === "sent" && (await sent(callOf(never.paymentId))).transfers.length === 1);
         }
 
-        console.log("\n25. Two shares that are each smaller than the 25-cent charge");
+        console.log("\n25. Two shares that are each smaller than the 25-cent payout fee");
         {
           const h = await freshHost();
           // The host was there for 23 seconds: 51 cents charged, and a share of 19 cents.
@@ -864,7 +864,7 @@ async function main() {
           const pressed = await final(id);
           const pk = await sent(k);
           const [record] = await db.select().from(schema.collections).where(eq(schema.collections.id, id));
-          check("the founder's final collection sends it to that host's own account, less the usual collection charge", pressed === null && pk.status === "sent" && pk.cents === 1238 - 25 && pk.fee === 25 && pk.transfers[0]?.destination === account, `${pressed?.message} ${pk.cents} ${pk.fee}`);
+          check("the founder's final collection sends it to that host's own account, less the usual payout fee", pressed === null && pk.status === "sent" && pk.cents === 1238 - 25 && pk.fee === 25 && pk.transfers[0]?.destination === account, `${pressed?.message} ${pk.cents} ${pk.fee}`);
           check("and the record says who pressed", record?.hostId === h && record.startedBy === founder.id && record.startedAs === "founder");
           check("nothing is left on the founder's list for that host", !(await unsentEarnings(T)).some((e) => e.hostId === h));
         }
@@ -945,7 +945,7 @@ async function main() {
           check("on day 90 what is ready is sent to his payout account, less the usual 25 cents", pk.status === "sent" && pk.cents === 1238 - 25 && pk.fee === 25 && pk.transfers.length === 1 && pk.transfers[0]?.destination === account && pk.transfers[0]?.amount === 1238 - 25, `${pk.status} ${pk.cents} ${pk.fee}`);
           check("it is one collection, started by nobody, under the try's own id", made1.length === 1 && made1[0]?.startedAs === "helper" && made1[0].id === try1?.id && try1.outcome === "collected");
           const [told1] = await toldOf(tom);
-          check("he is told why, what was sent and what was kept", (await toldOf(tom)).length === 1 && told1?.subject === "We sent you your earnings: $12.13" && Boolean(told1.body.includes(`You have not used your ${APP_NAME} account for 90 days.`)) && Boolean(told1.body.includes("less the usual collection charge of 25 cents")) && Boolean(told1.body.includes("Sent to your Stripe payout account: $12.13, in US dollars.")) && Boolean(told1.body.includes("The collection charge that was taken: $0.25.")) && !/without the collection charge|address/i.test(told1.body), told1?.body);
+          check("he is told why, what was sent and what was kept", (await toldOf(tom)).length === 1 && told1?.subject === "We sent you your earnings: $12.13" && Boolean(told1.body.includes(`You have not used your ${APP_NAME} account for 90 days.`)) && Boolean(told1.body.includes("less the usual payout fee of 25 cents")) && Boolean(told1.body.includes("Sent to your Stripe payout account: $12.13, in US dollars.")) && Boolean(told1.body.includes("The payout fee that was taken: $0.25.")) && !/without the payout fee|address/i.test(told1.body), told1?.body);
           const wrote = await phone.wrote();
           check("by a message, an email with the same words, and one notification on his phone", (await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, told1?.key ?? ""))).length === 1 && wrote.length === 1 && wrote[0].variant === "collection");
           check("the send is not a sign of life: his date did not move", (await lastActiveOf(tom))?.getTime() === before?.getTime());

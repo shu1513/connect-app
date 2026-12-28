@@ -949,7 +949,7 @@ async function main() {
       check("a host whose payout account is not ready reads that nothing can be sent, and where to finish it", notReady.earnings === W.earnings("$29.36", "$31.16", false) && notReady.earnings.endsWith('Finish it first, under "Getting paid".'), notReady.earnings);
       await db.update(schema.hostSettings).set({ stripeAccountId: `acct_appdel${RUN}lena`, payoutsReady: true }).where(eq(schema.hostSettings.userId, lena.id));
       const ready = await read(lena);
-      check("with a payout account that is ready: what she leaves is sent by itself, less the usual collection charge", ready.earnings === W.earnings("$29.36", "$31.16", true) && ready.earnings.endsWith("What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole."), ready.earnings);
+      check("with a payout account that is ready: what she leaves is sent by itself, less the usual payout fee", ready.earnings === W.earnings("$29.36", "$31.16", true) && ready.earnings.endsWith("What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole."), ready.earnings);
       check("every host reads how to object to a take-back afterwards; a customer does not", ready.general.join("|") === [...W.general, W.objectLater(SUPPORT_EMAIL)].join("|") && (await read(payer)).general.join("|") === W.general.join("|"), ready.general);
       check("the cards and the payout account are kept apart in the words", ready.wiped.includes("Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you."));
       const lenaWeb = words((await sitePage(lena.web)).text);
@@ -959,7 +959,7 @@ async function main() {
       // She deletes (the real press), with no payout account: nothing can be sent, the try says why, and it is tried again a day later.
       const pressed = await right(lena);
       const [goodbye] = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, lena.email), eq(schema.emailOutbox.subject, `You deleted your ${APP_NAME} account`)));
-      check("the email at the lock tells a host that what she left is sent by itself, how to object later, and that the payout account stays open", isDeleteDone(pressed.json) && (await isDeleted(lena)) && Boolean(goodbye?.body.includes("Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole.")) && goodbye.body.includes(W.objectLater(SUPPORT_EMAIL).replace("After deleting you", "You")) && goodbye.body.includes("A payout account at Stripe stays open, so that money can still reach you."), goodbye?.body.slice(0, 900));
+      check("the email at the lock tells a host that what she left is sent by itself, how to object later, and that the payout account stays open", isDeleteDone(pressed.json) && (await isDeleted(lena)) && Boolean(goodbye?.body.includes("Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole.")) && goodbye.body.includes(W.objectLater(SUPPORT_EMAIL).replace("After deleting you", "You")) && goodbye.body.includes("A payout account at Stripe stays open, so that money can still reach you."), goodbye?.body.slice(0, 900));
       const t0 = new Date();
       await round(lena, t0);
       const first = await triesOf(lena);
@@ -988,7 +988,7 @@ async function main() {
       const own = randomUUID();
       await Collect.acceptCollection({ collectionId: own, hostId: opal.id, startedBy: opal.id });
       const ownItems = await itemsOf(own);
-      check("an open host's own collection still carries the 25-cent charge", ownItems.length === 1 && ownItems[0].payoutFeeCents === 25 && ownItems[0].amountCents === 1238 - 25, ownItems);
+      check("an open host's own collection still carries the 25-cent payout fee", ownItems.length === 1 && ownItems[0].payoutFeeCents === 25 && ownItems[0].amountCents === 1238 - 25, ownItems);
       // The same acceptance asked without the charge is refused for every account here. And 20 cents: not collected while her
       // account is open, sent whole once it is closed (nothing would ever join them, and the wipe waits for every cent).
       const tiny = await newPerson("tiny");
@@ -1041,7 +1041,7 @@ async function main() {
       const told = await toldOfTry(tova, tryId);
       check("she is told by email only, straight to her address: no entry under \"Messages\"", toldNow === true && told.email?.to === tova.email && told.message === false);
       check("a transfer still being checked is not called \"sent\"", told.email?.subject === "We are sending you your earnings" && Boolean(told.email?.body.startsWith(`You deleted your ${APP_NAME} account. This is about earnings you had not collected.`)) && told.email!.body.includes("Nothing is confirmed as sent yet.") && told.email!.body.includes("Still being checked: $29.36.") && !told.email!.body.includes("Sent to your Stripe payout account"), told.email?.body);
-      check("the email asks her to sign in nowhere, names no charge, and has none of the words project, contribution, diary or tip", !/Hosting page|Collect earnings|collection charge|12 months|Read it in the app|\/messages/.test(told.email?.body ?? "x Hosting page") && !NOT_FOR_THE_APPS.test(`${told.email?.subject} ${told.email?.body}`), told.email?.body);
+      check("the email asks her to sign in nowhere, names no charge, and has none of the words project, contribution, diary or tip", !/Hosting page|Collect earnings|payout fee|12 months|Read it in the app|\/messages/.test(told.email?.body ?? "x Hosting page") && !NOT_FOR_THE_APPS.test(`${told.email?.subject} ${told.email?.body}`), told.email?.body);
       check("told once: a second look writes nothing", (await U.tellOfTry(tryId, new Date())) === false);
 
       // ---- An objection that came by email, entered with the time it arrived (what needs no Stripe).
@@ -1240,7 +1240,7 @@ async function main() {
       check("at Stripe: a transfer of $12.13 to her own payout account", atStripe.amount === 1238 - 25 && atStripe.destination === testAccount, `${atStripe.amount} ${atStripe.destination}`);
       await U.followUpUncollected(t0, { hostIds: [sol.id] });
       const solTold = await toldOfTry(sol, firstTry.id);
-      check("she is emailed what was sent, as one total, with the deletion's opening, and nothing is written under \"Messages\"", solTold.email?.subject === `We sent you your earnings: ${formatMoney(readyCents - 25)}` && Boolean(solTold.email?.body.startsWith(`You deleted your ${APP_NAME} account. This is about earnings you had not collected.`)) && solTold.email!.body.includes(`Sent to your Stripe payout account: ${formatMoney(readyCents - 25)}, in US dollars.\nThe collection charge that was taken: $0.25. The amount above is what was sent after it.`) && solTold.message === false, solTold.email?.body);
+      check("she is emailed what was sent, as one total, with the deletion's opening, and nothing is written under \"Messages\"", solTold.email?.subject === `We sent you your earnings: ${formatMoney(readyCents - 25)}` && Boolean(solTold.email?.body.startsWith(`You deleted your ${APP_NAME} account. This is about earnings you had not collected.`)) && solTold.email!.body.includes(`Sent to your Stripe payout account: ${formatMoney(readyCents - 25)}, in US dollars.\nThe payout fee that was taken: $0.25. The amount above is what was sent after it.`) && solTold.message === false, solTold.email?.body);
       check("the email has none of the words project, contribution, diary or tip, and sends her to no page", !NOT_FOR_THE_APPS.test(`${solTold.email?.subject} ${solTold.email?.body}`) && !/Hosting page/.test(solTold.email?.body ?? "x Hosting page"), solTold.email?.body);
       await round(sol, new Date(t0.getTime() + 2 * HOUR));
       check("a second round within 24 hours does nothing", (await triesOf(sol)).length === 1 && (await collectionsOf(sol)).length === 1);

@@ -2763,8 +2763,8 @@ async function main() {
         check("the expired money cannot be collected before 24 hours after the month's end", early instanceof MoneyError, early?.message);
         const pressed = await press(new Date(end.getTime() + DAY));
         const payment = await expiredPayment(m.monthId);
-        // $56.76 earned, less the 25-cent collection charge: $56.51 sent.
-        check("at 24 hours the press is accepted: $56.51 is sent, after the 25-cent collection charge", pressed === null && payment.transferStatus === "sent" && payment.transferCents === 5651 && payment.payoutFeeCents === 25, `${pressed?.message} ${payment.transferStatus} ${payment.transferCents}`);
+        // $56.76 earned, less the 25-cent payout fee: $56.51 sent.
+        check("at 24 hours the press is accepted: $56.51 is sent, after the 25-cent payout fee", pressed === null && payment.transferStatus === "sent" && payment.transferCents === 5651 && payment.payoutFeeCents === 25, `${pressed?.message} ${payment.transferStatus} ${payment.transferCents}`);
         const transfers = (await stripe().transfers.list({ transfer_group: m.monthId, limit: 10 })).data;
         check("one transfer at Stripe, to the host's account, from the month's own charge and in the month's group", transfers.length === 1 && transfers[0].amount === 5651 && transfers[0].destination === account && transfers[0].source_transaction === (await M(m.monthId)).stripeChargeId, transfers.length);
         check("the money record matches", (await ledger({ paymentId: payment.id }, "host_transfer")).total === -5651 && (await ledger({ paymentId: payment.id }, "payout_fee")).total === 25);
@@ -2808,8 +2808,8 @@ async function main() {
         await closeMonth(o.monthId, end3);
         const both = await press(new Date(end3.getTime() + 3 * DAY));
         const [fromCall, fromMonth] = [await callsShare(), await expiredPayment(o.monthId)];
-        // $12.38 and $56.76 are $69.14; one 25-cent collection charge: $68.89 sent.
-        check("one press sends a call's share and expired member time together, with one collection charge", both === null && fromCall.transferStatus === "sent" && fromMonth.transferStatus === "sent" && (fromCall.transferCents ?? 0) + (fromMonth.transferCents ?? 0) === 6889 && (fromCall.payoutFeeCents ?? 0) + (fromMonth.payoutFeeCents ?? 0) === 25, `${both?.message} ${fromCall.transferStatus} ${fromMonth.transferStatus}`);
+        // $12.38 and $56.76 are $69.14; one 25-cent payout fee: $68.89 sent.
+        check("one press sends a call's share and expired member time together, with one payout fee", both === null && fromCall.transferStatus === "sent" && fromMonth.transferStatus === "sent" && (fromCall.transferCents ?? 0) + (fromMonth.transferCents ?? 0) === 6889 && (fromCall.payoutFeeCents ?? 0) + (fromMonth.payoutFeeCents ?? 0) === 25, `${both?.message} ${fromCall.transferStatus} ${fromMonth.transferStatus}`);
         const inMonthsGroup = (await stripe().transfers.list({ transfer_group: o.monthId, limit: 10 })).data;
         const inCallsGroup = (await stripe().transfers.list({ transfer_group: paid.call.id, limit: 10 })).data;
         check("each transfer names its own charge and its own group: the month's for expired time, the call's for the call", inMonthsGroup.length === 1 && inMonthsGroup[0].source_transaction === (await M(o.monthId)).stripeChargeId && inCallsGroup.length === 1 && inCallsGroup[0].source_transaction === fromCall.stripeChargeId && inMonthsGroup[0].amount + inCallsGroup[0].amount === 6889);

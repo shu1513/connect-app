@@ -15,7 +15,7 @@
  * carry neither.
  *
  * Not here, because each stands in another area already (a sentence stands once):
- * - "Nothing is confirmed as sent yet." and "Nothing was sent, and no collection charge was taken.": her
+ * - "Nothing is confirmed as sent yet." and "Nothing was sent, and no payout fee was taken.": her
  *   earnings box says the same of her last collection (the area "earnings-terms", ./earnings-box-words.ts);
  * - the names put into a blank: the button "Collect earnings" ("earnings-terms"), the parts "My earnings" and
  *   "Getting paid" of her Hosting page ("hosting"), the button "Update its bank details at Stripe" ("payouts");
@@ -82,29 +82,29 @@ export const PAYOUT_EMAIL_TERMS = {
   // account has the opening of the other area).
   /** She has given no sign of life for 90 days (plans/79). */
   silentOpening:
-    "You have not used your {app} account for 90 days. When that happens, we send the earnings that are ready to your payout account ourselves, less the usual collection charge of 25 cents (the Host Agreement, section 7.7).",
+    "You have not used your {app} account for 90 days. When that happens, we send the earnings that are ready to your payout account ourselves, less the usual payout fee of 25 cents (the Host Agreement, section 7.7).",
   /** Money had waited in her own Stripe account (plans/78, piece 2e). `{days}`: how long, 75 today. */
   waitedOpening:
-    "Some of your earnings had waited in your Stripe account for {days, plural, one {# day} other {# days}}. Stripe does not keep money there for more than 90 days. When that happens, we have the earnings that are ready paid to your bank ourselves, less the usual collection charge.",
+    "Some of your earnings had waited in your Stripe account for {days, plural, one {# day} other {# days}}. Stripe does not keep money there for more than 90 days. When that happens, we have the earnings that are ready paid to your bank ourselves, less the usual payout fee.",
   // What was sent: only what Stripe confirmed.
   sent: "Sent to your Stripe payout account: {amount}, in US dollars.",
   /** For a host who is paid in her own name: `{amount}` is in her own money. */
   paidOwn: "Paid to your bank from your own Stripe account: {amount}.",
-  chargeTaken: "The collection charge that was taken: {charge}. The amount above is what was sent after it.",
-  /** To a host who deleted her account, who is told of no collection charge when none was taken. */
+  chargeTaken: "The payout fee that was taken: {charge}. The amount above is what was sent after it.",
+  /** To a host who deleted her account, who is told of no payout fee when none was taken. */
   nothingSent: "Nothing was sent.",
   notSent: "Not sent in this collection: {amount}.",
   /**
    * A share with no clear answer from Stripe yet: never named as sent. Four readings of one line, each whole: with
-   * or without the collection charge it carries, and where the money is if it went through (in her Stripe payout
+   * or without the payout fee it carries, and where the money is if it went through (in her Stripe payout
    * account; on its way to her bank for a host who is paid in her own name).
    */
   checking: "Still being checked: {amount}. We have no clear answer from Stripe for it yet. If it went through, it is in your Stripe payout account.",
-  checkingWithCharge: "Still being checked: {amount}, with a collection charge of {charge}. We have no clear answer from Stripe for it yet. If it went through, it is in your Stripe payout account.",
+  checkingWithCharge: "Still being checked: {amount}, with a payout fee of {charge}. We have no clear answer from Stripe for it yet. If it went through, it is in your Stripe payout account.",
   checkingOwn: "Still being checked: {amount}. We have no clear answer from Stripe for it yet. If it went through, it is on its way to your bank.",
-  checkingOwnWithCharge: "Still being checked: {amount}, with a collection charge of {charge}. We have no clear answer from Stripe for it yet. If it went through, it is on its way to your bank.",
+  checkingOwnWithCharge: "Still being checked: {amount}, with a payout fee of {charge}. We have no clear answer from Stripe for it yet. If it went through, it is on its way to your bank.",
   /** A share that only carries the charge: nothing of it is being checked in cents. */
-  chargeChecking: "Still being checked: a collection charge of {charge}. We do not know yet whether it is taken.",
+  chargeChecking: "Still being checked: a payout fee of {charge}. We do not know yet whether it is taken.",
   // When what did not go is tried again: one of the three.
   /** A host who deleted her account. */
   tryAgainDeleted: "We try again by ourselves. You do not need to do anything.",
@@ -119,11 +119,11 @@ export const PAYOUT_EMAIL_TERMS = {
   collectYourself: 'You can collect your earnings yourself with "{button}" on your Hosting page.',
 
   // A silent host's earnings could not be sent (plans/79, decision 11).
-  couldNotSend: "You have {amount} waiting at {app}. You have not used your account for 90 days, so we tried to send it to your payout account ourselves, less the usual collection charge of 25 cents. It could not be sent, and nothing was taken.",
+  couldNotSend: "You have {amount} waiting at {app}. You have not used your account for 90 days, so we tried to send it to your payout account ourselves, less the usual payout fee of 25 cents. It could not be sent, and nothing was taken.",
   staysYours: "The money stays yours. Sign in and look at your payout details on your Hosting page. While you do not use your account, we try again about once a month. We do not write to you about this again while nothing changes.",
 
   // The reminder: what happens after 90 days, as the Host Agreement says it (section 7.7).
-  afterNinetyDays: "If you do not use your account for 90 days, we send what is ready to your payout account ourselves, less the usual collection charge of 25 cents.",
+  afterNinetyDays: "If you do not use your account for 90 days, we send what is ready to your payout account ourselves, less the usual payout fee of 25 cents.",
 
   // A payment from a host's OWN Stripe account to her bank came back (plans/78, piece 3c). `{amount}`: in her own money.
   ownCameBack: "We had Stripe pay {amount} of your earnings to your bank. Your bank sent the payment back, so the money is in your Stripe account again. Nothing is lost.",

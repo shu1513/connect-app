@@ -58,7 +58,7 @@ export const STATEMENT_WORDS = {
     shareCents: "My share",
     sentCents: "Sent to me",
     takenBackCents: "Taken back or paid back",
-    collectionChargesCents: "Collection charges",
+    collectionChargesCents: "Payout fees",
   },
   yearRow: "Year {year}",
 
@@ -85,11 +85,11 @@ export const STATEMENT_WORDS = {
     tipFeesCents: "<b>Payment fees on tips:</b> the card payment fee that is part of what your customers paid for tips.",
     shareCents:
       "<b>My share:</b> what you earned, after refunds. For a member's month it is counted as the calls happen, or when unused time runs out, so it can fall in a later month than the payment. (If your earnings wait in your own Stripe account, a member's month is counted whole in the month the member paid it.) A refund of a call lowers it, also when {app} then does not take the money back from you. A refund of a contribution or a tip lowers it in the same way (one that {app} once paid from its own money did not; that is in \"Carried by {app}\"). These columns are a record of the year, not a balance: what is still owed to you, or by you, is on your Hosting page under \"{earnings}\".",
-    sentCents: "<b>Sent to me:</b> what {app} sent to your payout account when you collected, after the collection charge. Nothing is taken off here for money that went back later.",
+    sentCents: "<b>Sent to me:</b> what {app} sent to your payout account when you collected, after the payout fee. Nothing is taken off here for money that went back later.",
     /** `{lastDay}`, `{secondDay}`: the last day of a year and the second day of the next, without their years ("31 December", "2 January"). `{january}`: that month by its name. */
     takenBackCents:
       "<b>Taken back or paid back:</b> what went back from you after it had been sent: a share taken back out of a transfer (after a lost bank dispute, or after a refund {app} gave once you had collected), or what you paid back to {app} yourself. (If your earnings wait in your own Stripe account, also a share that was taken out of that account after a lost bank dispute, before you had collected it.) It is counted in the month {app} wrote it into its books, which can be later than the day the money moved (a payment you made on {lastDay} and we recorded on {secondDay} is in {january}).",
-    collectionChargesCents: "<b>Collection charges:</b> the charge taken for each collection, yours or one {app} started for you. It is already off \"Sent to me\".",
+    collectionChargesCents: "<b>Payout fees:</b> the fee taken for each collection, yours or one {app} started for you. It is already off \"Sent to me\".",
   },
   /** The last line of that list: what no column holds. */
   notIncluded: "<b>Not included:</b> the payment itself that a customer's bank took back in a dispute (it is not in \"Given back\"). If you had one, ask us for the amounts.",

@@ -21,7 +21,7 @@ describe("a share in the host's own money (plans/78, piece 2d)", () => {
     expect(placesOf("hkd")).toBe(2);
   });
 
-  it("the 25-cent collection charge in the host's own money, at the rate of one payment", () => {
+  it("the 25-cent payout fee in the host's own money, at the rate of one payment", () => {
     // $20.00 became 3,042 Australian cents, or 3,218 yen.
     expect(inOwnMoney(25, { chargedCents: 2000, arrivedAmount: 3042 })).toBe(38);
     expect(inOwnMoney(25, { chargedCents: 2000, arrivedAmount: 3218 })).toBe(40);

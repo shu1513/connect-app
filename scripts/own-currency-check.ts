@@ -497,7 +497,7 @@ async function main() {
             would,
           );
           const beside = would?.own ? EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: sharesText(ready), charge: ownMoneyText(would.own.fee), paid: ownMoneyText(would.own.paid) }) : "";
-          check(`beside the button he reads: "${beside}"`, beside === "A$264.00, less the A$0.91 collection charge: A$263.09 will be paid to your bank from your own Stripe account.", beside);
+          check(`beside the button he reads: "${beside}"`, beside === "A$264.00, less the A$0.91 payout fee: A$263.09 will be paid to your bank from your own Stripe account.", beside);
           // The phone app's screen is sent the same sentences.
           const screen = await earningsFor({ id: tom, timeZone: "Australia/Sydney" }, undefined, clock);
           const flat = (parts: unknown) => (Array.isArray(parts) ? parts.map((part) => (typeof part === "string" ? part : part && typeof part === "object" && "bold" in part ? String((part as { bold: string }).bold) : "")).join("") : "");
@@ -529,13 +529,13 @@ async function main() {
           check("Stripe made one payment to Tom's bank, of A$263.09 in Australian dollars: the amount he read beforehand", paid.length === 1 && paid[0].amount === 26_309 && paid[0].currency === "aud" && made?.ownAmount === 26_309 && made.stripePayoutId === paid[0].id && (made.ownKeptAmount ?? 0) === 0, { payouts: paid.map((one) => [one.amount, one.currency]), own: made?.ownAmount, kept: made?.ownKeptAmount });
           const sent = await db.select().from(schema.payments).where(inArray(schema.payments.id, mine));
           const sumOf = (pick: (row: (typeof sent)[number]) => number | null) => sent.reduce((sum, row) => sum + (pick(row) ?? 0), 0);
-          check("in the books both shares are sent: A$263.09, and A$0.91 as the collection charge", sent.every((row) => row.transferStatus === "sent") && sumOf((row) => row.transferCents) === 26_309 && sumOf((row) => row.payoutFeeCents) === 91, sent.map((row) => ({ status: row.transferStatus, sent: row.transferCents, charge: row.payoutFeeCents })));
+          check("in the books both shares are sent: A$263.09, and A$0.91 as the payout fee", sent.every((row) => row.transferStatus === "sent") && sumOf((row) => row.transferCents) === 26_309 && sumOf((row) => row.payoutFeeCents) === 91, sent.map((row) => ({ status: row.transferStatus, sent: row.transferCents, charge: row.payoutFeeCents })));
           const lines = await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, mine));
           const lineSum = (kind: string) => lines.filter((line) => line.kind === kind).reduce((sum, line) => sum + line.amountCents, 0);
           check("and every line of the books for them is in Australian dollars, the two new ones too", lines.every((line) => line.currency === "aud") && lineSum("host_transfer") === -26_309 && lineSum("payout_fee") === 91, lines.filter((line) => line.kind === "host_transfer" || line.kind === "payout_fee"));
           const last = (await lastCollectionOf(tom))?.last;
           const lastSaid = last ? EARNINGS_IN_ENGLISH.last(last, (cents) => written(cents, last.currency)) : "";
-          check(`his last collection reads: "${lastSaid}"`, last?.currency === "aud" && last.oneMoney === true && lastSaid === "A$263.09 paid to your bank from your own Stripe account, after the A$0.91 collection charge.", { currency: last?.currency, oneMoney: last?.oneMoney, lastSaid });
+          check(`his last collection reads: "${lastSaid}"`, last?.currency === "aud" && last.oneMoney === true && lastSaid === "A$263.09 paid to your bank from your own Stripe account, after the A$0.91 payout fee.", { currency: last?.currency, oneMoney: last?.oneMoney, lastSaid });
           // (Its number in capital letters is the same collection: Stripe is asked by the spelling the database keeps.)
           await collectEarnings({ collectionId: collectionId.toUpperCase(), hostId: tom, startedBy: tom, now: clock });
           check("the same press arriving twice, its number in capitals the second time, pays nothing a second time", (await payoutsOf()).length === 1 && (await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.hostId, tom))).length === 1);
@@ -583,7 +583,7 @@ async function main() {
 
             // After he collected: Connect gives Ava her whole A$140.00 back, alone. Tom owes what his bank got for that call.
             const collected = await db.select().from(schema.payments).where(inArray(schema.payments.id, mine));
-            // (The share that carried the collection charge: what was sent for it is less than the share by the charge.)
+            // (The share that carried the payout fee: what was sent for it is less than the share by the charge.)
             const carrier = collected.find((row) => (row.payoutFeeCents ?? 0) > 0) ?? collected[0];
             const customerOf = carrier.id === avas.paymentId ? ava : leo;
             const admin = await person("admin");
@@ -606,7 +606,7 @@ async function main() {
               );
               const [refunded] = await db.select().from(schema.refunds).where(eq(schema.refunds.paymentId, carrier.id));
               check(
-                `after collecting, Connect gives ${customerOf === ava ? "Ava" : "Leo"} the whole A$140.00 back alone: nothing moves in Tom's Stripe account that day; his share of ${written(carrier.originalHostShareCents ?? 0, "aud")} is gone, of which his bank got ${written(carrier.transferCents ?? 0, "aud")} (the rest was the collection charge)`,
+                `after collecting, Connect gives ${customerOf === ava ? "Ava" : "Leo"} the whole A$140.00 back alone: nothing moves in Tom's Stripe account that day; his share of ${written(carrier.originalHostShareCents ?? 0, "aud")} is gone, of which his bank got ${written(carrier.transferCents ?? 0, "aud")} (the rest was the payout fee)`,
                 wholeNo === null && refunded?.status === "done" && refunded.afterCollection === true && refunded.hostOwesCents === carrier.originalHostShareCents && (carrier.transferCents ?? 0) + (carrier.payoutFeeCents ?? 0) === carrier.originalHostShareCents && (await balance()) === beforeRefund,
                 { wholeNo, status: refunded?.status, owes: refunded?.hostOwesCents, sent: carrier.transferCents },
               );
@@ -2230,7 +2230,7 @@ async function main() {
               const left = all.filter((row) => row.payment.transferStatus === "not_due" || row.payment.transferStatus === "due");
               // (A side with nothing reads as nothing in the money that stands first of all his amounts.)
               const nothing = written(0, side(true, "usd") > 0 ? "usd" : side(true, "aud") > 0 ? "aud" : side(false, "usd") > 0 ? "usd" : "aud");
-              const wantedSentence = `Earnings you have not collected: ${both(side(true, "usd"), side(true, "aud")) || nothing} ready and ${both(side(false, "usd"), side(false, "aud")) || nothing} not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge for each send. An amount no larger than the charge is sent whole.`;
+              const wantedSentence = `Earnings you have not collected: ${both(side(true, "usd"), side(true, "aud")) || nothing} ready and ${both(side(false, "usd"), side(false, "aud")) || nothing} not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee for each send. An amount no larger than the fee is sent whole.`;
               const what = await whatDeletingDoes(tom, far);
               const { said: deleteSaid } = deleteSaidIn("en");
               const sentence = earningsSentence(what, deleteSaid);
@@ -2240,7 +2240,7 @@ async function main() {
                 { ready: what.host?.ready, waiting: what.host?.waiting, left: [sumIn(left, "usd"), sumIn(left, "aud")], payoutReady: what.host?.payoutReady },
               );
               check(
-                `before deleting his account Tom reads: "${sentence}": both moneys, and the collection charge named without "25 cents"`,
+                `before deleting his account Tom reads: "${sentence}": both moneys, and the payout fee named without "25 cents"`,
                 sentence === wantedSentence && !sentence.includes("25 cents") && neverAdded(sentence, side(true, "usd"), side(true, "aud")) && (await deleteAccountFor({ id: tom, twoFactorEnabled: false }, "en", far)).earnings === sentence,
                 { wanted: wantedSentence },
               );
@@ -2248,14 +2248,14 @@ async function main() {
               const bensSentence = earningsSentence(bensWhat, deleteSaid);
               check(
                 "Ben reads the sentence as it always was, to the letter, with its 25 cents; the app is sent the same",
-                bensSentence === 'Earnings you have not collected: $75.78 ready and $0.00 not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole.' && bensWhat.host?.otherMoney === false && (await deleteAccountFor({ id: ben, twoFactorEnabled: false }, "en", far)).earnings === bensSentence,
+                bensSentence === 'Earnings you have not collected: $75.78 ready and $0.00 not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole.' && bensWhat.host?.otherMoney === false && (await deleteAccountFor({ id: ben, twoFactorEnabled: false }, "en", far)).earnings === bensSentence,
                 bensSentence ?? "no sentence",
               );
               // (The email at the lock itself needs a signed-in person's press: here only its two wordings, as the writer gives them.)
               const mail = (otherMoney: boolean) => deletedEmail({ name: "Tom", reference: tom, supportEmail: "support@example.test", photoDeleted: false, host: true, otherMoney }).text;
               check(
                 "the email of a deleted account has the same two wordings: for a host with another money the charge without a figure, for US dollars alone the 25 cents as before",
-                mail(true).includes("less the usual collection charge for each send. An amount no larger than the charge is sent whole.") && !mail(true).includes("25 cents") && mail(false).includes("less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole."),
+                mail(true).includes("less the usual payout fee for each send. An amount no larger than the fee is sent whole.") && !mail(true).includes("25 cents") && mail(false).includes("less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole."),
               );
 
               // 7. The founder's page about the person: "Not collected".

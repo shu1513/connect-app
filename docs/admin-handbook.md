@@ -70,7 +70,7 @@ answered under Reports.
 
 **Earned and not yet collected.** Hosts collect their earnings themselves, so nothing is sent until a host presses the
 button. This is every host's money that has been charged and not sent yet, less our fee. A host whose account is closed
-cannot log in: "Run a final collection" sends it for them. It takes the usual collection charge of 25 cents; 25 cents
+cannot log in: "Run a final collection" sends it for them. It takes the usual payout fee of 25 cents; 25 cents
 or less is sent whole. It cannot be taken back, so it asks for the tick "I am sure". For a host who deleted her own
 account the helper does this by itself, once a day.
 

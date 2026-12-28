@@ -46,7 +46,7 @@ describe("a host's yearly statement", () => {
     expect(buildStatement([line("connect_cost", 8000, "2027-01-20T00:00:00Z"), line("connect_cost", -8000, "2027-03-01T00:00:00Z")], 2027).total.paidByConnectCents).toBe(0);
   });
 
-  it("adds up a call that was paid, its fee, her share, and the transfer with its collection charge", () => {
+  it("adds up a call that was paid, its fee, her share, and the transfer with its payout fee", () => {
     const s = buildStatement(
       [
         line("customer_charge", 5000, "2026-03-10T12:00:00Z"),
@@ -131,7 +131,7 @@ describe("the file and the year", () => {
   it("is a file a spreadsheet reads: a line of titles, twelve months and the year", () => {
     const csv = statementCsv(buildStatement([line("customer_charge", 5000, "2026-03-10T12:00:00Z"), line("customer_refund", -500, "2026-04-01T12:00:00Z")], 2026)).split("\r\n");
     expect(csv[0]).toContain("Not a tax form");
-    expect(csv[1]).toBe(`Month,"Paid by customers","Given back (refunds)","Carried by ${APP_NAME}","${APP_NAME}'s fees","Payment fees on tips","My share","Sent to me","Taken back or paid back","Collection charges"`);
+    expect(csv[1]).toBe(`Month,"Paid by customers","Given back (refunds)","Carried by ${APP_NAME}","${APP_NAME}'s fees","Payment fees on tips","My share","Sent to me","Taken back or paid back","Payout fees"`);
     expect(csv[4]).toBe("March,50.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00");
     expect(csv[5]).toBe("April,0.00,5.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00");
     expect(csv[14]).toBe("Year 2026,50.00,5.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00");
@@ -277,7 +277,7 @@ describe('the statement in a reader\'s language (the area "statement", plans/171
     expect(say(STATEMENT_WORDS.download, { year: 2026 }, "en")).toBe("Download 2026 as a file for a spreadsheet");
     expect(STATEMENT_WORDS.keepCopy).toBe("To keep a copy of this page, print it or save it as a PDF from your browser.");
     expect(STATEMENT_WORDS.month).toBe("Month");
-    expect(COLUMNS.map((column) => columnTitle(STATEMENT_WORDS, column.key, "en"))).toEqual(["Paid by customers", "Given back (refunds)", `Carried by ${APP_NAME}`, `${APP_NAME}'s fees`, "Payment fees on tips", "My share", "Sent to me", "Taken back or paid back", "Collection charges"]);
+    expect(COLUMNS.map((column) => columnTitle(STATEMENT_WORDS, column.key, "en"))).toEqual(["Paid by customers", "Given back (refunds)", `Carried by ${APP_NAME}`, `${APP_NAME}'s fees`, "Payment fees on tips", "My share", "Sent to me", "Taken back or paid back", "Payout fees"]);
     expect(say(STATEMENT_WORDS.yearRow, { year: 2026 }, "en")).toBe("Year 2026");
     expect(STATEMENT_WORDS.paidForHeading).toBe("What customers paid for");
     expect(STATEMENT_WORDS.paidFor).toEqual({ call: "Calls paid by card", membership: "Membership months", contribution: "Contributions to my project", tip: "Tips, as the customers paid them (the payment fee is part of it)" });
@@ -303,9 +303,9 @@ describe('the statement in a reader\'s language (the area "statement", plans/171
       `[${APP}'s fees:] the fee on calls, memberships and contributions: Stripe's payment processing fee and ${APP}'s fee for hosting together. A fee we returned with a refund is taken off again, so a month can show a minus.`,
       "[Payment fees on tips:] the card payment fee that is part of what your customers paid for tips.",
       `[My share:] what you earned, after refunds. For a member's month it is counted as the calls happen, or when unused time runs out, so it can fall in a later month than the payment. (If your earnings wait in your own Stripe account, a member's month is counted whole in the month the member paid it.) A refund of a call lowers it, also when ${APP} then does not take the money back from you. A refund of a contribution or a tip lowers it in the same way (one that ${APP} once paid from its own money did not; that is in "Carried by ${APP}"). These columns are a record of the year, not a balance: what is still owed to you, or by you, is on your Hosting page under "My earnings".`,
-      `[Sent to me:] what ${APP} sent to your payout account when you collected, after the collection charge. Nothing is taken off here for money that went back later.`,
+      `[Sent to me:] what ${APP} sent to your payout account when you collected, after the payout fee. Nothing is taken off here for money that went back later.`,
       `[Taken back or paid back:] what went back from you after it had been sent: a share taken back out of a transfer (after a lost bank dispute, or after a refund ${APP} gave once you had collected), or what you paid back to ${APP} yourself. (If your earnings wait in your own Stripe account, also a share that was taken out of that account after a lost bank dispute, before you had collected it.) It is counted in the month ${APP} wrote it into its books, which can be later than the day the money moved (a payment you made on 31 December and we recorded on 2 January is in January).`,
-      `[Collection charges:] the charge taken for each collection, yours or one ${APP} started for you. It is already off "Sent to me".`,
+      `[Payout fees:] the fee taken for each collection, yours or one ${APP} started for you. It is already off "Sent to me".`,
     ]);
     expect(drawn(STATEMENT_WORDS.notIncluded, {}, "en")).toBe('[Not included:] the payment itself that a customer\'s bank took back in a dispute (it is not in "Given back"). If you had one, ask us for the amounts.');
   });
@@ -313,7 +313,7 @@ describe('the statement in a reader\'s language (the area "statement", plans/171
   it("the file in English, to the letter as it was written before the move", () => {
     // The file's writer as it stood before the move (./statement.ts at commit 7fd3183e), copied unchanged but for the names it read.
     const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    const TITLES = ["Paid by customers", "Given back (refunds)", `Carried by ${APP_NAME}`, `${APP_NAME}'s fees`, "Payment fees on tips", "My share", "Sent to me", "Taken back or paid back", "Collection charges"];
+    const TITLES = ["Paid by customers", "Given back (refunds)", `Carried by ${APP_NAME}`, `${APP_NAME}'s fees`, "Payment fees on tips", "My share", "Sent to me", "Taken back or paid back", "Payout fees"];
     const PAID_FOR: Record<Source, string> = { call: "Calls paid by card", membership: "Membership months", contribution: "Contributions to my project", tip: "Tips, as the customers paid them (the payment fee is part of it)" };
     const before = (statement: Statement): string => {
       const row = (label: string, sums: Statement["total"]) => [label, ...COLUMNS.map((column) => plainDollars(sums[column.key]))].join(",");
@@ -414,7 +414,7 @@ describe('the statement in a reader\'s language (the area "statement", plans/171
     const german = statementCsvIn(y26, GERMAN, "de").split("\r\n");
     expect(german).toHaveLength(english.length);
     // The headings: hers where there is a translation, with a quotation mark inside a cell doubled; the amounts' columns in the same order.
-    expect(german[1]).toBe(`Monat,"Von Kunden ""bezahlt"", brutto","Given back (refunds)","Von ${APP_NAME} getragen","${APP_NAME}'s fees","Payment fees on tips","My share","Sent to me","Taken back or paid back","Collection charges"`);
+    expect(german[1]).toBe(`Monat,"Von Kunden ""bezahlt"", brutto","Given back (refunds)","Von ${APP_NAME} getragen","${APP_NAME}'s fees","Payment fees on tips","My share","Sent to me","Taken back or paid back","Payout fees"`);
     // The months by the date helper; a row's name with a comma in it is put between quotation marks, so the amounts stay in their columns.
     expect(german[4]).toBe("März,50.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00");
     expect(german[14]).toBe('"2026, das Jahr",75.00,5.00,0.00,0.00,0.00,0.00,0.00,0.00,0.00');

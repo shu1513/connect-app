@@ -413,7 +413,7 @@ export const AREAS = {
   earnings: EARNINGS_BOX_WORDS,
   /** What only the website's earnings box says: a tip's line and a contribution's, and the two among what the ready amount is made of (piece 3i). The phone apps count such money in under "other earnings", so they never carry this area and no file of their door reads it. */
   "earnings-web": EARNINGS_WEB_WORDS,
-  /** What states when and how a host is paid, what waits and why, what "Collect earnings" does and costs, and what her last collection did (piece 3i). She relies on it, and accepts the collection charge by pressing, so it is an area of its own that a round of translating can leave out. Only the server says it. */
+  /** What states when and how a host is paid, what waits and why, what "Collect earnings" does and costs, and what her last collection did (piece 3i). She relies on it, and accepts the payout fee by pressing, so it is an area of its own that a round of translating can leave out. Only the server says it. */
   "earnings-terms": EARNINGS_TERMS,
   /** What the server refuses a press of "Collect earnings" with (piece 3i). Only the server says it. */
   "earnings-refusals": EARNINGS_REFUSALS,
@@ -601,7 +601,7 @@ export const AREAS = {
   "refund-email-terms": REFUND_EMAIL_TERMS,
   /** The emails about money that goes to a host (part 5, piece 5h): the subjects and the sentences that state no rule, of "We sent you your earnings", "We could not send you your earnings", "You have $40.00 waiting", "A payment to your bank came back" with the bank's reason, "You can now receive payments", and the email about a price that came down with her top price. Written in the language of the host who receives the email. Only the server says it. */
   "payout-email": PAYOUT_EMAIL,
-  /** What those emails tell a host about her money: why the app sent her earnings by itself and after how many days, what was sent, what was not and what is still being checked, the collection charge, when the app tries again, what Stripe pays her bank and in which money, what she must put right at Stripe after her bank sent a payment back, and what her price is now and for which requests (piece 5h). She relies on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
+  /** What those emails tell a host about her money: why the app sent her earnings by itself and after how many days, what was sent, what was not and what is still being checked, the payout fee, when the app tries again, what Stripe pays her bank and in which money, what she must put right at Stripe after her bank sent a payment back, and what her price is now and for which requests (piece 5h). She relies on it, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
   "payout-email-terms": PAYOUT_EMAIL_TERMS,
   /** What the app writes to a person about a time a host keeps for them, about times that were proposed, and about a call that moved: a message under "Messages" and its email (part 5, piece 5c). "Maya has kept a time for you", "Everything else stays the same." and a call's length are other areas' sentences. Written in the language of the person who receives it. Only the server says it. */
   "times-email": TIMES_EMAIL,

@@ -8936,3 +8936,29 @@ Questions:
    collecting often costs more?
 3. The draft of the Host Agreement was changed in place, without a new version, because it had never been
    online. Is that sound, also for the few test accounts that accepted it on a developer's computer?
+
+
+## 136. The 25 cents of a collection is called the "payout fee" (new, 28 December 2026; the founder's decision; built on the website and in the phone apps)
+
+Until now the app called the 25 cents it keeps each time a host collects her earnings the "collection
+charge". The founder: that "sounds... not so good", like collecting a debt. He first thought of "payment
+processing fee" and "payout processing fee". The first already names another fee (the 2.9% plus 30 cents of
+a card payment), and the second differs from it by one word, so he chose "payout fee".
+
+What changed: the name only, wherever a person reads it. The earnings screen ("$94.55 to your Stripe account
+after the $0.25 payout fee."), the emails, the phone apps, the pages for staff, and the newest draft of the
+Host Agreement (28 December 2026): its short version, sections 6.4 ("The payout fee."), 7.7, 21.5, 21.7,
+21.8b and 21.9, and its summary of changes. That draft had never been online, so it was corrected in place.
+The drafts before it keep "collection charge". The amount, when it is taken and who keeps it are what they
+were. One sentence of that draft was also corrected, found while reading it for this change: section 21.9
+(a host who changed her country) said each collection takes "the payout fee of section 6.4"; it now adds
+"or of section 21.8b for earnings in your own currency", as section 21.8b itself says.
+
+Questions:
+
+1. Section 6.4 says "we keep 25 cents, which covers what sending the money costs". Is "payout fee" a fair
+   name for a fee that Connect keeps, and not Stripe? (The page for creators says Stripe "has ... a 25-cent
+   fee each time you collect your money", section 61.)
+2. Sections 6.4 and 21.8b now say "the payout fee" where they said "the charge" for short. Does any other
+   sentence of the agreement still read as if "fee" there meant only our fee for hosting and payment
+   processing (section 6.1), for example "No other fees" in section 6.6?

@@ -67,7 +67,7 @@ async function main() {
     await hostProfile(host, "host", at("2026-02-10T00:00:00Z"));
     await hostProfile(other, "other", at("2026-02-10T00:00:00Z"));
 
-    // 1. A call paid by card in March 2026: $50.00, fee $2.75, her share $47.25; collected ten days later, $47.00 after the 25-cent charge.
+    // 1. A call paid by card in March 2026: $50.00, fee $2.75, her share $47.25; collected ten days later, $47.00 after the 25-cent payout fee.
     const first = await cardPayment(await call(host, customer, at("2026-03-10T12:00:00Z")), at("2026-03-10T12:00:00Z"), 5000);
     await line({ paymentId: first }, "hold_released", 0, "2026-03-10T12:30:00Z");
     await line({ paymentId: first }, "customer_charge", 5000, "2026-03-11T13:00:00Z");
@@ -164,7 +164,7 @@ async function main() {
     console.log("\n1. The year 2026");
     const y26 = await S.statementFor(host, 2026);
     const month26 = (index: number) => JSON.stringify(y26.months[index]);
-    check("March: the call paid by card, its fee, her share, and what was sent with the collection charge", month26(2) === JSON.stringify({ paidCents: 5000, givenBackCents: 0, paidByConnectCents: 0, feesCents: 275, tipFeesCents: 0, shareCents: 4725, sentCents: 4700, takenBackCents: 0, collectionChargesCents: 25 }), month26(2));
+    check("March: the call paid by card, its fee, her share, and what was sent with the payout fee", month26(2) === JSON.stringify({ paidCents: 5000, givenBackCents: 0, paidByConnectCents: 0, feesCents: 275, tipFeesCents: 0, shareCents: 4725, sentCents: 4700, takenBackCents: 0, collectionChargesCents: 25 }), month26(2));
     check("April: a call whose first collection was refused: nothing sent that month", month26(3) === JSON.stringify({ paidCents: 3000, givenBackCents: 0, paidByConnectCents: 0, feesCents: 177, tipFeesCents: 0, shareCents: 2823, sentCents: 0, takenBackCents: 0, collectionChargesCents: 0 }), month26(3));
     check("May: the tip with its payment fee apart and the rest of it as her share; and April's share, sent once, when it really went", month26(4) === JSON.stringify({ paidCents: 1000, givenBackCents: 0, paidByConnectCents: 0, feesCents: 0, tipFeesCents: 59, shareCents: 941, sentCents: 2798, takenBackCents: 0, collectionChargesCents: 25 }), month26(4));
     check("June: the member's month counted when it was paid, and her share of the one call from it", month26(5) === JSON.stringify({ paidCents: 12000, givenBackCents: 0, paidByConnectCents: 0, feesCents: 177, tipFeesCents: 0, shareCents: 2823, sentCents: 0, takenBackCents: 0, collectionChargesCents: 0 }), month26(5));

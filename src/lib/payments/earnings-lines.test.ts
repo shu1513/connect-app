@@ -24,7 +24,7 @@ const drawn = (parts: SentencePart[]): string => parts.map((part) => (typeof par
  * (plans/171, piece 3i). Kept here only to hold the moved sentences against: every case must read the same.
  */
 function lastAsItWas(last: CollectionFacts): string {
-  const charge = last.feeCents > 0 ? `, after the ${money(last.feeCents)} collection charge` : "";
+  const charge = last.feeCents > 0 ? `, after the ${money(last.feeCents)} payout fee` : "";
   const settled = last.checkingCents === 0 && last.checkingFeeCents === 0 && last.unanswered === 0;
   const cameBack = (amount: string) => `Your bank sent the ${amount} back: the payment could not be delivered, and the money is in your Stripe account again. Please check your bank details at Stripe. We try the payment again by ourselves, about once a day.`;
   let said =
@@ -37,12 +37,12 @@ function lastAsItWas(last: CollectionFacts): string {
             ? `${last.paidOwn} paid to your bank from your own Stripe account${charge}. A further ${last.keptOwn} of these earnings covered money that had been taken back from your Stripe account.${settled ? ` Together that is ${money(last.sentCents)}.` : ""}`
             : `${last.paidOwn} paid to your bank from your own Stripe account (${money(last.sentCents)}${charge}).`
       : last.sentCents > 0 || last.feeCents > 0
-        ? `${money(last.sentCents)} sent to your Stripe payout account${last.feeCents > 0 ? `, after the ${money(last.feeCents)} collection charge` : ""}.`
+        ? `${money(last.sentCents)} sent to your Stripe payout account${last.feeCents > 0 ? `, after the ${money(last.feeCents)} payout fee` : ""}.`
         : last.unanswered > 0
           ? "Nothing is confirmed as sent yet."
-          : "Nothing was sent, and no collection charge was taken.";
+          : "Nothing was sent, and no payout fee was taken.";
   if (last.checkingCents > 0) said += ` ${money(last.checkingCents)} is being checked.${last.startedAs === "helper" ? "" : " You do not need to press again."}`;
-  if (last.checkingCents === 0 && last.checkingFeeCents > 0) said += ` The collection charge of ${money(last.checkingFeeCents)} is still being checked.`;
+  if (last.checkingCents === 0 && last.checkingFeeCents > 0) said += ` The payout fee of ${money(last.checkingFeeCents)} is still being checked.`;
   if (last.refusedCents > 0) said += ` ${money(last.refusedCents)} was not sent in this collection.`;
   return said;
 }
@@ -87,11 +87,11 @@ describe("\"My earnings\", said for one reader (plans/171, piece 3i)", () => {
   });
 
   it("beside the button, under it, and what a press answers", () => {
-    expect(ENGLISH_SAID.collect({ charge: "$0.25", sent: "$29.11", abroad: false })).toBe("$29.11 to your Stripe account after the $0.25 collection charge.");
-    expect(ENGLISH_SAID.collect({ charge: "$0.25", sent: "$29.11", abroad: true })).toBe("$29.11 to your Stripe account after the $0.25 collection charge. Stripe then pays your bank in your own money, at its exchange rate of that moment.");
+    expect(ENGLISH_SAID.collect({ charge: "$0.25", sent: "$29.11", abroad: false })).toBe("$29.11 to your Stripe account after the $0.25 payout fee.");
+    expect(ENGLISH_SAID.collect({ charge: "$0.25", sent: "$29.11", abroad: true })).toBe("$29.11 to your Stripe account after the $0.25 payout fee. Stripe then pays your bank in your own money, at its exchange rate of that moment.");
     expect(ENGLISH_SAID.startedByApp(false)).toBe(`${APP_NAME} started this one by itself, because you had not used your account for 90 days.`);
     expect(ENGLISH_SAID.startedByApp(true)).toBe(`${APP_NAME} started this one by itself, because earnings had waited in your Stripe account for 75 days.`);
-    expect(ENGLISH_SAID.refused(COLLECT_REFUSALS.nothing)).toBe("Nothing is ready to collect right now. Nothing was sent and no charge was taken.");
+    expect(ENGLISH_SAID.refused(COLLECT_REFUSALS.nothing)).toBe("Nothing is ready to collect right now. Nothing was sent and no payout fee was taken.");
     expect(ENGLISH_SAID.rulesAbroad(false, false)).toBeNull();
     expect(ENGLISH_SAID.rulesAbroad(true, false)).toBe(EARNINGS_TERMS.rulesAbroad);
     expect(ENGLISH_SAID.rulesAbroad(true, true)).toBe(EARNINGS_TERMS.rulesOwnAccount);
@@ -196,7 +196,7 @@ describe("\"My earnings\", said for one reader (plans/171, piece 3i)", () => {
     expect(Object.keys(AREAS).slice(Object.keys(AREAS).indexOf("earnings"), Object.keys(AREAS).indexOf("earnings") + 4)).toEqual(["earnings", "earnings-web", "earnings-terms", "earnings-refusals"]);
     const german = earningsSaidIn("de");
     const facts: CollectionFacts = { sentCents: 2911, feeCents: 25, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host" };
-    expect(german.last(facts, money)).toBe("$29.11 sent to your Stripe payout account, after the $0.25 collection charge.");
+    expect(german.last(facts, money)).toBe("$29.11 sent to your Stripe payout account, after the $0.25 payout fee.");
     expect(drawn(german.ready("$29.36", [german.from.calls(2), german.from.other]))).toBe("[Ready to collect: $29.36] (from 2 calls and other earnings)");
     expect(german.line.written).toBe("en");
     // The rules with the fee's own lines read the same English while both areas wait, whatever her country.

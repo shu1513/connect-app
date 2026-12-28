@@ -611,7 +611,7 @@ async function main() {
       await db.update(schema.payments).set({ transferDueAt: soon }).where(eq(schema.payments.id, unanswered.paymentId));
       // (Its one share is the pretended one: Stripe refuses the transfer, so nothing is sent and no charge is taken.)
       const secondSaid = flat((await read(maya)).box?.last);
-      check("Stripe refused its pretended share: nothing was sent and no second charge was taken", secondSaid.includes("Nothing was sent, and no collection charge was taken. $12.38 was not sent in this collection."), secondSaid);
+      check("Stripe refused its pretended share: nothing was sent and no second charge was taken", secondSaid.includes("Nothing was sent, and no payout fee was taken. $12.38 was not sent in this collection."), secondSaid);
 
       // ----------------------------------------------------------------------
       console.log("\n9. Another host's number, and a paused host");
@@ -628,7 +628,7 @@ async function main() {
       check("and her press is accepted: a collection is written down for her", said(pausedPress) === W.acceptedApp && olgas?.startedBy === olga.id, said(pausedPress));
       // Her share is a pretended one, with a charge Stripe does not know: Stripe refuses the transfer.
       const refusedAll = flat((await read(olga)).box?.last);
-      check("Stripe refused her share: the last collection says that nothing was sent, no charge was taken, and what was not sent", refusedAll.includes("Nothing was sent, and no collection charge was taken. $12.38 was not sent in this collection."), refusedAll);
+      check("Stripe refused her share: the last collection says that nothing was sent, no payout fee was taken, and what was not sent", refusedAll.includes("Nothing was sent, and no payout fee was taken. $12.38 was not sent in this collection."), refusedAll);
 
       // ----------------------------------------------------------------------
       console.log("\n10. The test payout account goes back");

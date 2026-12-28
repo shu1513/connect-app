@@ -26923,3 +26923,39 @@ up, so now and then the app would have paid 25 cents itself. Plan: `plans/185-co
 - **Not built, with the reasons in the plan**: a limit on presses a day, "25 cents once a day", showing an
   older collection that is still being checked, a collect line on the host's Home page (asked about by the
   founder the same day; a question of its own), translations.
+
+
+## "Payout fee" in place of "collection charge" (28 December 2026)
+
+The founder: "collection charge" sounds bad (like collecting a debt). He chose "payout fee"; Astra,
+asked for its own view, recommended the same. Only the name changed.
+
+- **What people read.** Every sentence that said "collection charge" says "payout fee": the earnings box
+  (`src/lib/payments/earnings-box-words.ts`), the emails, deleting an account, disputes, tips,
+  contributions, the pages for staff, the handbook (`docs/admin-handbook.md`). Where a sentence said
+  "the charge" for short, it says "the fee" or "the payout fee" ("no payout fee was taken", "An amount
+  no larger than the fee is sent whole").
+- **The Host Agreement.** The draft of 28 December 2026 had never been online (the live site ended at
+  26 December), so it was corrected in place: `src/legal/documents/host-agreement/2026-12-28.ts`, its
+  summary in `src/legal/versions.ts`, its tests in `src/legal/registry.test.ts`. The drafts before keep
+  the old name.
+- **Names inside the code** (`collectionChargeOf`, `collectionChargesCents`, `payoutFeeCents`) stay.
+- **The check scripts** expect the new words (17 scripts).
+- **The picture of step 4 on /creators** is new. `scripts/become-a-host-pictures.ts` had fallen behind
+  the Hosting page (plan 183: her earnings are in the closed row "Getting paid"): it now opens the row
+  and takes what stands under the button out of sight, so nothing is cut by hand any more. The real
+  screen reads "My earnings" and "$94.55 to your Stripe account after the $0.25 payout fee."
+- **Not changed**: older plans, this record's earlier entries and the earlier lawyer sections still say
+  "collection charge"; they are history. Translations: no stored translation held the words.
+- For the lawyer: docs/for-the-lawyer.md, section 136.
+- **Astra's check** (gpt-6.3-astra, effort medium): three points. Taken: section 21.9 of the draft said
+  every collection after a change of country takes the fee "of section 6.4", against section 21.8b
+  for earnings in her own currency; it names both now. Taken in part: the check scripts' labels that
+  said "25-cent charge" and "charge for collecting". Not taken: "Each collection costs 25 cents, which is
+  Stripe's charge." (`src/lib/payments/fee-terms.ts`) never said "collection charge"; whether it should
+  name the payout fee is the founder's to say.
+- **CodeRabbit**: two points. Taken: the mark sent to Stripe with the fee's take-back (`what` in
+  `own-account-collect.ts`) had been renamed too; a request sent again under the same key must be word
+  for word the same, so the mark keeps the old name. Nobody reads it on a screen. Not taken: the yearly
+  statement file's column is headed "Payout fees" now, so a file downloaded again differs from an older
+  one in that heading. It is a word a host reads, and no host has a file yet.

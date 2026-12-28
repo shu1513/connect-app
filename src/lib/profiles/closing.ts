@@ -48,7 +48,7 @@ export async function closeAccount(input: {
    * comes off, a fixed reason, and the deletion's own email in place of the closing's. The founder's closing never passes it.
    */
   byOwner?: boolean;
-  /** With `byOwner`, for a host: she has, or will have, earnings in another money than US dollars, so the deletion's email names the collection charge without a figure (plans/182, part 12). */
+  /** With `byOwner`, for a host: she has, or will have, earnings in another money than US dollars, so the deletion's email names the payout fee without a figure (plans/182, part 12). */
   otherMoney?: boolean;
 }): Promise<{ callsNotEnded: number }> {
   const now = new Date();

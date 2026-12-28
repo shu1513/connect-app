@@ -642,8 +642,8 @@ async function main() {
           check("a minute before the tip's 7 days its share is not ready to collect, for that reason alone", before?.heldBack === "not_yet", before?.heldBack);
           const collected = await pressAt(new Date(Math.max(share.transferDueAt!.getTime(), taken.takenAt!.getTime() + 7 * DAY) + MIN));
           const after = await shareOf(paymentId);
-          // Her share of the tip, less the 25-cent charge of a collection (Stripe's charge for a payout).
-          check("seven days after the taking she collects it: $4.55, less the 25-cent collection charge", collected === null && after.transferStatus === "sent" && after.transferCents === 430 && after.payoutFeeCents === 25, `${collected?.message} ${after.transferStatus} ${after.transferCents}`);
+          // Her share of the tip, less the 25-cent payout fee of a collection (Stripe's charge for a payout).
+          check("seven days after the taking she collects it: $4.55, less the 25-cent payout fee", collected === null && after.transferStatus === "sent" && after.transferCents === 430 && after.payoutFeeCents === 25, `${collected?.message} ${after.transferStatus} ${after.transferCents}`);
           const transfer = after.stripeTransferId ? await stripe().transfers.retrieve(after.stripeTransferId) : null;
           check("at Stripe the transfer comes from the tip's own charge", transfer?.destination === payoutAccount && transfer.source_transaction === taken.stripeChargeId);
           const hostSent = await results(goodCall, host);
@@ -671,7 +671,7 @@ async function main() {
             const { own, debt } = await half();
             const lowered = await shareOf(paymentId);
             check("the other half: her share has lost the whole $4.55 and the payment fee is never hers to owe", own?.status === "done" && own.shareBeforeCents === 228 && own.shareAfterCents === 0 && own.hostOwesCents === 228 && own.afterCollectionNo === 2 && lowered.refundedCents === 500 && lowered.transferStatus === "sent" && (await PM(paymentId)).refundedCents === 500, own);
-            // This tip was alone in its collection, so 25 cents of it went to the collection charge: $4.30 was sent, and no more than that can be owed in all.
+            // This tip was alone in its collection, so 25 cents of it went to the payout fee: $4.30 was sent, and no more than that can be owed in all.
             check("she owes no more in all than the $4.30 that was really sent to her: $2.03 for the second half; with no published Host Agreement accepted before the charge the app does not take it by itself", debt?.amountCents === 203 && debt.status === "waiting" && first.debt?.status === "waiting" && debt.hostId === host.id, debt);
             const toldOfDebt = debt ? await db.select().from(schema.messages).where(like(schema.messages.key, `takeback:${debt.id}:%`)) : [];
             const [inCollection] = await db.select().from(schema.collectionItems).where(eq(schema.collectionItems.paymentId, lowered.id));

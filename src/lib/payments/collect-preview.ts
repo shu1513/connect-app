@@ -25,7 +25,7 @@ import { accountOfPlace } from "./place";
 export type CollectPreview = {
   /** The ready shares a press would take: those of one place. */
   shares: Earning[];
-  /** What the press would send, after the collection charge. Null when there would be no collection. */
+  /** What the press would send, after the payout fee. Null when there would be no collection. */
   would: ReturnType<typeof wouldCollect>;
   /** Whether the account this place's money goes to, or is paid from, is ready. */
   payoutsReady: boolean;

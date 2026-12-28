@@ -89,7 +89,7 @@ export function fourteenLines(what: WhatDeletingDoes, said: DeleteSaid, member: 
  * The earnings sentence for a host with something not yet collected, or null. The sentence is the one it always
  * was; each of its two amounts is written in each money by itself ("$29.36 + A$76.78": plans/182, part 12). A side
  * with nothing reads as nothing in her first money ("A$0.00"). With an amount in another money than US dollars the
- * collection charge is named without a figure: it is 25 cents in US dollars only.
+ * payout fee is named without a figure: it is 25 cents in US dollars only.
  */
 export function earningsSentence(what: WhatDeletingDoes, said: DeleteSaid): string | null {
   if (!what.host) return null;

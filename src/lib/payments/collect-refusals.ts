@@ -13,9 +13,9 @@ export const EARNINGS_REFUSALS = {
   // The cases a host can wait out or do something about.
   payout: "The payout account at Stripe is not ready yet, so nothing can be collected.",
   nothing: "Nothing is ready to collect right now.",
-  tooLittle: "What is ready is not more than the 25-cent collection charge, so there is nothing to collect yet.",
+  tooLittle: "What is ready is not more than the 25-cent payout fee, so there is nothing to collect yet.",
   /** The same for earnings in a host's own money (plans/182, decision 9), where the charge grows with the amount: it names no amount. */
-  tooLittleForCharge: "What is ready is not more than the collection charge, so there is nothing to collect yet.",
+  tooLittleForCharge: "What is ready is not more than the payout fee, so there is nothing to collect yet.",
   /** For payments in another money than US dollars (plans/182, decision 9): the amounts are others than the page showed, and she confirms exact amounts. */
   changed: "What is ready has changed since this page was opened. Please look at the new amounts and press again.",
   // Only for a host who is paid in the host's own name (plans/78, piece 2d): the money is in her own Stripe account.

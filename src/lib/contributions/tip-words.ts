@@ -79,9 +79,9 @@ export const TIP_WORDS = {
   hostShare: "My share: {amount}.",
   /** Her share was collected: by herself, in a country where the card is charged in her own name. */
   collected: "{amount} was collected.",
-  collectedAfter: "{amount} was collected, after {charge} of the collection charge.",
+  collectedAfter: "{amount} was collected, after {charge} of the payout fee.",
   sent: "{amount} was sent to you.",
-  sentAfter: "{amount} was sent to you, after {charge} of the collection charge.",
+  sentAfter: "{amount} was sent to you, after {charge} of the payout fee.",
   among: "It is among your earnings; the earliest day to collect it is <when></when>.",
   hostProblem: "Something about this payment needs a look by {app}. Nothing has been written for you yet.",
   hostTakenCancelled: "It had been cancelled before, so all of it goes back to the customer.",

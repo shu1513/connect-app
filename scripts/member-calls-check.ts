@@ -2325,10 +2325,10 @@ async function main() {
 
         const pressed = await press(new Date(b.call.endsAt.getTime() + 3 * DAY));
         const [pa, pb, pc] = [await pay(a.call), await pay(b.call), await cardShare()];
-        // $13.96 (with the month's 30 cents) + $14.26 + $9.21 = $37.43; one 25-cent collection charge: $37.18 sent.
+        // $13.96 (with the month's 30 cents) + $14.26 + $9.21 = $37.43; one 25-cent payout fee: $37.18 sent.
         const sent = (pa.transferCents ?? 0) + (pb.transferCents ?? 0) + (pc.transferCents ?? 0);
         const fees = (pa.payoutFeeCents ?? 0) + (pb.payoutFeeCents ?? 0) + (pc.payoutFeeCents ?? 0);
-        check("one press sends two member calls' shares and a card call's share together, with one collection charge", pressed === null && [pa, pb, pc].every((p) => p.transferStatus === "sent") && sent === 3718 && fees === 25, `${pressed?.message} ${pa.transferStatus} ${pb.transferStatus} ${pc.transferStatus} ${sent} ${fees}`);
+        check("one press sends two member calls' shares and a card call's share together, with one payout fee", pressed === null && [pa, pb, pc].every((p) => p.transferStatus === "sent") && sent === 3718 && fees === 25, `${pressed?.message} ${pa.transferStatus} ${pb.transferStatus} ${pc.transferStatus} ${sent} ${fees}`);
         const month = await M(m.monthId);
         const inMonthsGroup = (await stripe().transfers.list({ transfer_group: m.monthId, limit: 10 })).data;
         const inCallsGroup = (await stripe().transfers.list({ transfer_group: paid.call.id, limit: 10 })).data;

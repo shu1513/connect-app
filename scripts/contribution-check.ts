@@ -2093,11 +2093,11 @@ async function main() {
         await R.runRefunds(new Date());
         const pressed = await press(new Date(m.at.getTime() + 7 * DAY));
         const share = await shareOf(m.paymentId);
-        // $20.00 kept of $25.00: her share $18.78 (four fifths of $23.47, rounded), less the 25-cent collection charge.
-        check("at 7 days the share is sent to her payout account: $18.78 less the 25-cent collection charge", pressed === null && share.transferStatus === "sent" && share.transferCents === 1853 && share.payoutFeeCents === 25 && Boolean(share.stripeTransferId), { pressed: pressed?.message, status: share.transferStatus, sent: share.transferCents });
+        // $20.00 kept of $25.00: her share $18.78 (four fifths of $23.47, rounded), less the 25-cent payout fee.
+        check("at 7 days the share is sent to her payout account: $18.78 less the 25-cent payout fee", pressed === null && share.transferStatus === "sent" && share.transferCents === 1853 && share.payoutFeeCents === 25 && Boolean(share.stripeTransferId), { pressed: pressed?.message, status: share.transferStatus, sent: share.transferCents });
         const transfer = share.stripeTransferId ? await stripe().transfers.retrieve(share.stripeTransferId) : null;
         check("the transfer names the contribution's own charge as its source, and is grouped under the contribution's payment", transfer?.amount === 1853 && transfer.source_transaction === (await PM(m.paymentId)).stripeChargeId && transfer.transfer_group === m.paymentId && transfer.destination === account);
-        check("the money record adds up to the cent: paid $25.00, refunded $5.00, our fee, her share, the transfer and the collection charge", (await ledger({ contributionPaymentId: m.paymentId })).total === 2000 && (await ledger({ paymentId: share.id }, "platform_fee")).total === 122 && (await ledger({ paymentId: share.id }, "host_share")).total === 1878 && (await ledger({ paymentId: share.id }, "host_transfer")).total === -1853 && (await ledger({ paymentId: share.id }, "payout_fee")).total === 25);
+        check("the money record adds up to the cent: paid $25.00, refunded $5.00, our fee, her share, the transfer and the payout fee", (await ledger({ contributionPaymentId: m.paymentId })).total === 2000 && (await ledger({ paymentId: share.id }, "platform_fee")).total === 122 && (await ledger({ paymentId: share.id }, "host_share")).total === 1878 && (await ledger({ paymentId: share.id }, "host_transfer")).total === -1853 && (await ledger({ paymentId: share.id }, "payout_fee")).total === 25);
         // The $1,000 rule's third moment: the host collects. Two payments of one person that are over the line together,
         // with their dates put back to 7 days as if the earlier counts had been missed.
         const big = await person("giver");

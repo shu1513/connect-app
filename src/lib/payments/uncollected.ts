@@ -25,7 +25,7 @@
  * Stripe whether the payout account is ready, accept under her lock, send), under the try's own id.
  * So everything that holds a share back holds it back here too, two helpers at once make one try,
  * and a try that is run again is the same collection. A silent host and a host who deleted her
- * account pay the usual collection charge, as for a host's own press (the founder's decisions of
+ * account pay the usual payout fee, as for a host's own press (the founder's decisions of
  * 4 December 2026: the charge covers what Stripe takes for the payout, and Connect does not carry
  * it). For a silent host 25 cents or less is not sent, and no try is written for it. For a deleted
  * account 25 cents or less is sent whole: nothing would ever join it, and the account's wipe waits
@@ -114,7 +114,7 @@ export type OnlyHosts = { hostIds: string[] };
 /**
  * Whether a collection of hers without its answer stops a new one. Every such collection does, however old: a
  * deletion's collection must never send on top of a transfer nobody has the answer for. That includes a share that
- * only carries the collection charge of a collection made before she deleted.
+ * only carries the payout fee of a collection made before she deleted.
  */
 const unansweredStops = async (reader: Reader, hostId: string): Promise<boolean> => (await unansweredCollectionsOf(reader, hostId)).length > 0;
 
@@ -175,7 +175,7 @@ export async function uncollectedSince(reader: Reader, hostId: string, now: Date
 async function mayCollect(tx: Tx, tryId: string, hostId: string, why: Why, now: Date): Promise<string | null> {
   const [tried] = await tx.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, tryId)).for("update");
   if (!tried || tried.hostId !== hostId || tried.outcome !== null) return TRY_OVER;
-  // Still the same kind as when the try was run: the kind decides whether the collection charge is taken, and the
+  // Still the same kind as when the try was run: the kind decides whether the payout fee is taken, and the
   // next try sends by her new kind's rules.
   if ((await whySend(tx, hostId, now)) !== why) return NOT_SILENT;
   // A press of hers from before she deleted may have gone through at Stripe with its answer lost: no second
@@ -207,7 +207,7 @@ export async function claimTry(hostId: string, at?: Date): Promise<UncollectedTr
     // While a bank's message about a dispute waits to be handled, every collection is refused. For a silent host
     // that refusal would cost her 30 days, so no try is written and the next round looks again.
     if (why === "silent" && (await disputeMessageWaiting(tx))) return null;
-    // The same when what is ready now is not more than the collection charge: a try would end with nothing and
+    // The same when what is ready now is not more than the payout fee: a try would end with nothing and
     // cost her 30 days, although a share whose date comes tomorrow could go with it then.
     if (why === "silent" && !worthATry) return null;
     const since = await uncollectedSince(tx, hostId, now);
@@ -241,7 +241,7 @@ async function endWithNothing(tryId: string, reason: string): Promise<void> {
 
 /**
  * Runs a try: the same collection a host's own button makes, under the try's id, and only if `mayCollect` says so
- * at the last moment. With the usual collection charge, also for money that waited 75 days in a host's own Stripe
+ * at the last moment. With the usual payout fee, also for money that waited 75 days in a host's own Stripe
  * account (the founder's decision of 4 December 2026).
  */
 export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "claimedAt">, at?: Date): Promise<void> {

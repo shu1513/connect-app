@@ -5,7 +5,7 @@
  * For such a host the money of a call is already in the host's own Stripe account, in the host's
  * own money, from the moment the call was paid. So a collection sends nothing there. It asks
  * Stripe for one payment from that account to the host's bank, for all the shares of the
- * collection together, after the collection charge was taken out of the account.
+ * collection together, after the payout fee was taken out of the account.
  *
  * The collection itself is accepted as every collection is (collect.ts): the same locks, the same
  * reasons to wait, one written-down action for each share. Only the sending differs, and it is
@@ -13,7 +13,7 @@
  *
  *   1. A last look at Stripe's balance. If Stripe has not made all of the money available,
  *      nothing is taken and nothing is paid: every share stays ready for a later collection.
- *   2. The collection charge is taken from the share that carries it, in the host's money
+ *   2. The payout fee is taken from the share that carries it, in the host's money
  *      (Stripe counts everything about such a payment in the host's money). For payments in the
  *      host's own money (plans/182) it can be carried by several shares, a part each.
  *   3. One payment to the host's bank, for exactly what is the host's of these shares now.
@@ -146,7 +146,7 @@ export async function goneOfReturned(input: { hostId: string; account: string; c
  * A look at a host's own Stripe account before a collection: can Stripe pay these earnings to the bank right now?
  * No, when it has not made all of this money available, or when what would go to the bank is less than the
  * smallest amount it pays to a bank in the host's country. `own` is what the shares come to in the host's money,
- * `charge` the collection charge in it. What is missing in the account (above) is filled first: only the rest goes
+ * `charge` the payout fee in it. What is missing in the account (above) is filled first: only the rest goes
  * to the bank, and when everything fills it, nothing does. And no, for the moment, while what is missing cannot be
  * judged ("not_settled").
  */
@@ -165,7 +165,7 @@ const REFUSED = {
   not_available: "Stripe had not made all of this money available.",
   below_minimum: "What was ready was less than the smallest amount Stripe pays to a bank in the host's country.",
   not_settled: "A payment or a refund in the host's Stripe account was not written down yet.",
-  short_share: "A share had less left in the host's Stripe account than its part of the collection charge.",
+  short_share: "A share had less left in the host's Stripe account than its part of the payout fee.",
 } as const;
 
 /**
@@ -223,7 +223,7 @@ const WORK_FOR_MS = 7 * 60_000;
 export const HELD = { timeout: 20_000, maxNetworkRetries: 1 };
 
 /**
- * A share's part of the collection charge in the host's own money, as it is taken from the host's Stripe account.
+ * A share's part of the payout fee in the host's own money, as it is taken from the host's Stripe account.
  * A payment in the host's own money (plans/182): the part itself, to the cent. A payment in US dollars: the cents
  * at the rate that payment's dollars became the host's money. Never more than is the host's of that share.
  */
@@ -235,7 +235,7 @@ function chargeInOwnMoney(share: Share): number {
 
 /**
  * A share in the host's own money (plans/182) that has less left in her Stripe account than its part of the
- * collection charge: the books can be ahead of the account after a refund that was given and then failed. The
+ * payout fee: the books can be ahead of the account after a refund that was given and then failed. The
  * charge is Stripe's own price and Connect pays none of it (decision 9), so such a collection is not made.
  * (A payment in US dollars keeps its old way: the charge is taken as far as the share reaches.)
  */
@@ -252,7 +252,7 @@ async function refusedBefore(collectionId: string): Promise<string | null> {
     .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
     .where(and(eq(schema.collectionItems.collectionId, collectionId), eq(schema.moneyOperations.status, "failed")));
   const refused = rows.find((row) => (JSON.parse(row.params) as TransferParams).fromOwnAccount === true);
-  return refused ? (refused.error ?? "An earlier run refused this collection. Nothing was paid and no charge was taken.") : null;
+  return refused ? (refused.error ?? "An earlier run refused this collection. Nothing was paid and no payout fee was taken.") : null;
 }
 
 async function payFromOwnAccount(collectionId: string, inTime: () => Promise<void>, stillMine: SQL): Promise<void> {
@@ -290,7 +290,7 @@ async function payFromOwnAccount(collectionId: string, inTime: () => Promise<voi
   }
 
   if (!payoutId) {
-    // The collection charge, taken from the host's account in the host's money. In US dollars one share carries it
+    // The payout fee, taken from the host's account in the host's money. In US dollars one share carries it
     // (pricing.ts). In the host's own money (plans/182, decision 9) it grows with the amount, and what the largest
     // share cannot carry is taken from the next largest: then several shares carry a part each.
     const carriers = shares.filter((share) => share.params.payoutFeeCents > 0);
@@ -333,7 +333,7 @@ async function payFromOwnAccount(collectionId: string, inTime: () => Promise<voi
         return;
       }
       if (seen.some((one) => tooShort(one.share))) {
-        await refuse("short_share", "Nothing was paid and no charge was taken.");
+        await refuse("short_share", "Nothing was paid and no payout fee was taken.");
         return;
       }
       // A last look, before the charge is taken: can Stripe pay this?
@@ -341,7 +341,7 @@ async function payFromOwnAccount(collectionId: string, inTime: () => Promise<voi
       const seenNow = await look(seen.reduce((sum, one) => sum + chargeInOwnMoney(one.share), 0));
       await inTime();
       if (seenNow.no) {
-        await refuse(seenNow.no, carriers.length > 0 ? "Nothing was paid and no charge was taken." : "Nothing was paid.");
+        await refuse(seenNow.no, carriers.length > 0 ? "Nothing was paid and no payout fee was taken." : "Nothing was paid.");
         return;
       }
       // (The charge takes the same amount out of the account and off the carrying shares: what is missing stays the same.)
@@ -352,10 +352,12 @@ async function payFromOwnAccount(collectionId: string, inTime: () => Promise<voi
         const amount = chargeInOwnMoney(one.share);
         // (Nothing is left of the carrying share in her account, or, in her own money, less than its part: Stripe
         // takes no charge of zero, and the run stops here as it always did. A person looks.)
-        if (amount <= 0 || tooShort(one.share)) throw new Error(`Collection ${collectionId}: the share ${one.share.payment.id} that carries the collection charge has too little left in the host's Stripe account. Nothing more was moved; a person must look.`);
+        if (amount <= 0 || tooShort(one.share)) throw new Error(`Collection ${collectionId}: the share ${one.share.payment.id} that carries the payout fee has too little left in the host's Stripe account. Nothing more was moved; a person must look.`);
         {
           await inTime();
           // (One carrying share: the label a collection always had. Several: one label for each, so each part is taken once.)
+          // The mark sent to Stripe keeps the fee's old name ("collection charge"; people read "payout fee" since 28 December 2026): nobody reads it on a screen,
+          // and a request sent again under the same key must be the same request, word for word, or Stripe refuses it.
           const reversal = await stripe().transfers.createReversal(one.at.transferId, { amount, metadata: { collectionId, paymentId: one.share.payment.id, what: "collection charge" } }, { idempotencyKey: seen.length === 1 ? `collectfee:${collectionId}` : `collectfee:${collectionId}:${one.share.payment.id}`, ...HELD });
           one.taken = reversal.amount;
         }
