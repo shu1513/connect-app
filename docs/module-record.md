@@ -27013,3 +27013,11 @@ The website's box (above), in the apps. Plan: `plans/186-collect-on-home.md`, th
   home screen. `scripts/home-collect-check.ts --payouts` again: 20 checks. A look on the iPhone simulator, with a
   real collection of test money. Found on that look and fixed: the answer after a press said "What was sent is
   shown below", which is true on "My earnings" and not on the home screen.
+- **Astra's check of the code** (GPT-6.3 Astra, effort high): nothing of a tip, a contribution or a giver reaches
+  the apps, and no host sees another's collection. Taken: "Yes, collect" has the website's half-second wait in the
+  apps too (the question moved it by less than a button's height, so a double tap could have confirmed); no button
+  can be pressed while a newer reading is on its way; the real check presses from the home screen first, with the
+  figures of its button, and reads both mixed lines whole. The box and "My earnings" now draw the same buttons
+  (`mobile/src/hosting/collect-buttons.tsx`). Not taken, with the reason in the plan: an own sentence for a press
+  on the home screen whose outcome nobody can say. Then looked at again on the simulator, and the real check passed
+  again.

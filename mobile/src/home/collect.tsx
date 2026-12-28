@@ -1,9 +1,9 @@
 import { router } from "expo-router";
-import { useState } from "react";
 import { Text } from "react-native";
 import type { useHomeCollect } from "@/home/use-collect";
+import { CollectButtons } from "@/hosting/collect-buttons";
 import { useWords } from "@/lib/language";
-import { Button, Card, Notice, TextLink, Words } from "@/ui/pieces";
+import { Card, Notice, TextLink, Words } from "@/ui/pieces";
 import { useColors } from "@/ui/theme";
 
 /**
@@ -12,17 +12,15 @@ import { useColors } from "@/ui/theme";
  * from as the way to the screen that lists it, what a press would do, and the button. Only while a press would be
  * taken; in every other case nothing is here, and "My earnings" says why.
  *
- * A press asks once more, in the box, as on "My earnings": a touch by mistake must not move money. After the
+ * A press asks once more, in the box, as on "My earnings" (`CollectButtons`): a touch by mistake must not move money. After the
  * answer, what the server said stands where the box was ("$12.13 sent to your Stripe payout account, after the
  * $0.25 payout fee."), with the way to "My earnings".
  *
  * Every amount and every sentence is the server's.
  */
-export function HomeCollect({ offer, said, sending, collect }: Pick<ReturnType<typeof useHomeCollect>, "offer" | "said" | "sending" | "collect">) {
+export function HomeCollect({ offer, said, sending, off, collect }: Pick<ReturnType<typeof useHomeCollect>, "offer" | "said" | "sending" | "off" | "collect">) {
   const colors = useColors();
   const toEarnings = useWords("hosting").app.earnings;
-  // The collection the question is about: a new reading brings a new number, and is asked about anew.
-  const [asking, setAsking] = useState<string | null>(null);
   return (
     <>
       {said ? (
@@ -45,15 +43,7 @@ export function HomeCollect({ offer, said, sending, collect }: Pick<ReturnType<t
             {offer.from.after}
           </Words>
           <Words>{offer.collect.words}</Words>
-          {asking === offer.collect.id ? (
-            <>
-              {offer.collect.sure ? <Words>{offer.collect.sure}</Words> : null}
-              <Button label={offer.collect.yes ?? offer.collect.button} busy={sending} onPress={() => void collect(offer.collect)} />
-              <Button label={offer.collect.no} kind="plain" disabled={sending} onPress={() => setAsking(null)} />
-            </>
-          ) : (
-            <Button label={offer.collect.button} onPress={() => setAsking(offer.collect.id)} />
-          )}
+          <CollectButtons collect={offer.collect} sending={sending} off={off} onCollect={(one) => void collect(one)} />
         </Card>
       ) : null}
     </>

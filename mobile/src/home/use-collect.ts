@@ -14,7 +14,8 @@ import { useWatch } from "@/lib/here";
  * for it.
  *
  * `host` is the signed-in person when she has a host profile, and null for everyone else: nothing is asked then.
- * An answer that did not come leaves no box: an amount from an earlier reading never stands beside the button. A
+ * An answer that did not come leaves no box, and while a newer reading is on its way the buttons cannot be pressed
+ * (`off`): an amount from an earlier reading never stands beside a button that works. A
  * refused sign-in clears it (`refused`, `emptied`: as for her numbers). A late answer to an earlier question, or
  * to another account's, is thrown away. Nothing of it is kept on the phone.
  *
@@ -26,6 +27,8 @@ export function useHomeCollect(host: string | null, refused: (answer: Answer<unk
   const [state, setState] = useState<{ who: string; answer: AppEarnings | null } | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  /** How many readings are on their way: while one is, the amounts on the screen may be old, and nothing can be pressed. */
+  const [reading, setReading] = useState(0);
   /** Only the newest question counts. */
   const newest = useRef(0);
   /** The newest question that got a whole answer: an older question's refusal counts unless a newer one was let in since. */
@@ -36,15 +39,20 @@ export function useHomeCollect(host: string | null, refused: (answer: Answer<unk
   const read = useCallback(async () => {
     const mine = ++newest.current;
     if (!host) return setState(null);
-    const answer = await ask<AppEarnings>("/api/app/hosting/earnings");
-    if (letIn.current <= mine && refused(answer)) {
-      newest.current++;
-      return setState(null);
+    setReading((count) => count + 1);
+    try {
+      const answer = await ask<AppEarnings>("/api/app/hosting/earnings");
+      if (letIn.current <= mine && refused(answer)) {
+        newest.current++;
+        return setState(null);
+      }
+      if (mine !== newest.current) return;
+      const data = answer.ok && isEarnings(answer.data) ? answer.data : null;
+      if (data) letIn.current = mine;
+      setState({ who: host, answer: data });
+    } finally {
+      setReading((count) => count - 1);
     }
-    if (mine !== newest.current) return;
-    const data = answer.ok && isEarnings(answer.data) ? answer.data : null;
-    if (data) letIn.current = mine;
-    setState({ who: host, answer: data });
   }, [host, refused]);
 
   useFocusEffect(
@@ -94,5 +102,5 @@ export function useHomeCollect(host: string | null, refused: (answer: Answer<unk
 
   // What another person had is never shown.
   const own = state && state.who === host ? state : null;
-  return { offer: homeCollectOf(own?.answer ?? null), said, sending, collect, read };
+  return { offer: homeCollectOf(own?.answer ?? null), said, sending, off: reading > 0, collect, read };
 }

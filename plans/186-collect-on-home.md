@@ -108,8 +108,10 @@ it, the question, "Cancel", and a real collection of test money through Stripe's
   (#747). The pictures still said "collection charge".
 - The half second before "Yes, collect" can be pressed.
 - In the apps: the list names no person, the notice after a press has a link "My earnings", and the apps
-  show no green box (the app's ordinary notice). The apps have no half-second wait: the question pushes
-  "Yes, collect" to another place than the first button.
+  show no green box (the app's ordinary notice).
+- In the apps "Yes, collect" has the website's half-second wait too, and while fresh numbers are on their
+  way no button can be pressed (both found by Astra). The box and "My earnings" draw the same buttons
+  (`mobile/src/hosting/collect-buttons.tsx`).
 - A press counts only for the host the form was drawn for (`src/lib/payments/press-mark.ts`): a form left
   open in one tab collects nothing for someone else who signed in in another (found by Astra).
 - Home says what a collection did for ten minutes; after that the same address shows nothing. A payment
@@ -129,6 +131,9 @@ it, the question, "Cancel", and a real collection of test money through Stripe's
 - **A fix for the exact amount of a host paid in her own money when Stripe cannot be asked** (Astra's
   point). The question repeats the figure of the sentence above it, which the earnings box already said;
   the line afterwards says what was really paid.
+- **An own sentence for a press on the apps' home screen whose outcome nobody can say** (Astra's point).
+  The rare sentence still says 'Look at the time of "My last collection" below'; on the home screen the
+  link "My earnings" stands right under it.
 - **The box for a host who cannot collect** (too little, payout account not ready, a dispute message
   waiting). Home shows nothing; the earnings box keeps its sentence that says why.
 - **A page for the box's question without scripts.** With scripts switched off in the browser the button

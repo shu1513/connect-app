@@ -248,7 +248,7 @@ export default function HomePlace() {
         <Notice>{answerSaid}</Notice>
       ) : null}
       {/* "Collect earnings", right after her calendar as on the website (plans/186): only while a press would be taken. An older server sends no box. */}
-      {me?.host ? <HomeCollect offer={collecting.offer} said={collecting.said} sending={collecting.sending} collect={collecting.collect} /> : null}
+      {me?.host ? <HomeCollect offer={collecting.offer} said={collecting.said} sending={collecting.sending} off={collecting.off} collect={collecting.collect} /> : null}
 
       {/* "Haven't called lately" (plans/158-check-in.md, part 4): up to three past customers, directly under the calendar as on the website (the founder, 21 December 2026). An older server sends none. */}
       {/* "Follow up" (plans/168-follow-up.md): up to three people after their first call with her, directly over "Haven't called lately". An older server sends none. */}
