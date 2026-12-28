@@ -13,7 +13,7 @@ import { refusalAreas, refusalSaid, saidIn } from "@/words/said";
 import { ContributionError } from "./rules";
 import { askWords, choiceWords, hostStepWords, TIP_FOUNDER_WORDS, tipLineWords, type TipLineFacts } from "./tip-box";
 import { TIP_REFUSALS } from "./tip-refusals";
-import { ENGLISH_TIP, ENGLISH_TIP_TERMS, feeFor, feeWords, MAX_TIP_CENTS, NO_TIP, reachesHost, readTip, refusal, sureWords, TIP, TIP_THERE, TIP_WORDING_VERSION, tipChoices, TIPS_OFF, tipSentences, usualTerms, withCommas, type TipSaid, type TipTermsSaid } from "./tip-rules";
+import { ENGLISH_TIP, ENGLISH_TIP_TERMS, feeFor, feeWords, MAX_TIP_CENTS, NO_TIP, onCardWords, reachesHost, readTip, refusal, sureWords, TIP, TIP_THERE, TIP_WORDING_BY_CARD, TIP_WORDING_VERSION, tipChoices, TIPS_OFF, tipSentences, tipWordingVersion, usualTerms, withCommas, type TipSaid, type TipTermsSaid } from "./tip-rules";
 import { TIP_TERMS_WORDS } from "./tip-terms-words";
 import { TIP_WORDS } from "./tip-words";
 import type { PaymentState } from "./views";
@@ -38,6 +38,7 @@ const PINNED = {
   percentChoice: "{percent}% ({amount})",
   other: "Or another amount, in dollars (from {smallest} to {largest})",
   nextPage: "The next page shows the payment fee and what {host} receives, before anything is paid.",
+  nextPageByCard: "The card step shows the payment processing fee and what {host} receives, before anything is paid.",
   link: "Send a thank-you",
   sure: "You are sending {host} a thank-you of {amount}.",
   mine: "My tip for {host}: {amount}",
@@ -90,6 +91,9 @@ const PINNED_TERMS = {
   cents: "{cents, plural, one {# cent} other {# cents}}",
   keepsNothing: "{app} keeps nothing of your tip.",
   stripePrice: "The payment fee is Stripe's price in the host's country for a card from another country.",
+  feeByCard: "The payment processing fee of your card comes out of it. The card step shows the fee and what {host} receives before you confirm.",
+  takesNoFee: "{app} takes no fee.",
+  onCard: "{host} receives {reaches}. {app} takes no fee: the {fee} is the payment processing fee.",
   held: "The amount is first only held on your card, normally for three days, and taken after that. Until it is taken you can cancel and pay nothing.",
   bank: "A bank can make that time shorter for a card. You are always shown, and sent by email, the real moment your money is taken.",
   whatItIs: "A tip is a thank-you for a call that has taken place. It does not buy another call or any promised reward, and it is not a donation to a charity.",
@@ -244,6 +248,13 @@ describe("the tip after a call: its three areas, to the letter (plans/171, piece
     expect(TIP_WORDING_VERSION).toBe("2026-12-11");
   });
 
+  it("a tip whose fee follows the card is agreed to in a wording of its own, with its own version (plans/182, decision 12)", () => {
+    expect(TIP_WORDING_BY_CARD).toBe("2026-12-27");
+    expect(tipWordingVersion(true)).toBe("2026-12-27");
+    expect(tipWordingVersion(false)).toBe("2026-12-11");
+    expect(tipWordingVersion(true)).not.toBe(tipWordingVersion(false));
+  });
+
   it("no sentence of the terms stands a second time in the area a translating round reaches, whole or inside another", () => {
     const reached = sentencesOf(TIP_WORDS).map((one) => one.english);
     for (const { name, english } of sentencesOf(TIP_TERMS_WORDS)) {
@@ -256,7 +267,7 @@ describe("the tip after a call: its three areas, to the letter (plans/171, piece
 
   it("the screens say \"thank-you\" where they invite, and the terms and refusals say \"tip\"", () => {
     for (const key of ["askTitle", "link", "sure"] as const) expect(TIP_WORDS[key], key).toContain("thank-you");
-    for (const key of ["askTitle", "youPay", "other", "nextPage", "link", "sure"] as const) expect(TIP_WORDS[key], key).not.toMatch(/\btips?\b/i);
+    for (const key of ["askTitle", "youPay", "other", "nextPage", "nextPageByCard", "link", "sure"] as const) expect(TIP_WORDS[key], key).not.toMatch(/\btips?\b/i);
     expect(TIP_TERMS_WORDS.pay).toContain("a tip for your call");
     expect(TIP_REFUSALS.noTip).toContain("A tip cannot be given");
   });
@@ -327,6 +338,56 @@ describe("what a person agrees to before the card step of a tip (the area \"tip-
   });
 });
 
+describe("a tip whose payment processing fee follows the card that pays it (plans/182, decision 12)", () => {
+  it("the sentences before the card step say that the card step shows the fee, and no amount for the host", () => {
+    const sentences = tipSentences({ tipCents: 1000, hostName: "Maya", callOn: "November 18", byCard: true });
+    expect(sentences).toEqual([
+      "You pay $10.00, once: a tip for your call with Maya on November 18.",
+      `The payment processing fee of your card comes out of it. The card step shows the fee and what Maya receives before you confirm. ${APP_NAME} takes no fee.`,
+      ...tipSentencesBefore({ tipCents: 1000, hostName: "Maya", callOn: "November 18" }).slice(2),
+    ]);
+    // The one amount on the page is what the person pays: nothing is said of what reaches the host, whatever her terms.
+    for (const terms of [undefined, hostWayTipTerms("AU")!]) {
+      const all = tipSentences({ tipCents: 1000, hostName: "Maya", callOn: "November 18", terms, byCard: true }).join(" ");
+      expect(all.match(/\$[\d,.]*\d/g)).toEqual(["$10.00"]);
+      expect(all).not.toMatch(/keeps nothing|Stripe's price|A payment fee of/);
+    }
+    // Without it, the sentences are the ones there always were.
+    expect(tipSentences({ tipCents: 1000, hostName: "Maya", callOn: "November 18", byCard: false })).toEqual(tipSentencesBefore({ tipCents: 1000, hostName: "Maya", callOn: "November 18" }));
+  });
+
+  it("a tip in Australian dollars says so in every amount, by the card or not", () => {
+    const byCard = tipSentences({ tipCents: 1000, hostName: "Tom", callOn: "November 18", byCard: true, currency: "aud" });
+    expect(byCard[0]).toBe("You pay A$10.00, once: a tip for your call with Tom on November 18.");
+    expect(byCard[1]).toBe(`The payment processing fee of your card comes out of it. The card step shows the fee and what Tom receives before you confirm. ${APP_NAME} takes no fee.`);
+    expect(byCard.join(" ").match(/\$[\d,.]*\d/g)).toEqual(["$10.00"]);
+    const fixed = tipSentences({ tipCents: 5000, hostName: "Tom", callOn: "November 18", currency: "aud" });
+    expect(fixed[0]).toBe("You pay A$50.00, once: a tip for your call with Tom on November 18.");
+    expect(fixed[1]).toBe(`A payment fee of A$1.75 comes out of it, and Tom receives A$48.25. ${APP_NAME} keeps nothing of your tip.`);
+    // Named as US dollars, a tip reads as one that names no money.
+    expect(tipSentences({ tipCents: 5000, hostName: "Tom", callOn: "November 18", currency: "usd" })).toEqual(tipSentencesBefore({ tipCents: 5000, hostName: "Tom", callOn: "November 18" }));
+  });
+
+  it("the line of the card step, once the card is known: what the host receives, and that the whole difference is the card's fee", () => {
+    expect(onCardWords({ paidCents: 1000, feeCents: 59, currency: "usd", hostName: "Maya" })).toBe(`Maya receives $9.41. ${APP_NAME} takes no fee: the $0.59 is the payment processing fee.`);
+    expect(onCardWords({ paidCents: 1000, feeCents: 47, currency: "aud", hostName: "Tom" })).toBe(`Tom receives A$9.53. ${APP_NAME} takes no fee: the A$0.47 is the payment processing fee.`);
+    // A card from abroad costs more, and the line follows it (the plan's examples).
+    expect(onCardWords({ paidCents: 1000, feeCents: 74, currency: "usd", hostName: "Maya" })).toContain("Maya receives $9.26.");
+    expect(onCardWords({ paidCents: 1000, feeCents: 65, currency: "aud", hostName: "Tom" })).toContain("Tom receives A$9.35.");
+    // A host who cannot be named is called in the language of the sentence.
+    expect(onCardWords({ paidCents: 1000, feeCents: 59, currency: "usd", hostName: () => "your host" })).toBe(`your host receives $9.41. ${APP_NAME} takes no fee: the $0.59 is the payment processing fee.`);
+  });
+
+  it("the words beside the box's button name the card step, and everything else in the box stays", () => {
+    const usual = askWords(ENGLISH_TIP, "Maya");
+    const byCard = askWords(ENGLISH_TIP, "Maya", { byCard: true });
+    expect(byCard.nextPage).toBe("The card step shows the payment processing fee and what Maya receives, before anything is paid.");
+    expect(usual.nextPage).toBe("The next page shows the payment fee and what Maya receives, before anything is paid.");
+    expect({ ...byCard, nextPage: usual.nextPage }).toEqual(usual);
+    expect(askWords(ENGLISH_TIP, "Maya", { byCard: false })).toEqual(usual);
+  });
+});
+
 describe("the tip box and the box before a large one (the area \"tip\")", () => {
   it("the box reads in English exactly as the page before the move wrote it, after a call of every kind of price", () => {
     for (const callCents of [0, 1500, 4999, 5000, 12_000, 170_000, 250_000, 500_000, 500_010, Number.NaN]) {
@@ -339,6 +400,20 @@ describe("the tip box and the box before a large one (the area \"tip\")", () => 
     expect(choiceWords(ENGLISH_TIP, { cents: 1200, percent: 10 })).toBe("10% ($12.00)");
     expect(choiceWords(ENGLISH_TIP, { cents: 1000, percent: null })).toBe("$10.00");
     expect(askWords(ENGLISH_TIP, "Hana").other).toBe("Or another amount, in dollars (from $2 to $500)");
+  });
+
+  it("after a call in Australian dollars the box offers the same numbers in that money, and its limits read \"from A$2 to A$500\" (plans/182, part 8)", () => {
+    const words = askWords(ENGLISH_TIP, "Tom", { currency: "aud" });
+    expect(words.other).toBe("Or another amount, in dollars (from A$2 to A$500)");
+    expect({ ...words, other: "" }).toEqual({ ...askWords(ENGLISH_TIP, "Tom"), other: "" });
+    expect(tipChoices(12_000).map((choice) => choiceWords(ENGLISH_TIP, choice, "aud"))).toEqual(["10% (A$12.00)", "20% (A$24.00)", "30% (A$36.00)"]);
+    expect(tipChoices(3000).map((choice) => choiceWords(ENGLISH_TIP, choice, "aud"))).toEqual(["A$5.00", "A$10.00", "A$20.00"]);
+    expect(sureWords(15_000, "Tom", ENGLISH_TIP, "aud")).toBe("You are sending Tom a thank-you of A$150.00.");
+    expect(sureWords(9999, "Tom", ENGLISH_TIP, "aud")).toBeNull();
+    // Named as US dollars, everything reads as it does for whoever names no money.
+    expect(askWords(ENGLISH_TIP, "Tom", { currency: "usd" })).toEqual(askWords(ENGLISH_TIP, "Tom"));
+    for (const choice of [...tipChoices(12_000), ...tipChoices(3000)]) expect(choiceWords(ENGLISH_TIP, choice, "usd")).toBe(choiceWords(ENGLISH_TIP, choice));
+    expect(sureWords(15_000, "Tom", ENGLISH_TIP, "usd")).toBe(sureWords(15_000, "Tom"));
   });
 
   it("the box before the card step of a large one reads as before, and is there from $100.00", () => {
@@ -377,6 +452,31 @@ describe("the line of a tip on the call's results (the area \"tip\")", () => {
     expect(host.title).toBe("A tip of $5.00 from Cara");
     expect(host.paragraphs.map(read)).toEqual([`The money was taken on ⟨${TAKEN_AT}⟩. My share: $4.55. $4.30 was sent to you, after $0.25 of the collection charge.`, "$2.50 was paid back to the customer."]);
     expect(host.link).toBeNull();
+  });
+
+  it("a tip in Australian dollars reads \"A$\" in every amount of its line, for its customer, its host and the founder (plans/182, part 8)", () => {
+    const facts: TipLineFacts = { role: "customer", otherName: "Tom", state: "held", paidCents: 1000, tipCents: 953, currency: "aud", takeAt: TAKE_AT, takenAt: null, takenCents: null, everHeld: true, problem: false, refundedCents: 0, refundUnderWayCents: 0, disputed: false, share: null };
+    const held = tipLineWords(ENGLISH_TIP, facts);
+    expect(held.title).toBe("My tip for Tom: A$10.00");
+    expect(held.paragraphs.map(read)).toEqual([`A$10.00 is held on your card. A payment fee of A$0.47 comes out of it, and Tom receives A$9.53. The money is taken on ⟨${TAKE_AT}⟩. Until then you can cancel it, and nothing is charged.`]);
+    const share = { cents: 953, sent: true, transferCents: 928, ownAccount: true, payoutFeeCents: 25, dueAt: null };
+    const taken: TipLineFacts = { ...facts, state: "taken", takenAt: TAKEN_AT, takenCents: 1000, refundedCents: 250, refundUnderWayCents: 100, share };
+    expect(tipLineWords(ENGLISH_TIP, taken).paragraphs.map(read)).toEqual([`A$10.00 was taken on ⟨${TAKEN_AT}⟩. A payment fee of A$0.47 came out of it. A$2.50 of it was paid back to your card. A$1.00 is on its way back to your card.`]);
+    const host = tipLineWords(ENGLISH_TIP, { ...taken, role: "host", otherName: "Sam" });
+    expect(host.title).toBe("A tip of A$10.00 from Sam");
+    expect(host.paragraphs.map(read)).toEqual([`The money was taken on ⟨${TAKEN_AT}⟩. My share: A$9.53. A$9.28 was collected, after A$0.25 of the collection charge.`, "A$2.50 was paid back to the customer.", "A$1.00 is on its way back to the customer."]);
+    const founder = tipLineWords(ENGLISH_TIP, { ...facts, role: "admin", otherName: "Sam" });
+    expect(founder.title).toBe("A tip of A$10.00");
+    expect(founder.paragraphs.map(read)).toEqual([`It is held on the customer's card and taken on ⟨${TAKE_AT}⟩. Until then they can cancel it. A payment fee of A$0.47 comes out of it, and A$9.53 is the host's.`]);
+    expect(hostStepWords(ENGLISH_TIP, { takenCents: null, paidCents: 1000, currency: "aud" }).refundNote).toBe("The customer paid A$10.00 (the tip; its payment fee came out of it). What you give back goes to their card, and your share gets smaller in the same proportion.");
+    // Not one plain "$" is left in any reading of the line: every amount says whose dollars it is.
+    for (const one of everyLine().filter((_, place) => place % 97 === 0)) {
+      const line = tipLineWords(ENGLISH_TIP, { ...one, currency: "aud" });
+      for (const text of [line.title, ...line.paragraphs.map(read)]) expect(text, JSON.stringify(one)).not.toMatch(/(^|[^A])\$/);
+      // Named as US dollars, the line is the one a tip without a money gets.
+      expect(tipLineWords(ENGLISH_TIP, { ...one, currency: "usd" })).toEqual(tipLineWords(ENGLISH_TIP, one));
+    }
+    expect(hostStepWords(ENGLISH_TIP, { takenCents: 400, paidCents: 500, currency: "usd" })).toEqual(hostStepWords(ENGLISH_TIP, { takenCents: 400, paidCents: 500 }));
   });
 
   it("a host's two steps read as the page before the move wrote them", () => {
@@ -461,6 +561,28 @@ describe("what a tip is refused with (the area \"tip-refusals\")", () => {
     expect((refusalOf("ten") as Error).message).toBe("Please type an amount in dollars, like 25 or 25.50.");
   });
 
+  it("a tip in Australian dollars has the same limits in that money, and the refusal names them so (plans/182, part 8)", () => {
+    const refusalOf = (typed: string, currency?: string) => {
+      try {
+        readTip(typed, currency);
+      } catch (error) {
+        return error as ContributionError;
+      }
+      throw new Error("nothing was refused");
+    };
+    const small = refusalOf("1", "aud");
+    expect(small.message).toBe("The smallest amount is A$2.");
+    expect(small.values).toEqual({ amount: "A$2" });
+    expect(isRefusal(small, TIP_REFUSALS.smallest)).toBe(true);
+    const large = refusalOf("500.01", "aud");
+    expect(large.message).toBe("The largest amount is A$500.");
+    expect(large.values).toEqual({ amount: "A$500" });
+    expect([readTip("2", "aud"), readTip("7.50", "aud"), readTip("500", "aud")]).toEqual([200, 750, MAX_TIP_CENTS]);
+    // Named as US dollars, the refusal is the one there always was.
+    expect(refusalOf("1", "usd").message).toBe("The smallest amount is $2.");
+    expect(refusalOf("501", "usd").message).toBe(refusalOf("501").message);
+  });
+
   it("a call a tip cannot be given for is refused in the same English as before, and the refusal knows its sentence", () => {
     expect([NO_TIP, TIPS_OFF, TIP_THERE]).toEqual(["A tip cannot be given for this call at the moment.", "Tips are not open at the moment.", 'There is already a tip for this call. You find it on "My account", under "Tips I gave".']);
     expect(refusal("tip_there")).toBe(TIP_THERE);
@@ -522,7 +644,10 @@ describe("the tip's words are the website's alone: the phone stores allow no tip
     for (const used of ["const tipWords = tipSaid(language);", "said={tipWords} />}", "{tipWords.tip.link}"]) expect(page, used).toContain(used);
     expect(page.split("said={tipWords}").length).toBe(3);
     const box = source("src/app/calls/[id]/results/tip.tsx");
-    for (const used of ["askWords(said, hostName)", "choiceWords(said, choice)", "tipLineWords(said, {", "hostStepWords(said, {"]) expect(box, used).toContain(used);
+    for (const used of ["askWords(said, hostName, { currency, byCard })", "choiceWords(said, choice, currency)", "tipLineWords(said, {", "hostStepWords(said, {"]) expect(box, used).toContain(used);
+    // The box and the line are told the money: the call's for the box, the tip's own for its line (plans/182, part 8).
+    expect(page).toContain("currency={call.currency} byCard={tips.byCard} said={tipWords} />}");
+    expect(box.split("currency: tip.currency").length).toBe(3);
     for (const english of ["You pay exactly", "My tip for", "A tip of", "is held on", "was taken on", "Let it go", "Give back, in dollars", "paid back", "Continue\n", "See my tip"]) expect(box, english).not.toContain(english);
     expect(source("src/lib/contributions/tip-said.ts")).toContain('{ tip: words(language, "tip"), feeOut: words(language, "tip-terms").feeOut, goOn: words(language, "sign-in").goOn, language }');
   });

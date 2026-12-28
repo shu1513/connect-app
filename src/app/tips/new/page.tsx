@@ -9,16 +9,17 @@ import { db, schema } from "@/db";
 import { amountRow, strongAmount } from "@/lib/contributions/contribution-page";
 import { contributionSaid, refusedSaid } from "@/lib/contributions/contribution-said";
 import { ContributionError } from "@/lib/contributions/rules";
-import { callDay, reachesHost, readTip, refusal, sureWords, TIP_WORDING_VERSION, tipSentences, whyNoTip } from "@/lib/contributions/tip-rules";
+import { callDay, reachesHost, readTip, refusal, sureWords, tipSentences, tipWordingVersion, whyNoTip } from "@/lib/contributions/tip-rules";
 import { tipSaid } from "@/lib/contributions/tip-said";
 import { TIP_TERMS_WORDS } from "@/lib/contributions/tip-terms-words";
-import { tipFacts, tipTermsOfHost } from "@/lib/contributions/tips";
+import { termsFollowCard, tipFacts, tipTermsOfHost } from "@/lib/contributions/tips";
 import { TIP_PAGE_WORDS } from "@/lib/contributions/tip-page-words";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { nameIn, type NameIn } from "@/lib/home/person-words";
 import { say } from "@/lib/home/say";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
+import { asPriceCurrency } from "@/lib/payments/pricing";
 import { requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
@@ -40,6 +41,9 @@ const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * writes nothing: it only makes the id of a request. The tip is written when the form is sent.
  *
  * The address names the call and the tip as the person picked or typed it on the call's results.
+ *
+ * A tip is in the money of its call (plans/182, part 8). Where its fee follows the card that pays it (decision 12
+ * of that plan), what the host receives is not known here: the sentences say that the card step shows it.
  *
  * Every sentence is said in the reader's language (plans/171, part 4, piece 4k), from areas only the website
  * reads: this page's own ("tip-page"), the box's sentence ("tip"), what the person agrees to ("tip-terms", and
@@ -71,12 +75,15 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
 
   // Asked here so that a page that cannot lead anywhere says so at once; asked again, under its locks, when the form is sent.
   const why = whyNoTip(await tipFacts(db, user.id, call, new Date()));
-  // What the card payment costs depends on the host's country (plans/78, part 4).
-  const { terms: feeTerms } = await tipTermsOfHost(db, call.hostId);
+  // What the card payment costs depends on the host's country (plans/78, part 4), and on the money of the call.
+  const currency = asPriceCurrency(call.currency);
+  const tipTerms = await tipTermsOfHost(db, call.hostId, currency);
+  const feeTerms = tipTerms.terms;
+  const byCard = termsFollowCard(tipTerms);
   let tipCents: number | null = null;
   let amountProblem: string | null = null;
   try {
-    tipCents = readTip(typed);
+    tipCents = readTip(typed, currency);
   } catch (error) {
     if (!(error instanceof ContributionError)) throw error;
     amountProblem = typed ? refusalSaid(error, language) : said.own.pickAmount;
@@ -118,11 +125,11 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
       ) : (
         <section className="mt-6 text-sm" data-summary>
           <p className="text-base">
-            <strong>{strongAmount({ kind: "once", amountCents: tipCents }, said)}</strong>
+            <strong>{strongAmount({ kind: "once", amountCents: tipCents, currency }, said)}</strong>
           </p>
           <ul className="mt-3 list-disc space-y-2 ps-5">
             {/* The day of the call stands inside the first sentence, so it is written in that sentence's language. */}
-            {tipSentences({ tipCents, hostName, callOn: callDay(user, call.startsAt, sentenceLanguage(terms.terms.pay, TIP_TERMS_WORDS.pay, language)), terms: feeTerms }, terms).map((sentence) => (
+            {tipSentences({ tipCents, hostName, callOn: callDay(user, call.startsAt, sentenceLanguage(terms.terms.pay, TIP_TERMS_WORDS.pay, language)), terms: feeTerms, byCard, currency }, terms).map((sentence) => (
               <li key={sentence}>{sentence}</li>
             ))}
           </ul>
@@ -131,11 +138,11 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
             <input type="hidden" name="amount" value={typed} />
             {/* Made when this page was drawn: the same press, sent twice, is one tip. */}
             <input type="hidden" name="request" value={randomUUID()} />
-            <input type="hidden" name="wording" value={TIP_WORDING_VERSION} />
-            {/* What this page said the host receives: the tip does not start if that is no longer so. */}
-            <input type="hidden" name="reaches" value={reachesHost(tipCents, feeTerms)} />
+            <input type="hidden" name="wording" value={tipWordingVersion(byCard)} />
+            {/* What this page said the host receives: the tip does not start if that is no longer so. (Where the fee follows the card, the page said no amount for her.) */}
+            {!byCard && <input type="hidden" name="reaches" value={reachesHost(tipCents, feeTerms)} />}
             {/* A tip of $100.00 or more asks once more, in a box, before it goes on (plans/118, decision 8). */}
-            <ContinueToCard sure={sureWords(tipCents, hostName, tipSaid(language))} said={{ goOn: said.shared.toCardStep, confirm: own.confirm, cancel: said.shared.cancel }} />
+            <ContinueToCard sure={sureWords(tipCents, hostName, tipSaid(language), currency)} said={{ goOn: said.shared.toCardStep, confirm: own.confirm, cancel: said.shared.cancel }} />
             <p className="mt-2 opacity-70">{said.terms.cardNext}</p>
           </form>
         </section>

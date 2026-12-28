@@ -30,11 +30,12 @@ export async function recordContributionRefund(input: { adminId: string; refundI
       .where(and(eq(schema.adminActions.action, CONTRIBUTION_REFUND_ACTION), eq(schema.adminActions.targetId, refund.id)));
     if (written) return false;
     const [gave] = await tx
-      .select({ contributorId: schema.contributions.contributorId })
+      // (The money of the payment too: a tip is given back in the money of its call, plans/182, part 8.)
+      .select({ contributorId: schema.contributions.contributorId, currency: schema.contributionPayments.currency })
       .from(schema.contributionPayments)
       .innerJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
       .where(eq(schema.contributionPayments.id, refund.contributionPaymentId));
-    await recordAdminAction({ adminId: input.adminId, action: CONTRIBUTION_REFUND_ACTION, targetUserId: gave?.contributorId ?? null, targetId: refund.id, detail: formatMoney(refund.amountCents) }, tx);
+    await recordAdminAction({ adminId: input.adminId, action: CONTRIBUTION_REFUND_ACTION, targetUserId: gave?.contributorId ?? null, targetId: refund.id, detail: formatMoney(refund.amountCents, gave?.currency) }, tx);
     return true;
   });
 }

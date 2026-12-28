@@ -127,12 +127,16 @@ export function agreedEmail(said: ContributionEmailSaid, given: { giver: Receive
  *
  * `kind`: "tip" for a tip (`tipCents`: what the host receives of it; the rest is the payment fee), "monthly" for a
  * month's payment, anything else for a contribution made once.
+ *
+ * `currency`, here and below: the money of a TIP, which is the money of its call (plans/182, part 8): "A$5.00".
+ * Left out, US dollars. A contribution to a project is always written in US dollars, whatever is handed in.
  */
-export function holdEmail(said: ContributionEmailSaid, given: { kind: string; giver: Receiver; hostName: string; projectName: string | null; amountCents: number; tipCents: number; takeAt: Date; url: string }): Mail {
+export function holdEmail(said: ContributionEmailSaid, given: { kind: string; giver: Receiver; hostName: string; projectName: string | null; amountCents: number; tipCents: number; currency?: string; takeAt: Date; url: string }): Mail {
   const { own, terms, shared, language } = said;
   const { row, text, project, when } = pen(said);
   const host = given.hostName;
-  const amount = money(given.amountCents);
+  const currency = given.kind === "tip" ? given.currency : undefined;
+  const amount = money(given.amountCents, currency);
   const takenOn = say(terms.takenOn, { when: when(given.giver, given.takeAt, terms.takenOn, TERMS.takenOn) }, language);
   const givingBack = say(terms.givingBack, { host }, language);
   const receipt = row(terms.receipt, terms.noOtherEmail);
@@ -140,7 +144,7 @@ export function holdEmail(said: ContributionEmailSaid, given: { kind: string; gi
     return {
       subject: say(own.tipHoldSubject, { host, amount }, language),
       text: text(given.giver, [
-        row(say(terms.tipHeld, { amount, app: APP_NAME, host }, language), say(shared.feeOut, { fee: money(given.amountCents - given.tipCents), host, reaches: money(given.tipCents) }, language)),
+        row(say(terms.tipHeld, { amount, app: APP_NAME, host }, language), say(shared.feeOut, { fee: money(given.amountCents - given.tipCents, currency), host, reaches: money(given.tipCents, currency) }, language)),
         row(takenOn, say(terms.tipCancelUntil, { url: given.url }, language)),
         row(givingBack, terms.tipIs),
         receipt,
@@ -213,11 +217,11 @@ export function whyLetGo(said: ContributionEmailSaid, how: string | null, hostNa
  * `goesOn`: what became of a monthly contribution that is still running: it waits for a paused account
  * ("paused"), or its next payment is on its usual day ("usual"); null for anything else, which gets no such line.
  */
-export function nothingChargedEmail(said: ContributionEmailSaid, given: { tip: boolean; giver: Receiver; hostName: string; amountCents: number; endedHow: string | null; goesOn: "paused" | "usual" | null; url: string }): Mail {
+export function nothingChargedEmail(said: ContributionEmailSaid, given: { tip: boolean; giver: Receiver; hostName: string; amountCents: number; currency?: string; endedHow: string | null; goesOn: "paused" | "usual" | null; url: string }): Mail {
   const { own, terms, shared, language } = said;
   const { row, text } = pen(said);
   const host = given.hostName;
-  const amount = money(given.amountCents);
+  const amount = money(given.amountCents, given.tip ? given.currency : undefined);
   const why = whyLetGo(said, given.endedHow, host, given.tip);
   if (given.tip) {
     return {
@@ -237,11 +241,11 @@ export function nothingChargedEmail(said: ContributionEmailSaid, given: { tip: b
 }
 
 /** Money was given back to the contributor's card. */
-export function refundEmail(said: ContributionEmailSaid, given: { tip: boolean; giver: Receiver; hostName: string; amountCents: number; url: string }): Mail {
+export function refundEmail(said: ContributionEmailSaid, given: { tip: boolean; giver: Receiver; hostName: string; amountCents: number; currency?: string; url: string }): Mail {
   const { own, terms, language } = said;
   const { row, text } = pen(said);
   const host = given.hostName;
-  const amount = money(given.amountCents);
+  const amount = money(given.amountCents, given.tip ? given.currency : undefined);
   if (given.tip) {
     return {
       subject: say(terms.tipRefundSubject, { amount, host }, language),
@@ -370,17 +374,17 @@ export function projectEndedEmail(said: ContributionEmailSaid, given: { giver: R
  * `callAt`: the start of the call it is for, when that can be read; `callUrl`: the call's results, when the tip
  * names a call.
  */
-export function newTipEmail(said: ContributionEmailSaid, given: { host: Receiver; giverName: string; amountCents: number; tipCents: number; callAt: Date | null; callUrl: string | null }): Mail {
+export function newTipEmail(said: ContributionEmailSaid, given: { host: Receiver; giverName: string; amountCents: number; tipCents: number; currency?: string; callAt: Date | null; callUrl: string | null }): Mail {
   const { own, terms, language } = said;
   const { row, text, when } = pen(said);
   const giver = given.giverName;
-  const amount = money(given.amountCents);
+  const amount = money(given.amountCents, given.currency);
   return {
     subject: say(own.newTipSubject, { giver, amount }, language),
     text: text(given.host, [
       row(
         given.callAt ? say(own.newTipCall, { giver, amount, when: when(given.host, given.callAt, own.newTipCall, PLAIN.newTipCall) }, language) : say(own.newTip, { giver, amount }, language),
-        say(terms.tipFeeYours, { fee: money(given.amountCents - given.tipCents), share: money(given.tipCents) }, language),
+        say(terms.tipFeeYours, { fee: money(given.amountCents - given.tipCents, given.currency), share: money(given.tipCents, given.currency) }, language),
       ),
       row(terms.hostHeld, terms.hostCanLetGo, terms.tipWithEarnings),
       ...(given.callUrl ? [say(own.theCall, { url: given.callUrl }, language)] : []),

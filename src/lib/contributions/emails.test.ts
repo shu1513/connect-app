@@ -463,9 +463,47 @@ describe("an English receiver's email is to the letter what it was before the se
     });
   });
 
+  it("a tip in Australian dollars reads \"A$\" in every amount of its four emails (plans/182, part 8)", async () => {
+    const tip = contributionOf({ kind: "tip", projectId: null, amountCents: 1000, tipCents: 953, callId: "call1", currency: "aud" });
+    const [receipt] = await written(ROWS, (tx) => emails.queueHoldEmail(tx, tip, { id: "pay1", amountCents: 1000, takeAt: AT }));
+    expect(receipt.subject).toBe("Your tip for Maya L.: A$10.00");
+    expect(receipt.text.split("\n\n")[1]).toBe(`A$10.00 is held on your card, through ${APP_NAME}: a tip for Maya L.. A payment fee of A$0.47 comes out of it, and Maya L. receives A$9.53.`);
+    const [news] = await written(ROWS, (tx) => emails.queueNewContributorEmail(tx, tip));
+    expect(news.subject).toBe("Sam Park sent you a tip of A$10.00");
+    expect(news.text.split("\n\n")[1]).toBe("Sam Park sent you a tip of A$10.00 for your call on Tuesday, December 1 at 8:15 AM EST. A payment fee of A$0.47 comes out of it, and A$9.53 is yours once the money has been taken.");
+    // (Without a call that can be read, the other sentence of the news: the same amounts.)
+    const [newsNoCall] = await written({ ...ROWS, calls: [] }, (tx) => emails.queueNewContributorEmail(tx, tip));
+    expect(newsNoCall.text.split("\n\n")[1]).toBe("Sam Park sent you a tip of A$10.00. A payment fee of A$0.47 comes out of it, and A$9.53 is yours once the money has been taken.");
+    const [letGo] = await written(ROWS, (tx) => emails.queueNothingChargedEmail(tx, tip, { id: "pay1", amountCents: 1000, authorisedAt: AT, endedHow: "cancelled" }));
+    expect(letGo.text.split("\n\n")[1]).toBe("The A$10.00 that was held on your card for your tip to Maya L. has been let go. Nothing was charged. You cancelled it.");
+    const [refund] = await written(ROWS, (tx) => emails.queueRefundEmail(tx, tip, { id: "r1", amountCents: 250 }));
+    expect(refund.subject).toBe("A$2.50 of your tip for Maya L. was paid back");
+    expect(refund.text.split("\n\n")[1].startsWith("A$2.50 of what you paid for your tip to Maya L. has been paid back to your card.")).toBe(true);
+    // Not one plain "$" is left in any of them.
+    for (const email of [receipt, news, newsNoCall, letGo, refund]) expect(`${email.subject}\n${email.text}`, email.key).not.toMatch(/(^|[^A])\$/);
+
+    // A tip in US dollars is written as it always was, whether its row names the money or not.
+    for (const kind of ["tip", "once", "monthly"]) {
+      const plain = contributionOf({ kind, projectId: kind === "tip" ? null : "p1", amountCents: 1000, tipCents: kind === "tip" ? 941 : null, callId: kind === "tip" ? "call1" : null });
+      const steps: Array<(tx: never, c: Contribution) => Promise<void>> = [
+        (tx, c) => emails.queueHoldEmail(tx, c, { id: "pay1", amountCents: 1000, takeAt: AT }),
+        (tx, c) => emails.queueNewContributorEmail(tx, c),
+        (tx, c) => emails.queueNothingChargedEmail(tx, c, { id: "pay1", amountCents: 1000, authorisedAt: AT, endedHow: "host_let_go" }),
+        (tx, c) => emails.queueRefundEmail(tx, c, { id: "r1", amountCents: 250 }),
+      ];
+      for (const [place, step] of steps.entries()) {
+        const before = await written(ROWS, (tx) => step(tx, plain));
+        expect(before, `${kind} ${place}`).toHaveLength(1);
+        expect(await written(ROWS, (tx) => step(tx, { ...plain, currency: "usd" } as Contribution)), `${kind} ${place}`).toEqual(before);
+        // A contribution to a project is in US dollars, whatever its row says: its emails do not change at all.
+        if (kind !== "tip") expect(await written(ROWS, (tx) => step(tx, { ...plain, currency: "aud" } as Contribution)), `${kind} ${place}`).toEqual(before);
+      }
+    }
+  });
+
   it("what the founder is told about $1,000 in 30 days stays English, as it was, whatever anyone's language", async () => {
     made.open = ["de"];
-    await emails.tellFounderOfLargeTotal(txOf({ ...ROWS, users: [{ ...HOST, language: "de" }, { ...GIVER, language: "de" }] }), { contributorId: "g1", hostId: "h1", countedCents: 120000, paymentId: "pay1" });
+    await emails.tellFounderOfLargeTotal(txOf({ ...ROWS, users: [{ ...HOST, language: "de" }, { ...GIVER, language: "de" }] }), { contributorId: "g1", hostId: "h1", counted: [{ currency: "usd", cents: 120000 }], paymentId: "pay1" });
     expect(made.founders).toEqual([
       {
         key: "contribution-1000:pay1",

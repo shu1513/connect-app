@@ -127,6 +127,59 @@ describe("the $1,000 rule", () => {
   it("uses the limits the rulebook names", () => {
     expect([CONTRIBUTION.minCents, CONTRIBUTION.maxCents, CONTRIBUTION.lineCents]).toEqual([500, 10_000_000, 100_000]);
   });
+
+  describe("each money counted by itself (plans/182, part 8)", () => {
+    const aud = (payment: PairPayment): PairPayment => ({ ...payment, currency: "aud" });
+    const usd = (payment: PairPayment): PairPayment => ({ ...payment, currency: "usd" });
+    it("the line for Australian dollars is the same number: exactly A$1,000.00 is not over, one cent more is", () => {
+      expect(waitFor([aud(taken("a", 60_000, 3)), aud(held("b", 40_000))], now)).toEqual({ countedCents: 100_000, counted: [{ currency: "aud", cents: 100_000 }], over: false, markHeld: [], thirtyDays: [] });
+      expect(waitFor([aud(taken("a", 60_000, 3)), aud(held("b", 40_001))], now)).toEqual({ countedCents: 100_001, counted: [{ currency: "aud", cents: 100_001 }], over: true, markHeld: ["b"], thirtyDays: ["a"] });
+      expect(waitFor([aud(taken("a", 100_000, 0))], now).over).toBe(false);
+      expect(waitFor([aud(taken("a", 100_001, 0))], now).over).toBe(true);
+    });
+    it("money in two moneys inside the 30 days counts as crossing the line, and their cents are never added", () => {
+      // US$900 and A$900: neither is over its own line, and together they are not "1,800" of anything.
+      const both = waitFor([usd(taken("us", 90_000, 10)), aud(held("au", 90_000))], now);
+      expect(both).toEqual({ countedCents: 90_000, counted: [{ currency: "usd", cents: 90_000 }, { currency: "aud", cents: 90_000 }], over: true, markHeld: ["au"], thirtyDays: ["us"] });
+      // The same for small amounts, and whichever of the two is held: the rule is about splitting, not about the sum.
+      expect(waitFor([aud(taken("au", 500, 1)), held("us", 500)], now)).toMatchObject({ countedCents: 500, over: true, markHeld: ["us"], thirtyDays: ["au"] });
+      // The largest of the moneys is what `countedCents` says, never their sum.
+      expect(waitFor([usd(taken("us", 30_000, 10)), aud(taken("au1", 50_000, 2)), aud(taken("au2", 20_000, 1))], now)).toMatchObject({ countedCents: 70_000, counted: [{ currency: "usd", cents: 30_000 }, { currency: "aud", cents: 70_000 }], over: true });
+    });
+    it("a money that no longer counts is not a second money: taken more than 30 days ago, or a hold that is gone", () => {
+      expect(waitFor([usd(taken("old", 90_000, 31)), aud(taken("au", 90_000, 1))], now)).toEqual({ countedCents: 90_000, counted: [{ currency: "aud", cents: 90_000 }], over: false, markHeld: [], thirtyDays: [] });
+      expect(waitFor([{ ...usd(held("gone", 90_000)), state: "other" }, aud(held("au", 90_000))], now)).toMatchObject({ counted: [{ currency: "aud", cents: 90_000 }], over: false, markHeld: [] });
+      // Still inside the 30 days, it is one.
+      expect(waitFor([usd(taken("inside", 90_000, 29.99)), aud(taken("au", 90_000, 1))], now).over).toBe(true);
+    });
+    it("`counted` lists each money once, in the order it was first met", () => {
+      expect(waitFor([aud(held("a", 100)), usd(held("b", 200)), aud(held("c", 300)), held("d", 400)], now).counted).toEqual([{ currency: "aud", cents: 400 }, { currency: "usd", cents: 600 }]);
+      expect(waitFor([], now)).toEqual({ countedCents: 0, counted: [], over: false, markHeld: [], thirtyDays: [] });
+    });
+    it("one money behaves exactly as before: named as US dollars or not named at all, and Australian dollars by the same sums", () => {
+      const cases: PairPayment[][] = [
+        [taken("a", 60_000, 3), taken("b", 40_000, 1)],
+        [taken("a", 60_000, 3), taken("b", 40_001, 1)],
+        [taken("a", 50_000, 2), held("b", 50_001)],
+        [held("a", 60_000), held("b", 60_000)],
+        [taken("old", 90_000, 31), taken("a", 20_000, 1)],
+        [taken("collected", 70_000, 10, { sent: true }), taken("new", 40_000, 0)],
+        [taken("long ago", 10_000, 45), taken("sent", 30_000, 5, { sent: true }), taken("waiting", 30_000, 4), taken("crossing", 80_000, 0)],
+        [taken("released", 60_000, 2, { released: true }), taken("b", 60_000, 1)],
+        [taken("a", 60_000, 3)],
+      ];
+      for (const [place, payments] of cases.entries()) {
+        const plain = waitFor(payments, now);
+        // The count is the plain sum of what counts, as it was before there were moneys.
+        const sum = payments.reduce((cents, payment) => cents + (payment.state === "held" || (payment.state === "taken" && payment.takenAt!.getTime() > now.getTime() - 30 * DAY) ? payment.amountCents : 0), 0);
+        expect(plain.countedCents, String(place)).toBe(sum);
+        expect(plain.over, String(place)).toBe(sum > 100_000);
+        expect(plain.counted, String(place)).toEqual([{ currency: "usd", cents: sum }]);
+        expect(waitFor(payments.map(usd), now), String(place)).toEqual(plain);
+        expect(waitFor(payments.map(aud), now), String(place)).toEqual({ ...plain, counted: [{ currency: "aud", cents: sum }] });
+      }
+    });
+  });
 });
 
 describe("which month is written down", () => {

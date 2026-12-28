@@ -321,7 +321,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
               return (
                 <li key={tip.id}>
                   <Link href={`/contributions/${tip.id}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
-                    {say(web.tipFor, { amount: moneyText(tip.amountCents), host: hostName }, language)}
+                    {say(web.tipFor, { amount: moneyText(tip.amountCents, tip.currency), host: hostName }, language)}
                   </Link>
                   <span className="ms-2 opacity-70">
                     {callStartsAt && (
@@ -333,7 +333,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
                       <Marked sentence={web.tipHeld} marks={when(row.payment.takeAt)} />
                     ) : state === "taken" ? (
                       row.payment.refundedCents > 0 ? (
-                        say(web.paidBack, { amount: moneyText(row.payment.refundedCents) }, language)
+                        say(web.paidBack, { amount: moneyText(row.payment.refundedCents, tip.currency) }, language)
                       ) : (
                         web.tipPaid
                       )

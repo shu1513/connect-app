@@ -29,6 +29,8 @@ export const TIP_WORDS = {
   other: "Or another amount, in dollars (from {smallest} to {largest})",
   /** Beside the box's button (which reads "Continue", the sign-in area's word). */
   nextPage: "The next page shows the payment fee and what {host} receives, before anything is paid.",
+  /** The same for a tip whose payment processing fee follows the card (plans/182, decision 12). */
+  nextPageByCard: "The card step shows the payment processing fee and what {host} receives, before anything is paid.",
   /** The small link in the box's place, for someone who has not rated the call: it opens the box. */
   link: "Send a thank-you",
   /** The box before the card step of a thank-you of $100.00 or more. */

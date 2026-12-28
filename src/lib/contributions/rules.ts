@@ -199,6 +199,8 @@ export type PairPayment = {
   sent: boolean;
   /** The founder released it: counting again never puts its 30 days back. */
   released: boolean;
+  /** The money of the payment (plans/182). Left out, it is US dollars. */
+  currency?: string;
 };
 
 /**
@@ -211,17 +213,25 @@ export type PairPayment = {
  * sent, which wait 30 days each from its own taking. A share whose sending is only written down
  * is "not sent" here: its sending is left alone, and it gets the later date in case Stripe
  * refuses. A wait never gets shorter by this: the caller only ever moves a date later.
+ *
+ * Each money is counted by itself, with the same number as its line (A$1,000.00), and cents of two moneys are never
+ * added (plans/182, part 8). The rule exists so that a large amount cannot be split: so money in two moneys inside
+ * the 30 days, which only a host's move to another country makes possible, counts as crossing the line.
+ * `counted` is what counts in each money; `countedCents` the largest of them (with one money, the sum as before).
  */
-export function waitFor(payments: PairPayment[], now: Date): { countedCents: number; over: boolean; markHeld: string[]; thirtyDays: string[] } {
-  let countedCents = 0;
+export function waitFor(payments: PairPayment[], now: Date): { countedCents: number; counted: Array<{ currency: string; cents: number }>; over: boolean; markHeld: string[]; thirtyDays: string[] } {
+  const sums = new Map<string, number>();
   for (const payment of payments) {
-    if (payment.state === "held") countedCents += payment.amountCents;
-    else if (payment.state === "taken" && payment.takenAt && payment.takenAt.getTime() > now.getTime() - CONTRIBUTION.windowMs) countedCents += payment.amountCents;
+    const counts = payment.state === "held" || (payment.state === "taken" && payment.takenAt !== null && payment.takenAt.getTime() > now.getTime() - CONTRIBUTION.windowMs);
+    if (counts) sums.set(payment.currency ?? "usd", (sums.get(payment.currency ?? "usd") ?? 0) + payment.amountCents);
   }
-  const over = countedCents > CONTRIBUTION.lineCents;
-  if (!over) return { countedCents, over, markHeld: [], thirtyDays: [] };
+  const counted = [...sums].map(([currency, cents]) => ({ currency, cents }));
+  const countedCents = Math.max(0, ...counted.map((sum) => sum.cents));
+  const over = countedCents > CONTRIBUTION.lineCents || counted.length > 1;
+  if (!over) return { countedCents, counted, over, markHeld: [], thirtyDays: [] };
   return {
     countedCents,
+    counted,
     over,
     markHeld: payments.filter((payment) => payment.state === "held").map((payment) => payment.id),
     thirtyDays: payments.filter((payment) => payment.state === "taken" && !payment.sent && !payment.released).map((payment) => payment.id),

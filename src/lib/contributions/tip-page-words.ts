@@ -34,6 +34,12 @@ export const TIP_PAGE_WORDS = {
   /** The button that says yes in the box that asks once more before a tip of $100.00 or more. (Its "Cancel" is the area "notify"'s.) */
   confirm: "Confirm",
 
+  // ---- The card step of a tip whose payment processing fee follows the card (plans/182, decision 12).
+  /** The button under the card while the fee is not known yet. Nothing is held by it: the next press does that. */
+  seeFee: "Continue",
+  /** Stripe could not be asked about the card that was typed. */
+  feeNotKnown: "We could not read your card just now. Please try again.",
+
   // ---- The tip's own page, after the card step.
   heading: "My tip for {host}",
   complete: "This tip is complete.",

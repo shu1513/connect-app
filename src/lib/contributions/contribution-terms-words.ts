@@ -56,6 +56,8 @@ export const CONTRIBUTION_TERMS = {
   leadMonthly: "{amount} every month, to <project>{host}'s project</project>. It supports the project; it does not buy a call or any promised reward.",
   /** `reaches`: what the host receives of the tip. `fee`: the payment fee that comes out of it. */
   tipLead: "{amount}, once: a tip for <call>your call with {host}</call>. Of it, {reaches} is for {host} and {fee} is the payment fee. It is a thank-you; it does not buy a call or any promised reward.",
+  /** The same while what the host receives is not known yet: a tip whose fee follows the card, before its card step (plans/182, decision 12). */
+  tipLeadNoCard: "{amount}, once: a tip for <call>your call with {host}</call>. It is a thank-you; it does not buy a call or any promised reward.",
   /** A monthly contribution that waits while one of the two accounts is paused. */
   accountPaused:
     "This monthly contribution is paused, because one of the two accounts was paused. No new payment is started while it is paused. When that pause is over it carries on by itself, and the months in between are never charged; we write to you when that happens. You can stop it at any time.",

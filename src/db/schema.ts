@@ -853,6 +853,12 @@ export const siteSwitches = pgTable("site_switches", {
   /** The account IDs of the hosts the founder named for it, separated by commas. Only read when ownCurrency is "named". */
   ownCurrencyHosts: text("own_currency_hosts").notNull().default(""),
   /**
+   * A tip in US dollars at the exact payment processing fee of the card that pays it (plans/182, decision 12).
+   * Born off: a US-dollar tip keeps one rate for every card until the founder opens this, with the agreements that
+   * say so. A tip in a host's own money always goes by the card.
+   */
+  tipCardFee: boolean("tip_card_fee").notNull().default(false),
+  /**
    * No longer read (the founder's decision of 6 December 2026): a call now of a host who charges is always paid for
    * after the call (plans/85-call-now-pay-after.md), with no switch. The column stays so that no database step is
    * needed for taking a tick box away.
@@ -3504,6 +3510,8 @@ export const contributionPayments = pgTable(
     feePercentBps: integer("fee_percent_bps").notNull(),
     feeFixedCents: integer("fee_fixed_cents").notNull(),
     feeForeignCardBps: integer("fee_foreign_card_bps").notNull(),
+    /** In place of `feeForeignCardBps` for a card from the European Economic Area (a tip for a host in Gibraltar, plans/182, decision 12); null where there is no such rate. */
+    feeNearCardBps: integer("fee_near_card_bps"),
     /**
      * The host's country when this payment is made in the host's own name (plans/78, part 4: a tip for a host in
      * one of the six countries); null for every other payment. As `sellerCountry` on a call's payment.

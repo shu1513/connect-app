@@ -73,6 +73,8 @@ export type Switches = {
    */
   ownCurrency: MembershipsSwitch;
   ownCurrencyHosts: string[];
+  /** A tip in US dollars at the exact fee of the card that pays it (plans/182, decision 12). Off until the founder opens it. */
+  tipCardFee: boolean;
   /**
    * The networks whose videos are shown as posts (plans/103-new-videos-as-posts.md, C14). Born empty, and empty
    * also where no switch has been saved yet: nothing is read from a network and no post is shown anywhere until
@@ -141,6 +143,7 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     // A price in the host's own money is closed until the founder opens it: no row yet means off, like the column's own default.
     ownCurrency: asPosition(row?.ownCurrency),
     ownCurrencyHosts: (row?.ownCurrencyHosts ?? "").split(",").filter(Boolean),
+    tipCardFee: row?.tipCardFee ?? false,
     // Posts from YouTube are on unless the founder unticked it: no row yet means "youtube", like the column's own default.
     postsNetworks: readNetworks(row ? row.postsNetworks : "youtube"),
     textPosts: row?.textPosts ?? false,
@@ -176,6 +179,7 @@ export async function setSwitches(values: Partial<Omit<Switches, "pageVisitsOnAt
     ...(values.sixCountriesOff !== undefined ? { sixCountriesOff: values.sixCountriesOff } : {}),
     ...(values.ownCurrency !== undefined ? { ownCurrency: asPosition(values.ownCurrency) } : {}),
     ...(values.ownCurrencyHosts !== undefined ? { ownCurrencyHosts: [...new Set(values.ownCurrencyHosts)].join(",") } : {}),
+    ...(values.tipCardFee !== undefined ? { tipCardFee: values.tipCardFee } : {}),
     ...(values.postsNetworks !== undefined ? { postsNetworks: readNetworks(values.postsNetworks.join(",")).join(",") } : {}),
     ...(values.textPosts !== undefined ? { textPosts: values.textPosts } : {}),
     ...(values.postResults !== undefined ? { postResults: values.postResults } : {}),

@@ -19,6 +19,7 @@ import {
   waitingTitle,
   type ContributionSaid,
 } from "@/lib/contributions/contribution-page";
+import { feeFollowsCard } from "@/lib/contributions/charge";
 import { contributionSaid } from "@/lib/contributions/contribution-said";
 import { contributionFor, secretToPay, tooLateForItsMonth } from "@/lib/contributions/start";
 import { paymentRows, stateOf, type PaymentRow } from "@/lib/contributions/views";
@@ -88,7 +89,10 @@ export default async function ContributionPage(props: PageProps<"/contributions/
   const hostName: NameIn = profile?.displayName ?? ((inside) => contributionSaid(inside).shared.theHost);
   const monthly = contribution.kind === "monthly";
   const tip = contribution.kind === "tip";
-  const tipCents = contribution.tipCents ?? contribution.amountCents;
+  // What of a tip reaches the host. Not known while a tip whose fee follows the card still waits for its first
+  // card (plans/182, decision 12): the card step says it, and it is written down when the hold is placed.
+  const first = rows[0]?.payment;
+  const tipCents = tip && first && feeFollowsCard(first) && !first.authorisedAt ? null : (contribution.tipCents ?? contribution.amountCents);
   const projectName: NameIn = project?.name ?? ((inside) => contributionSaid(inside).own.theProject);
 
   // The one payment that waits for this person's card, if any: at the card step, after a failure, or for the bank's confirmation.
@@ -110,7 +114,7 @@ export default async function ContributionPage(props: PageProps<"/contributions/
       {/* A tip: also how it is divided, whatever became of it. What was taken, cancelled or paid back is said below. */}
       <p className="mt-1 text-sm" data-tip-lead={tip ? true : undefined}>
         <Linked
-          parts={leadParts({ kind: contribution.kind, amountCents: contribution.amountCents, tipCents, hostName }, said)}
+          parts={leadParts({ kind: contribution.kind, amountCents: contribution.amountCents, tipCents, hostName, currency: contribution.currency }, said)}
           links={{
             call: contribution.callId ? underlined(`/calls/${contribution.callId}/results`) : null,
             project: profile ? underlined(`/h/${profile.handle}/project`) : null,
@@ -148,7 +152,7 @@ export default async function ContributionPage(props: PageProps<"/contributions/
           ) : (
             <>
               <p className="mt-2">
-                <Sentence parts={cardStepParts({ amountCents: waiting.amountCents, monthly }, said)} />
+                <Sentence parts={cardStepParts({ amountCents: waiting.amountCents, monthly, currency: waiting.currency }, said)} />
               </p>
               {waiting.cardStepExpiresAt && (
                 <p className="mt-2 opacity-80">
@@ -161,7 +165,7 @@ export default async function ContributionPage(props: PageProps<"/contributions/
                 </p>
               )}
               {read.secret ? (
-                <ContributionCardForm contributionId={contribution.id} paymentId={waiting.id} clientSecret={read.secret.clientSecret} publishableKey={stripePublishableKey()} button={holdButton(waiting.amountCents, said)} said={cardFormSaid(said)} />
+                <ContributionCardForm contributionId={contribution.id} paymentId={waiting.id} clientSecret={read.secret.clientSecret} publishableKey={stripePublishableKey()} button={holdButton(waiting.amountCents, said, waiting.currency)} said={cardFormSaid(said)} byCard={tip && feeFollowsCard(waiting) ? { amountCents: waiting.amountCents, currency: waiting.currency } : undefined} />
               ) : !read.reached ? (
                 <p role="alert" className="mt-4 rounded border border-red-600 p-3">
                   {own.notReached}
@@ -237,12 +241,13 @@ function PaymentLine({ row, contributionId, monthly, hostName, said }: { row: Pa
       refundUnderWayCents: row.refundUnderWayCents,
       disputed: payment.dispute === "open" || payment.dispute === "lost",
       hostName,
+      currency: payment.currency,
     },
     said,
   );
   return (
     <li className="rounded border border-neutral-300 p-3" data-payment={state}>
-      <p className="font-medium">{paymentTitle({ amountCents: payment.amountCents, number: payment.number, monthly }, said)}</p>
+      <p className="font-medium">{paymentTitle({ amountCents: payment.amountCents, number: payment.number, monthly, currency: payment.currency }, said)}</p>
       {line.paragraphs.map((parts, place) => (
         <p key={place} className="mt-1">
           <Sentence parts={parts} />

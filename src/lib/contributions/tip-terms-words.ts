@@ -32,6 +32,20 @@ export const TIP_TERMS_WORDS = {
   keepsNothing: "{app} keeps nothing of your tip.",
   /** A host in a country where the card is charged in her own name. */
   stripePrice: "The payment fee is Stripe's price in the host's country for a card from another country.",
+  /**
+   * A tip whose payment processing fee follows the card that pays it (plans/182-a-hosts-own-currency.md, decision
+   * 12; the wording `TIP_WORDING_BY_CARD` names). In place of `feeOut` and the sentence after it: what the host
+   * receives is not known before the card is, so it is said at the card step.
+   */
+  feeByCard: "The payment processing fee of your card comes out of it. The card step shows the fee and what {host} receives before you confirm.",
+  /** After `feeByCard`, in the same paragraph. */
+  takesNoFee: "{app} takes no fee.",
+  /**
+   * At the card step, once the card is known and before the last press: what is agreed to is the amount shown
+   * here. The content is the founder's (27 December 2026): the person who tips sees that the whole difference is
+   * the card's fee, and that none of it goes to the app.
+   */
+  onCard: "{host} receives {reaches}. {app} takes no fee: the {fee} is the payment processing fee.",
   held: "The amount is first only held on your card, normally for three days, and taken after that. Until it is taken you can cancel and pay nothing.",
   bank: "A bank can make that time shorter for a card. You are always shown, and sent by email, the real moment your money is taken.",
   whatItIs: "A tip is a thank-you for a call that has taken place. It does not buy another call or any promised reward, and it is not a donation to a charity.",

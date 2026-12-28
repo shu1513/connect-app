@@ -166,6 +166,8 @@ export async function queueHoldEmail(tx: Tx, contribution: Contribution, payment
       amountCents: payment.amountCents,
       // The tip is what the giver pays; the payment fee comes out of it (plans/117-tip-fee-out-of-the-tip.md).
       tipCents: contribution.tipCents ?? payment.amountCents,
+      // A tip is written in its own money, the money of its call (plans/182, part 8).
+      currency: contribution.currency,
       takeAt: payment.takeAt,
       url: contributionPage(contribution),
     }),
@@ -202,6 +204,7 @@ export async function queueNothingChargedEmail(tx: Tx, contribution: Contributio
       giver,
       hostName,
       amountCents: payment.amountCents,
+      currency: contribution.currency,
       // The word the database keeps for how the payment ended stays as it is kept: its sentence is looked up when the email is written.
       endedHow: payment.endedHow,
       goesOn: goesOn ? (contribution.accountPausedAt ? "paused" : "usual") : null,
@@ -218,7 +221,7 @@ export async function queueRefundEmail(tx: Tx, contribution: Contribution, refun
   await queueEmail(tx, {
     to: giver.email,
     key: `contribution-refund:${refund.id}`,
-    ...refundEmail(await parts.said(giver), { tip: contribution.kind === "tip", giver, hostName, amountCents: refund.amountCents, url: contributionPage(contribution) }),
+    ...refundEmail(await parts.said(giver), { tip: contribution.kind === "tip", giver, hostName, amountCents: refund.amountCents, currency: contribution.currency, url: contributionPage(contribution) }),
   });
 }
 
@@ -312,6 +315,7 @@ export async function queueNewContributorEmail(tx: Tx, contribution: Contributio
         // The tip as the customer gave it; what is hers is that less the payment fee (plans/117-tip-fee-out-of-the-tip.md).
         amountCents: contribution.amountCents,
         tipCents: contribution.tipCents ?? contribution.amountCents,
+        currency: contribution.currency,
         callAt: call?.startsAt ?? null,
         callUrl: contribution.callId ? `${appUrl()}/calls/${contribution.callId}/results` : null,
       }),
@@ -332,7 +336,10 @@ export async function queueNewContributorEmail(tx: Tx, contribution: Contributio
  *
  * Only the founder reads this one: it stays English, written here.
  */
-export async function tellFounderOfLargeTotal(tx: Tx, input: { contributorId: string; hostId: string; countedCents: number; paymentId: string }): Promise<void> {
+export async function tellFounderOfLargeTotal(tx: Tx, input: { contributorId: string; hostId: string; /** What counts, in each money by itself (plans/182, part 8): one money for nearly everyone. */ counted: Array<{ currency: string; cents: number }>; paymentId: string }): Promise<void> {
+  // One money, in US dollars: the sentence as it always was. Two moneys are named one after the other, never added.
+  const paid = input.counted.map((sum) => money(sum.cents, sum.currency)).join(" and ");
+  const twoMoneys = input.counted.length > 1;
   const people = await tx.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, [input.contributorId, input.hostId]));
   const name = (id: string) => people.find((person) => person.id === id)?.name ?? "someone";
   await tellFounders(tx, {
@@ -340,7 +347,7 @@ export async function tellFounderOfLargeTotal(tx: Tx, input: { contributorId: st
     key: `contribution-1000:${input.paymentId}`,
     subject: `Contributions and tips over $1,000 in 30 days: ${name(input.contributorId)} to ${name(input.hostId)}`,
     text:
-      `${name(input.contributorId)} has paid ${money(input.countedCents)} to ${name(input.hostId)} in contributions and tips in the last 30 days, counting money that was taken and holds that are in place. That is over $1,000.\n\n` +
+      `${name(input.contributorId)} has paid ${paid} to ${name(input.hostId)} in contributions and tips in the last 30 days, counting money that was taken and holds that are in place. ${twoMoneys ? "That is money in two currencies, which counts as over the line of 1,000." : input.counted[0]?.currency === "usd" ? "That is over $1,000." : `That is over ${money(100_000, input.counted[0]?.currency ?? "usd").replace(/\.00$/, "")}.`}\n\n` +
       `Each of those payments waits 30 days from its taking before the host can collect it. You can hold one back longer, or release it sooner, each with a reason: ${appUrl()}/admin/projects\n`,
   });
 }
