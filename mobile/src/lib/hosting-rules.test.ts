@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, countryStartOf, guidedAfter, guidedEnd, moneyChoicesOf, moneyKeptOf, moneyStartOf, notesFitMoney, priceLabelOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
+import { applyBody, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, countryStartOf, guidedAfter, guidedEnd, moneyChoicesOf, moneyKeptOf, priceKeptOf, moneyStartOf, notesFitMoney, priceLabelOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -332,6 +332,12 @@ describe("the form", () => {
     expect(moneyKeptOf(hers, "", "usd")).toBe("usd");
     expect(moneyKeptOf(hers, "", null)).toBe("aud");
     expect(moneyKeptOf(fixed, "", "usd")).toBeNull();
+    // Her typing stays while the money of her saved price is the same; a change of country that wrote a new price
+    // in another money starts the field from the price on file (plans/182, part 11).
+    expect(priceKeptOf(hers, hers, "40")).toBe("40");
+    expect(priceKeptOf(null, hers, "40")).toBe("40");
+    const moved = withMoney({ currency: "usd", choices: [], byCountry: {} }, { profile });
+    expect(priceKeptOf(hers, moved, "40")).toBe(moved.form.price.start);
     expect(moneyKeptOf(withMoney(), "US", "aud")).toBeNull();
     // Her fee and her top price are said of her saved money only.
     expect(notesFitMoney(hers, "aud")).toBe(true);

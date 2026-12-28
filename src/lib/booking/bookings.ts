@@ -1275,6 +1275,10 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
       const offer = await offerOf(booking.hostId, tx);
       // A request whose card step is finished must reach her, also before Stripe has approved her (plans/176, part 2).
       if (!offer || !(isOrdinaryRequest(booking) ? offer.takesRequests : offer.canTakePaid)) return end("the host can no longer be booked");
+      // Nor in another money than her price is in now (plans/182, part 11): she changed her country while this card
+      // form was open, and the money of her price with it. A change of country ends the requests that wait for
+      // her; this one had not been sent yet. Its customer asks again at the new price.
+      if (offer.currency !== asPriceCurrency(booking.currency)) return end("the host can no longer be booked");
       // The deadlines come from the terms fixed on this request, so the time is checked against those
       // same terms, not against whatever the host's settings are now.
       const asAsked = { ...offer, pricePer15Cents: booking.pricePer15Cents, currency: asPriceCurrency(booking.currency), freeCancelMinutes: booking.freeCancelMinutes, breakMinutes: booking.breakMinutes };

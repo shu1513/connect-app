@@ -194,6 +194,16 @@ export function moneyKeptOf(hosting: AppHosting, country: string, was: string | 
   return moneyChoicesOf(hosting, country).some((one) => one.value === was) ? was : moneyStartOf(hosting, country);
 }
 
+/**
+ * The price of a form that is kept while the answer is read anew: what she typed. Unless the money of her saved
+ * price changed on the server meanwhile (a change of country wrote a new price in US dollars, plans/182, part 11):
+ * then the field starts from the price on file, never the old number under the new money.
+ */
+export function priceKeptOf(before: AppHosting | null, fresh: AppHosting, typed: ProfileForm["price"]): ProfileForm["price"] {
+  const money = (hosting: AppHosting) => hosting.form.price.money?.currency ?? "usd";
+  return before !== null && money(before) !== money(fresh) ? fresh.form.price.start : typed;
+}
+
 /** Whether what the server says about her saved price (her fee, her own top price) is about the money now chosen: not while another one is picked. */
 export const notesFitMoney = (hosting: AppHosting, priceCurrency: string | null): boolean => priceCurrency === null || priceCurrency === (hosting.form.price.money?.currency ?? priceCurrency);
 

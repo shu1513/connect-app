@@ -6,7 +6,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
-import { applyBody, asksPriceFor, changeBody, countryBody, countryNoteOf, guidedAfter, isHosting, isStripePayoutPage, moneyChoicesOf, moneyKeptOf, moneyStartOf, notesFitMoney, priceLabelOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
+import { applyBody, asksPriceFor, changeBody, countryBody, countryNoteOf, guidedAfter, isHosting, isStripePayoutPage, moneyChoicesOf, moneyKeptOf, moneyStartOf, priceKeptOf, notesFitMoney, priceLabelOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { PressLine } from "@/hosting/press-line";
@@ -99,13 +99,16 @@ export default function HostProfileScreen() {
           if (!confirmed.current) void askOpening();
           setApplied(true);
           setDone((now) => now ?? words);
-        } else
+        } else {
+          // (The answer before this one: what the price field was drawn from.)
+          const before = latest.current.page;
           setForm((now) => {
             if (!(keep && now)) return startOf(fresh);
             const country = fresh.form.countries.some((one) => one.value === now.country) ? now.country : "";
             // The money of her price is kept only while the bar still offers it (plans/182, part 4).
-            return { ...now, agreed: false, country, priceCurrency: moneyKeptOf(fresh, country, now.priceCurrency) };
+            return { ...now, agreed: false, country, price: priceKeptOf(before, fresh, now.price), priceCurrency: moneyKeptOf(fresh, country, now.priceCurrency) };
           });
+        }
         setPage(fresh);
         setProblem(null);
         return true;

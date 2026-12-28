@@ -10,8 +10,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * Australian account, with Australia's fee terms for Australian dollars, exactly as before he moved.
  *
  * The database is stood in for: a read gives the rows kept for the table it asks, and the tables that were asked
- * are kept. Whether Stripe then holds and takes such a payment through the old account is checked for real in
- * scripts/own-currency-check.ts and scripts/host-way-call-check.ts.
+ * are kept. Whether Stripe then holds such a payment through the old account is checked for real in section 13 of
+ * scripts/own-currency-check.ts (Tom moves from Sydney to London).
  */
 const world = vi.hoisted(() => ({ rows: new Map<unknown, unknown[]>(), asked: [] as unknown[] }));
 
@@ -43,7 +43,7 @@ vi.mock("@/lib/membership/cards", () => ({ keepTypedCardForCall: async () => und
 vi.mock("@/lib/safety/may-act", () => ({ mayStillAct: async () => true }));
 
 import { db, schema } from "@/db";
-import { oldPlaceFor, paymentTermsOfCall } from "./hold";
+import { NoPlaceForMoneyError, oldPlaceFor, paymentTermsOfCall } from "./hold";
 import { MoneyError } from "./operations";
 import { paymentTermsFor } from "./pay-way";
 import { CALL_REFUSALS } from "./refusal-words";
@@ -104,14 +104,14 @@ describe("a call in Australian dollars, written after Tom moved from Sydney to L
         () => null,
         (error: unknown) => error,
       );
-      expect(refused).toBeInstanceOf(MoneyError);
+      expect(refused).toBeInstanceOf(NoPlaceForMoneyError);
       expect((refused as MoneyError).sentence).toBe(CALL_REFUSALS.noLongerPaid);
     }
   });
 
   it("and for a host with no page at all it is refused the same way", async () => {
     stand({ place: null });
-    await expect(paymentTermsOfCall(tx, "call-1")).rejects.toBeInstanceOf(MoneyError);
+    await expect(paymentTermsOfCall(tx, "call-1")).rejects.toBeInstanceOf(NoPlaceForMoneyError);
   });
 });
 

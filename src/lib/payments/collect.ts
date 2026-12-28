@@ -193,7 +193,7 @@ export async function disputeMessageWaiting(reader: Reader = db): Promise<boolea
 type StartedTransfer = StartedOperation<TransferParams> & { paymentId: string };
 
 /** The figures beside the button, as a press carries them back: what is sent and the charge, in the cents of the books. */
-export const seenOf = (figures: { sendCents: number; feeCents: number }): string => `${figures.sendCents}:${figures.feeCents}`;
+export const seenOf = (figures: { sendCents: number; feeCents: number; currency?: string }): string => `${figures.currency ?? "usd"}:${figures.sendCents}:${figures.feeCents}`;
 
 /** What starts a collection. */
 export type CollectionInput = {
@@ -207,7 +207,8 @@ export type CollectionInput = {
    * charge grows with the amount and she confirms exact figures (plans/182, decision 9): if the figures are others
    * once her shares are locked (a second call became ready meanwhile), nothing is accepted and she reads the new
    * ones first. In US dollars the charge is the same 25 cents whatever is ready, and a press takes what is ready,
-   * as it always did. A phone app from before sends none: its press is taken as before.
+   * as it always did; but never US dollars for a press that showed another money, nor the other way round. A
+   * phone app from before sends none: its press is taken as before.
    */
   seen?: string | null;
   /**
@@ -468,10 +469,13 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
       // (Only the US-dollar charge is the same 25 cents every time: for another money the sentence names no amount.)
       throw new MoneyError(mine.length === 0 ? COLLECT_REFUSALS.nothing : moneyOfShares(mine) === "usd" ? COLLECT_REFUSALS.tooLittle : COLLECT_REFUSALS.tooLittleForCharge);
     }
-    // The figures she confirmed are the figures that are taken (see `seen` above).
-    if (input.seen != null && moneyOfShares(mine) !== "usd") {
-      const now_ = { sendCents: amounts.reduce((sum, one) => sum + one.amountCents, 0), feeCents: amounts.reduce((sum, one) => sum + one.payoutFeeCents, 0) };
-      if (input.seen !== seenOf(now_)) throw new MoneyError(COLLECT_REFUSALS.changed);
+    // The figures she confirmed are the figures that are taken (see `seen` above). The money is part of them
+    // (plans/182, part 11): after a move she can have Australian dollars ready in the account she left and US
+    // dollars in the new one, and a press beside one of them never sends the other.
+    if (input.seen != null) {
+      const money = moneyOfShares(mine);
+      const now_ = { sendCents: amounts.reduce((sum, one) => sum + one.amountCents, 0), feeCents: amounts.reduce((sum, one) => sum + one.payoutFeeCents, 0), currency: money };
+      if ((money !== "usd" || !input.seen.startsWith("usd:")) && input.seen !== seenOf(now_)) throw new MoneyError(COLLECT_REFUSALS.changed);
     }
 
     // Where this place's money goes. What Connect holds goes to the account linked to her while she is in one of

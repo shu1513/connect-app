@@ -25,7 +25,7 @@ import { membershipsOnFor } from "@/lib/safety/switches";
 import { giveUpInStep, letHoldGo } from "./charge";
 import { queueLowerPriceEmail, queueOfferOffEmail } from "./emails";
 import { endInvitation } from "./join";
-import { agreedMoney, lockCalendar, lockMembership, lockMonth } from "./locks";
+import { agreedInOtherMoney, agreedMoney, lockCalendar, lockMembership, lockMonth } from "./locks";
 import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 import { hostMinutes } from "./room";
 import { lengthFor, loweredMembers, MembershipError, monthTotalCents, NO_MORE_OFFER, offerWhy, refusalOf, why, whyText, type Why } from "./rules";
@@ -229,6 +229,10 @@ async function applyToMembers(tx: Tx, hostId: string, what: { termsChanged: bool
         // A payment that is still open: cancelled, and the member paused at once.
         if (await giveUpInStep(tx, { membership, month }, "given_up", now, "offer_off")) letGo.push(month.id);
       } else {
+        // (A member the move already stopped, whose price is in another money than her membership of today,
+        // keeps that stop and its email, plans/182, part 11: not told a second time, and never that they can
+        // keep theirs.)
+        if (membership.offerStoppedAt && (await agreedInOtherMoney(tx, membership))) continue;
         // A month that has started goes on to its end. Its renewal is stopped, with a mark of its own that only
         // the member can take back ("Keep my membership", once the membership is on again): switching it
         // on again charges nobody by itself. An open offer of less time is closed, and so is one of more time.

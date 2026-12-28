@@ -57,6 +57,10 @@ export async function priceCurrencyChoices(reader: Reader, host: { userId: strin
   if (ofCountry.length < 2) return [];
   if (!(await ownCurrencyOnFor(host.userId, reader))) return [];
   if (await hasMoneyPromise(reader, host.userId)) return [];
+  // Nor while a move is open (plans/182, part 11): it was started with the money her price had, and the switch,
+  // which can come with nobody there, has a price for that money only.
+  const [moving] = await reader.select({ one: sql<number>`1` }).from(schema.hostMoves).where(and(eq(schema.hostMoves.userId, host.userId), isNull(schema.hostMoves.endedAt))).limit(1);
+  if (moving) return [];
   return barOrder(ofCountry);
 }
 
