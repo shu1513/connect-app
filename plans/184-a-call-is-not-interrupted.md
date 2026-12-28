@@ -56,7 +56,8 @@ that asks, presses its button once, and lands on the call's own page with the st
 - Every other answer counts at once in a call too: signed out somewhere else, or somebody else signed in. Also
   when one answer says both "too old" and "nobody is signed in": who is signed in comes first.
 - The answer that waited is kept. If the server cannot be reached when she leaves the call's screens, the kept
-  answer counts, so a bad connection at that moment does not lose the question.
+  answer counts, so a bad connection at that moment does not lose the question. Only for the same person, still
+  signed in: after a sign-out on that phone it is dropped (found by the automatic security check of the commit).
 - The rule is `waitsForCall` and the count is `callHold`, both in `mobile/src/lib/opening-rules.ts` and tested
   there. A screen says it is one of them with `useCallScreen()` (`mobile/src/lib/opening.tsx`).
 - The app's address for the connection notes is a safety address now, like the call's live state.

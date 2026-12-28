@@ -238,6 +238,33 @@ describe("what the app shows when it opens", () => {
       }
     });
 
+    it("what waited is dropped when the person it waited for is no longer the one here", () => {
+      const someoneElse = { kind: "ready", start: { ...start, me: { ...ada, id: "u2" } } } as const;
+      // Signed out on this phone after the call, or somebody else signed in, and then no connection.
+      for (const now of [signedOut(inApp), someoneElse, { kind: "asking" }] as Opening[]) {
+        // (An answer that names a person. A bare "this copy is too old" names nobody: see below.)
+        for (const held of [owesTerms, tooOld]) {
+          const hold = inCall();
+          expect(waits(hold, inApp, held)).toBe(true);
+          expect(hold.leave()).toBe(true);
+          expect(hold.settle(now, lost, false)).toBe(lost);
+          // And it is gone for good.
+          expect(hold.settle(inApp, lost, false)).toBe(lost);
+        }
+      }
+      // "This copy is too old", said without a person, is about the copy: it counts for whoever is in the app then,
+      // and shows nothing of anybody. Not for a phone where nobody is signed in: that one hears it when it next asks.
+      const bare = inCall();
+      expect(waits(bare, inApp, refusedTooOld)).toBe(true);
+      expect(bare.leave()).toBe(true);
+      expect(bare.settle(someoneElse, lost, false)).toBe(refusedTooOld);
+      expect(openingAfter(someoneElse, refusedTooOld)).toEqual({ kind: "update", message: "Please update." });
+      const nobody = inCall();
+      expect(waits(nobody, inApp, refusedTooOld)).toBe(true);
+      expect(nobody.leave()).toBe(true);
+      expect(nobody.settle(signedOut(inApp), lost, false)).toBe(lost);
+    });
+
     it("a newer answer of the server's takes the place of the one that waited", () => {
       const hold = inCall();
       expect(waits(hold, inApp, tooOld)).toBe(true);

@@ -170,7 +170,8 @@ export type CallHold = {
   /**
    * What an answer that just came in counts as. Null: it waits, and changes nothing. Otherwise the answer to go by,
    * which is the one that came in, with one exception: the server could not be reached, an answer waits, and no call
-   * screen holds it back any more. Then the one that waited counts, so that it is not lost to a bad connection.
+   * screen holds it back any more. Then the one that waited counts, so that it is not lost to a bad connection
+   * (only while the same person is still signed in and in the app).
    * `fromCall`: the call's screen itself asked, because the server refused it; that answer never waits, so a screen
    * that cannot go on still leads to the update or the terms.
    */
@@ -201,7 +202,9 @@ export function callHold(): CallHold {
       if (waited === null || screens > 0) return answer;
       const kept = waited;
       waited = null;
-      return kept;
+      // Only for the very person it waited for, still signed in and in the app. Signed out on this phone meanwhile,
+      // or somebody else signed in: what waited was about someone who is no longer here, and is dropped.
+      return waitsForCall(now, kept) ? kept : answer;
     },
   };
 }
