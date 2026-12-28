@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AT_CONNECT, choosePlace, placeKeyOf, placesInOrder, stillThePlace } from "./collect-place";
+import { accountOfPlaceKey, AT_CONNECT, choosePlace, placeKeyOf, placesInOrder, stillThePlace } from "./collect-place";
 
 const day = (n: number) => new Date(Date.UTC(2026, 10, n));
 type Share = { id: string; place: string | null; paidAt: Date | null };
@@ -106,5 +106,37 @@ describe("the chosen place, looked at again with the shares locked", () => {
   it("does not stand when the chosen place has nothing left and another has", () => {
     expect(stillThePlace([{ key: "acct_au" }], { key: AT_CONNECT, passedOver: [] })).toBe(false);
     expect(stillThePlace([{ key: "acct_sg" }], { key: AT_CONNECT, passedOver: ["acct_sg"] })).toBe(false);
+  });
+});
+
+describe("one collection is counted in one money (plans/182, part 9)", () => {
+  const sydney = { country: "AU", accountId: "acct_sydney" };
+
+  it("a payment in US dollars keeps the place it always had: the account", () => {
+    expect(placeKeyOf({ sellerCountry: "AU", sellerAccountId: "acct_sydney", currency: "usd" }, sydney)).toBe("acct_sydney");
+    expect(placeKeyOf({ sellerCountry: "AU", sellerAccountId: "acct_sydney" }, sydney)).toBe("acct_sydney");
+    expect(placeKeyOf({ sellerCountry: null, sellerAccountId: null, currency: "usd" }, sydney)).toBe(AT_CONNECT);
+  });
+
+  it("a payment in her own money is a place of its own in the same account, and the account is read back from it", () => {
+    const key = placeKeyOf({ sellerCountry: "AU", sellerAccountId: "acct_sydney", currency: "aud" }, sydney);
+    expect(key).toBe("acct_sydney|aud");
+    expect(accountOfPlaceKey(key!)).toBe("acct_sydney");
+    expect(accountOfPlaceKey("acct_sydney")).toBe("acct_sydney");
+    // (An account that cannot be known is still no place.)
+    expect(placeKeyOf({ sellerCountry: "AU", sellerAccountId: null, currency: "aud" }, { country: "GB", accountId: "acct_london" })).toBeNull();
+  });
+
+  it("shares in two moneys in one account are two places, the one with the oldest money first", () => {
+    const shares = [
+      { id: "a", payment: { sellerCountry: "AU", sellerAccountId: "acct_sydney", currency: "aud" }, at: new Date("2026-12-20T00:00:00Z") },
+      { id: "b", payment: { sellerCountry: "AU", sellerAccountId: "acct_sydney", currency: "usd" }, at: new Date("2026-12-10T00:00:00Z") },
+      { id: "c", payment: { sellerCountry: "AU", sellerAccountId: "acct_sydney", currency: "aud" }, at: new Date("2026-12-21T00:00:00Z") },
+    ];
+    const places = placesInOrder(shares, (share) => placeKeyOf(share.payment, sydney), (share) => share.at);
+    expect(places.map((place) => [place.key, place.shares.map((share) => share.id)])).toEqual([
+      ["acct_sydney", ["b"]],
+      ["acct_sydney|aud", ["a", "c"]],
+    ]);
   });
 });

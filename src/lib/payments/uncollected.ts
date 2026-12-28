@@ -419,7 +419,8 @@ export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<
     const ownAccount = view.ownAccount;
     const sentTo = await accountOfCollection(tx, collection.id);
     const country = sentTo ? await countryOfAccount(tx, tried.hostId, sentTo.accountId) : null;
-    const money = (cents: number) => (cents > 0 ? `${ownAccount ? "US" : ""}${formatMoney(cents)}` : null);
+    // (A collection of payments in her own money, plans/182, part 9: every amount is in that money, written as it is, "A$76.33".)
+    const money = (cents: number) => (cents > 0 ? (view.currency === "usd" ? `${ownAccount ? "US" : ""}${formatMoney(cents)}` : formatMoney(cents, view.currency)) : null);
     const told = uncollectedWords(
       {
         sent: view.paidOwn ?? money(view.sentCents),

@@ -16,7 +16,7 @@ import { isRefusalOf, type Refusal } from "@/lib/home/refusal";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { COLLECT_REFUSALS } from "@/lib/payments/collect-refusals";
 import { EARNINGS_IN_ENGLISH, withSlots, type EarningsSaid } from "@/lib/payments/earnings-lines";
-import { withOwnMoney } from "@/lib/payments/own-money";
+import { sharesText, shareText } from "@/lib/payments/own-money";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 import type { AppDisputeLink, AppEarningsLine, AppPart } from "./types";
@@ -116,15 +116,15 @@ export type SharesShown = {
 export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<string, DisputeOfShare>, money: (cents: number) => string, when: WhenWriter, said: EarningsSaid = EARNINGS_IN_ENGLISH): SharesShown {
   const { names, reasons, written } = said.line;
   /** One line whole: the name of what the money is for, its amount, and the reason. */
-  const line = (what: AppPart[], one: Earning): AppPart[] => withSlots(said.line.frame(withOwnMoney(money(one.shareCents), one.own)), { what, why: reasonOf(one, disputes, when, said) });
+  const line = (what: AppPart[], one: Earning): AppPart[] => withSlots(said.line.frame(shareText(one.shareCents, one.payment.currency, one.own)), { what, why: reasonOf(one, disputes, when, said) });
   const shown: SharesShown = { ...totalsOf(earnings), from: [], lines: [] };
   // Calls, not payments: a call that was made longer has two payments and is one call.
   const readyCalls = new Set<string>();
   let readyExpired = false;
   let readyMonth = false;
   let readyOther = false;
-  let waitingOther = 0;
-  let anyWaitingOther = false;
+  // Everything else that waits, for one line: added up in each money by itself (plans/182, rule 4).
+  const waitingOther: Earning[] = [];
   for (const one of earnings) {
     const kind = kindOfShare(one.payment.kind);
     // The way to the dispute that holds this share back: only on a line of its own, never for "other earnings".
@@ -145,8 +145,7 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
       shown.lines.push({ words: line(what, one), callId: null, dispute });
     } else {
       // Only the amount is read: not what it was for, not its day, not its own reason.
-      waitingOther += one.shareCents;
-      anyWaitingOther = true;
+      waitingOther.push(one);
     }
   }
   if (readyCalls.size > 0) shown.from.push(said.from.calls(readyCalls.size));
@@ -154,7 +153,8 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
   if (readyMonth) shown.from.push(said.from.months);
   if (readyOther) shown.from.push(said.from.other);
   // One line, always these words, last in the list: no day, since a day would be one payment's day.
-  if (anyWaitingOther) shown.lines.push({ words: [said.line.plain(names.other, money(waitingOther), reasons.notYet)], callId: null, dispute: null });
+  // (Each amount in the money of its payments, with nothing in brackets: this line never said an amount twice.)
+  if (waitingOther.length > 0) shown.lines.push({ words: [said.line.plain(names.other, sharesText(waitingOther.map((one) => ({ ...one, own: null }))), reasons.notYet)], callId: null, dispute: null });
   return shown;
 }
 

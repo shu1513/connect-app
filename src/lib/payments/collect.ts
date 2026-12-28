@@ -29,7 +29,7 @@ import { countPair, freshNow, syncPayment } from "@/lib/contributions/charge";
 import { lockContribution, lockContributionPayment, lockPair } from "@/lib/contributions/locks";
 import { applyTransferSent, currentSplit, transferSteps, type TransferParams } from "./actions";
 import { requestHolds } from "@/lib/refunds/requests";
-import { AT_CONNECT, choosePlace, placeKeyOf, placesInOrder, stillThePlace, type PlaceOf } from "./collect-place";
+import { accountOfPlaceKey, AT_CONNECT, choosePlace, placeKeyOf, placesInOrder, stillThePlace, type PlaceOf } from "./collect-place";
 import { COLLECT_REFUSALS, EARNINGS_REFUSALS } from "./collect-refusals";
 import { noteHostActiveQuietly } from "@/lib/profiles/last-active";
 import { placeAccountReady, refreshPayoutsReady } from "./hosts";
@@ -48,7 +48,7 @@ import {
   type Tx,
 } from "./operations";
 import { inOwnMoney, ownMoneySum, ownMoneyText, type OwnMoney } from "./own-money";
-import { collectionAmounts } from "./pricing";
+import { asPriceCurrency, collectionAmounts, type PriceCurrency } from "./pricing";
 import { canCollectAgainAt, heldBack, type HeldBack } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -435,7 +435,8 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
 
     // (For a closed account, 25 cents or less is sent whole, with a charge of zero. Nobody can sign in to it and no
     // new call adds to it, and a deleted account's wipe waits for every cent.)
-    const amountsOf = (shares: typeof ready) => collectionAmounts(shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { wholeIfSmall: Boolean(person?.closedAt) });
+    // (The charge is the one of the money the place's shares are counted in: plans/182, decision 9.)
+    const amountsOf = (shares: typeof ready) => collectionAmounts(shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { wholeIfSmall: Boolean(person?.closedAt), currency: moneyOfShares(shares) });
 
     // One collection takes the ready shares of one place (collect-place.ts): what Connect holds for her, or what is
     // in one own Stripe account of hers. A host who never moved has one place, and it is all of them.
@@ -453,13 +454,15 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     const mine = places.find((place) => place.key === key)?.shares ?? [];
     const amounts = amountsOf(mine);
     if (!amounts) {
-      throw new MoneyError(mine.length === 0 ? COLLECT_REFUSALS.nothing : COLLECT_REFUSALS.tooLittle);
+      // (Only the US-dollar charge is the same 25 cents every time: for another money the sentence names no amount.)
+      throw new MoneyError(mine.length === 0 ? COLLECT_REFUSALS.nothing : moneyOfShares(mine) === "usd" ? COLLECT_REFUSALS.tooLittle : COLLECT_REFUSALS.tooLittleForCharge);
     }
 
     // Where this place's money goes. What Connect holds goes to the account linked to her while she is in one of
     // the 33 countries, otherwise to the newest account she left in one of them (place.ts); what is in an own
     // account is paid from that account. Whether it is ready is asked about the account that is used.
-    const account = key === AT_CONNECT ? await connectWayAccountOf(tx, input.hostId) : { accountId: key!, linked: key === here.accountId };
+    const ownAccountId = key === null || key === AT_CONNECT ? null : accountOfPlaceKey(key);
+    const account = ownAccountId === null ? await connectWayAccountOf(tx, input.hostId) : { accountId: ownAccountId, linked: ownAccountId === here.accountId };
     if (chosen && (account?.accountId ?? null) !== chosen.destination) throw new LookAgain();
     if (!account || !(account.linked ? host?.payoutsReady : chosen?.ready)) throw new MoneyError(COLLECT_REFUSALS.payout);
     const destination = account.accountId;
@@ -600,7 +603,7 @@ async function lookForPlace(input: CollectionInput, now: Date): Promise<{ place:
 async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here: HostPlace, closed: boolean, now: Date): Promise<{ destination: string | null; ready: boolean; refusal: string | null; payable: boolean }> {
   const country = place.shares[0].payment.sellerCountry;
   const account = await accountOfPlace(db, input.hostId, place.key, country);
-  const more = collectionAmounts(place.shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { wholeIfSmall: closed }) !== null;
+  const more = collectionAmounts(place.shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { wholeIfSmall: closed, currency: moneyOfShares(place.shares) }) !== null;
   const waited = !input.onlyWithWaited || place.shares.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now));
   // An account she left when she moved (never the case for a host who has not moved): one that Stripe cannot be
   // asked about (closed since, say) is not ready. Then the place is passed over, and it does not stand in the way
@@ -621,13 +624,13 @@ async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here
     const paid = wouldCollect(inOwnAccount)?.own?.paid.amount ?? total;
     // The same look the sending takes as its last (own-account-collect.ts), so both judge alike: also what is missing
     // in the account after a take-back, which these earnings fill first.
-    const balance = await lookAtOwnAccount({ hostId: input.hostId, account: place.key, currency: inOwnAccount[0].own!.currency, country, own: total, charge: total - paid }).catch((error) => {
+    const balance = await lookAtOwnAccount({ hostId: input.hostId, account: accountOfPlaceKey(place.key), currency: inOwnAccount[0].own!.currency, country, own: total, charge: total - paid }).catch((error) => {
       if (!left) throw error;
       console.error(`[payments] could not read the balance of an earlier payout account of host ${input.hostId}; that place is passed over`, error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "something that is not an error");
       return null;
     });
     // (As above for an account she left: passed over, and not taken as the first place either.)
-    if (balance === null) return { destination: place.key, ready: false, refusal: null, payable: false };
+    if (balance === null) return { destination: accountOfPlaceKey(place.key), ready: false, refusal: null, payable: false };
     refusal = balance.no === "not_available" ? COLLECT_REFUSALS.notAvailable : balance.no === "below_minimum" ? COLLECT_REFUSALS.belowBankMinimum : balance.no === "not_settled" ? COLLECT_REFUSALS.notSettled : null;
   }
   return { destination: account?.accountId ?? null, ready, refusal, payable: more && ready && refusal === null && waited };
@@ -753,19 +756,36 @@ export async function unsentEarnings(now: Date, hostId?: string): Promise<Earnin
   }));
 }
 
-/** What pressing the button now would send, after the collection charge. Null when there would be no collection. */
-export function wouldCollect(ready: Earning[]): { sendCents: number; feeCents: number; /** For a host who is paid in the host's own name: about what the charge comes to in her own money, and about what her bank is paid. */ own: { fee: OwnMoney; paid: OwnMoney } | null } | null {
-  const amounts = collectionAmounts(ready.map((e) => ({ id: e.payment.id, shareCents: e.shareCents })));
+/**
+ * The money a place's shares are counted in. One place holds one money (collect-place.ts): this is the first
+ * share's, and US dollars for no shares at all.
+ */
+function moneyOfShares(shares: readonly { payment: { currency: string } }[]): PriceCurrency {
+  return asPriceCurrency(shares[0]?.payment.currency ?? "usd");
+}
+
+/**
+ * What pressing the button now would send, after the collection charge. Null when there would be no collection.
+ * `ready`: the shares of one place, so all in one money (`currency`), in which `sendCents` and `feeCents` are counted.
+ */
+export function wouldCollect(ready: Earning[]): { sendCents: number; feeCents: number; /** The money these shares, and so both amounts, are counted in. */ currency: PriceCurrency; /** For a host who is paid in the host's own name: what the charge comes to in her own money, and what her bank is paid ("about" both, while her price is in US dollars: `exact` says which). */ own: { fee: OwnMoney; paid: OwnMoney; /** Her payments are in her own money (plans/182): the charge is counted in it, so nothing here is "about". */ exact: boolean } | null } | null {
+  const currency = moneyOfShares(ready);
+  // (Shares in two moneys are never one collection. Nobody hands such a list: each caller hands one place's shares.)
+  if (ready.some((e) => e.payment.currency !== currency)) return null;
+  const amounts = collectionAmounts(ready.map((e) => ({ id: e.payment.id, shareCents: e.shareCents })), { currency });
   if (!amounts) return null;
   const feeCents = amounts.reduce((sum, a) => sum + a.payoutFeeCents, 0);
-  // The charge in the host's own money, at the rate of the share that carries it (own-account-collect.ts takes it so).
   const total = ownMoneySum(ready);
+  // The charge in the host's own money. For payments in her own money it is the charge itself. For US-dollar
+  // payments it is the 25 cents at the rate of the share that carries it (own-account-collect.ts takes it so).
+  const exact = total !== null && total.currency === currency;
   const carrier = ready.find((e) => e.payment.id === amounts.find((a) => a.payoutFeeCents > 0)?.id)?.payment;
-  const fee = total && carrier?.chargedCents && carrier.hostArrivedAmount ? inOwnMoney(feeCents, { chargedCents: carrier.chargedCents, arrivedAmount: carrier.hostArrivedAmount }) : null;
+  const fee = !total ? null : exact ? Math.min(feeCents, total.amount) : carrier?.chargedCents && carrier.hostArrivedAmount ? inOwnMoney(feeCents, { chargedCents: carrier.chargedCents, arrivedAmount: carrier.hostArrivedAmount }) : null;
   return {
     sendCents: amounts.reduce((sum, a) => sum + a.amountCents, 0),
     feeCents,
-    own: total && fee !== null ? { fee: { amount: fee, currency: total.currency }, paid: { amount: total.amount - fee, currency: total.currency } } : null,
+    currency,
+    own: total && fee !== null ? { fee: { amount: fee, currency: total.currency }, paid: { amount: total.amount - fee, currency: total.currency }, exact } : null,
   };
 }
 
@@ -815,19 +835,26 @@ export type CollectionView = {
   cameBack: boolean;
   /** Whether its shares were paid from an own Stripe account of hers, as the collection itself wrote down. (`paidOwn` is only there once Stripe accepted the payment.) */
   ownAccount: boolean;
+  /** The money its shares, and so every amount in cents above, are counted in (plans/182, part 9): one collection, one money. */
+  currency: string;
+  /** That money is the one her bank was paid in: nothing is then said twice, once in each money. */
+  oneMoney: boolean;
 };
 
 /** One collection as it stands now: what was sent, what is being checked, what Stripe refused. */
 export async function viewOfCollection(collection: Pick<Collection, "id" | "acceptedAt" | "startedAs"> & Partial<Pick<Collection, "ownAmount" | "ownCurrency" | "ownKeptAmount" | "ownCameBackAt">>, reader: Reader = db): Promise<CollectionView> {
   const items = await reader
-    .select({ amountCents: schema.collectionItems.amountCents, payoutFeeCents: schema.collectionItems.payoutFeeCents, status: schema.moneyOperations.status, params: schema.moneyOperations.params })
+    .select({ amountCents: schema.collectionItems.amountCents, payoutFeeCents: schema.collectionItems.payoutFeeCents, status: schema.moneyOperations.status, params: schema.moneyOperations.params, currency: schema.payments.currency })
     .from(schema.collectionItems)
     .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
+    .innerJoin(schema.payments, eq(schema.payments.id, schema.collectionItems.paymentId))
     .where(eq(schema.collectionItems.collectionId, collection.id));
+  // (One collection takes the shares of one place, which are in one money.)
+  const currency = items[0]?.currency ?? "usd";
   const ownAccount = items.some((item) => (JSON.parse(item.params) as TransferParams).fromOwnAccount === true);
   const paidOwn = collection.ownAmount != null && collection.ownCurrency != null ? ownMoneyText({ amount: collection.ownAmount, currency: collection.ownCurrency }) : null;
   const keptOwn = collection.ownKeptAmount && collection.ownCurrency != null ? ownMoneyText({ amount: collection.ownKeptAmount, currency: collection.ownCurrency }) : null;
-  const view: CollectionView = { id: collection.id, acceptedAt: collection.acceptedAt, sentCents: 0, feeCents: 0, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: collection.startedAs, paidOwn, keptOwn, nothingToBank: collection.ownAmount === 0, cameBack: Boolean(collection.ownCameBackAt), ownAccount };
+  const view: CollectionView = { id: collection.id, acceptedAt: collection.acceptedAt, sentCents: 0, feeCents: 0, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: collection.startedAs, paidOwn, keptOwn, nothingToBank: collection.ownAmount === 0, cameBack: Boolean(collection.ownCameBackAt), ownAccount, currency, oneMoney: ownAccount && currency !== "usd" && (collection.ownCurrency ?? currency) === currency };
   for (const item of items) {
     if (item.status === "succeeded") {
       view.sentCents += item.amountCents;

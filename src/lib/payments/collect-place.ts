@@ -18,16 +18,27 @@
  */
 import { accountOf, type MadeFor } from "./pay-way";
 
-/** The place of every share Connect holds for a host. The place of a share in an own account is that account's ID ("acct_..."). */
+/** The place of every share Connect holds for a host. The place of a share in an own account is that account's ID ("acct_..."), see `placeKeyOf`. */
 export const AT_CONNECT = "connect";
 
 /**
  * The place of a payment's share. `linked` is where the host is today: only a payment in her name from before the
  * account was written down needs it (pay-way.ts, `accountOf`). Null when the account cannot be known: such a share
- * is in no place and is not collected.
+ * is in no place and is not collected. For a share in an own account the place is the account's ID, and for a
+ * payment in her own money the account's ID with that money after it ("acct_...|aud").
  */
-export function placeKeyOf(payment: MadeFor, linked: { country: string | null; accountId: string | null }): string | null {
-  return payment.sellerCountry === null ? AT_CONNECT : accountOf(payment, linked);
+export function placeKeyOf(payment: MadeFor & { currency?: string }, linked: { country: string | null; accountId: string | null }): string | null {
+  if (payment.sellerCountry === null) return AT_CONNECT;
+  const account = accountOf(payment, linked);
+  // A payment in the host's own money (plans/182, part 9) is counted in that money, a US-dollar one in dollars:
+  // two such shares in one account are two places, so that one collection is counted in one money.
+  return account === null || !payment.currency || payment.currency === "usd" ? account : `${account}|${payment.currency}`;
+}
+
+/** The Stripe account of a place in an own account: its key without the money a place in her own money carries. */
+export function accountOfPlaceKey(key: string): string {
+  const at = key.indexOf("|");
+  return at < 0 ? key : key.slice(0, at);
 }
 
 /** One place with its shares. */

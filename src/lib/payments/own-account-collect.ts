@@ -14,7 +14,8 @@
  *   1. A last look at Stripe's balance. If Stripe has not made all of the money available,
  *      nothing is taken and nothing is paid: every share stays ready for a later collection.
  *   2. The collection charge is taken from the share that carries it, in the host's money
- *      (Stripe counts everything about such a payment in the host's money).
+ *      (Stripe counts everything about such a payment in the host's money). For payments in the
+ *      host's own money (plans/182) it can be carried by several shares, a part each.
  *   3. One payment to the host's bank, for exactly what is the host's of these shares now.
  *   4. Every share is marked as sent.
  *
@@ -220,6 +221,17 @@ const WORK_FOR_MS = 7 * 60_000;
 /** A request made while the collection is taken: Stripe gets a limited time to answer. */
 export const HELD = { timeout: 20_000, maxNetworkRetries: 1 };
 
+/**
+ * A share's part of the collection charge in the host's own money, as it is taken from the host's Stripe account.
+ * A payment in the host's own money (plans/182): the part itself, to the cent. A payment in US dollars: the cents
+ * at the rate that payment's dollars became the host's money. Never more than is the host's of that share.
+ */
+function chargeInOwnMoney(share: Share): number {
+  const { payment, params } = share;
+  const amount = payment.currency === payment.hostCurrency ? params.payoutFeeCents : inOwnMoney(params.payoutFeeCents, { chargedCents: payment.chargedCents!, arrivedAmount: payment.hostArrivedAmount! });
+  return Math.min(amount, payment.hostNetAmount!);
+}
+
 async function payFromOwnAccount(collectionId: string, inTime: () => Promise<void>, stillMine: SQL): Promise<void> {
   const shares = await openShares(collectionId);
   if (shares.length === 0) return;
@@ -255,57 +267,65 @@ async function payFromOwnAccount(collectionId: string, inTime: () => Promise<voi
   }
 
   if (!payoutId) {
-    // The collection charge: carried by one share (pricing.ts), and taken from the host's account in the host's money.
-    const carrier = shares.find((share) => share.params.payoutFeeCents > 0);
-    const look = (charge: number) => lookAtOwnAccount({ hostId: collection.hostId, account, currency, country: shares[0].payment.sellerCountry, own: shares.reduce((sum, share) => sum + share.payment.hostNetAmount!, 0), charge });
+    // The collection charge, taken from the host's account in the host's money. In US dollars one share carries it
+    // (pricing.ts). In the host's own money (plans/182, decision 9) it grows with the amount, and what the largest
+    // share cannot carry is taken from the next largest: then several shares carry a part each.
+    const carriers = shares.filter((share) => share.params.payoutFeeCents > 0);
+    /** What is the host's of each share now, in the host's money: as written down, and Stripe's own number once a part of the charge was taken from it. */
+    const own = new Map(shares.map((share) => [share.payment.id, share.payment.hostNetAmount!]));
+    const ownTotal = () => [...own.values()].reduce((sum, amount) => sum + amount, 0);
+    const look = (charge: number) => lookAtOwnAccount({ hostId: collection.hostId, account, currency, country: shares[0].payment.sellerCountry, own: ownTotal(), charge });
+    /** A "no" of the last look, while nothing of this collection has moved: every share stays ready for a later collection. */
+    const refuse = async (no: keyof typeof REFUSED, tail: string): Promise<void> => {
+      if (no === "not_settled") throw new Error(`Collection ${collectionId}: ${REFUSED.not_settled} Nothing has moved; the helper goes on later.`);
+      for (const share of shares) {
+        await inTime();
+        await failOperation(share.operationId, share.payment.id, `${REFUSED[no]} ${tail}`);
+      }
+    };
     // What is missing in the account (after a take-back): known from the last look when this run made it.
     let missing: number | null = null;
     let feeAmount = 0;
-    let carrierOwn: number | null = null;
-    if (carrier) {
-      const seen = await atStripe(carrier.payment);
+    // Each carrying share: its transfer at Stripe, and whether its part of the charge was taken already.
+    const seen: Array<{ share: Share; at: Awaited<ReturnType<typeof atStripe>>; taken: number | null }> = [];
+    for (const share of carriers) {
+      const at = await atStripe(share.payment);
       let taken: number | null = null;
-      for await (const reversal of stripe().transfers.listReversals(seen.transferId, { limit: 100 }, HELD)) {
+      for await (const reversal of stripe().transfers.listReversals(at.transferId, { limit: 100 }, HELD)) {
         if (reversal.metadata?.collectionId === collectionId) taken = reversal.amount;
       }
-      if (taken === null) {
-        // Nothing of this collection has moved yet. A last look, before the charge is taken: can Stripe pay this?
-        const amount = Math.min(inOwnMoney(carrier.params.payoutFeeCents, { chargedCents: carrier.payment.chargedCents!, arrivedAmount: carrier.payment.hostArrivedAmount! }), carrier.payment.hostNetAmount!);
-        const seenNow = await look(amount);
-        await inTime();
-        if (seenNow.no === "not_settled") throw new Error(`Collection ${collectionId}: ${REFUSED.not_settled} Nothing has moved; the helper goes on later.`);
-        if (seenNow.no) {
-          for (const share of shares) {
-            await inTime();
-            await failOperation(share.operationId, share.payment.id, `${REFUSED[seenNow.no]} Nothing was paid and no charge was taken.`);
-          }
-          return;
-        }
-        // (The charge takes the same amount out of the account and off the carrying share: what is missing stays the same.)
-        missing = seenNow.missing;
-        const reversal = await stripe().transfers.createReversal(seen.transferId, { amount, metadata: { collectionId, paymentId: carrier.payment.id, what: "collection charge" } }, { idempotencyKey: `collectfee:${collectionId}`, ...HELD });
-        taken = reversal.amount;
-      }
-      feeAmount = taken;
-      // What is the host's of the carrying share now, after the charge: Stripe's own number, written down anew.
-      carrierOwn = await seen.ownNow();
+      seen.push({ share, at, taken });
+    }
+    if (seen.every((one) => one.taken === null)) {
+      // Nothing of this collection has moved yet. A last look, before the charge is taken: can Stripe pay this?
+      // (The same look for a collection without the charge, for a closed account.)
+      const seenNow = await look(seen.reduce((sum, one) => sum + chargeInOwnMoney(one.share), 0));
       await inTime();
-      await db.update(schema.payments).set({ hostNetAmount: carrierOwn, updatedAt: new Date() }).where(eq(schema.payments.id, carrier.payment.id));
-    } else {
-      // (A collection without the charge, for a closed account.) The same last look.
-      const seenNow = await look(0);
-      await inTime();
-      if (seenNow.no === "not_settled") throw new Error(`Collection ${collectionId}: ${REFUSED.not_settled} Nothing has moved; the helper goes on later.`);
       if (seenNow.no) {
-        for (const share of shares) {
-          await inTime();
-          await failOperation(share.operationId, share.payment.id, `${REFUSED[seenNow.no]} Nothing was paid.`);
-        }
+        await refuse(seenNow.no, carriers.length > 0 ? "Nothing was paid and no charge was taken." : "Nothing was paid.");
         return;
       }
+      // (The charge takes the same amount out of the account and off the carrying shares: what is missing stays the same.)
       missing = seenNow.missing;
     }
-    const total = shares.reduce((sum, share) => sum + (share === carrier ? carrierOwn! : share.payment.hostNetAmount!), 0);
+    for (const one of seen) {
+      if (one.taken === null) {
+        const amount = chargeInOwnMoney(one.share);
+        if (amount > 0) {
+          await inTime();
+          // (One carrying share: the label a collection always had. Several: one label for each, so each part is taken once.)
+          const reversal = await stripe().transfers.createReversal(one.at.transferId, { amount, metadata: { collectionId, paymentId: one.share.payment.id, what: "collection charge" } }, { idempotencyKey: seen.length === 1 ? `collectfee:${collectionId}` : `collectfee:${collectionId}:${one.share.payment.id}`, ...HELD });
+          one.taken = reversal.amount;
+        } else one.taken = 0;
+      }
+      feeAmount += one.taken;
+      // What is the host's of the carrying share now, after the charge: Stripe's own number, written down anew.
+      const now = await one.at.ownNow();
+      await inTime();
+      await db.update(schema.payments).set({ hostNetAmount: now, updatedAt: new Date() }).where(eq(schema.payments.id, one.share.payment.id));
+      own.set(one.share.payment.id, now);
+    }
+    const total = ownTotal();
     // (A run that only goes on after the charge was taken looks at the account now.)
     // The same look as the first one, on what is left after the charge. Any "no" stops this run with the charge
     // written down; the next run looks again.

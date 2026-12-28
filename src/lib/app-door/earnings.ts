@@ -22,7 +22,7 @@ import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, un
 import { previewOfCollection } from "@/lib/payments/collect-preview";
 import { EARNINGS_BOX_WORDS, EARNINGS_TERMS } from "@/lib/payments/earnings-box-words";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
-import { ownMoneySum, ownMoneyText, withOwnMoney } from "@/lib/payments/own-money";
+import { ownMoneyText, sharesText } from "@/lib/payments/own-money";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { asPriceCurrency } from "@/lib/payments/pricing";
 import { payoutsReadyNow } from "@/lib/payments/hosts";
@@ -73,7 +73,9 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
   const linkedAbroad = profile ? profile.country !== HOME_COUNTRY : false;
   // Paid in the host's own name (plans/78): the money is in her own Stripe account. Read from her country, never from a sentence.
   const linkedOwnAccount = profile ? payWayOf(profile.country) === "host" : false;
-  const secondRule = profile ? said.rulesAbroad(linkedAbroad, linkedOwnAccount) : null;
+  // The money of her price (plans/182): an empty total is written in it, and with her own money nothing is exchanged.
+  const priceMoney = profile?.priceCurrency ?? "usd";
+  const secondRule = profile ? said.rulesAbroad(linkedAbroad, linkedOwnAccount, priceMoney !== "usd") : null;
   const earnings = await unsentEarnings(now, userId);
   const ready = earnings.filter((one) => one.heldBack === null);
   const collection = await lastCollectionOf(userId);
@@ -107,19 +109,19 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
     });
   };
   const shown = sharesShown(earnings, disputes, formatMoney, when, said);
-  const takenCents = taken.reduce((sum, one) => sum + one.shareCents, 0);
   const again: AppPart[] = collection ? timed(terms.collectAgain, EARNINGS_TERMS.collectAgain, collection.againAt) : [];
   const waitingLines = shown.lines.length;
 
   // The website's reasons in the website's order; one at most is said. With nothing ready there is no sentence
   // about a small amount. The waiting dispute message can be about anyone's payment, so it is said neutrally.
-  const why: AppPart[] | null = ready.length > 0 && !would ? [terms.tooLittle] : would && !payoutsReady ? [terms.payoutNotReadyApp] : would && tooSoon ? again : waitForStripe ? [words(language, "earnings-refusals").notNow] : null;
+  const why: AppPart[] | null = ready.length > 0 && !would ? [said.tooLittle(taken[0]?.payment.currency ?? priceMoney)] : would && !payoutsReady ? [terms.payoutNotReadyApp] : would && tooSoon ? again : waitForStripe ? [words(language, "earnings-refusals").notNow] : null;
   // Her last collection: its head with the moment, then what it did. The words that follow the head's moment are
   // joined to what it did, as they always were (": $29.11 sent …").
   const lastSaid = (): AppPart[] => {
     if (!collection) return [];
     const head = timed(W.lastHead, EARNINGS_BOX_WORDS.lastHead, collection.last.acceptedAt, true);
-    const did = ` ${said.last(collection.last, formatMoney)}`;
+    // (In the money the collection's shares were counted in: one collection, one money.)
+    const did = ` ${said.last(collection.last, (cents) => formatMoney(cents, collection.last.currency))}`;
     const end = head.at(-1);
     return typeof end === "string" ? [...head.slice(0, -1), `${end}${did}`] : [...head, did];
   };
@@ -134,7 +136,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
       // States the line about Stripe's own schedule stands with them, no longer under the box.
       rules: profile && linkedReady ? [...said.rules(feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency))), ...(secondRule ? [secondRule] : [terms.afterHome])] : [],
       rulesFold: paid.feesFold,
-      ready: said.ready(withOwnMoney(formatMoney(shown.readyCents), ownMoneySum(ready)), shown.from),
+      ready: said.ready(sharesText(ready, priceMoney), shown.from),
       why,
       collect:
         would && payoutsReady && !tooSoon && !waitForStripe
@@ -143,9 +145,12 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
               id: randomUUID(),
               // (A host who changed her country and has earnings ready in two places reads one more sentence: which place this collection takes.)
               words:
-                (would.own
-                  ? said.collectOwnAccount({ ready: withOwnMoney(formatMoney(takenCents), ownMoneySum(taken)), charge: formatMoney(would.feeCents), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
-                  : said.collect({ charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad })) + (onePlace ? ` ${onePlace}` : ""),
+                // (Her payments in her own money, plans/182, decision 9: the exact charge and what her bank is paid, each written once.)
+                (would.own?.exact
+                  ? said.collectOwnMoney({ ready: sharesText(taken), charge: ownMoneyText(would.own.fee), paid: ownMoneyText(would.own.paid) })
+                  : would.own
+                    ? said.collectOwnAccount({ ready: sharesText(taken), charge: formatMoney(would.feeCents, would.currency), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
+                    : said.collect({ charge: formatMoney(would.feeCents, would.currency), sent: formatMoney(would.sendCents, would.currency), abroad })) + (onePlace ? ` ${onePlace}` : ""),
               button: terms.collectButton,
               // The app's own small word, as on its other screens.
               no: words(language, "app").notNow,
@@ -158,7 +163,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
       waiting:
         waitingLines > 0
           ? {
-              words: said.waiting(withOwnMoney(formatMoney(shown.waitingCents), ownMoneySum(earnings.filter((one) => one.heldBack !== null)))),
+              words: said.waiting(sharesText(earnings.filter((one) => one.heldBack !== null), priceMoney)),
               lines: shown.lines,
               // The name of the button a long list is folded behind, open and shut.
               fold: { show: say(W.showAll, { lines: waitingLines }, language), hide: W.hideList },

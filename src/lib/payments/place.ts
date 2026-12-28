@@ -15,7 +15,7 @@
  */
 import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { AT_CONNECT } from "./collect-place";
+import { accountOfPlaceKey, AT_CONNECT } from "./collect-place";
 import { paymentTermsFor, payWayOf, type MadeFor, type PaymentTerms } from "./pay-way";
 import type { PriceCurrency } from "./pricing";
 
@@ -100,7 +100,8 @@ export type PlaceAccount = { accountId: string; country: string; linked: boolean
 export async function accountOfPlace(reader: Reader, hostId: string, key: string, sellerCountry: string | null): Promise<PlaceAccount | null> {
   if (key === AT_CONNECT) return connectWayAccountOf(reader, hostId);
   if (!sellerCountry) return null;
-  return { accountId: key, country: sellerCountry, linked: key === (await placeOf(reader, hostId)).accountId };
+  const accountId = accountOfPlaceKey(key);
+  return { accountId, country: sellerCountry, linked: accountId === (await placeOf(reader, hostId)).accountId };
 }
 
 /** The country one of her accounts was opened for: the linked one's is her profile's, an earlier one's is written with her move. Null for an account that is not hers. */

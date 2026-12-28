@@ -11,15 +11,13 @@ import { debtsOfHost } from "@/lib/disputes/takeback";
 import { say } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { viewerLanguage } from "@/lib/language";
-import { disputeMessageWaiting, lastCollectionOf, unsentEarnings, type Earning } from "@/lib/payments/collect";
+import { disputeMessageWaiting, lastCollectionOf, unsentEarnings } from "@/lib/payments/collect";
 import { previewOfCollection } from "@/lib/payments/collect-preview";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { EARNINGS_WEB_WORDS } from "@/lib/payments/earnings-web-words";
-import { ownMoneySum, ownMoneyText, withOwnMoney } from "@/lib/payments/own-money";
+import { ownMoneyText, sharesText, shareText } from "@/lib/payments/own-money";
 import { words } from "@/words/areas";
 import { collectEarningsAction } from "./actions";
-
-const sum = (earnings: Earning[]) => earnings.reduce((total, e) => total + e.shareCents, 0);
 
 /** A sentence whose first words are stressed ("Ready to collect: $29.36 (from 2 calls)"), as the box has always drawn them. Nothing in it is a moment. */
 function Stressed({ parts }: { parts: SentencePart[] }) {
@@ -44,7 +42,7 @@ function Stressed({ parts }: { parts: SentencePart[] }) {
  * Said in the reader's language (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3i). What a tip and a
  * contribution to her project are called is the website's alone (the area "earnings-web"): the phone apps never name them.
  */
-export async function Earnings({ hostId, now, ...linked }: { hostId: string; /** Whether the account linked to her is ready. */ payoutsReady: boolean; abroad: boolean; /** Paid in the host's own name (plans/78): the money is in her own Stripe account. */ ownAccount?: boolean; now: Date }) {
+export async function Earnings({ hostId, now, currency, ...linked }: { hostId: string; /** Whether the account linked to her is ready. */ payoutsReady: boolean; abroad: boolean; /** Paid in the host's own name (plans/78): the money is in her own Stripe account. */ ownAccount?: boolean; /** The money of her price (plans/182): an empty total is written in it. Every amount is written in the money of its own payment. */ currency: string; now: Date }) {
   const language = await viewerLanguage();
   const said = earningsSaidIn(language, { said: words(language, "earnings-web"), english: EARNINGS_WEB_WORDS });
   const { box, terms, line } = said;
@@ -83,9 +81,9 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
       <h3 className="text-base font-semibold">{words(language, "hosting").app.earnings}</h3>
 
       <p className="mt-2">
-        <Stressed parts={said.ready(withOwnMoney(formatMoney(sum(ready)), ownMoneySum(ready)), from)} />
+        <Stressed parts={said.ready(sharesText(ready, currency), from)} />
       </p>
-      {ready.length > 0 && !would && <p className="mt-1 opacity-80">{terms.tooLittle}</p>}
+      {ready.length > 0 && !would && <p className="mt-1 opacity-80">{said.tooLittle(taken[0]?.payment.currency ?? currency)}</p>}
       {would && !payoutsReady && <p className="mt-1 opacity-80">{terms.payoutNotReady}</p>}
       {would && payoutsReady && tooSoon && (
         <p className="mt-1 opacity-80">
@@ -97,9 +95,12 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
         <form action={collectEarningsAction} className="mt-2">
           <input type="hidden" name="collectionId" value={randomUUID()} />
           <p>
-            {would.own
-              ? said.collectOwnAccount({ ready: withOwnMoney(formatMoney(sum(taken)), ownMoneySum(taken)), charge: formatMoney(would.feeCents), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
-              : said.collect({ charge: formatMoney(would.feeCents), sent: formatMoney(would.sendCents), abroad })}
+            {/* Her payments in her own money (plans/182, decision 9): the exact charge and what her bank is paid, each written once. */}
+            {would.own?.exact
+              ? said.collectOwnMoney({ ready: sharesText(taken), charge: ownMoneyText(would.own.fee), paid: ownMoneyText(would.own.paid) })
+              : would.own
+                ? said.collectOwnAccount({ ready: sharesText(taken), charge: formatMoney(would.feeCents, would.currency), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
+                : said.collect({ charge: formatMoney(would.feeCents, would.currency), sent: formatMoney(would.sendCents, would.currency), abroad })}
           </p>
           {/* Only a host who changed her country and has earnings ready in two places reads this. */}
           {onePlace && (
@@ -117,7 +118,7 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
         // A busy host can have dozens of these. The total is always in sight; the list opens on request once it is long.
         <details className="mt-4" open={waiting.length <= 6}>
           <summary className="cursor-pointer">
-            <Stressed parts={said.waiting(withOwnMoney(formatMoney(sum(waiting)), ownMoneySum(waiting)), waiting.length)} />
+            <Stressed parts={said.waiting(sharesText(waiting, currency), waiting.length)} />
           </summary>
           <ul className="mt-1 space-y-1">
             {waiting.map(({ payment, call, month, project, tip, shareCents, heldBack, own, addedTime }) => {
@@ -190,7 +191,7 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
               return (
                 <li key={payment.id}>
                   {/* One whole sentence, "Call on …, $12.38: ready on …", with its two places drawn here. */}
-                  <Marked sentence={line.frame(withOwnMoney(formatMoney(shareCents), own))} marks={{ what: () => what, why: () => why }} />
+                  <Marked sentence={line.frame(shareText(shareCents, payment.currency, own))} marks={{ what: () => what, why: () => why }} />
                 </li>
               );
             })}
@@ -204,7 +205,8 @@ export async function Earnings({ hostId, now, ...linked }: { hostId: string; /**
             <TimedSentence sentence={box.lastHead} at={collection.last.acceptedAt} language={language} />
           </span>{" "}
           {/* What was sent, what is being checked and what was not sent: every case is in the shared words. */}
-          {said.last(collection.last, formatMoney)}
+          {/* (In the money the collection's shares were counted in: one collection, one money.) */}
+          {said.last(collection.last, (cents) => formatMoney(cents, collection.last.currency))}
           {/* A collection the helper started for her: she had given no sign of life for 90 days (plans/79), or money had waited 75 days in her own Stripe account (plans/78). */}
           {collection.last.startedAs === "helper" && <span data-started-by-connect> {said.startedByApp(collection.last.ownAccount)}</span>}
           {/* Said once: beside the money that is ready when there is some, otherwise here. */}

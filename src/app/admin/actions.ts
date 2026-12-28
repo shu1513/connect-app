@@ -116,7 +116,7 @@ export async function finalCollection(formData: FormData) {
     await collectForClosedHost({ collectionId, hostId, adminId: admin.id });
     const result = (await lastCollectionOf(hostId))?.last;
     notice = result
-      ? `The collection was accepted. Sent to the host's Stripe payout account: ${formatMoney(result.sentCents)}. Being checked: ${formatMoney(result.checkingCents)}. Could not be sent: ${formatMoney(result.refusedCents)}.`
+      ? `The collection was accepted. Sent to the host's Stripe payout account: ${formatMoney(result.sentCents, result.currency)}. Being checked: ${formatMoney(result.checkingCents, result.currency)}. Could not be sent: ${formatMoney(result.refusedCents, result.currency)}.`
       : "The collection was accepted.";
   } catch (error) {
     // Only a MoneyError means nothing was accepted. Anything else may have happened after acceptance.

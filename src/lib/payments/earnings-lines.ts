@@ -53,6 +53,11 @@ export type CollectionFacts = {
   nothingToBank?: boolean;
   /** For such a collection: her bank sent the payment back, and it is still to be paid again (plans/78, piece 3c). */
   cameBack?: boolean;
+  /**
+   * For such a collection: its shares are counted in the money her bank was paid in (plans/182, part 9). Then no
+   * amount is said a second time in another money.
+   */
+  oneMoney?: boolean;
 };
 
 /** The words of one reader, each object beside its English one. */
@@ -170,6 +175,10 @@ export function earningsLines(words: EarningsWords, language: Language) {
     collect: (facts: { charge: string; sent: string; abroad: boolean }): string => say(facts.abroad ? terms.collectAbroad : terms.collect, { sent: facts.sent, charge: facts.charge }, language),
     /** The same for a host who is paid in the host's own name: "$56.16 (A$84.93)", "$0.25", "A$0.38", "A$84.55". */
     collectOwnAccount: (facts: { ready: string; charge: string; chargeOwn: string; paidOwn: string }): string => say(terms.collectOwnAccount, facts, language),
+    /** The same for a host whose payments are in her own money: every amount exact, and written once ("A$76.78", "A$0.45", "A$76.33"). */
+    collectOwnMoney: (facts: { ready: string; charge: string; paid: string }): string => say(terms.collectOwnMoney, facts, language),
+    /** Why nothing can be collected from so little: the 25 cents are named for US dollars only. */
+    tooLittle: (currency: string): string => (currency === "usd" ? terms.tooLittle : terms.tooLittleForCharge),
     /** `ownAccountIn`: the country of her own Stripe account this collection pays from, or null when it sends what the site holds for her. */
     onePlace: (ownAccountIn: { code: string; name: string } | null): string => onePlaceSaid(terms, ownAccountIn, language),
 
@@ -192,11 +201,14 @@ export function earningsLines(words: EarningsWords, language: Language) {
           if (last.keptOwn) said.push(one(L.furtherKept, { kept: last.keptOwn }));
         } else if (last.keptOwn && last.nothingToBank) {
           said.push(charge ? one(L.nothingToBankAfterCharge, { kept: last.keptOwn, charge }) : one(L.nothingToBank, { kept: last.keptOwn }));
-          if (settled) said.push(one(L.thatIs, { amount: money(last.sentCents) }));
+          if (settled && !last.oneMoney) said.push(one(L.thatIs, { amount: money(last.sentCents) }));
         } else if (last.keptOwn) {
           said.push(charge ? one(L.paidOwnPartAfterCharge, { paid: last.paidOwn, charge }) : one(L.paidOwnPart, { paid: last.paidOwn }));
           said.push(one(L.furtherKept, { kept: last.keptOwn }));
-          if (settled) said.push(one(L.together, { amount: money(last.sentCents) }));
+          if (settled && !last.oneMoney) said.push(one(L.together, { amount: money(last.sentCents) }));
+        } else if (last.oneMoney) {
+          // Her payments are in the money her bank was paid in: the amount is said once.
+          said.push(charge ? one(L.paidOwnPartAfterCharge, { paid: last.paidOwn, charge }) : one(L.paidOwnPart, { paid: last.paidOwn }));
         } else {
           said.push(charge ? one(L.paidOwnAfterCharge, { paid: last.paidOwn, sent: money(last.sentCents), charge }) : one(L.paidOwn, { paid: last.paidOwn, sent: money(last.sentCents) }));
         }
@@ -231,7 +243,7 @@ export function earningsLines(words: EarningsWords, language: Language) {
      * What follows the rules about her own money: nothing for a host in the United States, one paragraph for the
      * 33 countries of plan 27 abroad, another for a host who is paid in the host's own name.
      */
-    rulesAbroad: (abroad: boolean, ownAccount: boolean): string | null => (ownAccount ? terms.rulesOwnAccount : abroad ? terms.rulesAbroad : null),
+    rulesAbroad: (abroad: boolean, ownAccount: boolean, /** Her price is in her own money (plans/182): nothing is exchanged. */ ownMoney = false): string | null => (ownAccount ? (ownMoney ? terms.rulesOwnMoney : terms.rulesOwnAccount) : abroad ? terms.rulesAbroad : null),
 
     /** What a refused press answers: the refusal's own sentence, and that nothing was sent. */
     refused: (refusal: string): string => say(terms.refused, { refusal }, language),
