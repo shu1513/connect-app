@@ -162,6 +162,16 @@ export function readTip(typed: string, currency: string = "usd"): number {
   return tip;
 }
 
+/**
+ * Whether what reaches the host of a tip is written down for good. Always, for a tip with one rate. For a tip whose
+ * fee follows the card (plans/182, decision 12; `feeFollowsCard` in charge.ts says which): once a hold was ACCEPTED,
+ * which is when the card's fee is written. A hold that was refused (it came too late, say) writes nothing, so a
+ * page must not show the amount from before the card was known.
+ */
+export function tipShareKnown(payment: { holdExpiresAt: Date | null }, followsCard: boolean): boolean {
+  return !followsCard || payment.holdExpiresAt !== null;
+}
+
 /** Everything that decides whether the customer of a call may give a tip for it right now (decision 1). */
 export type TipFacts = {
   /** Who is asking, as the call sees them. */

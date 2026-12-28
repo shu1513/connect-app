@@ -206,7 +206,7 @@ async function stillOpenBetween(hostId: string, contributorId: string): Promise<
 }
 
 /** Still waiting to be paid by its contributor at this moment: not given up, not set aside, and neither the card step's time nor the 7 days have run out. */
-const canPay = (payment: ContributionPayment | undefined, at: Date): boolean =>
+export const canPay = (payment: ContributionPayment | undefined, at: Date): boolean =>
   Boolean(payment && payment.status === "to_pay" && !payment.endedHow && !payment.problem && !(payment.cardStepExpiresAt && payment.cardStepExpiresAt <= at) && !(payment.giveUpAt && payment.giveUpAt <= at));
 
 /**

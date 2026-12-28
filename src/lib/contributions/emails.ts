@@ -345,7 +345,9 @@ export async function tellFounderOfLargeTotal(tx: Tx, input: { contributorId: st
   await tellFounders(tx, {
     // Named by the payment that crossed the line: one email for each crossing.
     key: `contribution-1000:${input.paymentId}`,
-    subject: `Contributions and tips over $1,000 in 30 days: ${name(input.contributorId)} to ${name(input.hostId)}`,
+    // (As it always was for US dollars alone. The line is 1,000 of each money, and money in two currencies counts
+    // as over it: then the subject names no money.)
+    subject: `Contributions and tips over ${!twoMoneys && input.counted[0]?.currency === "usd" ? "$1,000" : "the line of 1,000"} in 30 days: ${name(input.contributorId)} to ${name(input.hostId)}`,
     text:
       `${name(input.contributorId)} has paid ${paid} to ${name(input.hostId)} in contributions and tips in the last 30 days, counting money that was taken and holds that are in place. ${twoMoneys ? "That is money in two currencies, which counts as over the line of 1,000." : input.counted[0]?.currency === "usd" ? "That is over $1,000." : `That is over ${money(100_000, input.counted[0]?.currency ?? "usd").replace(/\.00$/, "")}.`}\n\n` +
       `Each of those payments waits 30 days from its taking before the host can collect it. You can hold one back longer, or release it sooner, each with a reason: ${appUrl()}/admin/projects\n`,

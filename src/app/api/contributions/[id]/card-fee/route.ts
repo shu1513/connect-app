@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { feeFollowsCard } from "@/lib/contributions/charge";
 import { contributionSaid } from "@/lib/contributions/contribution-said";
-import { contributionFor } from "@/lib/contributions/start";
+import { canPay, contributionFor } from "@/lib/contributions/start";
 import { tipFeeOnCard } from "@/lib/contributions/tip-card";
 import { onCardWords } from "@/lib/contributions/tip-rules";
 import type { NameIn } from "@/lib/home/person-words";
@@ -20,7 +20,8 @@ const TOKEN = /^ctoken_[A-Za-z0-9]{1,200}$/;
  * The card form sends the token Stripe made of the card that was typed; the fee for that card is worked out in
  * src/lib/contributions/tip-card.ts. Nothing is written and nothing is held here.
  *
- * For the contributor of that tip only, and only while its payment waits for a card.
+ * For the contributor of that tip only, and only while its payment can still be paid: not after the card step's
+ * time has run out, so that a tab left open does not lead to a hold that would only be let go again.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/contributions/[id]/card-fee">) {
   const user = await getUser();
@@ -32,7 +33,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/contributio
   const payment = found?.payments.find((one) => one.id === (typeof body?.payment === "string" ? body.payment.toLowerCase() : ""));
   const token = typeof body?.token === "string" && TOKEN.test(body.token) ? body.token : null;
   // Someone else's payment, one of another contribution and one that does not exist all look the same.
-  if (!found || !payment || !token || found.contribution.kind !== "tip" || payment.status !== "to_pay" || payment.endedHow || !feeFollowsCard(payment)) return Response.json({ error: "Tip not found." }, { status: 404 });
+  if (!found || !payment || !token || found.contribution.kind !== "tip" || !canPay(payment, new Date()) || !feeFollowsCard(payment)) return Response.json({ error: "Tip not found." }, { status: 404 });
 
   try {
     const { feeCents } = await tipFeeOnCard(payment, token);

@@ -20,6 +20,8 @@ import { writeDownPayment } from "./charge";
 import { CONTRIBUTION_REFUSALS as NO } from "./contribution-refusals";
 import { lockPair, lockSwitchForWriting } from "./locks";
 import { ContributionError } from "./rules";
+import { canBePaidIn } from "@/lib/payments/pay-way";
+import { placeOf } from "@/lib/payments/place";
 import { NO_TIP, reachesHost, readTip, refusal, tipWordingVersion, whyNoTip } from "./tip-rules";
 import { termsFollowCard, tipFacts, tipTermsOfHost } from "./tips";
 
@@ -69,6 +71,9 @@ export async function startTip(input: { customerId: string; callId: string; amou
       // The card cost of the host's country, whether the card is charged in the host's own name (plans/78, part 4),
       // and the account it is charged for. Read here, with her page's line held: a host can move to another country
       // (plan 83), and the move waits for this line, so the tip is written for the place she is in at this moment.
+      // (A host who has moved to a country where the call's money cannot be charged in her name: no tip, said as
+      // every tip that cannot be given. Asked before her fee is looked up, which refuses such a pair.)
+      if (!canBePaidIn((await placeOf(tx, seen.hostId)).country, seen.currency)) throw new ContributionError(NO_TIP);
       const { terms, nearCardBps, sellerCountry, sellerAccountId, currency } = await tipTermsOfHost(tx, seen.hostId, asPriceCurrency(seen.currency));
       // What the customer pays is the tip as typed; what reaches the host is that less the payment fee. (Where the
       // fee follows the card, this is what reaches her with a card from her own country, until the card is known.)

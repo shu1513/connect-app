@@ -673,6 +673,36 @@ Still to come, named here so that none is missed: giving a tip back, the refusal
 staff note of a refund that failed write no money yet (`contributions/refund.ts`, `recover.ts`: part 10); what
 Tom reads on his earnings about a tip (part 9); and the opening of `tip_card_fee` with the agreements (part 14).
 
+*Astra's check of part 8 (ready with changes).* Taken:
+
+- The card step's fee line is no longer given once the card step's time has run out (the fee's address asks what
+  "Continue to the card step" asks, `canPay`): a tab left open no longer leads to a hold that is only let go again.
+- What reaches the host is shown as known only once a hold was ACCEPTED (`tipShareKnown`, by `holdExpiresAt`). A
+  hold that was refused wrote the bank's time and nothing else, so the customer's tip page and the staff list
+  showed the amount from before the card was known.
+- Tom's call was in Australian dollars and he has moved to London since: looking up a fee for that pair stopped
+  the whole results page. Now no tip is offered for such a call (`canBePaidIn`, part of `hostCanReceive`), the
+  summary page does not look the fee up for a tip that cannot be given, and a summary that is sent is refused as
+  every tip that cannot be given. Part 11 settles what a move does.
+- The founder's email about the 30-day line names no money in its subject when the money is not US dollars
+  alone; the staff list says "the 1,000 line" for another money; the staff note about a taking of another amount
+  than asked writes both amounts in the payment's money.
+- The check script also reads the customer's charge in the books (A$10.00, in Australian dollars), and one
+  payment Stripe cannot be asked about no longer stops its clean-up.
+
+Not taken, each with its reason:
+
+- Keeping the fee that was shown and refusing a hold with another one. Both figures are Stripe's own word about
+  the same card (the token made of the card, then the charge on it), the customer pays the same A$10.00 either
+  way, and what is written and paid follows the charge. A customer who places a hold without the card form has
+  left the line out by his own doing.
+- A page read in the very moment a hold is accepted can show the amount from before the card for one reading.
+  The next reading is right.
+- The payment is still made with the home card's fee on it and gets the card's own fee when it is taken: every
+  taking of the app sets it, and the app's recovery keeps it.
+- The two presses of the card form with a change of card in between are not in the check script: they were tried
+  in a browser (above).
+
 **Part 9. What arrived, and what Tom collects.** `payments/host-side.ts` already records what arrived also
 when there was no exchange (the rate is then empty). `own-money.ts`, `collect-place.ts`, `collect-preview.ts`,
 `collect.ts`, `own-account-collect.ts`: the collection charge of decision 9 taken directly, one currency for one

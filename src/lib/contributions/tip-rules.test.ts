@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { splitCharge } from "@/lib/payments/pricing";
 import { CONTRIBUTION, ContributionError } from "./rules";
 import { HOST_WAY_COUNTRIES, hostWayTipTerms } from "@/lib/payments/pay-way";
-import { cardPaidCents, ENGLISH_TIP, feeFor, feeWords, MAX_TIP_CENTS, onCardWords, sureWords, mayTip, reachesHost, readTip, TIP, TIP_FEE_TERMS, TIP_WORDING_BY_CARD, TIP_WORDING_VERSION, tipChoices, tipSentences, tipWordingVersion, wholeMoney, whyNoTip, withCommas, type TipFacts } from "./tip-rules";
+import { cardPaidCents, ENGLISH_TIP, feeFor, feeWords, MAX_TIP_CENTS, onCardWords, sureWords, mayTip, reachesHost, readTip, TIP, TIP_FEE_TERMS, TIP_WORDING_BY_CARD, TIP_WORDING_VERSION, tipChoices, tipShareKnown, tipSentences, tipWordingVersion, wholeMoney, whyNoTip, withCommas, type TipFacts } from "./tip-rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
 describe("what reaches the host of a tip (plans/117: the payment fee comes out of the tip)", () => {
@@ -266,5 +266,19 @@ describe("a tip whose payment processing fee follows the card (plans/182, decisi
       const [reaches, fee] = onCardWords({ paidCents, feeCents, currency: "usd", hostName: "Maya" }).match(/\$[\d,]+\.\d\d/g)!.map((amount) => Math.round(Number(amount.replace(/[$,]/g, "")) * 100));
       expect(reaches + fee).toBe(paidCents);
     }
+  });
+});
+
+describe("when a page may say what reaches the host (plans/182, decision 12)", () => {
+  const at = new Date("2026-12-27T10:00:00Z");
+
+  it("a tip with one rate: always, as it was written when the tip started", () => {
+    expect(tipShareKnown({ holdExpiresAt: null }, false)).toBe(true);
+    expect(tipShareKnown({ holdExpiresAt: at }, false)).toBe(true);
+  });
+
+  it("a tip whose fee follows the card: only once a hold was accepted, which is when the card's fee is written", () => {
+    expect(tipShareKnown({ holdExpiresAt: null }, true)).toBe(false);
+    expect(tipShareKnown({ holdExpiresAt: at }, true)).toBe(true);
   });
 });

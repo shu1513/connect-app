@@ -441,6 +441,8 @@ async function main() {
           check(`${who}: the money is taken; of the A$10.00 the fee is ${fee} and Tom's share ${reaches}, written in Australian dollars`, taken.status === "taken" && taken.takenCents === 1000 && share?.currency === "aud" && share.chargedCents === 1000 && share.originalFeeCents === wanted.fee && share.originalHostShareCents === 1000 - wanted.fee && share.sellerAccountId === account.id, { status: taken.status, taken: taken.takenCents, currency: share?.currency, fee: share?.originalFeeCents, share: share?.originalHostShareCents });
           const lines = share ? await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.paymentId, share.id)) : [];
           check(`${who}: Tom's share stands in the books in Australian dollars`, lines.length > 0 && lines.every((one) => one.currency === "aud") && lines.find((one) => one.kind === "host_share")?.amountCents === 1000 - wanted.fee, lines);
+          const paidLines = await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.contributionPaymentId, started.paymentId));
+          check(`${who}: what the customer paid stands in the books as A$10.00, in Australian dollars`, paidLines.some((one) => one.kind === "customer_charge" && one.amountCents === 1000 && one.currency === "aud") && paidLines.every((one) => one.currency === "aud"), paidLines);
           const charge = await stripe().charges.retrieve(taken.stripeChargeId!, { expand: ["application_fee", "balance_transaction", "transfer"] });
           const given = charge.application_fee && typeof charge.application_fee === "object" ? charge.application_fee : null;
           const atConnect = charge.balance_transaction && typeof charge.balance_transaction === "object" ? charge.balance_transaction : null;
@@ -467,9 +469,12 @@ async function main() {
           .where(inArray(schema.contributions.hostId, ids));
         for (const one of openTips) {
           if (!one.intent) continue;
-          const at = await stripe().paymentIntents.retrieve(one.intent);
-          if (at.status !== "succeeded" && at.status !== "canceled") await stripe().paymentIntents.cancel(one.intent).catch(() => undefined);
-          const left = (await stripe().paymentIntents.retrieve(one.intent)).status;
+          // (One payment Stripe cannot be asked about must not stop the clean-up of the others.)
+          const left = await (async () => {
+            const at = await stripe().paymentIntents.retrieve(one.intent!);
+            if (at.status !== "succeeded" && at.status !== "canceled") await stripe().paymentIntents.cancel(one.intent!).catch(() => undefined);
+            return (await stripe().paymentIntents.retrieve(one.intent!)).status;
+          })().catch((error) => `not known: ${error instanceof Error ? error.message.slice(0, 120) : "an error"}`);
           check(`clean-up: nothing stays held for tip payment ${one.id.slice(0, 8)}`, left === "canceled" || left === "succeeded", left);
         }
         const open = await db

@@ -20,6 +20,7 @@ import {
   type ContributionSaid,
 } from "@/lib/contributions/contribution-page";
 import { feeFollowsCard } from "@/lib/contributions/charge";
+import { tipShareKnown } from "@/lib/contributions/tip-rules";
 import { contributionSaid } from "@/lib/contributions/contribution-said";
 import { contributionFor, secretToPay, tooLateForItsMonth } from "@/lib/contributions/start";
 import { paymentRows, stateOf, type PaymentRow } from "@/lib/contributions/views";
@@ -92,7 +93,7 @@ export default async function ContributionPage(props: PageProps<"/contributions/
   // What of a tip reaches the host. Not known while a tip whose fee follows the card still waits for its first
   // card (plans/182, decision 12): the card step says it, and it is written down when the hold is placed.
   const first = rows[0]?.payment;
-  const tipCents = tip && first && feeFollowsCard(first) && !first.authorisedAt ? null : (contribution.tipCents ?? contribution.amountCents);
+  const tipCents = tip && first && !tipShareKnown(first, feeFollowsCard(first)) ? null : (contribution.tipCents ?? contribution.amountCents);
   const projectName: NameIn = project?.name ?? ((inside) => contributionSaid(inside).own.theProject);
 
   // The one payment that waits for this person's card, if any: at the card step, after a failure, or for the bank's confirmation.

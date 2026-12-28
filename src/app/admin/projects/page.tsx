@@ -8,6 +8,7 @@ import { AdminFrame } from "../admin-frame";
 import { readNotice } from "@/lib/notice";
 import type { ProjectPicture } from "@/db/schema";
 import { feeFollowsCard } from "@/lib/contributions/charge";
+import { tipShareKnown } from "@/lib/contributions/tip-rules";
 import { ATTENTION, forFounder, projectPaymentsForFounder, stateOf, tipPaymentsForFounder, type FounderRow } from "@/lib/contributions/views";
 import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
@@ -505,6 +506,8 @@ function ContributionRow({ row, master }: { row: FounderRow; master: boolean }) 
   const sent = share?.transferStatus === "sent";
   // Every amount of this row is in the payment's own money: a tip's is the money of its call (plans/182, part 8); a contribution to a project is in US dollars.
   const money = (cents: number) => formatMoney(cents, payment.currency);
+  // The line of the 30-day rule is 1,000 of each money by itself (plans/182, part 8).
+  const overLine = payment.currency === "usd" ? "$1,000" : "1,000";
   // What her share would lose if everything that can still be refunded were, and never more than was sent to her
   // (the collection charge came off it): the most she can come to owe for it.
   const wasSent = share?.transferCents ?? 0;
@@ -521,7 +524,7 @@ function ContributionRow({ row, master }: { row: FounderRow; master: boolean }) 
         {contribution.kind === "tip" ? (
           <>
             {/* What is the host's of a tip whose fee follows the card is not known before its card is (plans/182, decision 12). */}
-            a tip{feeFollowsCard(payment) && !payment.authorisedAt ? "" : ` (${money(contribution.tipCents ?? payment.amountCents)} of it for the host)`} for{" "}
+            a tip{tipShareKnown(payment, feeFollowsCard(payment)) ? ` (${money(contribution.tipCents ?? payment.amountCents)} of it for the host)` : ""} for{" "}
             {contribution.callId ? (
               <Link href={`/calls/${contribution.callId}/results`} className="underline underline-offset-2">
                 a call
@@ -561,7 +564,7 @@ function ContributionRow({ row, master }: { row: FounderRow; master: boolean }) 
         )}
       </p>
       {payment.problem && <p className="mt-1 text-red-700">Problem: {payment.problem}</p>}
-      {payment.thirtyDayMark && <p className="mt-1">{payment.founderHold === "released" ? "It was counted over the $1,000 line; staff released it." : "Counted over the $1,000 line: its share waits 30 days from its taking."}</p>}
+      {payment.thirtyDayMark && <p className="mt-1">{payment.founderHold === "released" ? `It was counted over the ${overLine} line; staff released it.` : `Counted over the ${overLine} line: its share waits 30 days from its taking.`}</p>}
       {(payment.dispute === "open" || payment.dispute === "lost") && <p className="mt-1">The contributor&apos;s bank has disputed this charge ({payment.dispute}). Nothing can be collected or refunded from it.</p>}
       {payment.founderHold !== "none" && (
         <p className="mt-1">

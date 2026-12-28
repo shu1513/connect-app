@@ -30,6 +30,7 @@ import { stripeCustomerFor } from "@/lib/payments/hold";
 import { hostWayHold } from "@/lib/payments/host-side";
 import { canBePaidNow } from "@/lib/payments/hosts";
 import { addLedgerEntry, MoneyError, NotSentError, OutcomeUnknownError, runOwnedOperation, type Tx } from "@/lib/payments/operations";
+import { moneyText } from "@/lib/home/money";
 import { feeTermsOnCard, hostWayFeeCents } from "@/lib/payments/pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge, type FeeTerms } from "@/lib/payments/pricing";
 import { stripe } from "@/lib/payments/stripe";
@@ -399,7 +400,7 @@ export async function applyTaken(tx: Tx, locked: LockedPayment, taken: { cents: 
       takenCents: taken.cents,
       stripeChargeId: chargeId,
       nextTryAt: null,
-      ...(taken.cents !== payment.amountCents ? { problem: `Stripe took $${(taken.cents / 100).toFixed(2)} for this payment, not $${(payment.amountCents / 100).toFixed(2)}. Nothing was written for the host. Please settle it by hand.` } : {}),
+      ...(taken.cents !== payment.amountCents ? { problem: `Stripe took ${moneyText(taken.cents, payment.currency)} for this payment, not ${moneyText(payment.amountCents, payment.currency)}. Nothing was written for the host. Please settle it by hand.` } : {}),
       updatedAt: at,
     })
     .where(eq(pays.id, payment.id));

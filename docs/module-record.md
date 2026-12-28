@@ -26611,3 +26611,11 @@ tip in US dollars keeps its one rate.
   is the whole fee, with no exchange); `scripts/tip-check.ts` through the real pages for US dollars; the
   customer's pages in the browser with Stripe's test cards. Not tried: a card whose bank asks for an approval
   step at this card step, and a real card.
+- **Astra's check** (gpt-6.3-astra, effort high; ready with changes). Taken: no fee line after the card step's
+  time has run out; what reaches the host is shown as known only once a hold was accepted (`tipShareKnown`); no
+  tip is offered, and the results page no longer stops, for a call in a money the host's country cannot be paid
+  in after a move (`canBePaidIn`); the founder's email subject, the staff list and one staff note name the right
+  money; the check script reads the customer's charge in the books. Not taken, with the reasons in the plan:
+  keeping the shown fee and refusing a hold with another one; one reading of a page in the moment of a hold; the
+  fee that is first put on the payment; the two presses in the check script. Unit tests, the real check and the
+  tips' own check were run again after these changes and pass.

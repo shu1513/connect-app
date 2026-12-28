@@ -11,7 +11,7 @@ import { db, schema } from "@/db";
 import type { Call, Contribution } from "@/db/schema";
 import { loadAttendance } from "@/lib/attendance/load";
 import { roleOnCall } from "@/lib/calls";
-import { exactTipTermsFor, hostWayTipTerms } from "@/lib/payments/pay-way";
+import { canBePaidIn, exactTipTermsFor, hostWayTipTerms } from "@/lib/payments/pay-way";
 import { placeOf } from "@/lib/payments/place";
 import { asPriceCurrency, type FeeTerms, type PriceCurrency } from "@/lib/payments/pricing";
 import { stripeConfigured } from "@/lib/payments/stripe";
@@ -118,7 +118,9 @@ export async function tipFacts(reader: Reader, viewerId: string, call: Call, now
     stars: await myRating(call.id, viewerId, reader),
     tipThere: await tipThere(reader, call.id),
     // A page she has hidden from search still counts: the call took place. A suspended or declined one does not.
-    hostCanReceive: Boolean(host && page) && !host!.closedAt && !host!.pausedAt && page!.status === "approved" && Boolean(account?.id && account.ready),
+    // (And a tip is in the money of its call: a host who has moved to a country where that money cannot be charged
+    // in her name gets no tip for that call. Plans/182: part 11 settles what a move does.)
+    hostCanReceive: Boolean(host && page) && !host!.closedAt && !host!.pausedAt && page!.status === "approved" && Boolean(account?.id && account.ready) && canBePaidIn(page!.country, call.currency),
     customerActive: Boolean(customer) && !customer!.closedAt && !customer!.pausedAt,
     tipsOn: await tipsOn(reader),
     stripeReady: stripeConfigured(),

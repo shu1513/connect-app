@@ -9,7 +9,7 @@ import { db, schema } from "@/db";
 import { amountRow, strongAmount } from "@/lib/contributions/contribution-page";
 import { contributionSaid, refusedSaid } from "@/lib/contributions/contribution-said";
 import { ContributionError } from "@/lib/contributions/rules";
-import { callDay, reachesHost, readTip, refusal, sureWords, tipSentences, tipWordingVersion, whyNoTip } from "@/lib/contributions/tip-rules";
+import { callDay, reachesHost, readTip, refusal, sureWords, TIP_FEE_TERMS, tipSentences, tipWordingVersion, whyNoTip } from "@/lib/contributions/tip-rules";
 import { tipSaid } from "@/lib/contributions/tip-said";
 import { TIP_TERMS_WORDS } from "@/lib/contributions/tip-terms-words";
 import { termsFollowCard, tipFacts, tipTermsOfHost } from "@/lib/contributions/tips";
@@ -77,9 +77,10 @@ export default async function NewTipPage(props: PageProps<"/tips/new">) {
   const why = whyNoTip(await tipFacts(db, user.id, call, new Date()));
   // What the card payment costs depends on the host's country (plans/78, part 4), and on the money of the call.
   const currency = asPriceCurrency(call.currency);
-  const tipTerms = await tipTermsOfHost(db, call.hostId, currency);
-  const feeTerms = tipTerms.terms;
-  const byCard = termsFollowCard(tipTerms);
+  // (Not looked up for a tip that cannot be given: a host who moved away from the call's money has no fee for it.)
+  const tipTerms = why ? null : await tipTermsOfHost(db, call.hostId, currency);
+  const feeTerms = tipTerms?.terms ?? TIP_FEE_TERMS;
+  const byCard = tipTerms ? termsFollowCard(tipTerms) : false;
   let tipCents: number | null = null;
   let amountProblem: string | null = null;
   try {
