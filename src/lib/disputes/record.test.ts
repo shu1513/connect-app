@@ -83,7 +83,7 @@ const about = {
 } as Parameters<typeof tellAll>[1];
 /** A chargeback over $13.33 that waits for its host's choice. */
 const dispute = (over: Record<string, unknown> = {}) =>
-  ({ id: "du_1", stage: "chargeback", status: "needs_response", noAnswer: false, compliance: false, amountCents: 1333, askUntil: UNTIL, dueBy: null, reason: "fraudulent", paymentId: "p1", monthId: null, choice: null, outcome: null, answer: "none", payingAllowedAt: null, ...over }) as unknown as Dispute;
+  ({ id: "du_1", stage: "chargeback", status: "needs_response", noAnswer: false, compliance: false, amountCents: 1333, currency: "usd", askUntil: UNTIL, dueBy: null, reason: "fraudulent", paymentId: "p1", monthId: null, choice: null, outcome: null, answer: "none", payingAllowedAt: null, ...over }) as unknown as Dispute;
 
 const messageTo = (userId: string) => written.find((one) => one.table === "messages" && one.values.userId === userId)?.values;
 const emailTo = (to: string) => written.find((one) => one.table === "email" && one.values.to === to)?.values;
@@ -128,6 +128,15 @@ describe("a bank dispute began: a German host, an English customer, and the foun
     expect(told.subject).toBe(`Your bank opened a dispute about a payment on ${APP_NAME}`);
     expect(told.text).toContain(`Your bank told us that you disputed the payment for your call with Ana on ${whenFor({ timeZone: "America/New_York" }, CALL)} ($13.33).`);
     expect(emailTo("customer@example.test")?.body).toBe(`${told.text}\n\nRead it in the app:\nhttps://app.example.test/calls/c1/results\n\nYou can read every message from ${APP_NAME} under "Messages" in the app:\nhttps://app.example.test/messages\n`);
+  });
+
+  // Plans/182, part 10: the disputed amount is written in the dispute's own money, for all three.
+  it("a dispute in Australian dollars is told in Australian dollars, to the host, the customer and the founder", async () => {
+    await tellAll(tx, about, dispute({ currency: "aud" }), { began: true });
+    expect(String(messageTo("host")?.body)).toContain("für dein Gespräch mit Ben (A$13.33) hat die Bank von Ben einen Streit eröffnet.");
+    expect(String(messageTo("customer")?.body)).toContain(`on ${whenFor({ timeZone: "America/New_York" }, CALL)} (A$13.33).`);
+    expect(String(emailTo("founder@example.test")?.body)).toContain("A$13.33");
+    for (const one of written) expect(String(one.values.body).replaceAll("A$13.33", ""), one.table).not.toContain("$13.33");
   });
 
   it("the founder's notice stays English, whatever language the founder's own account keeps", async () => {

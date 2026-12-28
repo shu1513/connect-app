@@ -42,7 +42,7 @@ export default async function DebtsPage(props: PageProps<"/admin/debts">) {
   const byHand = await owedByHandForFounder();
   const owedLine = (item: OwedLine) => (
     <>
-      <span className="font-medium">{formatMoney(item.amountCents)}</span> {item.reason === "objection_in_time" ? "from" : "to"} {item.personName}: {OWED_REASONS[item.reason as OwedReason] ?? item.reason}. On the list since{" "}
+      <span className="font-medium">{formatMoney(item.amountCents, item.currency)}</span> {item.reason === "objection_in_time" ? "from" : "to"} {item.personName}: {OWED_REASONS[item.reason as OwedReason] ?? item.reason}. On the list since{" "}
       <LocalTime iso={item.createdAt.toISOString()} />.
       {/* Which refund: two failed refunds of the same amount to the same person are told apart by this. */}
       {item.refundId && <span data-owed-refund> Refund {item.refundRef ?? item.refundId}.</span>}
@@ -65,12 +65,12 @@ export default async function DebtsPage(props: PageProps<"/admin/debts">) {
   const row = (debt: HostDebt & { path: string }) => (
     <li key={debt.id} data-debt={debt.id} data-debt-status={debt.status}>
       <Link href={debt.refundId ? `${debt.path}?as=founder` : debt.path} className="underline underline-offset-2">
-        {formatMoney(["told", "waiting", "objected", "answered", "taking"].includes(debt.status) ? debt.amountCents : debt.amountCents + debt.byHandCents)} from {nameOf(debt.hostId)}
+        {formatMoney(["told", "waiting", "objected", "answered", "taking"].includes(debt.status) ? debt.amountCents : debt.amountCents + debt.byHandCents, debt.currency)} from {nameOf(debt.hostId)}
       </Link>
       , after {debt.refundId ? "a refund" : "a lost bank dispute"}: {STATE[debt.status] ?? debt.status}
-      {debt.leftoverToldAt && toGiveBackCents(debt) > 0 ? `; it has since turned out not to be owed: ${formatMoney(toGiveBackCents(debt))} to give back to the host${debt.excessToldCents > 0 ? ` (besides the ${formatMoney(debt.excessToldCents)} you were told about earlier)` : ""}` : ""}
+      {debt.leftoverToldAt && toGiveBackCents(debt) > 0 ? `; it has since turned out not to be owed: ${formatMoney(toGiveBackCents(debt), debt.currency)} to give back to the host${debt.excessToldCents > 0 ? ` (besides the ${formatMoney(debt.excessToldCents, debt.currency)} you were told about earlier)` : ""}` : ""}
       {/* History only: whether it is still to give back is a line under "Owed by hand" (a taking from before that list existed has no line there). */}
-      {debt.overpaidCents > 0 ? `; ${formatMoney(debt.overpaidCents)} was taken on top of it by hand at some time (what is still to give back is under "Owed by hand" above)` : ""}
+      {debt.overpaidCents > 0 ? `; ${formatMoney(debt.overpaidCents, debt.currency)} was taken on top of it by hand at some time (what is still to give back is under "Owed by hand" above)` : ""}
       {(debt.status === "told" || debt.status === "answered") &&
         (debt.dueAt ? (
           <>

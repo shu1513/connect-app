@@ -34,15 +34,21 @@ export function complianceFightFromCents(setting: string | undefined = process.e
 /**
  * What the app does about a stage that waits for an answer:
  *   leave   nothing is sent: the bank takes no answer, or it is a compliance dispute under the founder's line
+ *           (or one in another money than US dollars)
  *   answer  the app sends its proof at once, and nobody is asked: a bank's question
  *   ask     the host chooses; no answer in time counts as "fight"
  * A compliance dispute is looked at first, before anything else, also when it comes as a question.
+ *
+ * The founder's line is an amount of US dollars, so it is held only against a dispute in US dollars
+ * (plans/182-a-hosts-own-currency.md, part 10): 600000 Australian cents are not 6,000 dollars. A
+ * compliance dispute in any other money is left alone, whatever its amount: the app never spends
+ * Stripe's 500 dollars on one by itself. `currency` is the dispute's own, as Stripe gives it.
  */
 export type Plan = "leave" | "answer" | "ask";
 
-export function planFor(dispute: { stage: string; compliance: boolean; amountCents: number; noAnswer: boolean }, fightComplianceFrom: number | null = complianceFightFromCents()): Plan {
+export function planFor(dispute: { stage: string; compliance: boolean; amountCents: number; currency: string; noAnswer: boolean }, fightComplianceFrom: number | null = complianceFightFromCents()): Plan {
   if (dispute.noAnswer) return "leave";
-  if (dispute.compliance && (fightComplianceFrom === null || dispute.amountCents < fightComplianceFrom)) return "leave";
+  if (dispute.compliance && (fightComplianceFrom === null || dispute.currency.toLowerCase() !== "usd" || dispute.amountCents < fightComplianceFrom)) return "leave";
   return dispute.stage === "question" ? "answer" : "ask";
 }
 
@@ -78,7 +84,7 @@ export function dueNow(input: { plan: Plan; choice: string | null; askUntil: Dat
 }
 
 /** Whether the host can still choose, at this moment. */
-export function canChoose(dispute: { stage: string; status: string; compliance: boolean; amountCents: number; noAnswer: boolean; choice: string | null; answer: string; askUntil: Date | null }, now: Date, fightComplianceFrom: number | null = complianceFightFromCents()): boolean {
+export function canChoose(dispute: { stage: string; status: string; compliance: boolean; amountCents: number; currency: string; noAnswer: boolean; choice: string | null; answer: string; askUntil: Date | null }, now: Date, fightComplianceFrom: number | null = complianceFightFromCents()): boolean {
   return (
     dispute.stage === "chargeback" &&
     waits(dispute.status) &&

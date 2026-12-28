@@ -24,7 +24,8 @@ import type { Stage } from "./status";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 
-const money = moneyText;
+/** An amount in the money of the payment the proof is about (plans/182, part 10): "$13.33", "A$80.00". */
+const money = (facts: Pick<ProofFacts, "currency">, cents: number): string => moneyText(cents, facts.currency);
 /** Every time is written in UTC and says so: a bank's reader may be anywhere. */
 const at = (moment: Date) => `${moment.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 const day = (moment: Date) => moment.toISOString().slice(0, 10);
@@ -112,6 +113,12 @@ export type ProofFacts = {
   customer: { name: string; email: string; since: Date } | { deletedOn: Date };
   /** Null for a host who deleted her account and whose name is removed: the proof then says "the host". */
   hostName: string | null;
+  /**
+   * The money every amount here is in: that of the payment, the month or the contribution's payment the dispute is
+   * about, by Stripe's three letters ("usd", "aud"). Each amount is written in it, so a bank never reads Australian
+   * dollars as US dollars.
+   */
+  currency: string;
   /** What was taken, what of it has been refunded, and when it was taken. */
   chargedCents: number;
   refundedCents: number;
@@ -170,7 +177,7 @@ function activity(visits: Visit[]): string {
 }
 
 function callSentences(facts: ProofFacts, call: CallFacts): { what: string; service: string; cancel?: { rule: string; rebuttal?: string }; refund?: string } {
-  const booked = `a private one-on-one video call with ${hostOf(facts)}, booked on ${APP_NAME} for ${at(call.startsAt)} to ${at(call.endsAt)} at ${money(call.pricePer15Cents)} per 15 minutes (${money(call.bookedCents)} for the booked time)`;
+  const booked = `a private one-on-one video call with ${hostOf(facts)}, booked on ${APP_NAME} for ${at(call.startsAt)} to ${at(call.endsAt)} at ${money(facts, call.pricePer15Cents)} per 15 minutes (${money(facts, call.bookedCents)} for the booked time)`;
   const customerJoined = call.visits.some((visit) => visit.who === "customer");
   const hostJoined = call.visits.some((visit) => visit.who === "host");
   const paysFor = call.billing === "together" ? "the time the host and the customer were in the call together" : "the time the host was in the call room during the booked time";
@@ -180,7 +187,7 @@ function callSentences(facts: ProofFacts, call: CallFacts): { what: string; serv
     const rule = `Cancelling was free until ${call.freeCancelMinutes} minutes before the start. After that the booked price is charged.`;
     service =
       `This charge is for a call the customer cancelled late. ${call.cancelledAt ? `The customer cancelled at ${at(call.cancelledAt)}; the call was to start at ${at(call.startsAt)}.` : "The call was cancelled by the customer after the time in which cancelling is free."} ` +
-      `The cancelling rule of this call was fixed and shown when it was booked. ${rule} ${money(facts.chargedCents)} was charged under that rule.` +
+      `The cancelling rule of this call was fixed and shown when it was booked. ${rule} ${money(facts, facts.chargedCents)} was charged under that rule.` +
       (call.visits.length > 0 ? ` The video service's record of the call room:\n${activity(call.visits)}` : "");
     cancel = {
       rule: `The cancelling rule was shown on the booking page before the customer booked, and fixed on the booking: ${rule}`,
@@ -194,22 +201,22 @@ function callSentences(facts: ProofFacts, call: CallFacts): { what: string; serv
     service =
       `The customer ended this call before its booked end${call.endedByCustomerAt ? `, at ${at(call.endedByCustomerAt)}` : ""}, with the "End call now" button of the call. ` +
       `The words the customer agreed to when booking say that a customer who ends the call with that button pays for the whole booked time. ` +
-      `The charge is for the time the host was in the call before that moment${before !== null ? ` (${minutes(before)} of the time this payment is for)` : ""} and for the rest of the booked time, which the host had set aside for this customer. ${money(facts.chargedCents)} was charged under that rule. ` +
+      `The charge is for the time the host was in the call before that moment${before !== null ? ` (${minutes(before)} of the time this payment is for)` : ""} and for the rest of the booked time, which the host had set aside for this customer. ${money(facts, facts.chargedCents)} was charged under that rule. ` +
       `The video service's record of the call:\n${activity(call.visits)}` +
       (call.recordChanged ? "\nA later message from the video service changed this record after the money was taken. The record above is as it stands now; the amount charged was worked out from the record as it stood at that time." : "");
   } else if (call.chargeReason === "admin") {
     service =
-      `Nothing was charged automatically for this call: it was held for a review by ${APP_NAME}. ${APP_NAME} looked at the record and set the charge at ${money(facts.chargedCents)}. The video service's record of the call:\n${activity(call.visits)}`;
+      `Nothing was charged automatically for this call: it was held for a review by ${APP_NAME}. ${APP_NAME} looked at the record and set the charge at ${money(facts, facts.chargedCents)}. The video service's record of the call:\n${activity(call.visits)}`;
   } else {
     const counted = call.charged ? (call.billing === "together" ? call.charged.togetherSeconds : call.charged.hostSeconds) : null;
     service =
       counted !== null
-        ? `${APP_NAME} charges only for time that took place: ${paysFor}, at the booked price. For this call that was ${minutes(counted)}, and ${money(facts.chargedCents)} was charged for it. ` +
+        ? `${APP_NAME} charges only for time that took place: ${paysFor}, at the booked price. For this call that was ${minutes(counted)}, and ${money(facts, facts.chargedCents)} was charged for it. ` +
           `The video service's record of the call:\n${activity(call.visits)}` +
           (!customerJoined && hostJoined ? `\nThe customer did not join.${call.billing === "together" ? "" : " Under the booking's terms the host's time in the room during the booked time is paid for."}` : "") +
           (call.recordChanged ? "\nA later message from the video service changed this record after the money was taken. The record above is as it stands now; the amount charged was worked out from the record as it stood at that time." : "")
         : // No record of what the amount was worked out from: the amount and the room's record are given, and nothing more is claimed.
-          `${money(facts.chargedCents)} was charged for this call. The video service's record of the call:\n${activity(call.visits)}`;
+          `${money(facts, facts.chargedCents)} was charged for this call. The video service's record of the call:\n${activity(call.visits)}`;
   }
   const request = call.refundRequest;
   const refund = request
@@ -238,11 +245,11 @@ function callSentences(facts: ProofFacts, call: CallFacts): { what: string; serv
 
 function monthSentences(facts: ProofFacts, month: MonthFacts): { what: string; service: string; cancel: { rule: string; rebuttal?: string } } {
   const period = month.startsAt && month.endsAt ? ` for ${day(month.startsAt)} to ${day(month.endsAt)}` : "";
-  const what = `month ${month.number} of a membership with ${hostOf(facts)} on ${APP_NAME}: ${month.includedMinutes} minutes of private video calls with this host${period}, at ${money(month.pricePer15Cents)} per 15 minutes`;
+  const what = `month ${month.number} of a membership with ${hostOf(facts)} on ${APP_NAME}: ${month.includedMinutes} minutes of private video calls with this host${period}, at ${money(facts, month.pricePer15Cents)} per 15 minutes`;
   const service =
     `A membership is a monthly payment for call time with one host. ` +
     (month.agreedAt ? `The customer agreed to this membership and its monthly renewal on ${at(month.agreedAt)}. ` : "") +
-    `Of this month's ${money(facts.chargedCents)}, ${money(month.usedCents)} had been used for calls when this was written.`;
+    `Of this month's ${money(facts, facts.chargedCents)}, ${money(facts, month.usedCents)} had been used for calls when this was written.`;
   // The rule only. Whether and when this member stopped is not said: the app's marks for it do not outlast a dispute.
   return { what, service, cancel: { rule: "When joining, the customer ticked a box whose words say that the membership renews every month until they cancel. Their membership's page in the app has the button that stops it." } };
 }
@@ -290,8 +297,8 @@ function opening(facts: ProofFacts): string {
 export function proofFrom(facts: ProofFacts): Proof {
   const about = facts.about;
   const parts = about.kind === "call" ? callSentences(facts, about) : about.kind === "month" ? { ...monthSentences(facts, about), refund: undefined } : { ...giftSentences(facts, about), cancel: undefined, refund: undefined };
-  const charged = `${money(facts.chargedCents)} was taken${facts.chargedAt ? ` on ${at(facts.chargedAt)}` : ""}.`;
-  const refunded = facts.refundedCents > 0 ? ` ${money(facts.refundedCents)} of it has been refunded to the card.` : " Nothing of it has been refunded to the card.";
+  const charged = `${money(facts, facts.chargedCents)} was taken${facts.chargedAt ? ` on ${at(facts.chargedAt)}` : ""}.`;
+  const refunded = facts.refundedCents > 0 ? ` ${money(facts, facts.refundedCents)} of it has been refunded to the card.` : " Nothing of it has been refunded to the card.";
   const agreements =
     facts.accepted.length > 0
       ? `Before this payment the customer had accepted: ${facts.accepted.map((one) => `the ${one.title}, version ${one.version}, on ${at(one.at)}`).join("; ")}.`

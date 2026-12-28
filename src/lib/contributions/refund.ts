@@ -96,10 +96,11 @@ export async function refundContribution(input: { paymentId: string; amountCents
       // (A line whose refund failed after Stripe had confirmed it is over: it owes nothing any more.)
       .where(and(eq(lines.contributionPaymentId, payment.id), notInArray(lines.status, ["done", "failed"])));
     // A support person's refund (plans/178-admin-for-a-support-team.md, part 3; src/lib/admin/levels.ts): never after the host has collected, and at most $100 of one payment, counting what was given back of it and what is on its way. Looked at here, with the payment held, so that two presses at once cannot pass it together.
-    const supportNo = input.bySupport ? supportRefundRefusal({ role: "support", collected: sent, alreadyRefundedCents: payment.refundedCents + owed, amountCents: input.amountCents }) : null;
+    // (The same number in the payment's own money: 100.00 of it. plans/182, part 10.)
+    const supportNo = input.bySupport ? supportRefundRefusal({ role: "support", collected: sent, alreadyRefundedCents: payment.refundedCents + owed, amountCents: input.amountCents, currency: payment.currency }) : null;
     if (supportNo) throw new ContributionError(supportNo);
     const left = (payment.takenCents ?? 0) - payment.refundedCents - owed;
-    if (input.amountCents > left) throw left > 0 ? new ContributionError(NO.onlyLeft, { amount: moneyText(left) }) : new ContributionError(NO.allRefunded);
+    if (input.amountCents > left) throw left > 0 ? new ContributionError(NO.onlyLeft, { amount: moneyText(left, payment.currency) }) : new ContributionError(NO.allRefunded);
     const [failedBefore] = await tx.select({ id: lines.id }).from(lines).where(and(eq(lines.contributionPaymentId, payment.id), eq(lines.status, "failed"))).limit(1);
     if (failedBefore) throw new ContributionError(NO.noMoreRefunds, { app: APP_NAME });
     const [line] = await tx
@@ -190,7 +191,7 @@ export async function applyRefundOutcome(tx: Tx, locked: LockedPayment, outcome:
     if (forGood) {
       await tx.update(lines).set({ status: "failed", failedAt: now, stripeRefundId: outcome.stripeRefundId }).where(eq(lines.id, line.id));
       const { tellFoundersRefundStopped } = await import("@/lib/disputes/takeback");
-      await tellFoundersRefundStopped(tx, { owner: { kind: "contribution", id: locked.payment.id }, lineId: line.id, amountCents: line.amountCents, how: forGood, reason: outcome.why ?? "Stripe gave no reason.", share: line.connectsOwn ? null : share, afterCollection: line.afterCollection });
+      await tellFoundersRefundStopped(tx, { owner: { kind: "contribution", id: locked.payment.id }, lineId: line.id, amountCents: line.amountCents, currency: locked.payment.currency, how: forGood, reason: outcome.why ?? "Stripe gave no reason.", share: line.connectsOwn ? null : share, afterCollection: line.afterCollection });
       return;
     }
     // Refused for another reason, or never sent: owed again, and the next try is a new one. It is never dropped.

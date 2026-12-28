@@ -450,7 +450,8 @@ async function main() {
       check("a new request for a call, booked or \"now\", asks", asks("src/lib/booking/bookings.ts") === 2);
       check("added time paid by card asks", asks("src/lib/extend/extend.ts") === 1);
       const agrees = (file: string) => (readFileSync(file, "utf8").match(/await mustBeFreeToAgree\(/g) ?? []).length;
-      check("a new promise in a membership asks: joining and resuming, and renewals back on", asks("src/lib/membership/join.ts") === 1 && agrees("src/lib/membership/join.ts") === 2 && agrees("src/lib/membership/ending.ts") === 1);
+      // (Three in ending.ts since plans 133 and 134: renewals back on, and more or less time offered to a member.)
+      check("a new promise in a membership asks: joining and resuming, renewals back on, and more or less time for a member", asks("src/lib/membership/join.ts") === 1 && agrees("src/lib/membership/join.ts") === 2 && agrees("src/lib/membership/ending.ts") === 3);
       check("taking a host's new offer asks", asks("src/lib/membership/ending.ts") === 1);
       check("a new contribution and a new tip ask", asks("src/lib/contributions/start.ts") === 1 && asks("src/lib/contributions/tip-start.ts") === 1);
       check("what was already agreed never asks: paying for a booked call, a month or a payment that is written, booking from a membership, the helper's jobs", ["src/lib/payments/hold.ts", "src/lib/membership/charge.ts", "src/lib/membership/book.ts", "src/lib/booking/jobs.ts", "src/lib/membership/jobs.ts", "src/lib/contributions/jobs.ts", "src/lib/contributions/charge.ts"].every((file) => asks(file) === 0));

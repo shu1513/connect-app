@@ -53,7 +53,7 @@ export async function owedListFor(person: { id: string } & Account, language: La
   if (list.length === 0) return null;
   // The way from an entry leads to the take-back's own screen, whatever it came from.
   const W = owedSaidIn(language);
-  return { title: W.listTitle, entries: list.map((debt) => ({ id: debt.id, words: inWords(person, W.listEntry(debt, formatMoney)), read: W.read })) };
+  return { title: W.listTitle, entries: list.map((debt) => ({ id: debt.id, words: inWords(person, W.listEntry(debt, (cents) => formatMoney(cents, debt.currency))), read: W.read })) };
 }
 
 /**
@@ -91,14 +91,14 @@ export async function owedFor(person: { id: string; timeZone: string | null }, i
     const refund = cause as Refund;
     const fellAway = refund.failedLateAt != null;
     const paid = paidBackCents(debt);
-    if (fellAway) lines.push([{ bold: W.fellAwayHead }, ` ${W.fellAway(paid > 0 ? formatMoney(paid) : null)}`]);
-    lines.push(forApp(W.refunded({ fellAway, customer: found.customer, refunded: formatMoney(refund.amountCents), what: found.thing })));
+    if (fellAway) lines.push([{ bold: W.fellAwayHead }, ` ${W.fellAway(paid > 0 ? formatMoney(paid, debt.currency) : null)}`]);
+    lines.push(forApp(W.refunded({ fellAway, customer: found.customer, refunded: formatMoney(refund.amountCents, debt.currency), what: found.thing })));
     // The reason itself was typed by a person at Connect and stays on the website and in the email.
     lines.push([W.whyRefundedElsewhere()]);
-    lines.push(forApp(W.refundSum(debt, refund, fellAway, formatMoney)));
-    if (debt.byHandCents > 0) lines.push([W.byHand(debt, fellAway, formatMoney)]);
-    if (debt.overpaidCents > 0) lines.push([W.overpaid(formatMoney(debt.overpaidCents))]);
-    const standing = forApp(W.standing(debt, fellAway, formatMoney));
+    lines.push(forApp(W.refundSum(debt, refund, fellAway, (cents) => formatMoney(cents, debt.currency))));
+    if (debt.byHandCents > 0) lines.push([W.byHand(debt, fellAway, (cents) => formatMoney(cents, debt.currency))]);
+    if (debt.overpaidCents > 0) lines.push([W.overpaid(formatMoney(debt.overpaidCents, debt.currency))]);
+    const standing = forApp(W.standing(debt, fellAway, (cents) => formatMoney(cents, debt.currency)));
     if (standing.length > 0) lines.push(standing);
     if (debt.answer && debt.status === "answered") lines.push([W.ourAnswerElsewhere()]);
     if (refusedNow) lines.push([W.refused]);
@@ -107,13 +107,13 @@ export async function owedFor(person: { id: string; timeZone: string | null }, i
     // After a lost bank dispute: the opening of the notice, then the host's side of this take-back's paragraphs on the dispute's page.
     const lost = (cause as Dispute).outcome === "lost";
     lines.push(forApp((lost ? W.lost : W.lostAtFirst)(found.customer, found.thing)));
-    lines.push(forApp(W.disputeEntry(debt, formatMoney)));
-    if (debt.overpaidCents > 0) lines.push([W.disputeOverpaid(formatMoney(debt.overpaidCents))]);
+    lines.push(forApp(W.disputeEntry(debt, (cents) => formatMoney(cents, debt.currency))));
+    if (debt.overpaidCents > 0) lines.push([W.disputeOverpaid(formatMoney(debt.overpaidCents, debt.currency))]);
     if (debt.answer && debt.status === "answered") lines.push([W.ourAnswerElsewhere()]);
     if (open && !debt.dueAt && debt.noticeProblemToldAt) lines.push([W.notDelivered]);
     if (refusedNow) lines.push([W.refused]);
     // What she really paid back, whichever way: never the row's own number, which can be nothing.
-    if (debt.leftoverToldAt && toGiveBackCents(debt) > 0) lines.push([W.leftover(formatMoney(toGiveBackCents(debt)))]);
+    if (debt.leftoverToldAt && toGiveBackCents(debt) > 0) lines.push([W.leftover(formatMoney(toGiveBackCents(debt), debt.currency))]);
   }
 
   // The line with the support address, where each of the two pages shows it.

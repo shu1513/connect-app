@@ -10,6 +10,7 @@ import { whenFor, zoneFor } from "@/lib/booking/emails";
 import { owedSaidIn } from "@/lib/disputes/page-said";
 import { debtForPage, handReversalsOpen, isGiftDebt, pageOfDebt } from "@/lib/disputes/takeback";
 import { canHold, paidBackCents, takenAtOnce, toGiveBackCents } from "@/lib/disputes/takeback-rules";
+import { typedMoneyName } from "@/lib/disputes/takeback-words";
 import { ENGLISH } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
@@ -129,14 +130,14 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
           <strong>{owed.fellAwayHead}</strong>{" "}
           {asHost ? (
             // The host's side is in the shared words; the founder's stays here.
-            owed.fellAway(paid > 0 ? formatMoney(paid) : null)
+            owed.fellAway(paid > 0 ? formatMoney(paid, debt.currency) : null)
           ) : (
             <>
               Stripe first confirmed it and then reported that it failed{refund?.failure ? ` (${refund.failure})` : ""}: the customer&apos;s bank sent the money back. So nothing is owed for it.{" "}
               {paid > 0
                 ? giveBack < paid
-                  ? `The host had already paid ${formatMoney(paid)} back for it. You were told earlier to send ${formatMoney(paid - giveBack)} of that back; ${giveBack > 0 ? `send the remaining ${formatMoney(giveBack)} to the host in Stripe` : "nothing more is to send"}. The app does not give it back by itself.`
-                  : `The host had already paid ${formatMoney(paid)} back for it. The app does not give it back by itself: send it to the host in Stripe.`
+                  ? `The host had already paid ${formatMoney(paid, debt.currency)} back for it. You were told earlier to send ${formatMoney(paid - giveBack, debt.currency)} of that back; ${giveBack > 0 ? `send the remaining ${formatMoney(giveBack, debt.currency)} to the host in Stripe` : "nothing more is to send"}. The app does not give it back by itself.`
+                  : `The host had already paid ${formatMoney(paid, debt.currency)} back for it. The app does not give it back by itself: send it to the host in Stripe.`
                 : ""}
               {" The customer did not get the money: if they should still have it, ask them how they want it and pay it by hand (after a refund has failed, Stripe says to pay the customer another way)."}
             </>
@@ -149,11 +150,11 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
           <>
             <p>
               {asHost ? (
-                <OwedParts parts={owed.refunded({ fellAway, customer: found.customer, refunded: formatMoney(refund.amountCents), what: found.thing })} reader={user} />
+                <OwedParts parts={owed.refunded({ fellAway, customer: found.customer, refunded: formatMoney(refund.amountCents, debt.currency), what: found.thing })} reader={user} />
               ) : (
                 <>
                   {fellAway ? `You had wanted to give ${found.customerName} ` : `You gave ${found.customerName} `}
-                  <span className="font-medium">{formatMoney(refund.amountCents)}</span> back for {what}. {`${found.hostName} had already collected their share, so the money came from ${APP_NAME}.`}
+                  <span className="font-medium">{formatMoney(refund.amountCents, debt.currency)}</span> back for {what}. {`${found.hostName} had already collected their share, so the money came from ${APP_NAME}.`}
                 </>
               )}
             </p>
@@ -163,10 +164,10 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             </p>
             <p className="mt-2" data-debt-how>
               {asHost ? (
-                <OwedParts parts={owed.refundSum(debt, refund, fellAway, formatMoney)} reader={user} />
+                <OwedParts parts={owed.refundSum(debt, refund, fellAway, (cents) => formatMoney(cents, debt.currency))} reader={user} />
               ) : (
                 <>
-                  The host&apos;s share of that payment was {formatMoney(refund.shareBeforeCents ?? 0)} before this refund and is {formatMoney(refund.shareAfterCents ?? 0)} after it.{" "}
+                  The host&apos;s share of that payment was {formatMoney(refund.shareBeforeCents ?? 0, debt.currency)} before this refund and is {formatMoney(refund.shareAfterCents ?? 0, debt.currency)} after it.{" "}
                   {/* One label for each state: what is owed now, what was written before the refund fell away, what was paid. */}
                   {fellAway
                     ? "What had been written as owed back: "
@@ -177,7 +178,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
                         : debt.byHandCents > 0
                           ? "What the host still owes back: "
                           : "What the host owes back: "}
-                  <span className="font-medium">{formatMoney(fellAway || debt.status === "taken" ? debt.amountCents + debt.byHandCents : debt.amountCents)}</span>.
+                  <span className="font-medium">{formatMoney(fellAway || debt.status === "taken" ? debt.amountCents + debt.byHandCents : debt.amountCents, debt.currency)}</span>.
                   {cutShort && " (It is less than the difference: no more than that is left of what was really sent for this payment.)"}
                 </>
               )}
@@ -189,7 +190,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
               ? `The bank dispute over ${what} was lost before ${found.hostName} had collected their share. It was still in the host's own Stripe account, and the app took it back out of it at once.`
               : `The bank dispute over ${what} was lost, and ${found.hostName} had already collected their share.`}{" "}
             {debt.status === "taken" || debt.status === "settled" ? "What the host owed back: " : debt.status === "cancelled" ? "What had been written as owed back: " : debt.byHandCents > 0 ? "What the host still owes back: " : "What the host owes back: "}
-            <span className="font-medium">{formatMoney(debt.status === "taken" ? debt.amountCents + debt.byHandCents : debt.amountCents)}</span>.{" "}
+            <span className="font-medium">{formatMoney(debt.status === "taken" ? debt.amountCents + debt.byHandCents : debt.amountCents, debt.currency)}</span>.{" "}
             <Link href={pageOfDebt(debt)} className="underline underline-offset-2">
               The dispute&apos;s page
             </Link>{" "}
@@ -198,21 +199,21 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
         )}
         {debt.byHandCents > 0 && (
           <p className="mt-2" data-by-hand>
-            {owed.byHand(debt, fellAway, formatMoney)}
+            {owed.byHand(debt, fellAway, (cents) => formatMoney(cents, debt.currency))}
           </p>
         )}
         {debt.overpaidCents > 0 && (
           <p className="mt-2" data-overpaid>
             {asHost
-              ? owed.overpaid(formatMoney(debt.overpaidCents))
-              : `${formatMoney(debt.overpaidCents)} was taken on top of it by a reversal made by hand at Stripe. The app does not give it back by itself: send it to the host in Stripe.`}
+              ? owed.overpaid(formatMoney(debt.overpaidCents, debt.currency))
+              : `${formatMoney(debt.overpaidCents, debt.currency)} was taken on top of it by a reversal made by hand at Stripe. The app does not give it back by itself: send it to the host in Stripe.`}
           </p>
         )}
 
         <p className="mt-3 font-medium" data-debt-state>
           {asHost ? (
             // The host's side, in every state, is in the shared words; the founder's stays here.
-            <OwedParts parts={owed.standing(debt, fellAway, formatMoney)} reader={user} />
+            <OwedParts parts={owed.standing(debt, fellAway, (cents) => formatMoney(cents, debt.currency))} reader={user} />
           ) : (
             <>
               {debt.status === "waiting" && "The app does not take this one by itself: the host had not accepted a published Host Agreement before the customer's payment was held. Settle it with the host, then record that here, or call it off."}
@@ -233,15 +234,15 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
               {/* A day only for what the app itself took: what a person at Connect took by hand has its own day at Stripe. */}
               {debt.status === "taken" && debt.takenAt && debt.amountCents > 0 && !fellAway && (
                 <>
-                  Taken back from the host&apos;s Stripe balance{debt.byHandCents > 0 ? `, the last ${formatMoney(debt.amountCents)}` : ""} on {when(debt.takenAt)}. Nothing more is owed for it.
+                  Taken back from the host&apos;s Stripe balance{debt.byHandCents > 0 ? `, the last ${formatMoney(debt.amountCents, debt.currency)}` : ""} on {when(debt.takenAt)}. Nothing more is owed for it.
                 </>
               )}
               {debt.status === "cancelled" && !fellAway && "Called off. Nothing is taken, and nothing is owed for it."}
               {/* What Connect carries is what the books hold for it now: nothing, once the cause has fallen away. */}
               {debt.status === "settled" &&
                 !fellAway &&
-                `Settled outside the app: ${formatMoney(debt.repaidCents ?? 0)} was paid back${debt.costBookedCents > 0 ? `, and ${APP_NAME} carries the remaining ${formatMoney(debt.costBookedCents)}` : ""}. Nothing more is owed for it.`}
-              {debt.status === "settled" && fellAway && `It had been settled outside the app: ${formatMoney(debt.repaidCents ?? 0)} was paid back, and the rest was let go.`}
+                `Settled outside the app: ${formatMoney(debt.repaidCents ?? 0, debt.currency)} was paid back${debt.costBookedCents > 0 ? `, and ${APP_NAME} carries the remaining ${formatMoney(debt.costBookedCents, debt.currency)}` : ""}. Nothing more is owed for it.`}
+              {debt.status === "settled" && fellAway && `It had been settled outside the app: ${formatMoney(debt.repaidCents ?? 0, debt.currency)} was paid back, and the rest was let go.`}
               {debt.status === "taken" && (!debt.takenAt || debt.amountCents === 0) && !fellAway && "Paid in full. Nothing more is owed for it."}
             </>
           )}
@@ -323,8 +324,8 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             <ul className="mt-2 space-y-3">
               {byHand.map((one) => (
                 <li key={one.id} data-hand-reversal={one.id}>
-                  {formatMoney(one.openCents)}
-                  {one.openCents < one.amountCents ? ` (what is left of a reversal of ${formatMoney(one.amountCents)})` : ""}, made {when(one.at)}
+                  {formatMoney(one.openCents, debt.currency)}
+                  {one.openCents < one.amountCents ? ` (what is left of a reversal of ${formatMoney(one.amountCents, debt.currency)})` : ""}, made {when(one.at)}
                   <form action={countReversalAction} className="flex flex-wrap items-end gap-2 pt-1">
                     <input type="hidden" name="debt" value={debt.id} />
                     <input type="hidden" name="reversal" value={one.id} />
@@ -332,7 +333,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
                     <input type="hidden" name="open" value={one.openCents} />
                     {view}
                     <label className="block">
-                      The part of it, in dollars
+                      {`The part of it, in ${typedMoneyName(debt.currency)}`}
                       {/* What fits: all that is open of the reversal; for a take-back that is still open, no more than it still owes. */}
                       <input dir="ltr" type="text" name="part" inputMode="decimal" required pattern="\d{1,7}(\.\d{1,2})?" defaultValue={((reserved ? Math.min(one.openCents, debt.amountCents) : one.openCents) / 100).toFixed(2)} className="mt-1 block w-28 rounded border border-neutral-400 p-2" />
                     </label>
@@ -400,7 +401,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
             {view}
               <p className="font-medium">Settled outside the app</p>
               <label className="block">
-                {`What the host paid back to ${APP_NAME} outside Stripe, in dollars (0 if nothing). The rest is carried by ${APP_NAME}. Do not enter a reversal you made by hand in Stripe here: it is listed above on this page, to be counted on its own.`}
+                {`What the host paid back to ${APP_NAME} outside Stripe, in ${typedMoneyName(debt.currency)} (0 if nothing). The rest is carried by ${APP_NAME}. Do not enter a reversal you made by hand in Stripe here: it is listed above on this page, to be counted on its own.`}
                 <input dir="ltr" type="text" name="repaid" inputMode="decimal" required pattern="\d{1,7}(\.\d{1,2})?" className={box} />
               </label>
               <label className="block">
@@ -420,7 +421,7 @@ export default async function DebtPage(props: PageProps<"/debts/[id]">) {
                 <input type="hidden" name="debt" value={debt.id} />
                 {view}
                 <button type="submit" className={button}>
-                  {`Call it off (${APP_NAME} carries `}{formatMoney(debt.amountCents)})
+                  {`Call it off (${APP_NAME} carries `}{formatMoney(debt.amountCents, debt.currency)})
                 </button>
               </form>
             )}

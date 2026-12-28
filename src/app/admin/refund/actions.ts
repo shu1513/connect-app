@@ -9,6 +9,7 @@ import { refundPayment } from "@/lib/payments/actions";
 import { isRefundGround, refundAnswer, refundOutcome, refundReason, refundSearchFor } from "@/lib/payments/founder-refund";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { errorSummary } from "@/lib/email";
+import { moneyNameOf } from "@/lib/home/money";
 import { withNotice } from "@/lib/notice";
 import { recordRefundAction } from "@/lib/admin/refund-record";
 import { requireAdmin } from "@/lib/session";
@@ -44,7 +45,11 @@ export async function refundAsFounderAction(formData: FormData) {
   if (!isRefundGround(ground)) back(`Choose why ${APP_NAME} decides this refund.`);
   if (sentence.length < 10) back("Add a sentence of your own about what happened: the customer and the host read it.");
   if (sentence.length > 1000) back("Please keep your sentence under 1,000 characters.");
-  if (!/^\d{1,7}(\.\d{1,2})?$/.test(typed)) back("Type the amount in dollars, like 12.50.");
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(typed)) {
+    // In the words of the form's own label: "dollars" for a payment in US dollars, as before; another money by its name (plans/182, part 10).
+    const [of] = await db.select({ currency: schema.payments.currency }).from(schema.payments).where(eq(schema.payments.id, paymentId));
+    back(`Type the amount in ${!of || of.currency === "usd" ? "dollars" : moneyNameOf(of.currency)}, like 12.50.`);
+  }
   const amountCents = Math.round(Number(typed) * 100);
   // Whatever the call below says or throws, the answer is read from what was written down: a refund that was begun
   // has its line, and the line says whether it was paid back, is on its way, or was refused.
@@ -54,7 +59,7 @@ export async function refundAsFounderAction(formData: FormData) {
     // What kind of payment it is decides the way, never the form: a member's call is paid from a membership's month,
     // and what is given back is its time (plans/50-part-2-member-time-owed-back.md).
     const [found] = await db
-      .select({ kind: schema.payments.kind, transferStatus: schema.payments.transferStatus, refundedCents: schema.payments.refundedCents, hostId: schema.calls.hostId, customerId: schema.calls.customerId })
+      .select({ kind: schema.payments.kind, transferStatus: schema.payments.transferStatus, refundedCents: schema.payments.refundedCents, currency: schema.payments.currency, hostId: schema.calls.hostId, customerId: schema.calls.customerId })
       .from(schema.payments)
       .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
       .where(eq(schema.payments.id, paymentId));
@@ -68,7 +73,8 @@ export async function refundAsFounderAction(formData: FormData) {
     // A support person's refund: up to $100 of one payment, and never after the host has collected (levels.ts).
     // This look answers early. The one that binds is in the refund's own step, with the payment held (`bySupport`).
     // (Collected as the form showed it or as it stands now: the refund's own step refuses a press whose form showed the other.)
-    const refusal = supportRefundRefusal({ role: admin.role, collected: shown === "yes" || found.transferStatus === "sent", alreadyRefundedCents: found.refundedCents, amountCents });
+    // (The same number in the payment's own money: 100.00 of it. plans/182, part 10.)
+    const refusal = supportRefundRefusal({ role: admin.role, collected: shown === "yes" || found.transferStatus === "sent", alreadyRefundedCents: found.refundedCents, amountCents, currency: found.currency });
     if (refusal) throw new MoneyError(refusal);
     if (found.kind === "member_call") {
       await giveTimeBack({ paymentId, amountCents, decidedBy: admin.id, decidedAs: "admin", reason, requestId, afterCollection: true, shownCollected: shown === "yes", bySupport: admin.role === "support" });

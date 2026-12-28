@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { momentIn } from "@/lib/booking/calendar";
 import { zoneFor } from "@/lib/booking/emails";
 import { owedSaidIn } from "@/lib/disputes/page-said";
-import { answerObjection, cancelDebt, countHandReversal, DebtError, holdDebt, objectToDebt, sendNoticeAgain, settleOutside } from "@/lib/disputes/takeback";
-import { heldNotice } from "@/lib/disputes/takeback-words";
+import { answerObjection, cancelDebt, countHandReversal, debtCurrency, DebtError, holdDebt, objectToDebt, sendNoticeAgain, settleOutside } from "@/lib/disputes/takeback";
+import { heldNotice, typedMoneyName } from "@/lib/disputes/takeback-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
@@ -111,7 +111,7 @@ export async function settleDebtAction(formData: FormData) {
   const typed = String(formData.get("repaid") ?? "").trim();
   let notice: string;
   try {
-    if (!/^\d{1,7}(\.\d{1,2})?$/.test(typed)) throw new DebtError("Type what the host paid back in dollars, like 12.50 (or 0 if nothing).");
+    if (!/^\d{1,7}(\.\d{1,2})?$/.test(typed)) throw new DebtError(`Type what the host paid back in ${typedMoneyName(await debtCurrency(id))}, like 12.50 (or 0 if nothing).`);
     const settled = await settleOutside({ debtId: id, adminId: admin.id, repaidCents: Math.round(Number(typed) * 100), note: String(formData.get("note") ?? "") });
     notice = settled ? "Recorded as settled. Nothing is taken from the host's Stripe balance for it, and the host has been told." : "This take-back can no longer be settled here: the app has started it, or it has ended.";
   } catch (error) {
@@ -131,7 +131,7 @@ export async function countReversalAction(formData: FormData) {
     if (!/^[A-Za-z0-9_]{5,100}$/.test(reversalId)) throw new DebtError("That form is no longer valid. Reload the page and try again.");
     if (what !== "paid" && what !== "twice" && what !== "other") throw new DebtError("That form is no longer valid. Reload the page and try again.");
     const part = String(formData.get("part") ?? "").trim();
-    if (!/^\d{1,7}(\.\d{1,2})?$/.test(part)) throw new DebtError("Type the part of the reversal in dollars, like 12.50.");
+    if (!/^\d{1,7}(\.\d{1,2})?$/.test(part)) throw new DebtError(`Type the part of the reversal in ${typedMoneyName(await debtCurrency(id))}, like 12.50.`);
     const openWas = Number(formData.get("open"));
     if (!Number.isInteger(openWas) || openWas < 1) throw new DebtError("That form is no longer valid. Reload the page and try again.");
     const counted = await countHandReversal({ debtId: id, adminId: admin.id, reversalId, as: what, cents: Math.round(Number(part) * 100), openWasCents: openWas });

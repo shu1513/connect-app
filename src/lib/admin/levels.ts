@@ -4,6 +4,7 @@
  * list in the plan ("Master only"); the rules that can be said without a database are here, so they are tested by
  * themselves. No database, no React.
  */
+import { moneyText } from "@/lib/home/money";
 
 export type AdminRole = "master" | "support";
 
@@ -14,10 +15,12 @@ export function roleOf(kept: string | null | undefined): AdminRole {
 
 export const ROLE_WORDS: Record<AdminRole, string> = { master: "Master", support: "Support" };
 
-/** The most a support person gives back of one payment, all their refunds of it together. The founder's number (25 December 2026). */
+/**
+ * The most a support person gives back of one payment, all their refunds of it together. The founder's number (25
+ * December 2026). The same number in the payment's own money (plans/182, part 10): 100.00 US dollars of a payment
+ * in US dollars, 100.00 Australian dollars of one in Australian dollars.
+ */
 export const SUPPORT_REFUND_LIMIT_CENTS = 100_00;
-
-const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 /**
  * Why this refund is not a support person's to make, as the sentence they read; null when it is theirs. A master's
@@ -26,8 +29,12 @@ const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
  * - After the host has collected, a refund is paid from the company's own money and makes the host owe: a master's.
  * - Before that, up to $100 of one payment. What staff or the host gave back of it earlier counts too, so a larger
  *   refund cannot be made in pieces.
+ *
+ * `currency`: the money of the payment. The two amounts are in it, and the sentences say the limit in it ("Up to
+ * A$100.00 of one payment"); US dollars when it is not said.
  */
-export function supportRefundRefusal(input: { role: AdminRole; collected: boolean; alreadyRefundedCents: number; amountCents: number }): string | null {
+export function supportRefundRefusal(input: { role: AdminRole; collected: boolean; alreadyRefundedCents: number; amountCents: number; currency?: string }): string | null {
+  const dollars = (cents: number) => moneyText(cents, input.currency);
   if (input.role === "master") return null;
   if (input.collected) return "The host has collected this money, so only a master can refund it. Nothing was given back.";
   const left = Math.max(0, SUPPORT_REFUND_LIMIT_CENTS - Math.max(0, input.alreadyRefundedCents));
@@ -39,7 +46,7 @@ export function supportRefundRefusal(input: { role: AdminRole; collected: boolea
   return null;
 }
 
-/** The most a support person can still give back of a payment, for the form's own limit. */
+/** The most a support person can still give back of a payment, for the form's own limit: in cents of the payment's own money, as what was given back of it is. */
 export function supportRefundLeftCents(alreadyRefundedCents: number): number {
   return Math.max(0, SUPPORT_REFUND_LIMIT_CENTS - Math.max(0, alreadyRefundedCents));
 }

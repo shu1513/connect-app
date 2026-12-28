@@ -143,7 +143,8 @@ export async function answerQuestion(person: { id: string }, callId: string, ans
   if (!form || open.length === 0) return "no_longer";
   const lines = open.map((payment) => {
     const { choice, maxCents } = checkedAnswer(payment, answers, found.results.toBeCharged.get(payment.id) ?? null);
-    return sureAnswerLine(form.charges.find((one) => one.paymentId === payment.id)?.label ?? "", choice, maxCents, found.results.toBeCharged.get(payment.id) ?? null, said);
+    // (Each amount in the money of its payment: plans/182, part 10.)
+    return sureAnswerLine(form.charges.find((one) => one.paymentId === payment.id)?.label ?? "", choice, maxCents, found.results.toBeCharged.get(payment.id) ?? null, said, payment.currency);
   });
   return { title: said.terms.sureAnswerTitle, words: `${lines.join("\n")}\n\n${form.small}`, yes: form.send, no: said.refund.sureNo };
 }

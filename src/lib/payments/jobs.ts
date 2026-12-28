@@ -250,7 +250,7 @@ export async function reconcileOperations(now: Date, only?: OnlyThese): Promise<
             operationId: operation.id,
             refund: alive,
             booked: async () => (await db.select({ stripeRefundId: schema.refunds.stripeRefundId }).from(schema.refunds).where(eq(schema.refunds.id, params.refundId)))[0]?.stripeRefundId ?? null,
-            about: `a call's refund of ${formatMoney(params.amountCents)} to the customer's card (refund ${params.refundId}, payment ${payment.id})`,
+            about: `a call's refund of ${formatMoney(params.amountCents, payment.currency)} to the customer's card (refund ${params.refundId}, payment ${payment.id})`,
             next: `nothing. ${APP_NAME} shows this refund as failed, and the host's share was not lowered for it. Do not refund the same amount again before you have looked.`,
           });
         if (canRepeat()) {

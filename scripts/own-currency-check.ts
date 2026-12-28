@@ -539,6 +539,141 @@ async function main() {
           // (Its number in capital letters is the same collection: Stripe is asked by the spelling the database keeps.)
           await collectEarnings({ collectionId: collectionId.toUpperCase(), hostId: tom, startedBy: tom, now: clock });
           check("the same press arriving twice, its number in capitals the second time, pays nothing a second time", (await payoutsOf()).length === 1 && (await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.hostId, tom))).length === 1);
+
+          console.log("\n12. A refund and a take-back in Tom's money (part 10; Stripe's test mode)");
+          {
+            const { refundPayment, currentSplit } = await import("../src/lib/payments/actions");
+            const { refundOutcome, refundAnswer } = await import("../src/lib/payments/founder-refund");
+            const { takeBackPass } = await import("../src/lib/disputes/takeback");
+            const { previewOfCollection } = await import("../src/lib/payments/collect-preview");
+            const { lookAtOwnAccount } = await import("../src/lib/payments/own-account-collect");
+            const { DOCUMENTS } = await import("../src/legal/versions");
+            const reload = async (id: string) => (await db.select().from(schema.payments).where(eq(schema.payments.id, id)))[0];
+            const noPlainDollar = (said: string) => !/(^|[^A])\$\d/.test(said);
+
+            // Before he collected: Tom gives Sam A$10.00 of the first call back. Stripe takes his part out of his own account.
+            if (sams) {
+              const before = await reload(sams.paymentId);
+              const no = await refundPayment({ paymentId: sams.paymentId, amountCents: 1000, decidedBy: tom, decidedAs: "host", reason: "check", requestId: randomUUID() }).then(
+                () => null,
+                (error: unknown) => String((error as Error).message),
+              );
+              const after = await reload(sams.paymentId);
+              const charge = await stripe().charges.retrieve(after.stripeChargeId!, { expand: ["application_fee"] });
+              const fee = charge.application_fee && typeof charge.application_fee === "object" ? charge.application_fee : null;
+              const atStripe = (await stripe().refunds.list({ charge: after.stripeChargeId!, limit: 10 })).data;
+              check(
+                "a refund of A$10.00 before collecting: Sam gets A$10.00 back in Australian dollars, and Tom's part of it is taken out of his own Stripe account",
+                no === null && after.refundedCents === 1000 && charge.amount_refunded === 1000 && atStripe.length === 1 && atStripe[0].currency === "aud" && atStripe[0].amount === 1000 && Boolean(atStripe[0].transfer_reversal),
+                { no, refunded: after.refundedCents, atStripe: atStripe.map((one) => [one.amount, one.currency, Boolean(one.transfer_reversal)]) },
+              );
+              const now_ = currentSplit(after);
+              check(
+                "the fee Connect no longer keeps went back to Tom to the cent, and what is his of that payment is his share in the books, with nothing turned into another money",
+                fee?.amount_refunded === (before.originalFeeCents ?? 0) - now_.feeCents && (fee?.amount_refunded ?? 0) > 0 && after.hostSideRefundedCents === 1000 && after.hostNetAmount === now_.hostShareCents && after.hostCurrency === "aud",
+                { feeBack: fee?.amount_refunded, feeBefore: before.originalFeeCents, feeNow: now_.feeCents, own: after.hostNetAmount, share: now_.hostShareCents },
+              );
+              const [given] = await db.select().from(schema.refunds).where(eq(schema.refunds.paymentId, sams.paymentId));
+              const answer = given ? refundAnswer(await refundOutcome(given.id), "host") : "";
+              check(`what Tom reads afterwards names Australian dollars, and no amount in US dollars: "${answer}"`, answer.includes("A$10.00") && noPlainDollar(answer), answer);
+              // (The refund's own email, by its key: Sam also got an email about a tip of A$10.00 earlier in this run.)
+              const mails = given ? await db.select({ to: schema.emailOutbox.to, text: schema.emailOutbox.body }).from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `refund:${given.id}`)) : [];
+              check("Sam's email about the refund says A$10.00, and no amount in US dollars", mails.length === 1 && mails[0].to === `${sam}@example.test` && mails[0].text.includes("refunded A$10.00") && noPlainDollar(mails[0].text), mails.map((mail) => mail.text.slice(0, 300)));
+            }
+
+            // After he collected: Connect gives Ava her whole A$140.00 back, alone. Tom owes what his bank got for that call.
+            const collected = await db.select().from(schema.payments).where(inArray(schema.payments.id, mine));
+            // (The share that carried the collection charge: what was sent for it is less than the share by the charge.)
+            const carrier = collected.find((row) => (row.payoutFeeCents ?? 0) > 0) ?? collected[0];
+            const customerOf = carrier.id === avas.paymentId ? ava : leo;
+            const admin = await person("admin");
+            await db.insert(schema.admins).values({ userId: admin });
+            // A published Host Agreement made up for this run and known to this process only: a take-back gets its notice only under one.
+            const today = new Date().toISOString().slice(0, 10);
+            const published = { version: `check-${RUN}`, effectiveFrom: today, addedOn: today, draft: false, summary: "" };
+            DOCUMENTS["host-agreement"].versions.push(published);
+            try {
+              await db.insert(schema.agreementAcceptances).values({ userId: tom, document: "host-agreement", version: published.version, occasion: "host_application", acceptedAt: new Date(carrier.chargedAt!.getTime() - 60 * MIN) });
+              const balance = async () => {
+                const at = await stripe().balance.retrieve({}, { stripeAccount: account.id });
+                const of = (lines: Array<{ amount: number; currency: string }>) => lines.filter((line) => line.currency === "aud").reduce((sum, line) => sum + line.amount, 0);
+                return of(at.available) + of(at.pending);
+              };
+              const beforeRefund = await balance();
+              const wholeNo = await refundPayment({ paymentId: carrier.id, amountCents: carrier.chargedCents!, decidedBy: admin, decidedAs: "admin", reason: "A check: refunded after the host had collected.", afterCollection: true, requestId: randomUUID() }).then(
+                () => null,
+                (error: unknown) => String((error as Error).message),
+              );
+              const [refunded] = await db.select().from(schema.refunds).where(eq(schema.refunds.paymentId, carrier.id));
+              check(
+                `after collecting, Connect gives ${customerOf === ava ? "Ava" : "Leo"} the whole A$140.00 back alone: nothing moves in Tom's Stripe account that day; his share of ${written(carrier.originalHostShareCents ?? 0, "aud")} is gone, of which his bank got ${written(carrier.transferCents ?? 0, "aud")} (the rest was the collection charge)`,
+                wholeNo === null && refunded?.status === "done" && refunded.afterCollection === true && refunded.hostOwesCents === carrier.originalHostShareCents && (carrier.transferCents ?? 0) + (carrier.payoutFeeCents ?? 0) === carrier.originalHostShareCents && (await balance()) === beforeRefund,
+                { wholeNo, status: refunded?.status, owes: refunded?.hostOwesCents, sent: carrier.transferCents },
+              );
+              const founderReads = refunded ? refundAnswer(await refundOutcome(refunded.id), "founder") : "";
+              check(`what the founder reads afterwards is in Australian dollars: "${founderReads}"`, founderReads.includes("A$140.00") && noPlainDollar(founderReads), founderReads);
+              if (refunded) {
+                const only = { disputeIds: [], refundIds: [refunded.id] };
+                await takeBackPass(new Date(), only);
+                const debtOf = async () => (await db.select().from(schema.hostDebts).where(eq(schema.hostDebts.refundId, refunded.id)))[0];
+                const told = await debtOf();
+                const [notice] = told ? await db.select().from(schema.messages).where(and(eq(schema.messages.userId, tom), like(schema.messages.key, `takeback:${told.id}:%`))) : [];
+                const owed = written(carrier.transferCents ?? 0, "aud");
+                check(
+                  `Tom gets the notice for ${owed}, what his bank got and never more, written once in Australian dollars: no "(about ...)" and no amount in US dollars`,
+                  told?.status === "told" && told.currency === "aud" && told.amountCents === carrier.transferCents && Boolean(notice?.body.includes(owed)) && !notice?.body.includes("(about") && noPlainDollar(notice?.body ?? ""),
+                  { status: told?.status, currency: told?.currency, amount: told?.amountCents, body: notice?.body?.slice(0, 400) },
+                );
+                // In the place of the sending service: the notice is reported as delivered, three hours after it was
+                // written, and the take-back gets its day: 14 days from the delivery, not from the writing.
+                const delivered = new Date((told?.toldAt?.getTime() ?? Date.now()) + 180 * MIN);
+                if (told?.noticeEmailId) await db.update(schema.emailOutbox).set({ status: "sent", sentAt: delivered, deliveredAt: delivered }).where(eq(schema.emailOutbox.id, told.noticeEmailId));
+                await takeBackPass(new Date(0), only);
+                const dated = await debtOf();
+                const due = dated?.dueAt?.getTime() ?? 0;
+                const reversalsNow = async () => {
+                  const charge = await stripe().charges.retrieve(carrier.stripeChargeId!, { expand: ["transfer"] });
+                  const id = typeof charge.transfer === "string" ? charge.transfer : charge.transfer!.id;
+                  return (await stripe().transfers.listReversals(id, { limit: 100 })).data.filter((one) => one.metadata?.debtId === dated?.id);
+                };
+                await takeBackPass(new Date(due - MIN), only);
+                check(
+                  "the take-back's day is no sooner than 14 days after the notice was delivered, and a minute before it nothing is taken",
+                  due >= delivered.getTime() + 14 * DAY && due < delivered.getTime() + 15 * DAY && (await debtOf())?.status === "told" && (await reversalsNow()).length === 0 && (await balance()) === beforeRefund,
+                  { delivered: delivered.toISOString(), due: dated?.dueAt?.toISOString(), status: (await debtOf())?.status },
+                );
+                await takeBackPass(new Date(due + MIN), only);
+                const taken = await debtOf();
+                const transferId = await (async () => {
+                  const charge = await stripe().charges.retrieve(carrier.stripeChargeId!, { expand: ["transfer"] });
+                  return typeof charge.transfer === "string" ? charge.transfer : charge.transfer!.id;
+                })();
+                const reversals = (await stripe().transfers.listReversals(transferId, { limit: 100 })).data.filter((one) => one.metadata?.debtId === taken?.id);
+                const lines = await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.paymentId, carrier.id));
+                check(
+                  `after the 14 days exactly ${owed} is taken back out of Tom's Stripe account, in Australian dollars: the cents he owes, with no rule of three`,
+                  taken?.status === "taken" && reversals.length === 1 && reversals[0].amount === carrier.transferCents && reversals[0].currency === "aud" && beforeRefund - (await balance()) === carrier.transferCents && lines.filter((line) => line.kind === "host_takeback").length === 1 && lines.filter((line) => line.kind === "host_takeback").every((line) => line.currency === "aud" && Math.abs(line.amountCents) === carrier.transferCents) && (await reload(carrier.id)).hostNetAmount === 0,
+                  { status: taken?.status, refusal: taken?.refusal, reversals: reversals.map((one) => [one.amount, one.currency]), sent: carrier.transferCents, own: (await reload(carrier.id)).hostNetAmount },
+                );
+                // That money had gone to his bank, so it is now missing in his account. His next collection fills it first,
+                // and the page says so before he presses (part 9, CodeRabbit's second point).
+                const far = new Date(clock.getTime() + 201 * DAY);
+                const next = (await unsentEarnings(far, tom)).filter((share) => share.heldBack === null);
+                const plain = wouldCollect(next);
+                const look = plain?.own ? await lookAtOwnAccount({ hostId: tom, account: account.id, currency: "aud", country: "AU", own: plain.own.paid.amount + plain.own.fee.amount, charge: plain.own.fee.amount }) : null;
+                const page = await previewOfCollection(tom, next, { payoutsReady: true, abroad: true, ownAccount: true });
+                const kept = page.would?.own?.kept;
+                const pageSaid = page.would?.own ? EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: sharesText(page.shares), charge: ownMoneyText(page.would.own.fee), paid: ownMoneyText(page.would.own.paid), kept: kept ? ownMoneyText(kept) : null }) : "";
+                check(
+                  `before his next collection the page takes what is missing off what his bank is paid, and says so: "${pageSaid}"`,
+                  Boolean(plain?.own && look && look.missing === carrier.transferCents && kept && kept.amount === Math.min(carrier.transferCents ?? 0, plain.own.paid.amount) && page.would?.own?.paid.amount === plain.own.paid.amount - kept.amount && pageSaid.includes(`A further ${ownMoneyText(kept)} of these earnings covers money that was taken back from your Stripe account.`)),
+                  { missing: look?.missing, no: look?.no, plainPaid: plain?.own?.paid.amount, kept: kept?.amount, paid: page.would?.own?.paid.amount },
+                );
+              }
+            } finally {
+              DOCUMENTS["host-agreement"].versions.splice(DOCUMENTS["host-agreement"].versions.indexOf(published), 1);
+            }
+          }
         }
       }
     } finally {
@@ -621,6 +756,13 @@ async function main() {
           const calls = (await tx.select({ id: schema.calls.id }).from(schema.calls).where(inArray(schema.calls.hostId, ids))).map((one) => one.id);
           const pays = calls.length > 0 ? (await tx.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, calls))).map((one) => one.id) : [];
           if (pays.length > 0) {
+            // (Section 12: a take-back and the refunds of two calls. Its emails go first, to whomever they went: a
+            // founder of this database gets one too, and it would link to a take-back that is gone.)
+            for (const debt of await tx.select({ id: schema.hostDebts.id }).from(schema.hostDebts).where(inArray(schema.hostDebts.paymentId, pays))) {
+              await tx.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `takeback:${debt.id}:%`));
+            }
+            await tx.delete(schema.hostDebts).where(inArray(schema.hostDebts.paymentId, pays));
+            await tx.delete(schema.refunds).where(inArray(schema.refunds.paymentId, pays));
             await tx.delete(schema.collectionItems).where(inArray(schema.collectionItems.paymentId, pays));
             await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, pays));
             await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, pays));
@@ -649,6 +791,8 @@ async function main() {
           await tx.delete(schema.hostPriceChanges).where(inArray(schema.hostPriceChanges.hostId, ids));
           await tx.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
           await tx.delete(schema.agreementAcceptances).where(inArray(schema.agreementAcceptances.userId, ids));
+          await tx.delete(schema.adminActions).where(inArray(schema.adminActions.adminId, ids));
+          await tx.delete(schema.admins).where(inArray(schema.admins.userId, ids));
           await tx.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
           await tx.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `occ-${RUN}-%@example.test`));
           await tx.delete(schema.user).where(inArray(schema.user.id, ids));

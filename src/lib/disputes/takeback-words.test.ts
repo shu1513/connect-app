@@ -18,6 +18,7 @@ import type { Thing } from "./said-parts";
 import { TAKEBACK_EMAIL, TAKEBACK_EMAIL_TERMS } from "./takeback-email-words";
 import { takebackSaidIn } from "./takeback-said";
 import {
+  amountsWritten,
   contributionRefundFailedWordsForFounder,
   handHeldWordsForFounder,
   handTwiceWordsForFounder,
@@ -34,11 +35,13 @@ import {
   refundOwedWordsForFounder,
   refundRefusedWords,
   refundStoppedWordsForFounder,
+  disputeOtherMoneyWordsForFounder,
   refundTotalsWordsForFounder,
   refundWaitingWordsForFounder,
   refusedWords,
   takebackToldEnglish,
   takenAtOnceWordsForFounder,
+  typedMoneyName,
   type DebtFacts,
   type HostDebtFacts,
   type TakebackTold,
@@ -502,6 +505,14 @@ describe("Stripe's refunds and the app's do not agree", () => {
   });
 });
 
+describe("a lost dispute in another money than its charge (plans/182, part 10)", () => {
+  it("tells the founder both amounts, each in its own money, and that nothing is taken", () => {
+    const told = all(disputeOtherMoneyWordsForFounder({ what: "the call of Tom (host) and Ben (customer) on Monday", hostName: "Tom", bank: "€60.00", charged: "A$100.00" }));
+    expect(told).toContain("the bank took back €60.00, and the charge was A$100.00");
+    expect(told).toContain("works out no take-back from Tom for this dispute and takes nothing");
+  });
+});
+
 describe("a refund of a tip, a contribution or a member's time that can never be paid", () => {
   const facts = { what: "a tip from Ben to Ana", customerName: "Ben", hostName: "Ana", refunded: "$10.00", reason: "expired_or_canceled_card" };
 
@@ -912,5 +923,77 @@ describe("the two areas of these messages", () => {
     for (const tell of tells) expect(tell).toMatch(/, language \}\);$/);
     // What the founder is told is written out in English, from the founder's own facts.
     expect(file).toContain("const told = words(telling.founderFacts(founder));");
+  });
+});
+
+// Plans/182-a-hosts-own-currency.md, part 10: a take-back's amounts are in the money of its payment.
+describe("a take-back of a payment in Australian dollars", () => {
+  const english = hostTakebackWords(takebackToldEnglish((moment, written) => momentWritten({ timeZone: null }, written, moment)));
+  // A call of A$50.00 with a host in Sydney, who had collected her A$37.50 of it; then the dispute was lost.
+  const debt = { amountCents: 3750, byHandCents: 0, currency: "aud" };
+  const written = amountsWritten({ debt, basis: { sentCents: 3750, disputedCents: 5000, chargeLeftCents: 5000 }, refund: null });
+  const whole = (told: { subject: string; text: string }) => `${told.subject}\n${told.text}`;
+
+  it("every amount is written in that money: what is owed, what was sent, the bank's part, what a person already took, a refund's sums", () => {
+    expect(written).toEqual({ amount: "A$37.50", sent: "A$37.50", afterRefunds: null, part: null, capped: null, byHand: null });
+    const part = amountsWritten({ debt: { amountCents: 1000, byHandCents: 500, currency: "aud" }, basis: { sentCents: 3000, transferCents: 3750, disputedCents: 2500, chargeLeftCents: 5000 }, refund: null });
+    expect(part).toEqual({ amount: "A$10.00", sent: "A$37.50", afterRefunds: { took: "A$7.50", left: "A$30.00" }, part: { disputed: "A$25.00", of: "A$50.00" }, capped: null, byHand: { assessed: "A$15.00", taken: "A$5.00" } });
+    const fromRefund = amountsWritten({ debt, basis: {}, refund: { amountCents: 5000, shareBeforeCents: 7500, shareAfterCents: 3750, reason: " Too late. ", hostOwesCents: 3750 } });
+    expect(fromRefund.refund).toEqual({ refunded: "A$50.00", shareBefore: "A$75.00", shareAfter: "A$37.50", reason: "Too late.", cutShort: false });
+  });
+
+  it("a take-back in US dollars is written as it always was", () => {
+    expect(amountsWritten({ debt: { amountCents: 1238, currency: "usd" }, basis: {}, refund: null })).toEqual({ amount: "$12.38", sent: "$12.38", afterRefunds: null, part: null, capped: null, byHand: null });
+    const part = amountsWritten({ debt: { amountCents: 1000, byHandCents: 500, currency: "usd" }, basis: { sentCents: 3000, transferCents: 3750, disputedCents: 2500, chargeLeftCents: 5000 }, refund: null });
+    expect(part).toEqual({ amount: "$10.00", sent: "$37.50", afterRefunds: { took: "$7.50", left: "$30.00" }, part: { disputed: "$25.00", of: "$50.00" }, capped: null, byHand: { assessed: "$15.00", taken: "$5.00" } });
+  });
+
+  it("the host's notice says the amount once, in her money: no second amount stands beside it, and no \"about\"", () => {
+    // The step that writes hands no second amount for a payment in the host's own money (takeback-rules.ts, ownBeside).
+    const hers: HostDebtFacts = { ...facts, ...written, own: null };
+    expect(english.withOwn(hers)).toBe(hers);
+    expect(english.withOwn(hers).amount).toBe("A$37.50");
+    for (const told of [english.owedWords(english.withOwn(hers)), english.takenWords(english.withOwn(hers)), english.noticeAgainWords(english.withOwn(hers), null)]) {
+      expect(whole(told)).toContain("A$37.50");
+      expect(whole(told)).not.toContain("(about");
+      expect(whole(told).replaceAll("A$", "")).not.toContain("$");
+    }
+    expect(english.owedWords(hers).text).toContain(`${APP_NAME} will ask Stripe to take A$37.50 back from your Stripe balance.`);
+    expect(english.takenWords(hers).subject).toBe(`${APP_NAME} has taken back A$37.50`);
+    // A payment in US dollars to the same host still says both: the dollars, and about how much that is in her money.
+    expect(english.withOwn({ ...facts, amount: "$12.38", own: "A$18.82" }).amount).toBe("$12.38 (about A$18.82)");
+    // And the step that writes asks that one rule, for her and for the founder alike.
+    const file = readFileSync("src/lib/disputes/takeback.ts", "utf8");
+    expect(file).toContain("const beside = ownBeside(debt.amountCents, paid);");
+    expect(file).toContain("const own = beside ? ownMoneyText(beside) : null;");
+    expect(file).toContain("...amountsWritten({ debt, basis, refund: isRefund(cause) ? cause : null }),");
+  });
+
+  it("the founder's notices say it once too, in that money", () => {
+    const founder: DebtFacts = { ...written, hostName: "Ana", customerName: "Ben", supportEmail: "support@connect.example", what: "the payment for the call of Ana (host) and Ben (customer) on Monday", dueOn: "Saturday" };
+    const owed = owedWordsForFounder(founder);
+    expect(owed.subject).toBe("A host owes A$37.50 back after a lost dispute: Ana");
+    expect(owed.text).toContain("Ana had already collected their share (A$37.50).");
+    expect(owed.text).toContain("The app has told the host that A$37.50 is owed, and from Saturday it asks Stripe");
+    expect(takenAtOnceWordsForFounder(founder).subject).toBe("Taken back at once after a lost dispute: A$37.50 from Ana");
+    expect(refusedWords(founder, null).subject).toBe("A take-back has been refused for 30 days: Ana, A$37.50");
+    for (const told of [owed, takenAtOnceWordsForFounder(founder), refusedWords(founder, null), leftoverWordsForFounder(founder)]) {
+      expect(whole(told)).not.toContain("(about");
+      expect(whole(told).replaceAll("A$", "")).not.toContain("$");
+    }
+  });
+
+  it("a form that asks the founder to type an amount names the money: \"dollars\" for US dollars, as it always said", () => {
+    expect(typedMoneyName("usd")).toBe("dollars");
+    expect(typedMoneyName("USD")).toBe("dollars");
+    expect(typedMoneyName("aud")).toBe("Australian dollars");
+    expect(typedMoneyName("eur")).toBe("EUR");
+    // The two forms of a take-back's page and the two refusals of what was typed read it; a US-dollar one is to the letter what it was.
+    const page = readFileSync("src/app/debts/[id]/page.tsx", "utf8");
+    expect(page).toContain("{`The part of it, in ${typedMoneyName(debt.currency)}`}");
+    expect(page).toContain("outside Stripe, in ${typedMoneyName(debt.currency)} (0 if nothing).");
+    const actions = readFileSync("src/app/debts/[id]/actions.ts", "utf8");
+    expect(actions).toContain("`Type what the host paid back in ${typedMoneyName(await debtCurrency(id))}, like 12.50 (or 0 if nothing).`");
+    expect(actions).toContain("`Type the part of the reversal in ${typedMoneyName(await debtCurrency(id))}, like 12.50.`");
   });
 });

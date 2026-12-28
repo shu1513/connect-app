@@ -426,19 +426,19 @@ function Rows({ list, lists }: { list: PersonList; lists: PersonLists }) {
         {call.heldCents > 0 && (
           <>
             {dot}
-            <span>{formatMoney(call.heldCents)} held</span>
+            <span>{formatMoney(call.heldCents, call.currency)} held</span>
           </>
         )}
         {call.chargedCents > 0 && (
           <>
             {dot}
-            <span>{formatMoney(call.chargedCents)} charged</span>
+            <span>{formatMoney(call.chargedCents, call.currency)} charged</span>
           </>
         )}
         {call.refundedCents > 0 && (
           <>
             {dot}
-            <span>{formatMoney(call.refundedCents)} refunded</span>
+            <span>{formatMoney(call.refundedCents, call.currency)} refunded</span>
           </>
         )}
         {call.memberTime && (

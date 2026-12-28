@@ -44,7 +44,7 @@ import { errorSummary, queueEmail } from "@/lib/email";
 import { appUrl, tell } from "@/lib/messages/messages";
 import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
-import { inOwnMoney, ownMoneyText } from "@/lib/payments/own-money";
+import { ownMoneyText } from "@/lib/payments/own-money";
 import { inTime } from "@/lib/payments/disputes";
 import { addLedgerEntry, failOwnedOperation, finishOperation, lockPayment, MoneyError, NotSentError, OutcomeUnknownError, runMoneyOperation, type OperationPlan, type Tx } from "@/lib/payments/operations";
 import { shortInOwnAccountCents, splitAfterRefunds } from "@/lib/payments/pricing";
@@ -59,9 +59,10 @@ import { aboutOwner, disputePath, ownerOf, peopleFor, type Only, type Owner } fr
 import { OWED_REFUSALS } from "./refusal-words";
 import type { Thing } from "./said-parts";
 import { outcomeOf } from "./status";
-import { againstBank, ownAmountToTake, canAnswer, canCancel, canHold, canObject, canSettle, CONFIRM_WITHIN_MS, dueDay, dueToTake, leftAfterRefunds, objectedInTime, OBJECTION, objectionOpen, OPEN, owedCents, paidBackCents, refundOwes, repaidOutsideStanding, RESERVED, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, takenWhileObjected, tellFounderOfRefusals, toGiveBackCents } from "./takeback-rules";
+import { againstBank, bankInOtherMoney, inHostsMoney, ownAmountToTake, ownBeside, canAnswer, canCancel, canHold, canObject, canSettle, CONFIRM_WITHIN_MS, dueDay, dueToTake, leftAfterRefunds, objectedInTime, OBJECTION, objectionOpen, OPEN, owedCents, paidBackCents, refundOwes, repaidOutsideStanding, RESERVED, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, takenWhileObjected, tellFounderOfRefusals, toGiveBackCents } from "./takeback-rules";
 import { takebackSaidIn } from "./takeback-said";
 import {
+  amountsWritten,
   contributionRefundFailedWordsForFounder,
   handHeldWordsForFounder,
   handTwiceWordsForFounder,
@@ -76,6 +77,7 @@ import {
   refundStoppedWordsForFounder,
   refundOwedWordsForFounder,
   refundRefusedWords,
+  disputeOtherMoneyWordsForFounder,
   refundTotalsWordsForFounder,
   refundWaitingWordsForFounder,
   refusedWords,
@@ -106,6 +108,8 @@ export type Basis = {
   /** What was really sent, and what refunds after the sending had taken off her share. Rows from before these were kept have neither: for them `sentCents` is what was sent. */
   transferCents?: number;
   refundsTookCents?: number;
+  /** The bank's figure when it is in another money than the charge (plans/182, part 10): then nothing was worked out, and the row says "nothing". */
+  bankInOtherMoney?: { amountCents: number; currency: string };
 };
 /** The same for a take-back that comes from a refund: what was sent, what the share lost to this refund and to the ones before it, and the room. */
 export type RefundBasis = { sentCents: number; reductionCents: number; reductionsBeforeCents: number; transferLeftCents: number; othersOpenCents: number; repaidOutsideCents: number };
@@ -195,53 +199,33 @@ const within = (only?: Only): SQL | undefined => (only ? or(inArray(debts.disput
  * the payment is called and the day go to her words as the code knows them, and are written in the language of the
  * sentence each stands in (plans/171, piece 5g; ./takeback-words.ts).
  */
-async function tellingFor(tx: Tx, debt: Pick<HostDebt, "amountCents" | "dueAt" | "basis"> & { byHandCents?: number; paymentId?: string }, cause: Cause) {
+async function tellingFor(tx: Tx, debt: Pick<HostDebt, "amountCents" | "currency" | "dueAt" | "basis"> & { byHandCents?: number; paymentId?: string }, cause: Cause) {
   const about = await aboutOwner(tx, isRefund(cause) ? await ownerOfShare(tx, cause.paymentId) : ownerOf(cause));
   if (!about) return null;
   const people = await peopleFor(tx, about);
   if (!people) return null;
   const basis = JSON.parse(debt.basis) as Partial<Basis>;
-  // What the sum starts from, and what was really sent: two numbers where refunds after the sending came first.
-  const sent = basis.sentCents ?? debt.amountCents;
-  const reallySent = basis.transferCents ?? sent;
-  const whole = !basis.chargeLeftCents || !basis.disputedCents || basis.disputedCents >= basis.chargeLeftCents;
-  const part = whole ? sent : Math.floor((sent * basis.disputedCents!) / basis.chargeLeftCents!);
   const names = { host: people.hostName, customer: people.customer.name };
-  // What was first owed: what is still owed, and what a reversal made by hand has already paid of it. The sums and
-  // the reasons for a smaller amount are about that first amount, never about what is left of it.
-  const byHand = debt.byHandCents ?? 0;
-  const assessed = debt.amountCents + byHand;
-  // For a payment made in the host's name (plans/78, part 3a) the amount is taken in the host's own money. It is
-  // said in US dollars, as the books count it, and "about" in the host's money, at the rate of that payment.
+  // For a payment made in the host's name (plans/78, part 3a) the amount is taken in the host's own money. Where
+  // that is another money than the payment's, it is said in the payment's money, as the books count it, and "about"
+  // in the host's money, at the rate of that payment. Where the payment's money IS the host's (a call in
+  // Australian dollars with a host in Sydney), there is no second amount: it is said once (takeback-rules.ts, ownBeside).
   const [paid] = debt.paymentId
-    ? await tx.select({ sellerCountry: schema.payments.sellerCountry, chargedCents: schema.payments.chargedCents, arrived: schema.payments.hostArrivedAmount, currency: schema.payments.hostCurrency }).from(schema.payments).where(eq(schema.payments.id, debt.paymentId))
+    ? await tx
+        .select({ sellerCountry: schema.payments.sellerCountry, chargedCents: schema.payments.chargedCents, arrivedAmount: schema.payments.hostArrivedAmount, currency: schema.payments.currency, hostCurrency: schema.payments.hostCurrency })
+        .from(schema.payments)
+        .where(eq(schema.payments.id, debt.paymentId))
     : [];
-  const own = paid?.sellerCountry && paid.chargedCents && paid.arrived && paid.currency ? ownMoneyText({ amount: inOwnMoney(debt.amountCents, { chargedCents: paid.chargedCents, arrivedAmount: paid.arrived }), currency: paid.currency }) : null;
+  const beside = ownBeside(debt.amountCents, paid);
+  const own = beside ? ownMoneyText(beside) : null;
+  // Every amount written out, each in the take-back's own money, which is its payment's (./takeback-words.ts, amountsWritten).
   const amounts = {
-    amount: formatMoney(debt.amountCents),
-    sent: formatMoney(reallySent),
-    afterRefunds: reallySent > sent ? { took: formatMoney(reallySent - sent), left: formatMoney(sent) } : null,
-    part: whole ? null : { disputed: formatMoney(basis.disputedCents!), of: formatMoney(basis.chargeLeftCents!) },
-    // Less than that part, and why: no more is owed than the bank took back, or no more is left of the transfer.
-    capped: assessed >= part ? null : assessed >= Math.max(0, (basis.disputedCents ?? 0) - (basis.sameDisputeCents ?? 0)) ? "bank" : "transfer",
-    byHand: byHand > 0 ? { assessed: formatMoney(assessed), taken: formatMoney(byHand) } : null,
+    ...amountsWritten({ debt, basis, refund: isRefund(cause) ? cause : null }),
     hostName: people.hostName,
     customerName: people.customer.name,
     supportEmail: SUPPORT_EMAIL,
-    ...(isRefund(cause)
-      ? {
-          refund: {
-            refunded: formatMoney(cause.amountCents),
-            shareBefore: formatMoney(cause.shareBeforeCents ?? 0),
-            shareAfter: formatMoney(cause.shareAfterCents ?? 0),
-            // As it was typed. None typed: her words have a sentence for that ("… decided it in the host's place.").
-            reason: cause.reason?.trim() || null,
-            cutShort: assessed < cause.hostOwesCents,
-          },
-        }
-      : {}),
   } satisfies Omit<DebtFacts, "what" | "dueOn">;
-  // Her words write the amount in her own money beside the dollars, in her language (`withOwn`).
+  // Her words write the amount in her own money beside the payment's, in her language (`withOwn`), where there is one.
   const hostFacts: HostDebtFacts = { ...amounts, own, what: about.thing, dueOn: debt.dueAt };
   const founderFacts = (founder: { timeZone: string | null }): DebtFacts => ({ ...amounts, amount: own ? `${amounts.amount} (about ${own})` : amounts.amount, what: about.what("founder", founder, names), dueOn: debt.dueAt ? whenFor(founder, debt.dueAt) : null });
   return { people, hostFacts, founderFacts };
@@ -319,7 +303,7 @@ async function reductionsOn(reader: Reader, paymentId: string, before?: Refund):
  * sums would rest on a history that is not whole). So that this does not wait unseen, the founder is told, once for
  * that pair of totals.
  */
-async function tellOfRefundTotals(tx: Tx, paymentId: string, atStripeCents: number, inAppCents: number): Promise<void> {
+async function tellOfRefundTotals(tx: Tx, paymentId: string, currency: string, atStripeCents: number, inAppCents: number): Promise<void> {
   const owner = await ownerOfShare(tx, paymentId);
   const about = await aboutOwner(tx, owner);
   const people = about ? await peopleFor(tx, about) : null;
@@ -328,8 +312,42 @@ async function tellOfRefundTotals(tx: Tx, paymentId: string, atStripeCents: numb
   // (A call's refunds are on the founder's refund page; a contribution's and a tip's are on the projects page.)
   const where = owner.kind === "contribution" ? `The projects page (admin login):\n${appUrl()}/admin/projects` : `The refund page (admin login):\n${appUrl()}/admin/refund`;
   for (const founder of people.founders) {
-    const told = refundTotalsWordsForFounder({ what: about.what("founder", founder, names), hostName: people.hostName, atStripe: formatMoney(atStripeCents), inApp: formatMoney(inAppCents) });
+    const told = refundTotalsWordsForFounder({ what: about.what("founder", founder, names), hostName: people.hostName, atStripe: formatMoney(atStripeCents, currency), inApp: formatMoney(inAppCents, currency) });
     await queueEmail(tx, { to: founder.email, key: `refund-totals:${paymentId}:${atStripeCents}:${inAppCents}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\n${where}\n` });
+  }
+}
+
+/**
+ * The bank's figure of a lost dispute is in another money than the charge (takeback-rules.ts, bankInOtherMoney):
+ * nothing is worked out for it, and a person settles it by hand. Written down as "nothing is owed", with the bank's
+ * figure kept on the row: so this dispute is not looked at again on every pass, and the host's collections do not
+ * wait for it for ever (own-account-collect.ts waits for a lost dispute that has no row). The founders are told in
+ * the same step, so once.
+ */
+async function leaveOtherMoneyToAPerson(
+  tx: Tx,
+  input: { dispute: Dispute; paymentId: string; share: { currency: string; transferCents: number | null }; transferId: string; atStripe: { id: string; amount: number; currency: string }; charge: { amount_captured: number; amount_refunded: number; currency: string }; now: Date },
+): Promise<void> {
+  const sent = input.share.transferCents ?? 0;
+  const basis: Basis = { sentCents: sent, transferCents: sent, refundsTookCents: 0, disputedCents: 0, chargeLeftCents: input.charge.amount_captured - input.charge.amount_refunded, transferLeftCents: 0, othersOpenCents: 0, sameDisputeCents: 0, bankInOtherMoney: { amountCents: input.atStripe.amount, currency: input.atStripe.currency } };
+  const at = input.now.getTime() > Date.now() ? input.now : new Date();
+  const [row] = await tx
+    .insert(debts)
+    .values({ disputeId: input.dispute.id, paymentId: input.paymentId, hostId: input.dispute.hostId, stripeTransferId: input.transferId, amountCents: 0, currency: input.share.currency, basis: JSON.stringify(basis), status: "nothing", toldAt: at, dueAt: null })
+    .onConflictDoNothing()
+    .returning({ id: debts.id });
+  if (row) await tellOfOtherMoney(tx, input.paymentId, input.atStripe, input.charge);
+}
+
+/** The founders' email for the step above. */
+async function tellOfOtherMoney(tx: Tx, paymentId: string, atStripe: { id: string; amount: number; currency: string }, charge: { amount_captured: number; currency: string }): Promise<void> {
+  const about = await aboutOwner(tx, await ownerOfShare(tx, paymentId));
+  const people = about ? await peopleFor(tx, about) : null;
+  if (!about || !people) return;
+  const names = { host: people.hostName, customer: people.customer.name };
+  for (const founder of people.founders) {
+    const told = disputeOtherMoneyWordsForFounder({ what: about.what("founder", founder, names), hostName: people.hostName, bank: formatMoney(atStripe.amount, atStripe.currency), charged: formatMoney(charge.amount_captured, charge.currency) });
+    await queueEmail(tx, { to: founder.email, key: `dispute-other-money:${atStripe.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe payments page (admin login):\n${appUrl()}/admin/payments\n` });
   }
 }
 
@@ -484,10 +502,15 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
     // For a payment made in the host's name: the transfer the amount is taken out of. Not shown yet: the next pass asks again.
     const ownTransfer = share.sellerCountry && charge.transfer ? (typeof charge.transfer === "string" ? charge.transfer : charge.transfer.id) : null;
     if (share.sellerCountry && !ownTransfer) return false;
+    // The bank's figure in another money than the charge: nothing is worked out, and a person settles it (plans/182, part 10).
+    if (bankInOtherMoney(atStripe, share)) {
+      await leaveOtherMoneyToAPerson(tx, { dispute, paymentId, share, transferId: ownTransfer ?? share.stripeTransferId!, atStripe, charge, now });
+      return false;
+    }
     // For a call's own payment: Stripe's total of refunds on the charge has to be the app's. If Stripe knows of a
     // refund the app has not confirmed yet, the look waits for the app's record to catch up.
     if (dispute.paymentId === paymentId && charge.amount_refunded !== share.refundedCents) {
-      await tellOfRefundTotals(tx, paymentId, charge.amount_refunded, share.refundedCents);
+      await tellOfRefundTotals(tx, paymentId, share.currency, charge.amount_refunded, share.refundedCents);
       return false;
     }
     // The same for the share of a contribution or a tip: the charge is the contribution payment's, and so is the
@@ -496,7 +519,7 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
       const [parent] = await tx.select({ refundedCents: schema.contributionPayments.refundedCents }).from(schema.contributionPayments).where(eq(schema.contributionPayments.id, dispute.contributionPaymentId));
       if (!parent) return false;
       if (charge.amount_refunded !== parent.refundedCents) {
-        await tellOfRefundTotals(tx, paymentId, charge.amount_refunded, parent.refundedCents);
+        await tellOfRefundTotals(tx, paymentId, share.currency, charge.amount_refunded, parent.refundedCents);
         return false;
       }
     }
@@ -601,6 +624,11 @@ async function takeLostBeforeCollecting(dispute: Dispute, paymentId: string, now
     const charge = typeof atStripe.charge === "string" ? null : atStripe.charge;
     const transferId = charge?.transfer ? (typeof charge.transfer === "string" ? charge.transfer : charge.transfer.id) : null;
     if (!charge || !transferId) return false;
+    // The bank's figure in another money than the charge: nothing is taken, and a person settles it (plans/182, part 10).
+    if (bankInOtherMoney(atStripe, share)) {
+      await leaveOtherMoneyToAPerson(tx, { dispute, paymentId, share, transferId, atStripe, charge, now });
+      return false;
+    }
     // Stripe's total of refunds on the charge has to be the app's. (For a tip's share the charge is the tip's own
     // payment's, and so is the total.)
     const [parent] = share.contributionPaymentId
@@ -608,7 +636,7 @@ async function takeLostBeforeCollecting(dispute: Dispute, paymentId: string, now
       : [];
     const refundedInBooks = parent ? parent.refundedCents : share.refundedCents;
     if (charge.amount_refunded !== refundedInBooks) {
-      await tellOfRefundTotals(tx, paymentId, charge.amount_refunded, refundedInBooks);
+      await tellOfRefundTotals(tx, paymentId, share.currency, charge.amount_refunded, refundedInBooks);
       return false;
     }
     // The host's share of the payment as it stands, in US cents; the part of it the bank took back (all of it, as a
@@ -617,8 +645,13 @@ async function takeLostBeforeCollecting(dispute: Dispute, paymentId: string, now
     const chargeLeftCents = charge.amount_captured - charge.amount_refunded;
     const leftCents = Math.max(0, shareCents - takenBefore);
     const basis: Basis = { sentCents: shareCents, transferCents: shareCents, refundsTookCents: 0, disputedCents: atStripe.amount, chargeLeftCents, transferLeftCents: leftCents, othersOpenCents: 0, sameDisputeCents: 0 };
-    const amountCents = owedCents(basis);
-    const ownAmount = ownAmountToTake({ owedCents: amountCents, leftCents, ownLeft: share.hostNetAmount ?? 0 });
+    const owed = owedCents(basis);
+    // (Counted in the host's own money: exactly the cents owed. takeback-rules.ts.)
+    const ownAmount = ownAmountToTake({ owedCents: owed, leftCents, ownLeft: share.hostNetAmount ?? 0, sameMoney: inHostsMoney(share) });
+    // In the host's own money the books and the account count the same cents: what is written down as taken is what
+    // is really taken, also when less is left in the account than the books' share (a refund that failed after it
+    // had gone through restores the books, and its money is on "Owed by hand", not in the account).
+    const amountCents = inHostsMoney(share) && ownAmount !== null ? Math.min(owed, ownAmount) : owed;
     if (amountCents <= 0 || ownAmount === null) {
       // Nothing can be taken (an earlier dispute over the same payment took it all, say). Written down as "nothing
       // is owed", as for every other host, so this dispute is not looked at again and the host's collections do
@@ -671,7 +704,9 @@ async function freeSetAside(tx: Tx, paymentId: string, disputeId: string | null 
   // there: a share that is being worked out at this moment finishes first, and a "nothing" it writes is cleared here.
   if (disputeId) await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`takeback-dispute:${disputeId}`}))`);
   // On this share; and, for a dispute's take-back, on the other shares of the same dispute too: they share what the bank took.
-  await tx.delete(debts).where(and(eq(debts.status, "nothing"), disputeId ? or(eq(debts.paymentId, paymentId), eq(debts.disputeId, disputeId)) : eq(debts.paymentId, paymentId)));
+  // (Never the row of a dispute whose figure is in another money, which a person settles: cleared, the helper would
+  // find that dispute again and the host's collections would wait for it. leaveOtherMoneyToAPerson.)
+  await tx.delete(debts).where(and(eq(debts.status, "nothing"), sql`${debts.basis} not like '%"bankInOtherMoney"%'`, disputeId ? or(eq(debts.paymentId, paymentId), eq(debts.disputeId, disputeId)) : eq(debts.paymentId, paymentId)));
   // A refund on this share that was looked at and got nothing is looked at again too.
   await tx
     .update(schema.refunds)
@@ -789,7 +824,7 @@ async function writeRefundDebt(refundId: string, now: Date): Promise<void> {
     // (Not for a member's call: giving its time back is no refund at Stripe, and what Stripe has refunded on the
     // month's charge is the month's own pay-backs, which the call's own total never held.)
     if (fits && !month && charge!.amount_refunded !== ownRefundedCents) {
-      await tellOfRefundTotals(tx, share.id, charge!.amount_refunded, ownRefundedCents);
+      await tellOfRefundTotals(tx, share.id, share.currency, charge!.amount_refunded, ownRefundedCents);
       return;
     }
     // For a payment made in the host's name (plans/78, part 3a): the take-back will be taken out of the payment's
@@ -905,7 +940,7 @@ async function settleChanged(now: Date, only?: Only): Promise<void> {
         // What she had really paid back for it, whichever way: the app does not give it back by itself.
         const paid = toGiveBackCents(fresh);
         if (paid > 0) {
-          await writeOwedByHand(tx, { personId: fresh.hostId, reason: "fell_away", amountCents: paid, event: `debt:${fresh.id}`, paymentId: fresh.paymentId, debtId: fresh.id });
+          await writeOwedByHand(tx, { personId: fresh.hostId, reason: "fell_away", amountCents: paid, currency: fresh.currency, event: `debt:${fresh.id}`, paymentId: fresh.paymentId, debtId: fresh.id });
           const how = (fresh.repaidCents ?? 0) > 0 ? "paid" : "taken";
           const asPaid = { ...fresh, amountCents: paid, byHandCents: 0 };
           await tellHost(tx, asPaid, dispute, "leftover", (said, facts) => said.leftoverWords(facts, how));
@@ -1096,8 +1131,8 @@ async function takingsOf(debt: Pick<HostDebt, "id" | "status" | "amountCents" | 
  * One line on "Owed by hand" for one taking that Stripe made after her objection had arrived: that taking's own
  * amount, under that reversal's number, so each taking is on the list once and nothing is added up.
  */
-const objectionLine = (tx: Tx, debt: Pick<HostDebt, "id" | "hostId" | "paymentId">, reversalKey: string, cents: number) =>
-  writeOwedByHand(tx, { personId: debt.hostId, reason: "objection_in_time", amountCents: cents, event: `debt:${debt.id}:${reversalKey}`, paymentId: debt.paymentId, debtId: debt.id });
+const objectionLine = (tx: Tx, debt: Pick<HostDebt, "id" | "hostId" | "paymentId" | "currency">, reversalKey: string, cents: number) =>
+  writeOwedByHand(tx, { personId: debt.hostId, reason: "objection_in_time", amountCents: cents, currency: debt.currency, event: `debt:${debt.id}:${reversalKey}`, paymentId: debt.paymentId, debtId: debt.id });
 
 /**
  * Held while an objection is being written down, and while a request for a take-back's money is being sent to Stripe
@@ -1326,8 +1361,11 @@ export function takePlan(debt: Pick<HostDebt, "id" | "paymentId">, now: Date = n
       if (payment.sellerCountry) {
         const before = await tx.select({ status: debts.status, amountCents: debts.amountCents }).from(debts).where(eq(debts.paymentId, payment.id));
         const leftCents = (payment.transferCents ?? 0) - before.filter((one) => one.status === "taken").reduce((sum, one) => sum + one.amountCents, 0);
-        ownAmount = ownAmountToTake({ owedCents: row.amountCents, leftCents, ownLeft: payment.hostNetAmount ?? 0 });
+        ownAmount = ownAmountToTake({ owedCents: row.amountCents, leftCents, ownLeft: payment.hostNetAmount ?? 0, sameMoney: inHostsMoney(payment) });
         if (ownAmount === null) throw new MoneyError("Nothing is left of this payment in the host's own money to take this from.");
+        // In the host's own money the cents are the same on both sides: a take-back is never written down as taken
+        // in full when less than that can be asked of Stripe (plans/182, part 10). A person looks.
+        if (inHostsMoney(payment) && ownAmount < row.amountCents) throw new MoneyError("Less is left of this payment in the host's own Stripe account than is owed, so it is not taken by itself.");
       }
       await tx.update(debts).set({ status: "taking", updatedAt: new Date() }).where(eq(debts.id, row.id));
       return { debtId: row.id, transferId: row.stripeTransferId, amountCents: row.amountCents, labelled: true, ...(ownAmount !== null ? { ownAmount } : {}) };
@@ -1366,7 +1404,7 @@ async function takeOne(debt: HostDebt, now: Date): Promise<void> {
   if (debt.refundId) {
     const apart = await refundTotalsApart(debt.paymentId);
     if (apart) {
-      await db.transaction((tx) => tellOfRefundTotals(tx, debt.paymentId, apart.atStripeCents, apart.inAppCents));
+      await db.transaction((tx) => tellOfRefundTotals(tx, debt.paymentId, debt.currency, apart.atStripeCents, apart.inAppCents));
       return;
     }
   }
@@ -1385,10 +1423,16 @@ async function takeOne(debt: HostDebt, now: Date): Promise<void> {
     await lockPayment(tx, debt.paymentId);
     const [fresh] = await tx.select().from(debts).where(eq(debts.id, debt.id)).for("update");
     if (!fresh || !TAKEABLE.includes(fresh.status)) return false;
-    const room = await roomToTake(tx, fresh);
+    const share = await tx.select({ currency: schema.payments.currency, hostCurrency: schema.payments.hostCurrency, sellerCountry: schema.payments.sellerCountry, hostNetAmount: schema.payments.hostNetAmount }).from(schema.payments).where(eq(schema.payments.id, fresh.paymentId));
+    // For a payment in the host's own money the room is also never more than is left of it in the host's own Stripe
+    // account (plans/182, part 10): the same cents on both sides, so a take-back is not written down as taken in
+    // full when less can be asked of Stripe. (A refund that failed after it had gone through restores the books
+    // and not the account.) Told and left to the founder like every other "no room".
+    const inAccount = share[0]?.sellerCountry && inHostsMoney(share[0]) ? (share[0].hostNetAmount ?? 0) : Infinity;
+    const room = Math.min(await roomToTake(tx, fresh), inAccount);
     if (fresh.amountCents <= room) return true;
     const cause = await causeOf(tx, fresh);
-    if (cause) await tellFounders(tx, fresh, cause, "noroom", (facts) => noRoomWordsForFounder(facts, formatMoney(room)), true);
+    if (cause) await tellFounders(tx, fresh, cause, "noroom", (facts) => noRoomWordsForFounder(facts, formatMoney(room, fresh.currency)), true);
     return false;
   });
   if (!fits) return;
@@ -1587,10 +1631,10 @@ export async function settleOutside(input: { debtId: string; adminId: string; re
     const found = await lockedDebt(tx, input.debtId);
     if (!found || (input.disputeId !== undefined && found.debt.disputeId !== input.disputeId) || !canSettle(found.debt)) return false;
     const { debt, dispute: cause } = found;
-    if (!Number.isInteger(input.repaidCents) || input.repaidCents < 0 || input.repaidCents > debt.amountCents) throw new DebtError(`What the host paid back has to be between $0.00 and ${formatMoney(debt.amountCents)}.`);
+    if (!Number.isInteger(input.repaidCents) || input.repaidCents < 0 || input.repaidCents > debt.amountCents) throw new DebtError(`What the host paid back has to be between ${formatMoney(0, debt.currency)} and ${formatMoney(debt.amountCents, debt.currency)}.`);
     // A tip or a contribution: what she did not pay back would be booked as Connect's cost, and Connect never carries
     // those. Only a payment of all of it is recorded. (With the share's payment held, as everything in this step.)
-    if (input.repaidCents < debt.amountCents && (await ownerOfShare(tx, debt.paymentId)).kind === "contribution") throw new DebtError(`${GIFT_NOT_SETTLED_SHORT} It can be recorded once the host has paid back all ${formatMoney(debt.amountCents)}.`);
+    if (input.repaidCents < debt.amountCents && (await ownerOfShare(tx, debt.paymentId)).kind === "contribution") throw new DebtError(`${GIFT_NOT_SETTLED_SHORT} It can be recorded once the host has paid back all ${formatMoney(debt.amountCents, debt.currency)}.`);
     const letGo = debt.amountCents - input.repaidCents;
     const why = debt.refundId ? `a refund given after collection (${debt.refundId})` : `a lost bank dispute (${debt.disputeId})`;
     const [settled] = await tx.update(debts).set({ status: "settled", repaidCents: input.repaidCents, settledNote: note, settledAt: now, dueAt: null, costBookedCents: debt.costBookedCents + letGo, updatedAt: now }).where(eq(debts.id, debt.id)).returning();
@@ -1599,7 +1643,7 @@ export async function settleOutside(input: { debtId: string; adminId: string; re
     // What was let go is room again for another take-back on this share that had got nothing.
     await freeSetAside(tx, debt.paymentId, debt.disputeId);
     await tx.insert(schema.adminActions).values({ adminId: input.adminId, action: debt.refundId ? "take-back after a refund settled outside the app" : "take-back after a lost dispute settled outside the app", targetUserId: debt.hostId, targetId: debt.id });
-    await tellHost(tx, settled, cause, "settled", (said, facts) => said.settledWords(facts, formatMoney(input.repaidCents), letGo > 0 ? formatMoney(letGo) : null));
+    await tellHost(tx, settled, cause, "settled", (said, facts) => said.settledWords(facts, formatMoney(input.repaidCents, debt.currency), letGo > 0 ? formatMoney(letGo, debt.currency) : null));
     return true;
   });
 }
@@ -1719,7 +1763,8 @@ export async function undoFailedContributionRefund(lineId: string, stripeRefundI
   const [own] = await db.select({ id: schema.refunds.id }).from(schema.refunds).where(eq(schema.refunds.contributionRefundId, lineId));
   if (own) return undoFailedRefund(own.id, reason, now);
   return db.transaction(async (tx) => {
-    await lockForPayment(tx, seen.parentId);
+    // (The money of every amount below is the contribution payment's, which is its share's: plans/182, part 10.)
+    const { currency } = (await lockForPayment(tx, seen.parentId)).payment;
     const share = await lockShare(tx, seen.parentId);
     const [line] = await tx.select().from(schema.contributionRefunds).where(eq(schema.contributionRefunds.id, lineId)).for("update");
     // Only the very line, still done, that carries this very refund of Stripe's.
@@ -1759,15 +1804,15 @@ export async function undoFailedContributionRefund(lineId: string, stripeRefundI
     // customer's when Stripe says the refund failed because of a bank dispute: the dispute decides who gets that.)
     const byDispute = reason === FAILED_BY_DISPUTE;
     if (about) {
-      await writeOwedByHand(tx, { personId: about.customerId, reason: "refund_failed", amountCents: byDispute ? 0 : line.amountCents, event: `contribution-refund:${line.id}`, paymentId: share?.id });
-      await writeOwedByHand(tx, { personId: about.hostId, reason: "share_not_sent", amountCents: underpaid, event: `contribution-refund:${line.id}`, paymentId: share?.id });
-      await writeOwedByHand(tx, { personId: about.hostId, reason: "taken_from_own_account", amountCents: short, event: `contribution-refund:${line.id}`, paymentId: share?.id });
+      await writeOwedByHand(tx, { personId: about.customerId, reason: "refund_failed", amountCents: byDispute ? 0 : line.amountCents, currency, event: `contribution-refund:${line.id}`, paymentId: share?.id });
+      await writeOwedByHand(tx, { personId: about.hostId, reason: "share_not_sent", amountCents: underpaid, currency, event: `contribution-refund:${line.id}`, paymentId: share?.id });
+      await writeOwedByHand(tx, { personId: about.hostId, reason: "taken_from_own_account", amountCents: short, currency, event: `contribution-refund:${line.id}`, paymentId: share?.id });
     }
     const people = about ? await peopleFor(tx, about) : null;
     if (about && people) {
       const names = { host: people.hostName, customer: people.customer.name };
       for (const founder of people.founders) {
-        const told = contributionRefundFailedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, hostName: people.hostName, refunded: formatMoney(line.amountCents), reason, connectsOwn: line.connectsOwn, underpaid: underpaid > 0 ? formatMoney(underpaid) : null, fromOwnAccount: short > 0 ? formatMoney(short) : null, byDispute });
+        const told = contributionRefundFailedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, hostName: people.hostName, refunded: formatMoney(line.amountCents, currency), reason, connectsOwn: line.connectsOwn, underpaid: underpaid > 0 ? formatMoney(underpaid, currency) : null, fromOwnAccount: short > 0 ? formatMoney(short, currency) : null, byDispute });
         await queueEmail(tx, { to: founder.email, key: `contribution-refund-failed-late:${line.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe projects page (admin login):\n${appUrl()}/admin/projects\n` });
       }
     }
@@ -1798,12 +1843,14 @@ export async function tellFoundersRefundNeverArrived(tx: Tx, refund: { id: strin
     payment && payment.chargedCents !== null && payment.originalHostShareCents !== null
       ? shortInOwnAccountCents({ madeInHostsName: payment.sellerCountry !== null, shareSent: payment.transferStatus === "sent", refundAfterCollection: refund.afterCollection, refundCents: refund.amountCents, chargeCents: payment.chargedCents, originalHostShareCents: payment.originalHostShareCents, refundedCents: payment.refundedCents, hostSideRefundedCents: payment.hostSideRefundedCents ?? 0 })
       : 0;
-  if (about) await writeOwedByHand(tx, { personId: about.hostId, reason: "taken_from_own_account", amountCents: short, event: `refund:${refund.id}`, paymentId: refund.paymentId, refundId: refund.id });
+  // The refund's money is its payment's (plans/182, part 10). (With no payment there is nobody to tell, and nothing is written below.)
+  const currency = payment?.currency ?? "usd";
+  if (about) await writeOwedByHand(tx, { personId: about.hostId, reason: "taken_from_own_account", amountCents: short, currency, event: `refund:${refund.id}`, paymentId: refund.paymentId, refundId: refund.id });
   const people = about ? await peopleFor(tx, about) : null;
   if (!about || !people) return;
   const names = { host: people.hostName, customer: people.customer.name };
   for (const founder of people.founders) {
-    const told = refundNeverArrivedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, refunded: formatMoney(refund.amountCents), reason, hostName: people.hostName, fromOwnAccount: short > 0 ? formatMoney(short) : null, byDispute: reason === FAILED_BY_DISPUTE });
+    const told = refundNeverArrivedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, refunded: formatMoney(refund.amountCents, currency), reason, hostName: people.hostName, fromOwnAccount: short > 0 ? formatMoney(short, currency) : null, byDispute: reason === FAILED_BY_DISPUTE });
     await queueEmail(tx, { to: founder.email, key: `refund-never-arrived:${refund.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe refund page (admin login):\n${appUrl()}/admin/refund\n` });
   }
 }
@@ -1822,7 +1869,7 @@ export async function tellFoundersRefundNeverArrived(tx: Tx, refund: { id: strin
  */
 export async function tellFoundersRefundStopped(
   tx: Tx,
-  input: { owner: Owner; lineId: string; amountCents: number; how: "failed" | "refused"; reason: string; share?: typeof schema.payments.$inferSelect | null; afterCollection?: boolean },
+  input: { owner: Owner; lineId: string; amountCents: number; /** The money the amount is in: the month's, or the contribution payment's. */ currency: string; how: "failed" | "refused"; reason: string; share?: typeof schema.payments.$inferSelect | null; afterCollection?: boolean },
 ): Promise<void> {
   const about = await aboutOwner(tx, input.owner);
   if (!about) return;
@@ -1833,13 +1880,13 @@ export async function tellFoundersRefundStopped(
     input.how === "failed" && share && share.chargedCents !== null && share.originalHostShareCents !== null
       ? shortInOwnAccountCents({ madeInHostsName: share.sellerCountry !== null, shareSent: share.transferStatus === "sent", refundAfterCollection: input.afterCollection === true, refundCents: input.amountCents, chargeCents: share.chargedCents, originalHostShareCents: share.originalHostShareCents, refundedCents: share.refundedCents, hostSideRefundedCents: share.hostSideRefundedCents ?? 0 })
       : 0;
-  await writeOwedByHand(tx, { personId: about.customerId, reason: "refund_failed", amountCents: input.amountCents, event, paymentId: share?.id });
-  await writeOwedByHand(tx, { personId: about.hostId, reason: "taken_from_own_account", amountCents: short, event, paymentId: share?.id });
+  await writeOwedByHand(tx, { personId: about.customerId, reason: "refund_failed", amountCents: input.amountCents, currency: input.currency, event, paymentId: share?.id });
+  await writeOwedByHand(tx, { personId: about.hostId, reason: "taken_from_own_account", amountCents: short, currency: input.currency, event, paymentId: share?.id });
   const people = await peopleFor(tx, about);
   if (!people) return;
   const names = { host: people.hostName, customer: people.customer.name };
   for (const founder of people.founders) {
-    const told = refundStoppedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, hostName: people.hostName, refunded: formatMoney(input.amountCents), reason: input.reason, how: input.how, of, fromOwnAccount: short > 0 ? formatMoney(short) : null });
+    const told = refundStoppedWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, hostName: people.hostName, refunded: formatMoney(input.amountCents, input.currency), reason: input.reason, how: input.how, of, fromOwnAccount: short > 0 ? formatMoney(short, input.currency) : null });
     await queueEmail(tx, { to: founder.email, key: `refund-stopped:${event}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe list "Owed by hand" (admin login):\n${appUrl()}/admin/debts\n` });
   }
 }
@@ -1961,10 +2008,10 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
       if (wasOpen) await tx.update(debts).set({ status: "cancelled", cancelledAt: now, dueAt: null, updatedAt: now }).where(eq(debts.id, debt.id));
       await fellAway(tx, debt, now, `refund ${refund.id} failed at Stripe after all`);
       // What she had paid back for it is the founder's to give back by hand.
-      await writeOwedByHand(tx, { personId: debt.hostId, reason: "fell_away", amountCents: paid, event: `debt:${debt.id}`, paymentId: payment.id, debtId: debt.id, refundId: refund.id });
+      await writeOwedByHand(tx, { personId: debt.hostId, reason: "fell_away", amountCents: paid, currency: debt.currency, event: `debt:${debt.id}`, paymentId: payment.id, debtId: debt.id, refundId: refund.id });
       // She is told when she still had it before her as owed, or had paid something for it.
-      if (wasOpen || paid > 0) await tellHost(tx, first, refund, "fell-away", (said, facts) => said.refundFellAwayWords(facts, paid > 0 ? formatMoney(paid) : null));
-      forFounder = { amount: formatMoney(first.amountCents), paidBack: paid > 0 ? formatMoney(paid) : null };
+      if (wasOpen || paid > 0) await tellHost(tx, first, refund, "fell-away", (said, facts) => said.refundFellAwayWords(facts, paid > 0 ? formatMoney(paid, debt.currency) : null));
+      forFounder = { amount: formatMoney(first.amountCents, debt.currency), paidBack: paid > 0 ? formatMoney(paid, debt.currency) : null };
     }
     // The refunds that are left: what each takes off her share is worked out again, in their order, now that this
     // one is gone (the cents can fall differently).
@@ -1977,7 +2024,8 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
     // (Not the customer's when Stripe says the refund failed because of a bank dispute: the dispute decides who gets that.)
     const byDispute = reason === FAILED_BY_DISPUTE;
     if (about) {
-      const line = { event: `refund:${refund.id}`, paymentId: payment.id, refundId: refund.id };
+      // (Each in the payment's own money: plans/182, part 10.)
+      const line = { event: `refund:${refund.id}`, paymentId: payment.id, refundId: refund.id, currency: payment.currency };
       await writeOwedByHand(tx, { ...line, personId: about.customerId, reason: "refund_failed", amountCents: byDispute ? 0 : refund.amountCents });
       await writeOwedByHand(tx, { ...line, personId: about.hostId, reason: "share_not_sent", amountCents: underpaid });
       await writeOwedByHand(tx, { ...line, personId: about.hostId, reason: "taken_too_much", amountCents: excess });
@@ -1989,7 +2037,7 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
       if (underpaid > 0) {
         // In her language, and for her time zone (plans/171, piece 5g): read with her row, asked through this step.
         const language = await receiverLanguages(tx).of(people.host);
-        const told = takebackSaidIn(language, people.host).shareRestoredWords({ what: about.thing, customerName: people.customer.name, underpaid: formatMoney(underpaid), supportEmail: SUPPORT_EMAIL });
+        const told = takebackSaidIn(language, people.host).shareRestoredWords({ what: about.thing, customerName: people.customer.name, underpaid: formatMoney(underpaid, payment.currency), supportEmail: SUPPORT_EMAIL });
         await tell(tx, { to: people.host, key: `refund-failed-late:${refund.id}:host:${people.host.id}`, subject: told.subject, text: told.text, path: "/host", language });
       }
       for (const founder of people.founders) {
@@ -1997,12 +2045,12 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
           what: about.what("founder", founder, names),
           customerName: people.customer.name,
           hostName: people.hostName,
-          refunded: formatMoney(refund.amountCents),
+          refunded: formatMoney(refund.amountCents, payment.currency),
           reason,
           debt: forFounder,
-          underpaid: underpaid > 0 ? formatMoney(underpaid) : null,
-          excess: excess > 0 ? formatMoney(excess) : null,
-          fromOwnAccount: short > 0 ? formatMoney(short) : null,
+          underpaid: underpaid > 0 ? formatMoney(underpaid, payment.currency) : null,
+          excess: excess > 0 ? formatMoney(excess, payment.currency) : null,
+          fromOwnAccount: short > 0 ? formatMoney(short, payment.currency) : null,
           byDispute,
         });
         await queueEmail(tx, { to: founder.email, key: `refund-failed-late:${refund.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\n${debt ? `The take-back's page (admin login):\n${appUrl()}${debtPath(debt.id)}?as=founder` : parentId ? `The projects page (admin login):\n${appUrl()}/admin/projects` : `The refund page (admin login):\n${appUrl()}/admin/refund`}\n` });
@@ -2054,7 +2102,7 @@ async function reworkRefundsLeft(tx: Tx, payment: { id: string; chargedCents: nu
       // What may still be asked: that most, less what a reversal by hand has already paid of it.
       const stillOwed = Math.max(0, most - debt.byHandCents);
       if (debt.amountCents <= stillOwed) continue;
-      const was = formatMoney(debt.amountCents + debt.byHandCents);
+      const was = formatMoney(debt.amountCents + debt.byHandCents, debt.currency);
       const covered = stillOwed === 0 && debt.byHandCents > 0;
       const [lowered] = await tx
         .update(debts)
@@ -2165,7 +2213,7 @@ async function tellOfHand(debt: HostDebt, open: HandReversalSeen[], now: Date): 
     if (TAKEABLE.includes(fresh.status) && fresh.handToldAt === null) await tx.update(debts).set({ handToldAt: now, updatedAt: now }).where(eq(debts.id, fresh.id));
     const total = still.reduce((sum, one) => sum + one.openCents, 0);
     // Under a key of the whole set: the same set is told once, and a set that has grown is told again with its new total.
-    await tellFounders(tx, fresh, cause, `hand:${still.map((one) => one.id).sort().join("+")}`, (facts) => handHeldWordsForFounder(facts, formatMoney(total), ["taken", "settled", "cancelled"].includes(fresh.status)), true);
+    await tellFounders(tx, fresh, cause, `hand:${still.map((one) => one.id).sort().join("+")}`, (facts) => handHeldWordsForFounder(facts, formatMoney(total, fresh.currency), ["taken", "settled", "cancelled"].includes(fresh.status)), true);
   });
 }
 
@@ -2228,7 +2276,7 @@ export async function countHandReversal(input: { debtId: string; adminId: string
     // The most that fits: what is open of the reversal, and for a take-back that is still open, no more than it still owes.
     const most = input.as === "paid" ? Math.min(open, debt.amountCents) : open;
     const cents = input.cents ?? most;
-    if (!Number.isInteger(cents) || cents < 1 || cents > most) throw new DebtError(most < 1 ? "Nothing of this reversal can be counted here." : `The part has to be between $0.01 and ${formatMoney(most)}.`);
+    if (!Number.isInteger(cents) || cents < 1 || cents > most) throw new DebtError(most < 1 ? "Nothing of this reversal can be counted here." : `The part has to be between ${formatMoney(1, debt.currency)} and ${formatMoney(most, debt.currency)}.`);
     await tx.insert(counts).values({ stripeReversalId: reversal.id, stripeTransferId: debt.stripeTransferId, paymentId: debt.paymentId, kind: input.as, debtId: input.as === "other" ? null : debt.id, cents, decidedBy: input.adminId });
     const action = input.as === "paid" ? "reversal made by hand counted for a take-back" : input.as === "twice" ? "reversal made by hand recorded as taken on top of an ended take-back" : "reversal made by hand marked as not for a take-back";
     await tx.insert(schema.adminActions).values({ adminId: input.adminId, action, targetUserId: debt.hostId, targetId: debt.id });
@@ -2245,14 +2293,14 @@ export async function countHandReversal(input: { debtId: string; adminId: string
       // A reversal by hand that Stripe made after her objection had arrived, and before it was answered: to look at.
       // Judged by Stripe's time of the reversal, so also when it is only counted after the answer.
       if (takenWhileObjected(debt, reversal.at)) await objectionLine(tx, debt, `${reversal.id}:${already}`, cents);
-      await tellHost(tx, after, cause, `hand:${reversal.id}:${already}`, (said, facts) => said.handCountedWords(facts, formatMoney(cents), left > 0 ? formatMoney(left) : null));
+      await tellHost(tx, after, cause, `hand:${reversal.id}:${already}`, (said, facts) => said.handCountedWords(facts, formatMoney(cents, debt.currency), left > 0 ? formatMoney(left, debt.currency) : null));
     } else if (input.as === "twice") {
       await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "host_takeback", amountCents: cents, stripeRef: reversal.id, note: `Taken from the host by a reversal made by hand at Stripe on top of take-back ${debt.id}, which had ended: owed back to the host.` });
       const [after] = await tx.update(debts).set({ overpaidCents: debt.overpaidCents + cents, updatedAt: now }).where(eq(debts.id, debt.id)).returning();
-      await writeOwedByHand(tx, { personId: debt.hostId, reason: "taken_on_top", amountCents: cents, event: `reversal:${reversal.id}:${already}`, paymentId: debt.paymentId, debtId: debt.id });
+      await writeOwedByHand(tx, { personId: debt.hostId, reason: "taken_on_top", amountCents: cents, currency: debt.currency, event: `reversal:${reversal.id}:${already}`, paymentId: debt.paymentId, debtId: debt.id });
       const ended = debt.status === "cancelled" ? "called_off" : "paid";
-      await tellHost(tx, after, cause, `twice:${reversal.id}:${already}`, (said, facts) => said.handTwiceWords(facts, formatMoney(cents), ended));
-      await tellFounders(tx, after, cause, `twice:${reversal.id}:${already}`, (facts) => handTwiceWordsForFounder(facts, formatMoney(cents), ended), true);
+      await tellHost(tx, after, cause, `twice:${reversal.id}:${already}`, (said, facts) => said.handTwiceWords(facts, formatMoney(cents, debt.currency), ended));
+      await tellFounders(tx, after, cause, `twice:${reversal.id}:${already}`, (facts) => handTwiceWordsForFounder(facts, formatMoney(cents, debt.currency), ended), true);
     }
     return true;
   });
@@ -2317,6 +2365,12 @@ export async function debtsOfHost(hostId: string, takenShown = 10, kinds?: reado
   // (One that was taken between the two reads is shown once, as taken.)
   const settled = new Set(taken.map((row) => row.id));
   return [...open.filter((row) => !settled.has(row.id)), ...taken].map((row) => ({ ...row, path: pageOfDebt(row) }));
+}
+
+/** The money a take-back is in, for the form that asks the founder to type an amount of it. US dollars for a number that is no take-back's. */
+export async function debtCurrency(debtId: string): Promise<string> {
+  const [debt] = await db.select({ currency: debts.currency }).from(debts).where(eq(debts.id, debtId));
+  return debt?.currency ?? "usd";
 }
 
 /**

@@ -29,7 +29,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** What was chosen for one payment. `refundCents`: the amount typed beside "Partial refund". `requestId`: made when the form was shown, so the same form sent twice gives back once. */
 export type AfterGiven = { paymentId: string; choice: string; refundCents?: number | null; requestId?: string; /** The most a partial refund could be as her screen showed it (one cent under the whole amount): an answer about another amount is not carried out. */ mostCents?: number | null };
-type Line = { paymentId: string; /** What the payment is for, in the reader's words and in English: the question's sentence takes the one of its own language. */ label: Inside; choice: "full" | "less" | "nothing"; /** What goes back of this payment. */ cents: number; requestId: string };
+type Line = { paymentId: string; /** What the payment is for, in the reader's words and in English: the question's sentence takes the one of its own language. */ label: Inside; choice: "full" | "less" | "nothing"; /** What goes back of this payment. */ cents: number; /** The money of the payment, in which `cents` is and is written (plans/182, part 10). */ currency: string; requestId: string };
 
 /** The answer checked against what her page shows now. "not_found": not this call's host. "no_longer": the request no longer waits for this kind of answer. */
 async function checked(userId: string, callId: string, answers: AfterGiven[], now: Date, language: Language): Promise<{ lines: Line[]; send: string; small: string } | "not_found" | "no_longer"> {
@@ -46,6 +46,7 @@ async function checked(userId: string, callId: string, answers: AfterGiven[], no
     const given = answers.find((one) => one.paymentId === charge.paymentId);
     if (!given || !["full", "less", "nothing"].includes(given.choice)) throw new RequestError(REFUND_REFUSALS.chooseEach);
     const choice = given.choice as Line["choice"];
+    const currency = results.payments.find((payment) => payment.id === charge.paymentId)?.currency ?? results.call.currency;
     // What is paid of it is no longer what her screen showed: a full or partial refund would be of another amount.
     if (choice !== "full" && typeof given.mostCents === "number" && given.mostCents !== charge.lessMostCents) throw new RequestError(AMOUNT_CHANGED);
     let cents = choice === "nothing" ? charge.fullCents : 0;
@@ -53,9 +54,9 @@ async function checked(userId: string, callId: string, answers: AfterGiven[], no
       cents = given.refundCents ?? NaN;
       // An amount is never rounded.
       if (!Number.isInteger(cents) || cents < 1) throw new RequestError(REFUND_REFUSALS.typeAmount);
-      if (cents > charge.lessMostCents) throw partialTooMuchRefusal(charge.lessMostCents);
+      if (cents > charge.lessMostCents) throw partialTooMuchRefusal(charge.lessMostCents, currency);
     }
-    return { paymentId: charge.paymentId, label: charge.label, choice, cents, requestId: given.requestId ?? "" };
+    return { paymentId: charge.paymentId, label: charge.label, choice, cents, currency, requestId: given.requestId ?? "" };
   });
   return { lines, send: form.send, small: form.small };
 }
@@ -65,7 +66,7 @@ export async function afterQuestion(person: { id: string }, callId: string, answ
   const found = await checked(person.id, callId, answers, now, language);
   if (found === "not_found" || found === "no_longer") return found;
   const said = refundSaid(language);
-  return { title: said.terms.sureAnswerTitle, words: `${found.lines.map((line) => sureAfterLine(line.label, line.choice, line.cents, said)).join("\n")}\n\n${found.small}`, yes: found.send, no: said.refund.sureNo };
+  return { title: said.terms.sureAnswerTitle, words: `${found.lines.map((line) => sureAfterLine(line.label, line.choice, line.cents, said, line.currency)).join("\n")}\n\n${found.small}`, yes: found.send, no: said.refund.sureNo };
 }
 
 /**

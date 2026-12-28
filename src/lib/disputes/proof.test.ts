@@ -35,6 +35,7 @@ const facts: ProofFacts = {
   bankReason: "fraudulent",
   customer: ben,
   hostName: "Ana Host",
+  currency: "usd",
   chargedCents: 1333,
   refundedCents: 0,
   chargedAt: at("2027-01-11T20:03:00Z"),
@@ -143,6 +144,31 @@ describe("the proof for a call", () => {
     const later = proofFrom({ ...facts, about: { ...call, laterPart: true, startsAt: at("2027-01-10T20:15:00Z"), endsAt: at("2027-01-10T21:15:00Z") } });
     expect(later.product_description).toContain("a later part of the same call");
     expect(text(later)).not.toContain("asked to add");
+  });
+});
+
+// Plans/182, part 10: the bank reads every amount in the money of the payment it is about.
+describe("the proof for a payment in Australian dollars", () => {
+  const inAud: ProofFacts = { ...facts, currency: "aud" };
+  it("writes the price, what was taken and what was refunded in Australian dollars, for a call", () => {
+    const told = proofFrom({ ...inAud, refundedCents: 500 }).uncategorized_text;
+    expect(told).toContain("A$20.00 per 15 minutes (A$13.33 for the booked time)");
+    expect(told).toContain("A$13.33 was taken on 2027-01-11 20:03 UTC");
+    expect(told).toContain("For this call that was 10 min, and A$13.33 was charged for it");
+    expect(told).toContain("A$5.00 of it has been refunded to the card.");
+  });
+  it("and for a membership month", () => {
+    const told = text(proofFrom({ ...inAud, chargedCents: 6000, about: month }));
+    expect(told).toContain("at A$15.00 per 15 minutes");
+    expect(told).toContain("Of this month's A$60.00, A$30.00 had been used for calls when this was written.");
+  });
+  it("no amount is left in US dollars, whatever the payment is for", () => {
+    for (const about of [call, month, gift, { ...call, chargeReason: "late_cancel" as const, cancelledAt: at("2027-01-10T19:30:00Z"), cancelledBy: "customer" as const }])
+      for (const stage of ["chargeback", "question"] as const) expect(text(proofFrom({ ...inAud, stage, refundedCents: 500, about })).replaceAll("A$", ""), about.kind).not.toContain("$");
+  });
+  it("a payment in US dollars reads as it always did", () => {
+    expect(text(proofFrom({ ...facts, currency: "USD" }))).toBe(text(proofFrom(facts)));
+    expect(text(proofFrom(facts))).not.toContain("A$");
   });
 });
 

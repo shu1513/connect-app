@@ -1,6 +1,6 @@
 # Plan 182: a host's own currency
 
-**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 9 are built (nothing
+**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 10 are built (nothing
 visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
@@ -185,7 +185,7 @@ Stripe's own (the dispute fee).
 - **A refund after Tom collected (A$20.00 of A$80.00):** Stripe gave it back and took Tom's part from his empty
   account, which then stood at A$18.82 below zero (A$20.00 less the A$1.18 of our fee that went back to him). His
   next call filled it up again. Today the app never does this after a collection: Connect pays such a refund
-  alone. Part 10 decides which it is in Australian dollars.
+  alone. Part 10 decided: it stays so in Australian dollars too ("Part 10 as built").
 - **A payment to the bank that comes back** (Stripe's test bank number for "no such account"): "failed", with
   the reason "no_account", and the money back in Tom's Stripe account, to the cent.
 - **The card's country before the last press, for a card typed at that moment:** Stripe tells it (a "confirmation
@@ -840,6 +840,117 @@ CodeRabbit's notes that change no code here:
 support staff's fields. A bank's figure in another currency than the charge is left for a person. The limits in
 US dollars for fighting a dispute are not applied to Australian cents.
 
+*Part 10 as built (28 December 2026).* Tom is in Sydney and his price is in Australian dollars. Sam paid
+A$140.00 for a call; Tom's share is A$134.59.
+
+- **Every amount in its payment's money.** The refund box on the call's page (legends, the field for a partial
+  refund, the red line, "Refund to the customer (Australian dollars, up to A$140.00)"), the refund emails, the
+  answer the host or the founder reads after a refund, the staff's refund page and payments page, the person
+  page, the projects page, the staff record of each refund, the notes to the founders. For Australian dollars
+  the typed fields say "Australian dollars"; for US dollars every sentence is to the letter what it was.
+- **Disputes.** The dispute page, the emails, the proof sent to the bank and the phone apps write the bank's
+  amount in the dispute's own money, as Stripe gives it.
+- **Take-backs.** A take-back is in its payment's money: the notice, the page, the founder's forms ("in
+  Australian dollars"), the emails. For a payment in Tom's own money there is no second amount and no "about":
+  "A$131.09", once (`ownBeside`). What is asked of Stripe is exactly the cents owed (`ownAmountToTake` with
+  `sameMoney`), never a rule of three, and never more than is left of that payment in his account.
+- **Owed by hand.** Every line is written with its money (`writeOwedByHand` cannot be called without one), and
+  the founder's list and emails show it: an A$80.00 line never reads as $80.00.
+- **A refund before Tom collected** is as for every host of the six: Stripe gives Sam the money back and takes
+  Tom's part out of his own Stripe account; the part of the fee Connect no longer keeps goes back to Tom. All
+  in Australian dollars, with nothing exchanged.
+- **A refund after Tom collected** stays as it is today for every host: only a master gives it, Connect pays
+  Sam alone, and Tom gets the notice and the 14 days before what his bank got for that call is taken back out
+  of his Stripe account. (The second try showed that Stripe could also take it from his empty account at
+  once, leaving it below zero. Not chosen: he would get no notice and no chance to object, which the Host
+  Agreement promises, and one rule for all hosts is simpler.) My choice.
+- **The support staff's limit** is the same number in the payment's own money: 100.00 Australian dollars of a
+  payment in Australian dollars (`admin/levels.ts`). The founder's number was 100 US dollars; A$100.00 is
+  about US$66, so the limit is a little tighter there, never looser. My choice, for the founder to change.
+- **A compliance dispute in another money than US dollars is never fought by the app**, whatever its amount
+  (`disputes/rules.ts`, `planFor`): the founder's line is an amount of US dollars, and fighting costs Stripe's
+  500 US dollars. The founder reads "It is not in US dollars, and the app fights these only in US dollars"
+  and can still fight it in Stripe himself. My choice.
+- **A bank's figure in another currency than the charge is left for a person.** When Stripe gives a lost
+  dispute's amount in another currency than the payment's, the app works out no take-back and takes nothing
+  (`bankInOtherMoney`, in both places where a lost dispute becomes a take-back). The founders get one email
+  about that dispute, with both amounts. This is one new email, to the founders only.
+
+Checked: unit tests for every new sentence and rule; the real check (`scripts/own-currency-check.ts`, section
+12) in Stripe's test mode: a refund of A$10.00 before collecting (Sam's money back in Australian dollars, Tom's
+part out of his account, the fee back to the cent, his answer and Sam's email in A$); a whole refund after
+collecting (Connect alone, the notice "A$131.09" once, after the 14 days exactly A$131.09 taken back in
+Australian dollars); and the earnings page before his next collection, which takes the missing A$131.09 off
+what his bank is paid and says so (the check part 9's second review point still lacked). The older checks for these flows were run again: `app-refunds-check.ts`, `disputes-check.ts`, `dispute-answers-check.ts`, `dispute-takeback-check.ts`, `app-disputes-check.ts`, `owed-check.ts`, `app-owed-check.ts`, `pay-back-by-hand-check.ts`, `host-way-call-check.ts`, `tip-check.ts`, and on a copy of the usual US test database `refunds-check.ts` and `admin-levels-check.ts`. (`dispute-answers-check.ts` had fallen behind plans 133 and 134 in one count of its own, and was brought up to date.)
+
+Not built in part 10, and why:
+
+- **Stripe's dispute fee is not read or booked**, in no currency. The second try showed A$22.73 for a lost
+  A$40.00 dispute (Stripe's US$15.00 at its own rate). The books have never had a line for it; that is a
+  change to the books for every dispute, not a currency change. For part 12 (totals) or a plan of its own.
+- **A lost dispute in Tom's money was not run against Stripe** in this part's check (the older
+  `dispute-takeback-check.ts` runs it in US dollars; the code path is the same, with the exact-cents rule
+  covered by unit tests and by the refund take-back above). The second try did run one by hand.
+- **The typed fields assume two decimal places** (12.50). Right for Australian dollars; a money without cents
+  would need its own handling, and none is offered.
+- **The field labels know two moneys**, US dollars and Australian dollars. Any other money would read "US
+  dollars" in the refund box; none is offered (decision 2), and the staff pages name any money by its code.
+- **The sentence a HOST reads about a compliance dispute** ("does not fight one of this size by itself") is
+  unchanged; for a dispute in Australian dollars the true reason is the currency. Rare, and translated in 24
+  languages: part 14 (wording).
+- **The founder's totals across hosts** on the payments page still add cents of different moneys: part 12.
+- **A refund's `refunds` row has no currency column**: its money is its payment's, read where it is shown.
+
+*Astra's check of part 10 (gpt-6.3-astra, effort high; "not ready", eight points).* Taken:
+
+- *A take-back written down as taken in full when less could be asked of Stripe* (point 1). Tom's share is
+  A$37.50, but only A$22.50 of it is in his account (a refund that failed after it had gone through restores
+  the books; its money is on "Owed by hand"). Before he collected, a lost dispute now writes down A$22.50 as
+  taken, which is what Stripe is asked for. After he collected, a notice for more than is left in his account
+  is not taken by itself; a person looks. Only for payments in the host's own money, where both sides count
+  the same cents.
+- *A dispute in another currency than its charge kept every collection of that host waiting, for ever* (point
+  3). The stop wrote nothing, so the helper found the dispute again on every pass, and a collection from the
+  host's own account waits for a lost dispute that has no row. Now the stop writes the row "nothing is owed"
+  with the bank's figure kept on it (`leaveOtherMoneyToAPerson`), and the founders' one email goes out in the
+  same step and says "takes nothing, now or later". The host's collections go on; the amount is settled by hand.
+- *The real check* (points 6, 7, 8): it now proves that the take-back's day is at least 14 days after the
+  notice was DELIVERED and that nothing is taken a minute before; it reads the refund's own email by its key
+  (not Sam's tip email, which also says A$10.00); and it asks for exactly one line of A$131.09 in the books,
+  nothing left of that payment in his account, and exactly A$131.09 missing before the next collection.
+
+Not taken, and why:
+
+- *A take-back that the old code wrote from a bank's figure in another currency is still taken* (point 2).
+  There is no such row: the app has had no real dispute, and Stripe gives a dispute's amount in the charge's
+  currency as a rule. The stop is for the rare other case, from now on.
+- *The page about a customer subtracts a lost dispute's cents from what he paid without looking at the
+  currency* (point 4; `people/paid.ts`). Part 12 rewrites that total by currency, and takes this with it.
+- *A host whose lost dispute is in another currency still reads that the app will send a notice and take the
+  money after 14 days* (point 5; five sentences, translated). A person settles such a dispute by hand and
+  writes to the host. Part 14 (wording), with the sentence about a compliance dispute.
+- *A take-back of a part, with unequal amounts in the books and the account, run against Stripe* (the rest of
+  point 8): the unit tests hold the exact-cents rule against the old rule of three with such amounts.
+
+*CodeRabbit on part 10 (three comments, all taken).*
+
+- *A notice for more than is left in the host's own account was refused on every pass, and nobody was told.*
+  The stop now sits where "no room on the transfer" is judged (`takeOne`): for a payment in the host's own
+  money the room is never more than is left of it in his Stripe account. The founders get the "no room" email
+  that exists, once, and settle it on the take-back's page. (The same stop inside the taking stays as a
+  second guard.)
+- *The row of a dispute in another currency could be cleared* when a refund of the same payment failed later
+  (`freeSetAside` clears rows that say "nothing is owed"), and the dispute would be found again. That row is
+  now kept.
+- *The real check left an email behind* in a database that has a founder: the take-back's emails are now
+  removed with the take-back.
+
+CodeRabbit's two notes that change no code: a dispute in another currency is recorded as "nothing is owed"
+and not as work waiting for a person (true: the founders' email is the only reminder; a list of such disputes
+is not built, since none is expected); and a lost dispute taken at once, interrupted between Stripe's answer
+and the books, then followed by a refund that fails late, could write down another amount than Stripe took
+(three rare things at once, only with payments in a host's own money; noted for part 14's day of opening).
+
 **Part 11. Tom moves from Sydney to London** (plan 83; `profiles/move.ts`, `country-change.ts`). London has
 only US dollars today. Before the switch he types his US dollar price. A booked Australian-dollar call finishes
 in Australian dollars through his old account, and so does a request that is still waiting. Mia keeps the month
@@ -888,7 +999,7 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 10 to 14.** Parts 1 to 9 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
+- **Parts 11 to 14.** Parts 1 to 10 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
   currency, no price or payment is in Australian dollars, and no page changed. A call and its payment would now
   be made in the money of the host's price (part 6), and so would a membership (part 7) and a tip (part 8), and the host would collect them in that money (part 9); refunds, a move to another
   country, the totals and the rough figure are not ready for another money. Opening also waits for Stripe's

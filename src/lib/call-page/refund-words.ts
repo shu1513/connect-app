@@ -62,6 +62,9 @@ function partsWith(said: RefundSaid, pick: (words: RefundSaid) => string, values
 /**
  * Every function below takes `said`: the words of a refund in the reader's language (./refund-said.ts reads them
  * for the server). Handed none, it says English: for unit tests and logs.
+ *
+ * Every amount is written in the money of its payment (plans/182, part 10), which is handed in as `currency`.
+ * Without one it is US dollars, and every sentence is to the letter what it was.
  */
 
 /** It cannot be told what became of a step on a request. The phone app reads the request again; the website's page is loaded again. */
@@ -71,9 +74,9 @@ export const notConfirmed = (app: boolean, said: RefundSaid = ENGLISH_REFUND): s
 export const reasonElsewhere = (said: RefundSaid = ENGLISH_REFUND): string => say(said.refund.reasonElsewhere, { app: APP_NAME }, said.language);
 
 /** One charge's answer, as it is read back, in the words she chose it with (the founder, 24 December 2026: "Full refund", "Partial refund", "No refund"). `charge`: its place on a call with more than one. */
-export function answerLine(choice: string, maxCents: number | null, charge: number | null = null, said: RefundSaid = ENGLISH_REFUND): string {
+export function answerLine(choice: string, maxCents: number | null, charge: number | null = null, said: RefundSaid = ENGLISH_REFUND, currency?: string): string {
   const { refund, language } = said;
-  const amount = formatMoney(maxCents ?? 0);
+  const amount = formatMoney(maxCents ?? 0, currency);
   if (charge === null) return choice === "nothing" ? refund.lineFull : choice === "less" ? say(refund.linePartial, { amount }, language) : refund.lineNone;
   return choice === "nothing" ? say(refund.chargeFull, { n: charge }, language) : choice === "less" ? say(refund.chargePartial, { n: charge, amount }, language) : say(refund.chargeNone, { n: charge }, language);
 }
@@ -85,17 +88,17 @@ export function answerLine(choice: string, maxCents: number | null, charge: numb
  * One charge of the answer about to be sent: which charge, and what was chosen for it (for "in full", what the record gives now).
  * `label`: what the charge is for, said in the language of the sentence it is put into.
  */
-export function sureAnswerLine(label: Inside, choice: AnswerChoice, maxCents: number | null, recordCents: number | null, said: RefundSaid = ENGLISH_REFUND): string {
-  if (choice === "full") return recordCents !== null ? saidWith(said, (w) => w.terms.sureNoneCharged, (put) => ({ label: put(label), amount: formatMoney(recordCents) })) : saidWith(said, (w) => w.terms.sureNone, (put) => ({ label: put(label) }));
+export function sureAnswerLine(label: Inside, choice: AnswerChoice, maxCents: number | null, recordCents: number | null, said: RefundSaid = ENGLISH_REFUND, currency?: string): string {
+  if (choice === "full") return recordCents !== null ? saidWith(said, (w) => w.terms.sureNoneCharged, (put) => ({ label: put(label), amount: formatMoney(recordCents, currency) })) : saidWith(said, (w) => w.terms.sureNone, (put) => ({ label: put(label) }));
   if (choice === "nothing") return saidWith(said, (w) => w.terms.sureFull, (put) => ({ label: put(label) }));
   return recordCents !== null && maxCents !== null && recordCents > maxCents
-    ? saidWith(said, (w) => w.terms.surePartialOf, (put) => ({ label: put(label), refund: formatMoney(recordCents - maxCents), charged: formatMoney(maxCents) }))
-    : saidWith(said, (w) => w.terms.surePartialMost, (put) => ({ label: put(label), amount: formatMoney(maxCents ?? 0) }));
+    ? saidWith(said, (w) => w.terms.surePartialOf, (put) => ({ label: put(label), refund: formatMoney(recordCents - maxCents, currency), charged: formatMoney(maxCents, currency) }))
+    : saidWith(said, (w) => w.terms.surePartialMost, (put) => ({ label: put(label), amount: formatMoney(maxCents ?? 0, currency) }));
 }
 
 /** One payment of the answer about to be sent AFTER the money was taken: what is given back of it. */
-export function sureAfterLine(label: Inside, choice: AnswerChoice, cents: number, said: RefundSaid = ENGLISH_REFUND): string {
-  return choice === "full" ? saidWith(said, (w) => w.terms.afterNone, (put) => ({ label: put(label) })) : saidWith(said, (w) => (choice === "less" ? w.terms.afterPartial : w.terms.afterFull), (put) => ({ label: put(label), amount: formatMoney(cents) }));
+export function sureAfterLine(label: Inside, choice: AnswerChoice, cents: number, said: RefundSaid = ENGLISH_REFUND, currency?: string): string {
+  return choice === "full" ? saidWith(said, (w) => w.terms.afterNone, (put) => ({ label: put(label) })) : saidWith(said, (w) => (choice === "less" ? w.terms.afterPartial : w.terms.afterFull), (put) => ({ label: put(label), amount: formatMoney(cents, currency) }));
 }
 
 /** The question before "no refund", after the money was taken. */
@@ -104,8 +107,17 @@ export const sureDecline = (customer: Inside, said: RefundSaid = ENGLISH_REFUND)
 /** The button that gives back: time to a member, money to a customer who paid by card. */
 export const giveBackButton = (member: boolean, said: RefundSaid = ENGLISH_REFUND): string => (member ? said.refund.giveBack : said.refund.refund);
 export const sureGiveBackTitle = (member: boolean, said: RefundSaid = ENGLISH_REFUND): string => (member ? said.terms.sureGiveBackTitle : said.terms.sureRefundTitle);
-export const sureGiveBack = (cents: number, member: boolean, said: RefundSaid = ENGLISH_REFUND): string =>
-  member ? say(said.terms.sureGiveBack, { amount: formatMoney(cents) }, said.language) : say(said.terms.sureRefund, { amount: formatMoney(cents) }, said.language);
+export const sureGiveBack = (cents: number, member: boolean, said: RefundSaid = ENGLISH_REFUND, currency?: string): string =>
+  member ? say(said.terms.sureGiveBack, { amount: formatMoney(cents, currency) }, said.language) : say(said.terms.sureRefund, { amount: formatMoney(cents, currency) }, said.language);
+
+/**
+ * The words of a field an amount is typed into say whose dollars they are (plans/182, part 10): Australian dollars
+ * for a payment in them, and for every other the words as they always were.
+ */
+const typedIn = (refund: RefundSaid["refund"], currency: string | undefined) =>
+  currency === "aud"
+    ? { partialField: refund.partialFieldAud, dollars: refund.dollarsAud, giveBackLabel: refund.giveBackLabelAud, refundLabel: refund.refundLabelAud }
+    : { partialField: refund.partialField, dollars: refund.dollars, giveBackLabel: refund.giveBackLabel, refundLabel: refund.refundLabel };
 
 /**
  * What a charge is for: "The call itself", or the minutes that were added during it. It only ever stands inside a
@@ -228,8 +240,8 @@ export type RequestInput = {
   role: Role;
   names: Names;
   request: { status: string; reason: string; note: string; askedAt: Date; decidedAt: Date | null; decidedAs: string | null; message: string | null; /** Only on a request the app answered by itself: what it decided by. */ autoRecord?: string | null };
-  /** The answers given before the money was taken, one for each charge. */
-  answers: Array<{ choice: string; maxCents: number | null }>;
+  /** The answers given before the money was taken, one for each charge. `currency`: the money of the charge's payment (plans/182); US dollars when it is not said. */
+  answers: Array<{ choice: string; maxCents: number | null; currency?: string }>;
   /** Answered, declined or closed, or a refund started after the request went through. */
   answered: boolean;
   nothingAtStake: boolean;
@@ -238,13 +250,14 @@ export type RequestInput = {
   answerBy: Date | null;
   /**
    * AFTER the money was taken, for the call's host: each payment she can still give back of, with what is paid of it.
-   * `member`: paid from a membership, so what goes back is the member's time.
+   * `member`: paid from a membership, so what goes back is the member's time. `currency`: the money of the payment;
+   * US dollars when it is not said.
    */
-  afterCharges?: Array<{ paymentId: string; label: Inside; paidCents: number; member: boolean }>;
+  afterCharges?: Array<{ paymentId: string; label: Inside; paidCents: number; member: boolean; currency?: string }>;
   /** Answered by a refund: nothing of the call stays paid, and nothing can still be taken. */
   givenBackAll?: boolean;
   /** For each charge an answer can still change: its label (in the reader's words and in English: each sentence it is put into takes the one of its own language) and what the record gives now. */
-  charges: Array<{ paymentId: string; label: Inside; recordCents: number | null; /** The price of this charge: what it comes to in full while the record is not final. */ bookedCents: number }>;
+  charges: Array<{ paymentId: string; label: Inside; recordCents: number | null; /** The price of this charge: what it comes to in full while the record is not final. */ bookedCents: number; /** The money of the payment (plans/182); US dollars when it is not said. */ currency?: string }>;
   /** When the call began: the request is named by its call ("for the Dec 24, 10:45 AM call"). */
   callAt: Date;
   /** The call was booked with a membership: its money is membership time set aside in the member's month, never a hold on a card. */
@@ -362,8 +375,8 @@ export function requestWords(input: RequestInput): RequestWords {
   const askedEnglish = role === "customer" ? ENGLISH_REFUND.refund.askedYou : ENGLISH_REFUND.refund.askedName;
   const reasons = (sentenceLanguage(asked, askedEnglish, language) === language ? refund : ENGLISH_REFUND.refund).reasonsRead;
   const reason = request.reason === "connection" || request.reason === "other" ? reasons[request.reason] : request.reason;
-  /** The three choices for one charge, in the words of "Past calls". */
-  const choices = { full: refund.status.none, less: refund.partialLabel, lessField: refund.partialField, lessHint: refund.dollars, nothing: refund.status.full };
+  /** The three choices for one charge, in the words of "Past calls". The field of a partial refund names the money of the charge's payment. */
+  const choicesIn = (currency: string | undefined) => ({ full: refund.status.none, less: refund.partialLabel, lessField: typedIn(refund, currency).partialField, lessHint: typedIn(refund, currency).dollars, nothing: refund.status.full });
   const messageLabel = saidWith(said, (w) => w.refund.messageTo, (put) => ({ customer: put(names.customer) }));
 
   return {
@@ -381,7 +394,7 @@ export function requestWords(input: RequestInput): RequestWords {
         : request.status === "answered"
         ? {
             head: byHerself ? sentenceParts(refund.answeredYou, {}, when, language) : partsWith(said, (w) => w.refund.answeredName, (put) => ({ name: put(decidedBy) }), when),
-            lines: input.answers.map((a, index) => answerLine(a.choice, a.maxCents, input.answers.length > 1 ? index + 1 : null, said)),
+            lines: input.answers.map((a, index) => answerLine(a.choice, a.maxCents, input.answers.length > 1 ? index + 1 : null, said, a.currency)),
             small: refund.smallAnswered,
           }
         : request.status === "declined"
@@ -404,10 +417,10 @@ export function requestWords(input: RequestInput): RequestWords {
             charges: input.charges.map((charge) => ({
               paymentId: charge.paymentId,
               label: charge.label,
-              legend: charge.recordCents !== null ? saidWith(said, (w) => w.refund.legendRecord, (put) => ({ label: put(charge.label), amount: formatMoney(charge.recordCents ?? 0) })) : saidWith(said, (w) => w.refund.legendNotFinal, (put) => ({ label: put(charge.label) })),
-              ...choices,
+              legend: charge.recordCents !== null ? saidWith(said, (w) => w.refund.legendRecord, (put) => ({ label: put(charge.label), amount: formatMoney(charge.recordCents ?? 0, charge.currency) })) : saidWith(said, (w) => w.refund.legendNotFinal, (put) => ({ label: put(charge.label) })),
+              ...choicesIn(charge.currency),
               lessMostCents: partialMostCents(charge.recordCents ?? charge.bookedCents),
-              lessOver: partialTooMuch(partialMostCents(charge.recordCents ?? charge.bookedCents), said.refusals, language),
+              lessOver: partialTooMuch(partialMostCents(charge.recordCents ?? charge.bookedCents), said.refusals, language, charge.currency),
             })),
             messageLabel,
             send: refund.send,
@@ -421,12 +434,12 @@ export function requestWords(input: RequestInput): RequestWords {
             charges: (input.afterCharges ?? []).map((charge) => ({
               paymentId: charge.paymentId,
               label: charge.label,
-              legend: saidWith(said, (w) => (charge.member ? w.refund.legendMemberUsed : w.refund.legendCharged), (put) => ({ label: put(charge.label), amount: formatMoney(charge.paidCents) })),
-              ...choices,
+              legend: saidWith(said, (w) => (charge.member ? w.refund.legendMemberUsed : w.refund.legendCharged), (put) => ({ label: put(charge.label), amount: formatMoney(charge.paidCents, charge.currency) })),
+              ...choicesIn(charge.currency),
               fullCents: charge.paidCents,
               // (All of it is "Full refund". Nothing has to be left over here: the money was taken already.)
               lessMostCents: charge.paidCents - 1,
-              lessOver: partialTooMuch(charge.paidCents - 1, said.refusals, language),
+              lessOver: partialTooMuch(charge.paidCents - 1, said.refusals, language, charge.currency),
             })),
             messageLabel,
             send: refund.send,
@@ -480,7 +493,8 @@ export function giveBackWords(input: { payment: Payment; role: Role; /** The cus
         ? {
             // Folded to one line: open, the form read like something she still had to do (the founder, 24 December 2026: "I do not understand these").
             open: fromMembership ? (more ? refund.giveBackMore : refund.giveBack) : more ? refund.refundMore : refund.refund,
-            label: say(fromMembership ? refund.giveBackLabel : refund.refundLabel, { amount: formatMoney(paid) }, language),
+            // (The field names the money of the payment, and its amount is written in it: plans/182, part 10.)
+            label: say(fromMembership ? typedIn(refund, payment.currency).giveBackLabel : typedIn(refund, payment.currency).refundLabel, { amount: formatMoney(paid, payment.currency) }, language),
             messageLabel: saidWith(said, (w) => w.refund.messageTo, (put) => ({ customer: put(input.customer ?? { said: said.theCustomer, english: ENGLISH_REFUND.theCustomer }) })),
             button: giveBackButton(fromMembership, said),
             hint: fromMembership ? terms.giveBackHint : terms.refundHint,

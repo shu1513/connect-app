@@ -444,7 +444,8 @@ export async function answerRequest(input: { callId: string; by: string; as: "ho
       const { choice, maxCents } = checkedAnswer(payment, input.answers, await recordCentsOf(call, payment, input.now ?? new Date(), tx));
       await tx.insert(schema.refundRequestAnswers).values({ requestId: request.id, paymentId: payment.id, choice, maxCents });
       // What the charge is called in the email with the answer: handed over by what it IS, and written there in the customer's language.
-      lines.push({ label: answerLabel(payment, memberPartId, index + 1), choice, maxCents });
+      // (The amount in the money of the charge's own payment: plans/182, part 10.)
+      lines.push({ label: answerLabel(payment, memberPartId, index + 1), choice, maxCents, currency: payment.currency });
     }
     await tx
       .update(schema.refundRequests)

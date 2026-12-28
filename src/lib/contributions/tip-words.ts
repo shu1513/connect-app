@@ -92,6 +92,8 @@ export const TIP_WORDS = {
   letGo: "Let it go",
   letGoNote: "Nothing is charged to the customer, and it costs nobody anything.",
   giveBack: "Give back, in dollars",
+  /** The same for a tip in Australian dollars (plans/182, part 10). */
+  giveBackAud: "Give back, in Australian dollars",
   refund: "Refund",
   refundNote: "The customer paid {amount} (the tip; its payment fee came out of it). What you give back goes to their card, and your share gets smaller in the same proportion.",
   collectedOnly: "You have collected this tip, so only {app} can refund it now. If {app} does, you owe your share of it back.",

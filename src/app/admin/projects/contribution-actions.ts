@@ -98,7 +98,8 @@ export async function refundAsFounderAction(formData: FormData) {
     if (isOwn(admin.id, people.hostId, people.contributorId)) throw new ContributionError(OWN_REFUSAL);
     // A support person's refund: up to $100 of one payment, and never after the host's share was sent (levels.ts).
     // This look answers early. The one that binds is in the refund's own step, with the payment held (`bySupport`).
-    const refusal = supportRefundRefusal({ role: admin.role, collected: shown === "yes", alreadyRefundedCents: people.refundedCents, amountCents });
+    // (The same number in the payment's own money: 100.00 of it. plans/182, part 10.)
+    const refusal = supportRefundRefusal({ role: admin.role, collected: shown === "yes", alreadyRefundedCents: people.refundedCents, amountCents, currency: people.currency });
     if (refusal) throw new ContributionError(refusal);
     const refund = await refundContribution({ paymentId: paymentOf(formData), amountCents, by: "founder", deciderId: admin.id, reason, requestKey: request.toLowerCase(), shownSent: shown === "yes", bySupport: admin.role === "support" });
     // Written into the record of staff steps (plans/178, part 3), once for one refund: the same press again gets

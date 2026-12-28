@@ -148,6 +148,14 @@ describe("what the founder is told when a dispute opens", () => {
     expect(told).not.toContain("Nothing is needed from you");
   });
 
+  it("says of a compliance dispute in another money that the app fights these only in US dollars (plans/182, part 10)", () => {
+    const told = beganWords({ ...facts, plan: "leave", compliance: true, askUntil: null, otherMoney: true }).text;
+    expect(told).toContain("It is not in US dollars, and the app fights these only in US dollars, so the app sends nothing.");
+    expect(told).not.toContain("under the amount");
+    // In US dollars: the sentence as it was.
+    expect(beganWords({ ...facts, plan: "leave", compliance: true, askUntil: null }).text).toContain("It is under the amount from which the app fights these, so the app sends nothing.");
+  });
+
   it("says a compliance dispute at or above the line is fought, and what that costs", () => {
     const told = beganWords({ ...facts, compliance: true }).text;
     expect(told).toContain("at or above the amount from which the app fights these");

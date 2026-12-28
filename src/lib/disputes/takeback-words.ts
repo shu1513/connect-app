@@ -19,6 +19,7 @@ import type { Told } from "./words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { FRAME_WORDS } from "@/lib/home/frame-words";
+import { moneyNameOf, moneyText } from "@/lib/home/money";
 import { HOSTING_FRAME_WORDS } from "@/lib/home/hosting-frame-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say, type Values } from "@/lib/home/say";
@@ -31,12 +32,13 @@ import { DISPUTE_WEB_WORDS } from "./web-words";
 
 /** What both readers' facts share: the amounts, written out, and the names. */
 type Amounts = {
-  /** What is taken back, written out: "$12.38". */
+  /** What is taken back, written out in the money of its payment: "$12.38", "A$37.50". */
   amount: string;
   /**
-   * The same amount in the host's own money, written out ("€11.20"), for a payment made in her own name; none
-   * otherwise. The host's words write the two together in her language (`withOwn`); the founder's notices get the
-   * two glued in English in `amount` itself, and none here.
+   * The same amount in the host's own money, written out ("€11.20"), for a payment made in her own name whose money
+   * is another one than hers; none otherwise. A payment in her own money (plans/182, part 10) has none: `amount` is
+   * already in it, and is said once. The host's words write the two together in her language (`withOwn`); the
+   * founder's notices get the two glued in English in `amount` itself, and none here.
    */
   own?: string | null;
   /** What had been sent to the host for it. */
@@ -66,6 +68,56 @@ type Amounts = {
    */
   refund?: { refunded: string; shareBefore: string; shareAfter: string; reason: string | null; cutShort: boolean };
 };
+
+/** The numbers a take-back's amount was worked out from, as its row keeps them (./takeback.ts, `Basis`): those a notice names. */
+type BasisSaid = { sentCents?: number; transferCents?: number; disputedCents?: number; chargeLeftCents?: number; sameDisputeCents?: number };
+
+/**
+ * The amounts of one take-back, written out for both readers, from the row and what it was worked out from. Every
+ * one of them is in the take-back's own money, which is its payment's (plans/182-a-hosts-own-currency.md, part 10):
+ * a take-back of a call paid in Australian dollars reads "A$37.50" in each place, and one in US dollars reads as it
+ * always did. Plain, with no database, so that the money of every amount is tested.
+ *
+ * `refund`: the refund it comes from, or null for one that comes from a lost dispute.
+ */
+export function amountsWritten(input: {
+  debt: { amountCents: number; byHandCents?: number; currency: string };
+  basis: BasisSaid;
+  refund: { amountCents: number; shareBeforeCents: number | null; shareAfterCents: number | null; reason: string | null; hostOwesCents: number } | null;
+}): Pick<Amounts, "amount" | "sent" | "afterRefunds" | "part" | "capped" | "byHand" | "refund"> {
+  const { debt, basis, refund } = input;
+  const money = (cents: number): string => moneyText(cents, debt.currency);
+  // What the sum starts from, and what was really sent: two numbers where refunds after the sending came first.
+  const sent = basis.sentCents ?? debt.amountCents;
+  const reallySent = basis.transferCents ?? sent;
+  const whole = !basis.chargeLeftCents || !basis.disputedCents || basis.disputedCents >= basis.chargeLeftCents;
+  const part = whole ? sent : Math.floor((sent * basis.disputedCents!) / basis.chargeLeftCents!);
+  // What was first owed: what is still owed, and what a reversal made by hand has already paid of it. The sums and
+  // the reasons for a smaller amount are about that first amount, never about what is left of it.
+  const byHand = debt.byHandCents ?? 0;
+  const assessed = debt.amountCents + byHand;
+  return {
+    amount: money(debt.amountCents),
+    sent: money(reallySent),
+    afterRefunds: reallySent > sent ? { took: money(reallySent - sent), left: money(sent) } : null,
+    part: whole ? null : { disputed: money(basis.disputedCents!), of: money(basis.chargeLeftCents!) },
+    // Less than that part, and why: no more is owed than the bank took back, or no more is left of the transfer.
+    capped: assessed >= part ? null : assessed >= Math.max(0, (basis.disputedCents ?? 0) - (basis.sameDisputeCents ?? 0)) ? "bank" : "transfer",
+    byHand: byHand > 0 ? { assessed: money(assessed), taken: money(byHand) } : null,
+    ...(refund
+      ? {
+          refund: {
+            refunded: money(refund.amountCents),
+            shareBefore: money(refund.shareBeforeCents ?? 0),
+            shareAfter: money(refund.shareAfterCents ?? 0),
+            // As it was typed. None typed: her words have a sentence for that ("… decided it in the host's place.").
+            reason: refund.reason?.trim() || null,
+            cutShort: assessed < refund.hostOwesCents,
+          },
+        }
+      : {}),
+  };
+}
 
 /** The facts as the FOUNDER's words take them: everything written out already, in English. */
 export type DebtFacts = Amounts & {
@@ -243,8 +295,10 @@ export function hostTakebackWords(told: TakebackTold) {
   });
 
   /**
-   * Her facts with the amount as she reads it: "$12.38 (about €11.20)" where it was taken in her own money, the
-   * dollars alone otherwise. Asked once, by the step that writes a message, before her words fill it in.
+   * Her facts with the amount as she reads it: "$12.38 (about €11.20)" where it was taken in her own money and that
+   * is another money than the payment's; the amount alone otherwise, also where the payment's money is hers
+   * ("A$37.50", once: the step that writes hands no second amount then). Asked once, by the step that writes a
+   * message, before her words fill it in.
    */
   const withOwn = (facts: HostDebtFacts): HostDebtFacts => (facts.own ? { ...facts, amount: line(term((terms) => terms.amountInOwn), { amount: facts.amount, own: facts.own }), own: null } : facts);
 
@@ -645,6 +699,13 @@ export function refundFellAwayWordsForFounder(input: {
  * What the founder reads after entering an objection that came by email (takeback.ts, holdDebt), on the take-back's
  * page and on the dispute's page alike. `false`: nothing was entered.
  */
+/**
+ * The money the founder types an amount in, as the forms of a take-back's page name it: "dollars" for US dollars, as
+ * they always said, and the money's own name otherwise ("Australian dollars"), so that 12.50 is never read as the
+ * wrong money (plans/182, part 10).
+ */
+export const typedMoneyName = (currency: string): string => (currency.toLowerCase() === "usd" ? "dollars" : moneyNameOf(currency));
+
 export function heldNotice(outcome: "held" | "recorded" | "in_time" | "late" | false): string {
   if (outcome === "held") return "Held. Nothing is taken until you have decided: answer the host, or call the take-back off.";
   if (outcome === "recorded") return 'Written down. Stripe is being asked for this money right now, and nothing is sent to Stripe again. If Stripe did not take it, the take-back is held for your decision. If Stripe did, and her email had arrived before, it goes onto the list "Owed by hand".';
@@ -705,6 +766,19 @@ export function refundTotalsWordsForFounder(input: { what: string; hostName: str
       `For ${input.what}, Stripe shows ${input.atStripe} refunded on the charge, and the app has ${input.inApp}.\n\n` +
       `Mostly that means a refund was made at Stripe itself and not through the app (the app does not know such a refund). It can also be a refund that failed at Stripe after it had gone through, which the app undoes by itself within minutes; then this settles without you.\n\n` +
       `Until the two agree, the app works out no take-back from ${input.hostName} for this payment, neither after a refund nor after a lost bank dispute, and takes nothing for one. If a refund was made at Stripe outside the app, what the host owes for it has to be settled by hand.`,
+  };
+}
+
+/**
+ * To the founder: the bank's figure of a lost dispute is in another money than the charge (plans/182, part 10), so the
+ * app works out nothing for it. `bank`: "€60.00"; `charged`: "A$100.00".
+ */
+export function disputeOtherMoneyWordsForFounder(input: { what: string; hostName: string; bank: string; charged: string }): Told {
+  return {
+    subject: `A lost dispute is in another currency than its charge: ${input.hostName}`,
+    text:
+      `For ${input.what}, the bank took back ${input.bank}, and the charge was ${input.charged}. The two are in different currencies.\n\n` +
+      `The app cannot hold one against the other, so it works out no take-back from ${input.hostName} for this dispute and takes nothing, now or later. What the host owes for it has to be settled by hand, with Stripe's own figures for this dispute.`,
   };
 }
 

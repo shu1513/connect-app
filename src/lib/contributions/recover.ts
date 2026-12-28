@@ -117,6 +117,8 @@ export async function recoverContributionOperation(operation: typeof schema.mone
       let refund: { id: string; status: string | null; failure_reason?: string | null } | undefined;
       let refusal: string | null = null;
       let settled = false;
+      // The money of the payment, for the founders' note below: a tip's is the money of its call (plans/182, part 10).
+      const currency = (await paymentById(paymentId))?.currency;
       // Looked at once more right before a repeat goes out: another helper may have ended this try since it was
       // picked up here (it found the refund, or a clear "no"). Then nothing is sent from this older look.
       const [stillOpen] = await db.select({ status: tables.moneyOperations.status }).from(tables.moneyOperations).where(eq(tables.moneyOperations.id, operation.id));
@@ -133,7 +135,7 @@ export async function recoverContributionOperation(operation: typeof schema.mone
           operationId: operation.id,
           refund: alive,
           booked: async () => (await db.select({ stripeRefundId: tables.contributionRefunds.stripeRefundId }).from(tables.contributionRefunds).where(eq(tables.contributionRefunds.id, params.refundId)))[0]?.stripeRefundId ?? null,
-          about: `a tip's or a contribution's refund of ${formatMoney(params.amountCents)} to the contributor's card (refund ${params.refundId}, try ${params.attempt}, contribution payment ${paymentId})`,
+          about: `a tip's or a contribution's refund of ${formatMoney(params.amountCents, currency)} to the contributor's card (refund ${params.refundId}, try ${params.attempt}, contribution payment ${paymentId})`,
           next: `if this refund is still waiting to be sent again, its next try (an hour after the last one failed at the earliest, and not while the charge is disputed) finds this refund at Stripe and counts it instead of sending. If a later try has already been sent, the contributor may have been paid twice, and ${APP_NAME} does nothing more about it.`,
         });
       if (!refund && canRepeat()) {

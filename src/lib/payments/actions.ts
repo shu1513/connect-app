@@ -195,7 +195,7 @@ export function capturePlan(input: CaptureInput): OperationPlan<CaptureParams, {
           .where(and(eq(schema.refundRequestAnswers.paymentId, payment.id), eq(schema.refundRequests.status, "answered")));
         if (answer?.choice === "nothing") throw new MoneyError("The answer to this call's refund request was \"Full refund\" for this charge. Release the hold instead.");
         if (answer?.choice === "less" && input.amountCents > (answer.maxCents ?? 0)) {
-          throw new MoneyError(`The answer to this call's refund request was a partial refund: no more than ${formatCents(answer.maxCents ?? 0)} for this charge. Charge that or less.`);
+          throw new MoneyError(`The answer to this call's refund request was a partial refund: no more than ${formatCents(answer.maxCents ?? 0, payment.currency)} for this charge. Charge that or less.`);
         }
       } else if (payment.needsReview) {
         // A call waiting for the founder's decision is only ever charged by the founder.
@@ -574,7 +574,8 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
       const [seen] = await tx.select({ id: schema.refunds.id }).from(schema.refunds).where(eq(schema.refunds.id, refundId));
       if (seen) throw new MoneyError("This refund request did not go through. Reload the page to try again.");
       // A support person's refund (plans/178-admin-for-a-support-team.md, part 3; src/lib/admin/levels.ts): never after the host has collected, and at most $100 of one payment, counting what was given back of it and what is on its way. Looked at here, with the payment held, so that two presses at once cannot pass it together.
-      const supportNo = input.bySupport ? supportRefundRefusal({ role: "support", collected, alreadyRefundedCents: payment.refundedCents + pending.total, amountCents: input.amountCents }) : null;
+      // (The same number in the payment's own money: 100.00 of it. plans/182, part 10.)
+      const supportNo = input.bySupport ? supportRefundRefusal({ role: "support", collected, alreadyRefundedCents: payment.refundedCents + pending.total, amountCents: input.amountCents, currency: payment.currency }) : null;
       if (supportNo) throw new MoneyError(supportNo);
       await tx.insert(schema.refunds).values({
         id: refundId,

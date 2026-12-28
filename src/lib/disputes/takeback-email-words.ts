@@ -171,9 +171,10 @@ export const TAKEBACK_EMAIL_TERMS = {
   shareWholeAgain: "So your share of that payment is whole again, and the {amount} we had written that you owe is not owed. Nothing is taken for it.",
 
   /**
-   * The amount where it was taken in her own money (a payment made in her own name): "$12.38 (about €11.20)". It
-   * stands in the `{amount}` of the other sentences. `{own}`: the amount in her money, written out. Here, with the
-   * sentences it mostly stands in: held back with them, it stays English inside them.
+   * The amount where it was taken in her own money (a payment made in her own name) and the payment was in another
+   * money: "$12.38 (about €11.20)". It stands in the `{amount}` of the other sentences. `{own}`: the amount in her
+   * money, written out. Never used for a payment in her own money: that amount is said once ("A$37.50"). Here, with
+   * the sentences it mostly stands in: held back with them, it stays English inside them.
    */
   amountInOwn: "{amount} (about {own})",
 

@@ -96,7 +96,7 @@ export async function disputeFor(person: Reader, id: unknown, language: Language
   if (!found) return null;
   const { dispute, about } = found;
   const W = disputeSaidIn(language);
-  const amount = formatMoney(dispute.amountCents);
+  const amount = formatMoney(dispute.amountCents, dispute.currency);
   const chosen = W.chosen(dispute);
   const sent = W.answer(dispute);
   // Money taken back from her for this dispute: each one that the take-back's own screen would open (part 16b).
@@ -133,7 +133,7 @@ export async function disputeFor(person: Reader, id: unknown, language: Language
     // Whenever there is one, also after the bank has changed its decision. The amount is what was first owed, as on the website's page.
     takeBacks:
       takeBacks.length > 0
-        ? { title: W.takeBacksHead, words: takeBacks.every(takenAtOnce) ? W.takeBacksWordsAtOnce : W.takeBacksWords, entries: takeBacks.map((debt) => ({ id: debt.id, amount: formatMoney(debt.amountCents + debt.byHandCents), read: owedSaidIn(language).read })) }
+        ? { title: W.takeBacksHead, words: takeBacks.every(takenAtOnce) ? W.takeBacksWordsAtOnce : W.takeBacksWords, entries: takeBacks.map((debt) => ({ id: debt.id, amount: formatMoney(debt.amountCents + debt.byHandCents, debt.currency), read: owedSaidIn(language).read })) }
         : null,
   };
 }
@@ -179,7 +179,7 @@ export async function disputeListFor(person: Reader, language: Language): Promis
   for (const dispute of await disputesOfHost(person.id, ENDED_SHOWN, true)) {
     const about = disputeInApp(dispute) ? await openingFor(person, dispute, language) : null;
     // `line`: the amount and where it stands as one whole sentence, which the app draws as it is. The two alone stay for a copy of the app from before, which put them together itself.
-    if (about) entries.push({ id: dispute.id, about, amount: formatMoney(dispute.amountCents), where: W.where(dispute), line: W.listLine(formatMoney(dispute.amountCents), dispute) });
+    if (about) entries.push({ id: dispute.id, about, amount: formatMoney(dispute.amountCents, dispute.currency), where: W.where(dispute), line: W.listLine(formatMoney(dispute.amountCents, dispute.currency), dispute) });
   }
   return entries.length > 0 ? { title: W.listTitle, entries } : null;
 }

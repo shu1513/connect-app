@@ -28,6 +28,25 @@ describe("the two levels of an admin (plans/178, part 3)", () => {
     expect(supportRefundLeftCents(25_000)).toBe(0);
   });
 
+  it("the limit is the same number in the payment's own money, and the sentences say that money (plans/182, part 10)", () => {
+    const aud = { role: "support" as const, collected: false, currency: "aud" };
+    // 100.00 Australian dollars of a payment in Australian dollars, all refunds of it together.
+    expect(supportRefundRefusal({ ...aud, alreadyRefundedCents: 0, amountCents: 10_000 })).toBeNull();
+    expect(supportRefundRefusal({ ...aud, alreadyRefundedCents: 6_000, amountCents: 4_000 })).toBeNull();
+    expect(supportRefundRefusal({ ...aud, alreadyRefundedCents: 6_000, amountCents: 4_001 })).toBe(
+      "Up to A$100.00 of one payment can be given back here, and A$40.00 of that is left. A larger refund goes to a master. Nothing was given back.",
+    );
+    expect(supportRefundRefusal({ ...aud, alreadyRefundedCents: 10_000, amountCents: 1 })).toBe("A$100.00 of this payment has been given back already. A larger refund goes to a master. Nothing was given back.");
+    // After she has collected, and for a master, the money changes nothing.
+    expect(supportRefundRefusal({ ...aud, collected: true, alreadyRefundedCents: 0, amountCents: 100 })).toBe("The host has collected this money, so only a master can refund it. Nothing was given back.");
+    expect(supportRefundRefusal({ ...aud, role: "master", alreadyRefundedCents: 50_000, amountCents: 250_000 })).toBeNull();
+    // Named as US dollars, every answer is the one a payment without a money gets.
+    for (const [alreadyRefundedCents, amountCents] of [[0, 10_001], [6_000, 4_001], [10_000, 1], [0, 500]]) {
+      const input = { role: "support" as const, collected: false, alreadyRefundedCents, amountCents };
+      expect(supportRefundRefusal({ ...input, currency: "usd" })).toBe(supportRefundRefusal(input));
+    }
+  });
+
   it("after the host has collected, the refund is a master's, however small", () => {
     expect(supportRefundRefusal({ role: "support", collected: true, alreadyRefundedCents: 0, amountCents: 100 })).toBe("The host has collected this money, so only a master can refund it. Nothing was given back.");
   });

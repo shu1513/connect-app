@@ -200,7 +200,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
   try {
     const done = sure ? await giveMoneyBack(input) : await giveMoneyBack({ ...input, onlyAsk: true });
     if (done.is === "ask") {
-      const toAsk: AppRefundStep = { ask: { title: sureGiveBackTitle(done.member, refundWords), words: sureGiveBack(done.cents, done.member, refundWords), yes: giveBackButton(done.member, refundWords), no: refundWords.refund.sureNo }, notice: null };
+      const toAsk: AppRefundStep = { ask: { title: sureGiveBackTitle(done.member, refundWords), words: sureGiveBack(done.cents, done.member, refundWords, done.currency), yes: giveBackButton(done.member, refundWords), no: refundWords.refund.sureNo }, notice: null };
       return answer(toAsk);
     }
     // Not this call's host, or not one of this call's payments: the same "not found".

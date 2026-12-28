@@ -123,6 +123,8 @@ export type CallRow = Other & {
   startsAt: Date;
   minutes: number;
   state: "cancelled" | "booked" | "ended";
+  /** The money of the call, in which the three sums below are (plans/182, part 10). */
+  currency: string;
   chargedCents: number;
   refundedCents: number;
   /** Still held on the card (or set aside from a membership), not taken. */
@@ -205,6 +207,7 @@ export async function personLists(person: { id: string; email: string; joinedAt:
           startsAt: call.startsAt,
           minutes: Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000),
           state: call.cancelledAt ? "cancelled" : callIsOver(call, opts.now) ? "ended" : "booked",
+          currency: call.currency,
           chargedCents: paid?.charged ?? 0,
           refundedCents: paid?.refunded ?? 0,
           heldCents: paid?.held ?? 0,

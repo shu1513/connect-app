@@ -28,6 +28,8 @@ export type Facts = {
   plan: Plan;
   /** A dispute about a card network's own rules, which costs 500 dollars to fight. */
   compliance: boolean;
+  /** The dispute is in another money than US dollars: a compliance dispute is then left alone for that reason (plans/182, part 10). Not said: US dollars. */
+  otherMoney?: boolean;
   /** Until when the host can choose, written for the founder. Empty when nobody is asked. */
   askUntil: string | null;
   /** What the dispute is about, worded for the founder: "the payment for the call of Ana (host) and Ben (customer) on Monday, ...". */
@@ -58,7 +60,8 @@ function founderNext(facts: Facts): string {
   const until = facts.dueBy ? (facts.duePassed ? `The bank's date for an answer, ${facts.dueBy}, has passed.` : `The bank wants an answer by ${facts.dueBy}.`) : "Stripe gives no date for an answer.";
   if (facts.plan === "leave") {
     return (
-      `This is a compliance dispute: fighting it costs 500 dollars, returned only on a win. It is under the amount from which the app fights these, so the app sends nothing. ${until} ` +
+      // (The founder's line is an amount of US dollars: a compliance dispute in another money is never fought by the app, whatever its amount. rules.ts, planFor.)
+      `This is a compliance dispute: fighting it costs 500 dollars, returned only on a win. ${facts.otherMoney ? "It is not in US dollars, and the app fights these only in US dollars" : "It is under the amount from which the app fights these"}, so the app sends nothing. ${until} ` +
       (facts.dueBy && facts.duePassed ? "It will be lost." : "If you want to fight this one, do it in Stripe before then. Otherwise it is lost when that date passes.")
     );
   }

@@ -80,6 +80,8 @@ const PINNED = {
   letGo: "Let it go",
   letGoNote: "Nothing is charged to the customer, and it costs nobody anything.",
   giveBack: "Give back, in dollars",
+  // The same field for a tip in Australian dollars (plans/182, part 10): chosen by the box, src/app/calls/[id]/results/tip.tsx.
+  giveBackAud: "Give back, in Australian dollars",
   refund: "Refund",
   refundNote: "The customer paid {amount} (the tip; its payment fee came out of it). What you give back goes to their card, and your share gets smaller in the same proportion.",
   collectedOnly: "You have collected this tip, so only {app} can refund it now. If {app} does, you owe your share of it back.",
@@ -648,6 +650,8 @@ describe("the tip's words are the website's alone: the phone stores allow no tip
     // The box and the line are told the money: the call's for the box, the tip's own for its line (plans/182, part 8).
     expect(page).toContain("currency={call.currency} byCard={tips.byCard} said={tipWords} />}");
     expect(box.split("currency: tip.currency").length).toBe(3);
+    // The field a host types what she gives back into is named after the tip's money (plans/182, part 10): the old words for US dollars.
+    expect(box).toContain('{tip.currency === "aud" ? said.tip.giveBackAud : steps.giveBack}');
     for (const english of ["You pay exactly", "My tip for", "A tip of", "is held on", "was taken on", "Let it go", "Give back, in dollars", "paid back", "Continue\n", "See my tip"]) expect(box, english).not.toContain(english);
     expect(source("src/lib/contributions/tip-said.ts")).toContain('{ tip: words(language, "tip"), feeOut: words(language, "tip-terms").feeOut, goOn: words(language, "sign-in").goOn, language }');
   });

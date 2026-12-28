@@ -54,7 +54,7 @@ describe("an amount somebody typed, in dollars", () => {
 describe("the answer given for one charge", () => {
   const card = { id: "p1", kind: "card", bookedCents: 4000 };
   // What the call's record gives for the charge right now: here the whole price, unless a test says otherwise.
-  const refusal = (answers: Parameters<typeof checkedAnswer>[1], payment = card, recordCents: number | null = 4000) => {
+  const refusal = (answers: Parameters<typeof checkedAnswer>[1], payment: Parameters<typeof checkedAnswer>[0] = card, recordCents: number | null = 4000) => {
     try {
       checkedAnswer(payment, answers, recordCents);
       return null;
@@ -92,6 +92,15 @@ describe("the answer given for one charge", () => {
     expect(refusal([{ paymentId: "p1", choice: "less", refundCents: 2951 }], card, 3000)).toBe('A partial refund can be $29.50 at most. For more, choose "Full refund".');
     expect(refusal([{ paymentId: "p1", choice: "less", refundCents: 10 }], { ...card, kind: "member_call" }, 40)).toBe('This charge is too small for a partial refund. Choose "Full refund" or "No refund".');
     expect(partialMostCents(4000)).toBe(3950);
+  });
+  it("the most is said in the money of the payment (plans/182, part 10): US dollars as they always were", () => {
+    const aud = { ...card, currency: "aud" };
+    expect(refusal([{ paymentId: "p1", choice: "less", refundCents: 3951 }], aud)).toBe('A partial refund can be A$39.50 at most. For more, choose "Full refund".');
+    expect(refusal([{ paymentId: "p1", choice: "less", refundCents: 2951 }], aud, 3000)).toBe('A partial refund can be A$29.50 at most. For more, choose "Full refund".');
+    // The sum is the same in every money: what is saved is cents of the payment's own.
+    expect(checkedAnswer(aud, [{ paymentId: "p1", choice: "less", refundCents: 1500 }], 4000)).toEqual({ choice: "less", maxCents: 2500 });
+    // Named as US dollars, the refusal is the one a payment without a money gets.
+    expect(refusal([{ paymentId: "p1", choice: "less", refundCents: 3951 }], { ...card, currency: "usd" })).toBe('A partial refund can be $39.50 at most. For more, choose "Full refund".');
   });
   it("a partial refund with no amount, none at all, or a part of a cent is refused", () => {
     for (const refundCents of [null, undefined, 0, -5, 12.5, Number.NaN]) expect(refusal([{ paymentId: "p1", choice: "less", refundCents }])).toBe("Type how much to refund.");

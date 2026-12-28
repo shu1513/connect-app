@@ -62,8 +62,9 @@ export async function recordRefundAction(input: { adminId: string; refundId: str
       .from(schema.adminActions)
       .where(and(eq(schema.adminActions.action, REFUND_ACTION), eq(schema.adminActions.targetId, refund.id)));
     if (written) return false;
-    const [call] = await tx.select({ customerId: schema.calls.customerId }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(eq(schema.payments.id, refund.paymentId));
-    await recordAdminAction({ adminId: input.adminId, action: REFUND_ACTION, targetUserId: call?.customerId ?? null, targetId: refund.id, detail: formatMoney(refund.amountCents) }, tx);
+    // (The money of the payment too: a refund's line names none of its own. plans/182, part 10.)
+    const [call] = await tx.select({ customerId: schema.calls.customerId, currency: schema.payments.currency }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(eq(schema.payments.id, refund.paymentId));
+    await recordAdminAction({ adminId: input.adminId, action: REFUND_ACTION, targetUserId: call?.customerId ?? null, targetId: refund.id, detail: formatMoney(refund.amountCents, call?.currency) }, tx);
     return true;
   });
 }

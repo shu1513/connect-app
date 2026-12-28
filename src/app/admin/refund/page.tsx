@@ -6,6 +6,7 @@ import { LocalTime } from "@/components/local-time";
 import { AdminFrame } from "../admin-frame";
 import { db } from "@/db";
 import { memberPartPaymentIds } from "@/lib/membership/part-call";
+import { moneyNameOf } from "@/lib/home/money";
 import { readNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
 import { paymentsForRefund, REFUND_GROUNDS, REFUND_SEARCH_PAGE, refundEstimate } from "@/lib/payments/founder-refund";
@@ -72,6 +73,9 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
           const estimate = refundEstimate(one.payment, undefined, one.reductionsCents, one.monthShare);
           // The most this member of staff gives back of it: all that is left for a master, up to $100 of the payment for support.
           const mine = master ? estimate.leftCents : Math.min(estimate.leftCents, supportRefundLeftCents(one.payment.refundedCents));
+          // Every amount of this payment is in its own money (plans/182, part 10), and so is the limit for support: 100.00 of it.
+          const { currency } = one.payment;
+          const money = (cents: number) => formatMoney(cents, currency);
           return (
             <li key={one.payment.id} className="rounded border border-neutral-400 p-4 text-sm" data-refund-payment={one.payment.id} data-collected={one.collected ? "yes" : "no"}>
               <p className="font-medium">
@@ -79,7 +83,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
                 {memberParts.has(one.payment.id) ? " (the member time of a call partly paid by card)" : one.payment.extensionId ? " (time added during the call)" : ""}
               </p>
               <p className="mt-1">
-                Charged {formatMoney(one.payment.chargedCents ?? 0)}, refunded so far {formatMoney(one.payment.refundedCents)}, left to refund {formatMoney(estimate.leftCents)}.{" "}
+                Charged {money(one.payment.chargedCents ?? 0)}, refunded so far {money(one.payment.refundedCents)}, left to refund {money(estimate.leftCents)}.{" "}
                 <Link href={`/calls/${one.callId}/results`} className="underline underline-offset-2">
                   The call
                 </Link>
@@ -103,7 +107,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
                 </p>
               ) : mine === 0 ? (
                 <p className="mt-2" data-master-refund="limit">
-                  {formatMoney(SUPPORT_REFUND_LIMIT_CENTS)} of this payment has been given back: a master refunds more.
+                  {money(SUPPORT_REFUND_LIMIT_CENTS)} of this payment has been given back: a master refunds more.
                 </p>
               ) : (
                 <form action={refundAsFounderAction} className="mt-3 max-w-md space-y-3">
@@ -117,18 +121,18 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
                     <p className="rounded border border-neutral-400 p-2" data-refund-estimate>
                       <strong>The host has collected this share.</strong>{` The customer is paid back from ${APP_NAME}'s money.`}{" "}
                       {estimate.hostOwesCents > 0
-                        ? `If you refund all that is left, the host will owe about ${formatMoney(estimate.hostOwesCents)}.`
+                        ? `If you refund all that is left, the host will owe about ${money(estimate.hostOwesCents)}.`
                         : estimate.sentCents <= 0
                           ? `Nothing was sent to the host for this share (the charge for collecting used it up), so the host will owe nothing: ${APP_NAME} carries this refund.`
                           : one.reductionsCents >= estimate.sentCents
-                            ? `Earlier refunds have already used up the ${formatMoney(estimate.sentCents)} that was sent to the host for this share, so the host will owe nothing more: ${APP_NAME} carries this refund.`
+                            ? `Earlier refunds have already used up the ${money(estimate.sentCents)} that was sent to the host for this share, so the host will owe nothing more: ${APP_NAME} carries this refund.`
                             : "This refund takes nothing off the host's share, so the host will owe nothing for it."}
                     </p>
                   ) : (
                     <p className="opacity-80">The host has not collected this share.</p>
                   )}
                   <label className="block">
-                    Amount to give back, in dollars
+                    {`Amount to give back, in ${currency === "usd" ? "dollars" : moneyNameOf(currency)}`}
                     <input type="text" name="amount" inputMode="decimal" required pattern="\d{1,7}(\.\d{1,2})?" defaultValue={(mine / 100).toFixed(2)} className={box} />
                   </label>
                   <label className="block">

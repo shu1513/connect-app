@@ -64,7 +64,7 @@ import { queueAnswerEmail, queueAutoAnswer, queueClosedEmail, queueRefundEmail, 
 
 type Kept = { name: string; timeZone: string | null; language: string | null };
 /** What the stand-in for the database holds: the two people, how the call was paid, and the founder's list of open languages. */
-let world: { host: Kept | null; customer: Kept | null; displayName: string | null; paid: Array<{ kind: string; dispute: string | null }>; openLanguages: string };
+let world: { host: Kept | null; customer: Kept | null; displayName: string | null; paid: Array<{ kind: string; dispute: string | null }>; openLanguages: string; /** The money of the payment a refund is of (plans/182); a row read without one is US dollars. */ currency?: string };
 const outbox: Array<Record<string, unknown>> = [];
 let switchReads = 0;
 
@@ -80,7 +80,7 @@ const stepRows = {
       const answer = (): unknown[] => {
         if (table === schema.user) return [world.host && { id: "h1", email: "Maya@Example.test", ...world.host }, world.customer && { id: "u1", email: "sam@example.test", ...world.customer }].filter(Boolean);
         if (table === schema.hostProfiles) return world.displayName === null ? [] : [{ displayName: world.displayName }];
-        if (table === schema.payments) return joined === "inner" ? [CALL] : world.paid;
+        if (table === schema.payments) return joined === "inner" ? [world.currency ? { ...CALL, currency: world.currency } : CALL] : world.paid;
         if (table === schema.refundRequests) return [{ id: "r1" }];
         if (table === schema.siteSwitches) return switchReads++, [{ id: 1, openLanguages: world.openLanguages }];
         throw new Error("a table the refund emails do not read");
@@ -279,6 +279,19 @@ describe("closed, refunded, time given back: written for the customer", () => {
       ],
     ]);
     expect(switchReads).toBe(0);
+  });
+
+  it("a payment in Australian dollars: the amount is written in the payment's money (plans/182, part 10), in English and in German", async () => {
+    world.currency = "aud";
+    await queueRefundEmail(tx, { id: "f1", paymentId: "p1", amountCents: 1550, decidedAs: "host", reason: null });
+    await queueTimeBackEmail(tx, { id: "f2", paymentId: "p1", amountCents: 1550, decidedAs: "host", reason: null }, "free");
+    world.customer = german("Sam Park");
+    await queueRefundEmail(tx, { id: "f3", paymentId: "p1", amountCents: 1550, decidedAs: "host", reason: null });
+    expect(outbox.map((one) => [one.dedupeKey, one.subject, String(one.body).split("\n\n")[0]])).toEqual([
+      ["refund:f1", "A refund of A$15.50 is on its way to you", `Maya L. refunded A$15.50 for your call on ${WHEN}. Your bank usually shows it within 5 to 10 days.`],
+      ["refund:f2", "A$15.50 of membership time is back in your membership", `Maya L. gave back A$15.50 of the membership time your call on ${WHEN} used. It is back in your membership and can be booked again until your month ends.`],
+      ["refund:f3", "A$15.50 sind als Rückerstattung zu dir unterwegs", `Für dein Gespräch am ${WANN} hat Maya L. A$15.50 erstattet.`],
+    ]);
   });
 });
 
