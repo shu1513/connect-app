@@ -681,6 +681,8 @@ async function main() {
       // exists: "15a" here, while Tom's price is in Australian dollars, and "15b" after section 14, when he has both
       // moneys. Section 16 stands here too: its journeys need his Australian price.
       const http = await import("node:http");
+      // (A site behind https is asked the same way: `http.request` refuses such an address.)
+      const https = await import("node:https");
       const { createHmac: hmacOf } = await import("node:crypto");
       const { TERMS_VERSION: termsToday } = await import("../src/lib/terms");
       const { APP_HEADER, SIGN_IN_HEADER } = await import("../src/lib/app-door/rules");
@@ -735,7 +737,7 @@ async function main() {
         const signIn = await signInOf(userId);
         const once = () =>
           new Promise<{ status: number; code: string | null; json: Record<string, unknown> | null }>((resolve, reject) => {
-            const request = http.request(new URL(`${siteAt}${path}`), { method: "GET", headers: { [APP_HEADER]: copy, [SIGN_IN_HEADER]: signIn }, signal: AbortSignal.timeout(120_000) }, (response) => {
+            const request = (siteAt.startsWith("https:") ? https : http).request(new URL(`${siteAt}${path}`), { method: "GET", headers: { [APP_HEADER]: copy, [SIGN_IN_HEADER]: signIn }, signal: AbortSignal.timeout(120_000) }, (response) => {
               const chunks: Buffer[] = [];
               response.on("error", reject);
               response.on("data", (chunk: Buffer) => chunks.push(chunk));

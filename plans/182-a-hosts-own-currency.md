@@ -1328,8 +1328,8 @@ database held the same rows before and after). No fault of the code was found.
   the old one to the letter. With the bank's figure in another currency nobody reads "14 days", the founder
   included; in the same currency it stays. Tom with both moneys reads no one-money sentence; a US host reads
   his two to the letter. An app copy 1.1.0 in Tom's hands gets "please update" (also with the switch "off",
-  and after his price became US dollars), the opening address says so without refusing, "End call now"
-  passes, and a customer, a US-dollar host and a copy 1.2.0 pass. A master sees both forms once; "named"
+  and after his price became US dollars), the opening address says so without refusing, the screen after
+  a call still answers, and a customer, a US-dollar host and a copy 1.2.0 pass. A master sees both forms once; "named"
   writes Tom into the list; a wrong handle changes nothing. Both agreement pages show the versions of 28
   December with 1.3a and 21.8b; the earlier ones still open.
 - **Section 16, the journeys earlier parts left for the day before the opening,** each once in Australian
