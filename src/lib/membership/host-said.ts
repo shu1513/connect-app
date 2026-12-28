@@ -34,8 +34,8 @@ export function hostSetIn(language: Language): HostSet {
   };
 }
 
-/** Every sentence a host reads about her membership, for a reader of `language`. */
-export const hostSaidIn = (language: Language): HostSaid => hostSaid(hostSetIn(language), language);
+/** Every sentence a host reads about her membership, for a reader of `language`. `currency`: the money of her price (plans/182, part 7); US dollars without. */
+export const hostSaidIn = (language: Language, currency?: string): HostSaid => hostSaid(hostSetIn(language), language, currency);
 
 /**
  * What a host's membership step was refused with, as this reader is told it: a length of time in it is written

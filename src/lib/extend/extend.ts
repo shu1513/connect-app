@@ -413,6 +413,8 @@ export async function askForMoreTime(
             kind: "member_call",
             callId: call.id,
             monthId: month.id,
+            // (The month's money, which is the money of the call that was booked from it: plans/182, part 7.)
+            currency: month.currency,
             extensionId: extension.id,
             coversFrom: call.endsAt,
             coversUntil: newEndsAt,

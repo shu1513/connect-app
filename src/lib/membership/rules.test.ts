@@ -352,3 +352,26 @@ describe("an offer of more time (plans/133)", () => {
     expect(minutesHeld({ monthMinutes: null, ownMinutes: null, moreOpen: null })).toBe(0);
   });
 });
+
+describe("the limits are the same numbers in every money, written in the money of the host's price (plans/182, part 7)", () => {
+  const ok = { pricePer15Cents: 750, includedMinutes: 120, regularPricePer15Cents: 1000 };
+  const high = { pricePer15Cents: 250_000, includedMinutes: 40 * 60 + 30, regularPricePer15Cents: 250_000 };
+
+  it("the lowest member price and the dearest month, for an offer", () => {
+    expect(offerProblem({ ...ok, pricePer15Cents: 99, currency: "aud" })).toMatch(/at least A\$1\.00/);
+    expect(offerProblem({ ...high, currency: "aud" })).toBe("A month can cost up to A$400,000.00. Choose less time, or a lower member price.");
+    // US dollars, said or not said: as before.
+    expect(offerProblem({ ...ok, pricePer15Cents: 99, currency: "usd" })).toBe(offerProblem({ ...ok, pricePer15Cents: 99 }));
+    expect(offerProblem({ ...ok, pricePer15Cents: 99 })).toMatch(/at least \$1\.00/);
+    expect(offerProblem({ ...high, currency: "usd" })).toBe("A month can cost up to $400,000.00. Choose less time, or a lower member price.");
+    // The numbers do not move with the money.
+    expect(offerProblem({ ...ok, currency: "aud" })).toBeNull();
+  });
+
+  it("the dearest month, for an offer of more time", () => {
+    const more = { offeredMinutes: 60 * 60, minutesNow: 120, pricePer15Cents: 250_000 };
+    expect(moreTimeProblem({ ...more, currency: "aud" })).toMatch(/A\$400,000\.00/);
+    expect(moreTimeProblem(more)).toMatch(/(?<!A)\$400,000\.00/);
+    expect(moreTimeProblem({ ...more, currency: "usd" })).toBe(moreTimeProblem(more));
+  });
+});

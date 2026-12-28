@@ -69,9 +69,9 @@ export async function offerOfHost(reader: Reader, hostId: string): Promise<Membe
 }
 
 /** The one calculation. Reads only; the saving step runs it again under the calendar lock. */
-async function workOut(reader: Reader, hostId: string, input: OfferInput): Promise<OfferChange & { current: MembershipOffer | null }> {
+async function workOut(reader: Reader, hostId: string, input: OfferInput): Promise<OfferChange & { current: MembershipOffer | null; /** The money of her price: her member price is in it too (plans/182, rule 1). */ money: string }> {
   const current = await offerOfHost(reader, hostId);
-  const [profile] = await reader.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents, status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  const [profile] = await reader.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents, priceCurrency: schema.hostProfiles.priceCurrency, status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   const [settings] = await reader.select({ payoutsReady: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
   const members = await reader
     .select({ id: schema.memberships.id, status: schema.memberships.status, own: schema.memberships.ownPricePer15Cents, minutes: schema.memberships.ownMinutes, inviteId: schema.memberships.inviteId, offerId: schema.memberships.offerId, stopped: schema.memberships.offerStoppedAt, monthId: schema.memberships.currentMonthId, monthStatus: schema.membershipMonths.status })
@@ -87,8 +87,13 @@ async function workOut(reader: Reader, hostId: string, input: OfferInput): Promi
   const minutes = input.on || !current ? input.includedMinutes : current.includedMinutes;
   const switchingOn = input.on && !(current?.on ?? false);
   const switchingOff = !input.on && (current?.on ?? false);
-  const termsChanged = input.on && (!current || price !== current.pricePer15Cents || minutes !== current.includedMinutes);
-  const onlyLowersThePrice = Boolean(current) && input.on && !switchingOn && minutes === current!.includedMinutes && price <= current!.pricePer15Cents;
+  // Her member price is in the money of her price (plans/182, rule 1). A membership written in another money (only
+  // after the money of her price changed, part 11) is a membership with other terms: its numbers are never compared
+  // with the new ones, and no member's price is "lowered" from one money into another.
+  const money = profile?.priceCurrency ?? current?.currency ?? "usd";
+  const otherMoney = Boolean(current) && current!.currency !== money;
+  const termsChanged = input.on && (!current || otherMoney || price !== current.pricePer15Cents || minutes !== current.includedMinutes);
+  const onlyLowersThePrice = Boolean(current) && !otherMoney && input.on && !switchingOn && minutes === current!.includedMinutes && price <= current!.pricePer15Cents;
 
   let problem: Why | null = null;
   if (!profile) problem = why(NO.noHostPage);
@@ -99,7 +104,7 @@ async function workOut(reader: Reader, hostId: string, input: OfferInput): Promi
     const settingTime = switchingOn || !current || minutes !== current.includedMinutes;
     const [calendar] = settingTime ? await reader.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId)) : [];
     const offered = readLengths(calendar?.lengths ?? "");
-    problem = offerWhy({ pricePer15Cents: price, includedMinutes: minutes, regularPricePer15Cents: profile.pricePer15Cents, shortestCallMinutes: offered.length > 0 ? Math.min(...offered) : null });
+    problem = offerWhy({ pricePer15Cents: price, includedMinutes: minutes, regularPricePer15Cents: profile.pricePer15Cents, shortestCallMinutes: offered.length > 0 ? Math.min(...offered) : null, currency: money });
     if (!problem && (!settings?.payoutsReady || !stripeConfigured())) problem = why(NO.payoutsNotReady);
     // Switching a membership on is for a host whose page is approved. (One that is already on can still be looked after while her page waits: a lower price, or switching it off.)
     if (!problem && (switchingOn || !current) && profile.status !== "approved") problem = why(NO.pageNotApproved);
@@ -116,13 +121,15 @@ async function workOut(reader: Reader, hostId: string, input: OfferInput): Promi
   }
 
   const paying = members.filter((member) => member.status === "active" || member.status === "unpaid");
-  const lowered = input.on ? paying.filter((member) => member.own !== null && member.own > price).map((member) => ({ membershipId: member.id, fromPricePer15Cents: member.own!, toPricePer15Cents: price, minutes: member.minutes ?? 0 })) : [];
+  const lowered = input.on && !otherMoney ? paying.filter((member) => member.own !== null && member.own > price).map((member) => ({ membershipId: member.id, fromPricePer15Cents: member.own!, toPricePer15Cents: price, minutes: member.minutes ?? 0 })) : [];
   const mark = createHash("sha256")
-    .update(JSON.stringify({ confirms: [input.on, price, minutes], current: current ? [current.on, current.pricePer15Cents, current.includedMinutes, current.version] : null, regular: profile?.pricePer15Cents ?? null, hours, open, members: members.map((member) => [member.id, member.status, member.own, member.minutes, member.inviteId, member.offerId, member.stopped?.getTime() ?? null, member.monthId, member.monthStatus]) }))
+    // (The money is part of what she confirms: plans/182, part 7. Named only when it is not US dollars, so every mark of today stays what it is.)
+    .update(JSON.stringify({ ...(money === "usd" ? {} : { money }), confirms: [input.on, price, minutes], current: current ? [current.on, current.pricePer15Cents, current.includedMinutes, current.version] : null, regular: profile?.pricePer15Cents ?? null, hours, open, members: members.map((member) => [member.id, member.status, member.own, member.minutes, member.inviteId, member.offerId, member.stopped?.getTime() ?? null, member.monthId, member.monthStatus]) }))
     .digest("hex")
     .slice(0, 24);
   return {
     current,
+    money,
     problem: problem ? whyText(problem) : null,
     why: problem,
     termsChanged,
@@ -159,7 +166,7 @@ export async function previewOfferChange(hostId: string, input: OfferInput): Pro
 export async function saveOffer(hostId: string, input: OfferInput, mark: string, now: Date = new Date()): Promise<OfferChange> {
   const saved = await db.transaction(async (tx) => {
     await lockCalendar(tx, hostId);
-    const { current, ...change } = await workOut(tx, hostId, input);
+    const { current, money, ...change } = await workOut(tx, hostId, input);
     if (change.why) throw refusalOf(change.why);
     if (mark !== change.mark) throw new MembershipError(NO.changedMeanwhile);
 
@@ -168,8 +175,9 @@ export async function saveOffer(hostId: string, input: OfferInput, mark: string,
     const version = (current?.version ?? 0) + (change.termsChanged || !current ? 1 : 0);
     await tx
       .insert(schema.membershipOffers)
-      .values({ hostId, on: input.on, pricePer15Cents: price, includedMinutes: minutes, version, updatedAt: now })
-      .onConflictDoUpdate({ target: schema.membershipOffers.hostId, set: { on: input.on, pricePer15Cents: price, includedMinutes: minutes, version, updatedAt: now } });
+      .values({ hostId, on: input.on, pricePer15Cents: price, currency: money, includedMinutes: minutes, version, updatedAt: now })
+      // (Switching off keeps the price as it is, and so its money.)
+      .onConflictDoUpdate({ target: schema.membershipOffers.hostId, set: { on: input.on, pricePer15Cents: price, ...(input.on ? { currency: money } : {}), includedMinutes: minutes, version, updatedAt: now } });
 
     // Every membership this touches is locked first, in one order; their months only after.
     const touched = await tx
@@ -210,7 +218,7 @@ export async function saveOffer(hostId: string, input: OfferInput, mark: string,
         }
       }
     }
-    await lowerPrices(tx, change.lowered, version, now);
+    await lowerPrices(tx, change.lowered, version, money, now);
     return { change, letGo };
   });
   for (const monthId of saved.letGo) {
@@ -220,7 +228,7 @@ export async function saveOffer(hostId: string, input: OfferInput, mark: string,
 }
 
 /** A lower member price: each member's own price goes down for good, with a line of its own on record and an email. */
-async function lowerPrices(tx: Tx, lowered: OfferChange["lowered"], offerVersion: number, now: Date): Promise<void> {
+async function lowerPrices(tx: Tx, lowered: OfferChange["lowered"], offerVersion: number, currency: string, now: Date): Promise<void> {
   for (const change of lowered) {
     const [member] = await tx
       .update(schema.memberships)
@@ -231,12 +239,12 @@ async function lowerPrices(tx: Tx, lowered: OfferChange["lowered"], offerVersion
     if (!member) continue;
     const [last] = await tx.select({ number: sql<number>`coalesce(max(${schema.membershipMonths.number}), 0)::int` }).from(schema.membershipMonths).where(eq(schema.membershipMonths.membershipId, member.id));
     // No new agreement is needed (the one the member ticked allows a lower price for the same time); this line says from which month it applies.
-    await tx.insert(schema.membershipAgreements).values({ membershipId: member.id, requestId: randomUUID(), kind: "price_lowered", offerVersion, pricePer15Cents: change.toPricePer15Cents, minutes: change.minutes, firstMonthNumber: last.number + 1, at: now });
+    await tx.insert(schema.membershipAgreements).values({ membershipId: member.id, requestId: randomUUID(), kind: "price_lowered", offerVersion, pricePer15Cents: change.toPricePer15Cents, currency, minutes: change.minutes, firstMonthNumber: last.number + 1, at: now });
     const [open] = member.currentMonthId ? await tx.select({ status: schema.membershipMonths.status, totalCents: schema.membershipMonths.totalCents, endsAt: schema.membershipMonths.endsAt }).from(schema.membershipMonths).where(eq(schema.membershipMonths.id, member.currentMonthId)) : [];
     // An offer of less time whose month has just ended without an answer: this member is paused within minutes, and is
     // told so then. An email that calls the offer open, or promises a next month, would be wrong.
     if (member.offerId && open?.endsAt && open.endsAt <= now) continue;
     // A month whose payment is still open keeps the amount it was written down with, whatever the member's price was in between.
-    await queueLowerPriceEmail(tx, member, { fromPricePer15Cents: change.fromPricePer15Cents, toPricePer15Cents: change.toPricePer15Cents, minutes: change.minutes, offerVersion, openMonthCents: open?.status === "to_pay" ? open.totalCents : null });
+    await queueLowerPriceEmail(tx, member, { fromPricePer15Cents: change.fromPricePer15Cents, toPricePer15Cents: change.toPricePer15Cents, currency, minutes: change.minutes, offerVersion, openMonthCents: open?.status === "to_pay" ? open.totalCents : null });
   }
 }

@@ -282,6 +282,8 @@ async function saveAsPaying(asked: Input, found: { membership: Membership; month
         lengthMinutes: input.lengthMinutes,
         breakMinutes: offer.breakMinutes,
         pricePer15Cents: month.pricePer15Cents,
+        // (A member's booking is in the month's money: plans/182, part 7.)
+        currency: month.currency,
         totalCents: cents,
         freeCancelMinutes: offer.freeCancelMinutes,
         stage: "paying",
@@ -332,7 +334,7 @@ async function bookInOneStep(asked: Input, found: { membership: Membership; mont
     const [call] = await tx
       .insert(schema.calls)
       // A member's call counts like a booked call: the host's time in the room is what counts.
-      .values({ hostId, customerId: customer.id, startsAt: input.startsAt, endsAt, roomName: `call-${randomUUID()}`, pricePer15Cents: month.pricePer15Cents, freeCancelMinutes: offer.freeCancelMinutes, billing: "host" })
+      .values({ hostId, customerId: customer.id, startsAt: input.startsAt, endsAt, roomName: `call-${randomUUID()}`, pricePer15Cents: month.pricePer15Cents, currency: month.currency, freeCancelMinutes: offer.freeCancelMinutes, billing: "host" })
       .returning();
     // He has booked a call with her: "Tell me when a time opens" ends (plans/149-tell-me-when-a-time-opens.md, choice G).
     // After the call is written, which holds both accounts' lines: the order in which saving his hours takes them.
@@ -345,6 +347,7 @@ async function bookInOneStep(asked: Input, found: { membership: Membership; mont
       lengthMinutes: input.lengthMinutes,
       breakMinutes: offer.breakMinutes,
       pricePer15Cents: month.pricePer15Cents,
+      currency: month.currency,
       totalCents: cents,
       freeCancelMinutes: offer.freeCancelMinutes,
       stage: "accepted",
@@ -375,6 +378,7 @@ async function bookInOneStep(asked: Input, found: { membership: Membership; mont
       kind: "member_call",
       callId: call.id,
       monthId: month.id,
+      currency: month.currency,
       coversFrom: input.startsAt,
       coversUntil: endsAt,
       pricePer15Cents: month.pricePer15Cents,

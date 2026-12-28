@@ -174,7 +174,7 @@ export async function invite(input: { hostId: string; customerId: string; now: D
       [membership] = await tx.insert(schema.memberships).values({ hostId, customerId, status: "invited", ...invitation }).returning();
     }
     await tx.insert(schema.membershipInvitations).values({ hostId, customerId, membershipId: membership.id, inviteId, sentAt: now });
-    await queueInvitedEmail(tx, membership, { inviteId, pricePer15Cents: offer.pricePer15Cents, minutes: offer.includedMinutes, expiresAt });
+    await queueInvitedEmail(tx, membership, { inviteId, pricePer15Cents: offer.pricePer15Cents, currency: offer.currency, minutes: offer.includedMinutes, expiresAt });
     return { membershipId: membership.id, inviteId, expiresAt };
   });
 }
@@ -242,7 +242,8 @@ async function agreeAndStart(
   const [last] = await tx.select({ number: sql<number>`coalesce(max(${schema.membershipMonths.number}), 0)::int` }).from(schema.membershipMonths).where(eq(schema.membershipMonths.membershipId, membership.id));
   const [agreement] = await tx
     .insert(schema.membershipAgreements)
-    .values({ membershipId: membership.id, requestId, kind, offerVersion: offer.version, pricePer15Cents: terms.pricePer15Cents, minutes: terms.includedMinutes, cardWordingVersion: MEMBERSHIP_WORDING_VERSION, firstMonthNumber: last.number + 1, at: now })
+    // (What is agreed to is in the money of the host's member price: plans/182, part 7.)
+    .values({ membershipId: membership.id, requestId, kind, offerVersion: offer.version, pricePer15Cents: terms.pricePer15Cents, currency: offer.currency, minutes: terms.includedMinutes, cardWordingVersion: MEMBERSHIP_WORDING_VERSION, firstMonthNumber: last.number + 1, at: now })
     .returning();
   const [started] = await tx
     .update(schema.memberships)

@@ -57,7 +57,8 @@ export default async function PayPage(props: PageProps<"/memberships/[id]/pay">)
   const now = new Date();
   const month = months.find((m) => m.id === membership.currentMonthId) ?? null;
   const language = await viewerLanguage();
-  const said = memberSaidIn(language);
+  // (The month to pay is written in its own money: plans/182, part 7.)
+  const said = memberSaidIn(language, month?.currency);
   const check = paymentCheckSaid(language);
 
   // Paid meanwhile (by this form, by the saved card, or in another tab): the member's page says how it stands.

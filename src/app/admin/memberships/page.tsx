@@ -70,6 +70,10 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
 
   const monthsOf = (membershipId: string) => months.filter((month) => month.membershipId === membershipId);
   const owedOf = (monthId: string) => payBacks.filter((line) => line.monthId === monthId);
+  // Every amount in the money of its own month (plans/182-a-hosts-own-currency.md, part 7): this page lists
+  // memberships with many hosts. A member's own price: the money of their current month, else of their newest one.
+  const moneyOfMonth = new Map(months.map((month) => [month.id, month.currency]));
+  const moneyOf = (membership: Membership) => (membership.currentMonthId ? moneyOfMonth.get(membership.currentMonthId) : undefined) ?? monthsOf(membership.id)[0]?.currency;
   const notFinished = months.filter((month) => ["to_pay", "held", "running", "closed"].includes(month.status));
   const failed = memberships.filter((membership) => membership.status === "unpaid");
   const owed = payBacks.filter((line) => line.status !== "done");
@@ -129,7 +133,7 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
             ))}
             {look.payBacks.map(({ refund, hostId, customerId }) => (
               <li key={`payback-${refund.id}`} data-look="pay-back">
-                {pair(hostId, customerId)}: {formatMoney(refund.amountCents)} owed back to the member since <LocalTime iso={refund.createdAt.toISOString()} />.{" "}
+                {pair(hostId, customerId)}: {formatMoney(refund.amountCents, moneyOfMonth.get(refund.monthId))} owed back to the member since <LocalTime iso={refund.createdAt.toISOString()} />.{" "}
                 {refund.lastFailedAt ? (
                   <>
                     The last try failed <LocalTime iso={refund.lastFailedAt.toISOString()} />.
@@ -180,7 +184,7 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
               const month = monthsOf(membership.id).find((m) => m.id === membership.currentMonthId);
               return (
                 <li key={membership.id}>
-                  {who(membership)}: {month ? formatMoney(month.totalCents) : ""}
+                  {who(membership)}: {month ? formatMoney(month.totalCents, month.currency) : ""}
                   {month?.nextTryAt ? (
                     <>
                       , next try <LocalTime iso={month.nextTryAt.toISOString()} />
@@ -203,7 +207,7 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
           <h2 className="text-lg font-semibold">Pay-backs not done</h2>
           <ul className="mt-2 space-y-1">
             {owed.map((line) => (
-              <PayBack key={line.id} line={line} label={who(membershipById.get(months.find((month) => month.id === line.monthId)?.membershipId ?? ""))} />
+              <PayBack key={line.id} line={line} currency={moneyOfMonth.get(line.monthId)} label={who(membershipById.get(months.find((month) => month.id === line.monthId)?.membershipId ?? ""))} />
             ))}
           </ul>
         </section>
@@ -235,7 +239,7 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
                   {who(membership)} <span className="ml-2 rounded border border-neutral-400 px-1.5 py-0.5 text-xs font-normal">{MEMBERSHIP_STATE[membership.status] ?? membership.status}</span>
                 </p>
                 <p className="mt-1 opacity-80">
-                  {membership.ownMinutes && membership.ownPricePer15Cents ? `${timeWords(membership.ownMinutes)} a month at ${formatMoney(membership.ownPricePer15Cents)} per 15 minutes. ` : ""}
+                  {membership.ownMinutes && membership.ownPricePer15Cents ? `${timeWords(membership.ownMinutes)} a month at ${formatMoney(membership.ownPricePer15Cents, moneyOf(membership))} per 15 minutes. ` : ""}
                   {membership.status === "invited" && membership.inviteExpiresAt ? (membership.inviteExpiresAt > now ? "The invitation is open. " : "The invitation has run out. ") : ""}
                   {membership.memberStoppedAt ? "The member cancelled: no renewal. " : ""}
                   {membership.hostStoppedAt ? (membership.pausedReason === "offer" ? "The member said \"No thanks\" to less time: no renewal. " : "The host paused it after this month. ") : ""}
@@ -306,10 +310,10 @@ function Tile({ label, value }: { label: string; value: number }) {
   );
 }
 
-function PayBack({ line, label }: { line: MembershipRefund; label: string }) {
+function PayBack({ line, label, currency }: { line: MembershipRefund; label: string; /** The money of the line's month; US dollars when it is not said. */ currency?: string }) {
   return (
     <li>
-      {label}: {formatMoney(line.amountCents)}, {line.status === "at_stripe" ? "sent to Stripe, not confirmed yet" : line.stoppedAt ? "the refund failed at Stripe and Stripe takes no other refund of this payment; it is not tried again and is on the list \"Owed by hand\"" : line.lastFailedAt ? "refused by Stripe; it is tried again" : "owed, not sent yet"}. {line.reason}
+      {label}: {formatMoney(line.amountCents, currency)}, {line.status === "at_stripe" ? "sent to Stripe, not confirmed yet" : line.stoppedAt ? "the refund failed at Stripe and Stripe takes no other refund of this payment; it is not tried again and is on the list \"Owed by hand\"" : line.lastFailedAt ? "refused by Stripe; it is tried again" : "owed, not sent yet"}. {line.reason}
     </li>
   );
 }
@@ -339,10 +343,10 @@ function MonthRow({ month, owed }: { month: MembershipMonth; owed: MembershipRef
         {open > 0 ? `. ${open} pay-back${open === 1 ? "" : "s"} not done` : ""}
         {paid > 0 && sum !== paid && !month.problem ? ". THE PLACES DO NOT ADD UP" : ""}
       </td>
-      <td className="py-1 pr-3 tabular-nums">{paid > 0 ? formatMoney(paid) : `(${formatMoney(month.totalCents)})`}</td>
+      <td className="py-1 pr-3 tabular-nums">{paid > 0 ? formatMoney(paid, month.currency) : `(${formatMoney(month.totalCents, month.currency)})`}</td>
       {places.map((cents, i) => (
         <td key={i} className="py-1 pr-3 tabular-nums">
-          {formatMoney(cents)}
+          {formatMoney(cents, month.currency)}
         </td>
       ))}
     </tr>

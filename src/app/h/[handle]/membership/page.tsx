@@ -124,6 +124,8 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
     const month = found?.months.find((m) => m.id === mine.currentMonthId);
     if (!month) notFound();
     const ranOut = cardStepOver(month, now);
+    // (The first month is written in its own money: plans/182, part 7.)
+    const ofMonth = memberSaidIn(language, month.currency);
     // While the host's page is closed to this person, the only thing shown is what became of a card step whose time is
     // over: never the card form, and never a way to start or continue a payment.
     if (!host && !ranOut) notFound();
@@ -135,7 +137,7 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
       <Frame title={said.cardTitle(hostName)} back={host ? { href: `/h/${host.handle}`, text: `${backArrow(language)} ${host.displayName}` } : undefined}>
         {notice && <Notice text={notice} />}
         <p className="mt-4 text-sm">
-          <Parts parts={said.cardWhat(month.totalCents, month.includedMinutes, hostName, ranOut)} />
+          <Parts parts={ofMonth.cardWhat(month.totalCents, month.includedMinutes, hostName, ranOut)} />
         </p>
         {ranOut ? (
           <>
@@ -152,7 +154,7 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
                 <Parts parts={said.cardOpenUntil(month.cardStepExpiresAt)} />
               </p>
             )}
-            <MembershipCardForm membershipId={mine.id} monthId={month.id} clientSecret={secret.clientSecret} publishableKey={stripePublishableKey()} button={said.cardButton(month.totalCents)} said={cardFormSaid(language)} />
+            <MembershipCardForm membershipId={mine.id} monthId={month.id} clientSecret={secret.clientSecret} publishableKey={stripePublishableKey()} button={ofMonth.cardButton(month.totalCents)} said={cardFormSaid(language)} />
             <p className="mt-3 text-sm opacity-70">{said.cardSmall}</p>
           </>
         ) : !read.reached ? (
@@ -242,13 +244,15 @@ function Notice({ text }: { text: string }) {
 /** What the membership is: the monthly amount, the time, the member price beside the regular price, and the sentences the person agrees to. */
 function Terms({ said, host, offer, minutes, pricePer15Cents = offer.pricePer15Cents }: { said: MemberSaid; host: HostForMember; offer: MembershipOffer; minutes: number; /** The member's price when it is not the host's member price of today (a resume after a pause with an account). */ pricePer15Cents?: number }) {
   const monthly = monthTotalCents(pricePer15Cents, minutes);
+  // What is agreed to is in the money of her offer (plans/182-a-hosts-own-currency.md, part 7).
+  const ofOffer = memberSaidIn(said.language, offer.currency);
   return (
     <section className={`${warm.card} mt-5`}>
-      <p className="text-lg font-semibold">{said.terms(monthly, minutes)}</p>
-      <p className="mt-1 text-sm">{said.termsPrices(pricePer15Cents, host.displayName, host.pricePer15Cents, monthTotalCents(host.pricePer15Cents, minutes))}</p>
+      <p className="text-lg font-semibold">{ofOffer.terms(monthly, minutes)}</p>
+      <p className="mt-1 text-sm">{ofOffer.termsPrices(pricePer15Cents, host.displayName, host.pricePer15Cents, monthTotalCents(host.pricePer15Cents, minutes))}</p>
       <ul className="mt-4 list-disc space-y-2 ps-5 text-sm">
         {/* The sentences a person agrees to (wording.ts, the area "membership-terms"), said to this reader. */}
-        {agreementSentences({ hostName: host.displayName, monthlyCents: monthly, includedMinutes: minutes }, said.language).map((sentence) => (
+        {agreementSentences({ hostName: host.displayName, monthlyCents: monthly, currency: offer.currency, includedMinutes: minutes }, said.language).map((sentence) => (
           <li key={sentence}>{sentence}</li>
         ))}
       </ul>

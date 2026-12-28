@@ -108,14 +108,17 @@ export async function recoverMonthOperation(operation: typeof schema.moneyOperat
       // For a refund this helper holds, alive at Stripe: if the line does not carry it once the try has an outcome
       // (the try was written down as "not made" meanwhile, or the line was booked with another refund), nothing is
       // changed and the founders are told.
-      const sayIfNotInBooks = (alive: { id: string; status: string | null }) =>
-        sayIfRefundNotInBooks({
+      const sayIfNotInBooks = async (alive: { id: string; status: string | null }) => {
+        // (The amount is said in the month's own money: plans/182-a-hosts-own-currency.md, part 7.)
+        const [paid] = await db.select({ currency: schema.membershipMonths.currency }).from(schema.membershipMonths).where(eq(schema.membershipMonths.id, monthId));
+        return sayIfRefundNotInBooks({
           operationId: operation.id,
           refund: alive,
           booked: async () => (await db.select({ stripeRefundId: schema.membershipRefunds.stripeRefundId }).from(schema.membershipRefunds).where(eq(schema.membershipRefunds.id, params.refundId)))[0]?.stripeRefundId ?? null,
-          about: `a membership's pay-back of ${formatMoney(params.amountCents)} to the member's card (pay-back ${params.refundId}, try ${params.attempt}, month ${monthId})`,
+          about: `a membership's pay-back of ${formatMoney(params.amountCents, paid?.currency)} to the member's card (pay-back ${params.refundId}, try ${params.attempt}, month ${monthId})`,
           next: `if this pay-back is still waiting to be sent again, its next try (an hour after the last one failed at the earliest, and not while the charge is disputed) finds this refund at Stripe and counts it instead of sending. If a later try has already been sent, the member may have been paid twice, and ${APP_NAME} does nothing more about it.`,
         });
+      };
       if (!refund && canRepeat()) {
         try {
           // Sent only from a look at the try that is a moment old, with a limit of time and no later repeats

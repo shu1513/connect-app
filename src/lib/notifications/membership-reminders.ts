@@ -96,6 +96,8 @@ export async function writeMembershipReminders(now: Date, only?: { monthIds: str
     const said = membershipEmailsIn(await languages.of(member)).reminder(member, {
       host: hostName,
       facts,
+      // (What the next month or the offer would cost is at the member's own price: in the money of their month, plans/182, part 7.)
+      currency: month.currency,
       endsAt,
       minutesLeft: minutesCovered(month.status === "held" ? month.totalCents : month.freeCents, month.pricePer15Cents),
       // (What is not used expires, but for time that came back because she cancelled a call: said only where there is such time.)

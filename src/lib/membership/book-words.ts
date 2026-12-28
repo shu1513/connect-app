@@ -116,6 +116,8 @@ type PointsInput = {
   minutes: number;
   /** The month's whole amount, when it is only held so far: this booking takes it. */
   heldCents: number | null;
+  /** The month's money (plans/182-a-hosts-own-currency.md, part 7); US dollars when it is not said. */
+  currency?: string;
   freeCancelMinutes: number;
   monthEndsAt: Date;
   hostToo: boolean;
@@ -135,14 +137,15 @@ export function memberBookSaid(set: MemberBookSet, language: string) {
     title: (hostName: NameIn) => say(W.title, { host: host(hostName, W.title, MEMBER_BOOK_PAGE.title) }, language),
     membersOnly: W.membersOnly,
     paidLabel: W.paidLabel,
-    paid: (minutes: number, cents: number, freeCents: number) => say(T.paid, { minutes, amount: moneyText(cents), left: moneyText(freeCents) }, language),
+    /** `of`: the month's money; US dollars when it is not said. */
+    paid: (minutes: number, cents: number, freeCents: number, of?: string) => say(T.paid, { minutes, amount: moneyText(cents, of), left: moneyText(freeCents, of) }, language),
     pointsTitle: W.pointsTitle,
     /** Each point is one whole sentence of the terms, cut into parts for the page. */
     points: (input: PointsInput): Part[][] => {
       const rule = Object.hasOwn(CANCEL_RULE, input.freeCancelMinutes) ? T[CANCEL_RULE[input.freeCancelMinutes]] : "";
       return [
         parts(T.bookedAtOnce, { host: host(input.hostName, T.bookedAtOnce, MEMBER_BOOK_TERMS.bookedAtOnce) }),
-        ...(input.heldCents !== null ? [parts(T.firstBooking, { amount: moneyText(input.heldCents) })] : []),
+        ...(input.heldCents !== null ? [parts(T.firstBooking, { amount: moneyText(input.heldCents, input.currency) })] : []),
         parts(T.used, { host: host(input.hostName, T.used, MEMBER_BOOK_TERMS.used), minutes: input.minutes }),
         parts(T.endNow),
         // A member's booking is a call at once, with no answer to wait for: so there is no "until she accepts" here.

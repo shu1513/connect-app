@@ -70,7 +70,8 @@ export async function invitationPopFor(person: { id: string }, position: AppMemb
   if (!mayInApp(position, "invitation")) return null;
   const open = await invitationToShow(person.id, now);
   if (!open) return null;
-  const said = memberSaidIn(language);
+  // (An invitation's amount is in the money of her offer: plans/182, part 7.)
+  const said = memberSaidIn(language, open.currency);
   // (A name that is an email address is never shown in the app: plain words stand in for it.)
   const name = shownName(open.hostName) ?? said.yourHost;
   return { inviteId: open.inviteId, membershipId: open.membershipId, title: said.inviteTitle(name), words: said.popWhat(name, open.monthlyCents, open.minutes, open.until), see: said.seeInvitation, notNow: said.popNotNow };
@@ -97,14 +98,18 @@ const sure = (said: MemberSaid, title: string, words: AppPart[], yes: string): A
 /** The host's name as the app may be sent it: a name with an email address in it is never shown, and plain words stand in for it, in the asker's language. */
 const hostNameOf = (page: Pick<MembershipPage, "hostName" | "hostNamed">, said: MemberSaid): string => (page.hostNamed ? shownName(page.hostName) : null) ?? said.yourHost;
 
-/** What the membership is, with the sentences a person agrees to and their version: the same for joining and for resuming. */
-function agreement(said: MemberSaid, hostName: string, regularPer15Cents: number, pricePer15Cents: number, minutes: number): Pick<AppMembershipAgree, "terms" | "sentences" | "box" | "wording" | "requestId"> {
+/**
+ * What the membership is, with the sentences a person agrees to and their version: the same for joining and for
+ * resuming. `currency`: the money of her offer, which is what is agreed to (plans/182, part 7).
+ */
+function agreement(language: Language, currency: string, hostName: string, regularPer15Cents: number, pricePer15Cents: number, minutes: number): Pick<AppMembershipAgree, "terms" | "sentences" | "box" | "wording" | "requestId"> {
+  const said = memberSaidIn(language, currency);
   const monthly = monthTotalCents(pricePer15Cents, minutes);
   return {
     terms: { headline: said.terms(monthly, minutes), prices: said.termsPrices(pricePer15Cents, hostName, regularPer15Cents, monthTotalCents(regularPer15Cents, minutes)) },
     // The sentences a person agrees to and the box's line (wording.ts, the area "membership-terms"), said to this
     // reader. What is recorded with a joining is the wording's version, never the text.
-    sentences: agreementSentences({ hostName, monthlyCents: monthly, includedMinutes: minutes }, said.language),
+    sentences: agreementSentences({ hostName, monthlyCents: monthly, currency, includedMinutes: minutes }, said.language),
     box: agreementBox(hostName, said.language),
     // Which wording the box stands beside. It goes back with the press: a tick for other words is not taken.
     wording: MEMBERSHIP_WORDING_VERSION,
@@ -135,7 +140,7 @@ function fourteenWords(page: MembershipPage, said: MemberSaid): AppPart[] | null
  */
 export function sureFor(page: MembershipPage, step: "cancel" | "cancel-now" | "cancel-14-days" | "accept-offer" | "decline-offer" | "accept-more", language: Language = ENGLISH): AppSure | null {
   const { membership, current, started, running } = page;
-  const said = memberSaidIn(language);
+  const said = memberSaidIn(language, page.currency);
   const hostName = hostNameOf(page, said);
   // More time (plans/133): the question says the amount, the day and the card, as the website's does.
   if (step === "accept-more") return page.more ? sure(said, said.sureAcceptMoreTitle, said.moreSure(hostName, page.more.minutes, page.more.monthlyCents, page.more.from), said.moreYes) : null;
@@ -168,7 +173,8 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
   const page = await gatherMembership(person.id, membershipId, now);
   if (!page || !shownInApp(page.membership, position)) return null;
   const { membership, months, host, open, current, started, running, nextCents } = page;
-  const said = memberSaidIn(language);
+  // (Every amount of this membership in its own money: plans/182, part 7.)
+  const said = memberSaidIn(language, page.currency);
   const hostName = hostNameOf(page, said);
   const SHEET = sheetOf(said);
   const may = (step: MembershipStep) => mayInApp(position, step);
@@ -198,7 +204,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
         join = {
           title: said.inviteTitle(hostName),
           lines: [],
-          ...agreement(said, hostName, invited.host.pricePer15Cents, invited.offer.pricePer15Cents, minutes),
+          ...agreement(language, invited.offer.currency, hostName, invited.host.pricePer15Cents, invited.offer.pricePer15Cents, minutes),
           invite: membership.inviteId!,
           times: { title: said.openTimesTitle(hostName), none: times.length === 0 ? said.noOpenTimes(hostName, invited.host.canBook, invited.host.notTakingCalls) : null, starts: times.map((time) => time.toISOString()) },
           button: said.join,
@@ -323,7 +329,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
           resume = {
             title: said.resumeTitle(hostName),
             lines: [[terms.kept ? said.resumeKept(hostName, membership.pausedReason) : terms.ownPrice ? said.resumeOwnPrice(hostName) : said.resumeAnew(hostName)]],
-            ...agreement(said, hostName, host.pricePer15Cents, terms.pricePer15Cents, terms.includedMinutes),
+            ...agreement(language, offer.currency, hostName, host.pricePer15Cents, terms.pricePer15Cents, terms.includedMinutes),
             // What the screen showed beside the box: sent back as it is, and always checked (plans/55).
             offerVersion: offer.version,
             shown: { price: terms.pricePer15Cents, minutes: terms.includedMinutes },
@@ -388,7 +394,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
         head: said.receiptHead(month),
         lines: [said.receipt(month), ...((month.takenCents ?? 0) > 0 ? [[said.receiptPlaces(month, page.payBacks.filter((line) => line.monthId === month.id))]] : []), ...(isFrozen(month) ? [[said.receiptFrozen]] : [])],
         // Line by line, each with the state the books give it: nothing is added up here, and nothing is "paid" before the bank said so.
-        payBacks: page.payBacks.filter((line) => line.monthId === month.id).map((line) => ({ state: payBackState(line, month), words: said.payBack(line, payBackState(line, month), hostNameOf(page, said)) })),
+        payBacks: page.payBacks.filter((line) => line.monthId === month.id).map((line) => ({ state: payBackState(line, month), words: said.payBack(line, payBackState(line, month), hostNameOf(page, said), month.currency) })),
       })),
     },
     notKnown: said.notKnown,
@@ -440,10 +446,10 @@ export async function memberBookFor(person: { id: string }, host: { userId: stri
     membersOnly: page.membersOnly ? member.membersOnly : null,
     // (The moment in her own time zone is written in the language of its sentence, as an email writes one: plans/171, part 5.)
     hostTime: say(book.hostTime, { host: inside(book.hostTime, BOOKING_WORDS.hostTime), when: momentInSentence({ timeZone: view.offer.timeZone }, startsAt, book.hostTime, BOOKING_WORDS.hostTime, language) }, language),
-    paid: { label: member.paidLabel, words: member.paid(minutes, page.cents, view.freeCents) },
+    paid: { label: member.paidLabel, words: member.paid(minutes, page.cents, view.freeCents, view.month.currency) },
     pointsTitle: member.pointsTitle,
     seller: await sellerLine(host.userId, name, said),
-    points: member.points({ hostName: name, minutes, heldCents: held ? view.month.totalCents : null, freeCancelMinutes: view.offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, hostToo: page.hostToo, cancelPassed: page.cancelPassed }),
+    points: member.points({ hostName: name, minutes, heldCents: held ? view.month.totalCents : null, currency: view.month.currency, freeCancelMinutes: view.offer.freeCancelMinutes, monthEndsAt: view.monthEndsAt, hostToo: page.hostToo, cancelPassed: page.cancelPassed }),
     button: member.button,
     // The version of the words above about the call's charge. It goes back with the booking, which records it.
     wordsVersion: CARD_CONSENT_VERSION,

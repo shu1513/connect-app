@@ -18,5 +18,5 @@ export function memberSetIn(language: Language): MemberSet {
   return { words: words(language, "membership"), terms: words(language, "member-terms"), reasons: words(language, "membership-reasons"), fourteen: words(language, "fourteen-days-terms"), lengths: words(language, "lengths"), notNow: app.notNow, memberships: app.memberships, notYet: words(language, "host-profile").notYet, checkAgain: call.payCheckAgain, cardNotHeld: call.payNotHeld, wentWrong: call.wentWrong };
 }
 
-/** Every sentence of a member's own pages for a reader of `language`. */
-export const memberSaidIn = (language: Language): MemberSaid => memberSaid(memberSetIn(language), language);
+/** Every sentence of a member's own pages for a reader of `language`. `currency`: the money of the membership they are about (plans/182, part 7); US dollars without. */
+export const memberSaidIn = (language: Language, currency?: string): MemberSaid => memberSaid(memberSetIn(language), language, currency);

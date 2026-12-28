@@ -158,6 +158,16 @@ export function totalSaidOf(change: NonNullable<AppHostMembership["change"]>): {
   return isLabel(membersPay) && isLabel(membersPayRegular) ? { words: { membersPay, membersPayRegular }, language: total.language } : null;
 }
 
+/**
+ * The money of that line's amounts, as the server sent it with the form: the money of her price
+ * (plans/182-a-hosts-own-currency.md, part 7). Undefined where the server sent none (an older one), or something
+ * that is no money's three letters: the amounts are then US dollars, as before.
+ */
+export function totalCurrencyOf(change: NonNullable<AppHostMembership["change"]>): string | undefined {
+  const total: unknown = change.total;
+  return isThing(total) && isText(total.currency) && /^[a-z]{3}$/.test(total.currency) ? total.currency : undefined;
+}
+
 /** One time of the server's list as this screen says it: in the asker's language where the server sent that (`said`), else its English `words` (a server from before plans/171, part 4, and every answer in English). */
 export const timeSaid = (choice: Choices[number]): string => choice.said ?? choice.words;
 

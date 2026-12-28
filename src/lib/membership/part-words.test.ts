@@ -46,3 +46,20 @@ describe("the words of a call paid partly with member time (plans/169)", () => {
     expect(requestWords(gone)).toBe("the member time for it was no longer there");
   });
 });
+
+describe("a call paid partly with member time, in another money (plans/182-a-hosts-own-currency.md, part 7)", () => {
+  it("the card part is written in the money of the request, which is the month's", () => {
+    expect(partOfferLine({ lengthMinutes: 15, memberMinutes: 10, cardCents: 667, currency: "aud" })).toBe("15 minutes: your 10 member minutes + A$6.67");
+    expect(partPrice({ memberMinutes: 10, cardCents: 667, currency: "aud" })).toBe("10 min member time + A$6.67");
+    expect(partOfferLine({ lengthMinutes: 15, memberMinutes: 10, cardCents: 667, currency: "usd" })).toBe("15 minutes: your 10 member minutes + $6.67");
+    expect(partPrice({ memberMinutes: 10, cardCents: 667, currency: "usd" })).toBe("10 min member time + $6.67");
+  });
+
+  it("the request hands its money on with its two parts; a request with none says none, and reads as US dollars", () => {
+    const request = { totalCents: 667, partMonthId: "a-month", memberMinutes: 10 };
+    expect(partsOfBooking({ ...request, currency: "aud" })).toEqual({ memberMinutes: 10, cardCents: 667, currency: "aud" });
+    expect(partsOfBooking(request)).toEqual({ memberMinutes: 10, cardCents: 667 });
+    expect(partPrice(partsOfBooking({ ...request, currency: "aud" })!)).toBe("10 min member time + A$6.67");
+    expect(requestPrice({ stage: "waiting", source: "customer", endedReason: null, lengthMinutes: 15, ...request, currency: "aud" }, "customer").words).toBe("10 min member time + A$6.67");
+  });
+});

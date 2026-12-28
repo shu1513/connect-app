@@ -36,20 +36,21 @@ export const WHOLE_CENTS = /^\d+([.,]\d{1,2})?$/;
  * cents, or no price at all. `timeWords`: the included time in words ("2 hours"), as the list it
  * was chosen from says it. The second sentence is left out where her regular price is not known,
  * or comes to the same amount. `said`: the area's sentences as said to the reader, and `language` the reader's
- * language; English without.
+ * language; English without. `currency`: the money of her price (plans/182-a-hosts-own-currency.md, part 7); US
+ * dollars when it is not said.
  *
  * The time stands INSIDE the second sentence, so it follows that sentence: where the sentence still waits for its
  * translation, the time is written in English too ("2 hours", from the minutes), whatever the list says, so that
  * nobody reads "Your regular price for 1 Stunde is $40.00."
  */
-export function monthTotalWords(input: { typedPrice: string; minutes: number; timeWords: string; regularPricePer15Cents: number | null }, said: MonthTotalWords = MEMBERSHIP_TOTAL_WORDS, language: Language = ENGLISH): string | null {
+export function monthTotalWords(input: { typedPrice: string; minutes: number; timeWords: string; regularPricePer15Cents: number | null; currency?: string }, said: MonthTotalWords = MEMBERSHIP_TOTAL_WORDS, language: Language = ENGLISH): string | null {
   const typed = input.typedPrice.trim();
   if (!WHOLE_CENTS.test(typed) || !Number.isInteger(input.minutes) || input.minutes <= 0) return null;
   const pricePer15Cents = Math.round(Number(typed.replace(",", ".")) * 100);
   if (pricePer15Cents <= 0) return null;
   const month = (pricePer15Cents * input.minutes) / 15;
   const regular = input.regularPricePer15Cents ? (input.regularPricePer15Cents * input.minutes) / 15 : null;
-  if (regular === null || regular === month) return say(said.membersPay, { amount: moneyText(month) }, language);
+  if (regular === null || regular === month) return say(said.membersPay, { amount: moneyText(month, input.currency) }, language);
   const time = sentenceLanguage(said.membersPayRegular, MEMBERSHIP_TOTAL_WORDS.membersPayRegular, language) === language ? input.timeWords : lengthSaid(LENGTH_WORDS, input.minutes, ENGLISH);
-  return say(said.membersPayRegular, { amount: moneyText(month), time, regular: moneyText(regular) }, language);
+  return say(said.membersPayRegular, { amount: moneyText(month, input.currency), time, regular: moneyText(regular, input.currency) }, language);
 }

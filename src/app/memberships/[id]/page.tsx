@@ -71,7 +71,8 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
   // (`fourteen`: a new membership in its first 14 days can be cancelled at once by its member; plans/46, part 3c.)
   const { membership, months, host, handle, open, payBacks, current, started, nextCents, ownMinutes, ownPricePer15Cents, running, fourteen } = page;
   const language = await viewerLanguage();
-  const said = memberSaidIn(language);
+  // (Every amount of this membership in its own money: plans/182, part 7. A receipt is in its month's.)
+  const said = memberSaidIn(language, page.currency);
   // Her name, or "your host" in the reader's language where she can no longer be named.
   const hostName = page.hostNamed ? page.hostName : said.yourHost;
   const query = await props.searchParams;
@@ -429,7 +430,7 @@ function Receipt({ said, month, hostName, payBacks }: { said: MemberSaid; month:
         <ul className="mt-1 list-disc space-y-1 ps-5 opacity-80">
           {payBacks.map((line) => (
             <li key={line.id}>
-              <Parts parts={said.payBack(line, payBackState(line, month), hostName)} />
+              <Parts parts={said.payBack(line, payBackState(line, month), hostName, month.currency)} />
             </li>
           ))}
         </ul>

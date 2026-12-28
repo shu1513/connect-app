@@ -26555,3 +26555,27 @@ Nothing changes for anyone yet: every host's price is in US dollars while the fo
   charged in Australian dollars in the host's name, fee A$5.41 with an Australian card and A$8.00 with a US
   card, Connect keeps A$2.80 both times, the money goes to the host's own Stripe account, her row says "You
   earned A$134.59"); the call and result pages in the browser.
+
+## A membership in the host's money (plan 182, part 7; 27 December 2026)
+
+Nothing changes for anyone yet: every host's price is in US dollars while the founder's switch is closed.
+
+- **The money goes down a chain, each link written once**: her member price is in the money of her price
+  (`membership_offers.currency`, `src/lib/membership/offers.ts`), what a member agrees to is in the offer's
+  (`membership_agreements.currency`), a month is in its agreement's (`writeDownMonth` in
+  `src/lib/membership/charge.ts`, also a renewal and a replacement month) and is asked of Stripe in it, with
+  the fee terms of her country for that money. Every payment under a month, a member's booking and call, member
+  time inside a call and minutes added from member time copy the month.
+- **Two moneys never meet** (possible only after a move, part 11): member time is not offered with a card price
+  in another money, a member's price is never compared with a member price in another money, and no month
+  renews into another money (the membership is paused; `agreedMoney` in `src/lib/membership/locks.ts`).
+- **Every membership amount is written in its money**, website and phone apps, emails too; lists write each row
+  in its own. Two new labels for the member price field of a host with another money.
+- **Left for later parts**: a member who resumes with their own price across two moneys, and what a member
+  reads when a renewal stops for the money (part 11); bank evidence (part 10); Insights (part 12); the other
+  amounts of the booking emails (part 14).
+- Astra's check: what was taken and what was not is in the plan ("Astra's check of part 7"), with what each
+  later part must still do for a membership.
+- Checked: unit tests; `scripts/own-currency-check.ts` section 9 in Stripe's test mode (A$80.00 a month held
+  and charged in Australian dollars in the host's name, fee A$3.22, Connect keeps A$1.60, a member's call from
+  it, and the next month held on the kept card); the host's and the member's pages in the browser.

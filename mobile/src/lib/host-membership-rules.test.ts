@@ -1,7 +1,7 @@
 import type { AppHostAsk, AppHostMember, AppHostMembership, AppHostOfferChange } from "../../../src/lib/app-door/types";
 import { addressFor, readAnswer, UNREACHABLE } from "./api-rules";
 import { MEMBERSHIP_TOTAL_WORDS, monthTotalWords } from "../../../src/lib/home/membership-total";
-import { afterStep, changePath, formKey, isHostAsk, isHostMembership, isHostOfferChange, staysAfter, timeBeside, timeChosen, timeSaid, totalSaidOf, typedFrom } from "./host-membership-rules";
+import { afterStep, changePath, formKey, isHostAsk, isHostMembership, isHostOfferChange, staysAfter, timeBeside, timeChosen, timeSaid, totalCurrencyOf, totalSaidOf, typedFrom } from "./host-membership-rules";
 
 const ID = "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a70";
 const MONTH = "1b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a71";
@@ -291,5 +291,24 @@ describe("the form that asks what a change would do", () => {
     expect(changePath({ on: "1", price: "7.50", minutes: "120&on=0" })).toBeNull();
     expect(changePath({ on: "1", price: "7.50", minutes: "two hours" })).toBeNull();
     expect(changePath({ on: "1", price: "\ud800", minutes: "120" })).toBeNull();
+  });
+});
+
+describe("the money of the line \"Members pay … a month.\" (plans/182-a-hosts-own-currency.md, part 7)", () => {
+  const typed = { typedPrice: "7.50", minutes: 60, timeWords: "1 hour", regularPricePer15Cents: 1000 };
+  const words = { membersPay: "Members pay {amount} a month.", membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}." };
+
+  it("is the money the server sent with the form: the amounts are written in it", () => {
+    const sent = { ...change, total: { words, language: "en", currency: "aud" } };
+    expect(totalCurrencyOf(sent)).toBe("aud");
+    const said = totalSaidOf(sent);
+    expect(monthTotalWords({ ...typed, currency: totalCurrencyOf(sent) }, said?.words, said?.language)).toBe("Members pay A$30.00 a month. Your regular price for 1 hour is A$40.00.");
+  });
+
+  it("is US dollars, as before, where the server sent none or something that is no money", () => {
+    expect(totalCurrencyOf(change)).toBeUndefined();
+    expect(totalCurrencyOf({ ...change, total: { words, language: "en" } })).toBeUndefined();
+    for (const currency of ["", "AUD", "dollars", 7, null, { aud: true }]) expect(totalCurrencyOf({ ...change, total: { words, language: "en", currency } as never })).toBeUndefined();
+    expect(monthTotalWords({ ...typed, currency: totalCurrencyOf(change) })).toBe("Members pay $30.00 a month. Your regular price for 1 hour is $40.00.");
   });
 });

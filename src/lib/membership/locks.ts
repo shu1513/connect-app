@@ -72,3 +72,13 @@ export const monthOwner = (monthId: string): Owner<LockedMonth> => ({ column: "m
 
 /** Whether this month is the one that may change its membership's state: the current month of the current period. */
 export const isCurrent = ({ membership, month }: LockedMonth): boolean => membership.currentMonthId === month.id && membership.period === month.period;
+
+/**
+ * The money of what this member agreed to last: the money of their own price (plans/182-a-hosts-own-currency.md,
+ * part 7; the price itself has none written beside it). Null for a membership with no agreement yet.
+ */
+export async function agreedMoney(tx: Tx, membership: Pick<Membership, "agreementId">): Promise<string | null> {
+  if (!membership.agreementId) return null;
+  const [agreed] = await tx.select({ currency: schema.membershipAgreements.currency }).from(schema.membershipAgreements).where(eq(schema.membershipAgreements.id, membership.agreementId));
+  return agreed?.currency ?? null;
+}
