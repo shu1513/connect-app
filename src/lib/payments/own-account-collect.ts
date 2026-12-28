@@ -356,7 +356,9 @@ async function payFromOwnAccount(collectionId: string, inTime: () => Promise<voi
         {
           await inTime();
           // (One carrying share: the label a collection always had. Several: one label for each, so each part is taken once.)
-          const reversal = await stripe().transfers.createReversal(one.at.transferId, { amount, metadata: { collectionId, paymentId: one.share.payment.id, what: "payout fee" } }, { idempotencyKey: seen.length === 1 ? `collectfee:${collectionId}` : `collectfee:${collectionId}:${one.share.payment.id}`, ...HELD });
+          // The mark sent to Stripe keeps the fee's old name ("collection charge"; people read "payout fee" since 28 December 2026): nobody reads it on a screen,
+          // and a request sent again under the same key must be the same request, word for word, or Stripe refuses it.
+          const reversal = await stripe().transfers.createReversal(one.at.transferId, { amount, metadata: { collectionId, paymentId: one.share.payment.id, what: "collection charge" } }, { idempotencyKey: seen.length === 1 ? `collectfee:${collectionId}` : `collectfee:${collectionId}:${one.share.payment.id}`, ...HELD });
           one.taken = reversal.amount;
         }
       }

@@ -26907,3 +26907,8 @@ asked for its own view, recommended the same. Only the name changed.
   said "25-cent charge" and "charge for collecting". Not taken: "Each collection costs 25 cents, which is
   Stripe's charge." (`src/lib/payments/fee-terms.ts`) never said "collection charge"; whether it should
   name the payout fee is the founder's to say.
+- **CodeRabbit**: two points. Taken: the mark sent to Stripe with the fee's take-back (`what` in
+  `own-account-collect.ts`) had been renamed too; a request sent again under the same key must be word
+  for word the same, so the mark keeps the old name. Nobody reads it on a screen. Not taken: the yearly
+  statement file's column is headed "Payout fees" now, so a file downloaded again differs from an older
+  one in that heading. It is a word a host reads, and no host has a file yet.
