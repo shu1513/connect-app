@@ -3896,7 +3896,10 @@ the list of companies.
 
 ## 61. A public page invites creators to become hosts (new, plan 108, 9 December 2026; decided by the founder; built on 9 December 2026)
 
-**What it is.** One public page, at /become-a-host, for a creator who has never heard of
+**What it is.** One public page, at /creators (until 28 December 2026 at /become-a-host,
+which now leads on to the new address; since the same day the example request shows the made-up
+follower "Sam" with the best rating there is, "5.0 from 8 ratings", where it said "Rating: New"),
+for a creator who has never heard of
 Connect. It says what hosting is, shows example screens with made-up people (a host "Maya"
 and a follower "Sam"), gives a money example, answers a few questions, lists who can be a
 host, and has a button that leads to "Create your account" and then to the Hosting page.
@@ -8893,3 +8896,20 @@ People with no host profile. Any sentence or question before the picture is take
    the Privacy Policy's two sentences quoted above, and the Host Agreement's part on her pictures (Astra named
    its section on the photo)? Astra's own proposal was a second button, "Connect my Instagram and use my photo",
    beside "Connect without a photo". Is a plain sentence under the button enough instead?
+
+## 134. A call that is running when a new version starts (new, plan 184, 28 December 2026; found by two reviews; built on the website and in the phone apps)
+
+How it is built: a new version of a document starts at midnight UTC, and from that moment each person it concerns
+is asked to accept it before they do anything else (points 17 and 51). A call can be running at that midnight.
+The person in it is now left in the call: their screen goes on reading the call, they can end it, and in the app
+they can report and block right after it. The step that asks comes at the next thing they open. Joining a call,
+coming back into one after a lost connection, and asking for more time still wait for the new version.
+
+Questions:
+
+1. Which version covers the rest of such a call: the one the person held when it began, or the new one? The
+   documents say a new version applies from its day.
+2. Is it all right that the person is not asked at the stroke of midnight, but some minutes later, when the call
+   is over?
+3. If the new version changes a money rule (a fee, a cancelling rule), which one applies to a call that began
+   before midnight and ends after it?

@@ -18,6 +18,7 @@ import { useDateLocale, usePageLanguage } from "@/components/page-language";
 import { clockLineSaid, type RoomWords } from "@/lib/home/room-words";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
+import { markInCall } from "@/lib/call-page/in-call-now";
 import { justStarted, stillFromRing, takeStraightIn } from "@/lib/call-page/straight-in";
 import { faceCheckPage } from "@/lib/safety/face-words";
 import { EndCallSure } from "./end-call-sure";
@@ -301,6 +302,12 @@ export function CallRoom(props: Props) {
 
   const [choices, setChoices] = useState<LocalUserChoices | null>(null);
   const [connection, setConnection] = useState<Connection | null>(null);
+  // While this tab is in the call, the frame around the page does not draw the page anew by itself (plans/184).
+  const connected = connection !== null;
+  useEffect(() => {
+    markInCall(connected);
+    return () => markInCall(false);
+  }, [connected]);
   const [joining, setJoining] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   /** The join check asked for a face check first: the link to its page is shown with the sentence. */

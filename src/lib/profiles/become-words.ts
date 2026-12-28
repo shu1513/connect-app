@@ -22,7 +22,12 @@ import { CONNECT_PART_BPS } from "@/lib/payments/fee-parts";
 import { DEFAULT_FEE_TERMS, MIN_PRICE_PER_15_CENTS, PAYOUT_FEE_CENTS } from "@/lib/payments/pricing";
 import { countryNamesIn, HOME_COUNTRY, type HostCountry } from "./countries";
 
-export const BECOME_PATH = "/become-a-host";
+/**
+ * The page's address (the founder, 28 December 2026: "/creators"; he no longer wants the word "host" in it). It was
+ * "/become-a-host": that address, and everything under it, leads on to this one for good (next.config.ts). The
+ * page's pictures are in public/creators, so they are under this address too.
+ */
+export const BECOME_PATH = "/creators";
 
 /** Where the button of a host who has finished leads: the Hosting page. */
 const HOSTING = "/host";

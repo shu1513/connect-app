@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { NowRequestsBox } from "./now-requests-box";
 import { notReachedSaid, tabTitleSaid, type AvailableNowSaid } from "@/lib/home/available-now-words";
+import { staysInCall } from "@/lib/call-page/in-call-now";
 import { markStraightIn } from "@/lib/call-page/straight-in";
 
 /** One person asking for a call right now, as the server hands her to the host's browser. `customerRating`: the person's average in words, in the host's language; `rating`: the same as numbers, or null for someone with too few ratings. */
@@ -230,7 +231,11 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   }, [hear]);
 
   /** "Please sign in": signed out somewhere else, or someone else has signed in in this browser. Nothing of the person before stays, and the page is drawn anew for whoever is there now. */
-  const gone = useCallback(() => {
+  const gone = useCallback((answer: Response) => {
+    // Not while this tab is in a call and she only has terms to accept: "please sign in" is said to her too, and the
+    // page drawn anew for her is the terms' page, in the middle of her call (plans/184). Nothing changes until the
+    // call is left; the next look after that ends here again, and goes on below.
+    if (staysInCall(answer)) return;
     forget();
     router.refresh();
   }, [forget, router]);
@@ -299,7 +304,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
       });
       const body = (await response.json()) as Partial<State> & { wait?: boolean };
       if (forWhom !== person.current) return;
-      if (response.status === 401) return gone();
+      if (response.status === 401) return gone(response);
       // She has used the slide meanwhile, or accepted another call: this answer is about something that is past.
       if (asked !== switches.current || !response.ok || !body.on) return;
       switches.current++;
@@ -328,7 +333,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
       const response = await fetch(`/api/host/now?place=${place}`, { cache: "no-store", headers: { [FOR]: user }, signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(10_000) : undefined });
       if (forWhom !== person.current) return;
       // Signed out somewhere else: nothing of hers stays on the screen.
-      if (response.status === 401) return gone();
+      if (response.status === 401) return gone(response);
       if (!response.ok || asked !== switches.current) return;
       const next = (await response.json()) as NowLive;
       if (forWhom !== person.current || asked !== switches.current) return;
@@ -356,7 +361,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
         const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json", [FOR]: user }, body: JSON.stringify({ on: to, place }) });
         const body = (await response.json()) as Partial<State> & { error?: string };
         if (forWhom !== person.current) return;
-        if (response.status === 401) return gone();
+        if (response.status === 401) return gone(response);
         if (!response.ok) {
           // The server refused: nothing was slid off. She reads why.
           slidOff.current = "no";
@@ -508,7 +513,7 @@ export function NowKeeper({ children }: { children: ReactNode }) {
       try {
         const response = await fetch("/api/host/now", { method: "POST", headers: { "content-type": "application/json", [FOR]: user }, body: JSON.stringify({ heartbeat: true, place }) });
         if (forWhom !== person.current) return;
-        if (response.status === 401) return gone();
+        if (response.status === 401) return gone(response);
         if (!response.ok || asked !== switches.current) return;
         const state = (await response.json()) as State;
         // (Reading the answer takes a moment too: a switch pressed meanwhile makes it an old answer.)

@@ -21,6 +21,10 @@ const nextConfig: NextConfig = {
   // anywhere that does not ask again who may see it (plans/24, "Showing a picture"). So no path of the app is
   // allowed to it. (The framework still lets its own built-in media files through; a picture's address is not among them.)
   images: { localPatterns: [] },
+  // The page for creators was at /become-a-host until 28 December 2026 and is at /creators now (`BECOME_PATH`).
+  // A link that is already out, the phone apps before this change and a search engine's list still hold the old
+  // address: it leads on to the new one for good, with its pictures and the picture of its link card.
+  redirects: async () => [{ source: "/become-a-host/:rest*", destination: "/creators/:rest*", permanent: true }],
   turbopack: {
     rules: {
       "*.css": {

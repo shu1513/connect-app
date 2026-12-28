@@ -885,3 +885,53 @@ reader of the old words, no stored translation, and nothing wrong with the cut p
   countries are charged the United States rates; six have their own. But a card from any
   other country costs more for every host, so the sentence holds for cards, and the sign-up
   form it points to shows each country's exact rates. The founder read and kept the sentence.
+
+## The page's address is /creators (the founder, 28 December 2026)
+
+The founder no longer wants the word "host" in the address (plan 180 has his sentence). He asked
+which address would be best. I proposed `/creators`, because it says who the page is for, is short
+and can be said aloud, with `/earn` as the second choice; `/get-paid` can look like a scam in a
+message, `/join` fits followers too, and `/start` is taken. He chose `/creators`.
+
+- The page, the picture of its link card and its pictures are at `/creators` now
+  (`src/app/creators`, `public/creators`, `BECOME_PATH`).
+- `/become-a-host` and everything under it leads on to the same place under `/creators`, for good
+  (answer 308, `next.config.ts`). So a link that is already out, a copy of the phone apps from
+  before, and a search engine's list still arrive.
+- The list for search engines names the new address. The phone apps open the new address.
+- The real check: `scripts/link-preview-check.ts` asks for the three old addresses and the three
+  new ones.
+
+Not changed, and why:
+
+- **The words.** The front page's link and the name on the browser's tab still read "Become a
+  host", and the page still says "Who can be a host". The founder asked for the address only.
+- **Names inside the code** (`BECOME_PATH`, `become-words.ts`, `scripts/become-a-host-pictures.ts`,
+  the mark `data-become-a-host`, this plan's file name). Nobody outside sees them, and renaming
+  them would touch many files for nothing.
+
+## Sam's request shows the best rating (the founder, 28 December 2026)
+
+The founder, about the picture of step 2: "I want the ratings in this picture to be 5/5 … just do
+the maximum good rating instead of 'New'".
+
+- The app does not write "5/5". It writes an average as "★ 4.8 from 21 ratings", and shows one
+  only from five different people's ratings on. So the best rating there is reads
+  "★ 5.0 from 8 ratings", and the picture shows that. The picture is still a real screen.
+- The tool (`scripts/become-a-host-pictures.ts`) gives Sam eight made-up hosts, each with one
+  call a month ago and five stars for him, and stops if his request does not show that rating. It
+  removes them again with Maya and Sam.
+- Only `request.png` was taken anew. It has the size it had (750 by 519) and the same three
+  lines, so the two times the page writes over it stand where they stood. The calendar and the
+  earnings pictures were kept as they were (the tool takes all three; the other two were put back).
+- What is read aloud for the picture names the rating.
+
+Mine, not asked for: eight ratings and not five ("5.0 from 5" reads oddly).
+
+### The checks of this change (28 December 2026)
+
+Astra (gpt-6.3-astra, effort medium) read the commit and found no fault. CodeRabbit raised three
+points. Taken: the check of the old address also looks at where it leads, not only at the path;
+plans 180 and 181 name this plan's section by its heading. Not taken: "a new copy of the phone
+apps cannot reach the page on a website from before this change". True, and the same for every
+address the apps open: the website goes online first, and the apps' next version after it.

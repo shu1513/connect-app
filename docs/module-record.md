@@ -26856,3 +26856,24 @@ agreement versions, once.
 - **Not built, with the reasons in the plan**: the Become a host page's "in US dollars", translations,
   telling a host before a move that her membership is switched off, the host's own list of members, and
   a person in a call when new versions go online.
+
+## The page for creators is at /creators (plan 108; 28 December 2026)
+
+The founder no longer wants the word "host" in the page's address and chose `/creators`. Nothing on
+the page changed.
+
+- **The address.** `BECOME_PATH` in `src/lib/profiles/become-words.ts` is `/creators`. The page moved
+  to `src/app/creators` (with `preview/route.ts` and `picture-dates.tsx`), its pictures to
+  `public/creators`; `scripts/become-a-host-pictures.ts` saves there.
+- **The old address.** `/become-a-host` and everything under it leads on to the same place under
+  `/creators` for good (308): `redirects` in `next.config.ts`.
+- **Who names the address.** `src/app/sitemap.ts` (through `BECOME_PATH`), the front page's link, and
+  the phone apps (`BECOME_A_HOST_PAGE` in `mobile/src/lib/website.ts`).
+- **The real check.** `scripts/link-preview-check.ts`: the list names `/creators`; the three old
+  addresses answer 308 to the new ones, and the new ones answer.
+- **Not changed**: the page's words ("Become a host" on the front page's link and the browser's tab),
+  and the names inside the code. plans/108-become-a-host-page.md says why.
+- **The picture of step 2** shows Sam with the best rating, "★ 5.0 from 8 ratings", in place of
+  "Rating: New" (the founder, the same day). `scripts/become-a-host-pictures.ts` gives him eight
+  made-up hosts' five stars (`RATERS`); only `public/creators/request.png` is new, in its old size;
+  its read-aloud text in `src/lib/profiles/become-shots.ts` names the rating.
