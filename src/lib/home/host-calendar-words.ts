@@ -24,7 +24,7 @@ import type { HostedTotal } from "./calendar";
 import { sentenceLanguage } from "./day-names";
 import { HOME_WORDS, minutesSaid, type HomeWords } from "./home-words";
 import { ENGLISH, type Language } from "./languages";
-import { moneyText } from "./money";
+import { moneysText, moneyText } from "./money";
 import { partsOf, say } from "./say";
 import { sentenceParts, type SentencePart } from "./sentence-parts";
 
@@ -210,7 +210,12 @@ export type WeekLine = { days: SentencePart[] | null; allTime: SentencePart[] | 
  *   days are shown.
  * - `allTime`: everything she has earned as a host, as one sum (calls, members' months, tips, contributions: the
  *   sentence names none of them, so the phone apps may carry it); it is said alone when no call of hers is in view.
+ *   A number is US-dollar cents; a text is the amount already written, which a host who earned in two moneys is
+ *   handed ("$80.00 + A$40.00": `allTimeHanded` in ./calendar.ts). Nothing, or an empty text, is not said.
  * - `cut`: not every call around these days could be loaded, and the sums are of the ones that were.
+ * - Two moneys are never added (plans/182-a-hosts-own-currency.md, rule 4; part 12). A host who has calls in two
+ *   reads both in the place of the one amount, the money of her price today first: "$80.00 + A$40.00 earned". The
+ *   sentences are the same ones; only the amount in them is written from a list.
  *
  * Null when there is nothing to say at all.
  */
@@ -218,18 +223,21 @@ export function weekLine(
   words: Pick<HostCalendarWords, "week" | "days" | "fromShown" | "allTime">,
   total: HostedTotal | null,
   view: { days: number; holdsToday: boolean },
-  allTimeCents: number,
+  allTimeEarned: number | string | null,
   cut: boolean,
   language: string,
 ): WeekLine | null {
-  const allTime = allTimeCents > 0 ? sentenceParts(words.allTime, { amount: moneyText(allTimeCents) }, {}, language) : null;
+  const allTimeAmount = typeof allTimeEarned === "number" ? (allTimeEarned > 0 ? moneyText(allTimeEarned) : null) : allTimeEarned || null;
+  const allTime = allTimeAmount ? sentenceParts(words.allTime, { amount: allTimeAmount }, {}, language) : null;
   if (!total) return allTime ? { days: null, allTime } : null;
-  const earned = total.earnedCents > 0;
-  const scheduled = total.scheduledCents > 0;
+  // (Only a sum above nothing is an amount to say, in each money as it was for the one.)
+  const [earnedSums, scheduledSums] = [total.earned, total.scheduled].map((sums) => sums.filter((one) => one.cents > 0));
+  const earned = earnedSums.length > 0;
+  const scheduled = scheduledSums.length > 0;
   const hosted = total.over && !scheduled;
   const name = scheduled ? (earned ? "earnedScheduled" : "scheduled") : hosted ? (earned ? "hostedEarned" : "hosted") : earned ? "earned" : "calls";
   const thisWeek = view.days === 7 && view.holdsToday;
-  const values = { calls: total.calls, days: view.days, earned: moneyText(total.earnedCents), scheduled: moneyText(total.scheduledCents) };
+  const values = { calls: total.calls, days: view.days, earned: moneysText(earnedSums), scheduled: moneysText(scheduledSums) };
   const sentence = (thisWeek ? words.week : words.days)[name];
   if (!cut) return { days: sentenceParts(sentence, values, {}, language), allTime };
   // "… from the calls shown" around the line makes one sentence of two. It is written in ONE language: where only

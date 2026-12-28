@@ -88,6 +88,10 @@ export function listedCall(call: Call, context: ListingContext): ListedCall {
   // ends, 15 or 75 minutes in, then hour by hour (plans/152, part 3). Once it is over, its end is its real end.
   const noLength = call.payAfter && !finished ? words(language, "small").noLength : null;
   const name = context.otherOf(call);
+  // The money her cents are in, for the line over the calendar, which adds each money by itself (plans/182, part
+  // 12). Named only where it is not US dollars: an amount that names no money is US dollars (`sumByMoney`), so a
+  // call in US dollars is handed over exactly as it always was.
+  const inMoney = call.currency.toLowerCase() === "usd" ? {} : { currency: call.currency };
   return {
     id: call.id,
     startsAt: call.startsAt.toISOString(),
@@ -104,9 +108,9 @@ export function listedCall(call: Call, context: ListingContext): ListedCall {
     finished,
     payment: paymentLine(words(language, "payment-line"), paid, language),
     // (In the call's own money: plans/182, part 6.)
-    ...(earned ? { earned: { text: formatMoney(earned.cents, call.currency), cents: earned.cents, soFar: earned.soFar, line: earnedLine(formatMoney(earned.cents, call.currency), earned.soFar, language) } } : {}),
+    ...(earned ? { earned: { text: formatMoney(earned.cents, call.currency), cents: earned.cents, soFar: earned.soFar, line: earnedLine(formatMoney(earned.cents, call.currency), earned.soFar, language), ...inMoney } } : {}),
     ...(parts && unsettled(parts) ? { moneyOpen: true } : {}),
-    ...(scheduledCents > 0 ? { scheduled: { cents: scheduledCents } } : {}),
+    ...(scheduledCents > 0 ? { scheduled: { cents: scheduledCents, ...inMoney } } : {}),
     // Only ever set for a call this person hosts that is not over: `customerDetailsFor` answers for no other.
     // (Not even an empty place for it on any other call: nothing about a customer is named where there is nothing to say.)
     ...(!finished && aboutOf.has(call.id) ? { about: aboutOf.get(call.id)!.details } : {}),

@@ -7,6 +7,9 @@
  * Connect's fee and after any refund that has gone through. It is not what she can collect: that
  * depends on what she has collected already, and the collection charge comes off there.
  */
+// (From this folder alone: the phone app's bundler reads it. See mobile/metro.config.js.)
+import { sumByMoney, type MoneySum } from "./money";
+
 export type MoneyPart = {
   /** The payment's state: awaiting_payment, held, charged or closed_uncharged. */
   status: string;
@@ -65,4 +68,22 @@ export function scheduledFrom(parts: ComingPart[], finished: boolean): number {
     if (part.status === "awaiting_payment" && !part.payAfter && !finished) return sum + part.bookedShareCents;
     return sum;
   }, 0);
+}
+
+/**
+ * What a host earned from each person, put together from one row for each person and money
+ * (plans/182-a-hosts-own-currency.md, rule 4; part 12): the amounts are added up in each money by itself, never
+ * across two, so a person she earned from in two moneys has two sums. The time the two talked is one sum over all
+ * of the person's rows, and a call is counted once however many of those rows name it (`callIds`: the calls the
+ * two were in; one call can be paid in two moneys). People stay in the order they first come in.
+ */
+export function earnedByPerson(rows: ReadonlyArray<{ customerId: string; currency: string; cents: number; togetherSeconds: number; callIds: readonly string[] }>): Array<{ customerId: string; sums: MoneySum[]; togetherSeconds: number; calls: number }> {
+  const ofPerson = new Map<string, Array<(typeof rows)[number]>>();
+  for (const row of rows) ofPerson.set(row.customerId, [...(ofPerson.get(row.customerId) ?? []), row]);
+  return [...ofPerson].map(([customerId, own]) => ({
+    customerId,
+    sums: sumByMoney(own),
+    togetherSeconds: own.reduce((sum, row) => sum + row.togetherSeconds, 0),
+    calls: new Set(own.flatMap((row) => row.callIds)).size,
+  }));
 }

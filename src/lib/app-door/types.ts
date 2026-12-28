@@ -250,12 +250,14 @@ export type AppCall = {
    * What the call earned its host: only for a finished call this person hosted, once something of it is charged.
    * `line`: the row's sentence about it, whole, in the asker's language, "You earned $38.04" (plans/171, part 3,
    * piece 3s); a server from before sends none, and the row then shows the amount alone.
+   * `currency`: the money the cents are in, sent only where it is not US dollars (plans/182, part 12); cents that
+   * name no money are US dollars. The app adds the line over the calendar up in each money by itself.
    */
-  earned?: { text: string; cents: number; soFar: boolean; line?: string };
+  earned?: { text: string; cents: number; soFar: boolean; line?: string; currency?: string };
   /** For a finished call this person hosted: part of its money is not settled yet. (Read by apps from before plans/95.) */
   moneyOpen?: true;
-  /** For a call this person hosts: her share of what is held or booked for it and not charged yet, "scheduled" in the line over the calendar (plans/95-calendar-week-line.md). Only there while it is more than nothing. */
-  scheduled?: { cents: number };
+  /** For a call this person hosts: her share of what is held or booked for it and not charged yet, "scheduled" in the line over the calendar (plans/95-calendar-week-line.md). Only there while it is more than nothing. `currency`: as for `earned`. */
+  scheduled?: { cents: number; currency?: string };
   /** Only ever on a call this person hosts that is not over. */
   about?: AppAbout;
 };
@@ -620,6 +622,17 @@ export type AppHome = {
     cut: boolean;
     most: number;
     allTimeCents: number;
+    /**
+     * "All time" already written, every money's sum by itself ("$80.00 + A$40.00"): sent only for a host who earned
+     * in another money than US dollars (plans/182, part 12), and said in place of `allTimeCents`, which is then her
+     * US dollars alone. Left out for everyone else, and by a server from before that part.
+     */
+    allTimeText?: string;
+    /**
+     * The money of her price today, which stands first where the line over the calendar adds up two moneys. Sent
+     * only where it is not US dollars: without it US dollars stand first.
+     */
+    currency?: string;
     /** Her reminders of the days around the day in view (plans/159, part 3). Left out by a server from before it; not read by an app from before it. */
     reminders?: AppReminder[];
     /** She can make a reminder on this calendar: a host. Left out, or false, for everybody else. */

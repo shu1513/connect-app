@@ -7,6 +7,7 @@
  */
 import { plainDaySaid, sentenceLanguage } from "@/lib/home/day-names";
 import { countSaid, INSIGHTS_ENGLISH, INSIGHTS_WORDS, talkSaid, type InsightsSaid } from "@/lib/home/insights-words";
+import { sumByMoney, type MoneySum } from "@/lib/home/money";
 import { dayOf } from "@/lib/home/rules";
 import { say } from "@/lib/home/say";
 
@@ -71,10 +72,38 @@ export function graphMoments(now: Date, timeZone: string): { from: Date; before:
  * Her customers of the graph's days in one of their two orders (part 7): by what she earned from them, or by how
  * long they talked; the other number decides between two who are level, then the name, and between two of one
  * name and the same numbers their account's id: the order never depends on how the database handed them over.
+ *
+ * A host who earned in two moneys (plans/182-a-hosts-own-currency.md, rule 4; part 12): cents of two moneys are
+ * never added and never compared, and no exchange rate is used. `cents` is what she earned from the person in the
+ * money of her price today, and that decides first, the largest first; `otherCents` are the amounts in her other
+ * moneys, the same moneys in the same order for everyone, and decide between two who are level in the first.
  */
-export function customerOrder<T extends { id: string; name: string; cents: number; seconds: number }>(customers: readonly T[], by: "earned" | "time"): T[] {
-  const [first, then] = by === "earned" ? (["cents", "seconds"] as const) : (["seconds", "cents"] as const);
-  return [...customers].sort((a, b) => b[first] - a[first] || b[then] - a[then] || a.name.localeCompare(b.name, "en") || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+export function customerOrder<T extends { id: string; name: string; cents: number; seconds: number; otherCents?: readonly number[] }>(customers: readonly T[], by: "earned" | "time"): T[] {
+  const others = (a: T, b: T): number => {
+    const [mine, theirs] = [a.otherCents ?? [], b.otherCents ?? []];
+    for (let at = 0; at < Math.max(mine.length, theirs.length); at++) if ((theirs[at] ?? 0) !== (mine[at] ?? 0)) return (theirs[at] ?? 0) - (mine[at] ?? 0);
+    return 0;
+  };
+  const money = (a: T, b: T): number => b.cents - a.cents || others(a, b);
+  const time = (a: T, b: T): number => b.seconds - a.seconds;
+  return [...customers].sort((a, b) => (by === "earned" ? money(a, b) || time(a, b) : time(a, b) || money(a, b)) || a.name.localeCompare(b.name, "en") || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/**
+ * The moneys those people's amounts are in, each once: the money of her price today first, the others by their
+ * letters (the order `sumByMoney` gives, asked here with one for each amount so that no money falls away).
+ */
+export function moneysOf(sums: ReadonlyArray<readonly MoneySum[]>, first: string): string[] {
+  return sumByMoney(sums.flat().map(({ currency }) => ({ currency, cents: 1 })), first).map((one) => one.currency);
+}
+
+/**
+ * One person's amounts as `customerOrder` reads them: `cents` in the first of her moneys, `otherCents` in each of
+ * the others, nothing where the person paid nothing in a money. A host with one money has no `otherCents` at all.
+ */
+export function orderCents(sums: readonly MoneySum[], moneys: readonly string[]): { cents: number; otherCents?: number[] } {
+  const [cents = 0, ...otherCents] = moneys.map((code) => sums.find((one) => one.currency === code)?.cents ?? 0);
+  return otherCents.length > 0 ? { cents, otherCents } : { cents };
 }
 
 /**

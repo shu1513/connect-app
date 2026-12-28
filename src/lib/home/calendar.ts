@@ -5,7 +5,7 @@
  * browser or only a server has: the time zone and the first day of the week are handed in.
  */
 // (From this folder, which the phone app's bundler reads: never from a file outside it. See mobile/metro.config.js.)
-import { moneyText } from "./money";
+import { moneysText, moneyText, sumByMoney, type MoneySum } from "./money";
 import { dayOf } from "./rules";
 
 export const CALENDAR = {
@@ -265,24 +265,47 @@ export function asksByTime(requests: Array<{ startsAt: Date; endsAt: Date }>, ar
     .map(([startsAt, one]) => ({ startsAt: new Date(startsAt).toISOString(), endsAt: new Date(one.endsAt).toISOString(), count: one.count }));
 }
 
-/** What the calls she hosts in the days in view come to: how many, whether all of them are over, what they earned, and what is still to come. */
-export type HostedTotal = { calls: number; over: boolean; earnedCents: number; scheduledCents: number };
+/**
+ * What the calls she hosts in the days in view come to: how many, whether all of them are over, what they earned,
+ * and what is still to come. The calls are counted once; the two amounts are added up in each money by itself
+ * (plans/182-a-hosts-own-currency.md, rule 4; part 12), so each is a list: one sum for nearly everyone, two for a
+ * host who has calls in two moneys, and none for an amount that is nothing.
+ */
+export type HostedTotal = { calls: number; over: boolean; earned: MoneySum[]; scheduled: MoneySum[] };
 
 /**
  * The numbers of the line over the calendar (plans/43, decision 9, and plans/95-calendar-week-line.md): the calls
  * this person hosts among the calls given (the ones in view, each once), over or not, what the finished ones earned
  * together, and what is still to come ("scheduled": held or booked, not charged yet). Null when she hosts none of
  * them. A cancelled call is never among the calls given.
+ *
+ * Cents of two moneys are never added (plans/182, part 12): each call's amounts are in the money it names (US
+ * dollars when it names none), and `first` is the money of her price today, which stands first of two (US dollars
+ * when none is named, as the phone apps' door leaves it out for a price in US dollars).
  */
-export function hostedTotal(calls: Array<{ hosting: boolean; finished: boolean; earned?: { cents: number }; scheduled?: { cents: number } }>): HostedTotal | null {
+export function hostedTotal(
+  calls: Array<{ hosting: boolean; finished: boolean; earned?: { cents: number; currency?: string }; scheduled?: { cents: number; currency?: string } }>,
+  first?: string | null,
+): HostedTotal | null {
   const hosted = calls.filter((call) => call.hosting);
   if (hosted.length === 0) return null;
   return {
     calls: hosted.length,
     over: hosted.every((call) => call.finished),
-    earnedCents: hosted.reduce((sum, call) => sum + (call.earned?.cents ?? 0), 0),
-    scheduledCents: hosted.reduce((sum, call) => sum + (call.scheduled?.cents ?? 0), 0),
+    earned: sumByMoney(hosted.flatMap((call) => call.earned ?? []), first ?? "usd"),
+    scheduled: sumByMoney(hosted.flatMap((call) => call.scheduled ?? []), first ?? "usd"),
   };
+}
+
+/**
+ * "All time" as the calendar is handed it, on the website and in the phone apps alike (plans/182, part 12).
+ * `allTimeCents` is what it always was for a host with US dollars alone: her US dollars, in cents. Only where she
+ * earned in another money too is `allTimeText` there: every money's sum, already written ("$80.00 + A$40.00"),
+ * which the line then says in place of the number.
+ */
+export function allTimeHanded(sums: readonly MoneySum[]): { allTimeCents: number; allTimeText?: string } {
+  const allTimeCents = sums.find((one) => one.currency === "usd")?.cents ?? 0;
+  return sums.some((one) => one.currency !== "usd") ? { allTimeCents, allTimeText: moneysText(sums) } : { allTimeCents };
 }
 
 // (The words of that line are whole sentences of the area "host-calendar" since plans/171, piece 3s: `weekLine` in

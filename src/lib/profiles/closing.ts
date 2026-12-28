@@ -48,6 +48,8 @@ export async function closeAccount(input: {
    * comes off, a fixed reason, and the deletion's own email in place of the closing's. The founder's closing never passes it.
    */
   byOwner?: boolean;
+  /** With `byOwner`, for a host: she has, or will have, earnings in another money than US dollars, so the deletion's email names the collection charge without a figure (plans/182, part 12). */
+  otherMoney?: boolean;
 }): Promise<{ callsNotEnded: number }> {
   const now = new Date();
   const reason = input.byOwner ? DELETED_BY_OWNER : input.reason;
@@ -106,7 +108,7 @@ export async function closeAccount(input: {
     await tx.delete(schema.postRequestDays).where(eq(schema.postRequestDays.hostId, input.userId));
     await tx.delete(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, input.userId));
     if (input.byOwner) {
-      await queueEmail(tx, { to: closed[0].email, ...deletedEmail({ name: closed[0].name, reference: input.userId, supportEmail: SUPPORT_EMAIL, photoDeleted, host: hostProfile.length > 0 }, deletingEmailSaid(language)), key: `account-deleted:${input.userId}` });
+      await queueEmail(tx, { to: closed[0].email, ...deletedEmail({ name: closed[0].name, reference: input.userId, supportEmail: SUPPORT_EMAIL, photoDeleted, host: hostProfile.length > 0, otherMoney: input.otherMoney }, deletingEmailSaid(language)), key: `account-deleted:${input.userId}` });
     }
   });
   // The account is closed from here on, whatever happens next. First what keeps people safe (requests and

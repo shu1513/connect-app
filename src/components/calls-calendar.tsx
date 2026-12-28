@@ -161,6 +161,8 @@ export function CallsCalendar({
   nextId,
   cut,
   allTimeCents,
+  allTimeText,
+  currency,
   findHost,
   callComing,
   notice,
@@ -186,8 +188,12 @@ export function CallsCalendar({
   /** The call whose card is shown above, if one is. */
   nextId: string | null;
   cut: boolean;
-  /** Everything she has earned as a host, in cents: "All time" in the line over the calendar (plans/95-calendar-week-line.md). Nothing for someone who never hosted. */
+  /** Everything she has earned as a host, in cents: "All time" in the line over the calendar (plans/95-calendar-week-line.md). Nothing for someone who never hosted. Her US dollars alone (plans/182, part 12). */
   allTimeCents: number;
+  /** The same already written, only for a host who earned in another money too: every money's sum, "$80.00 + A$40.00" (`allTimeHanded`). The line says it in place of the number. */
+  allTimeText?: string;
+  /** The money of her price today: of two moneys in the line over the days, it stands first. None for someone who is no host. */
+  currency?: string | null;
   /** The full address of her own page, for a host who has a link to share; null for everybody else. */
   /** Whether the box of an empty week has the button "Find a host": not for a host with a page to share, whose box says only "Nothing booked this week". */
   findHost: boolean;
@@ -361,7 +367,8 @@ export function CallsCalendar({
   const here = day ? `/?day=${day}` : "/";
   // The line over the calendar (plans/95): what the calls she hosts in these days earned and are still to bring, and
   // everything she has earned as a host. Nothing to say for someone who hosts none of them and never earned anything.
-  const line = weekLine(hostWords, hostedTotal(inView), { days: columns, holdsToday: days.includes(today) }, allTimeCents, cut, language);
+  // Each money is added up by itself (plans/182, part 12): a host with calls in two reads "$80.00 + A$40.00 earned".
+  const line = weekLine(hostWords, hostedTotal(inView, currency), { days: columns, holdsToday: days.includes(today) }, allTimeText ?? allTimeCents, cut, language);
   const dayName = (one: string, long = false, written = locale) => plain(one).toLocaleDateString(written, { weekday: long ? "long" : "short", day: "numeric", ...(long ? { month: "long" } : {}), timeZone: "UTC" });
   // Made once for all the blocks: a week can hold hundreds.
   const hourAndMinute = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: zone });

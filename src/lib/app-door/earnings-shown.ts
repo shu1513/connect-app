@@ -13,6 +13,7 @@ import type { Earning } from "@/lib/payments/collect";
 import type { Payment } from "@/db/schema";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { isRefusalOf, type Refusal } from "@/lib/home/refusal";
+import { sumByMoney, type MoneySum } from "@/lib/home/money";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { COLLECT_REFUSALS } from "@/lib/payments/collect-refusals";
 import { EARNINGS_IN_ENGLISH, withSlots, type EarningsSaid } from "@/lib/payments/earnings-lines";
@@ -82,25 +83,23 @@ function reasonOf(one: Earning, disputes: ReadonlyMap<string, DisputeOfShare>, w
 
 /**
  * The two totals of a host's unsent shares: everything that is ready, and everything that is not
- * ready yet. Of each share only the amount is read, whatever it came from. The earnings screen and
- * the screen before deleting an account both show these, so they are added in this one place.
+ * ready yet. Of each share only the amount and the money of its payment are read, whatever it came from. The
+ * screen before deleting an account shows these.
+ *
+ * Each total is added up in each money by itself, never across two (plans/182, rule 4; part 12): nearly every host
+ * has one sum in each, a host who moved can have two. `first`: the money of her price today, which stands first.
+ * A total of nothing is an empty list.
  */
-export function totalsOf(earnings: readonly Pick<Earning, "shareCents" | "heldBack">[]): { readyCents: number; waitingCents: number } {
-  const totals = { readyCents: 0, waitingCents: 0 };
-  for (const one of earnings) {
-    if (one.heldBack === null) totals.readyCents += one.shareCents;
-    else totals.waitingCents += one.shareCents;
-  }
-  return totals;
+export function totalsOf(earnings: readonly { shareCents: number; heldBack: Earning["heldBack"]; payment: { currency: string } }[], first?: string | null): { ready: MoneySum[]; waiting: MoneySum[] } {
+  const amountsOf = (shares: typeof earnings) => sumByMoney(shares.map((one) => ({ cents: one.shareCents, currency: one.payment.currency })), first);
+  return { ready: amountsOf(earnings.filter((one) => one.heldBack === null)), waiting: amountsOf(earnings.filter((one) => one.heldBack !== null)) };
 }
 
+// (The earnings screen itself writes its totals from the shares, each money by itself, since plans/182, part 9:
+// `sharesText`. So no total in cents is handed on from here any more: one number could only be a sum across moneys.)
 export type SharesShown = {
-  /** Everything that is ready, whatever it came from: one collection sends it all. */
-  readyCents: number;
   /** What the ready amount is made of, for its caption: calls by their count, then the two groups by name alone. */
   from: string[];
-  /** Everything that is not ready yet. */
-  waitingCents: number;
   /** A line for each call's share and each expired month, then one line for all other earnings together. */
   lines: AppEarningsLine[];
 };
@@ -117,7 +116,7 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
   const { names, reasons, written } = said.line;
   /** One line whole: the name of what the money is for, its amount, and the reason. */
   const line = (what: AppPart[], one: Earning): AppPart[] => withSlots(said.line.frame(shareText(one.shareCents, one.payment.currency, one.own)), { what, why: reasonOf(one, disputes, when, said) });
-  const shown: SharesShown = { ...totalsOf(earnings), from: [], lines: [] };
+  const shown: SharesShown = { from: [], lines: [] };
   // Calls, not payments: a call that was made longer has two payments and is one call.
   const readyCalls = new Set<string>();
   let readyExpired = false;

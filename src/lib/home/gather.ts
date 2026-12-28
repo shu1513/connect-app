@@ -45,6 +45,7 @@ import type { NotLately } from "@/lib/home/not-lately";
 import { customerDetailsFor } from "@/lib/home/customer-details";
 import { earnedAllTime } from "@/lib/home/earned-all-time";
 import { listedCall } from "@/lib/home/list-calls";
+import { sumByMoney } from "@/lib/home/money";
 import { paymentsByCall } from "@/lib/home/payment-line";
 import { HOME, nextCall, notOver, urgent } from "@/lib/home/rules";
 import { requestEndedSaid, requestStandingName, requestWords } from "@/lib/home/words";
@@ -179,7 +180,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedAllTimeCents, followerCount, waitingCount, reminders, lately, nowForYou, followUps, refundRows, autoRefundRows] = await Promise.all([
+  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedByMoney, followerCount, waitingCount, reminders, lately, nowForYou, followUps, refundRows, autoRefundRows] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
@@ -193,7 +194,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
       now,
     ),
     // This person's own host profile, for the shortcuts: only whether there is one, where it is, and how it stands.
-    db.select({ handle: schema.hostProfiles.handle, status: schema.hostProfiles.status, hidden: schema.hostProfiles.hidden }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id)),
+    // And the money of her price today: of two moneys in a total, it stands first (plans/182, part 12).
+    db.select({ handle: schema.hostProfiles.handle, status: schema.hostProfiles.status, hidden: schema.hostProfiles.hidden, priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id)),
     memberTimeOf(user.id, now),
     // Her notes with a date (plans/69, decision 3) for the days the calendar was loaded for. A note's day is a plain
     // day, so the stretch is read as days: whatever the viewer's time zone, the days in view lie inside it.
@@ -323,8 +325,12 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     day,
     /** More calls touch the days in view than are shown. */
     cut,
-    /** Everything this person has earned as a host, in cents: "All time" in the line over the calendar (plans/95). */
-    earnedAllTimeCents,
+    /**
+     * Everything this person has earned as a host: "All time" in the line over the calendar (plans/95). Added up in
+     * each money by itself, the money of her price today first (plans/182, part 12): one sum for nearly everyone,
+     * none for someone who never earned.
+     */
+    earnedAllTime: sumByMoney(earnedByMoney, ownProfile?.priceCurrency),
     /** How many people follow this person as a host: for the link in the line "Hosting" (plans/98-your-followers.md). */
     followerCount,
     /** How many people wait for a time with this person as a host: for the link in the line "Hosting" (plans/149). */

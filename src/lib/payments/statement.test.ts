@@ -5,7 +5,7 @@ vi.mock("@/db", () => ({ db: {}, schema: {} }));
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { basedInLine as basedInLineIn, buildStatement, COLUMNS, columnTitle, dayOfYearSaid, meaningValues, paidRowSaid, plainDollars, readYear, sourcesShown, statementCsv as statementCsvIn, type Move, type Source, type Statement, type StatementLine } from "./statement";
+import { basedInLine as basedInLineIn, buildStatement, COLUMNS, columnTitle, dayOfYearSaid, meaningValues, paidRowSaid, plainDollars, readYear, sourcesShown, statementCsv as statementCsvIn, statementsByMoney, statementsCsv, type Move, type Source, type Statement, type StatementLine } from "./statement";
 import { STATEMENT_WORDS } from "./statement-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { say } from "@/lib/home/say";
@@ -18,7 +18,7 @@ import { AREAS, type Area } from "@/words/areas";
 const statementCsv = (statement: Statement) => statementCsvIn(statement, STATEMENT_WORDS, "en");
 const basedInLine = (moves: readonly Move[]) => basedInLineIn(STATEMENT_WORDS, moves, "en");
 
-const line = (kind: string, amountCents: number, at: string, source: Source = "call"): StatementLine => ({ kind, amountCents, at: new Date(at), source });
+const line = (kind: string, amountCents: number, at: string, source: Source = "call", currency: string = "usd"): StatementLine => ({ kind, amountCents, at: new Date(at), source, currency });
 
 describe("a host's yearly statement", () => {
   it("keeps what was sent as it was, and shows what went back in a column of its own, in the month it was recorded", () => {
@@ -170,6 +170,74 @@ describe("the file and the year", () => {
     expect(readYear("20261", 2026, 2027)).toBeNull();
     expect(readYear(["2026", "2027"], 2026, 2027)).toBeNull();
     expect(readYear(undefined, 2026, 2027)).toBeNull();
+  });
+});
+
+// plans/182, rule 4; part 12: amounts of two moneys are never added. Tom's price was in Australian dollars until he
+// moved in June, and is in US dollars since.
+describe("a host with two moneys has a statement for each (plans/182, part 12)", () => {
+  const toms = [
+    line("customer_charge", 12000, "2026-03-10T12:00:00Z", "call", "aud"),
+    line("platform_fee", 1200, "2026-03-10T12:00:00Z", "call", "aud"),
+    line("host_share", 10800, "2026-03-10T12:00:00Z", "call", "aud"),
+    line("customer_charge", 30000, "2026-08-04T10:00:00Z"),
+    line("platform_fee", 3000, "2026-08-04T10:00:00Z"),
+    line("host_share", 27000, "2026-08-04T10:00:00Z"),
+    line("customer_charge", 1000, "2026-09-01T10:00:00Z", "tip", "aud"),
+    // (Another year's line, in a third money, is no part of this year.)
+    line("customer_charge", 999, "2027-01-01T00:00:00Z", "call", "nzd"),
+  ];
+  const usdOnly = [line("customer_charge", 5000, "2026-03-10T12:00:00Z"), line("customer_refund", -500, "2026-04-01T12:00:00Z")];
+
+  it("US dollars alone: one statement, the very one there always was", () => {
+    expect(statementsByMoney(usdOnly, 2026)).toEqual([{ currency: "usd", statement: buildStatement(usdOnly, 2026) }]);
+    expect(statementsByMoney(usdOnly, 2026, "usd")).toEqual([{ currency: "usd", statement: buildStatement(usdOnly, 2026) }]);
+    // A year with nothing in it: one empty statement, in the money of her price today (US dollars when none is named).
+    expect(statementsByMoney(usdOnly, 2027)).toEqual([{ currency: "usd", statement: buildStatement([], 2027) }]);
+    expect(statementsByMoney([], 2026, "aud")).toEqual([{ currency: "aud", statement: buildStatement([], 2026) }]);
+  });
+
+  it("each money is added by itself, the money of her price today first, and no cent of one is in the other", () => {
+    const [first, second, ...more] = statementsByMoney(toms, 2026, "usd");
+    expect(more).toEqual([]);
+    expect([first.currency, second.currency]).toEqual(["usd", "aud"]);
+    expect(first.statement.total).toMatchObject({ paidCents: 30000, feesCents: 3000, shareCents: 27000 });
+    expect(first.statement.paidBy).toEqual({ call: 30000, membership: 0, contribution: 0, tip: 0 });
+    expect(second.statement.total).toMatchObject({ paidCents: 13000, feesCents: 1200, shareCents: 10800 });
+    expect(second.statement.paidBy).toEqual({ call: 12000, membership: 0, contribution: 0, tip: 1000 });
+    expect([second.statement.months[2].paidCents, second.statement.months[7].paidCents, first.statement.months[7].paidCents, first.statement.months[2].paidCents]).toEqual([12000, 0, 30000, 0]);
+    // Before he moved, the same lines read with Australian dollars first.
+    expect(statementsByMoney(toms, 2026, "aud").map((one) => one.currency)).toEqual(["aud", "usd"]);
+    // The next year holds the third money alone.
+    expect(statementsByMoney(toms, 2027, "usd").map((one) => one.currency)).toEqual(["nzd"]);
+    // A money in which nothing moved (a hold that was let go) has no table of noughts.
+    expect(statementsByMoney([...usdOnly, line("hold_released", 5000, "2026-02-01T00:00:00Z", "call", "aud")], 2026).map((one) => one.currency)).toEqual(["usd"]);
+  });
+
+  it("the file: US dollars alone is the old file to the byte; otherwise each money is a block under its three capital letters", () => {
+    expect(statementsCsv(statementsByMoney(usdOnly, 2026), STATEMENT_WORDS, "en")).toBe(statementCsv(buildStatement(usdOnly, 2026)));
+    expect(statementsCsv(statementsByMoney([], 2026), STATEMENT_WORDS, "en")).toBe(statementCsv(buildStatement([], 2026)));
+
+    const both = statementsByMoney(toms, 2026, "usd");
+    const file = statementsCsv(both, STATEMENT_WORDS, "en");
+    const lines = file.split("\r\n");
+    // What the old file held after its first line, once for each money.
+    const blockOf = (statement: Statement) => statementCsv(statement).split("\r\n").slice(1);
+    expect(lines).toEqual([statementCsv(both[0].statement).split("\r\n")[0], "USD", ...blockOf(both[0].statement), "AUD", ...blockOf(both[1].statement)]);
+    expect(lines[1]).toBe("USD");
+    expect(lines[10]).toBe("August,300.00,0.00,0.00,30.00,0.00,270.00,0.00,0.00,0.00");
+    expect(lines[15]).toBe("Year 2026,300.00,0.00,0.00,30.00,0.00,270.00,0.00,0.00,0.00");
+    expect(lines.slice(21, 24)).toEqual(["", "AUD", lines[2]]);
+    expect(lines[26]).toBe("March,120.00,0.00,0.00,12.00,0.00,108.00,0.00,0.00,0.00");
+    expect(lines[36]).toBe("Year 2026,130.00,0.00,0.00,12.00,0.00,108.00,0.00,0.00,0.00");
+    expect(lines.slice(38)).toEqual(['"Paid by customers in 2026, by what it was paid for"', '"Calls paid by card",120.00', '"Membership months",0.00', '"Tips, as the customers paid them (the payment fee is part of it)",10.00', ""]);
+    // No line adds the two: 430.00 stands nowhere.
+    expect(file).not.toContain("430.00");
+
+    // A host with Australian dollars alone: one block, and its line says the money, since a plain number cannot.
+    const aud = statementsCsv(statementsByMoney(toms.filter((one) => one.currency === "aud"), 2026, "aud"), STATEMENT_WORDS, "en").split("\r\n");
+    expect(aud.slice(0, 2)).toEqual([lines[0], "AUD"]);
+    expect(aud.slice(2)).toEqual(lines.slice(23));
   });
 });
 

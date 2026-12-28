@@ -17,7 +17,6 @@
  */
 import "server-only";
 import type { Language } from "@/lib/home/languages";
-import { formatMoney } from "@/lib/payments/access";
 import { earningsSentence, fourteenLines, generalSentences, happensNow } from "@/lib/profiles/delete-lines";
 import { deleteSaidIn } from "@/lib/profiles/delete-said";
 import { deleteOwnAccount, whatDeletingDoes } from "@/lib/profiles/deleting";
@@ -30,7 +29,7 @@ import type { AppDeleteAccount } from "./types";
 export async function deleteAccountFor(person: { id: string; twoFactorEnabled: boolean }, language: Language, now: Date = new Date()): Promise<AppDeleteAccount> {
   const { said, member } = deleteSaidIn(language);
   const what = await whatDeletingDoes(person.id, now);
-  const earnings = earningsSentence(what, said, formatMoney);
+  const earnings = earningsSentence(what, said);
   return {
     title: said.title,
     lead: said.lead,

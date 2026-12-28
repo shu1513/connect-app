@@ -18,7 +18,7 @@ import { aboutWaiting, byTime, regularsFirst, type WaitingAbout } from "@/lib/bo
 import { roomOpensAt } from "@/lib/calls";
 import { FOLLOW } from "@/lib/follows/rules";
 import { weekFor } from "@/lib/follows/week-rules";
-import { CALENDAR } from "@/lib/home/calendar";
+import { allTimeHanded, CALENDAR } from "@/lib/home/calendar";
 import { gatherHome } from "@/lib/home/gather";
 import { notPaidYet } from "@/lib/home/payment-line";
 import { HOME } from "@/lib/home/rules";
@@ -81,9 +81,13 @@ export function callFor(call: ListedCall, /** Whether "I host this call" is said
     finished: call.finished,
     payment: call.payment,
     // (`line`: the row's sentence about it, whole, in the asker's language: plans/171, piece 3s.)
-    ...(call.earned ? { earned: { text: call.earned.text, cents: call.earned.cents, soFar: call.earned.soFar, line: call.earned.line } } : {}),
+    // The money of the cents goes with them where it is not US dollars (plans/182, part 12): the app adds the line
+    // over the calendar up on the phone, each money by itself. A copy of the app from before this part does not read
+    // it and still adds the cents of two moneys into one sum, written as US dollars. That cannot be mended from
+    // here: turning such copies away is part 14 (./gate.ts).
+    ...(call.earned ? { earned: { text: call.earned.text, cents: call.earned.cents, soFar: call.earned.soFar, line: call.earned.line, ...(call.earned.currency ? { currency: call.earned.currency } : {}) } } : {}),
     ...(call.moneyOpen ? { moneyOpen: true as const } : {}),
-    ...(call.scheduled ? { scheduled: { cents: call.scheduled.cents } } : {}),
+    ...(call.scheduled ? { scheduled: { cents: call.scheduled.cents, ...(call.scheduled.currency ? { currency: call.scheduled.currency } : {}) } } : {}),
     ...(call.about
       ? { about: { words: call.about.words, idConfirmed: call.about.idConfirmed, member: call.about.member, callsBefore: call.about.callsBefore, lastCallAt: call.about.lastCallAt, note: call.about.note, firstCallAt: call.about.firstCallAt, ownPhotoId: call.about.ownPhotoId, person: askerId && call.about.personId ? contactKey(askerId, call.about.personId) : null, latestNote: call.about.latestNote } }
       : {}),
@@ -220,7 +224,13 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
       most: CALENDAR.most,
       // "All time" in the line over the calendar (plans/95): everything she has earned as a host, as one sum. A tip or a
       // project's money is counted in and never named, as in her totals on the earnings screen (earnings-shown.ts).
-      allTimeCents: home.earnedAllTimeCents,
+      // Two moneys are never added (plans/182, part 12). `allTimeCents` is her US dollars alone, which is all a host
+      // with US dollars has, and what a copy of the app from before this part goes on writing. Where she earned in
+      // another money too, `allTimeText` is every money's sum already written, and the app of today says that.
+      ...allTimeHanded(home.earnedAllTime),
+      // The money of her price today, which stands first of two in the line the app adds up. Named only where it
+      // is not US dollars: without it the app puts US dollars first.
+      ...(home.ownProfile && home.ownProfile.priceCurrency.toLowerCase() !== "usd" ? { currency: home.ownProfile.priceCurrency } : {}),
     },
     // "Upcoming calls" and "My requests", as on the website's home page (plans/141), field by field.
     upcoming: {

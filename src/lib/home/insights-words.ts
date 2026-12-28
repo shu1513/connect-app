@@ -27,7 +27,7 @@ import { HOST_CALENDAR_WORDS } from "./host-calendar-words";
 import { cardRow, HOST_CARD_WORDS } from "./host-card-words";
 import { ENGLISH, type Language } from "./languages";
 import { LENGTH_WORDS, lengthSaid } from "./length-words";
-import { moneyText } from "./money";
+import { moneysText, moneyText, type MoneySum } from "./money";
 import { say } from "./say";
 import { sentenceParts, type SentencePart } from "./sentence-parts";
 
@@ -163,9 +163,21 @@ export function talkedParts(seconds: number, said: InsightsSaid = INSIGHTS_ENGLI
   return amount === null ? null : sentenceParts(said.words.talked, { amount }, {}, said.language);
 }
 
-/** "$412.50 earned", the amount to stand out. Null for nothing: never "$0.00 earned". */
-export function earnedParts(cents: number, said: InsightsSaid = INSIGHTS_ENGLISH): SentencePart[] | null {
-  return cents > 0 ? sentenceParts(said.words.earned, { amount: moneyText(cents) }, {}, said.language) : null;
+/**
+ * What she earned as it is written, for the place of the one amount in a sentence: "$412.50", and for a host who
+ * earned in two moneys "$80.00 + A$40.00" (plans/182-a-hosts-own-currency.md, rule 4; part 12: each money added up
+ * by itself, in the order the list comes in). A number is US-dollar cents. Null for nothing: a sum that is not
+ * above nothing is never written.
+ */
+export function earnedAmount(earned: number | readonly MoneySum[]): string | null {
+  const sums = (typeof earned === "number" ? [{ currency: "usd", cents: earned }] : earned).filter((one) => one.cents > 0);
+  return sums.length > 0 ? moneysText(sums) : null;
+}
+
+/** "$412.50 earned", the amount to stand out. Null for nothing: never "$0.00 earned". `earned`: US-dollar cents, or her sums by money. */
+export function earnedParts(earned: number | readonly MoneySum[], said: InsightsSaid = INSIGHTS_ENGLISH): SentencePart[] | null {
+  const amount = earnedAmount(earned);
+  return amount === null ? null : sentenceParts(said.words.earned, { amount }, {}, said.language);
 }
 
 /** "Talked: 9 hours 30 minutes in your calls." Null with nothing to say. */
@@ -174,8 +186,9 @@ export function aboutTalkedSaid(seconds: number, said: InsightsSaid = INSIGHTS_E
   return amount === null ? null : say(said.words.aboutTalked, { amount }, said.language);
 }
 
-/** "Earned: $897.75 received in these 30 days, after fees." */
-export const aboutEarnedSaid = (cents: number, days: number, said: InsightsSaid = INSIGHTS_ENGLISH): string => say(said.words.aboutEarned, { amount: moneyText(cents), days }, said.language);
+/** "Earned: $897.75 received in these 30 days, after fees." `earned`: US-dollar cents, or her sums by money ("Earned: $80.00 + A$40.00 received …"). */
+export const aboutEarnedSaid = (earned: number | readonly MoneySum[], days: number, said: InsightsSaid = INSIGHTS_ENGLISH): string =>
+  say(said.words.aboutEarned, { amount: typeof earned === "number" ? moneyText(earned) : moneysText(earned), days }, said.language);
 
 /** "9 calls", under a name of "People I talked with". */
 export const callsSaid = (count: number, said: InsightsSaid = INSIGHTS_ENGLISH): string => say(said.words.customers.calls, { count }, said.language);

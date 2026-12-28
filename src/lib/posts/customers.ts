@@ -8,17 +8,22 @@
  * charge. Nothing new is kept for it. Never a closed account or someone with a block between the two, in either
  * direction: such a person is left out before anything about them is returned, as on "People I have talked to".
  *
+ * A host who earned in two moneys (plans/182-a-hosts-own-currency.md, rule 4; part 12): what she earned from a
+ * person is added up in each money by itself and written as both, the money of her price today first ("$80.00 +
+ * A$40.00"). The order "Most earned" goes by the amount in the money of her price today, the largest first, and
+ * between two who are level there by the amount in her other money. No exchange rate is ever used.
+ *
  * Only ever asked for the signed-in person herself: nothing in an address chooses a host.
  */
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { earnedByCustomer } from "@/lib/home/earned-all-time";
-import { callsSaid, earnedParts, INSIGHTS_ENGLISH, talkedParts, type InsightsSaid } from "@/lib/home/insights-words";
-import { moneyText } from "@/lib/home/money";
+import { callsSaid, earnedAmount, earnedParts, INSIGHTS_ENGLISH, talkedParts, type InsightsSaid } from "@/lib/home/insights-words";
+import { sumByMoney } from "@/lib/home/money";
 import type { SentencePart } from "@/lib/home/sentence-parts";
 import { openAndUnblocked, talkedBefore } from "@/lib/people/contacts";
 import { openPhotosOf, photosForHost } from "@/lib/profiles/photo";
-import { customerOrder, graphMoments, talkWords } from "./result-rules";
+import { customerOrder, graphMoments, moneysOf, orderCents, talkWords } from "./result-rules";
 
 export type InsightsCustomer = {
   id: string;
@@ -44,8 +49,13 @@ export type InsightsCustomer = {
   /** "$312.40 earned" and "4 hours 15 minutes talked" as sentences in the reader's language, the amount to stand out. */
   earnedSaid: SentencePart[] | null;
   talkedSaid: SentencePart[] | null;
-  /** What the two orders go by. */
+  /**
+   * What the two orders go by. `cents`: what she earned from this person in the money that stands first for her
+   * (the money of her price today, where anyone on the list paid in it). `otherCents`: the amounts in her other
+   * moneys, the same moneys in the same order for everyone on the list; left out for a host with one money.
+   */
   cents: number;
+  otherCents?: number[];
   seconds: number;
 };
 
@@ -55,8 +65,15 @@ export type InsightsCustomer = {
  */
 export async function insightsCustomersFor(hostId: string, timeZone: string, now: Date, said: InsightsSaid = INSIGHTS_ENGLISH): Promise<InsightsCustomer[]> {
   const { from, before } = graphMoments(now, timeZone);
-  const sums = (await earnedByCustomer(hostId, from, before))
-    .map((one) => ({ ...one, earned: one.cents > 0 ? moneyText(one.cents) : null, talked: talkWords(one.togetherSeconds) }))
+  const [earnedRows, [profile]] = await Promise.all([
+    earnedByCustomer(hostId, from, before),
+    // The money of her price today: of two moneys it stands first, in each amount and in the order (plans/182, part 12).
+    db.select({ priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)),
+  ]);
+  const first = profile?.priceCurrency ?? "usd";
+  const sums = earnedRows
+    .map((one) => ({ ...one, sums: sumByMoney(one.sums, first) }))
+    .map((one) => ({ ...one, earned: earnedAmount(one.sums), talked: talkWords(one.togetherSeconds) }))
     // Someone with neither money nor time to say is not listed (a charge that was given back whole).
     .filter((one) => one.customerId !== hostId && (one.earned || one.talked));
   if (sums.length === 0) return [];
@@ -73,6 +90,8 @@ export async function insightsCustomersFor(hostId: string, timeZone: string, now
   ]);
   const nameOf = new Map(people.map((one) => [one.id, one.name]));
   const isMember = new Set(members.map((one) => one.id));
+  // Her moneys, the money of her price today first: every person's amounts are read in this one order.
+  const moneys = moneysOf(sums.map((one) => one.sums), first);
   return customerOrder(
     sums.flatMap((one) => {
       const name = nameOf.get(one.customerId);
@@ -87,9 +106,9 @@ export async function insightsCustomersFor(hostId: string, timeZone: string, now
         talked: one.talked,
         // A call the two were in, however short: "1 call" also where the time is under half a minute and not said.
         calls: one.calls > 0 ? callsSaid(one.calls, said) : null,
-        earnedSaid: earnedParts(one.cents, said),
+        earnedSaid: earnedParts(one.sums, said),
         talkedSaid: talkedParts(one.togetherSeconds, said),
-        cents: one.cents,
+        ...orderCents(one.sums, moneys),
         seconds: one.togetherSeconds,
       };
     }),

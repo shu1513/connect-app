@@ -293,7 +293,12 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n3b. What he paid (rule 23)");
-    const { paidTo } = await import("../src/lib/people/paid");
+    const { paidTo: paidByMoney } = await import("../src/lib/people/paid");
+    // What one person paid, by money since plans/182, part 12. Everything here is in US dollars: that one amount, or nothing.
+    const paidTo = async (hostId: string, customerId: string): Promise<number> => {
+      const sums = await paidByMoney(hostId, customerId);
+      return sums.length === 0 ? 0 : sums.length === 1 && sums[0].currency === "usd" ? sums[0].cents : NaN;
+    };
     const paidOn = (text: string) => text.match(/data-paid="(\d+)"/)?.[1] ?? null;
     check("nothing paid yet: no such line on his page, and none on Tess's", paidOn(samsPage.text) === null && !samsPage.text.includes("in total") && (await paidTo(maria.id, sam.id)) === 0);
     const noFee = { feePercentBps: 0, feeFixedCents: 0, feeForeignCardBps: 0 };

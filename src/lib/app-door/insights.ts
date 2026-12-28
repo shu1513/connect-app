@@ -68,6 +68,9 @@ export async function insightsFor(person: { id: string; timeZone: string | null;
       ? {
           title: graphTitleSaid(RESULTS.chartDays, said),
           // Part 6: one sum of everything she earned, as "All time" on her home screen; no part of it is named.
+          // (One sum for each money she earned in, plans/182, part 12: `amount` and `said` are then both of them,
+          // "$80.00 + A$40.00", as the server wrote them. The app adds nothing up here, so a copy from before that
+          // part writes them right too.)
           // Her members are counted in it only while the apps show memberships at all. `amount` and `word` are what
           // a copy of the app from before piece 3u writes one after the other, in English; `said` is the part as
           // one sentence in the asker's language.
@@ -119,6 +122,8 @@ export async function insightsFor(person: { id: string; timeZone: string | null;
     graph: one,
     orders: { most: most ? { label: insights.orderMost, posts: most.map(inTwoLines) } : null, newest: { label: insights.orderNewest, posts: posts.map(inTwoLines) } },
     // Part 7: her customers of the graph's days. The word "Member" only while the apps show memberships at all.
+    // (What she earned from each is written by the server, in each money by itself, and the order "Most earned"
+    // is the server's too: plans/182, part 12.)
     customers:
       customers.length > 0
         ? {

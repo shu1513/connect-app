@@ -7,6 +7,7 @@
 import { and, count, desc, eq, gte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "@/db";
+import { moneysText, sumByMoney } from "@/lib/home/money";
 import { unsentEarnings } from "@/lib/payments/collect";
 import { photosForAdmin } from "@/lib/profiles/photo";
 import { callIsOver } from "@/lib/ratings/rules";
@@ -54,8 +55,12 @@ export type HostFacts = {
   accounts: { id: string; network: string; nameKey: string; url: string }[];
   /** The photo she has now, when it can still be removed (one that was removed and reported is not it). */
   photoId: string | null;
-  /** Charged, hers, and not yet sent to her. */
-  notCollectedCents: number;
+  /**
+   * Charged, hers, and not yet sent to her, written out: added up in each money by itself, never across two
+   * (plans/182, rule 4; part 12), the money of her price today first. "$29.36", and for a host with two moneys
+   * "$300.00 + A$120.00".
+   */
+  notCollected: string;
 };
 
 /** The person, or null when no account has that number. */
@@ -94,7 +99,7 @@ export async function personFacts(id: string, now: Date): Promise<PersonFacts | 
       identity: { passed: identity.passed, checkId: identity.checkId, verifiedName: identity.verifiedName },
       accounts,
       photoId: photos.find((photo) => !photo.lockedAt)?.id ?? null,
-      notCollectedCents: earnings.reduce((sum, earning) => sum + earning.shareCents, 0),
+      notCollected: moneysText(sumByMoney(earnings.map((earning) => ({ cents: earning.shareCents, currency: earning.payment.currency })), profile.priceCurrency), profile.priceCurrency),
     };
   }
   return {

@@ -24,6 +24,9 @@ describe("a host's people in English, word for word (plans/171, part 3, piece 3t
   it("what he paid, his page, his calls and his videos name him as he is", () => {
     // One sentence, with the money as everywhere (plans/164, rule 23).
     expect([paidSaid(W, "Sam", 42000, "en"), paidSaid(W, "Sam Rivera", 123456, "en")]).toEqual(["Sam supported me with $420.00 in total", "Sam Rivera supported me with $1,234.56 in total"]);
+    // Someone who paid her in two moneys (plans/182, rule 4; part 12): the same sentence, each money by itself, never one sum of the two.
+    expect(paidSaid(W, "Sam", [{ currency: "usd", cents: 30000 }, { currency: "aud", cents: 12000 }], "en")).toBe("Sam supported me with $300.00 + A$120.00 in total");
+    expect([paidSaid(W, "Sam", [{ currency: "usd", cents: 42000 }], "en"), paidSaid(W, "Sam", [{ currency: "aud", cents: 12000 }], "en")]).toEqual(["Sam supported me with $420.00 in total", "Sam supported me with A$120.00 in total"]);
     expect(pageSaid(W, "Sam", "en")).toBe("Sam's page");
     expect(pastCallsSaid(W, 3, "en")).toBe("Past calls (3)");
     expect(videosTitleSaid(W, "Sam", "en")).toBe("Sam's newest videos");

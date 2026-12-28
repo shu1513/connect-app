@@ -48,7 +48,7 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
     hostIds.length > 0 ? db.select({ id: hostProfiles.userId, name: hostProfiles.displayName }).from(hostProfiles).where(inArray(hostProfiles.userId, hostIds)) : [],
     customerIds.length > 0 ? db.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, customerIds)) : [],
     db.select({ n: count() }).from(bookings).where(and(or(eq(bookings.hostId, userId), eq(bookings.customerId, userId)), eq(bookings.stage, "waiting"))),
-    db.select({ userId: hostProfiles.userId }).from(hostProfiles).where(eq(hostProfiles.userId, userId)),
+    db.select({ userId: hostProfiles.userId, priceCurrency: hostProfiles.priceCurrency }).from(hostProfiles).where(eq(hostProfiles.userId, userId)),
     ownPhotoState(userId),
   ]);
   const hostName = new Map(hostNames.map((row) => [row.id, shownName(row.name)]));
@@ -74,14 +74,15 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
   if (profile) {
     const [[members], earnings, [payout]] = await Promise.all([
       db.select({ n: count() }).from(memberships).where(and(eq(memberships.hostId, userId), ne(memberships.status, "ended"), isNotNull(memberships.since))),
-      // Of each share only the amount, added into the two totals her earnings screen shows.
+      // Of each share only the amount and its money, added into two totals: what is ready, and what is not ready yet.
       unsentEarnings(now, userId),
       // As last recorded (Stripe is not asked for a screen that only reads): what is left can only be sent to an account that is ready.
       db.select({ accountId: schema.hostSettings.stripeAccountId, ready: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId)),
     ]);
     // (By where each amount is, plan 83, part 3, piece 3b: a host who moved between the 33 countries and the six has
     // money in two places, and each must have an account that is ready.)
-    host = { members: members?.n ?? 0, ...totalsOf(earnings), payoutReady: await everyPlaceReady(userId, earnings, Boolean(payout?.accountId && payout.ready)) };
+    // (Each total in each money by itself, the money of her price today first: plans/182, part 12.)
+    host = { members: members?.n ?? 0, ...totalsOf(earnings, profile.priceCurrency), payoutReady: await everyPlaceReady(userId, earnings, Boolean(payout?.accountId && payout.ready)) };
   }
 
   return {
@@ -94,6 +95,17 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
     // Their current photo goes, also when Connect keeps an older one of theirs locked for a report.
     photo: Boolean(photo.photo),
   };
+}
+
+/**
+ * Whether the email at the lock names the collection charge without a figure (plans/182, part 12): for a host
+ * whose price is in another money than US dollars, or who leaves earnings in one. The charge is 25 cents in US
+ * dollars only. Her price counts too, because a call that just ended becomes a share of hers a day after the lock.
+ */
+async function leavesOtherMoney(userId: string, now: Date): Promise<boolean> {
+  const [profile] = await db.select({ priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
+  if (!profile) return false;
+  return profile.priceCurrency !== "usd" || (await unsentEarnings(now, userId)).some((one) => one.payment.currency !== "usd");
 }
 
 /** Whether the account has a password of its own (one made with Google has none, until "Forgot password" sets one). */
@@ -167,9 +179,12 @@ export async function deleteOwnAccount(input: { userId: string; signIn: Headers;
   if (person.secondStep && !(await codeIsRight(input.userId, input.signIn, input.code.replace(/\s/g, "")))) return { refused: new ProfileError(NO.wrongCode) };
   // A right press is not a wrong try.
   await db.delete(schema.rateLimit).where(eq(schema.rateLimit.key, triesKey(input.userId)));
+  // Read before the lock, and never a reason to stop the press: where it cannot be read, the email names the
+  // collection charge without a figure, which is true in every money.
+  const otherMoney = await leavesOtherMoney(input.userId, now).catch(() => true);
   try {
     // The account is locked in one database step; what that step leaves over, the helper finishes (closing.ts).
-    await closeAccount({ userId: input.userId, by: input.userId, byOwner: true });
+    await closeAccount({ userId: input.userId, by: input.userId, byOwner: true, otherMoney });
   } catch (error) {
     // The lock is one database step. Once it is made the account is deleted, whatever failed after it (the
     // helper finishes that), and the person must not read "nothing was deleted". That holds for a second press
