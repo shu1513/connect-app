@@ -21,7 +21,7 @@ describe("the fee in words, one whole sentence a line", () => {
     expect(feeRuleLinesSaid(FEE_TERMS)).toEqual([
       `The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents.`,
       "A card from outside the United States costs another 1.5%.",
-      "Each collection costs 25 cents, which is Stripe's charge.",
+      "In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.",
     ]);
     expect(feeShortSaid(FEE_TERMS, 2500)).toBe("At $25.00 per 15 minutes you get $23.47 with a card from the United States.");
     expect(feeExampleSaid(FEE_TERMS, 2000)).toBe(
@@ -34,7 +34,7 @@ describe("the fee in words, one whole sentence a line", () => {
       `The fee is 5.65% plus 20 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 3.65% plus 20 cents.`,
       "Stripe's fee includes its 2% for turning dollars into your own money.",
       "A card from outside Australia costs another 1.85%.",
-      "Each collection costs 25 cents, which is Stripe's charge.",
+      "In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.",
     ]);
     // Japan: no fixed amount, and every card costs the same.
     expect(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("JP"))[0]).toBe(

@@ -8954,8 +8954,21 @@ were. One sentence of that draft was also corrected, found while reading it for 
 (a host who changed her country) said each collection takes "the payout fee of section 6.4"; it now adds
 "or of section 21.8b for earnings in your own currency", as section 21.8b itself says.
 
+**The fee line a host reads (the founder's sentence, 28 December 2026).** Under "Fees and how I am paid", under
+a country when she starts, and on the apps' earnings screen, "Each collection costs 25 cents, which is Stripe's
+charge." now reads: "In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to
+send money to your bank." (For earnings in Australian dollars: "a payout fee of 0.25% plus 25¢".) It no longer
+says the 25 cents is Stripe's charge for a collection. What Stripe charges, by its price list of that day: "0.25%
++ 25¢ per payout sent", a payout being one payment to her bank, and $2 for each month in which an account is
+paid. A host in the United States is paid by Stripe once a business day however often she collects; the app pays
+the 0.25% and the $2 itself. I proposed "to help cover", because 25 cents is not always what Stripe charges; the
+founder kept "to cover", as section 6.4 says "covers".
+
 Questions:
 
+0. Is "to cover Stripe's charges" fair where a host collects twice in one day (50 cents, one bank payment), and
+   where 0.25% of a large bank payment is more than her 25 cents? The page for creators (section 61) still says
+   Stripe "has ... a 25-cent fee each time you collect your money".
 1. Section 6.4 says "we keep 25 cents, which covers what sending the money costs". Is "payout fee" a fair
    name for a fee that Connect keeps, and not Stripe? (The page for creators says Stripe "has ... a 25-cent
    fee each time you collect your money", section 61.)

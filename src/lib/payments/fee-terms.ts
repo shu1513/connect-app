@@ -42,10 +42,12 @@ export const FEE_TERMS = {
     cardOutside: "A card from outside {home} costs another {more}%.",
     /** Gibraltar: two kinds of card cost more. */
     cardsNearAndElsewhere: "A card from the European Economic Area costs another {near}%, and a card from anywhere else outside {home} another {far}%.",
-    // The founder, 7 December 2026: say whose charge it is (Stripe takes it from us for each payout).
-    collection: "Each collection costs {cents, plural, one {# cent} other {# cents}}, which is Stripe's charge.",
+    // The founder's sentence of 28 December 2026. It names the "payout fee", as her earnings box does just below this list, and says what it is
+    // for. It does not say that Stripe charges 25 cents for each collection: Stripe charges for each payment to her bank ("0.25% + 25¢ per
+    // payout sent"), a host in the United States is paid by Stripe once a business day however often she collects, and the app pays the 0.25%.
+    collection: "In addition, a {cents}¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.",
     /** Where Stripe's charge for a payment to a bank grows with the amount (plans/182, decision 9): `{percent}` of what is collected, and the fixed amount. */
-    collectionWithPercent: "Each collection costs {percent}% plus {cents, plural, one {# cent} other {# cents}}, which is Stripe's charge.",
+    collectionWithPercent: "In addition, a payout fee of {percent}% plus {cents}¢ is taken each time you collect to cover Stripe's charges to send money to your bank.",
   },
 
   /**

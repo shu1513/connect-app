@@ -88,9 +88,10 @@ const homeIn = (view: FeeWordsView, inside: Language): string => (inside === ENG
 const partIn = (partCents: number, wholeCents: number, inside: Language): string => (wholeCents > 0 ? percentIn(Math.round((partCents * 1000) / wholeCents) * 10, inside) : "");
 
 /**
- * What a collection of earnings costs, as one sentence: "Each collection costs 25 cents, which is Stripe's
- * charge.", and in a money where Stripe's charge grows with the amount (Australian dollars, plans/182, decision
- * 9) "Each collection costs 0.25% plus 25 cents, which is Stripe's charge." Said to a host before she earns
+ * What a collection of earnings costs, as one sentence: "In addition, a 25¢ payout fee is taken each time you
+ * collect to cover Stripe's charges to send money to your bank.", and in a money where Stripe's charge grows with
+ * the amount (Australian dollars, plans/182, decision 9) "In addition, a payout fee of 0.25% plus 25¢ is taken each
+ * time you collect to cover Stripe's charges to send money to your bank." Said to a host before she earns
  * anything (the founder, 27 December 2026): among her fee lines, and under her country on the sign-up form.
  */
 export function feeCollectionSaid(terms: FeeSentences, view: FeeWordsView = CONNECT_WAY_VIEW, language: Language = ENGLISH): string {

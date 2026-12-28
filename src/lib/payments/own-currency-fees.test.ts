@@ -143,7 +143,7 @@ describe("Tom's fee in his own words and money (plans/182, part 3)", () => {
     const rules = feeRuleWords(view);
     expect(rules).toContain("The fee is 3.65% plus 30 cents per paid call");
     expect(rules).toContain("A card from outside Australia costs another 1.85%.");
-    expect(rules).toContain("Each collection costs 0.25% plus 25 cents");
+    expect(rules).toContain("In addition, a payout fee of 0.25% plus 25¢ is taken");
     expect(rules).not.toContain(FEE_TERMS.rule.exchange);
     expect(feeShortWords(4000, view)).toBe("At A$40.00 per 15 minutes you get A$38.24 with a card from Australia.");
   });
@@ -168,10 +168,10 @@ describe("Tom's fee in his own words and money (plans/182, part 3)", () => {
 describe("what a host is told ahead of time about a collection (the founder, 27 December 2026)", () => {
   it("among her fee lines: each money's own charge, and never Australia's numbers for a US dollar price", () => {
     const last = (lines: string[]) => lines[lines.length - 1];
-    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU", "aud")))).toBe("Each collection costs 0.25% plus 25 cents, which is Stripe's charge.");
-    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU")))).toBe("Each collection costs 25 cents, which is Stripe's charge.");
-    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("US")))).toBe("Each collection costs 25 cents, which is Stripe's charge.");
-    expect(last(feeRuleLinesSaid(FEE_TERMS))).toBe("Each collection costs 25 cents, which is Stripe's charge.");
+    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU", "aud")))).toBe("In addition, a payout fee of 0.25% plus 25¢ is taken each time you collect to cover Stripe's charges to send money to your bank.");
+    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU")))).toBe("In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.");
+    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("US")))).toBe("In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.");
+    expect(last(feeRuleLinesSaid(FEE_TERMS))).toBe("In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.");
     for (const { code } of [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES]) expect(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor(code)).join(" "), code).not.toContain("0.25%");
   });
 
@@ -179,7 +179,7 @@ describe("what a host is told ahead of time about a collection (the founder, 27 
     const notes = signUpOwnMoneyNotesSaid(FEE_TERMS);
     expect(Object.keys(notes)).toEqual(["AU"]);
     expect(notes.AU).toContain("of a 15-minute call at A$20.00, paid with a card from Australia, you get A$18.97");
-    expect(notes.AU).toContain("Each collection costs 0.25% plus 25 cents, which is Stripe's charge.");
+    expect(notes.AU).toContain("In addition, a payout fee of 0.25% plus 25¢ is taken each time you collect to cover Stripe's charges to send money to your bank.");
     // Nothing is exchanged, so nothing says so; the US dollar note of the same country is left as it was.
     expect(notes.AU).not.toMatch(/convert|turning dollars|US dollars/i);
     expect(signUpFeeNotes().AU).not.toContain("0.25%");
