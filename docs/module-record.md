@@ -26750,6 +26750,10 @@ anyone today (no host has a price in another money than US dollars, and the foun
   price ends there (`booking/bookings.ts`); no choice of a money while a move is open
   (`priceCurrencyChoices`); a member the move stopped is not told again (`applyToMembers`); the unit test
   asks for `NoPlaceForMoneyError`. Not taken, with the reasons in the plan: points 1, 2, 4 and 8.
+- **CodeRabbit's review** (three comments, all taken): the app keeps the last answer that arrived (`served`
+  in `mobile/src/app/hosting/profile.tsx`); the pause emails for an account pause and a host paused for
+  missed calls end in `pausedResumeAnew` for a member in another money (`membership/email-words.ts`); the
+  host's place is read once when a call's payment is written (`paymentTermsAt` in `payments/place.ts`).
 - **Not built, with the reasons in the plan**: a line that tells the host beforehand that her membership is
   switched off; a staff button; two older emails' and two page sentences' wording for a member in another
   money; translations of the new sentence.

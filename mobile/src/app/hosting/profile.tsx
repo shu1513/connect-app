@@ -73,6 +73,8 @@ export default function HostProfileScreen() {
   const latest = useRef<{ form: ProfileForm | null; page: AppHosting | null }>({ form: null, page: null });
   /** The form that was last on the screen was the one for applying. */
   const wasApplying = useRef(false);
+  /** The last answer that arrived from the server: what the form on the screen was drawn from. */
+  const served = useRef<AppHosting | null>(null);
   /** The server has answered that her new profile is made: the rest of the app was already told. */
   const confirmed = useRef(false);
   useEffect(() => {
@@ -100,8 +102,9 @@ export default function HostProfileScreen() {
           setApplied(true);
           setDone((now) => now ?? words);
         } else {
-          // (The answer before this one: what the price field was drawn from.)
-          const before = latest.current.page;
+          // (The answer before this one: what the price field was drawn from. The last one that arrived, also when
+          // a reading in between failed and took the page away.)
+          const before = served.current;
           setForm((now) => {
             if (!(keep && now)) return startOf(fresh);
             const country = fresh.form.countries.some((one) => one.value === now.country) ? now.country : "";
@@ -109,6 +112,7 @@ export default function HostProfileScreen() {
             return { ...now, agreed: false, country, price: priceKeptOf(before, fresh, now.price), priceCurrency: moneyKeptOf(fresh, country, now.priceCurrency) };
           });
         }
+        served.current = fresh;
         setPage(fresh);
         setProblem(null);
         return true;

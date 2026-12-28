@@ -15,7 +15,7 @@ import { CALL_REFUSALS } from "./refusal-words";
 import { hostWayHold } from "./host-side";
 import { cardPayment } from "./own";
 import { canBePaidIn, paymentTermsFor, type MadeFor, type PaymentTerms } from "./pay-way";
-import { earlierAccountsOf, paymentTermsOfHost, placeOf } from "./place";
+import { earlierAccountsOf, paymentTermsAt, placeOf } from "./place";
 import { asPriceCurrency, bookedTotalCents, type PriceCurrency } from "./pricing";
 import { APPROVE_NOTE, cardShown, holdExpiry, onlyApprovalMissing, payWindow } from "./rules";
 import { stripe } from "./stripe";
@@ -42,7 +42,10 @@ export async function paymentTermsOfCall(tx: Tx, callId: string): Promise<Paymen
   // (A call that is not there says nothing about its money: no payment is written for it.)
   if (!call) throw new Error(`There is no call ${callId} to write a payment for.`);
   const currency = asPriceCurrency(call.currency);
-  if (canBePaidIn((await placeOf(tx, call.hostId)).country, currency)) return { ...(await paymentTermsOfHost(tx, call.hostId, currency)), currency };
+  // (Her place is read once, and both the question and the terms come from that one look: a move that is saved
+  // between two looks would give the terms of a country that cannot be paid in this money.)
+  const place = await placeOf(tx, call.hostId);
+  if (canBePaidIn(place.country, currency)) return { ...paymentTermsAt(place, currency), currency };
   const old = oldPlaceFor(await earlierAccountsOf(call.hostId, tx), currency);
   // No account of hers can take this money (she never had one where it was agreed): nothing is written, and whoever
   // asked is told so in a sentence. Never the terms of another place, and never another money.
