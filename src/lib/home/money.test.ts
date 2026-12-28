@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moneysText, moneyText, placesOf, sumByMoney } from "./money";
+import { moneysText, moneyText, placesOf, roughMoneyText, sumByMoney } from "./money";
 
 describe("an amount as it is written (plans/61; plans/182, part 1)", () => {
   it("in US dollars it is written exactly as it always was, and that is what an amount without a money is", () => {
@@ -98,5 +98,26 @@ describe("amounts added up by their money (plans/182, rule 4; part 12)", () => {
     expect(sumByMoney([{ cents: 500, currency: "aud" }, { cents: -500, currency: "aud" }, { cents: 100 }])).toEqual([{ currency: "usd", cents: 100 }]);
     expect(moneysText([])).toBe("$0.00");
     expect(moneysText(sumByMoney([]), "aud")).toBe("A$0.00");
+  });
+});
+
+describe("the rough figure beside a price in another money (plans/182, part 13)", () => {
+  it("is a whole amount that always says whose money it is, US dollars too", () => {
+    expect(roughMoneyText(52, "usd")).toBe("US$52");
+    expect(roughMoneyText(77, "aud")).toBe("A$77");
+    expect(roughMoneyText(41, "gbp")).toBe("£41");
+    expect(roughMoneyText(41, "eur")).toBe("€41");
+    expect(roughMoneyText(8098, "jpy")).toBe("¥8,098");
+    expect(roughMoneyText(68, "sgd")).toBe("SGD 68");
+    expect(roughMoneyText(52, "USD")).toBe("US$52");
+    // `moneyText` itself still writes a US dollar amount with a plain "$".
+    expect(moneyText(5200)).toBe("$52.00");
+  });
+
+  it("has a mark at every thousand, as every amount has, and never cents", () => {
+    expect(roughMoneyText(1_234_567, "usd")).toBe("US$1,234,567");
+    expect(roughMoneyText(18_250, "huf")).toBe("HUF 18,250");
+    expect(roughMoneyText(1, "nzd")).toBe("NZ$1");
+    expect(roughMoneyText(51.6, "cad")).toBe("CA$52");
   });
 });

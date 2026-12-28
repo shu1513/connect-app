@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
@@ -35,11 +36,12 @@ import { lengthSaid } from "@/lib/home/length-words";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { viewerLanguage } from "@/lib/language";
+import { roughFigureFor } from "@/lib/rates/reader";
 import { words } from "@/words/areas";
 import { gatherHostPage, hostPageAddress, hostProfileFor, ordinaryOffer, siteAddress } from "@/lib/profiles/host-page";
 import { canBeAsked, factsText, foundFacts, foundLine, foundTitle } from "@/lib/profiles/found-words";
 import { todayIn } from "@/lib/booking/slots";
-import { RESERVE, lengthChoiceIn, lengthPrice, memberUnusedBack, membershipLinkWords, membershipStateWords } from "@/lib/profiles/host-page-words";
+import { RESERVE, lengthChoiceIn, lengthPriceIn, memberUnusedBack, membershipLinkWords, membershipStateWords } from "@/lib/profiles/host-page-words";
 import { PREVIEW_SIZE, previewCode, previewDescription, previewTitle } from "@/lib/profiles/preview-words";
 import { ownLine } from "@/lib/projects/lines";
 import { firstLines } from "@/lib/projects/rules";
@@ -157,6 +159,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const calendar = { language, times: words(language, "open-times"), zones: words(language, "zones") };
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/profiles/host-page.ts).
   const viewer = await getUser();
+  // The rough figure beside a price in another money than the reader's own (plans/182, part 13). Nothing whenever anything is missing.
+  const rough = await roughFigureFor({ timeZone: viewer?.timeZone ?? null, headers: await headers() });
   const query = await props.searchParams;
   const notice = readNotice(`/h/${profile.handle}`, query);
   // "Call now" was pressed: the box under "Available now" stands open (plans/151-call-now-starts-at-accept.md,
@@ -509,7 +513,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                 <select name="length" defaultValue={firstLength(now.lengths) ?? undefined} className={lengthList}>
                   {now.lengths.map((minutes) => (
                     <option key={minutes} value={minutes}>
-                      {lengthChoiceIn({ page: said, lengths }, minutes, now.offer.pricePer15Cents, language, now.offer.currency)}
+                      {lengthChoiceIn({ page: said, lengths }, minutes, now.offer.pricePer15Cents, language, now.offer.currency, rough)}
                     </option>
                   ))}
                 </select>
@@ -556,7 +560,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                 )}
               </p>
             )}
-            <CallLengths href={(minutes) => `/h/${profile.handle}?length=${minutes}#ask`} section="ask" lengths={offer.lengths} chosen={chosen} price={(minutes) => lengthPrice(minutes, offer.pricePer15Cents, offer.currency)} language={language} />
+            <CallLengths href={(minutes) => `/h/${profile.handle}?length=${minutes}#ask`} section="ask" lengths={offer.lengths} chosen={chosen} price={(minutes) => lengthPriceIn(lengths, minutes, offer.pricePer15Cents, language, offer.currency, rough)} language={language} />
             {starts.length === 0 ? (
               <p className="mt-4 text-sm opacity-70">{said.noTimes}</p>
             ) : (

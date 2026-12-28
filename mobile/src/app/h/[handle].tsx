@@ -649,7 +649,8 @@ function Lengths({ lengths, chosen, onChoose }: { lengths: AppHostPage["ask"]["l
   const parts = (one: AppHostPage["ask"]["lengths"][number], color: string, bold: boolean) => (
     <>
       <Text style={[styles.small, styles.lengthWords, { color }, bold ? styles.bold : null]}>{one.length ?? one.words}</Text>
-      {one.length && one.price ? <Text style={[styles.small, { color }, bold ? styles.bold : null]}>{one.price}</Text> : null}
+      {/* (With a rough figure behind it, plans/182, part 13, the price may take a second line on a narrow phone.) */}
+      {one.length && one.price ? <Text style={[styles.small, styles.lengthPrice, { color }, bold ? styles.bold : null]}>{one.shown ?? one.price}</Text> : null}
     </>
   );
   return (
@@ -704,4 +705,5 @@ const styles = StyleSheet.create({
   length: { minHeight: 44, borderWidth: 1, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 8, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   lengthOnly: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   lengthWords: { flex: 1 },
+  lengthPrice: { flexShrink: 1, textAlign: "right" },
 });

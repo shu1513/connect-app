@@ -8649,6 +8649,20 @@ Nothing changes until the plan is built, and the agreements stay as they are unt
     Agreement and on her fee lines; is a sentence without the figure enough here? (c) The founder's
     final collection for a closed account sends one currency for each press, a day apart.
 
+18. The rough figure as built (plan 182, part 13; see question 2 above). Beside a price in another
+    currency than the reader's own, the page says, for example, "A$80.00 for 30 minutes (about
+    US$52)". Three things for the lawyer, all my own choices: (a) The rates are the European Central
+    Bank's euro reference rates, fetched once a day and used for up to seven days (they are not
+    published on weekends and holidays). The bank publishes them for information only, says they are
+    not meant for transactions, and asks that it be named as the source when they are passed on, and
+    that any change to them be stated. Our figure is worked out from two of its rates and rounded to
+    a whole unit. No screen names the bank today. Must we name it, and where (the Terms)? (b) The
+    figure is what the price would be at a middle rate; the customer's own card company uses its own
+    rate and may add a fee, so what he pays in his currency is usually a little more. The page says
+    only "about". Is that enough, in each country we show it? (c) The reader's country is taken from
+    the time zone he saved, then from the country his connection comes from. Nothing is stored about
+    it, and no location permission is asked.
+
 ## 131. "Business or private" is one short line now, and what a check of the law found (new, 27 December 2026; the founder's decision; built on the website and in the phone apps)
 
 **What the founder asked.** Looking at the box "Two things we need from you", the founder wanted a new

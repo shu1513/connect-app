@@ -23,7 +23,8 @@ export function CallLengths({ href, section, lengths, chosen, price, language }:
   const row = (minutes: number) => (
     <>
       <span>{lengthSaid(lengthWords, minutes, language)}</span>
-      {price ? <span className="whitespace-nowrap">{price(minutes)}</span> : null}
+      {/* (With a rough figure behind it, plans/182, part 13, the price may take a second line on a narrow phone; a bare amount has no space to break at.) */}
+      {price ? <span className="text-right">{price(minutes)}</span> : null}
     </>
   );
   return (

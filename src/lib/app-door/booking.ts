@@ -41,7 +41,7 @@ import { reportPersonSaid } from "@/lib/safety/report-words";
 import { blockSaidIn, reportSaidIn } from "@/lib/safety/said";
 import { conversationsOn } from "@/lib/safety/switches";
 import { stripePublishableKey } from "@/lib/payments/stripe";
-import { hostHeading } from "@/lib/profiles/host-page-words";
+import { hostHeading, type Rough } from "@/lib/profiles/host-page-words";
 import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
 import { namedInside } from "./people";
 import { acceptNeeds, answerFor, calendarZoneOf, setupFor } from "./requests";
@@ -64,7 +64,7 @@ const NOW_WAITING_REFRESH_SECONDS = 2;
  * `language`: the asker's (plans/171, piece 2g). The box's own sentences and the card terms are said in it; what
  * other parts of the plan own is named where it stands, and is English until they move.
  */
-export async function bookSummaryFor(person: { id: string }, handle: string, asked: { start: string | null; length: string | null; /** The id of a time the host keeps for this person: the start and the length are then the kept time's own. */ kept?: string | null; /** A proposal of other times the start was chosen out of (plans/131): the length is then the proposal's own. */ proposal?: string | null; /** "1": her shortest call with the member's time left and the rest by card (plans/169); the length is then that call's own. */ part?: string | null }, now: Date, language: Language = ENGLISH): Promise<AppBookSummary | null> {
+export async function bookSummaryFor(person: { id: string }, handle: string, asked: { start: string | null; length: string | null; /** The id of a time the host keeps for this person: the start and the length are then the kept time's own. */ kept?: string | null; /** A proposal of other times the start was chosen out of (plans/131): the length is then the proposal's own. */ proposal?: string | null; /** "1": her shortest call with the member's time left and the rest by card (plans/169); the length is then that call's own. */ part?: string | null }, now: Date, language: Language = ENGLISH, /** The rough figure for this reader (plans/182, part 13). */ rough?: Rough): Promise<AppBookSummary | null> {
   const profile = await publicProfile(handle);
   if (!profile) return null;
   const said = bookSaid(language);
@@ -110,7 +110,7 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     // With member time and the rest by card (plans/169): the line says both parts, and they go back with the request.
     ...(page.part ? { part: { memberMinutes: page.part.memberMinutes, cardCents: page.part.cardCents } } : {}),
     // (With member time: a sentence of the area "member-time", plans/171, part 4, piece 4c.)
-    price: page.part ? partOfferLine({ ...page.part, currency: offer.currency }, memberTimeSaid(language)) : priceSaid(said, page.totalCents, page.minutes, offer.currency),
+    price: page.part ? partOfferLine({ ...page.part, currency: offer.currency }, memberTimeSaid(language)) : priceSaid(said, page.totalCents, page.minutes, offer.currency, rough?.(page.totalCents, offer.currency)),
     what: whatIsAskedFor(page.paid, offer.freeCancelMinutes, page.cancelPassed, said),
     pointsTitle: forKept ? book.keptPointsTitle : say(book.pointsTitle, { host: name }, language),
     seller: await sellerLine(profile.userId, name, said),

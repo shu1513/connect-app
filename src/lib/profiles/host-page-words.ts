@@ -11,7 +11,7 @@
 import { moneyText } from "@/lib/format";
 import { HOST_WORDS, lengthChoiceSaid } from "@/lib/home/host-words";
 import { ENGLISH } from "@/lib/home/languages";
-import { LENGTH_WORDS, lengthSaid } from "@/lib/home/length-words";
+import { aboutSaid, LENGTH_WORDS, lengthSaid } from "@/lib/home/length-words";
 import { bookedTotalCents } from "@/lib/payments/pricing";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { ENGLISH_MEMBER_TIME, type MemberTimeSaid } from "@/lib/membership/time-words";
@@ -42,8 +42,23 @@ export function callWords(freeCancelMinutes: number): string {
  * lengths are where a host's page says her price: the price box left the page.) `said`: the areas "host-page" and
  * "lengths" as the page says them to its reader.
  */
-export function lengthChoiceIn(said: { page: typeof HOST_WORDS; lengths: typeof LENGTH_WORDS }, minutes: number, pricePer15Cents: number, language: string, currency?: string): string {
-  return lengthChoiceSaid(said.page, lengthSaid(said.lengths, minutes, language), lengthPrice(minutes, pricePer15Cents, currency), language);
+export function lengthChoiceIn(said: { page: typeof HOST_WORDS; lengths: typeof LENGTH_WORDS }, minutes: number, pricePer15Cents: number, language: string, currency?: string, rough?: Rough): string {
+  return lengthChoiceSaid(said.page, lengthSaid(said.lengths, minutes, language), lengthPriceIn(said.lengths, minutes, pricePer15Cents, language, currency, rough), language);
+}
+
+/**
+ * The writer of the rough figure for the page's reader (plans/182, part 13; `src/lib/rates/reader.ts`): the figure
+ * for an amount in one money ("US$52"), or nothing. Only its shape is named here, so this file opens no database.
+ */
+export type Rough = (cents: number, currency: string | null | undefined) => string | null;
+
+/**
+ * The price of one length with the rough figure in the reader's own money behind it, where the reader has
+ * another money than the price: "A$40.00 (about US$26)". With no figure it is `lengthPrice`.
+ */
+export function lengthPriceIn(lengths: typeof LENGTH_WORDS, minutes: number, pricePer15Cents: number, language: string, currency?: string, rough?: Rough): string {
+  const price = lengthPrice(minutes, pricePer15Cents, currency);
+  return pricePer15Cents > 0 && rough ? aboutSaid(lengths, price, rough(bookedTotalCents(pricePer15Cents, minutes * 60), currency), language) : price;
 }
 
 /** The same in English: "30 minutes, $40.00", or "30 minutes, free". For a screen whose own sentences have not been moved yet (plans/171: the box of a call now). */

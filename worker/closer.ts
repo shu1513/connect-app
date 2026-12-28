@@ -65,6 +65,7 @@ async function main() {
   const { runPublicVideoRound } = await import("../src/lib/profiles/public-video");
   const { collectUncollected, rerunUnfinishedTries, tellOfCollections } = await import("../src/lib/payments/uncollected");
   const { writeEarningsReminders } = await import("../src/lib/payments/earnings-reminders");
+  const { fetchDayRates } = await import("../src/lib/rates/rates");
   const { writeQuietHostEmails } = await import("../src/lib/profiles/quiet-host-email");
   const { refreshWaitingPayouts } = await import("../src/lib/payments/payouts-ready-round");
   const { wipeDeletedAccounts } = await import("../src/lib/profiles/wiping");
@@ -333,6 +334,23 @@ async function main() {
     }
   }
   /**
+   * Once a day, in a loop of its own (it asks the European Central Bank, and that must never delay closing a room or
+   * the money work): the day's rates are fetched for the rough "about" figure beside a price in another money
+   * (plans/182-a-hosts-own-currency.md, part 13). When the bank could not be reached it is tried again in ten
+   * minutes. The round says in one line of its own what it did.
+   */
+  let nextDayRatesAt = 0;
+  async function dayRatesPass() {
+    if (Date.now() < nextDayRatesAt) return;
+    try {
+      const did = await fetchDayRates(new Date());
+      nextDayRatesAt = Date.now() + (did === "unreachable" ? UNCOLLECTED_ROUND_AGAIN_MS : UNCOLLECTED_ROUND_EVERY_MS);
+    } catch (error) {
+      nextDayRatesAt = Date.now() + UNCOLLECTED_ROUND_AGAIN_MS;
+      console.error("[rates] the daily round failed; it is tried again in ten minutes", error);
+    }
+  }
+  /**
    * About once a minute, in a loop of its own (it asks Stripe, and that must never delay closing a room or the money
    * work): Stripe is asked about each host whose payout account is not ready yet and whose turn it is, so that her
    * hours go live by themselves when Stripe approves her (plans/175-hours-live-when-stripe-approves.md).
@@ -467,6 +485,7 @@ async function main() {
     await disputePass();
     await uncollectedPass();
     await earningsRemindersPass();
+    await dayRatesPass();
     await quietHostEmailsPass();
     await payoutsReadyPass();
     await uncollectedRerunPass();
@@ -495,7 +514,7 @@ async function main() {
       await sleep();
     }
   }
-  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("uncollected", uncollectedPass), loop("earnings reminders", earningsRemindersPass), loop("quiet hosts", quietHostEmailsPass), loop("payouts ready", payoutsReadyPass),loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass), loop("calendars", calendarPass), loop("time waits", waitPass), loop("available now", nowPass)]);
+  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("uncollected", uncollectedPass), loop("earnings reminders", earningsRemindersPass), loop("rates", dayRatesPass), loop("quiet hosts", quietHostEmailsPass), loop("payouts ready", payoutsReadyPass),loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass), loop("calendars", calendarPass), loop("time waits", waitPass), loop("available now", nowPass)]);
   // A round of pauses that is under way is finished before the helper exits.
   await autoPauseRound;
   process.exit(0);

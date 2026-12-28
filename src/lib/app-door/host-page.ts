@@ -31,7 +31,7 @@ import { memberTimeIn } from "@/lib/membership/time-words";
 import { formatMoney } from "@/lib/payments/access";
 
 import { gatherHostPage, hostPageAddress, hostProfileFor } from "@/lib/profiles/host-page";
-import { accountFirstHeading, callWords, hostHeading, lengthChoiceIn, lengthPrice, membershipLinkWords, membershipStateWords, memberUnusedBack, priceWords, typedHeading } from "@/lib/profiles/host-page-words";
+import { accountFirstHeading, callWords, hostHeading, lengthChoiceIn, lengthPrice, lengthPriceIn, membershipLinkWords, membershipStateWords, memberUnusedBack, priceWords, typedHeading, type Rough } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { hostsToExplore, searchHosts } from "@/lib/profiles/search";
 import { SEARCH, searchTerms } from "@/lib/profiles/search-rules";
@@ -137,6 +137,8 @@ export async function hostPageFor(
   /** This copy of the app knows text posts: it is handed `posts`, her videos and text posts in one list. */
   texts = false,
   language: Language = ENGLISH,
+  /** The rough figure for this reader (plans/182, part 13): it stands behind each length's price, in the finished words. */
+  rough?: Rough,
 ): Promise<AppHostPage | null> {
   const said = words(language, "host-page");
   const lengths = words(language, "lengths");
@@ -147,7 +149,13 @@ export async function hostPageFor(
   // Her videos as posts, in the asker's language (plans/171, piece 3e).
   const videosIn = { words: words(language, "videos"), language };
   /** One length as the app writes it: with its price in one line, the length alone, and the price alone. */
-  const lengthLine = (minutes: number, pricePer15Cents: number, currency: string) => ({ minutes, words: lengthChoiceIn({ page: said, lengths }, minutes, pricePer15Cents, language, currency), length: lengthSaid(lengths, minutes, language), price: lengthPrice(minutes, pricePer15Cents, currency) });
+  // (`price` is the bare amount: an app compares it with the price of the request it sends, and a copy from before
+  // plans/182, part 13 shows it. The amount with the rough figure behind it is `shown`, sent only where there is one.)
+  const lengthLine = (minutes: number, pricePer15Cents: number, currency: string) => {
+    const price = lengthPrice(minutes, pricePer15Cents, currency);
+    const shown = lengthPriceIn(lengths, minutes, pricePer15Cents, language, currency, rough);
+    return { minutes, words: lengthChoiceIn({ page: said, lengths }, minutes, pricePer15Cents, language, currency, rough), length: lengthSaid(lengths, minutes, language), price, ...(shown !== price ? { shown } : {}) };
+  };
   // With memberships switched off for the apps, nobody is a member here: a page that only a member or an invited
   // person may open is then not opened for them either.
   const profile = await hostProfileFor(switches.memberships === "off" ? null : viewer, handle);

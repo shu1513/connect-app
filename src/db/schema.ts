@@ -2731,6 +2731,22 @@ export const helperBeats = pgTable("helper_beats", {
   at: timestamp("at", { withTimezone: true }).notNull(),
 });
 
+/**
+ * The euro reference rates of one day, as the European Central Bank published them
+ * (plans/182-a-hosts-own-currency.md, part 13). Only the rough "about" figure beside a price in another money
+ * reads them. No charge, no line of the money record, no receipt and no refund ever does (rule 7 of that plan).
+ * One row a day, written by the helper (src/lib/rates/rates.ts); the newest row is the one read.
+ */
+export const exchangeRates = pgTable("exchange_rates", {
+  /** The day the bank's file names, not the day it was fetched: on a weekend the file still names Friday. */
+  day: date("day").primaryKey(),
+  /** Each money's three small letters to its units for ONE euro ("usd": 1.0695), with "eur": 1 added. */
+  rates: jsonb("rates").$type<Record<string, number>>().notNull(),
+  /** Where the list came from: "ecb". */
+  source: text("source").notNull(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
+});
+
 /** The money record. Only ever added to: a correction is a new line, never an edit. */
 export const ledgerEntries = pgTable(
   "ledger_entries",

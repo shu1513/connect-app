@@ -1,6 +1,6 @@
 # Plan 182: a host's own currency
 
-**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 12 are built (nothing
+**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 13 are built (nothing
 visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
@@ -1111,8 +1111,8 @@ Tom moved from Sydney to London in August. In 2026 he earned A$120.00 before the
 - **The year's summary.** One table for each money, under "USD" and "AUD"; the file has one part for each,
   under a line with those three letters. Each money's months add up to its own year. The box over the page and
   the file's first line no longer say "US dollars" when another money is in it.
-- **Before an account is deleted.** "... $300.00 + A$120.00 ready and A$31.16 not ready yet ...", on the page
-  and in the email.
+- **Before an account is deleted.** "... $300.00 + A$120.00 ready and A$31.16 not ready yet ..." on the page.
+  The email names no amounts (it never did); it takes the same wording about the collection charge.
 - **The founder's pages.** "Earned and not yet collected ($300.00 + A$120.00)" and each host's row; on a
   person's page "Not collected: $300.00 + A$120.00".
 
@@ -1182,6 +1182,86 @@ on the host's page
 and at the booking step, rounded to a whole unit, left out when the two currencies are the same (rule 8). The
 apps get the finished words from the server.
 
+*Part 13 as built (28 December 2026).* Sam, in the United States, opens Tom's page: each length reads
+"A$80.00 (about US$52)", and the booking step "A$80.00 for 30 minutes (about US$52)". A customer in London
+reads "(about £41)". Mia, in Australia, reads the price alone. Nothing of it is charged, written into the books,
+or shown on the card step, a receipt or a refund.
+
+- **The rates.** Once a day the helper asks the European Central Bank for its file of reference rates (free,
+  no account) and keeps the day's list in one new table (`exchange_rates`, database step 0168). A file that
+  looks wrong (no US dollar in it, fewer than 20 currencies, a rate that moved by more than a quarter since
+  the last list) is not believed, and the last list stays.
+- **Whose money the reader has.** The country of the time zone he saved, then the country his connection
+  comes from (the guess the host form already makes; no location permission). One list gives each country's
+  currency (`src/lib/rates/reader-currency.ts`).
+- **The figure** is rounded to a whole unit, never 0, and written with the mark of its money: "US$52",
+  "A$77", "£41", "¥8,098".
+- **Where it stands:** behind each length's price on a host's page and behind the price at the booking step,
+  on the website and in the phone apps (the apps get the finished words, so they need no new copy).
+- **When it is left out** (rule 8): the two moneys are the same; there is no list, or the newest is older than
+  seven days; the reader's country is not known; or anything at all goes wrong while reading it.
+
+*The real check of part 13* (`scripts/rough-figure-check.ts`, 70 checks against a real database and the
+running site, passed twice in a row; the bank is stood in for by a small server on this computer, so no
+request leaves it). The fetch stores a day's list once, knows it the second time, refuses a file with a rate
+of 0, without the US dollar, 40% away from the last list or dated tomorrow, and says "unreachable" without a
+fault. Tom's page read from the United States shows "A$70.00 (about US$46)" and "A$140.00 (about US$91)",
+from Japan whole yen, from Australia and with no country nothing; a US-dollar host read from Australia shows
+"(about A$61)". Sam, with an American time zone, reads "A$140.00 for 30 minutes (about US$91)" at the booking
+step. The apps' door carries the same figures. With the plan's switch off nothing is shown; a list eight days
+old shows nothing, seven days old does. **One fault found and fixed:** a newest row whose rates were no list
+at all made the host's page, the booking step and the door fail; now the price stands alone
+(`rateOf` in `rules.ts`, and the writer in `figure.ts` catches anything).
+
+*Fable's own choices in part 13 (to tell the founder; none is his decision).*
+
+- **The European Central Bank's daily file** as the source. It is free, official, needs no account, and has
+  every currency the 39 countries use. It is not published on weekends and holidays; the last list is used
+  for up to seven days. The bank asks to be named as the source wherever its figures are passed on: a point
+  for the lawyer, since no screen gets an explaining sentence.
+- **One switch for the whole plan.** The figure is shown once the founder has opened another money at all
+  (`own_currency` no longer "off"). Until then a US-dollar price reads as it always did, also for a customer
+  abroad. A switch of its own would be one more thing to open and nothing anybody asked for.
+- **Decision 13, as recommended:** a customer in a country whose currency the list does not have sees US
+  dollars. It is still the founder's to confirm.
+- **A reader whose country is not known sees no figure.** Guessing US dollars would put "(about US$52)"
+  before a customer in Sydney whose connection says nothing.
+- **Only the two places the plan names:** the lengths on a host's page and the booking step. Not on host cards
+  and search, the box of a call now, the member price or a tip.
+
+*Not built in part 13, and why.*
+
+- **The figure on host cards, in search, in the box of a call now, beside a member price and a tip.** The
+  plan names the host's page and the booking step. The others can follow if customers abroad ask.
+- **The time-zone list learning every country.** It knows the 39 host countries; for everyone else the
+  connection's country is used, which already names any country.
+- **Naming the bank on a screen.** No screen gets an explaining sentence; the lawyer decides whether and
+  where the source must be named (the Terms would be the place).
+- **Translations of "{price} (about {figure})"** wait for the founder's "translate"; until then the word
+  "about" is English in every language.
+- **The box for a proposed time, and the lengths on "Next call with ..." after a call** show the price alone.
+  They are neither the host's page nor the booking step.
+
+*Astra's check of part 13 (gpt-6.3-astra, high; 28 December 2026): "not ready, 14 findings". Eight taken, six
+not.*
+
+- *Taken.* A row of rates that is no list broke the host's page (point 1; the real check had found it too):
+  the writer catches anything. A page never waits longer than a second and a half for the list, and the app's
+  door does not read the switches twice (point 2). The bank's answer is read with a limit of 200,000 bytes
+  (point 3). A file cut short, or with a comment or a declaration in it, is refused (point 4). A US dollar
+  rate no euro ever had (under 0.5 or over 2) is refused also on the first day, when there is no earlier list
+  to compare with (point 5). A reader whose own money the list lacks reads US dollars, as decision 13 says
+  (point 7). The price of a row may take a second line on a narrow phone, website and apps (point 8). In the
+  apps' door `price` stays the bare amount, which the app compares with the price of the request, and the
+  amount with its figure travels in a new field, `shown` (point 10): otherwise the app would have written the
+  price twice. A list of a day that has not come is not used (point 12).
+- *Not taken.* The time-zone list learning every country (point 6): the connection's country already names
+  any country; only someone whose saved time zone and connection disagree (a traveller, a VPN) gets the
+  connection's money. The figure in the proposal box and on "Next call with ..." (point 9): above. Two helpers
+  fetching two different days in the same second (point 11): there is one helper. Rounding exactly at .50 and
+  a move of exactly a quarter (point 13): the figure is rough by its name. Uninhabited territories and a
+  made-up country code (point 14).
+
 **Part 14. The words, and the opening.** The agreements (below), the host form, the emails that exist (the
 currency in their amounts; **no new email**). The phone apps are released first, and `app-door/gate.ts` turns
 away a copy too old to know currencies. Then one named Australian host; her first charges, fees, refund and
@@ -1206,11 +1286,12 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 13 and 14.** Parts 1 to 12 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
+- **Part 14.** Parts 1 to 13 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
   currency, no price or payment is in Australian dollars, and no page changed. A call and its payment would now
   be made in the money of the host's price (part 6), and so would a membership (part 7) and a tip (part 8), and the host would collect them in that money (part 9); refunds and disputes are in the payment's money (part 10), and a
   move to another country keeps her price in a money that country can be paid in (part 11), and every total is
-  added up in each money by itself (part 12). The rough figure and the last words are not built. Opening also waits for Stripe's
+  added up in each money by itself (part 12), and a reader abroad would see the rough figure (part 13). The
+  last words, and turning older app copies away, are not built. Opening also waits for Stripe's
   written answers above.
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does
   not work with a card that is held first and charged later, nor with our card form (Stripe's page, read 27

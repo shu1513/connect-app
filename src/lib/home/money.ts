@@ -59,6 +59,18 @@ export function moneyText(cents: number, currency: string = "usd"): string {
   return `${cents < 0 ? "-" : ""}${MARKS.get(code) ?? `${code.toUpperCase()} `}${number}`;
 }
 
+/**
+ * The rough "about" figure beside a price in another money (plans/182-a-hosts-own-currency.md, part 13): a whole
+ * amount, given in whole units and written without cents, that always says whose money it is: "US$52", "A$77",
+ * "£41", "¥8,098", "SGD 68". US dollars are written "US$" here, unlike `moneyText`, because the figure stands
+ * beside a price in another money, where a plain "$" would not say whose dollars they are.
+ */
+export function roughMoneyText(whole: number, currency: string): string {
+  const code = currency.toLowerCase();
+  const digits = String(Math.abs(Math.round(whole))).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${whole < 0 ? "-" : ""}${code === "usd" ? "US$" : (MARKS.get(code) ?? `${code.toUpperCase()} `)}${digits}`;
+}
+
 /** The amounts of one money added up: cents in the smallest unit of `currency`. */
 export type MoneySum = { currency: string; cents: number };
 

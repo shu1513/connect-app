@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
@@ -24,6 +25,7 @@ import { Sentence } from "@/components/sentence";
 import { SitePage } from "@/components/site-page";
 import { say } from "@/lib/home/say";
 import { viewerLanguage } from "@/lib/language";
+import { roughFigureFor } from "@/lib/rates/reader";
 import { words } from "@/words/areas";
 
 /** The tab's name, in the reader's language (plans/171, piece 2g). */
@@ -78,6 +80,8 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   const language = await viewerLanguage();
   const said = bookSaid(language);
   const { book } = said;
+  // The rough figure beside a price in another money than the reader's own (plans/182, part 13).
+  const rough = await roughFigureFor({ timeZone: person.timeZone, headers: await headers() });
   if (page.kind === "confirm_id") return <ConfirmIdFirst reason={page.reason} hostName={profile.displayName} next={here} said={said} />;
 
   return (
@@ -109,7 +113,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
           </div>
           <div>
             <dt className="sr-only">{book.priceLabel}</dt>
-            <dd className="font-medium">{priceSaid(said, page.totalCents, page.minutes, page.offer.currency)}</dd>
+            <dd className="font-medium">{priceSaid(said, page.totalCents, page.minutes, page.offer.currency, rough(page.totalCents, page.offer.currency))}</dd>
           </div>
         </dl>
       )}

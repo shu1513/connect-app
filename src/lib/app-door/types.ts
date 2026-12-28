@@ -790,7 +790,9 @@ export type AppSearch = {
  * parts, for a row with the price on the right (plans/146-three-typed-call-lengths.md); `price` is null where none is
  * said (a member's own calendar), and a server from before 18 December 2026 sends neither.
  */
-export type AppLength = { minutes: number; words: string; length?: string; price?: string | null };
+// (`shown`: the price with a rough figure in the reader's own money behind it, "A$80.00 (about US$52)", sent only
+// where there is one (plans/182, part 13). The row shows it in place of `price`; `price` stays the bare amount.)
+export type AppLength = { minutes: number; words: string; length?: string; price?: string | null; shown?: string };
 
 /**
  * A host's introduction video on her page in the app (plans/136-host-intro-video.md, part 3): one YouTube video of
