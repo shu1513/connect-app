@@ -38,6 +38,9 @@ export const STATEMENT_WORDS = {
   /** What the statement is and is not, in a box over the table. */
   notice:
     "<b>This is a summary for your own records. It is not a tax form.</b> You are responsible for reporting your own earnings. All amounts are in US dollars. Each amount is counted in the month it was written into {app}'s books, by the clock in UTC; that can be a little after your customer's bank moved the money, and it is not the day your own bank paid you.",
+  /** The same box for a host with an amount in another money than US dollars (plans/182, part 12): it names no money, each amount does. */
+  noticeMoney:
+    "<b>This is a summary for your own records. It is not a tax form.</b> You are responsible for reporting your own earnings. Each amount is in the currency shown with it. Each amount is counted in the month it was written into {app}'s books, by the clock in UTC; that can be a little after your customer's bank moved the money, and it is not the day your own bank paid you.",
 
   /** Before the row of years to choose from. */
   year: "Year:",
@@ -95,6 +98,9 @@ export const STATEMENT_WORDS = {
   /** The file's first line. The labels it names stand in single quotation marks there, so that a spreadsheet reads the line as one cell. */
   fileNote:
     "{app}: summary of {year} for your own records. Not a tax form. US dollars. Counted by the day each line was written into {app}'s books, in UTC. A payment a customer's bank took back in a dispute is not in 'Given back'. 'Sent to me' is what was sent; what went back from you afterwards (taken back out of a transfer, or paid back by you) is in 'Taken back or paid back', in the month {app} recorded it.",
+  /** The file's first line for a host with an amount in another money than US dollars (plans/182, part 12): the money stands on a line of its own over each part. */
+  fileNoteMoney:
+    "{app}: summary of {year} for your own records. Not a tax form. Each part's amounts are in the currency named on the line above it. Counted by the day each line was written into {app}'s books, in UTC. A payment a customer's bank took back in a dispute is not in 'Given back'. 'Sent to me' is what was sent; what went back from you afterwards (taken back out of a transfer, or paid back by you) is in 'Taken back or paid back', in the month {app} recorded it.",
   /** Over the file's second list. */
   filePaidFor: "Paid by customers in {year}, by what it was paid for",
 } as const;

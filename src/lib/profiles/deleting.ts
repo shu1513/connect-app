@@ -21,7 +21,7 @@ import { totalsOf } from "@/lib/app-door/earnings-shown";
 import { auth } from "@/lib/auth";
 import { membershipsOf } from "@/lib/membership/access";
 import { gatherMembership } from "@/lib/membership/member-page";
-import { unsentEarnings } from "@/lib/payments/collect";
+import { everPaidInOtherMoney, unsentEarnings } from "@/lib/payments/collect";
 import { everyPlaceReady } from "@/lib/payments/collect-preview";
 import { switches } from "@/lib/safety/switches";
 import { closeAccount } from "./closing";
@@ -82,7 +82,7 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
     // (By where each amount is, plan 83, part 3, piece 3b: a host who moved between the 33 countries and the six has
     // money in two places, and each must have an account that is ready.)
     // (Each total in each money by itself, the money of her price today first: plans/182, part 12.)
-    host = { members: members?.n ?? 0, ...totalsOf(earnings, profile.priceCurrency), payoutReady: await everyPlaceReady(userId, earnings, Boolean(payout?.accountId && payout.ready)) };
+    host = { members: members?.n ?? 0, ...totalsOf(earnings, profile.priceCurrency), otherMoney: profile.priceCurrency !== "usd" || (await everPaidInOtherMoney(userId)), payoutReady: await everyPlaceReady(userId, earnings, Boolean(payout?.accountId && payout.ready)) };
   }
 
   return {
@@ -99,13 +99,14 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
 
 /**
  * Whether the email at the lock names the collection charge without a figure (plans/182, part 12): for a host
- * whose price is in another money than US dollars, or who leaves earnings in one. The charge is 25 cents in US
- * dollars only. Her price counts too, because a call that just ended becomes a share of hers a day after the lock.
+ * whose price is in another money than US dollars, or who was ever paid in one. The charge is 25 cents in US
+ * dollars only. Her price and every payment count, not only the shares of this moment, because a call that just
+ * ended becomes a share of hers a day after the lock.
  */
-async function leavesOtherMoney(userId: string, now: Date): Promise<boolean> {
+async function leavesOtherMoney(userId: string): Promise<boolean> {
   const [profile] = await db.select({ priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
   if (!profile) return false;
-  return profile.priceCurrency !== "usd" || (await unsentEarnings(now, userId)).some((one) => one.payment.currency !== "usd");
+  return profile.priceCurrency !== "usd" || (await everPaidInOtherMoney(userId));
 }
 
 /** Whether the account has a password of its own (one made with Google has none, until "Forgot password" sets one). */
@@ -181,7 +182,7 @@ export async function deleteOwnAccount(input: { userId: string; signIn: Headers;
   await db.delete(schema.rateLimit).where(eq(schema.rateLimit.key, triesKey(input.userId)));
   // Read before the lock, and never a reason to stop the press: where it cannot be read, the email names the
   // collection charge without a figure, which is true in every money.
-  const otherMoney = await leavesOtherMoney(input.userId, now).catch(() => true);
+  const otherMoney = await leavesOtherMoney(input.userId).catch(() => true);
   try {
     // The account is locked in one database step; what that step leaves over, the helper finishes (closing.ts).
     await closeAccount({ userId: input.userId, by: input.userId, byOwner: true, otherMoney });

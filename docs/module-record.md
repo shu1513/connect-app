@@ -26757,3 +26757,35 @@ anyone today (no host has a price in another money than US dollars, and the foun
 - **Not built, with the reasons in the plan**: a line that tells the host beforehand that her membership is
   switched off; a staff button; two older emails' and two page sentences' wording for a member in another
   money; translations of the new sentence.
+
+## Totals in each money by itself (plan 182, part 12; 28 December 2026)
+
+One rule (the plan's rule 4): amounts are added up in each money by itself, never across two. Nothing changes
+for anyone with US dollars alone: every page, every answer of the app's door and the year's file are what they
+were.
+
+- **The two writers** (`src/lib/home/money.ts`): `sumByMoney(items, first?)` (zero sums dropped, `first`
+  leads, the others by their letters) and `moneysText(sums, emptyIn?)` ("$80.00 + A$40.00"). Type `MoneySum`.
+- **Home** (`home/list-calls.ts`, `calendar.ts`, `host-calendar-words.ts`, `earned-all-time.ts`, `gather.ts`,
+  `components/calls-calendar.tsx`, `app/page.tsx`): `hostedTotal(calls, first?)` gives `earned` and
+  `scheduled` as lists; `weekLine` writes them; `earnedAllTime(hostId)` gives a list, `allTimeHanded` what the
+  calendar is handed. The door (`app-door/home.ts`, `types.ts`) sends `earned.currency`,
+  `scheduled.currency`, `calendar.allTimeText` and `calendar.currency` only for another money than US
+  dollars; the phone adds the week line itself (`mobile/src/lib/home-rules.ts`, `mobile/src/home/calendar.tsx`).
+- **Insights** (`posts/results.ts`, `customers.ts`, `result-rules.ts`, `words.ts`, `home/insights-words.ts`,
+  `home/earned.ts`): `earnedOnDays` and `earnedByCustomer` give sums by money; calls of one person are counted
+  by the call (one call can be paid in two moneys); the order "by earned" goes by the money of her price first.
+- **A customer's total** (`people/paid.ts`: `paidTo` gives a list, pure `paidFrom`; `home/people-words.ts`
+  `paidSaid`; `app/contacts/[id]/page.tsx`; `app-door/people.ts`).
+- **The year's summary** (`payments/statement.ts`: `statementsFor`, `statementsByMoney`, `statementsCsv`;
+  `statement-words.ts`: `noticeMoney`, `fileNoteMoney`; the page and `csv/route.ts`).
+- **Before deleting** (`app-door/earnings-shown.ts` `totalsOf`; `profiles/deleting.ts`, `delete-lines.ts`,
+  `delete-words.ts`: `earningsReadyOther`, `deletedHostOther`; `closing.ts`; `payments/collect.ts`
+  `everPaidInOtherMoney`; `app-door/delete-account.ts`).
+- **The founder's pages** (`app/admin/payments/page.tsx`, `admin/person.ts` `notCollected`,
+  `app/admin/people/[id]/page.tsx`).
+- **The earnings page's order** (`payments/own-money.ts` `sharesText`): the money of her price first.
+- **Astra's check**: nine points; five taken, two are part 14's, one is the real check, one not taken (the
+  plan says which and why).
+- **Not built, with the reasons in the plan**: one press for a closed host's two moneys; older app copies;
+  "counted in US dollars" on the earnings page; translations of the four new sentences.

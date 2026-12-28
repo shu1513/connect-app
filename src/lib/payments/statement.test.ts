@@ -223,7 +223,11 @@ describe("a host with two moneys has a statement for each (plans/182, part 12)",
     const lines = file.split("\r\n");
     // What the old file held after its first line, once for each money.
     const blockOf = (statement: Statement) => statementCsv(statement).split("\r\n").slice(1);
-    expect(lines).toEqual([statementCsv(both[0].statement).split("\r\n")[0], "USD", ...blockOf(both[0].statement), "AUD", ...blockOf(both[1].statement)]);
+    // Its first line no longer says "US dollars": the money stands over each part.
+    const first = statementCsv(both[0].statement).split("\r\n")[0];
+    expect(first).toContain("Not a tax form. US dollars.");
+    expect(lines[0]).toBe(first.replace("US dollars.", "Each part's amounts are in the currency named on the line above it."));
+    expect(lines.slice(1)).toEqual(["USD", ...blockOf(both[0].statement), "AUD", ...blockOf(both[1].statement)]);
     expect(lines[1]).toBe("USD");
     expect(lines[10]).toBe("August,300.00,0.00,0.00,30.00,0.00,270.00,0.00,0.00,0.00");
     expect(lines[15]).toBe("Year 2026,300.00,0.00,0.00,30.00,0.00,270.00,0.00,0.00,0.00");
@@ -237,6 +241,8 @@ describe("a host with two moneys has a statement for each (plans/182, part 12)",
     // A host with Australian dollars alone: one block, and its line says the money, since a plain number cannot.
     const aud = statementsCsv(statementsByMoney(toms.filter((one) => one.currency === "aud"), 2026, "aud"), STATEMENT_WORDS, "en").split("\r\n");
     expect(aud.slice(0, 2)).toEqual([lines[0], "AUD"]);
+    expect(aud[0]).not.toContain("US dollars");
+    expect(STATEMENT_WORDS.noticeMoney).toBe(STATEMENT_WORDS.notice.replace("All amounts are in US dollars.", "Each amount is in the currency shown with it."));
     expect(aud.slice(2)).toEqual(lines.slice(23));
   });
 });
@@ -250,7 +256,7 @@ describe('the statement in a reader\'s language (the area "statement", plans/171
   it("is an area of its own, of sentences only, each one sound", () => {
     expect(AREAS.statement).toBe(STATEMENT_WORDS);
     const sentences = sentencesOf(STATEMENT_WORDS);
-    expect(sentences).toHaveLength(41);
+    expect(sentences).toHaveLength(43);
     expect(sentences.flatMap((one) => faultsOfEnglish(one.english).map((fault) => `${one.name}: ${fault}`))).toEqual([]);
     // Nothing in the object but text: no function that still builds its sentence in the code.
     const leaves = (value: unknown): unknown[] => (value !== null && typeof value === "object" ? Object.values(value).flatMap(leaves) : [value]);

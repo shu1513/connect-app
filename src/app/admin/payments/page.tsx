@@ -291,9 +291,9 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
                       {nameOf.get(hostId)}
                     </Link>
                   </td>
-                  {/* (Nothing ready reads as nothing in the money of her first share: "A$0.00".) */}
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{moneysText(amountsOf(row.all), row.all[0].payment.currency)}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{moneysText(amountsOf(row.ready), row.all[0].payment.currency)}</td>
+                  {/* (Nothing ready reads as nothing in the money that stands first in her total: "A$0.00".) */}
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{moneysText(amountsOf(row.all))}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{moneysText(amountsOf(row.ready), amountsOf(row.all)[0]?.currency)}</td>
                   <td className="py-1.5 pr-3">{row.oldestReady ? <LocalTime iso={row.oldestReady.toISOString()} /> : "—"}</td>
                   <td className="py-1.5">
                     {deletedByOwner.has(hostId) && "Deleted by its owner: the helper sends it"}

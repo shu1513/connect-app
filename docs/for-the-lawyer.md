@@ -8636,6 +8636,19 @@ Nothing changes until the plan is built, and the agreements stay as they are unt
     customer reads that the host is no longer available. (d) The top price the founder gave her
     alone, an amount in her old currency, is taken away with the move.
 
+17. Totals in two currencies (plan 182, part 12, as built). A host who moved has earnings in two
+    currencies; every total is now written as two amounts ("$300.00 + A$120.00") and never added
+    across. Three things for the lawyer to look at, all my own wording: (a) The year's summary for
+    such a host is one table and one part of the file for each currency. Its box still says "This is
+    a summary for your own records. It is not a tax form.", and in place of "All amounts are in US
+    dollars." it says "Each amount is in the currency shown with it." Nothing is converted. Is a
+    summary in two currencies, with no converted total, enough for a host's own records? (b) The
+    page and the email before an account is deleted say, for a host whose price is in another
+    currency or who was ever paid in one, "less the usual collection charge for each send. An amount
+    no larger than the charge is sent whole." in place of "25 cents". The figure is in the Host
+    Agreement and on her fee lines; is a sentence without the figure enough here? (c) The founder's
+    final collection for a closed account sends one currency for each press, a day apart.
+
 ## 131. "Business or private" is one short line now, and what a check of the law found (new, 27 December 2026; the founder's decision; built on the website and in the phone apps)
 
 **What the founder asked.** Looking at the box "Two things we need from you", the founder wanted a new

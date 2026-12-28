@@ -79,7 +79,8 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
         </p>
       ) : null}
       <p className="mt-3 rounded border border-neutral-400 p-3 text-sm">
-        <Sentence parts={sentenceParts(said.notice, { app: APP_NAME }, {}, language)} />
+        {/* (With an amount in another money the box names none: plans/182, part 12.) */}
+        <Sentence parts={sentenceParts(statements.some((one) => one.currency !== "usd") ? said.noticeMoney : said.notice, { app: APP_NAME }, {}, language)} />
       </p>
       <p className="mt-3 text-sm print:hidden">
         {said.year}{" "}

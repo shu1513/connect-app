@@ -1,6 +1,6 @@
 # Plan 182: a host's own currency
 
-**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 11 are built (nothing
+**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 12 are built (nothing
 visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
@@ -1021,8 +1021,8 @@ Not built in part 11, and why:
   into one account (Australian dollars stay in the Australian account, US dollars go to the new one), so the
   move needs no new sentence. It stays open for a host in Australia who changes her price's money herself:
   part 14.
-- *The founder's final collection of one host in two moneys with one press* (noted in part 9): part 12, with
-  the totals.
+- *The founder's final collection of one host in two moneys with one press* (noted in part 9): looked at in
+  part 12 and not built; the reason is there.
 - *Translations of "Enter your price in US dollars."* wait for the founder's "translate", as every new
   sentence does.
 - *A move that was started before this part is online and needs a price* has none on its row: it is not
@@ -1094,6 +1094,85 @@ Not taken, and why:
 (`payments/statement.ts`), the founder's lists, and the same in the apps (`app-door/home.ts`, `insights.ts`,
 `earnings.ts`): grouped by currency before adding (rule 4). Calls, people and minutes are still counted once.
 
+*Part 12 as built (28 December 2026).* One rule, rule 4: **amounts are added up in each money by itself**.
+Two small writers do it for every place: `sumByMoney(items, first?)` and `moneysText(sums, emptyIn?)` in
+`src/lib/home/money.ts`. Where one amount stood, a person with two moneys reads both in the same sentence, and
+nobody with US dollars alone reads, gets from the app's door or downloads anything else than before.
+
+Tom moved from Sydney to London in August. In 2026 he earned A$120.00 before the move and $300.00 after it.
+
+- **Home.** Over his calendar: "This week: 3 calls, $80.00 + A$40.00 earned, $80.00 scheduled", and
+  "All time: $300.00 + A$120.00 earned". The phone app adds the week line itself, from each call's amount and
+  its money.
+- **Insights.** "$300.00 + A$120.00 earned", the same for each customer, "$200.00 + A$100.00 a month" from
+  members, and a changed price each in the money it was in ("A$50.00 → A$60.00 for 30 minutes").
+- **The page about a customer.** "Sam supported me with $300.00 + A$120.00 in total". Money given back, or
+  lost in a dispute, is taken off only in the money of its own payment.
+- **The year's summary.** One table for each money, under "USD" and "AUD"; the file has one part for each,
+  under a line with those three letters. Each money's months add up to its own year. The box over the page and
+  the file's first line no longer say "US dollars" when another money is in it.
+- **Before an account is deleted.** "... $300.00 + A$120.00 ready and A$31.16 not ready yet ...", on the page
+  and in the email.
+- **The founder's pages.** "Earned and not yet collected ($300.00 + A$120.00)" and each host's row; on a
+  person's page "Not collected: $300.00 + A$120.00".
+
+*Fable's own choices in part 12 (to tell the founder; none is his decision).*
+
+- **How two amounts are written:** "$300.00 + A$120.00", joined by " + ", the money of the host's price today
+  first, with the plain "$" for US dollars as on every other screen. Rule 4's example above reads
+  "US$100.00 · A$100.00"; the " + " was already on the earnings page (part 9), so one way is kept.
+- **Insights' list of customers "by earned"** goes by the amount in the money of her price today first, then
+  the other. No rate is used: an order is not worth an exchange.
+- **The year's file for a host with Australian dollars alone** has the line "AUD" too, because a plain number
+  in a file cannot say its money. On the page each amount says it ("A$130.00"), so there is no heading.
+- **Two new sentences, English only** until the founder says "translate": the page and the email before an
+  account is deleted name the collection charge without a figure ("less the usual collection charge for each
+  send") for a host whose price is in another money or who was ever paid in one. "25 cents" is true in US
+  dollars only. And two for the year's summary: "Each amount is in the currency shown with it." in the box,
+  "Each part's amounts are in the currency named on the line above it." in the file.
+
+*Not built in part 12, and why.*
+
+- **The founder's final collection of a closed host's two moneys with one press** (promised for part 12 in
+  part 11's notes). A collection is of one money, and a host is collected for once a day (part 9). The page
+  shows both amounts; the second press is a day later. One press for both would need the once-a-day rule
+  counted for each money, a change to the collecting rules for one very rare host. Not worth it now.
+- **An older copy of the phone app** still adds the cents of two moneys in its week line, and shows no
+  "All time" for a host with Australian dollars alone. Part 14 turns older copies away before the switch
+  opens (`app-door/gate.ts`), and gives the new copy a version number of its own.
+- **"Your earnings are counted in US dollars"** on the earnings page of a host who has both moneys: part 14,
+  with the other sentences.
+- **Stripe's fee for a lost dispute** in the books: still not written down (part 10's note). A plan of its own.
+- **Translations of the four new sentences** wait for the founder's "translate".
+
+*The real check of part 12* (section 14 of `scripts/own-currency-check.ts`, 44 checks against a real database
+and Stripe's test mode, passed twice in a row). Tom, in London after his move, gets one real call of $40.00
+from Zoe and Sam's month of $90.00, on top of his Australian dollars from before. Read from the code the pages
+call, from the app's door and from real pages of the running site: the week line and "All time" (also added
+by the phone's own code), Insights with "2 members · $90.00 + A$80.00 a month" and the order "Most earned",
+the sentence about Zoe, Sam and Mia, the year's summary with its two tables and the file with its "USD" and
+"AUD" parts, the page before deleting without "25 cents", and the founder's "Not collected". Ben, with US
+dollars alone, reads one amount everywhere and downloads the old file to the byte. Not read as drawn pages:
+Home, the delete page and the founder's pages (their numbers are checked through the code they call). Nine
+older checks were run again and pass (`home-check`, `post-results-check`, `statement-check`,
+`call-notes-check`, `app-people-check`, `app-delete-check`, `app-earnings-check`, `waiting-earnings-check`);
+`app-home-check` fails one line about the app's address on this computer, as before part 12.
+
+*Astra's check of part 12 (gpt-6.3-astra, high; 28 December 2026): "not ready, 9 findings". Five taken, two
+are part 14's, one is the real check, one not taken.*
+
+- *Taken.* The year's summary said "All amounts are in US dollars" over Australian amounts (point 2): two new
+  sentences. A call that ended and is not charged yet becomes a share after the account is deleted (point 4):
+  the wording without a figure goes by whether she was ever paid in another money (`everPaidInOtherMoney`),
+  not by the shares of the moment. The earnings page wrote the two moneys in the order they came (point 6):
+  now the money of her price first, as everywhere. "Nothing ready" on the founder's list took its money from
+  whichever row came first (point 7). The Home page sent one more word to the browser for a US-dollar host
+  (point 8): left out again.
+- *Part 14's.* Older app copies (point 1) and "counted in US dollars" on the earnings page (point 5).
+- *The real check's.* The questions to the database had no test with two moneys (point 9): section 14 of
+  `scripts/own-currency-check.ts` asks them of a real database.
+- *Not taken.* One press for a closed host's two moneys (point 3), for the reason above.
+
 **Part 13. The rough figure.** One list of rates a day, fetched by the helper (`worker/`) and kept on the
 server. The customer's country is the guess the app already makes for the host
 form (`profiles/country-guess.ts`: the time zone of his device, then the country of his connection; no location
@@ -1127,11 +1206,11 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 12 to 14.** Parts 1 to 11 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
+- **Parts 13 and 14.** Parts 1 to 12 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
   currency, no price or payment is in Australian dollars, and no page changed. A call and its payment would now
   be made in the money of the host's price (part 6), and so would a membership (part 7) and a tip (part 8), and the host would collect them in that money (part 9); refunds and disputes are in the payment's money (part 10), and a
-  move to another country keeps her price in a money that country can be paid in (part 11). The totals and the
-  rough figure are not ready for another money. Opening also waits for Stripe's
+  move to another country keeps her price in a money that country can be paid in (part 11), and every total is
+  added up in each money by itself (part 12). The rough figure and the last words are not built. Opening also waits for Stripe's
   written answers above.
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does
   not work with a card that is held first and charged later, nor with our card form (Stripe's page, read 27

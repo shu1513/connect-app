@@ -730,6 +730,25 @@ export type Earning = { payment: Payment; call: Call | null; month: MembershipMo
 const tipCalls = alias(schema.calls, "tip_calls");
 
 /** Every share that was charged and not yet sent: one host's, or everybody's for the founder. */
+/**
+ * Whether a host was ever paid in another money than US dollars (plans/182, part 12). Asked before her account is
+ * deleted: a payment that is held and not charged yet is no share today and becomes one afterwards, so the
+ * words about what she leaves go by every payment, not by the shares of this moment.
+ */
+export async function everPaidInOtherMoney(hostId: string): Promise<boolean> {
+  const [one] = await db
+    .select({ id: schema.payments.id })
+    .from(schema.payments)
+    .leftJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
+    .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.payments.monthId))
+    .leftJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
+    .leftJoin(schema.contributionPayments, eq(schema.contributionPayments.id, schema.payments.contributionPaymentId))
+    .leftJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
+    .where(and(sql`${hostOfPayment} = ${hostId}`, ne(schema.payments.currency, "usd")))
+    .limit(1);
+  return Boolean(one);
+}
+
 export async function unsentEarnings(now: Date, hostId?: string): Promise<Earning[]> {
   const rows = await db
     .select({ payment: schema.payments, call: schema.calls, month: schema.membershipMonths, project: schema.projects.name, contributorId: schema.contributions.contributorId, hostId: hostOfPayment, kind: schema.contributions.kind, tipCallId: schema.contributions.callId, tipCallStartsAt: tipCalls.startsAt })

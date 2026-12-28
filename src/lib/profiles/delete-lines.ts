@@ -42,7 +42,8 @@ export type WhatDeletingDoes = {
    * and whether her payout account is ready as last recorded. Each total in each money by itself (plans/182, rule 4;
    * part 12), the money of her price today first; empty for nothing.
    */
-  host: { members: number; ready: MoneySum[]; waiting: MoneySum[]; payoutReady: boolean } | null;
+  // (`otherMoney`: her price is in another money than US dollars, or she was ever paid in one: plans/182, part 12.)
+  host: { members: number; ready: MoneySum[]; waiting: MoneySum[]; payoutReady: boolean; otherMoney?: boolean } | null;
   /** They have a photo that will be deleted (one that Connect removed and locked is kept). */
   photo: boolean;
 };
@@ -95,7 +96,7 @@ export function earningsSentence(what: WhatDeletingDoes, said: DeleteSaid): stri
   const { ready, waiting, payoutReady } = what.host;
   const all = [...ready, ...waiting];
   if (all.length === 0) return null;
-  return said.earnings(moneysText(ready, all[0].currency), moneysText(waiting, all[0].currency), payoutReady, all.some((one) => one.currency !== "usd"));
+  return said.earnings(moneysText(ready, all[0].currency), moneysText(waiting, all[0].currency), payoutReady, Boolean(what.host.otherMoney) || all.some((one) => one.currency !== "usd"));
 }
 
 /** The sentences for everyone, and after them, for every host alike, how she can still object to a take-back afterwards. */

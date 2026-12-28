@@ -245,7 +245,8 @@ const quoted = (text: string): string => `"${text.replaceAll('"', '""')}"`;
 const bare = (text: string): string => (/[",\r\n]/.test(text) ? quoted(text) : text);
 
 /** The file's first line: what it is, and of which year. */
-const fileNote = (year: number, words: StatementWords, language: Language): string => quoted(say(words.fileNote, { app: APP_NAME, year }, language));
+// (`named`: the file holds another money than US dollars, so the line names none: each part has its money over it.)
+const fileNote = (year: number, words: StatementWords, language: Language, named: boolean = false): string => quoted(say(named ? words.fileNoteMoney : words.fileNote, { app: APP_NAME, year }, language));
 
 /** One statement's lines in the file: the titles, a line for each month, one for the year, an empty line, and what was paid for. */
 function fileBlock(statement: Statement, words: StatementWords, language: Language): string[] {
@@ -282,7 +283,7 @@ export function statementCsv(statement: Statement, words: StatementWords, langua
  */
 export function statementsCsv(statements: readonly MoneyStatement[], words: StatementWords, language: Language): string {
   if (statements.length === 1 && statements[0].currency === "usd") return statementCsv(statements[0].statement, words, language);
-  return [fileNote(statements[0].statement.year, words, language), ...statements.flatMap(({ currency, statement }) => [currency.toUpperCase(), ...fileBlock(statement, words, language), ""])].join("\r\n");
+  return [fileNote(statements[0].statement.year, words, language, true), ...statements.flatMap(({ currency, statement }) => [currency.toUpperCase(), ...fileBlock(statement, words, language), ""])].join("\r\n");
 }
 
 // ---------------------------------------------------------------------------------------------
