@@ -116,7 +116,7 @@ export const PAYOUT_EMAIL_TERMS = {
   stripePays: "Stripe pays what it received to your bank account.",
   stripePaysAbroad: "Stripe pays what it received to your bank account. If your bank account is not in US dollars, Stripe turns the dollars into your own money when it pays your bank, at its exchange rate of that moment.",
   /** `{button}`: the button "Collect earnings" of her earnings box, as it reads there. */
-  collectYourself: 'You can collect your earnings yourself, once in 24 hours, with "{button}" on your Hosting page.',
+  collectYourself: 'You can collect your earnings yourself with "{button}" on your Hosting page.',
 
   // A silent host's earnings could not be sent (plans/79, decision 11).
   couldNotSend: "You have {amount} waiting at {app}. You have not used your account for 90 days, so we tried to send it to your payout account ourselves, less the usual collection charge of 25 cents. It could not be sent, and nothing was taken.",

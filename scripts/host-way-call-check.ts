@@ -333,7 +333,7 @@ async function main() {
     };
 
     // Stripe has not made the money of the calls so far available (it does after some days). With the app's own two
-    // waits over, a press is refused before anything is accepted: nothing is taken, and no 24 hours are used up.
+    // waits over, a press is refused before anything is accepted: nothing is taken.
     const early = randomUUID();
     const earlyAnswer = await refused(collectEarnings({ collectionId: early, hostId: host.id, startedBy: host.id, now: new Date(Date.now() + 8 * DAY) }));
     check(`${country}: while Stripe has not made the money available, "Collect earnings" is refused and nothing is accepted`, /Stripe has not made all of this money available yet/.test(earlyAnswer ?? "") && (await collectionRow(early)) === undefined, earlyAnswer);
@@ -368,7 +368,6 @@ async function main() {
     check(`${country}: the books carry the same`, (await ledger(first, "host_transfer")) + (await ledger(second, "host_transfer")) === -(sharesInBooks - 25) && (await ledger(first, "payout_fee")) + (await ledger(second, "payout_fee")) === 25);
     await collectEarnings({ collectionId, hostId: host.id, startedBy: host.id, now: clock });
     check(`${country}: the same press arriving twice pays nothing a second time`, (await payoutsOf(collectionId)).length === 1 && (await inAccount()).available === after.available);
-    check(`${country}: a new collection within 24 hours is refused`, /already collected in the last 24 hours/.test((await refused(collectEarnings({ collectionId: randomUUID(), hostId: host.id, startedBy: host.id, now: new Date(clock.getTime() + 60 * MIN) }))) ?? ""));
 
     // A collection whose sending never began, as by a server that died: the helper pays it, once.
     const third = await quickCall();
@@ -1094,14 +1093,14 @@ async function main() {
         check(`${country}, moved to London: the call paid Connect's way was not touched`, (await sentTo(c1)).status !== "sent" && (await reload(c1)).stripeTransferId === null);
         await collectEarnings({ collectionId: press1, hostId: host.id, startedBy: host.id, now: t1 });
         check(`${country}, moved to London: the same press arriving twice pays once`, (await payoutsOf(press1)).length === 1 && (await itemsOf(press1)).length === items1.length && (await reload(c1)).transferStatus !== "sent");
-        check(`${country}, moved to London: within 24 hours the other place cannot be collected either (one clock)`, /already collected in the last 24 hours/.test((await refused(collectEarnings({ collectionId: randomUUID(), hostId: host.id, startedBy: host.id, now: new Date(t1.getTime() + 60 * MIN) }))) ?? ""));
+        // (No 24 hours between two collections: the founder, 28 December 2026. The other place is collected right afterwards.)
         const press2 = randomUUID();
-        const answer2 = await refused(collectEarnings({ collectionId: press2, hostId: host.id, startedBy: host.id, now: new Date(t1.getTime() + 25 * 60 * MIN) }));
+        const answer2 = await refused(collectEarnings({ collectionId: press2, hostId: host.id, startedBy: host.id, now: new Date(t1.getTime() + MIN) }));
         const sent2 = await sentTo(c1);
         const share1 = currentSplit(await reload(c1)).hostShareCents;
-        check(`${country}, moved to London: a press 24 hours later collects the other place, the call paid Connect's way`, answer2 === null && (await itemsOf(press2)).join() === c1 && sent2.status === "sent", { answer2, items: await itemsOf(press2), status: sent2.status });
+        check(`${country}, moved to London: a press a minute later collects the other place, the call paid Connect's way`, answer2 === null && (await itemsOf(press2)).join() === c1 && sent2.status === "sent", { answer2, items: await itemsOf(press2), status: sent2.status });
         check(`${country}, moved to London: its share goes to her account in the United Kingdom, less the 25 cents`, sent2.account === uk.id && sent2.amount === share1 - 25 && (await payoutsOf(press2)).length === 0, { ...sent2, share1, uk: uk.id });
-        await collectEarnings({ collectionId: press2, hostId: host.id, startedBy: host.id, now: new Date(t1.getTime() + 25 * 60 * MIN) });
+        await collectEarnings({ collectionId: press2, hostId: host.id, startedBy: host.id, now: new Date(t1.getTime() + MIN) });
         check(`${country}, moved to London: that press arriving twice sends once`, (await stripe().transfers.list({ destination: uk.id, limit: 20 })).data.filter((one) => one.metadata?.paymentId === c1).length === 1);
 
         // ---- As Tom: one more call paid Connect's way while in London, then the move here, then a call in his own name.
@@ -1157,7 +1156,7 @@ async function main() {
         const answer4 = await refused(collectEarnings({ collectionId: press4, hostId: host.id, startedBy: host.id, now: new Date(t2.getTime() + 25 * 60 * MIN) }));
         const items4 = await itemsOf(press4);
         const paid4 = await payoutsOf(press4);
-        check(`${country}, moved here from London: a press 24 hours later pays what is in his own account here to its bank`, answer4 === null && items4.includes(a3) && !items4.includes(c2) && paid4.length === 1 && (await collectionRow(press4))?.stripePayoutId === paid4[0].id && (await reload(a3)).transferStatus === "sent", { answer4, payouts: paid4.map((one) => one.amount) });
+        check(`${country}, moved here from London: a later press pays what is in his own account here to its bank`, answer4 === null && items4.includes(a3) && !items4.includes(c2) && paid4.length === 1 && (await collectionRow(press4))?.stripePayoutId === paid4[0].id && (await reload(a3)).transferStatus === "sent", { answer4, payouts: paid4.map((one) => one.amount) });
 
         // ---- The sends the app starts by itself, for a host who moved (as Mia again: two calls here in her own name,
         // then the move to London, then one call paid Connect's way). This check's clock is far ahead by now (the

@@ -175,8 +175,6 @@ async function main() {
     notNow: EARNINGS_REFUSALS.notNow,
     // What follows a refusal's own sentence, with the space before it.
     nothingSent: EARNINGS_IN_ENGLISH.refused(""),
-    // The sentence up to its moment: the moment and the full stop are added where it is compared.
-    collectAgain: EARNINGS_TERMS.collectAgain.replace(" <when></when>.", ""),
   };
   const { PAYOUT_WORDS } = await import("../src/lib/payments/payout-words");
   const { STARTED_BY_CONNECT } = await import("../src/lib/payments/uncollected-words");
@@ -480,7 +478,8 @@ async function main() {
       const last = flat(started.box?.last);
       check("her last collection carries Connect's sentence, says what is being checked, and not \"You do not need to press again\"", last.includes("Nothing is confirmed as sent yet. $12.13 is being checked.") && last.includes(STARTED_BY_CONNECT) && !last.includes("You do not need to press again") && last.startsWith(`My last collection, on ${when(acceptedAt)}: `), last);
       check("the share reads as being checked with Stripe, and is not counted as ready", lines(started).join(" | ") === `Call on ${when(checking.call.startsAt)}, $12.38: ${W.beingSent}` && flat(started.box?.ready) === "Ready to collect: $7.00 (from other earnings)", lines(started));
-      check("within 24 hours of it, \"You can collect again from\" stands beside the money that is ready, and there is no button", flat(started.box?.why) === `${W.collectAgain} ${when(new Date(acceptedAt.getTime() + DAY))}.` && started.box?.collect === null && !last.includes(W.collectAgain), flat(started.box?.why));
+      // (No 24 hours between two collections any more: the founder, 28 December 2026.)
+      check("two hours after it, the money that is ready has its button and no reason, and nothing says \"collect again\"", started.box?.why === null && started.box?.collect != null && !/collect again/i.test(JSON.stringify(started.box)), flat(started.box?.why));
       // Taken away again at once, so that nothing of it is left for the helper.
       await db.delete(schema.collectionItems).where(eq(schema.collectionItems.collectionId, collectionId));
       await db.delete(schema.moneyOperations).where(eq(schema.moneyOperations.id, operation.id));
@@ -519,7 +518,7 @@ async function main() {
       const nothing = await press(nora, randomUUID());
       const noraNow = await read(nora);
       check("nothing ready: the press is refused as that; Stripe was asked for the reading and the account is ready", said(nothing) === `refused: ${COLLECT_REFUSALS.nothing}${W.nothingSent}` && noraNow.lastKnown === null && noraNow.box?.rules.join("|") === [...earningsRuleLines(), W.afterHome].join("|") && noraNow.box.collect === null && noraNow.box.why === null, said(nothing));
-      check("no refusal used up her 24 hours: she has no collection", (await collectionsOf(nora)).length === 0 && noraNow.box?.last === null);
+      check("no refusal wrote anything down: she has no collection", (await collectionsOf(nora)).length === 0 && noraNow.box?.last === null);
 
       await lend(priya.id);
       const priyaCall = await callShare(priya, sam);
@@ -534,7 +533,7 @@ async function main() {
       check("a press is refused with the neutral sentence too, and nothing was sent", said(heldPress) === `refused: ${W.notNow}${W.nothingSent}` && (await collectionsOf(priya)).length === 0, said(heldPress));
       check("neither says \"disputed\", a bank or Stripe's own sentence", !/disput|bank is|still checking which/i.test(`${JSON.stringify(held.box?.why)} ${heldPress.text}`));
       const freed = await read(priya);
-      check("once the message is handled her button is back: she has no last collection and used none of her 24 hours", freed.box?.collect !== null && freed.box?.why === null && freed.box.last === null, freed.box);
+      check("once the message is handled her button is back, and she has no last collection", freed.box?.collect !== null && freed.box?.why === null && freed.box.last === null, freed.box);
 
       // ----------------------------------------------------------------------
       console.log("\n8. Collecting: a real call and a real tip, sent together");
@@ -588,14 +587,26 @@ async function main() {
       check("the same number sent twice is one collection: accepted again, and nothing new was started", said(again) === W.acceptedApp && (await collectionsOf(maya)).length === 1 && (await db.select().from(schema.collectionItems).where(eq(schema.collectionItems.collectionId, number))).length === 2, said(again));
       const afterwards = await read(maya);
       const lastNow = flat(afterwards.box?.last);
-      check("read again: her last collection with the amounts of both shares together, as totals", lastNow === `My last collection, on ${when(collection?.acceptedAt ?? new Date(0))}: ${lastCollectionWords({ sentCents: total - 25, feeCents: 25, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host" }, money)} ${W.collectAgain} ${when(new Date((collection?.acceptedAt.getTime() ?? 0) + DAY))}.`, lastNow);
-      check("with nothing left to collect there is no button and no reason; \"You can collect again from\" stands with the last collection", afterwards.box?.collect === null && afterwards.box.why === null && flat(afterwards.box.ready) === "Ready to collect: $0.00");
-      // Something becomes ready within her 24 hours (pretended; it is never sent).
+      check("read again: her last collection with the amounts of both shares together, as totals", lastNow === `My last collection, on ${when(collection?.acceptedAt ?? new Date(0))}: ${lastCollectionWords({ sentCents: total - 25, feeCents: 25, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host" }, money)}`, lastNow);
+      check("with nothing left to collect there is no button and no reason, and nothing says \"collect again\"", afterwards.box?.collect === null && afterwards.box.why === null && flat(afterwards.box.ready) === "Ready to collect: $0.00" && !/collect again/i.test(JSON.stringify(afterwards.box)));
+      // Something becomes ready minutes after her collection (pretended: Stripe does not know its charge).
       await db.update(schema.payments).set({ transferDueAt: earlier }).where(eq(schema.payments.id, readyCall.paymentId));
-      const tooSoon = await read(maya);
-      const second = await press(maya, randomUUID());
-      check("with money ready within 24 hours: \"You can collect again from\" stands beside it, once, and there is no button", flat(tooSoon.box?.why) === `${W.collectAgain} ${when(new Date((collection?.acceptedAt.getTime() ?? 0) + DAY))}.` && !flat(tooSoon.box?.last).includes(W.collectAgain) && tooSoon.box?.collect === null, flat(tooSoon.box?.why));
-      check("a second collection within 24 hours, under a new number, is refused in the website's words", said(second) === `refused: ${COLLECT_REFUSALS.tooSoon}${W.nothingSent}` && (await collectionsOf(maya)).length === 1, said(second));
+      const rightAfter = await read(maya);
+      check("with money ready minutes after a collection: the button is offered again, with no reason (no 24 hours between two collections)", rightAfter.box?.collect != null && rightAfter.box.why === null && flat(rightAfter.box.ready) === "Ready to collect: $12.38 (from 1 call)", rightAfter.box);
+      // One collection at a time: while a share of her last collection has no answer from Stripe, the next press waits.
+      // (A transfer written down for it that nothing can move, as in part 5; taken away again at once.)
+      const [waiting] = await db.insert(schema.moneyOperations).values({ paymentId: realPayment.id, kind: "transfer", label: `transfer:${realPayment.id}:appearn-wait-${RUN}`, params: JSON.stringify({ amountCents: 1, payoutFeeCents: 0, destination: "acct_appearn_not_real", group: realCall.id }), status: "started" }).returning({ id: schema.moneyOperations.id });
+      await db.insert(schema.collectionItems).values({ collectionId: number, paymentId: realPayment.id, operationId: waiting.id, amountCents: 1, payoutFeeCents: 0 });
+      const whileUnanswered = await press(maya, randomUUID());
+      await db.delete(schema.collectionItems).where(eq(schema.collectionItems.operationId, waiting.id));
+      await db.delete(schema.moneyOperations).where(eq(schema.moneyOperations.id, waiting.id));
+      check("a press while her last collection has a share without its answer is refused in the website's words, and nothing was sent", said(whileUnanswered) === `refused: ${COLLECT_REFUSALS.earlierUnfinished}${W.nothingSent}` && (await collectionsOf(maya)).length === 1, said(whileUnanswered));
+      const second = await press(maya, rightAfter.box?.collect?.id ?? "");
+      const mayas = await collectionsOf(maya);
+      check("with every answer in, a second collection minutes after the first is accepted, under its own number", said(second) === W.acceptedApp && mayas.length === 2 && mayas.some((one) => one.id === rightAfter.box?.collect?.id), said(second));
+      // (Its one share is the pretended one: Stripe refuses the transfer, so nothing is sent and no charge is taken.)
+      const secondSaid = flat((await read(maya)).box?.last);
+      check("Stripe refused its pretended share: nothing was sent and no second charge was taken", secondSaid.includes("Nothing was sent, and no collection charge was taken. $12.38 was not sent in this collection."), secondSaid);
 
       // ----------------------------------------------------------------------
       console.log("\n9. Another host's number, and a paused host");
@@ -603,7 +614,7 @@ async function main() {
       // (Her profile says another country than the test payout account's, so for this part she is a host at home.)
       await db.update(schema.hostProfiles).set({ country: "US" }).where(eq(schema.hostProfiles.userId, olga.id));
       const others = await press(olga, number);
-      check("Maya's accepted number, sent by Olga: the door's plain refusal, no collection for Olga, and Maya's is as it was", said(others) === "refused: That could not be used. Please try again." && (await collectionsOf(olga)).length === 0 && (await collectionsOf(maya)).length === 1 && (await db.select().from(schema.collectionItems).where(eq(schema.collectionItems.collectionId, number))).length === 2, said(others));
+      check("Maya's accepted number, sent by Olga: the door's plain refusal, no collection for Olga, and Maya's is as it was", said(others) === "refused: That could not be used. Please try again." && (await collectionsOf(olga)).length === 0 && (await collectionsOf(maya)).length === 2 && (await db.select().from(schema.collectionItems).where(eq(schema.collectionItems.collectionId, number))).length === 2, said(others));
       await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, olga.id));
       const paused = await read(olga);
       check("a paused host reads her earnings and is offered the button: pausing does not keep back money already earned", paused.box?.collect !== null && flat(paused.box?.ready) === "Ready to collect: $12.38 (from 1 call)", paused.box);

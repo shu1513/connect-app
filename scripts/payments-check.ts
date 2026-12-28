@@ -631,15 +631,16 @@ async function main() {
           check("the money record matches", (await ledgerSum(a.payment.id, "host_transfer")) + (await ledgerSum(b.payment.id, "host_transfer")) === -(pa.cents + pb.cents) && (await ledgerSum(a.payment.id, "payout_fee")) + (await ledgerSum(b.payment.id, "payout_fee")) === 25);
           const view = (await lastCollectionOf(h))!;
           check("the collection is a record of its own, showing what really happened", (await itemsOf(first)).length === 2 && view.last.id === first && view.last.sentCents === 2 * 1238 - 25 && view.last.feeCents === 25 && view.last.checkingCents === 0 && view.last.refusedCents === 0);
-          check("and says when the host can collect again", view.againAt.getTime() === T.getTime() + DAY);
           const refused = await refundPayment({ paymentId: a.payment.id, amountCents: 100, decidedBy: h, decidedAs: "host", reason: null }).catch((e) => e);
           check("no refund after the share has been sent", refused instanceof MoneyError);
 
-          const tooSoon = await press(h, new Date(T.getTime() + DAY - 1000));
-          check("a second press inside the 24 hours is refused", tooSoon instanceof MoneyError && /24 hours/.test(tooSoon.message) && (await sent(c)).status === "not_due", tooSoon?.message);
-          const later = await press(h, new Date(T.getTime() + DAY));
+          // No 24 hours between two collections (the founder, 28 December 2026): what decides is what is ready.
+          const readyC = await readyAt(c);
+          const nothingYet = await press(h, new Date(readyC.getTime() - 1000));
+          check("a second press a second before the third share is ready is refused: nothing is ready", nothingYet instanceof MoneyError && /Nothing is ready/.test(nothingYet.message) && (await sent(c)).status === "not_due" && (await collectionsOf(h)).length === 1, nothingYet?.message);
+          const later = await press(h, readyC);
           const lc = await sent(c);
-          check("exactly at 24 hours it is accepted, and takes the share that is ready by then", later === null && lc.status === "sent" && lc.transfers.length === 1, later?.message);
+          check("the moment it is ready a second press is accepted, however soon after the first, and takes it", later === null && readyC.getTime() - T.getTime() < DAY && lc.status === "sent" && lc.transfers.length === 1, later?.message);
           check("that second collection carries its own 25-cent charge", lc.fee === 25 && lc.cents === 1238 - 25);
 
           const again = await press(h, new Date(T.getTime() + 5 * DAY), first);
@@ -727,19 +728,20 @@ async function main() {
           check("the host is shown what really happened: one sent, one being checked, one could not be sent", during.sentCents === 1238 && during.checkingCents === 1238 && during.refusedCents === 1238, `${during.sentCents} ${during.checkingCents} ${during.refusedCents}`);
           check("the refused share stays ready for a later collection", (await sent(call(carrier.paymentId))).status === "not_due" && (await sent(call(carrier.paymentId))).transfers.length === 0);
 
+          // One collection at a time: the refused share is ready again, but a share of this collection has no answer yet.
+          const waits = await press(h, new Date(T.getTime() + HOUR));
+          check("while a share of her last collection has no answer, the next press is refused, and nothing is written down", waits instanceof MoneyError && /still being finished/.test(waits.message) && (await collectionsOf(h)).length === 1, waits?.message);
           await reconcileOperations(soon());
           await reconcileOperations(soon());
           const pl = await sent(call(lost.paymentId));
           check("the helper finishes the lost one: recorded once, one transfer at Stripe", pl.status === "sent" && pl.cents === 1238 && pl.transfers.length === 1 && (await ledgerSum(lost.paymentId, "host_transfer")) === -1238, `${pl.status} ${pl.transfers.length}`);
           const after24 = (await lastCollectionOf(h))!.last;
           check("that was not another press, and the charge is waived because the share carrying it failed", (await collectionsOf(h)).length === 1 && after24.feeCents === 0 && after24.sentCents === 2 * 1238 && after24.checkingCents === 0);
-          const stillBlocked = await press(h, new Date(T.getTime() + HOUR));
-          check("the 24 hours stand, even though one share failed", stillBlocked instanceof MoneyError);
 
           await restore();
-          await press(h, new Date(T.getTime() + DAY));
+          await press(h, new Date(T.getTime() + HOUR));
           const pr = await sent(call(carrier.paymentId));
-          check("the refused share goes out with the next collection, which carries its own charge", pr.status === "sent" && pr.cents === 1238 - 25 && pr.fee === 25 && pr.transfers.length === 1, `${pr.status} ${pr.cents} ${pr.fee}`);
+          check("an hour later, with every answer in, the refused share goes out with the next collection, which carries its own charge", pr.status === "sent" && pr.cents === 1238 - 25 && pr.fee === 25 && pr.transfers.length === 1, `${pr.status} ${pr.cents} ${pr.fee}`);
         }
 
         console.log("\n24. The app stops right after accepting; and a collection in which nothing goes through");
@@ -764,9 +766,8 @@ async function main() {
           check("Stripe refuses everything: the press was accepted, nothing was sent and no charge was taken", pressed === null && view.sentCents === 0 && view.feeCents === 0 && view.refusedCents === 2 * 1238 && (await ledgerSum(y.payment.id, "payout_fee")) + (await ledgerSum(z.payment.id, "payout_fee")) === 0);
           await restoreY();
           await restoreZ();
-          check("the 24 hours stand all the same", (await press(h2, new Date(T.getTime() + HOUR))) instanceof MoneyError);
-          await press(h2, new Date(T.getTime() + DAY));
-          check("both go out with the next collection, with one charge", (await sent(y)).status === "sent" && (await sent(z)).status === "sent" && (await sent(y)).fee + (await sent(z)).fee === 25);
+          await press(h2, new Date(T.getTime() + HOUR));
+          check("both go out with the next collection an hour later, with one charge", (await sent(y)).status === "sent" && (await sent(z)).status === "sent" && (await sent(y)).fee + (await sent(z)).fee === 25);
 
           console.log("   …and when the helper only comes back more than 23 hours later, too late to repeat a request safely");
           const h3 = await freshHost();

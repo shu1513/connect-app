@@ -2230,7 +2230,7 @@ async function main() {
           }
         }
         // A payment Stripe already holds and that we have not heard of yet (the contributor just paid with a new card).
-        // (With a host of her own, so the 24 hours between two collections do not come into it.)
+        // (With a host of her own, so the other host's collections do not come into it.)
         const other = await newHost();
         await give(host.id, other.id);
         holder = other;

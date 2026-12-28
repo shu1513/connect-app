@@ -918,13 +918,21 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
     expect(flat("host-agreement")).toContain("For you that fee is no more than Stripe's price in your country for a card from another country, as listed in section 21.3, in place of the 2.9% plus 30 cents.");
   });
 
+  it("section 7.1: a host collects whenever more than 25 cents is ready, with no 24 hours between two collections (the founder, 28 December 2026)", () => {
+    expect(flat("host-agreement")).toContain("You can collect whenever more than 25 cents is ready. Each collection carries the collection charge (section 6.4).");
+    expect(flat("host-agreement")).not.toContain("once in any 24 hours");
+    expect(flat("host-agreement", BEFORE["host-agreement"])).toContain("You can collect once in any 24 hours, when more than 25 cents is ready.");
+    expect(versionsOf("host-agreement").at(-1)!.summary).toContain("Section 7.1: you can collect whenever more than 25 cents is ready");
+  });
+
   it("nothing else changed: each differs from the version before in the lines of this change only", () => {
     const changed = (name: keyof typeof BEFORE) => {
       const [old, now] = [textOf(name, BEFORE[name])!.split("\n"), textOf(name, "2026-12-28")!.split("\n")];
       return [old.filter((line) => !now.includes(line)).length, now.filter((line) => !old.includes(line)).length];
     };
     expect(changed("payment-terms")).toEqual([11, 49]);
-    expect(changed("host-agreement")).toEqual([15, 97]);
+    // (Two lines more each way than the change of plan 182: section 7.1, corrected in place the same day.)
+    expect(changed("host-agreement")).toEqual([17, 99]);
     // No clause number stands twice.
     for (const name of ["payment-terms", "host-agreement"] as const) {
       const numbers = [...textOf(name, "2026-12-28")!.matchAll(/^(?:\*\*)?(\d+a?\.\d+[a-z]?) \*\*/gm)].map((found) => found[1]);

@@ -43,7 +43,7 @@ function Stressed({ parts }: { parts: SentencePart[] }) {
  * Said in the reader's language (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3i). What a tip and a
  * contribution to her project are called is the website's alone (the area "earnings-web"): the phone apps never name them.
  */
-export async function Earnings({ hostId, now, currency, earnings, ...linked }: { hostId: string; /** What she has not collected yet, as the page read it (`unsentEarnings`): the page says a sentence of its own by these too. */ earnings: Earning[]; /** Whether the account linked to her is ready. */ payoutsReady: boolean; abroad: boolean; /** Paid in the host's own name (plans/78): the money is in her own Stripe account. */ ownAccount?: boolean; /** The money of her price (plans/182): an empty total is written in it. Every amount is written in the money of its own payment. */ currency: string; now: Date }) {
+export async function Earnings({ hostId, currency, earnings, ...linked }: { hostId: string; /** What she has not collected yet, as the page read it (`unsentEarnings`): the page says a sentence of its own by these too. */ earnings: Earning[]; /** Whether the account linked to her is ready. */ payoutsReady: boolean; abroad: boolean; /** Paid in the host's own name (plans/78): the money is in her own Stripe account. */ ownAccount?: boolean; /** The money of her price (plans/182): an empty total is written in it. Every amount is written in the money of its own payment. */ currency: string }) {
   const language = await viewerLanguage();
   const said = earningsSaidIn(language, { said: words(language, "earnings-web"), english: EARNINGS_WEB_WORDS });
   const { box, terms, line } = said;
@@ -53,7 +53,6 @@ export async function Earnings({ hostId, now, currency, earnings, ...linked }: {
   // A press takes the ready earnings of one place (plan 83, part 3, piece 3b). For a host who never changed her
   // country that is all of them, and everything below is about the account linked to her, as it always was.
   const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace } = await previewOfCollection(hostId, ready, { payoutsReady: linked.payoutsReady, abroad: linked.abroad, ownAccount: linked.ownAccount ?? false }, language);
-  const tooSoon = collection !== null && now < collection.againAt;
   // Only what a call earned counts as "a call". What has no call is said in words: tips, contributions to her project, expired member time.
   const calls = new Set(ready.flatMap((e) => (e.call ? [e.call.id] : []))).size;
   const tips = ready.filter((e) => e.tip).length;
@@ -68,7 +67,7 @@ export async function Earnings({ hostId, now, currency, earnings, ...linked }: {
     ...(memberMonths > 0 ? [said.from.months] : []),
   ];
   // A press would be refused for this reason, so the button is not offered while it lasts (minutes).
-  const waitForStripe = would !== null && payoutsReady && !tooSoon && (await disputeMessageWaiting());
+  const waitForStripe = would !== null && payoutsReady && (await disputeMessageWaiting());
   // Where the host can read about each disputed payment (plans/47). A dispute the app has no record of yet has no page.
   const disputePage = await disputePagesOf(waiting.filter((e) => e.heldBack === "dispute").map((e) => e.payment));
   // A share collected before a bank dispute was lost is taken back (plans/47, part 3): what is owed, from when, and what was taken.
@@ -87,13 +86,8 @@ export async function Earnings({ hostId, now, currency, earnings, ...linked }: {
       </p>
       {ready.length > 0 && !would && <p className="mt-1 opacity-80">{said.tooLittle(taken[0]?.payment.currency ?? currency)}</p>}
       {would && !payoutsReady && <p className="mt-1 opacity-80">{terms.payoutNotReady}</p>}
-      {would && payoutsReady && tooSoon && (
-        <p className="mt-1 opacity-80">
-          <TimedSentence sentence={terms.collectAgain} at={collection.againAt} language={language} />
-        </p>
-      )}
       {waitForStripe && <p className="mt-1 opacity-80">{words(language, "earnings-refusals").disputeWaiting}</p>}
-      {would && payoutsReady && !tooSoon && !waitForStripe && (
+      {would && payoutsReady && !waitForStripe && (
         <form action={collectEarningsAction} className="mt-2">
           <input type="hidden" name="collectionId" value={randomUUID()} />
           {/* The figures she reads here go back with the press: for payments in her own money they are exact, and a press takes these or none (collect.ts, `seen`). */}
@@ -213,13 +207,6 @@ export async function Earnings({ hostId, now, currency, earnings, ...linked }: {
           {said.last(collection.last, (cents) => formatMoney(cents, collection.last.currency))}
           {/* A collection the helper started for her: she had given no sign of life for 90 days (plans/79), or money had waited 75 days in her own Stripe account (plans/78). */}
           {collection.last.startedAs === "helper" && <span data-started-by-connect> {said.startedByApp(collection.last.ownAccount)}</span>}
-          {/* Said once: beside the money that is ready when there is some, otherwise here. */}
-          {tooSoon && !would && (
-            <>
-              {" "}
-              <TimedSentence sentence={terms.collectAgain} at={collection.againAt} language={language} />
-            </>
-          )}
         </p>
       )}
 

@@ -441,7 +441,7 @@ async function main() {
     const earlier = await M.earlierAccountsOf(tom.id);
     check("his Hosting page can offer the earlier account, to keep its bank details right", earlier.length === 1 && earlier[0].accountId === british && earlier[0].country === "GB", earlier);
 
-    // (Earnings can be collected once in 24 hours: the second press is a day after the first.)
+    // (The second press is a day after the first, as when earnings could be collected once in 24 hours.)
     const pressedSecond = await collectAt(tom, new Date(Math.max(second.transferDueAt!.getTime(), firstPress.getTime() + 24 * 60 * MIN) + MIN));
     const sentSecond = await reload(second.id);
     const secondAtStripe = sentSecond.stripeTransferId ? await sentAtStripe(sentSecond, german) : null;

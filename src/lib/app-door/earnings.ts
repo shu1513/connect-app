@@ -20,7 +20,7 @@ import { sentenceParts } from "@/lib/home/sentence-parts";
 import { formatMoney } from "@/lib/payments/access";
 import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, seenOf, unsentEarnings } from "@/lib/payments/collect";
 import { previewOfCollection } from "@/lib/payments/collect-preview";
-import { EARNINGS_BOX_WORDS, EARNINGS_TERMS } from "@/lib/payments/earnings-box-words";
+import { EARNINGS_BOX_WORDS } from "@/lib/payments/earnings-box-words";
 import { moneysShown } from "@/lib/payments/earnings-lines";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { ownMoneyText, sharesText } from "@/lib/payments/own-money";
@@ -84,9 +84,8 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
   // The charge and what is sent count every share that is ready in the place a press takes (plan 83, part 3, piece
   // 3b). A host who never changed her country has one place: one collection sends them all, to the account linked to her.
   const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace } = await previewOfCollection(userId, ready, { payoutsReady: linkedReady, abroad: linkedAbroad, ownAccount: linkedOwnAccount }, language);
-  const tooSoon = collection !== null && now < collection.againAt;
   // A press would be refused for this reason, so the button is not offered while it lasts (minutes).
-  const waitForStripe = would !== null && payoutsReady && !tooSoon && (await disputeMessageWaiting());
+  const waitForStripe = would !== null && payoutsReady && (await disputeMessageWaiting());
   // The dispute that holds a named share back, as the website's box finds it. The way to its screen is handed on
   // only for a dispute that is her own and that the app shows (part 16c).
   const pages = await disputePagesOf(disputedShown(earnings));
@@ -111,12 +110,11 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
     });
   };
   const shown = sharesShown(earnings, disputes, formatMoney, when, said);
-  const again: AppPart[] = collection ? timed(terms.collectAgain, EARNINGS_TERMS.collectAgain, collection.againAt) : [];
   const waitingLines = shown.lines.length;
 
   // The website's reasons in the website's order; one at most is said. With nothing ready there is no sentence
   // about a small amount. The waiting dispute message can be about anyone's payment, so it is said neutrally.
-  const why: AppPart[] | null = ready.length > 0 && !would ? [said.tooLittle(taken[0]?.payment.currency ?? priceMoney)] : would && !payoutsReady ? [terms.payoutNotReadyApp] : would && tooSoon ? again : waitForStripe ? [words(language, "earnings-refusals").notNow] : null;
+  const why: AppPart[] | null = ready.length > 0 && !would ? [said.tooLittle(taken[0]?.payment.currency ?? priceMoney)] : would && !payoutsReady ? [terms.payoutNotReadyApp] : waitForStripe ? [words(language, "earnings-refusals").notNow] : null;
   // Her last collection: its head with the moment, then what it did. The words that follow the head's moment are
   // joined to what it did, as they always were (": $29.11 sent …").
   const lastSaid = (): AppPart[] => {
@@ -141,7 +139,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
       ready: said.ready(sharesText(ready, priceMoney), shown.from),
       why,
       collect:
-        would && payoutsReady && !tooSoon && !waitForStripe
+        would && payoutsReady && !waitForStripe
           ? {
               // Made for this reading, as the website makes one when it draws its button: the same number sent twice is one collection.
               id: randomUUID(),
@@ -172,13 +170,12 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
               fold: { show: say(W.showAll, { lines: waitingLines }, language), hide: W.hideList },
             }
           : null,
-      // The collection as totals, whatever was in it. Said once: "collect again" stands beside the money that is ready when there is some, otherwise here.
+      // The collection as totals, whatever was in it.
       last: collection
         ? [
             ...lastSaid(),
             // A collection the helper started for her: she had given no sign of life for 90 days (plans/79), or money had waited 75 days in her own Stripe account (plans/78).
             ...(collection.last.startedAs === "helper" ? [` ${said.startedByApp(collection.last.ownAccount)}`] : []),
-            ...(tooSoon && !would ? [" ", ...again] : []),
           ]
         : null,
       // Money owed back, or taken back, about a call or a member's time: the website's list, under her last collection (part 16b). In her language (plans/171, piece 4h).

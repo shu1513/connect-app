@@ -96,15 +96,14 @@ describe("\"My earnings\", said for one reader (plans/171, piece 3i)", () => {
     expect(ENGLISH_SAID.rulesAbroad(true, false)).toBe(EARNINGS_TERMS.rulesAbroad);
     expect(ENGLISH_SAID.rulesAbroad(true, true)).toBe(EARNINGS_TERMS.rulesOwnAccount);
     // The rules as lines: when her money is ready first, then the fee's own sentences (the area "fee-terms").
-    expect(ENGLISH_SAID.rules().slice(0, 2)).toEqual(["Collect once every 24 hours.", "The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund."]);
-    expect(ENGLISH_SAID.rules(feeWordsViewFor("AU")).slice(0, 4)).toEqual([
-      "Collect once every 24 hours.",
+    expect(ENGLISH_SAID.rules().slice(0, 1)).toEqual(["The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund."]);
+    expect(ENGLISH_SAID.rules(feeWordsViewFor("AU")).slice(0, 3)).toEqual([
       "The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund, and not before Stripe has made it available in your Stripe account.",
       "That takes Stripe some days; the day is shown beside each payment that waits for it.",
       "The money for a member's month is ready one day after the month ends at the earliest; its fee is taken once, on the month's payment.",
     ]);
-    expect(ENGLISH_SAID.rules().slice(2)).toEqual(feeRuleLinesSaid(FEE_TERMS));
-    expect(ENGLISH_SAID.rules(feeWordsViewFor("AU")).slice(4)).toEqual(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU")));
+    expect(ENGLISH_SAID.rules().slice(1)).toEqual(feeRuleLinesSaid(FEE_TERMS));
+    expect(ENGLISH_SAID.rules(feeWordsViewFor("AU")).slice(3)).toEqual(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU")));
   });
 
   it("a sentence that names a money is said only above amounts in that money (plans/182, part 14)", () => {
@@ -176,9 +175,9 @@ describe("\"My earnings\", said for one reader (plans/171, piece 3i)", () => {
     expect(whole.from.calls(1)).toBe("1 RUF");
     expect(drawn(whole.ready("$5.00", [whole.from.calls(2), whole.from.other]))).toBe("(AUS ANDERES UND 2 RUFE) [$5.00 BEREIT]");
     // The country in a sentence is written in the sentence's own language: English while the sentence waits.
-    expect(onePlaceSaid(EARNINGS_TERMS, { code: "AU", name: "Australia" }, "de")).toBe("Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in Australia. You can collect the rest 24 hours later.");
+    expect(onePlaceSaid(EARNINGS_TERMS, { code: "AU", name: "Australia" }, "de")).toBe("Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in Australia. You can collect the rest right afterwards.");
     expect(onePlaceSaid(terms, { code: "AU", name: "Australia" }, "de")).toBe("NUR AUS Australien.");
-    expect(onePlaceSaid(EARNINGS_TERMS, null, "de")).toBe(`Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that ${APP_NAME} holds for you. You can collect the rest 24 hours later.`);
+    expect(onePlaceSaid(EARNINGS_TERMS, null, "de")).toBe(`Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that ${APP_NAME} holds for you. You can collect the rest right afterwards.`);
   });
 
   it("a sentence with places for other sentences is filled where the language puts them", () => {

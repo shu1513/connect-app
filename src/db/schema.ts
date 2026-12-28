@@ -2268,7 +2268,7 @@ export const collections = pgTable(
     startedAs: text("started_as", { enum: ["host", "founder", "helper"] })
       .notNull()
       .generatedAlwaysAs(sql`case when started_by is null then 'helper' when started_by = host_id then 'host' else 'founder' end`),
-    /** The host's 24 hours until the next collection are counted from here. */
+    /** The moment the collection was accepted, read with the host's row locked. */
     acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull(),
     /**
      * Only for a collection of a host who is paid in the host's own name (plans/78, piece 2d): the one payment

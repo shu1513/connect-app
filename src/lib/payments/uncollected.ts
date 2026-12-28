@@ -64,7 +64,6 @@ import {
   hasShareAtConnect,
   hostsWithDatedShares,
   hostsWithOwnAccountSharesFrom,
-  lastAcceptedAt,
   lastCollectionThrough,
   oldestDatedShare,
   oldestOwnAccountShare,
@@ -81,7 +80,6 @@ import { getHostSettings } from "./hosts";
 import { MoneyError, type Tx } from "./operations";
 import { OWN_ACCOUNT_SEND_AFTER_DAYS, payWayOf, waitedLongEnough } from "./pay-way";
 import { connectWayAccountOf, countryOfAccount } from "./place";
-import { canCollectAgainAt } from "./rules";
 import { emailOnlyText } from "./payout-email-in";
 import { payoutEmailSaid } from "./payout-email-said";
 import { couldNotSendWords, uncollectedWords } from "./uncollected-words";
@@ -189,7 +187,7 @@ async function mayCollect(tx: Tx, tryId: string, hostId: string, why: Why, now: 
 
 /**
  * Writes a try down for this host, with her row locked, if one is due: she deleted her account or has been silent
- * for 90 days, a share's date has come, no collection of hers is without its answer, her 24 hours are over, her last
+ * for 90 days, a share's date has come, no collection of hers is without its answer, her last
  * try is old enough (a day; 30 days for a silent host) and none is still running. Gives back the try, or null.
  */
 export async function claimTry(hostId: string, at?: Date): Promise<UncollectedTry | null> {
@@ -217,9 +215,6 @@ export async function claimTry(hostId: string, at?: Date): Promise<UncollectedTr
     // A collection without its answer: no try is written, and the next round looks again (by then the money
     // helper has usually found the answer).
     if (await unansweredStops(tx, hostId)) return null;
-    // Within her 24 hours a collection would be refused. No try is written: the next round looks again.
-    const again = canCollectAgainAt(await lastAcceptedAt(tx, hostId));
-    if (again && now < again) return null;
     const [last] = await tx.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.hostId, hostId)).orderBy(desc(schema.uncollectedTries.claimedAt)).limit(1);
     if (last && (last.outcome === null || now < nextTryAt(last.claimedAt, why)!)) return null;
     const [made] = await tx.insert(schema.uncollectedTries).values({ hostId, claimedAt: now, uncollectedSince: since }).returning();
