@@ -8620,6 +8620,21 @@ Nothing changes until the plan is built, and the agreements stay as they are unt
     dispute is in another currency than the charge, the app takes nothing from the host by itself and a
     person settles it by hand, with Stripe's figures; does the Host Agreement's take-back clause cover
     an amount worked out by hand in that case?
+16. A host whose price is in her own currency moves to a country that can only be paid in US dollars
+    (plan 182, part 11, as built). She types a price in US dollars with the move. Four things are my
+    own choices and not the founder's words, for the lawyer to look at: (a) The app switches her
+    membership off in the step that changes her country. A member keeps the month already paid for,
+    is charged no next month, and is told by the existing email "... has switched the membership off"
+    (without its sentence about keeping the membership). The member comes back only by pressing
+    "Resume membership" and agreeing to the new price in US dollars. Do the membership terms let the
+    app end the renewals for this reason, and is that email enough notice to the member? Should the
+    host be told before she moves? (Today she is not; her Hosting page says it afterwards.) (b) A
+    request that waited for her answer in Australian dollars is still accepted, charged in Australian
+    dollars and paid into the Australian Stripe account she keeps, although she no longer lives
+    there (as an already booked call always was, section 47). (c) A host who never set up payouts has
+    no such account: her waiting requests in Australian dollars are ended with the change, and the
+    customer reads that the host is no longer available. (d) The top price the founder gave her
+    alone, an amount in her old currency, is taken away with the move.
 
 ## 131. "Business or private" is one short line now, and what a check of the law found (new, 27 December 2026; the founder's decision; built on the website and in the phone apps)
 
