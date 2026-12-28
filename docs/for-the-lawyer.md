@@ -3981,6 +3981,11 @@ No amount, no rate and no rule changed. Only the page's words and one picture di
   collecting is now called Stripe's fee here, as under "Getting paid" since 7 December
   (section 44, the question about "Stripe's charge"), while the Host Agreement (6.4) calls
   it Connect's collection charge. The same question holds for this page.
+  **Changed since (28 December 2026, the founder's wish):** the middle of the answer now ends
+  "... for a host and a card in the United States. In addition, a 25¢ payout fee is taken each
+  time you collect to cover Stripe's charges to send money to your bank." It is the sentence of
+  her fee list, word for word (section 136, question 0), and no longer says Stripe "has" a
+  fee each time she collects.
 - **Point 4 no longer applies:** the question "Do followers get my phone number?" and its
   answer are off the page.
 - **The steps.** The first sentence reads "You choose the hours you want to take a call and
@@ -8967,11 +8972,11 @@ founder kept "to cover", as section 6.4 says "covers".
 Questions:
 
 0. Is "to cover Stripe's charges" fair where a host collects twice in one day (50 cents, one bank payment), and
-   where 0.25% of a large bank payment is more than her 25 cents? The page for creators (section 61) still says
-   Stripe "has ... a 25-cent fee each time you collect your money".
+   where 0.25% of a large bank payment is more than her 25 cents? The page for creators (section 61) says the
+   same sentence since that day, in its answer under "What does it cost?".
 1. Section 6.4 says "we keep 25 cents, which covers what sending the money costs". Is "payout fee" a fair
-   name for a fee that Connect keeps, and not Stripe? (The page for creators says Stripe "has ... a 25-cent
-   fee each time you collect your money", section 61.)
+   name for a fee that Connect keeps, and not Stripe? (The page for creators said Stripe "has ... a 25-cent
+   fee each time you collect your money", section 61, until the sentence of question 0 took its place.)
 2. Sections 6.4 and 21.8b now say "the payout fee" where they said "the charge" for short. Does any other
    sentence of the agreement still read as if "fee" there meant only our fee for hosting and payment
    processing (section 6.1), for example "No other fees" in section 6.6?

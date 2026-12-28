@@ -849,6 +849,11 @@ The founder read the live page and went through its words one by one.
   "in the United States" stands with the 2.9% plus 30 cents and not with the 25 cents, "a
   host and" before "a card", "a 25-cent fee" and "collect your money". Every number is
   still worked out from the terms the code charges by.
+  **Changed on 28 December 2026 (the founder's wish):** the part about collecting is now a
+  sentence of its own, the same as in her fee list: "... for a host and a card in the United
+  States. In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's
+  charges to send money to your bank." Stripe charges for each payment to a bank, not for
+  each collection, so the answer no longer says Stripe "has" that fee each time she collects.
 - **"Do followers get my phone number?"** is off the page, with its answer. Five questions
   are left.
 

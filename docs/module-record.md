@@ -27041,3 +27041,15 @@ The website's box (above), in the apps. Plan: `plans/186-collect-on-home.md`, th
   (`mobile/src/hosting/collect-buttons.tsx`). Not taken, with the reason in the plan: an own sentence for a press
   on the home screen whose outcome nobody can say. Then looked at again on the simulator, and the real check passed
   again.
+
+## The page for creators says the payout fee as the fee list does (28 December 2026)
+
+The founder's wish, after the fee list's sentence (above): under "What does it cost?" on /creators, "..., and
+a 25-cent fee each time you collect your money." became a sentence of its own, word for word the fee list's:
+"In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your
+bank."
+
+- **Where**: the first answer in `src/lib/profiles/become-words.ts`; the same words go into what Google and
+  AI read of the page (plan 165).
+- **Checked**: type check, eslint, all tests. A few lines of text in one place: no Astra, no CodeRabbit.
+- For the lawyer: docs/for-the-lawyer.md, section 61 and section 136, question 0. Also noted in plans/108.
