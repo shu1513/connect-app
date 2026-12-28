@@ -3,6 +3,7 @@ import { readShown } from "@/lib/extend/rules";
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { isRefusal } from "@/lib/home/refusal";
 import { viewerLanguage } from "@/lib/language";
+import { turnedAwaySaid } from "@/lib/call-page/in-call-user";
 import { getUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
@@ -17,7 +18,8 @@ import { refusalSaid } from "@/words/said";
 export async function POST(request: Request, ctx: RouteContext<"/api/calls/[id]/extend">) {
   const user = await getUser();
   const language = await viewerLanguage();
-  if (!user) return Response.json({ error: words(language, "door").not_signed_in }, { status: 401 });
+  // (Someone who is signed in and has terms to accept is told that, not "Please sign in.": plans/184.)
+  if (!user) return Response.json({ error: await turnedAwaySaid(language) }, { status: 401 });
   const notFound = () => Response.json({ error: words(language, "call").notFound }, { status: 404 });
   const { id } = await ctx.params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return notFound();

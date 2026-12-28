@@ -2,6 +2,7 @@ import { BOOKING_REFUSALS } from "@/lib/booking/refusal-words";
 import { answerExtensionOfCall, ExtendError } from "@/lib/extend/extend";
 import { isRefusal } from "@/lib/home/refusal";
 import { viewerLanguage } from "@/lib/language";
+import { turnedAwaySaid } from "@/lib/call-page/in-call-user";
 import { getUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
@@ -16,7 +17,8 @@ import { refusalSaid } from "@/words/said";
 export async function POST(request: Request, ctx: RouteContext<"/api/calls/[id]/extend/answer">) {
   const user = await getUser();
   const language = await viewerLanguage();
-  if (!user) return Response.json({ error: words(language, "door").not_signed_in }, { status: 401 });
+  // (Someone who is signed in and has terms to accept is told that, not "Please sign in.": plans/184.)
+  if (!user) return Response.json({ error: await turnedAwaySaid(language) }, { status: 401 });
   const { id } = await ctx.params;
   const body = (await request.json().catch(() => null)) as { extensionId?: unknown; accept?: unknown } | null;
   const extensionId = String(body?.extensionId ?? "");

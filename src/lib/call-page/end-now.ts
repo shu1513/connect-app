@@ -7,8 +7,8 @@ import "server-only";
 import { viewerLanguage } from "@/lib/language";
 import { callForParticipant } from "@/lib/payments/access";
 import { endCallNow } from "@/lib/safety/calls";
-import { getSignedIn } from "@/lib/session";
 import { words } from "@/words/areas";
+import { turnedAwaySaid, userInCall } from "./in-call-user";
 
 /**
  * What the press costs a customer comes from his booking's own words (src/lib/safety/calls.ts),
@@ -21,9 +21,9 @@ export async function endNowResponse(callId: string): Promise<Response> {
   // Also for someone who still has terms to accept: a new version can take effect in the middle of a call, and
   // nobody is left unable to end a call over that (plans/91). Signed in, confirmed and open is enough here; whose
   // call it is is checked below as always.
-  const user = await getSignedIn();
+  const user = await userInCall();
   const language = await viewerLanguage();
-  if (!user || user.closed || !user.emailVerified) return Response.json({ error: words(language, "door").not_signed_in }, { status: 401 });
+  if (!user) return Response.json({ error: await turnedAwaySaid(language) }, { status: 401 });
   const access = await callForParticipant(callId, user.id);
   if (!access) return Response.json({ error: words(language, "call").notFound }, { status: 404 });
   const outcome = await endCallNow({ call: access.call, by: user.id, now: new Date() });

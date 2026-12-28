@@ -1,6 +1,7 @@
 import { bookingFor, BookingError, finishCardStep } from "@/lib/booking/bookings";
 import { endedInBoxFor } from "@/lib/booking/now-said";
 import { viewerLanguage } from "@/lib/language";
+import { turnedAwaySaid } from "@/lib/call-page/in-call-user";
 import { getUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
@@ -16,7 +17,8 @@ import { refusalSaid } from "@/words/said";
 export async function POST(_request: Request, ctx: RouteContext<"/api/bookings/[id]/card-saved">) {
   const user = await getUser();
   const language = await viewerLanguage();
-  if (!user) return Response.json({ error: words(language, "door").not_signed_in }, { status: 401 });
+  // (Someone who is signed in and has terms to accept is told that, not "Please sign in.": plans/184.)
+  if (!user) return Response.json({ error: await turnedAwaySaid(language) }, { status: 401 });
   const refusals = words(language, "booking-refusals");
   const { id } = await ctx.params;
   const found = await bookingFor(id, user.id);
