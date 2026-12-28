@@ -2806,7 +2806,14 @@ export type AppHosting = {
    * "Business or private": one short question and its two choices. `hint` was a sentence under them; it is sent
    * empty since 27 December 2026 and stays only because installed copies of the app ask for a text there.
    */
-  seller: { question: string; choices: AppChoice[]; hint: string; chosen: string | null };
+  seller: {
+    question: string;
+    choices: AppChoice[];
+    hint: string;
+    chosen: string | null;
+    /** The small "i" beside the question: what a screen reader calls it, and its two short lines. A server from before 27 December 2026 sends none, and no "i" is drawn. */
+    about?: { label: string; lines: string[] };
+  };
   profile: AppHostingProfile | null;
   /** What the forms say and allow. The app knows no limit of its own. */
   form: {

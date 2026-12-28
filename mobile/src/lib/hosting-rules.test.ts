@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, besideEachOther, bytesOf, changeBody, consentKey, countryNoteOf, countryStartOf, guidedAfter, moneyChoicesOf, moneyKeptOf, moneyStartOf, notesFitMoney, priceLabelOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
+import { applyBody, besideEachOther, bytesOf, changeBody, consentKey, countryNoteOf, countryStartOf, guidedAfter, guidedEnd, moneyChoicesOf, moneyKeptOf, moneyStartOf, notesFitMoney, priceLabelOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -223,6 +223,18 @@ describe("the form", () => {
     expect(guidedAfter(lacking([], { accounts }))).toBeNull();
     // A server from before the two steps says nothing about what is missing: back to the Hosting screen.
     expect(guidedAfter(hosting({ accounts }))).toBeNull();
+  });
+  it("the guided way ends on \"My page is live\" only where her page is open to everyone", () => {
+    expect(guidedEnd(hosting({ profile: { ...profile, shareUrl: "https://creatorblvd.com/h/hana_ito" } }))).toBe("/hosting/live");
+    expect(guidedEnd(hosting({ profile: { ...profile, shareUrl: null } }))).toBe("/hosting");
+    expect(guidedEnd(hosting({ profile: null }))).toBe("/hosting");
+  });
+  it("takes the small \"i\" beside \"business or private\", and an answer without it", () => {
+    const withAbout = (about: unknown) => hosting({ seller: { ...hosting().seller, about } as AppHosting["seller"] });
+    expect(isHosting(withAbout({ label: "About this question", lines: ["One.", "Two."] }))).toBe(true);
+    expect(isHosting(hosting())).toBe(true);
+    expect(isHosting(withAbout({ label: "About this question", lines: [7] }))).toBe(false);
+    expect(isHosting(withAbout("About this question"))).toBe(false);
   });
   it("the Hosting screen's one button: her profile, then her hours, then an account, in whatever order the server names them", () => {
     expect(firstMissing(["profile"], true)).toBe("profile");

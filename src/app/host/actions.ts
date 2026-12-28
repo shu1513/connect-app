@@ -33,7 +33,7 @@ import {
 import { isPostNetwork } from "@/lib/posts/rules";
 import { NETWORK_NAMES } from "@/lib/posts/views";
 import { removePhoto, takePhoto } from "@/lib/profiles/photo";
-import { photoAddress } from "@/lib/profiles/photo-address";
+import { photoAddress, photoPageOf } from "@/lib/profiles/photo-address";
 import { photoNotice } from "@/lib/profiles/photo-words";
 import { PHOTO_REFUSALS } from "@/lib/profiles/photo-refusals";
 import { youtubePhotoOn } from "@/lib/profiles/youtube-photo";
@@ -440,11 +440,12 @@ export async function pickHeading(formData: FormData) {
 }
 
 /**
- * A host's photo stands on the Hosting page and on the Account page (src/components/photo-part.tsx). The form
- * says which of the two it was pressed on, and she comes back there. Only ever one of these two pages of our own.
+ * A host's photo stands on the Hosting page and on the Account page (src/components/photo-part.tsx), and on
+ * "Connect one of my accounts" of `/start` once she has an account (src/app/start/start-photo.tsx). The form says
+ * which of the three it was pressed on, and she comes back there. Only ever one of these pages of our own.
  * Someone with no host profile has it on the Account page only.
  */
-const photoPage = (formData: FormData) => (formData.get("back") === "account" ? "/account" : "/host");
+const photoPage = (formData: FormData) => photoPageOf(formData.get("back"));
 
 /**
  * "Use my Instagram photo", "Use my YouTube photo" and "Update" (plans/29, plans/129). The person is the one
@@ -536,9 +537,10 @@ export async function useTikTokPhoto(formData: FormData) {
     // "lax" is what lets a cookie come back when TikTok returns the host to us.
     const kept = { httpOnly: true, secure: true, sameSite: "lax", path: TIKTOK_COOKIE_PATH, maxAge: login.maxAgeSeconds } as const;
     jar.set(TIKTOK_COOKIE, login.note, kept);
-    // Which page she pressed the button on, for the return address: set for the Account page, and taken away for
-    // the Hosting page, so that one left over from an unfinished sign-in is not read.
+    // Which page she pressed the button on, for the return address: set for the Account page and for `/start`, and
+    // taken away for the Hosting page, so that one left over from an unfinished sign-in is not read.
     if (page === "/account") jar.set(TIKTOK_BACK_COOKIE, "account", kept);
+    else if (page === "/start") jar.set(TIKTOK_BACK_COOKIE, "start", kept);
     else jar.delete({ name: TIKTOK_BACK_COOKIE, path: TIKTOK_COOKIE_PATH });
   } catch (error) {
     // The try is written, but the host cannot be sent to TikTok with its note: the try is ended again, so that a

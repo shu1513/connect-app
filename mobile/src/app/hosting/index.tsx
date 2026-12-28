@@ -174,7 +174,9 @@ export default function HostingScreen() {
           label={stepName("page") ?? profileSaid.title}
           kind="good"
           disabled={Boolean(page.paused)}
-          onPress={() => router.push(missing === "profile" ? "/hosting/profile" : missing === "accounts" ? "/hosting/accounts" : "/hosting/calendar")}
+          // Her hours and her accounts open on the guided way, with its "Continue" to what comes next (Astra's check): the
+          // rows further down open the same two screens without it.
+          onPress={() => (missing === "profile" ? router.push("/hosting/profile") : router.push({ pathname: missing === "accounts" ? "/hosting/accounts" : "/hosting/calendar", params: { guided: "1" } }))}
         />
       ) : profile && acceptStep && !acceptStep.done && two ? (
         <>

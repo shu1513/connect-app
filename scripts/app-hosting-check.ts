@@ -221,6 +221,11 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n2. Applying");
+    check(
+      "\"business or private\" comes with its small \"i\": two short lines, and nothing about a name or an address",
+      empty.seller.about?.label === "About this question" && empty.seller.about.lines.join(" | ") === "EU rules require us to tell customers how you offer paid calls. | You can be a business even if you work alone.",
+      JSON.stringify(empty.seller.about),
+    );
     const form = { displayName: `Hana Hosting ${RUN}`, handle, about: "I talk about gardens.", price: "20", country: "US", languages: ["en"], sellerKind: "private", agreed: true, agreements: empty.agreements.map(({ name, version }) => ({ name, version })) };
     check("without the tick: refused, also when a version was sent along", said(await step(hana, "apply", { ...form, agreed: false })) === "refused: Please tick the box to accept the Host Agreement.");
     const stale = said(await step(hana, "apply", { ...form, agreements: [{ name: "host-agreement", version: "2001-01-01" }] }));

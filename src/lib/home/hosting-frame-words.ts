@@ -89,7 +89,14 @@ export const HOSTING_FRAME_WORDS = {
   screens: {
     price: "My price",
     address: "My page's address",
-    account: "Connect one account",
+    /** The founder, 27 December 2026: the heading says whose it is, and one short line under it says what it is for. */
+    account: "Connect one of my accounts",
+    accountWhy: "This helps your followers know it's really you.",
+    /** The screen that ends step 2 (the founder, same day): her page's address, to look at and to share right there. */
+    live: "My page is live",
+    look: "Look at my page",
+    /** Beside her photo on "Connect one of my accounts", once she has an account (the founder, same day). */
+    changePhoto: "Change photo",
     hours: "My available hours",
     zone: "My time zone",
     /** Under the one button of step 3: she can do it later, and is taken to her Hosting page. */

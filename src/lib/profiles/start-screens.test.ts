@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { backFrom, nextStartScreen, screenAfterSignIn, startAddress, startScreen, type StartScreenFacts } from "./start-screens";
+import { describe, expect, it, vi } from "vitest";
+import { readNotice } from "@/lib/notice";
+import { photoAddress, photoPageOf } from "./photo-address";
+import { backFrom, nextStartScreen, startAddress, startScreen, type StartScreenFacts } from "./start-screens";
 
 const none: StartScreenFacts = { status: null, identityPassed: false, proven: false, paid: false, payoutsReady: false, hasHours: false, moving: false, canConnect: true };
 const made: StartScreenFacts = { ...none, status: "pending", paid: true };
@@ -57,18 +59,51 @@ describe("the screen `/start` shows (plans/181)", () => {
     expect(backFrom("profile", made)).toBeNull();
     expect(backFrom("hours", made)).toBe("price");
     expect(backFrom("account", made)).toBe("hours");
+    expect(backFrom("live", made)).toBe("account");
     expect(backFrom("verify", made)).toBe("account");
+    expect(backFrom("live", { canConnect: false })).toBe("hours");
     expect(startAddress("price")).toBe("/start?at=price");
     expect(startAddress()).toBe("/start");
   });
+
+  it("\"My page is live\" ends step 2: only when asked for, only while her page is public and step 3 is open", () => {
+    const stepTwoDone: StartScreenFacts = { ...made, status: "approved", proven: true, hasHours: true, pageLive: true };
+    // Never by itself: the screen she has not done yet is step 3.
+    expect(nextStartScreen(stepTwoDone)).toBe("verify");
+    expect(startScreen(stepTwoDone)).toBe("verify");
+    expect(startScreen(stepTwoDone, "live")).toBe("live");
+    // Her page is not public (hidden, or not approved yet): on to step 3.
+    expect(startScreen({ ...stepTwoDone, pageLive: false }, "live")).toBe("verify");
+    expect(startScreen({ ...stepTwoDone, pageLive: undefined }, "live")).toBe("verify");
+    // Something of step 2 is still missing: that screen, not this one.
+    expect(startScreen({ ...stepTwoDone, hasHours: false }, "live")).toBe("hours");
+    expect(startScreen({ ...made, hasHours: true, pageLive: false }, "live")).toBe("account");
+    // Someone who connected an account as a customer: her hours were the last thing, and lead here too.
+    expect(startScreen({ ...stepTwoDone, canConnect: false }, "live")).toBe("live");
+    // Step 3 done as well: nothing here any more.
+    expect(startScreen({ ...stepTwoDone, identityPassed: true, payoutsReady: true }, "live")).toBe("hosting");
+    for (const facts of [{ ...stepTwoDone, status: "suspended" }, { ...stepTwoDone, moving: true }, { ...stepTwoDone, underage: true }]) expect(startScreen(facts, "live")).toBe("hosting");
+  });
 });
 
-describe("where a sign-in started on `/start` comes back to", () => {
-  it("leads on with one proven account more, and back to \"Connect one account\" otherwise", () => {
-    expect(startAddress(screenAfterSignIn(0, 1))).toBe("/start");
-    expect(startAddress(screenAfterSignIn(1, 2))).toBe("/start");
-    // The sign-in did not go through: she is told so where the buttons are, also when another account already counts.
-    expect(startAddress(screenAfterSignIn(0, 0))).toBe("/start?at=account");
-    expect(startAddress(screenAfterSignIn(1, 1))).toBe("/start?at=account");
+describe("where a photo step comes back to", () => {
+  it("is the page its button was pressed on: the Hosting page unless it names her Account page or `/start`", () => {
+    expect(photoPageOf("account")).toBe("/account");
+    expect(photoPageOf("start")).toBe("/start");
+    for (const back of ["host", "", null, undefined, "https://elsewhere.example"]) expect(photoPageOf(back)).toBe("/host");
+  });
+  it("on `/start` that is \"Connect one of my accounts\", with what the step has to say", () => {
+    // What a step says travels signed (src/lib/notice.ts): a key of this test's own.
+    vi.stubEnv("BETTER_AUTH_SECRET", "a secret for this test only");
+    expect(photoAddress("/start", "")).toBe("/start?at=account");
+    const told = new URL(photoAddress("/start", "That picture cannot be used."), "https://creatorblvd.com");
+    expect(told.pathname).toBe("/start");
+    expect(told.searchParams.get("at")).toBe("account");
+    // The sentence is signed for `/start`, so that page shows it.
+    expect(readNotice("/start", Object.fromEntries(told.searchParams))).toBe("That picture cannot be used.");
+    // The other two pages open at their photo part, as before.
+    expect(photoAddress("/host", "")).toBe("/host#photo");
+    expect(photoAddress("/account", "")).toBe("/account#photo");
+    vi.unstubAllEnvs();
   });
 });

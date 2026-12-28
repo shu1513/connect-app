@@ -8686,3 +8686,93 @@ read again by the builder on eur-lex.europa.eu and legislation.govt.nz):
     answers "Privately": do the two fit together, and does 19.1 (different courts for a host who is a
     business) need the answer to be right?
 
+
+## 132. A small "i" beside "How do you offer paid calls?" (new, 27 December 2026; the founder's decision; built on the website and in the phone apps)
+
+**What the founder asked.** A new host does not know why she is asked "How do you offer paid calls?"
+("Privately" / "As a business", section 131). The founder wanted a small "i" beside the question that
+says so briefly, and he chose the short version of the builder's wording.
+
+**What was built.** A small "i" beside the question, on the screen "My price" of `/start`, in the box
+on the Hosting page, and in the phone apps. Pressed, it opens two lines in place:
+
+- "EU rules require us to tell customers how you offer paid calls."
+- "You can be a business even if you work alone."
+
+Nothing else changed: the question, the two choices, where the answer is kept and what a customer is
+shown are as in section 131. It is shown to every new host, also outside the European Union, as the
+question is.
+
+**What was not built, and why.** A longer text that would also say what a host who answers "As a
+business" owes her customers (her identity, a geographical address, contact details; question 5 of
+section 131). The founder will not give a host's real name and home address to customers, and the app
+has no place for them, so the "i" says nothing about it until a lawyer has answered that question.
+"(most common)" beside "Privately" was not built either (section 131).
+
+**Questions.**
+
+1. Is "EU rules require us to tell customers how you offer paid calls" right as a one-line reason
+   (Directive 2011/83/EU, Article 6a(1)(b)), also for a host and a customer who are both outside the
+   European Union?
+2. "You can be a business even if you work alone" is meant to stop a creator who earns her living
+   alone from answering "Privately" only because she has no company. Is it right, and is it enough?
+   Does a host need to be told more before she answers (for example that it is about whether the
+   calls are part of her work or trade, as the old wording said)?
+3. Does leaving out what a business owes her customers (question 5 of section 131) make the line
+   misleading for a host who answers "As a business"?
+4. The second AI model (GPT-6.3 Astra), checking the build, found the first line too wide (it reads as
+   a duty towards every host and every customer, also where no EU rule applies) and the second too
+   thin (it does not say what makes someone a business). It proposed: "Where EU rules apply, we tell
+   customers whether you offer calls as a business." and "Calls can be part of your work even if you
+   work alone." The founder's wording was kept until a lawyer has read both. Which is right, or what
+   should stand there?
+
+## 133. A host's photo taken from her account by itself when she connects it (new, 27 December 2026; asked for by the founder; built but SWITCHED OFF)
+
+**What the founder asked for.** A new host should not have to upload a photo. "Take the picture from the
+Instagram, YouTube or TikTok account she connects", and show it "after the host links a social".
+
+**What is live in the build.** After she connects an account, the screen "Connect one of my accounts" shows her
+letter beside a button "Use my Instagram photo" (or YouTube, TikTok). One press takes that account's public
+profile picture, as the same button on her Hosting page has done since plan 29: our copy is sent to the checking
+services (as the privacy page names them) before anyone sees it, and it is shown only if it passes. Nothing new
+happens without a press.
+
+**What is built but switched off.** The same step with no press: when a host connects her Instagram account or
+her YouTube channel by signing in, and has no photo yet, Connect would copy the account's public profile picture
+and make it her photo. It is off because the second AI model (GPT-6.3 Astra), checking the build, found that it
+contradicts two things we tell people today:
+
+- the line under the sign-in buttons: "we read which channel is yours, its number and its @name, and nothing
+  else" (YouTube; Instagram's line says the same of the account's number and name);
+- the Privacy Policy (version of 26 December 2026): "When you choose to use the account's profile picture as
+  your photo, we fetch that public picture", and, on YouTube, "its public picture when you use that as your
+  photo".
+
+It also found that the phone apps ask "I agree" once before a first photo is sent to the checking companies,
+which a picture taken on the website with no press would pass by.
+
+**What was not built.** TikTok (its picture can only be had at a second sign-in, which she starts herself).
+People with no host profile. Any sentence or question before the picture is taken.
+
+**Questions, before the switch may be turned on.**
+
+1. Until now a person pressed a button ("Use my Instagram photo")**Questions.**
+
+1. Until now a person pressed a button ("Use my Instagram photo") before a picture was taken from her account.
+   Now connecting the account is enough. Is connecting the account, on a screen that says nothing about a
+   photo, a good enough basis for copying her profile picture and showing it on her public page? Or must the
+   screen say so before she connects (one line), or ask?
+2. Before a first photo the phone apps ask "I agree" once (section on the photo agreement: our copy is sent to
+   the checking companies). The website asks nothing and points to the privacy page. With this change a picture
+   is sent to those companies with no press at all. Is the privacy page enough for that?
+3. Do Meta's and Google's rules for the sign-ins we use allow copying the profile picture this way, without a
+   separate request by the person each time? (Instagram: the public profile picture read with Connect's own
+   key. YouTube: the channel's picture from the YouTube Data API.)
+4. A profile picture can show another person, or be a picture someone else owns. With the button, the host
+   chose to use it. Now she has not chosen. Does that change who answers for it (the Host Agreement's promise
+   that her pictures are hers to use)?
+5. Which words would have to change, and how, for the step to be allowed: the line under the sign-in buttons,
+   the Privacy Policy's two sentences quoted above, and the Host Agreement's part on her pictures (Astra named
+   its section on the photo)? Astra's own proposal was a second button, "Connect my Instagram and use my photo",
+   beside "Connect without a photo". Is a plain sentence under the button enough instead?

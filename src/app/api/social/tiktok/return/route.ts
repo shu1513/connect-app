@@ -16,12 +16,12 @@ import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { TIKTOK_BACK_COOKIE, TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings } from "@/lib/profiles/tiktok";
 import { hostPartAddress } from "@/lib/profiles/host-part";
-import { photoAddress } from "@/lib/profiles/photo-address";
+import { photoAddress, photoPageOf } from "@/lib/profiles/photo-address";
 import { finishTikTokLogin } from "@/lib/profiles/tiktok-login";
 import { isAppPhotoNote } from "@/lib/profiles/login-note";
 import { finishTikTokPhoto, finishTikTokPhotoFromApp, isPhotoReturn } from "@/lib/profiles/tiktok-photo";
 import { isHost } from "@/lib/profiles/profiles";
-import { afterStartSignIn, provenCount, takeStartBack } from "@/lib/profiles/start-back";
+import { afterStartSignIn, takeStartBack } from "@/lib/profiles/start-back";
 import { requireUser } from "@/lib/session";
 import { viewerLanguage } from "@/lib/language";
 
@@ -41,8 +41,8 @@ export async function GET(request: NextRequest) {
   // address finds no note. (Two requests that both left the browser with it are from the same
   // person for the same account, and saving the same account twice gives the same result.)
   jar.delete({ name: TIKTOK_COOKIE, path: TIKTOK_COOKIE_PATH });
-  // The page "Use my TikTok photo" was pressed on (the Hosting page unless this says the Account page). Removed with the note.
-  const photoPage = jar.get(TIKTOK_BACK_COOKIE)?.value === "account" ? "/account" : "/host";
+  // The page "Use my TikTok photo" was pressed on (the Hosting page unless this says the Account page or `/start`). Removed with the note.
+  const photoPage = photoPageOf(jar.get(TIKTOK_BACK_COOKIE)?.value);
   jar.delete({ name: TIKTOK_BACK_COOKIE, path: TIKTOK_COOKIE_PATH });
   // Whether "Connect my TikTok" was pressed on `/start` (plans/181): read, and gone, with the note.
   const fromStart = takeStartBack(jar, "tiktok");
@@ -59,10 +59,10 @@ export async function GET(request: NextRequest) {
   const language = await viewerLanguage();
   if (isPhotoReturn(note)) redirect(photoAddress(photoPage, await finishTikTokPhoto({ ...back, language })));
   const host = await isHost(user.id);
-  const provenBefore = fromStart && host ? await provenCount(user.id) : 0;
   const said = await finishTikTokLogin({ ...back, quiet: !host, language });
-  // Started on `/start` by a host: on to her next screen with one account more, otherwise back to "Connect one account".
-  if (fromStart && host) redirect(afterStartSignIn(said, provenBefore, await provenCount(user.id)));
+  // Started on `/start` by a host: back to "Connect one of my accounts", which shows the account, her photo and the way on.
+  // (TikTok gives no picture at this sign-in: "Use my TikTok photo" there is a sign-in of its own.)
+  if (fromStart && host) redirect(afterStartSignIn(said));
   // Where to is decided afterwards: someone who became a host while TikTok was answering finds the account in the list
   // on the Hosting page (the Account page of a host has no such list).
   redirect(host || (await isHost(user.id)) ? hostPartAddress("social", said) : photoAddress("/account", said));

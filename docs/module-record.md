@@ -26437,6 +26437,102 @@ account, step 3.
   open, and comes back without the account connected, sees why on "My available hours" and finds the buttons
   again once her hours are in.
 
+## "Connect one of my accounts", a small "i", and "My page is live" (27 December 2026)
+
+The founder: "Build all four / Heading, photo after linking, "My page is live" screen and the short "i"". These
+are three of the four; her photo after connecting an account is its own change.
+
+- **Heading** (`hosting-frame-words.ts`, `screens.account` and `screens.accountWhy`): the account screen of
+  `/start` is headed "Connect one of my accounts", with "This helps your followers know it's really you." under
+  it. In the apps the guided accounts screen is headed the same while she has no account.
+- **The small "i"** beside "How do you offer paid calls?" (`AboutPop`; words `sellerAbout…` in
+  `host-terms-words.ts`): two lines in place, on "My price" (`profile-screens.tsx`), in the Hosting page's box
+  (`host/page.tsx`) and in the apps (`seller-choice.tsx`, opened with `askAt`; the server sends
+  `seller.about`, and an app takes an answer without it). The little box hangs under the two choices. Inside
+  the card's forms the "i" and its "✕" are marks, not outlined buttons (`warm-ui.css`).
+- **"My page is live"** (`start-screens.ts`: screen `live`, fact `pageLive`; `start/page.tsx`): her address,
+  "Look at my page" in a new tab, `ShareLink`, "Continue" to step 3. Reached from a finished sign-in
+  (`screenAfterSignIn`), from "Continue" on the account screen, and after her hours when an account is there
+  already; never the screen `/start` opens on by itself. Asked for with a page that is not open to everyone
+  (no account yet, hidden): the screen she is on. Apps: `hosting/live.tsx`, reached by `guidedEnd` from the
+  guided accounts and hours screens when the server sends her page's address to share.
+- Lawyer file: section 132 (the two lines of the "i").
+- Not built: the longer "i" about what a business owes her customers; "(most common)"; her photo on the
+  account screen (next change). No translations: new words are English until the founder says "translate".
+- Check scripts: `two-steps-check` looks at the heading, its line, "My page is live" (also asked for too early
+  and with a hidden page) and "Continue" from her accounts; `youtube-sign-in-check` says the new heading.
+- **Astra's check** ("not ready", twelve points). Taken: (1) the apps' guided accounts screen reads how things
+  stand at the press of "Continue", since she may have connected an account on the website meanwhile; (2) the
+  apps' "My page is live" has no heading until the server has said her page is open, and an earlier look is taken
+  away while it is read again; (4) the Hosting screen's one green button opens her hours and her accounts on the
+  guided way, with its "Continue"; (5) the website's plain "Continue" on her hours leads to "My page is live" as
+  a save does; (8) the "i" and its little box stand beside the question, outside what names the two choices (no
+  `legend` any more: the `fieldset` is named by the question's own line); (9) the apps put "My page is live" on
+  top of the screen before it, so "Back" shows that screen; (10) and (11) the two-steps check holds where no
+  network's sign-in is switched on, and looks at where "Continue" leads, not only that it is there.
+  Not taken: (3) the apps show "My page is live" whenever the server sends her page's address to share, also to a
+  host who is paused or changing country: the screen says a true thing and leads to the Hosting screen, which
+  says what is the matter; a second set of conditions on the phone would repeat the server's. (6) Whether a
+  sign-in "worked" is still told by one account more: someone who connects the same account again lands on her
+  accounts with what the sign-in has to say, which is no error, and her photo (next change) lands everyone
+  there. (7) The two lines of the "i" are the founder's choice; Astra's softer wording is in the lawyer file,
+  section 132, question 4. (12) A share sheet that cannot be opened says nothing, as on the Hosting screen.
+
+
+## Her photo after connecting an account (27 December 2026)
+
+The fourth of the founder's "Build all four": "so after the host links a social, then the profile picture thing
+appears. (before linking at least 1 social, maybe not have that profile picture thing appear)".
+
+- **The screen** (`src/app/start/start-photo.tsx`, drawn by the account screen of `/start` only when an account
+  of hers counts). No photo: her letter beside a button for each connected account that can give one ("Use my
+  Instagram photo"), and "Upload a photo", a `details` that opens in place; where no account can give one, the
+  upload stands open. With a photo: the photo and "Change photo" (`screens.changePhoto`), a `details` with the
+  same ways. The ways are the photo part's own forms, each with `back=start` (the upload: `/photo?from=start`),
+  so she comes back to `/start?at=account` (`photoAddress("/start", …)`, `photoPageOf`; TikTok's sign-in
+  remembers "start" in its own cookie). Nothing is drawn for a host whose photo was removed and reported.
+- **After a sign-in started on `/start`** she is back on the account screen whether it connected an account or
+  not (`afterStartSignIn`); before, one account more led straight to "My page is live". `screenAfterSignIn` is
+  gone.
+- **By itself: built, switched off** (`src/lib/profiles/photo-after-connect.ts`; the switch is
+  `PHOTO_AFTER_CONNECT=on`, read in the Instagram and YouTube `return` routes, which count nothing while it is
+  off). When on: one account more, no photo, not locked, Connect's key for that network set: `takePhoto`, the
+  same press as "Use my Instagram photo", waited for at most 8 seconds on her way back. Off because it would
+  contradict the line under the sign-in buttons and the Privacy Policy (see Astra's check below).
+- **Apps** (`mobile/src/app/hosting/accounts.tsx`): on the guided way, once she has an account, her photo (or
+  letter) with "Change photo" to the app's photo screen, right under her accounts. The screen reads again when
+  the app comes back to the front. Also here, from CodeRabbit's check of the change before: a press on
+  "Continue" whose answer comes after she has left the screen leads nowhere.
+- **Not built, and why**: TikTok by itself (no key kept); customers (plan 129: they press the button); a
+  sentence saying where the picture came from; "Remove" on this screen.
+- **Astra's check** ("not ready", eleven points). Taken: (1) the photo by itself contradicts what people are
+  told ("we read … its number and its @name, and nothing else"; "When you choose to use the account's profile
+  picture as your photo, we fetch that public picture"), so it is behind a switch that is off, and the founder
+  decides; (2) the way back from a sign-in no longer waits for the whole photo step (up to about 46 seconds of
+  outside calls): 8 seconds at most; (6) the app's accounts screen reads again when she comes back from the
+  browser; (9) every button names its account, "Use my Instagram photo", never a bare "Update"; (10) in part:
+  the switch and the wait have tests, and the address test proves the sentence's signature.
+  Not taken, to be done before the switch is turned on (they stand at the top of `photo-after-connect.ts`):
+  (3) "one account more" does not see an account that took another one's place, and two sign-ins coming back at
+  the same moment can be mixed up; (5) a photo she uploads in the very second the sign-in comes back could be
+  replaced.
+  Not taken: (4) an old tab left open, in which someone else has signed in since, uploads to that person's
+  account: the photo forms on the Hosting page and the Account page are the same since plan 35, and the person
+  at the browser is the one signed in. (7) The app shows the photo for any confirmed account, the website for
+  one that counts for going live: a few old accounts differ, and showing her own photo to her harms nothing.
+  (8) A customer who builds a form by hand with `back=start` lands on "Set up my profile": our pages give a
+  customer no such form. (11) was no point: the existing rules hold.
+- **Checks**: unit tests `photo-after-connect.test.ts` and, for the way back, `start-screens.test.ts`;
+  `scripts/photo-check.ts`, journey 18 (the step that is switched off, against the database, with stand-ins for
+  the network and the checking services; the script now takes `--app=` for an app on another port);
+  `scripts/two-steps-check.ts` (no photo part before an account; with one, the ways; with a photo, "Change
+  photo"). Looked at in a browser at computer and phone width, with a real upload from the screen, and on an
+  iPhone simulator. Not tried: pressing "Use my Instagram photo" or "Use my YouTube photo" on this screen
+  against the real networks (the same action as on the Hosting page), and a real sign-in.
+- **CodeRabbit** was at its limit ("Review limit reached", pull request 736), so by the founder's rule the whole
+  change was read line by line in its place: the three `return` routes, the photo forms' way back
+  (`photoPageOf`, `photoAddress`), the screen, the app's accounts screen and the switched-off step. Nothing found.
+
 ## A call and its payment in the host's money (plan 182, part 6; 27 December 2026)
 
 Nothing changes for anyone yet: every host's price is in US dollars while the founder's switch is closed.
