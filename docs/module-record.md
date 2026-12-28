@@ -26789,3 +26789,28 @@ were.
   plan says which and why).
 - **Not built, with the reasons in the plan**: one press for a closed host's two moneys; older app copies;
   "counted in US dollars" on the earnings page; translations of the four new sentences.
+
+## The rough "about" figure (plan 182, part 13; 28 December 2026)
+
+Beside a price in another money than the reader's own: "A$80.00 for 30 minutes (about US$52)". Only shown,
+never charged or booked. Nothing visible changes today: it is shown only once the founder has opened another
+money (`own_currency` no longer "off").
+
+- **The rates** (`src/lib/rates/rates.ts`): `fetchDayRates(now)` asks the European Central Bank's daily file
+  (one request, a time limit, never throws; "stored", "known", "refused" or "unreachable"), `newestRates()`
+  reads the newest row. Table `exchange_rates` (`day`, `rates` as units for one euro, `source`, `fetched_at`;
+  database step `drizzle/0168_exchange_rates.sql`). The helper runs it once a day (`dayRatesPass` in
+  `worker/closer.ts`), again after ten minutes when the bank cannot be reached. `RATES_STAND_IN` points a
+  check script at a stand-in, only for a database whose name ends in "_check".
+- **The rules** (`src/lib/rates/rules.ts`): `parseDayRates(file)`, `aboutIn(amount, to, list, now)`,
+  `daysOld`, `BELIEVED_FOR_DAYS = 7`. **The reader's money** (`reader-currency.ts` `readerCurrency(country)`;
+  `figure.ts` `moneyOfReader`, `figureFrom`). **For a page** (`reader.ts`): `roughFigureFor({ timeZone,
+  headers })` gives a writer `(cents, currency) => "US$52" | null`; it never throws.
+- **The switch** (`src/lib/rates/switch.ts`): `roughFigureOn()` is `own_currency !== "off"`.
+- **The words**: `roughMoneyText(whole, currency)` in `src/lib/home/money.ts`; the sentence `about` and
+  `aboutSaid` in `src/lib/home/length-words.ts`; `lengthPriceIn` and the last argument of `lengthChoiceIn`
+  in `profiles/host-page-words.ts`; the last argument of `priceSaid` in `booking/book-words.ts`.
+- **Where it is shown**: `src/app/h/[handle]/page.tsx`, `src/app/h/[handle]/book/page.tsx`, and for the apps
+  `app-door/host-page.ts` and `app-door/booking.ts` (their two routes ask for the writer).
+- **Not built, with the reasons in the plan**: the figure on cards, in search, in the call-now box, beside a
+  member price or a tip; naming the bank on a screen; translations of the new sentence.

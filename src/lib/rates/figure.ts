@@ -16,8 +16,13 @@ export const NONE: RoughFigure = () => null;
 export function figureFrom(to: string | null, list: DayRates | null, now: Date): RoughFigure {
   if (!to || !list) return NONE;
   return (cents, currency) => {
-    const about = aboutIn({ cents, currency: currency ?? "usd" }, to, list, now);
-    return about ? roughMoneyText(about.whole, about.currency) : null;
+    // (The writer is called while a page is drawn: whatever is wrong with a list, the answer is "no figure", never a fault.)
+    try {
+      const about = aboutIn({ cents, currency: currency ?? "usd" }, to, list, now);
+      return about ? roughMoneyText(about.whole, about.currency) : null;
+    } catch {
+      return null;
+    }
   };
 }
 

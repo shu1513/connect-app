@@ -70,7 +70,8 @@ export function parseDayRates(file: string): DayRates | null {
 
 /** A money's rate from a list: a real number above nothing, or null. Only the list's own entries count. */
 function rateOf(rates: Record<string, number>, money: string): number | null {
-  const rate = Object.hasOwn(rates, money) ? rates[money] : null;
+  // (A row whose rates are no list at all, the JSON word "null", must give no figure and never an error on a page.)
+  const rate = rates != null && Object.hasOwn(rates, money) ? rates[money] : null;
   return typeof rate === "number" && Number.isFinite(rate) && rate > 0 ? rate : null;
 }
 

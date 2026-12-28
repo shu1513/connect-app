@@ -22,6 +22,12 @@ describe("the rough figure for one reader (plans/182, part 13)", () => {
     expect(figureFrom("usd", LIST, new Date("2026-12-31T12:00:00Z"))(8000, "aud")).toBe("US$52");
   });
 
+  it("never throws while a page is drawn: a row whose rates are no list at all gives no figure", () => {
+    expect(figureFrom("usd", { day: "2026-12-24", rates: null as never }, NOW)(8000, "aud")).toBeNull();
+    expect(figureFrom("usd", { day: "2026-12-24", rates: "none" as never }, NOW)(8000, "aud")).toBeNull();
+    expect(figureFrom("usd", { day: "not a day", rates: LIST.rates }, NOW)(8000, "aud")).toBeNull();
+  });
+
   it("takes the reader's money from the saved time zone first, then from the network", () => {
     expect(moneyOfReader({ timeZone: "Australia/Sydney", headers: headers("US") })).toBe("aud");
     expect(moneyOfReader({ timeZone: null, headers: headers("GB") })).toBe("gbp");
