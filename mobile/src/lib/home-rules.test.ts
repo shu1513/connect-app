@@ -6,6 +6,9 @@ import { SMALL_WORDS } from "../../../src/lib/home/small-words";
 import { translated } from "../../../src/lib/home/translated";
 import { dateLocaleFor, dateLocaleIs, dateLocaleNow } from "./date-locale";
 
+// An amount in US dollars as the totals carry it since plans/182, part 12: one sum, and none for nothing.
+const usd = (cents: number) => (cents === 0 ? [] : [{ currency: "usd", cents }]);
+
 const call = (id: string, startsAt: string, minutes: number, more: Partial<AppCall> = {}): AppCall => ({
   id,
   startsAt,
@@ -47,6 +50,13 @@ describe("the server's answer for the home page", () => {
     expect(isHome({ ...home, calendar: { ...home.calendar, allTimeCents: "124000" } })).toBe(false);
     expect(isHome({ ...home, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), hosting: true, scheduled: { cents: 950 } }] })).toBe(true);
     expect(isHome({ ...home, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), hosting: true, scheduled: { cents: -1 } }] })).toBe(false);
+    // plans/182, part 12: the money of a call's cents, "All time" already written, and the money of her price today. Each is left out for US dollars, and by an older server.
+    expect(isHome({ ...home, calendar: { ...home.calendar, allTimeCents: 8000, allTimeText: "$80.00 + A$40.00", currency: "aud" }, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), hosting: true, finished: true, earned: { text: "A$40.00", cents: 4000, soFar: false, currency: "aud" }, scheduled: { cents: 950, currency: "aud" } }] })).toBe(true);
+    expect(isHome({ ...home, calendar: { ...home.calendar, allTimeText: "" } })).toBe(false);
+    expect(isHome({ ...home, calendar: { ...home.calendar, allTimeText: 8000 } })).toBe(false);
+    expect(isHome({ ...home, calendar: { ...home.calendar, currency: 1 } })).toBe(false);
+    expect(isHome({ ...home, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), hosting: true, scheduled: { cents: 950, currency: 36 } }] })).toBe(false);
+    expect(isHome({ ...home, calls: [{ ...call("c1", "2026-11-20T20:00:00.000Z", 30), hosting: true, finished: true, earned: { text: "A$40.00", cents: 4000, soFar: false, currency: "" } }] })).toBe(false);
     // What a finished call earned its host: from a server before plans/171, piece 3s without the row's sentence, since then with it.
     const earned = { text: "$37.74", cents: 3774, soFar: false };
     expect(isHome({ ...home, calls: [call("c1", "2026-11-20T17:00:00.000Z", 30, { hosting: true, finished: true, earned })] })).toBe(true);
@@ -456,11 +466,21 @@ describe("the calendar, laid out in the phone's own time zone", () => {
     const earned = call("e1", "2026-11-20T17:00:00.000Z", 30, { hosting: true, finished: true, earned: { text: "$37.74", cents: 3774, soFar: false } });
     const booked = call("b1", "2026-11-20T16:00:00.000Z", 30, { finished: true });
     const view = calendarView({ calls: [earned, booked], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" });
-    expect(view.total).toEqual({ calls: 1, over: true, earnedCents: 3774, scheduledCents: 0 });
+    expect(view.total).toEqual({ calls: 1, over: true, earned: usd(3774), scheduled: usd(0) });
     // A call she hosts that is still to come counts too, with what is scheduled for it (plans/95-calendar-week-line.md).
     const coming = call("s1", "2026-11-21T17:00:00.000Z", 30, { hosting: true, scheduled: { cents: 950 } });
-    expect(calendarView({ calls: [earned, booked, coming], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" }).total).toEqual({ calls: 2, over: false, earnedCents: 3774, scheduledCents: 950 });
+    expect(calendarView({ calls: [earned, booked, coming], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" }).total).toEqual({ calls: 2, over: false, earned: usd(3774), scheduled: usd(950) });
     expect(calendarView({ calls: [booked], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" }).total).toBeNull();
+  });
+
+  it("adds each money up by itself for a host who has calls in two, the money of her price today first (plans/182, part 12)", () => {
+    const usCall = call("e1", "2026-11-20T17:00:00.000Z", 30, { hosting: true, finished: true, earned: { text: "$80.00", cents: 8000, soFar: false } });
+    const auCall = call("e2", "2026-11-20T19:00:00.000Z", 30, { hosting: true, finished: true, earned: { text: "A$40.00", cents: 4000, soFar: false, currency: "aud" } });
+    const auComing = call("s1", "2026-11-21T17:00:00.000Z", 30, { hosting: true, scheduled: { cents: 6000, currency: "aud" } });
+    const input = { calls: [auCall, usCall, auComing], asks: [], own: [], day: null, serverNow, zone: "America/Los_Angeles" };
+    // The server names no money for a price in US dollars: US dollars then stand first.
+    expect(calendarView(input).total).toEqual({ calls: 3, over: false, earned: [{ currency: "usd", cents: 8000 }, { currency: "aud", cents: 4000 }], scheduled: [{ currency: "aud", cents: 6000 }] });
+    expect(calendarView({ ...input, first: "aud" }).total?.earned).toEqual([{ currency: "aud", cents: 4000 }, { currency: "usd", cents: 8000 }]);
   });
 
   it("places a piece by its minutes, never shorter than the least a call is drawn", () => {

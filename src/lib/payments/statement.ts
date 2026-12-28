@@ -10,6 +10,10 @@
  *
  * Not in it: money a bank took back in a dispute. The books hold no dated amount for that.
  *
+ * Amounts of two moneys are never added (plans/182-a-hosts-own-currency.md, rule 4; part 12). Each line of the books
+ * says its money, and a host with lines in two (she moved, and her price changed its money) has a statement for each:
+ * two tables on the page, two blocks in the file. A host with US dollars alone has the one she always had.
+ *
  * The sums are in the first half of this file, without the database, so they can be tested alone.
  *
  * Its sentences are in ./statement-words.ts (the area "statement": plans/171, part 3, piece 3j), which only the
@@ -23,14 +27,15 @@ import { APP_NAME } from "@/lib/home/app-name";
 import { monthSaid, sentenceLanguage } from "@/lib/home/day-names";
 import { HOSTING_FRAME_WORDS } from "@/lib/home/hosting-frame-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { sumByMoney } from "@/lib/home/money";
 import { say } from "@/lib/home/say";
 import { STATEMENT_WORDS, type StatementWords } from "./statement-words";
 
 export type Source = "call" | "membership" | "contribution" | "tip";
 export const SOURCES: readonly Source[] = ["call", "membership", "contribution", "tip"];
 
-/** One line of the books that belongs to this host. */
-export type StatementLine = { kind: string; amountCents: number; at: Date; source: Source };
+/** One line of the books that belongs to this host. `currency`: the money its amount is counted in, by Stripe's three small letters. */
+export type StatementLine = { kind: string; amountCents: number; at: Date; source: Source; currency: string };
 
 export type Sums = {
   /** Charged to customers. A member's month is counted when it was paid, a tip as the customer paid it, its payment fee included. */
@@ -64,6 +69,9 @@ export type Sums = {
 
 export type Statement = { year: number; months: Sums[]; total: Sums; /** "Paid by customers", by what it was paid for. */ paidBy: Record<Source, number> };
 
+/** The statement of one money (plans/182, part 12): every amount in it is counted in `currency`, Stripe's three small letters. */
+export type MoneyStatement = { currency: string; statement: Statement };
+
 const none = (): Sums => ({ paidCents: 0, givenBackCents: 0, paidByConnectCents: 0, feesCents: 0, tipFeesCents: 0, shareCents: 0, sentCents: 0, takenBackCents: 0, collectionChargesCents: 0 });
 
 /** The first moment of a year, in UTC. */
@@ -94,7 +102,10 @@ function add(sums: Sums, line: StatementLine): void {
   else if (line.kind === "connect_cost") sums.paidByConnectCents += line.amountCents;
 }
 
-/** The statement of one year from the host's lines. A line of another year is left out. */
+/**
+ * The statement of one year from the host's lines. A line of another year is left out. The lines handed over are
+ * of ONE money: this adds them as they come (`statementsByMoney` sorts a host's lines by their money first).
+ */
 export function buildStatement(lines: readonly StatementLine[], year: number): Statement {
   const months = Array.from({ length: 12 }, none);
   const total = none();
@@ -106,6 +117,21 @@ export function buildStatement(lines: readonly StatementLine[], year: number): S
     if (line.kind === "customer_charge") paidBy[line.source] += line.amountCents;
   }
   return { year, months, total, paidBy };
+}
+
+/**
+ * A year's statements from the host's lines, one for each money that has an amount in that year (plans/182, rule 4;
+ * part 12). Nearly every host has one. With two, the money of her price today (`first`) stands first, as in every
+ * total of hers. A year with nothing in it is one empty statement, in the money of her price today.
+ */
+export function statementsByMoney(lines: readonly StatementLine[], year: number, first?: string | null): MoneyStatement[] {
+  const inYear = lines.filter((line) => line.at.getUTCFullYear() === year);
+  // The moneys, in the one order every total has them (src/lib/home/money.ts): the lines of each are counted here, not added.
+  const moneys = sumByMoney(inYear.map((line) => ({ cents: 1, currency: line.currency })), first).map((one) => one.currency);
+  const made = moneys.map((currency) => ({ currency, statement: buildStatement(inYear.filter((line) => line.currency.toLowerCase() === currency), year) }));
+  // (A money whose lines move nothing, a hold that was let go, has no table of noughts.)
+  const withAmounts = made.filter(({ statement }) => statement.months.some((sums) => COLUMNS.some(({ key }) => sums[key] !== 0)));
+  return withAmounts.length > 0 ? withAmounts : [{ currency: (first ?? "usd").toLowerCase(), statement: buildStatement([], year) }];
 }
 
 /** A move to another country within the year (plans/83-a-host-changes-her-country.md, part 2): the countries' codes and the moment of the switch. */
@@ -218,6 +244,23 @@ const quoted = (text: string): string => `"${text.replaceAll('"', '""')}"`;
 /** A cell of words that the file has always written bare ("Month", "March", "Year 2026"): between quotation marks only where a language's own word would break the line apart (a comma, a quotation mark, a line break). */
 const bare = (text: string): string => (/[",\r\n]/.test(text) ? quoted(text) : text);
 
+/** The file's first line: what it is, and of which year. */
+// (`named`: the file holds another money than US dollars, so the line names none: each part has its money over it.)
+const fileNote = (year: number, words: StatementWords, language: Language, named: boolean = false): string => quoted(say(named ? words.fileNoteMoney : words.fileNote, { app: APP_NAME, year }, language));
+
+/** One statement's lines in the file: the titles, a line for each month, one for the year, an empty line, and what was paid for. */
+function fileBlock(statement: Statement, words: StatementWords, language: Language): string[] {
+  const row = (label: string, sums: Sums) => [bare(label), ...COLUMNS.map((column) => plainDollars(sums[column.key]))].join(",");
+  return [
+    [bare(words.month), ...COLUMNS.map((column) => quoted(columnTitle(words, column.key, language)))].join(","),
+    ...statement.months.map((sums, index) => row(monthSaid(index + 1, "long", language), sums)),
+    row(say(words.yearRow, { year: statement.year }, language), statement.total),
+    "",
+    quoted(say(words.filePaidFor, { year: statement.year }, language)),
+    ...sourcesShown(statement).map((source) => `${quoted(words.paidFor[source])},${plainDollars(statement.paidBy[source])}`),
+  ];
+}
+
 /**
  * The statement as a file for a spreadsheet: a line for each month, one for the year, and what was paid for. Only
  * words of our own and numbers are in it.
@@ -225,19 +268,22 @@ const bare = (text: string): string => (/[",\r\n]/.test(text) ? quoted(text) : t
  * The words follow the reader's language (`words`: the area "statement"; the months by the date helper, each
  * drawn alone as a row's name). What a program reads never does: the order of the lines and of the columns, the
  * commas between cells, the line ends, and every amount, which is a plain number with a point ("1234.56").
+ *
+ * This is the file of ONE statement, in US dollars, as it always was. A host's file is `statementsCsv`.
  */
 export function statementCsv(statement: Statement, words: StatementWords, language: Language): string {
-  const row = (label: string, sums: Sums) => [bare(label), ...COLUMNS.map((column) => plainDollars(sums[column.key]))].join(",");
-  return [
-    quoted(say(words.fileNote, { app: APP_NAME, year: statement.year }, language)),
-    [bare(words.month), ...COLUMNS.map((column) => quoted(columnTitle(words, column.key, language)))].join(","),
-    ...statement.months.map((sums, index) => row(monthSaid(index + 1, "long", language), sums)),
-    row(say(words.yearRow, { year: statement.year }, language), statement.total),
-    "",
-    quoted(say(words.filePaidFor, { year: statement.year }, language)),
-    ...sourcesShown(statement).map((source) => `${quoted(words.paidFor[source])},${plainDollars(statement.paidBy[source])}`),
-    "",
-  ].join("\r\n");
+  return [fileNote(statement.year, words, language), ...fileBlock(statement, words, language), ""].join("\r\n");
+}
+
+/**
+ * A host's file (plans/182, part 12). With US dollars alone it is `statementCsv`, to the byte. Otherwise an amount
+ * in it, a plain number, would not say its money: so each money has a block of its own, one after another, each
+ * under one line that holds the money's three capital letters ("USD", "AUD") and nothing else. A block is what the
+ * file always held after its first line.
+ */
+export function statementsCsv(statements: readonly MoneyStatement[], words: StatementWords, language: Language): string {
+  if (statements.length === 1 && statements[0].currency === "usd") return statementCsv(statements[0].statement, words, language);
+  return [fileNote(statements[0].statement.year, words, language, true), ...statements.flatMap(({ currency, statement }) => [currency.toUpperCase(), ...fileBlock(statement, words, language), ""])].join("\r\n");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -253,7 +299,8 @@ export async function statementLines(hostId: string, year: number): Promise<Stat
   const le = schema.ledgerEntries;
   const p = schema.payments;
   const inYear = and(gte(le.createdAt, yearStart(year)), lt(le.createdAt, yearStart(year + 1)));
-  const columns = { kind: le.kind, amountCents: le.amountCents, at: le.createdAt };
+  // (Each line with the money it is counted in: plans/182, part 12.)
+  const columns = { kind: le.kind, amountCents: le.amountCents, at: le.createdAt, currency: le.currency };
   // All five see the books at one and the same moment (one read-only database step that holds its first look). A
   // payment is written into the books as several lines in one step; asked one after the other without this, a
   // statement made in that instant could show what was paid without the fee and the share that go with it.
@@ -296,11 +343,11 @@ export async function statementLines(hostId: string, year: number): Promise<Stat
   );
   const of = (kind: string): Source => (kind === "tip" ? "tip" : "contribution");
   return [
-    ...ofCalls.map((line) => ({ kind: line.kind, amountCents: line.amountCents, at: line.at, source: (line.paymentKind === "member_call" ? "membership" : "call") as Source })),
+    ...ofCalls.map((line) => ({ kind: line.kind, amountCents: line.amountCents, at: line.at, currency: line.currency, source: (line.paymentKind === "member_call" ? "membership" : "call") as Source })),
     ...ofExpired.map((line) => ({ ...line, source: "membership" as Source })),
-    ...ofShares.map((line) => ({ kind: line.kind, amountCents: line.amountCents, at: line.at, source: of(line.contributionKind) })),
+    ...ofShares.map((line) => ({ kind: line.kind, amountCents: line.amountCents, at: line.at, currency: line.currency, source: of(line.contributionKind) })),
     ...ofMonths.map((line) => ({ ...line, source: "membership" as Source })),
-    ...ofContributions.map((line) => ({ kind: line.kind, amountCents: line.amountCents, at: line.at, source: of(line.contributionKind) })),
+    ...ofContributions.map((line) => ({ kind: line.kind, amountCents: line.amountCents, at: line.at, currency: line.currency, source: of(line.contributionKind) })),
   ];
 }
 
@@ -322,6 +369,13 @@ export async function movesInYear(hostId: string, year: number): Promise<Move[]>
   return rows.flatMap((row) => (row.at ? [{ ...row, at: row.at }] : []));
 }
 
-export async function statementFor(hostId: string, year: number): Promise<Statement> {
-  return buildStatement(await statementLines(hostId, year), year);
+/** A host's statements of one year, one for each money (plans/182, part 12): what the page and the file show. */
+export async function statementsFor(hostId: string, year: number): Promise<MoneyStatement[]> {
+  const [lines, [profile]] = await Promise.all([statementLines(hostId, year), db.select({ priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId))]);
+  return statementsByMoney(lines, year, profile?.priceCurrency);
+}
+
+/** One money's statement of the year, US dollars unless another is named: for a check that reads one. Never a sum across two moneys. */
+export async function statementFor(hostId: string, year: number, currency: string = "usd"): Promise<Statement> {
+  return buildStatement((await statementLines(hostId, year)).filter((line) => line.currency.toLowerCase() === currency.toLowerCase()), year);
 }

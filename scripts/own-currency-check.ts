@@ -1088,7 +1088,7 @@ async function main() {
             { currency: usMonth.currency, total: usMonth.totalCents, seller: usMonth.sellerCountry, account: usMonth.sellerAccountId },
           );
           // His card step, as far as section 9 goes for a first month: the card is typed, and Stripe holds the amount.
-          // (The hold is let go in the clean-up: this check starts no month in US dollars.)
+          // (Section 14 takes it. A hold that is still there at the end is let go in the clean-up.)
           check("the new month can be paid", (await C.payNow({ monthId: resumed.monthId, memberId: sam })) !== null);
           await stripe().paymentIntents.confirm((await monthOf(resumed.monthId)).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
           const heldUsMonth = await C.syncMonth(resumed.monthId, new Date());
@@ -1168,6 +1168,526 @@ async function main() {
         const mayaChanged = await changeCountryFor(maya, "AU");
         const mayaNow = await profileOf(maya);
         check("Maya moves INTO Australia with no price typed, and her price stays in US dollars: never the new country's own money", mayaChanged.is === "changed" && mayaNow.country === "AU" && mayaNow.pricePer15Cents === 4000 && mayaNow.priceCurrency === "usd", { mayaChanged, country: mayaNow.country, price: mayaNow.pricePer15Cents, money: mayaNow.priceCurrency });
+
+        console.log("\n14. Tom's totals in two moneys (part 12; Stripe's test mode)");
+        {
+          const { currentSplit } = await import("../src/lib/payments/actions");
+          const { moneyText: written } = await import("../src/lib/home/money");
+          const { gatherHome } = await import("../src/lib/home/gather");
+          const { allTimeHanded, daysInView, hostedTotal } = await import("../src/lib/home/calendar");
+          const { weekLine } = await import("../src/lib/home/host-calendar-words");
+          const { dayOf } = await import("../src/lib/home/rules");
+          const { paidSaid } = await import("../src/lib/home/people-words");
+          const { APP_NAME } = await import("../src/lib/home/app-name");
+          const { words } = await import("../src/words/areas");
+          const { homeFor } = await import("../src/lib/app-door/home");
+          const { switchesForApps } = await import("../src/lib/app-door/start");
+          const { insightsFor } = await import("../src/lib/app-door/insights");
+          const { callNotesFor } = await import("../src/lib/app-door/people");
+          const { deleteAccountFor } = await import("../src/lib/app-door/delete-account");
+          const { earnedAllTime, earnedOnDays } = await import("../src/lib/home/earned-all-time");
+          const { postResultsFor } = await import("../src/lib/posts/results");
+          const { insightsCustomersFor } = await import("../src/lib/posts/customers");
+          const { graphMoments } = await import("../src/lib/posts/result-rules");
+          const { paidTo } = await import("../src/lib/people/paid");
+          const { COLUMNS, plainDollars, statementCsv, statementFor, statementsCsv, statementsFor } = await import("../src/lib/payments/statement");
+          const { STATEMENT_WORDS } = await import("../src/lib/payments/statement-words");
+          const { whatDeletingDoes } = await import("../src/lib/profiles/deleting");
+          const { earningsSentence } = await import("../src/lib/profiles/delete-lines");
+          const { deleteSaidIn } = await import("../src/lib/profiles/delete-said");
+          const { deletedEmail } = await import("../src/lib/profiles/delete-words");
+          const { personFacts } = await import("../src/lib/admin/person");
+          const { unsentEarnings } = await import("../src/lib/payments/collect");
+          const { TERMS_VERSION: termsNow } = await import("../src/lib/terms");
+          const { createHmac } = await import("node:crypto");
+          // The phone's own adding: the rule the app's Home screen lays its calendar out with, and its check of the server's answer.
+          const { calendarView, isHome } = await import("../mobile/src/lib/home-rules");
+
+          /** Two amounts as they are read in the place where one stood: US dollars first, each only while it is more than nothing. */
+          const both = (usdCents: number, audCents: number) => [usdCents > 0 ? written(usdCents) : null, audCents > 0 ? written(audCents, "aud") : null].filter(Boolean).join(" + ");
+          /** Such a pair as a list of sums, as the code hands it on. */
+          const sums = (usdCents: number, audCents: number) => JSON.stringify([...(usdCents > 0 ? [{ currency: "usd", cents: usdCents }] : []), ...(audCents > 0 ? [{ currency: "aud", cents: audCents }] : [])]);
+          /** No amount in a text is the cents of the two moneys added together, written in either money. */
+          const neverAdded = (text: string, usdCents: number, audCents: number) => !text.includes(written(usdCents + audCents).slice(1));
+          /**
+           * Every charged payment that is one host's, read plainly and one by one: by its call, else by its member month,
+           * else by its tip. With each: who paid, its money, and the host's share of it as it stands now (the one rule for
+           * a share after refunds). What the totals below must come to is added up from these, each money by itself.
+           */
+          const chargedOf = async (hostId: string) => {
+            const P = schema.payments;
+            const charged = eq(P.status, "charged");
+            const rows = [
+              ...(await db.select({ payment: P, customerId: schema.calls.customerId }).from(P).innerJoin(schema.calls, eq(schema.calls.id, P.callId)).where(and(charged, eq(schema.calls.hostId, hostId)))),
+              ...(await db.select({ payment: P, customerId: schema.memberships.customerId }).from(P).innerJoin(schema.membershipMonths, eq(schema.membershipMonths.id, P.monthId)).innerJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId)).where(and(charged, isNull(P.callId), eq(schema.memberships.hostId, hostId)))),
+              ...(await db.select({ payment: P, customerId: schema.contributions.contributorId }).from(P).innerJoin(schema.contributionPayments, eq(schema.contributionPayments.id, P.contributionPaymentId)).innerJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId)).where(and(charged, isNull(P.callId), isNull(P.monthId), eq(schema.contributions.hostId, hostId)))),
+            ];
+            return rows.map(({ payment, customerId }) => ({ payment, customerId, currency: payment.currency, shareCents: currentSplit(payment).hostShareCents }));
+          };
+          const sumIn = (rows: Array<{ currency: string; shareCents: number }>, currency: string) => rows.filter((row) => row.currency === currency).reduce((sum, row) => sum + row.shareCents, 0);
+
+          // What this part starts from: Tom in London, his price in US dollars, and everything he earned so far in Australian
+          // dollars: before his move, and Zoe's call after it.
+          const start = await profileOf(tom);
+          const [zoesFirst] = await db.select().from(schema.calls).where(and(eq(schema.calls.hostId, tom), eq(schema.calls.customerId, zoe), eq(schema.calls.currency, "aud")));
+          const atStart = await chargedOf(tom);
+          const [zoesFirstPayment] = zoesFirst ? atStart.filter((row) => row.payment.callId === zoesFirst.id) : [];
+          check(
+            "this part starts from Tom in London with a price in US dollars: everything he has earned is in Australian dollars, Zoe's call from after his move too (his share of it A$134.59)",
+            start.country === "GB" && start.priceCurrency === "usd" && atStart.length > 0 && atStart.every((row) => row.currency === "aud") && zoesFirstPayment?.shareCents === 13_459,
+            { country: start.country, money: start.priceCurrency, payments: atStart.length, moneys: [...new Set(atStart.map((row) => row.currency))], zoes: zoesFirstPayment?.shareCents },
+          );
+          if (start.country === "GB" && start.priceCurrency === "usd" && zoesFirst && zoesFirstPayment) {
+            // 1. Tom lowers his price to US$20.00 per 15 minutes, and Zoe books 30 minutes with him in US dollars: $40.00,
+            // paid with Stripe's test card from the United States. Connect's own fee is 4.9% and 30 cents: $1.96 and
+            // 30 cents are $2.26, and Tom's share is $37.74.
+            const lowered = await said(() => save(tom, 2000));
+            const priceLines = (await db.select().from(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, tom))).sort((a, b) => a.changedAt.getTime() - b.changedAt.getTime());
+            const newest = priceLines[priceLines.length - 1];
+            check(
+              "Tom lowers his price to US$20.00 per 15 minutes, and that change is written for his graph in US dollars",
+              lowered === null && (await profileOf(tom)).pricePer15Cents === 2000 && (await profileOf(tom)).priceCurrency === "usd" && newest?.currency === "usd" && newest.wasPer15Cents === 6000 && newest.nowPer15Cents === 2000,
+              { lowered, line: newest ? [newest.currency, newest.wasPer15Cents, newest.nowPer15Cents] : "no line" },
+            );
+            let usCallId: string | null = null;
+            const asked = await ask(zoe, tom, slot(tom, 8), { pricePer15Cents: 2000, currency: "usd" });
+            if (typeof asked === "string") check("Zoe's request in US dollars was made", false, asked);
+            else {
+              await stripe().setupIntents.confirm(asked.stripeSetupIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+              const waiting = await B.finishCardStep({ bookingId: asked.id, customerId: zoe, now });
+              const { callId } = await B.accept({ bookingId: asked.id, hostId: tom, now });
+              const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
+              const [payment] = await db.select().from(schema.payments).where(eq(schema.payments.callId, callId));
+              const reload = async () => (await db.select().from(schema.payments).where(eq(schema.payments.id, payment.id)))[0];
+              check(
+                "Zoe's request, its call and its payment are in US dollars: $40.00 for 30 minutes, written Connect's way (in nobody's name), with Connect's own fee list of 4.9% and 30 cents",
+                asked.currency === "usd" && asked.totalCents === 4000 && call.currency === "usd" && call.pricePer15Cents === 2000 && payment.currency === "usd" && payment.bookedCents === 4000 && payment.sellerCountry === null && payment.sellerAccountId === null && payment.feePercentBps === 490 && payment.feeFixedCents === 30,
+                { request: [asked.currency, asked.totalCents], call: call.currency, payment: [payment.currency, payment.bookedCents, payment.sellerCountry, payment.feePercentBps, payment.feeFixedCents] },
+              );
+              try {
+                const held = await placeHoldWithSavedCard({ payment, call, customer: { id: zoe, name: "Mia of the check", email: `${zoe}@example.test` }, paymentMethodId: waiting.stripePaymentMethodId!, now: new Date() });
+                const afterHold = await reload();
+                const intent = await stripe().paymentIntents.retrieve(afterHold.stripePaymentIntentId!);
+                check("Zoe's card is held at Stripe: $40.00 in US dollars", held === "held" && afterHold.status === "held" && afterHold.cardCountry === "US" && intent.currency === "usd" && intent.amount === 4000 && intent.status === "requires_capture", { held, status: afterHold.status, country: afterHold.cardCountry, currency: intent.currency, amount: intent.amount, stripe: intent.status });
+                // Both are there for the 30 minutes, and the call is settled, as in section 8.
+                for (const who of [tom, zoe]) {
+                  const event = (type: string, seconds: number) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId, type, roomSessionId: "RM_owncurrency", participantIdentity: who, participantSessionId: `PA_${who.slice(-6)}_${callId.slice(0, 6)}`, providerTime: new Date(call.startsAt.getTime() + seconds * 1000), payload: "{}" });
+                  await db.insert(schema.attendanceEvents).values([event("participant_joined", 0), event("participant_left", 1800)]);
+                }
+                await db.update(schema.calls).set({ closedAt: new Date(call.startsAt.getTime() + 31 * MIN) }).where(eq(schema.calls.id, callId));
+                await settleOrdinaryCharges(callId, new Date(call.endsAt.getTime() + (24 * 60 + 5) * MIN));
+                const charged = await reload();
+                const charge = charged.stripeChargeId ? await stripe().charges.retrieve(charged.stripeChargeId) : null;
+                const lines = await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.paymentId, payment.id));
+                check(
+                  "the call is charged $40.00 in US dollars at Stripe; the fee is $2.26 and Tom's share $37.74, and the books hold exactly those three lines, in US dollars",
+                  charged.status === "charged" && charged.chargedCents === 4000 && charged.originalFeeCents === 226 && charged.originalHostShareCents === 3774 && charge?.currency === "usd" && charge.amount_captured === 4000 && lines.length === 3 && lines.every((line) => line.currency === "usd") && lines.find((line) => line.kind === "customer_charge")?.amountCents === 4000 && lines.find((line) => line.kind === "platform_fee")?.amountCents === 226 && lines.find((line) => line.kind === "host_share")?.amountCents === 3774,
+                  { status: charged.status, charged: charged.chargedCents, fee: charged.originalFeeCents, share: charged.originalHostShareCents, currency: charge?.currency, lines },
+                );
+                if (charged.status === "charged") usCallId = callId;
+              } finally {
+                // (Whatever happened above: no hold of this check stays on a test card.)
+                const left = await reload();
+                if (left.stripePaymentIntentId && left.status !== "charged") {
+                  const at = await stripe().paymentIntents.retrieve(left.stripePaymentIntentId);
+                  if (at.status !== "succeeded" && at.status !== "canceled") await stripe().paymentIntents.cancel(left.stripePaymentIntentId).catch(() => undefined);
+                }
+              }
+            }
+            // Sam's month in US dollars, held since section 13, is taken: US$90.00. So Sam has paid Tom in both moneys too:
+            // in Australian dollars his call (A$140.00, of which A$10.00 went back in section 12), his first month
+            // (A$80.00) and his tip (A$10.00): A$220.00.
+            const [samsMembership] = await db.select().from(schema.memberships).where(and(eq(schema.memberships.hostId, tom), eq(schema.memberships.customerId, sam)));
+            const heldMonth = samsMembership?.currentMonthId ? await monthOf(samsMembership.currentMonthId) : null;
+            const takenMonth = heldMonth?.status === "held" && heldMonth.currency === "usd" ? await C.takeMonth(heldMonth.id, new Date()) : null;
+            check("Sam's month in US dollars is taken: US$90.00, and it runs", takenMonth?.status === "running" && takenMonth.currency === "usd" && takenMonth.takenCents === 9000 && samsMembership?.status === "active", { membership: samsMembership?.status, held: heldMonth?.status, status: takenMonth?.status, taken: takenMonth?.takenCents });
+
+            if (usCallId) {
+              // The line over the calendar goes by the real clock. Zoe's two calls stand three days back (as section 10 put
+              // Sam's and Mia's two days back), at noon and at one o'clock on the world's clock.
+              const dayBack = (days: number) => new Date(Date.now() - days * DAY).toISOString().slice(0, 10);
+              const viewed = dayBack(3);
+              for (const [id, hour] of [[zoesFirst.id, 12], [usCallId, 13]] as const) {
+                const startsAt = new Date(`${viewed}T${hour}:00:00.000Z`);
+                await db.update(schema.calls).set({ startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), closedAt: new Date(startsAt.getTime() + 31 * MIN) }).where(eq(schema.calls.id, id));
+              }
+              // Ben, a host with US dollars alone, for whom everything must read as it always did. He has no payout
+              // account, so no call of his can be charged at Stripe. Pretended: one call of 30 minutes with Mia three days
+              // back that was paid, written straight into the database and the books (as scripts/statement-check.ts
+              // writes its payments): $80.00 charged, the fee $4.22 (4.9% and 30 cents), his share $75.78, ready to
+              // collect; and a payout account that is written down as ready.
+              const bensStart = new Date(`${viewed}T15:00:00.000Z`);
+              const bensEnd = new Date(bensStart.getTime() + 30 * MIN);
+              const [bensCall] = await db.insert(schema.calls).values({ hostId: ben, customerId: mia, startsAt: bensStart, endsAt: bensEnd, roomName: `occ-${randomUUID()}`, closedAt: bensEnd, pricePer15Cents: 4000 }).returning();
+              await db.insert(schema.bookings).values({ hostId: ben, customerId: mia, startsAt: bensStart, endsAt: bensEnd, lengthMinutes: 30, breakMinutes: 2, pricePer15Cents: 4000, totalCents: 8000, freeCancelMinutes: 0, stage: "accepted", requestKey: `occ-${randomUUID()}`, requestedAt: bensStart, decidedAt: bensStart, callId: bensCall.id });
+              for (const who of [ben, mia]) {
+                const event = (type: string, seconds: number) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: bensCall.id, type, roomSessionId: "RM_owncurrency", participantIdentity: who, participantSessionId: `PA_${who.slice(-6)}_${bensCall.id.slice(0, 6)}`, providerTime: new Date(bensStart.getTime() + seconds * 1000), payload: "{}" });
+                await db.insert(schema.attendanceEvents).values([event("participant_joined", 0), event("participant_left", 1800)]);
+              }
+              const [bensPayment] = await db
+                .insert(schema.payments)
+                .values({ callId: bensCall.id, coversFrom: bensStart, coversUntil: bensEnd, pricePer15Cents: 4000, bookedCents: 8000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "charged", chargedCents: 8000, chargedAt: new Date(), originalFeeCents: 422, originalHostShareCents: 7578, frozenTogetherSeconds: 1800, transferDueAt: new Date(Date.now() - 60 * MIN) })
+                .returning();
+              await db.transaction(async (tx) => {
+                for (const [kind, amountCents] of [["customer_charge", 8000], ["platform_fee", 422], ["host_share", 7578]] as const) await addLedgerEntry(tx, { paymentId: bensPayment.id, kind, amountCents });
+              });
+              await db.insert(schema.hostSettings).values({ userId: ben, stripeAccountId: `acct_occ${RUN}`, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { stripeAccountId: `acct_occ${RUN}`, payoutsReady: true } });
+
+              // What everything below must come to, from the payments themselves.
+              const all = await chargedOf(tom);
+              const [usdAll, audAll] = [sumIn(all, "usd"), sumIn(all, "aud")];
+              check(
+                `Tom's charged payments, one by one: ${written(usdAll)} in US dollars, which is his share of the one call of this part, and ${written(audAll, "aud")} in Australian dollars, as before it`,
+                usdAll === 3774 && audAll === sumIn(atStart, "aud") && audAll > 13_459 && (await chargedOf(ben)).length === 1 && sumIn(await chargedOf(ben), "usd") === 7578,
+                { usd: usdAll, aud: audAll, bens: sumIn(await chargedOf(ben), "usd") },
+              );
+
+              // 2. The line over the Home calendar. On the website: seven days in a browser on the world's clock, whose
+              // week holds the three days back and today. In the phone app: the three days from the day in view.
+              const forApps = switchesForApps(await switches());
+              const lineWords = words("en", "host-calendar");
+              const week = daysInView(viewed, 7, new Date(`${dayBack(6)}T12:00:00.000Z`).getUTCDay());
+              const threeDays = daysInView(viewed, 3, 0);
+              const touches = (days: string[]) => (call: { startsAt: string | Date; endsAt: string | Date }) => days.includes(dayOf(new Date(call.startsAt), "UTC")) || days.includes(dayOf(new Date(new Date(call.endsAt).getTime() - 1), "UTC"));
+              /** What the calls a host hosted in these days earned, from their charged payments: a call counts once it is over, in the money it is in. */
+              const earnedIn = async (hostId: string, days: string[], drawn: Date) => {
+                const over = (await db.select().from(schema.calls).where(and(eq(schema.calls.hostId, hostId), isNull(schema.calls.cancelledAt)))).filter(touches(days)).filter((call) => call.endsAt.getTime() <= drawn.getTime());
+                const rows = (await chargedOf(hostId)).filter((row) => over.some((call) => call.id === row.payment.callId));
+                return { usd: sumIn(rows, "usd"), aud: sumIn(rows, "aud") };
+              };
+              /**
+               * The line as the website's calendar says it and as the phone app says it: the steps the two screens take,
+               * with what the home page and the phone apps' door hand them.
+               */
+              const linesFor = async (person: { id: string; name: string; paused: boolean; timeZone: string }) => {
+                const home = await gatherHome(person, viewed, { diary: true, followers: false, language: "en" });
+                const handed = allTimeHanded(home.earnedAllTime);
+                const total = hostedTotal(home.listed.filter(touches(week)), home.ownProfile?.priceCurrency ?? null);
+                const site = weekLine(lineWords, total, { days: 7, holdsToday: week.includes(dayOf(home.drawn, "UTC")) }, handed.allTimeText ?? handed.allTimeCents, home.cut, "en");
+                // (As it travels to the phone: written out and read back.)
+                const sent = JSON.parse(JSON.stringify(await homeFor(person, viewed, forApps))) as Awaited<ReturnType<typeof homeFor>>;
+                const view = calendarView({ calls: sent.calls, asks: sent.calendar.asks, own: sent.calendar.own, notes: sent.calendar.notes, reminders: sent.calendar.reminders, kept: sent.calendar.kept, day: sent.calendar.day, serverNow: sent.serverNow, zone: "UTC", first: sent.calendar.currency });
+                const phone = weekLine(lineWords, view.total, { days: view.days.length, holdsToday: view.days.includes(view.today) }, sent.calendar.allTimeText ?? sent.calendar.allTimeCents ?? 0, sent.calendar.cut, "en");
+                return { drawn: home.drawn, handed, total, site: { days: flat(site?.days), allTime: flat(site?.allTime) }, sent, view, phone: { days: flat(phone?.days), allTime: flat(phone?.allTime) } };
+              };
+              const asTom = { id: tom, name: "tom", paused: false, timeZone: "Australia/Sydney" };
+              const asBen = { id: ben, name: "ben", paused: false, timeZone: "America/Chicago" };
+              const toms = await linesFor(asTom);
+              const inWeek = await earnedIn(tom, week, toms.drawn);
+              const inThree = await earnedIn(tom, threeDays, toms.drawn);
+              check(
+                `over the website's calendar Tom reads "${toms.site.days}": both moneys where the one amount stood, US dollars first (his price is in US dollars now), each the sum of that money's payments for the calls of those days`,
+                inWeek.usd === 3774 && inWeek.aud > 13_459 && toms.site.days.endsWith(`, ${both(inWeek.usd, inWeek.aud)} earned`) && JSON.stringify(toms.total?.earned) === sums(inWeek.usd, inWeek.aud),
+                { wanted: both(inWeek.usd, inWeek.aud), earned: toms.total?.earned },
+              );
+              const allTimeAlone = await earnedAllTime(tom);
+              check(
+                `and after it "${toms.site.allTime}": everything he ever earned, each money by itself`,
+                toms.site.allTime === `All time: ${both(usdAll, audAll)} earned` && toms.handed.allTimeCents === 3774 && toms.handed.allTimeText === both(usdAll, audAll) && allTimeAlone.length === 2 && allTimeAlone.find((one) => one.currency === "usd")?.cents === usdAll && allTimeAlone.find((one) => one.currency === "aud")?.cents === audAll,
+                { wanted: both(usdAll, audAll), handed: toms.handed, alone: allTimeAlone },
+              );
+              check(
+                "no amount in that line is the cents of the two moneys added together",
+                neverAdded(toms.site.days + toms.site.allTime, inWeek.usd, inWeek.aud) && neverAdded(toms.site.days + toms.site.allTime, usdAll, audAll),
+                { week: written(inWeek.usd + inWeek.aud), allTime: written(usdAll + audAll) },
+              );
+              const sentUs = toms.sent.calls.find((call) => call.id === usCallId);
+              const sentAud = toms.sent.calls.find((call) => call.id === zoesFirst.id);
+              check(
+                "the phone apps' door: the answer passes the app's own check; \"All time\" is his US dollars alone as a number, both moneys as the text the app says, and no money of his price is named (US dollars stand first)",
+                isHome(toms.sent) && toms.sent.calendar.allTimeCents === 3774 && toms.sent.calendar.allTimeText === both(usdAll, audAll) && !("currency" in toms.sent.calendar),
+                { passes: isHome(toms.sent), cents: toms.sent.calendar.allTimeCents, text: toms.sent.calendar.allTimeText, currency: toms.sent.calendar.currency ?? null },
+              );
+              check(
+                "each call is sent with the money of its cents only where that is not US dollars: Zoe's call in US dollars (3774) names none, her call in Australian dollars (13459) says \"aud\"",
+                sentUs?.earned?.cents === 3774 && sentUs.earned.text === "$37.74" && !("currency" in sentUs.earned) && sentAud?.earned?.cents === 13_459 && sentAud.earned.text === "A$134.59" && sentAud.earned.currency === "aud",
+                { us: sentUs?.earned ?? null, aud: sentAud?.earned ?? null },
+              );
+              check(
+                `the phone adds the line up itself, each money by itself, and reads "${toms.phone.days}" and "${toms.phone.allTime}"`,
+                inThree.usd === 3774 && inThree.aud > 13_459 && JSON.stringify(toms.view.total?.earned) === sums(inThree.usd, inThree.aud) && toms.phone.days.endsWith(`, ${both(inThree.usd, inThree.aud)} earned`) && toms.phone.allTime === toms.site.allTime && neverAdded(toms.phone.days + toms.phone.allTime, inThree.usd, inThree.aud) && neverAdded(toms.phone.days, usdAll, audAll),
+                { wanted: both(inThree.usd, inThree.aud), earned: toms.view.total?.earned },
+              );
+              const bens = await linesFor(asBen);
+              check(
+                `Ben, with US dollars alone, reads what he always did: "${bens.site.days}" and "${bens.site.allTime}" on the website, "${bens.phone.days}" in the app`,
+                bens.site.days === "This week: 1 call hosted, $75.78 earned" && bens.site.allTime === "All time: $75.78 earned" && bens.phone.days === "These 3 days: 1 call hosted, $75.78 earned" && bens.phone.allTime === "All time: $75.78 earned",
+                { site: bens.site, phone: bens.phone },
+              );
+              check(
+                "and his answer from the door is as it was before this part: the number alone for \"All time\", no text, no money named, on the calendar or on any call",
+                isHome(bens.sent) && bens.sent.calendar.allTimeCents === 7578 && !("allTimeText" in bens.sent.calendar) && !("currency" in bens.sent.calendar) && bens.sent.calls.length === 1 && bens.sent.calls[0].earned?.cents === 7578 && !("currency" in (bens.sent.calls[0].earned ?? {})) && JSON.stringify(bens.handed) === JSON.stringify({ allTimeCents: 7578 }),
+                { calendar: [bens.sent.calendar.allTimeCents, bens.sent.calendar.allTimeText ?? null, bens.sent.calendar.currency ?? null], earned: bens.sent.calls[0]?.earned ?? null },
+              );
+
+              // 3. Insights: the graph's 30 days end today, on Tom's own clock. What he earned in them, from the payments charged in them.
+              const stamp = new Date();
+              const zone = "Australia/Sydney";
+              const days = graphMoments(stamp, zone);
+              const onDays = all.filter((row) => row.payment.chargedAt !== null && row.payment.chargedAt.getTime() >= days.from.getTime() && row.payment.chargedAt.getTime() < days.before.getTime());
+              const [usdDays, audDays] = [sumIn(onDays, "usd"), sumIn(onDays, "aud")];
+              const earnedDays = await earnedOnDays(tom, days.from, days.before);
+              const results = await postResultsFor(tom, zone, stamp);
+              const earnedPart = results.totals.find((one) => one.kind === "earned");
+              check(
+                `Insights: over his graph Tom reads "${earnedPart?.amount} ${earnedPart?.word}": what the payments charged in those days come to, in each money by itself, US dollars first`,
+                usdDays === 3774 && audDays > 13_459 && earnedDays.sums.length === 2 && earnedDays.sums.find((one) => one.currency === "usd")?.cents === usdDays && earnedDays.sums.find((one) => one.currency === "aud")?.cents === audDays && earnedPart?.amount === both(usdDays, audDays) && earnedPart.word === "earned" && earnedPart.value === usdDays && JSON.stringify(earnedPart.sums) === sums(usdDays, audDays) && neverAdded(earnedPart.amount, usdDays, audDays),
+                { wanted: both(usdDays, audDays), days: earnedDays.sums, part: earnedPart ?? null },
+              );
+              // "a month" is what his members' months cost, before fees. He has two members: Sam, in his month of US$90.00
+              // taken above, and Mia, in the month that followed her first one in section 9, at her price from before the
+              // move (A$20.00 per 15 minutes and one hour: A$80.00).
+              const membersSaid = (page: typeof results) => page.members.map((one) => `${one.amount} ${one.word}`).join(" · ");
+              const running = await db.select({ customerId: schema.memberships.customerId, month: schema.membershipMonths }).from(schema.memberships).innerJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.memberships.currentMonthId)).where(and(eq(schema.memberships.hostId, tom), eq(schema.memberships.status, "active")));
+              const monthOfMember = (customerId: string) => running.find((one) => one.customerId === customerId)?.month;
+              check(
+                "Tom's members are Sam, whose month costs US$90.00, and Mia, whose month costs A$80.00",
+                running.length === 2 && monthOfMember(sam)?.currency === "usd" && monthOfMember(sam)?.totalCents === 9000 && monthOfMember(mia)?.currency === "aud" && monthOfMember(mia)?.totalCents === 8000,
+                running.map((one) => [one.customerId === sam ? "sam" : one.customerId === mia ? "mia" : one.customerId, one.month.currency, one.month.totalCents]),
+              );
+              const appScreen = await insightsFor({ id: tom, timeZone: zone, paused: false }, forApps, stamp);
+              const aMonth = results.members.find((one) => one.kind === "aMonth");
+              check(
+                'over his graph the members are one count and two sums, by the money of each one\'s month: "2 members · $90.00 + A$80.00 a month", never $170.00',
+                membersSaid(results) === "2 members · $90.00 + A$80.00 a month" && aMonth?.value === 9000 && JSON.stringify(aMonth.sums) === sums(9000, 8000) && neverAdded(membersSaid(results), 9000, 8000),
+                membersSaid(results),
+              );
+              check(
+                "under his graph the last two changes of his price are each written in the money they were in: A$130.00 → A$140.00 for 30 minutes from Sydney, $120.00 → $40.00 for 30 minutes from London",
+                results.prices.length === 2 && results.prices[0].line.endsWith(" · A$130.00 → A$140.00 for 30 minutes") && results.prices[1].line.endsWith(" · $120.00 → $40.00 for 30 minutes"),
+                results.prices.map((one) => one.line),
+              );
+              // "People I talked with": what he earned from each, from that person's payments of those days.
+              const customers = await insightsCustomersFor(tom, zone, stamp);
+              const from = (customerId: string) => ({ usd: sumIn(onDays.filter((row) => row.customerId === customerId), "usd"), aud: sumIn(onDays.filter((row) => row.customerId === customerId), "aud") });
+              const zoesRow = customers.find((one) => one.id === zoe);
+              const others = customers.filter((one) => one.id !== zoe);
+              check(
+                `Zoe, who paid in both moneys, stands there with both: "${zoesRow?.earned} earned"`,
+                JSON.stringify(from(zoe)) === JSON.stringify({ usd: 3774, aud: 13_459 }) && zoesRow?.earned === "$37.74 + A$134.59" && flat(zoesRow.earnedSaid) === "$37.74 + A$134.59 earned" && zoesRow.cents === 3774 && JSON.stringify(zoesRow.otherCents) === "[13459]",
+                zoesRow ? { earned: zoesRow.earned, cents: zoesRow.cents, other: zoesRow.otherCents } : "no row",
+              );
+              check(
+                "every other customer of his reads one amount, in Australian dollars: what their payments of those days come to",
+                others.length >= 3 &&
+                  others.every((one) => {
+                    const wanted = from(one.id);
+                    return wanted.usd === 0 && one.cents === 0 && (one.otherCents ?? [])[0] === wanted.aud && one.earned === (wanted.aud > 0 ? written(wanted.aud, "aud") : null);
+                  }),
+                others.map((one) => [one.name, one.earned, from(one.id).aud]),
+              );
+              const miaEarned = from(mia).aud;
+              check(
+                `the order "Most earned" goes by the money of his price today, with no exchange rate: Zoe stands first with her $37.74, before Mia, from whom he earned ${written(miaEarned, "aud")}, more cents than Zoe's two amounts together; after Zoe the others by their Australian dollars, the largest first`,
+                customers[0]?.id === zoe && miaEarned > 3774 + 13_459 && customers.findIndex((one) => one.id === mia) > 0 && others.every((one, at) => at === 0 || (others[at - 1].otherCents?.[0] ?? 0) >= (one.otherCents?.[0] ?? 0)),
+                customers.map((one) => [one.name, one.cents, one.otherCents ?? []]),
+              );
+              const lineForApps = [...results.totals, ...(forApps.memberships !== "off" ? results.members : [])].map((one) => `${one.amount} ${one.word}`);
+              const appEarned = appScreen.graph?.totals?.find((one) => one.word === "earned");
+              check(
+                "the phone apps' Insights screen is sent the same: the line over the graph with both amounts written by the server, the two price changes, and the customers in the server's order with Zoe's two amounts",
+                appEarned?.amount === both(usdDays, audDays) &&
+                  flat(appEarned.said) === `${both(usdDays, audDays)} earned` &&
+                  JSON.stringify(appScreen.graph?.totals?.map((one) => `${one.amount} ${one.word}`)) === JSON.stringify(lineForApps) &&
+                  JSON.stringify(appScreen.graph?.prices.map((one) => one.line)) === JSON.stringify(results.prices.map((one) => one.line)) &&
+                  JSON.stringify(appScreen.customers?.rows.map((one) => one.earned)) === JSON.stringify(customers.map((one) => one.earned)) &&
+                  appScreen.customers?.rows[0].earned === "$37.74 + A$134.59" &&
+                  flat(appScreen.customers.rows[0].earnedSaid) === "$37.74 + A$134.59 earned",
+                { line: appScreen.graph?.totals?.map((one) => `${one.amount} ${one.word}`), wanted: lineForApps, first: appScreen.customers?.rows[0]?.earned ?? null },
+              );
+              // (The apps show memberships only while their own switch is on. As the door answers with it on:)
+              const withMembers = await insightsFor({ id: tom, timeZone: zone, paused: false }, { ...forApps, memberships: "on" }, stamp);
+              const appMonth = withMembers.graph?.totals?.find((one) => one.word === "a month");
+              check(
+                'and with memberships on for the apps, the line ends with his members as on the website: "2 members" and "$90.00 + A$80.00 a month"',
+                JSON.stringify(withMembers.graph?.totals?.map((one) => `${one.amount} ${one.word}`)) === JSON.stringify([...results.totals.map((one) => `${one.amount} ${one.word}`), "2 members", "$90.00 + A$80.00 a month"]) && appMonth?.amount === "$90.00 + A$80.00" && flat(appMonth.said) === "$90.00 + A$80.00 a month",
+                withMembers.graph?.totals?.map((one) => flat(one.said)),
+              );
+              const bensResults = await postResultsFor(ben, "America/Chicago", stamp);
+              const bensCustomers = await insightsCustomersFor(ben, "America/Chicago", stamp);
+              const bensEarned = bensResults.totals.find((one) => one.kind === "earned");
+              check(
+                'Ben\'s Insights read as they always did: "30 minutes talked · $75.78 earned", and Mia with "$75.78"',
+                bensResults.totals.map((one) => `${one.amount} ${one.word}`).join(" · ") === "30 minutes talked · $75.78 earned" && bensEarned?.value === 7578 && JSON.stringify(bensEarned.sums) === sums(7578, 0) && bensCustomers.length === 1 && bensCustomers[0].id === mia && bensCustomers[0].earned === "$75.78" && bensCustomers[0].cents === 7578 && !("otherCents" in bensCustomers[0]),
+                { line: bensResults.totals.map((one) => `${one.amount} ${one.word}`), customers: bensCustomers.map((one) => [one.name, one.earned, one.cents]) },
+              );
+
+              // 4. What a customer paid him, on the page about that person and in the phone apps.
+              const people = words("en", "people");
+              const paidBy = async (hostId: string, customerId: string, name: string) => {
+                const paid = await paidTo(hostId, customerId);
+                return { paid: JSON.stringify(paid), page: paid.length > 0 ? paidSaid(people, name, paid, "en") : null, app: (await callNotesFor(hostId, customerId, new Date(), name, "en"))?.paid ?? null };
+              };
+              const zoePaid = await paidBy(tom, zoe, "zoe");
+              check(
+                `Zoe paid Tom $40.00 and A$140.00, each by itself: her page says "${zoePaid.page}", and the app is sent the same sentence`,
+                zoePaid.paid === sums(4000, 14_000) && zoePaid.page === "zoe supported me with $40.00 + A$140.00 in total" && zoePaid.app === zoePaid.page,
+                zoePaid,
+              );
+              const samPaid = await paidBy(tom, sam, "sam");
+              check(
+                `Sam paid a month of US$90.00, and in Australian dollars A$220.00: the A$10.00 that went back to him is taken off his Australian dollars alone: "${samPaid.page}"`,
+                samPaid.paid === sums(9000, 22_000) && samPaid.page === "sam supported me with $90.00 + A$220.00 in total" && samPaid.app === samPaid.page,
+                samPaid,
+              );
+              const miaPaid = await paidBy(tom, mia, "mia");
+              check(
+                `Mia paid in Australian dollars alone (her call A$140.00, her month A$80.00, her tip A$10.00), and reads one amount in that money: "${miaPaid.page}"`,
+                miaPaid.paid === sums(0, 23_000) && miaPaid.page === "mia supported me with A$230.00 in total" && miaPaid.app === miaPaid.page,
+                miaPaid,
+              );
+              const bensMia = await paidBy(ben, mia, "mia");
+              check(`and what Mia paid Ben, in US dollars, reads as it always did: "${bensMia.page}"`, bensMia.paid === sums(8000, 0) && bensMia.page === "mia supported me with $80.00 in total" && bensMia.app === bensMia.page, bensMia);
+
+              // 5. The year's summary: a statement for each money, and a file with a part for each.
+              const year = new Date().getUTCFullYear();
+              const statements = await statementsFor(tom, year);
+              const usd = statements.find((one) => one.currency === "usd")?.statement;
+              const aud = statements.find((one) => one.currency === "aud")?.statement;
+              const addUp = (statement: NonNullable<typeof usd>) => COLUMNS.every(({ key }) => statement.months.reduce((sum, month) => sum + month[key], 0) === statement.total[key]);
+              // What his customers paid in Australian dollars, and what went back to them, from the payments themselves:
+              // his calls paid by card, his members' months and his tips.
+              const audCards = all.filter((row) => row.currency === "aud" && row.payment.kind === "card" && row.payment.callId !== null);
+              const audMonths = (await db.select({ month: schema.membershipMonths }).from(schema.membershipMonths).innerJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId)).where(and(eq(schema.memberships.hostId, tom), eq(schema.membershipMonths.currency, "aud")))).map((row) => row.month);
+              const audTips = (await db.select({ tip: schema.contributionPayments }).from(schema.contributionPayments).innerJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId)).where(and(eq(schema.contributions.hostId, tom), eq(schema.contributionPayments.currency, "aud")))).map((row) => row.tip);
+              const audPaid = audCards.reduce((sum, row) => sum + (row.payment.chargedCents ?? 0), 0) + audMonths.reduce((sum, month) => sum + (month.takenCents ?? 0), 0) + audTips.reduce((sum, tip) => sum + (tip.takenCents ?? 0), 0);
+              const audBack = audCards.reduce((sum, row) => sum + row.payment.refundedCents, 0) + audMonths.reduce((sum, month) => sum + month.paidBackCents, 0) + audTips.reduce((sum, tip) => sum + tip.refundedCents, 0);
+              check(
+                "the year's summary is two statements, US dollars first, and in each the twelve months add up to that statement's own year, column by column",
+                statements.length === 2 && statements[0].currency === "usd" && statements[1].currency === "aud" && usd !== undefined && aud !== undefined && addUp(usd) && addUp(aud),
+                statements.map((one) => [one.currency, one.statement.total.paidCents]),
+              );
+              check(
+                "the one in US dollars holds Zoe's call and Sam's month and nothing else: $130.00 paid ($40.00 for a call, $90.00 for a membership month), fees of $2.26, his share $37.74",
+                usd?.total.paidCents === 13_000 && usd.paidBy.call === 4000 && usd.paidBy.membership === 9000 && usd.paidBy.tip === 0 && usd.total.givenBackCents === 0 && usd.total.feesCents === 226 && usd.total.shareCents === 3774,
+                usd?.total ?? "no statement in US dollars",
+              );
+              check(
+                `the one in Australian dollars holds what was paid in them, ${written(audPaid, "aud")}, and what went back, ${written(audBack, "aud")}: the sums of those payments, with nothing of the US dollars in them`,
+                audPaid > 0 && audBack >= 1000 && aud?.total.paidCents === audPaid && aud.total.givenBackCents === audBack && aud.paidBy.call + aud.paidBy.membership + aud.paidBy.tip + aud.paidBy.contribution === audPaid,
+                aud ? { paid: aud.total.paidCents, back: aud.total.givenBackCents, by: aud.paidBy } : "no statement in Australian dollars",
+              );
+              const file = statementsCsv(statements, STATEMENT_WORDS, "en");
+              const fileLines = file.split("\r\n");
+              // A part is what the file of one statement always held after its first line.
+              const partOf = (statement: NonNullable<typeof usd>) => statementCsv(statement, STATEMENT_WORDS, "en").split("\r\n").slice(1, -1);
+              const firstLine = `"${STATEMENT_WORDS.fileNoteMoney.replaceAll("{app}", APP_NAME).replaceAll("{year}", String(year))}"`;
+              check(
+                "his file has a part for each money, under a line that holds \"USD\" and one that holds \"AUD\" and nothing else; each part is the file its statement would be alone, and no cell is the two moneys added together",
+                usd !== undefined && aud !== undefined && file === [fileLines[0], "USD", ...partOf(usd), "", "AUD", ...partOf(aud), ""].join("\r\n") && fileLines.filter((line) => /^[A-Z]{3}$/.test(line)).join() === "USD,AUD" && file.includes(`Year ${year},130.00,`) && file.includes(`Year ${year},${plainDollars(audPaid)},`) && !file.includes(plainDollars(13_000 + audPaid)),
+                fileLines.filter((line) => /^[A-Z]{3}$/.test(line) || line.startsWith("Year ")),
+              );
+              check(
+                "the file's first line names no money: \"Each part's amounts are in the currency named on the line above it.\" stands where \"US dollars.\" stood",
+                fileLines[0] === firstLine && fileLines[0].includes(" Not a tax form. Each part's amounts are in the currency named on the line above it. Counted by ") && !fileLines[0].includes("US dollars") && STATEMENT_WORDS.fileNoteMoney === STATEMENT_WORDS.fileNote.replace("US dollars.", "Each part's amounts are in the currency named on the line above it."),
+                fileLines[0],
+              );
+              const bensStatements = await statementsFor(ben, year);
+              const bensFile = statementsCsv(bensStatements, STATEMENT_WORDS, "en");
+              const bensOld = statementCsv(await statementFor(ben, year), STATEMENT_WORDS, "en");
+              check(
+                "Ben's file, with US dollars alone, is byte for byte the file of his one statement as it always was: \"US dollars.\" in its first line, no line that names a money, $80.00 paid, the fee $4.22, his share $75.78",
+                bensStatements.length === 1 && bensStatements[0].currency === "usd" && bensFile === bensOld && bensFile.split("\r\n")[0] === `"${STATEMENT_WORDS.fileNote.replaceAll("{app}", APP_NAME).replaceAll("{year}", String(year))}"` && bensFile.includes(" Not a tax form. US dollars. Counted by ") && !bensFile.split("\r\n").some((line) => /^[A-Z]{3}$/.test(line)) && bensFile.includes(`\r\nYear ${year},80.00,0.00,0.00,4.22,0.00,75.78,0.00,0.00,0.00\r\n`),
+                bensFile.split("\r\n").filter((line) => line.startsWith("Year ")),
+              );
+
+              // 6. Before an account is deleted, more than a year on: every share has had its time by then.
+              const far = new Date(Date.now() + 400 * DAY);
+              const unsent = await unsentEarnings(far, tom);
+              const side = (ready: boolean, currency: string) => unsent.filter((one) => (one.heldBack === null) === ready && one.payment.currency === currency).reduce((sum, one) => sum + one.shareCents, 0);
+              // (From the payments themselves: a share is not collected while its sending is "not due" or "due".)
+              const left = all.filter((row) => row.payment.transferStatus === "not_due" || row.payment.transferStatus === "due");
+              // (A side with nothing reads as nothing in the money that stands first of all his amounts.)
+              const nothing = written(0, side(true, "usd") > 0 ? "usd" : side(true, "aud") > 0 ? "aud" : side(false, "usd") > 0 ? "usd" : "aud");
+              const wantedSentence = `Earnings you have not collected: ${both(side(true, "usd"), side(true, "aud")) || nothing} ready and ${both(side(false, "usd"), side(false, "aud")) || nothing} not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge for each send. An amount no larger than the charge is sent whole.`;
+              const what = await whatDeletingDoes(tom, far);
+              const { said: deleteSaid } = deleteSaidIn("en");
+              const sentence = earningsSentence(what, deleteSaid);
+              check(
+                "what Tom has not collected, from his payments: his $37.74 and his Australian dollars, each total by itself and US dollars first, with both moneys among what is ready",
+                side(true, "usd") + side(false, "usd") === 3774 && sumIn(left, "usd") === 3774 && side(true, "aud") + side(false, "aud") === sumIn(left, "aud") && side(true, "usd") > 0 && side(true, "aud") > 0 && JSON.stringify(what.host?.ready) === sums(side(true, "usd"), side(true, "aud")) && JSON.stringify(what.host?.waiting) === sums(side(false, "usd"), side(false, "aud")) && what.host?.otherMoney === true,
+                { ready: what.host?.ready, waiting: what.host?.waiting, left: [sumIn(left, "usd"), sumIn(left, "aud")], payoutReady: what.host?.payoutReady },
+              );
+              check(
+                `before deleting his account Tom reads: "${sentence}": both moneys, and the collection charge named without "25 cents"`,
+                sentence === wantedSentence && !sentence.includes("25 cents") && neverAdded(sentence, side(true, "usd"), side(true, "aud")) && (await deleteAccountFor({ id: tom, twoFactorEnabled: false }, "en", far)).earnings === sentence,
+                { wanted: wantedSentence },
+              );
+              const bensWhat = await whatDeletingDoes(ben, far);
+              const bensSentence = earningsSentence(bensWhat, deleteSaid);
+              check(
+                "Ben reads the sentence as it always was, to the letter, with its 25 cents; the app is sent the same",
+                bensSentence === 'Earnings you have not collected: $75.78 ready and $0.00 not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole.' && bensWhat.host?.otherMoney === false && (await deleteAccountFor({ id: ben, twoFactorEnabled: false }, "en", far)).earnings === bensSentence,
+                bensSentence ?? "no sentence",
+              );
+              // (The email at the lock itself needs a signed-in person's press: here only its two wordings, as the writer gives them.)
+              const mail = (otherMoney: boolean) => deletedEmail({ name: "Tom", reference: tom, supportEmail: "support@example.test", photoDeleted: false, host: true, otherMoney }).text;
+              check(
+                "the email of a deleted account has the same two wordings: for a host with another money the charge without a figure, for US dollars alone the 25 cents as before",
+                mail(true).includes("less the usual collection charge for each send. An amount no larger than the charge is sent whole.") && !mail(true).includes("25 cents") && mail(false).includes("less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole."),
+              );
+
+              // 7. The founder's page about the person: "Not collected".
+              const tomsFacts = await personFacts(tom, far);
+              const bensFacts = await personFacts(ben, far);
+              check(
+                `the founder reads "Not collected: ${tomsFacts?.host?.notCollected}" for Tom, both moneys, and "${bensFacts?.host?.notCollected}" for Ben`,
+                tomsFacts?.host?.notCollected === both(sumIn(left, "usd"), sumIn(left, "aud")) && sumIn(left, "aud") > 0 && neverAdded(tomsFacts.host.notCollected, sumIn(left, "usd"), sumIn(left, "aud")) && bensFacts?.host?.notCollected === "$75.78",
+                { wanted: both(sumIn(left, "usd"), sumIn(left, "aud")) },
+              );
+
+              // 8. The pages themselves, read from the running website as Tom and as Ben would get them. Only with
+              // "--app=" and the address of a website that runs on this same database. Pretended: a sign-in for each,
+              // written straight into the database (as scripts/phone-probe.ts writes one) with the cookie the website
+              // would have set for it, and the general terms of today on their line.
+              const website = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "");
+              if (!website) console.log("        (the pages themselves are not read: no --app= address was given)");
+              else {
+                // (The website signs the cookie of a sign-in with its own secret, from .env.local: without it no page can be read.)
+                const secret = process.env.BETTER_AUTH_SECRET;
+                const signedIn: string[] = [];
+                const pageAs = async (userId: string, path: string) => {
+                  if (!secret) return { status: 0, text: "", to: "BETTER_AUTH_SECRET is not set: no page can be read" };
+                  const token = `occ-${randomUUID()}`;
+                  await db.insert(schema.session).values({ id: `occ-${randomUUID()}`, token, userId, expiresAt: new Date(Date.now() + 60 * MIN) });
+                  signedIn.push(token);
+                  const signed = `${token}.${createHmac("sha256", secret).update(token).digest("base64")}`;
+                  const reply = await fetch(`${website}${path}`, { headers: { cookie: `better-auth.session_token=${encodeURIComponent(signed)}` }, redirect: "manual" });
+                  return { status: reply.status, text: await reply.text(), to: reply.headers.get("location") };
+                };
+                try {
+                  await db.update(schema.user).set({ termsVersion: termsNow }).where(inArray(schema.user.id, [tom, ben]));
+                  const tomsPage = await pageAs(tom, `/host/statement?year=${year}`);
+                  const totals = (text: string) => [...text.matchAll(/data-total="paidCents"[^>]*>(?:<!-- -->)?([^<]*)/g)].map((found) => found[1]);
+                  check(
+                    "the page of the year's summary, as Tom gets it: a table under \"USD\" and one under \"AUD\", each with its own year's total, and the box says \"Each amount is in the currency shown with it.\"",
+                    tomsPage.status === 200 && tomsPage.text.indexOf('data-statement-money="usd"') > 0 && tomsPage.text.indexOf('data-statement-money="aud"') > tomsPage.text.indexOf('data-statement-money="usd"') && totals(tomsPage.text).join() === [written(13_000), written(audPaid, "aud")].join() && tomsPage.text.includes("Each amount is in the currency shown with it.") && !tomsPage.text.includes("All amounts are in US dollars."),
+                    { status: tomsPage.status, to: tomsPage.to, totals: totals(tomsPage.text) },
+                  );
+                  const tomsFile = await pageAs(tom, `/host/statement/csv?year=${year}`);
+                  check("the file he downloads is that file, byte for byte", tomsFile.status === 200 && tomsFile.text === file, { status: tomsFile.status, to: tomsFile.to, length: [tomsFile.text.length, file.length] });
+                  const zoesPage = await pageAs(tom, `/contacts/${zoe}`);
+                  check(
+                    "the page about Zoe says \"zoe supported me with $40.00 + A$140.00 in total\", and its mark for the checks holds each sum with its money",
+                    zoesPage.status === 200 && zoesPage.text.includes("zoe supported me with $40.00 + A$140.00 in total") && zoesPage.text.includes('data-paid="4000 usd + 14000 aud"'),
+                    { status: zoesPage.status, to: zoesPage.to, mark: zoesPage.text.match(/data-paid="[^"]*"/)?.[0] ?? null },
+                  );
+                  const bensPage = await pageAs(ben, `/host/statement?year=${year}`);
+                  const bensDownload = await pageAs(ben, `/host/statement/csv?year=${year}`);
+                  const miasPage = await pageAs(ben, `/contacts/${mia}`);
+                  check(
+                    "Ben gets what he always got: one table with no money over it and \"All amounts are in US dollars.\", his old file byte for byte, and on the page about Mia \"$80.00\" with the cents alone as the mark",
+                    bensPage.status === 200 && !bensPage.text.includes("data-statement-money") && totals(bensPage.text).join() === "$80.00" && bensPage.text.includes("All amounts are in US dollars.") && bensDownload.status === 200 && bensDownload.text === bensOld && miasPage.status === 200 && miasPage.text.includes("mia supported me with $80.00 in total") && miasPage.text.includes('data-paid="8000"'),
+                    { statuses: [bensPage.status, bensDownload.status, miasPage.status], to: [bensPage.to, bensDownload.to, miasPage.to], totals: totals(bensPage.text), mark: miasPage.text.match(/data-paid="[^"]*"/)?.[0] ?? null },
+                  );
+                } finally {
+                  if (signedIn.length > 0) await db.delete(schema.session).where(inArray(schema.session.token, signedIn));
+                  await db.update(schema.user).set({ termsVersion: TERMS_VERSION }).where(inArray(schema.user.id, [tom, ben]));
+                }
+              }
+            }
+          }
+        }
       }
     } finally {
       await setSwitches({ ownCurrency: before.ownCurrency, ownCurrencyHosts: before.ownCurrencyHosts, memberships: before.memberships, membershipsHosts: before.membershipsHosts }).catch((error) => console.error("could not put the switch back", error));

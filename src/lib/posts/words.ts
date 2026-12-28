@@ -17,8 +17,9 @@ import { CALL_NOW_WORDS } from "@/lib/home/call-now-words";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { FEED_WORDS, friendlyTime } from "@/lib/home/feed-words";
 import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
-import { aboutEarnedSaid, aboutTalkedSaid, earnedParts, INSIGHTS_ENGLISH, INSIGHTS_WORDS, numberSaid, talkedParts, talkSaid, type InsightsSaid } from "@/lib/home/insights-words";
+import { aboutEarnedSaid, aboutTalkedSaid, earnedAmount, earnedParts, INSIGHTS_ENGLISH, INSIGHTS_WORDS, numberSaid, talkedParts, talkSaid, type InsightsSaid } from "@/lib/home/insights-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import type { MoneySum } from "@/lib/home/money";
 import { say } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { countSaidOf, POSTS_ENGLISH, TEXT_POST_WORDS, type PostsSaid } from "@/lib/home/text-post-words";
@@ -162,8 +163,13 @@ export function slideWords(outcome: string, networkName: string, nameKey: string
  * seconds she talked, the cents she earned, how many members she has, the cents they pay for a month), and the
  * amount and its word in English, as a copy of the phone app from before piece 3u writes them one after the other
  * ("9 hours 30 minutes" + "talked"). A screen of today asks `totalSaid` for the part as a sentence.
+ *
+ * `sums`: for the two kinds that are money, the amount in each money by itself (plans/182-a-hosts-own-currency.md,
+ * rule 4; part 12), the money of her price today first. `amount` is all of them as one text ("$80.00 + A$40.00"),
+ * and `value` the cents of the first: for a host with one money, the number it always was. A part without `sums`
+ * is in US dollars.
  */
-export type TotalPart = { kind: "talked" | "earned" | "members" | "aMonth"; amount: string; word: string; value: number };
+export type TotalPart = { kind: "talked" | "earned" | "members" | "aMonth"; amount: string; word: string; value: number; sums?: MoneySum[] };
 
 /** The English word after an amount ("talked", "earned"): what is left of the area's sentence without its amount. */
 const wordAfter = (sentence: string, values: Record<string, string | number> = {}): string =>
@@ -204,13 +210,17 @@ export function talkedTotal(seconds: number): TotalPart | null {
   return amount ? { kind: "talked", amount, word: AMOUNT_WORDS.talked, value: seconds } : null;
 }
 
-/** What she earned, as a part of that line. `amount`: the cents as money. */
-export const earnedTotal = (cents: number, amount: string): TotalPart => ({ kind: "earned", amount, word: AMOUNT_WORDS.earned, value: cents });
+/** What she earned, as a part of that line: her sums by money, the money of her price today first. Null with nothing to say: never "$0.00 earned". */
+export function earnedTotal(sums: readonly MoneySum[]): TotalPart | null {
+  const shown = sums.filter((one) => one.cents > 0);
+  const amount = earnedAmount(shown);
+  return amount === null ? null : { kind: "earned", amount, word: AMOUNT_WORDS.earned, value: shown[0].cents, sums: shown };
+}
 
 /** One part of the line as a sentence in the reader's language, its amount to stand out: "9 hours 30 minutes talked". */
 export function totalSaid(part: TotalPart, said: InsightsSaid = INSIGHTS_ENGLISH, more: TotalsMore = MORE_ENGLISH): SentencePart[] {
   if (part.kind === "talked") return talkedParts(part.value, said) ?? [];
-  if (part.kind === "earned") return earnedParts(part.value, said) ?? [];
+  if (part.kind === "earned") return earnedParts(part.sums ?? part.value, said) ?? [];
   // "$300.00 a month": the money as it is written everywhere.
   if (part.kind === "aMonth") return sentenceParts(more.members.aMonth, { amount: part.amount }, {}, said.language);
   // "12 members": the number stands inside the sentence, so it is written the way of the language that sentence is said in.
@@ -242,7 +252,7 @@ export function totalsAbout(parts: ReadonlyArray<TotalPart>, days: number, tips:
   const earnedWithTips = (amount: string): string => (more.tips ? say(more.tips.aboutEarnedTips, { amount, days }, said.language) : say(INSIGHTS_WEB_WORDS.aboutEarnedTips, { amount, days }, ENGLISH));
   return [
     talked ? (members ? talkedWithMembers(talked.value) : aboutTalkedSaid(talked.value, said)) : null,
-    earned ? (tips ? earnedWithTips(earned.amount) : aboutEarnedSaid(earned.value, days, said)) : null,
+    earned ? (tips ? earnedWithTips(earned.amount) : aboutEarnedSaid(earned.sums ?? earned.value, days, said)) : null,
     aMonth && members ? say(about.aboutAMonth, { count: members.value, amount: aMonth.amount }, said.language) : null,
   ].flatMap((one) => one ?? []);
 }

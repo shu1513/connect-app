@@ -74,6 +74,8 @@ function isCall(value: unknown): value is AppCall {
   // (An amount of cents is a whole number, zero or more: anything else is not this server's answer.)
   const scheduled = value.scheduled;
   if (scheduled !== undefined && !(isThing(scheduled) && isCents(scheduled.cents))) return false;
+  // The money of those cents (plans/182, part 12): named only where it is not US dollars, and then by its letters.
+  if (![earned, scheduled].every((one) => !isThing(one) || one.currency === undefined || (isText(one.currency) && one.currency !== ""))) return false;
   const about = value.about;
   if (about === undefined) return true;
   if (!(isThing(about) && isText(about.words) && typeof about.idConfirmed === "boolean" && typeof about.member === "boolean" && typeof about.callsBefore === "number" && isTextOrNull(about.lastCallAt) && isTextOrNull(about.note))) return false;
@@ -129,6 +131,8 @@ export function isHome(data: unknown): data is AppHome {
   if (!isThing(calendar) || typeof calendar.shown !== "boolean" || typeof calendar.cut !== "boolean" || typeof calendar.most !== "number") return false;
   // "All time" in the line over the calendar (plans/95). A server from before that plan does not send it: the line then leaves it out.
   if (calendar.allTimeCents !== undefined && !isCents(calendar.allTimeCents)) return false;
+  // The same already written, and the money of her price today (plans/182, part 12): each only for a host with another money than US dollars, and then never empty.
+  if (![calendar.allTimeText, calendar.currency].every((one) => one === undefined || (isText(one) && one !== ""))) return false;
   // The day in view is a real calendar day, or none (today): anything else would break the laying out.
   if (calendar.day !== null && (!isText(calendar.day) || parseDay(calendar.day) !== calendar.day)) return false;
   if (!isListOf(calendar.asks, (ask) => isMoment(ask.startsAt) && isMoment(ask.endsAt) && typeof ask.count === "number")) return false;
@@ -222,12 +226,15 @@ export type CalendarView = {
   ownInView: AppOwnAsk[];
   firstDayOfOwn: Map<string, string>;
   ownElsewhere: AppOwnAsk[];
-  /** What the calls she hosts in these days earned and are still to bring (plans/95-calendar-week-line.md); null when she hosts none of them. */
+  /** What the calls she hosts in these days earned and are still to bring (plans/95-calendar-week-line.md), each money added up by itself (plans/182, part 12); null when she hosts none of them. */
   total: HostedTotal | null;
 };
 
-/** The calendar of three days from `day` (today when null), in the phone's time zone. */
-export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: AppOwnAsk[]; notes?: AppDayNote[]; reminders?: AppReminder[]; kept?: AppKeptBlock[]; day: string | null; serverNow: string; zone: string }): CalendarView {
+/**
+ * The calendar of three days from `day` (today when null), in the phone's time zone. `first`: the money of her
+ * price today, which stands first where her calls of these days are in two moneys (US dollars when none is named).
+ */
+export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: AppOwnAsk[]; notes?: AppDayNote[]; reminders?: AppReminder[]; kept?: AppKeptBlock[]; day: string | null; serverNow: string; zone: string; first?: string | null }): CalendarView {
   const now = new Date(input.serverNow);
   const today = dayOf(now, input.zone);
   const days = daysInView(input.day ?? today, 3, 0);
@@ -284,7 +291,7 @@ export function calendarView(input: { calls: AppCall[]; asks: AppAsk[]; own: App
     ownInView: input.own.filter((ask) => firstDayOfOwn.has(ask.id)),
     firstDayOfOwn,
     ownElsewhere: input.own.filter((ask) => !firstDayOfOwn.has(ask.id)),
-    total: hostedTotal(inView),
+    total: hostedTotal(inView, input.first),
   };
 }
 

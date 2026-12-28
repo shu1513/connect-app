@@ -44,15 +44,18 @@ export type ListedCall = {
    * What the call earned its host, for a finished call this person hosted, once something of it
    * is charged (plans/43, decision 8). Worked out on the server and sent with hosted calls only.
    * `line`: the row's sentence about it, whole, in her language: "You earned $38.04" (plans/171, piece 3s).
+   * `currency`: the money the cents are in, named only where it is not US dollars (plans/182, part 12): the line
+   * over the calendar adds each money by itself.
    */
-  earned?: { text: string; cents: number; soFar: boolean; line: string };
+  earned?: { text: string; cents: number; soFar: boolean; line: string; currency?: string };
   /** For a finished call this person hosted: part of its money is not settled yet, charged or not (for the total over the calendar). */
   moneyOpen?: boolean;
   /**
    * For a call this person hosts: her share of what is held or booked for it and not charged yet, "scheduled" in the
    * line over the calendar (plans/95-calendar-week-line.md). Only there while it is more than nothing.
+   * `currency`: as for `earned`.
    */
-  scheduled?: { cents: number };
+  scheduled?: { cents: number; currency?: string };
   /**
    * About the customer, for the host of the call only (plans/38). The server attaches it to the
    * calls this person hosts and to no others; `hosting` above is only how the row reads.

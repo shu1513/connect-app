@@ -8,6 +8,7 @@
  * Plain: nothing is read here, so it can be tried on its own.
  */
 import type { Part } from "@/lib/booking/book-words";
+import { moneysText, type MoneySum } from "@/lib/home/money";
 import type { OwnFourteenDays } from "@/lib/membership/fourteen-days";
 import type { MemberSaid } from "@/lib/membership/member-words";
 import { SUPPORT_EMAIL } from "@/lib/terms";
@@ -36,8 +37,13 @@ export type WhatDeletingDoes = {
     | { is: "stopped"; asked: NonNullable<OwnFourteenDays["asked"]>; blockedBy: string; blockedWhy: OwnFourteenDays["blockedWhy"] }
     | { is: "open"; membershipId: string; hostName: string | null; lastDay: string; asked: OwnFourteenDays["asked"]; held: boolean }
   >;
-  /** Only for someone with a host profile: how many members she has, her two totals of earnings not yet collected, and whether her payout account is ready as last recorded. */
-  host: { members: number; readyCents: number; waitingCents: number; payoutReady: boolean } | null;
+  /**
+   * Only for someone with a host profile: how many members she has, her two totals of earnings not yet collected,
+   * and whether her payout account is ready as last recorded. Each total in each money by itself (plans/182, rule 4;
+   * part 12), the money of her price today first; empty for nothing.
+   */
+  // (`otherMoney`: her price is in another money than US dollars, or she was ever paid in one: plans/182, part 12.)
+  host: { members: number; ready: MoneySum[]; waiting: MoneySum[]; payoutReady: boolean; otherMoney?: boolean } | null;
   /** They have a photo that will be deleted (one that Connect removed and locked is kept). */
   photo: boolean;
 };
@@ -79,9 +85,18 @@ export function fourteenLines(what: WhatDeletingDoes, said: DeleteSaid, member: 
   });
 }
 
-/** The earnings sentence for a host with something not yet collected, or null. `money` writes an amount out ("$12.38"). */
-export function earningsSentence(what: WhatDeletingDoes, said: DeleteSaid, money: (cents: number) => string): string | null {
-  return what.host && what.host.readyCents + what.host.waitingCents > 0 ? said.earnings(money(what.host.readyCents), money(what.host.waitingCents), what.host.payoutReady) : null;
+/**
+ * The earnings sentence for a host with something not yet collected, or null. The sentence is the one it always
+ * was; each of its two amounts is written in each money by itself ("$29.36 + A$76.78": plans/182, part 12). A side
+ * with nothing reads as nothing in her first money ("A$0.00"). With an amount in another money than US dollars the
+ * collection charge is named without a figure: it is 25 cents in US dollars only.
+ */
+export function earningsSentence(what: WhatDeletingDoes, said: DeleteSaid): string | null {
+  if (!what.host) return null;
+  const { ready, waiting, payoutReady } = what.host;
+  const all = [...ready, ...waiting];
+  if (all.length === 0) return null;
+  return said.earnings(moneysText(ready, all[0].currency), moneysText(waiting, all[0].currency), payoutReady, Boolean(what.host.otherMoney) || all.some((one) => one.currency !== "usd"));
 }
 
 /** The sentences for everyone, and after them, for every host alike, how she can still object to a take-back afterwards. */

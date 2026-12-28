@@ -65,7 +65,8 @@ export function shareText(cents: number, currency: string, own: OwnMoney | null)
 /**
  * Several shares together, as the earnings page writes a total: added up in each money by itself, never across
  * two (plans/182, rule 4). Nearly every host has one money: "A$76.78". A host with shares in two reads both,
- * "$29.36 + A$76.78", in the order they first come. With no share at all: nothing, in `emptyIn`.
+ * "$29.36 + A$76.78": `emptyIn`, the money of her price today, first, as on Home (`sumByMoney`), then by their
+ * letters. With no share at all: nothing, in `emptyIn`.
  */
 export function sharesText(shares: readonly { shareCents: number; payment: { currency: string }; own: OwnMoney | null }[], emptyIn: string = "usd"): string {
   if (shares.length === 0) return moneyText(0, emptyIn);
@@ -75,7 +76,8 @@ export function sharesText(shares: readonly { shareCents: number; payment: { cur
     if (its) its.push(share);
     else byMoney.set(share.payment.currency, [share]);
   }
-  return [...byMoney].map(([currency, its]) => shareText(its.reduce((sum, one) => sum + one.shareCents, 0), currency, ownMoneySum(its))).join(" + ");
+  const inOrder = [...byMoney].sort(([a], [b]) => (a === emptyIn ? -1 : b === emptyIn ? 1 : a < b ? -1 : 1));
+  return inOrder.map(([currency, its]) => shareText(its.reduce((sum, one) => sum + one.shareCents, 0), currency, ownMoneySum(its))).join(" + ");
 }
 
 /**

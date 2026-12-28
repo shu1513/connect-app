@@ -15,12 +15,12 @@ const at = (iso: string) => new Date(iso);
 let made = 0;
 
 /** A share as the website's own reading hands it over, whole records and all. Only what a test names differs from an ordinary call's share that is ready. */
-function share(over: { kind?: string; cents?: number; heldBack?: Earning["heldBack"]; callId?: string | null; added?: boolean; dueAt?: string | null; monthEndsAt?: string | null; project?: string | null; tip?: Earning["tip"] } = {}): Earning {
+function share(over: { kind?: string; currency?: string; cents?: number; heldBack?: Earning["heldBack"]; callId?: string | null; added?: boolean; dueAt?: string | null; monthEndsAt?: string | null; project?: string | null; tip?: Earning["tip"] } = {}): Earning {
   const kind = over.kind ?? "card";
   const id = `payment-${++made}`;
   const callId = over.callId === undefined ? (kind === "card" || kind === "member_call" ? `call-${made}` : null) : over.callId;
   return {
-    payment: { id, kind, extensionId: over.added ? `extension-${made}` : null, transferDueAt: over.dueAt === undefined ? at("2026-12-02T15:00:00.000Z") : over.dueAt ? at(over.dueAt) : null, chargedAt: at("2026-11-25T09:30:00.000Z"), stripeChargeId: `ch_${made}`, contributionPaymentId: kind === "contribution" ? `cp-${made}` : null },
+    payment: { id, kind, extensionId: over.added ? `extension-${made}` : null, transferDueAt: over.dueAt === undefined ? at("2026-12-02T15:00:00.000Z") : over.dueAt ? at(over.dueAt) : null, chargedAt: at("2026-11-25T09:30:00.000Z"), stripeChargeId: `ch_${made}`, contributionPaymentId: kind === "contribution" ? `cp-${made}` : null, currency: over.currency ?? "usd" },
     call: callId ? { id: callId, startsAt: at("2026-11-29T18:00:00.000Z") } : null,
     month: kind === "member_expired" ? { id: `month-${made}`, endsAt: over.monthEndsAt === null ? null : at(over.monthEndsAt ?? "2026-11-30T00:00:00.000Z") } : null,
     project: over.project ?? null,
@@ -40,11 +40,27 @@ const text = (value: unknown) => JSON.stringify(value);
 describe("the two totals of a host's unsent shares", () => {
   it("everything ready and everything not ready yet, each share by its amount alone, a tip counted in like a call", () => {
     const earnings = [share({ cents: 1238 }), share({ kind: "contribution", cents: 500, tip: { callId: "call-9", callStartsAt: null } }), share({ cents: 1558, heldBack: "not_yet" }), share({ kind: "contribution", cents: 1558, heldBack: "founder" })];
-    expect(totalsOf(earnings)).toEqual({ readyCents: 1738, waitingCents: 3116 });
-    expect(totalsOf([])).toEqual({ readyCents: 0, waitingCents: 0 });
-    // The earnings screen shows the very same two totals.
-    const shown = sharesShown(earnings, none, money, when);
-    expect({ readyCents: shown.readyCents, waitingCents: shown.waitingCents }).toEqual(totalsOf(earnings));
+    expect(totalsOf(earnings)).toEqual({ ready: [{ currency: "usd", cents: 1738 }], waiting: [{ currency: "usd", cents: 3116 }] });
+    expect(totalsOf([])).toEqual({ ready: [], waiting: [] });
+    // The earnings screen writes its totals from the shares themselves (`sharesText`): no total in cents is handed on with them.
+    expect(Object.keys(sharesShown(earnings, none, money, when))).toEqual(["from", "lines"]);
+  });
+
+  it("a host with shares in two moneys has a sum in each, never one across the two, the money of her price today first (plans/182, part 12)", () => {
+    // Tom moved: his price was in Australian dollars and is in US dollars now.
+    const earnings = [
+      share({ currency: "aud", cents: 7000 }),
+      share({ cents: 1238 }),
+      share({ currency: "aud", cents: 5000 }),
+      share({ cents: 1558, heldBack: "not_yet" }),
+      share({ kind: "contribution", currency: "aud", cents: 678, heldBack: "founder" }),
+    ];
+    expect(totalsOf(earnings, "usd")).toEqual({ ready: [{ currency: "usd", cents: 1238 }, { currency: "aud", cents: 12000 }], waiting: [{ currency: "usd", cents: 1558 }, { currency: "aud", cents: 678 }] });
+    expect(totalsOf(earnings, "aud").ready).toEqual([{ currency: "aud", cents: 12000 }, { currency: "usd", cents: 1238 }]);
+    // One money on one side only: the other side holds nothing of it.
+    expect(totalsOf([share({ currency: "aud", cents: 7000 }), share({ cents: 1558, heldBack: "not_yet" })], "usd")).toEqual({ ready: [{ currency: "aud", cents: 7000 }], waiting: [{ currency: "usd", cents: 1558 }] });
+    // A money whose shares come to nothing is left out.
+    expect(totalsOf([share({ currency: "aud", cents: 0 }), share({ cents: 500 })])).toEqual({ ready: [{ currency: "usd", cents: 500 }], waiting: [] });
   });
 });
 
@@ -65,9 +81,8 @@ describe("what of a host's earnings the app is shown", () => {
       share({ kind: "contribution", cents: 1878, heldBack: "not_yet", project: "Maya's Garden Diary", dueAt: "2026-12-06T09:30:00.000Z" }),
     ];
     const shown = sharesShown(earnings, none, money, when);
-    expect(shown.readyCents).toBe(2936);
+    expect(totalsOf(earnings)).toEqual({ ready: [{ currency: "usd", cents: 2936 }], waiting: [{ currency: "usd", cents: 3116 }] });
     expect(shown.from).toEqual(["2 calls", "other earnings"]);
-    expect(shown.waitingCents).toBe(3116);
     expect(shown.lines).toEqual([
       { words: ["Call on ", "<2026-11-29T18:00:00.000Z>", ", $12.38: ", "ready on ", "<2026-12-01T18:30:00.000Z>"], callId: "yesterdays-call", dispute: null },
       { words: ["Other earnings, $18.78: not ready yet"], callId: null, dispute: null },
@@ -90,8 +105,7 @@ describe("what of a host's earnings the app is shown", () => {
     const shown = sharesShown(earnings, none, money, when);
     expect(shown.lines.map((line) => line.callId)).toEqual([null, "c1", null]);
     expect(shown.lines.at(-1)).toEqual({ words: ["Other earnings, $11.00: not ready yet"], callId: null, dispute: null });
-    expect(shown.waitingCents).toBe(500 + 5676 + 300 + 200 + 1238 + 100);
-    expect(shown.readyCents).toBe(0);
+    expect(totalsOf(earnings)).toEqual({ ready: [], waiting: [{ currency: "usd", cents: 500 + 5676 + 300 + 200 + 1238 + 100 }] });
     expect(shown.from).toEqual([]);
     // No dispute's record is read for a share that has no line of its own.
     expect(disputedShown(earnings)).toEqual([]);
@@ -103,8 +117,8 @@ describe("what of a host's earnings the app is shown", () => {
     expect(sharesShown([share({ callId: "one" }), share({ callId: "one", added: true })], none, money, when).from).toEqual(["1 call"]);
     const mixed = [share(), share({ kind: "member_expired" }), share({ kind: "member_expired" }), share({ kind: "contribution" }), share({ kind: "contribution" }), share({ kind: "contribution" })];
     expect(sharesShown(mixed, none, money, when).from).toEqual(["1 call", "expired member time", "other earnings"]);
-    expect(sharesShown([share({ kind: "contribution", cents: 500 })], none, money, when)).toEqual({ readyCents: 500, from: ["other earnings"], waitingCents: 0, lines: [] });
-    expect(sharesShown([], none, money, when)).toEqual({ readyCents: 0, from: [], waitingCents: 0, lines: [] });
+    expect(sharesShown([share({ kind: "contribution", cents: 500 })], none, money, when)).toEqual({ from: ["other earnings"], lines: [] });
+    expect(sharesShown([], none, money, when)).toEqual({ from: [], lines: [] });
   });
 
   it("a call's line and a month's line, with each reason in the website's words", () => {

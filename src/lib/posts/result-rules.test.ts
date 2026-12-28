@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barParts, barPixels, byMostRequests, crowdedNumber, priceMarks, chartDays, talkWords, chartFrom, customerOrder, dayBegins, graphMoments, COUNTING, countedSince, dayLabel, keptFromDay, keptSince, openShare, postDay, pressedSince, resultLine, resultParts, RESULTS } from "./result-rules";
+import { barParts, barPixels, byMostRequests, crowdedNumber, priceMarks, chartDays, talkWords, chartFrom, customerOrder, moneysOf, orderCents, dayBegins, graphMoments, COUNTING, countedSince, dayLabel, keptFromDay, keptSince, openShare, postDay, pressedSince, resultLine, resultParts, RESULTS } from "./result-rules";
 import { chartDaySaid, chartSaid, countSaid, graphDaySaid, graphTitleSaid, INSIGHTS_WORDS, priceSaid, requestsSaid } from "@/lib/home/insights-words";
 import { say } from "@/lib/home/say";
 
@@ -315,6 +315,35 @@ describe("her customers of the graph's days (part 7)", () => {
     const given = [dan, ana];
     customerOrder(given, "earned");
     expect(given).toEqual([dan, ana]);
+  });
+  // plans/182, part 12. Tom's price was in Australian dollars and is in US dollars now: people paid him in both.
+  it("orders a host's two moneys without ever adding or comparing them: the money of his price today first, then the other", () => {
+    const eve = { id: "e", name: "Eve", cents: 8000, otherCents: [0], seconds: 600 };
+    const fay = { id: "f", name: "Fay", cents: 8000, otherCents: [4000], seconds: 300 };
+    // Gus paid a great deal in the other money alone: no exchange rate says how much that is in US dollars, so he comes after everyone who paid in them.
+    const gus = { id: "g", name: "Gus", cents: 0, otherCents: [900000], seconds: 9000 };
+    const hal = { id: "h", name: "Hal", cents: 100, otherCents: [0], seconds: 60 };
+    const ian = { id: "i", name: "Ian", cents: 0, otherCents: [5000], seconds: 60 };
+    expect(customerOrder([ian, hal, gus, fay, eve], "earned").map((one) => one.name)).toEqual(["Fay", "Eve", "Hal", "Gus", "Ian"]);
+    // By time, the money decides only between two who talked as long.
+    expect(customerOrder([ian, hal, gus, fay, eve], "time").map((one) => one.name)).toEqual(["Gus", "Eve", "Fay", "Hal", "Ian"]);
+    // Someone with no other amounts written down has none: the same as nothing in each.
+    expect(customerOrder([{ ...eve, otherCents: undefined }, fay], "earned").map((one) => one.name)).toEqual(["Fay", "Eve"]);
+    expect(customerOrder([{ ...eve, otherCents: undefined, name: "Zoe" }, eve], "earned").map((one) => one.name)).toEqual(["Eve", "Zoe"]);
+  });
+  it("reads every person's amounts in one order of moneys, the money of his price today first", () => {
+    const eve = [{ currency: "aud", cents: 4000 }];
+    const fay = [{ currency: "usd", cents: 8000 }, { currency: "aud", cents: 4000 }];
+    const moneys = moneysOf([eve, fay, []], "usd");
+    expect(moneys).toEqual(["usd", "aud"]);
+    expect(moneysOf([eve, fay], "aud")).toEqual(["aud", "usd"]);
+    expect([orderCents(eve, moneys), orderCents(fay, moneys), orderCents([], moneys)]).toEqual([{ cents: 0, otherCents: [4000] }, { cents: 8000, otherCents: [4000] }, { cents: 0, otherCents: [0] }]);
+    // Nobody paid in the money of his price today yet: the money they did pay in is the one the order goes by.
+    expect(moneysOf([eve], "usd")).toEqual(["aud"]);
+    expect(orderCents(eve, ["aud"])).toEqual({ cents: 4000 });
+    // A host with US dollars alone: the one number, as before, and nothing beside it. Someone she only talked with has nothing.
+    expect(orderCents([{ currency: "usd", cents: 28350 }], moneysOf([[{ currency: "usd", cents: 28350 }]], "usd"))).toEqual({ cents: 28350 });
+    expect(orderCents([], moneysOf([[]], "usd"))).toEqual({ cents: 0 });
   });
   it("reads the graph's days as two moments on her clock: 30 days, today included", () => {
     const now = new Date("2026-12-23T20:00:00.000Z");

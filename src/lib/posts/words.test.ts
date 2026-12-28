@@ -6,7 +6,7 @@ import { sentencesOf, translated } from "@/lib/home/translated";
 import { AREAS } from "@/words/areas";
 import { INSIGHTS_WEB_WORDS } from "./insights-web-words";
 import { INSIGHTS_MEMBERS_WORDS } from "./member-words";
-import { countWords, friendlyTime, RESULT_WORDS, TEXT_WORDS, totalSaid, totalsAbout, type TotalPart } from "./words";
+import { countWords, earnedTotal, friendlyTime, RESULT_WORDS, TEXT_WORDS, totalSaid, totalsAbout, type TotalPart } from "./words";
 
 // plans/144-text-posts-by-hosts.md, "The friendlier look (17 December 2026)".
 
@@ -110,6 +110,24 @@ describe("what the \"i\" at the end of the line over the graph says (plan 161, p
   });
   it("names tips only while they are switched on", () => {
     expect(totalsAbout([earned], 30, false)).toEqual(["Earned: $897.75 received in these 30 days, after fees."]);
+  });
+  it("says two moneys in the place of the one amount, each added up by itself (plans/182, part 12)", () => {
+    // Tom's price was in Australian dollars and is in US dollars now: he earned, and his members pay, in both.
+    const tomEarned = earnedTotal([{ currency: "usd", cents: 8000 }, { currency: "aud", cents: 4000 }])!;
+    expect(tomEarned).toEqual({ kind: "earned", amount: "$80.00 + A$40.00", word: "earned", value: 8000, sums: [{ currency: "usd", cents: 8000 }, { currency: "aud", cents: 4000 }] });
+    expect(totalSaid(tomEarned)).toEqual([{ bold: "$80.00 + A$40.00" }, " earned"]);
+    const tomAMonth: TotalPart = { kind: "aMonth", amount: "$200.00 + A$100.00", word: "a month", value: 20000, sums: [{ currency: "usd", cents: 20000 }, { currency: "aud", cents: 10000 }] };
+    expect(totalSaid(tomAMonth)).toEqual([{ bold: "$200.00 + A$100.00" }, " a month"]);
+    expect(totalsAbout([tomEarned, members, tomAMonth], 30, false)).toEqual(["Earned: $80.00 + A$40.00 received in these 30 days, after fees.", "A month: your 12 members pay $200.00 + A$100.00 each month, before fees."]);
+    expect(totalsAbout([tomEarned], 30, true)).toEqual(["Earned: $80.00 + A$40.00 received in these 30 days, tips included, after fees."]);
+    // A host with US dollars alone: the part it always was, with her one sum beside it, and the same sentences.
+    const usEarned = earnedTotal([{ currency: "usd", cents: 89775 }])!;
+    expect(usEarned).toEqual({ ...earned, sums: [{ currency: "usd", cents: 89775 }] });
+    expect(totalSaid(usEarned)).toEqual(totalSaid(earned));
+    expect(totalsAbout([usEarned], 30, false)).toEqual(totalsAbout([earned], 30, false));
+    // Never "$0.00 earned": no part at all for nothing, and a money that came to nothing is left out.
+    expect([earnedTotal([]), earnedTotal([{ currency: "usd", cents: 0 }])]).toEqual([null, null]);
+    expect(earnedTotal([{ currency: "usd", cents: 0 }, { currency: "aud", cents: 4000 }])?.amount).toBe("A$40.00");
   });
   it("her members and tips are two areas of their own, each sentence whole (plans/171, piece 4d)", () => {
     expect(AREAS["insights-members"]).toBe(INSIGHTS_MEMBERS_WORDS);

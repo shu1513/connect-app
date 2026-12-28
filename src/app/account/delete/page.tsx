@@ -8,7 +8,6 @@ import { db, schema } from "@/db";
 import type { Part } from "@/lib/booking/book-words";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
-import { formatMoney } from "@/lib/payments/access";
 import { earningsSentence, fourteenLines, generalSentences, happensNow } from "@/lib/profiles/delete-lines";
 import { deleteSaidIn } from "@/lib/profiles/delete-said";
 import { hasPassword, whatDeletingDoes } from "@/lib/profiles/deleting";
@@ -86,7 +85,7 @@ export default async function DeleteAccountPage(props: PageProps<"/account/delet
     // Website only, too: a host who ever had a project reads what becomes of it when her details are removed (part 19c).
     db.select({ id: projects.id }).from(projects).where(eq(projects.hostId, person.id)).limit(1),
   ]);
-  const earnings = earningsSentence(what, said, formatMoney);
+  const earnings = earningsSentence(what, said);
   // Website only: what names a contribution, a tip or a project (the area "delete-account-web-terms").
   const web = words(language, "delete-account-web-terms");
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";

@@ -43,6 +43,10 @@ describe("a share in the host's own money (plans/78, piece 2d)", () => {
     expect(sharesText([usd(1872, 2831), usd(1000, 1500)])).toBe("$28.72 (A$43.31)");
     expect(sharesText([usd(1872, 2831), usd(1000, null)])).toBe("$28.72");
     expect(sharesText([usd(2936, null), aud(7678)])).toBe("$29.36 + A$76.78");
+    // One order whatever comes first: the money of her price today, then by their letters.
+    expect(sharesText([aud(7678), usd(2936, null)])).toBe("$29.36 + A$76.78");
+    expect(sharesText([usd(2936, null), aud(7678)], "aud")).toBe("A$76.78 + $29.36");
+    expect(sharesText([aud(7678), usd(2936, null)], "aud")).toBe("A$76.78 + $29.36");
     expect(sharesText([])).toBe("$0.00");
     expect(sharesText([], "aud")).toBe("A$0.00");
   });

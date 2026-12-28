@@ -81,7 +81,7 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
   const week = inviting.canInvite && !user.paused ? await weekNeededToInvite(user.id, now) : null;
   // The box "Invite Sam": only when the address asks for it, and only for someone she can invite now.
   const hoursOpen = week !== null && params.hours !== undefined && membershipStanding(link, inviting.canInvite, now)?.kind === "invite";
-  const [memberRows, customerPhotos, accounts, ownPhotos, hostPhotos, checkIns, canWrite, notes, paidCents] = await Promise.all([
+  const [memberRows, customerPhotos, accounts, ownPhotos, hostPhotos, checkIns, canWrite, notes, paid] = await Promise.all([
     // Their row as "My members" on Hosting has it, for "Manage membership" (plans/138). Read only beyond an invitation.
     link && link.status !== "invited" ? hostMembersByPerson(user.id, now) : new Map<string, HostMember>(),
     // Their photo and connected accounts: by the rule of the photo's own address, asked afresh here (plans/139, rule 1).
@@ -96,7 +96,7 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
     conversationsOn(),
     // Her notes about this one person: read here, when their page opens, and not for the whole list.
     notesWith(user.id, contact.userId, now),
-    // What they have paid her in all: calls, membership and tips (rule 23).
+    // What they have paid her in all: calls, membership and tips (rule 23). In each money by itself (plans/182, part 12).
     paidTo(user.id, contact.userId),
   ]);
   const photoId = hostPhotos.get(contact.userId) ?? customerPhotos.get(contact.userId) ?? null;
@@ -151,9 +151,10 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
         <div className="mt-4">
           <WeTalkedLines talked={{ times: contact.calls, firstAt: firstAt.toISOString(), lastAt: contact.lastCallAt.toISOString() }} name={together ? null : contact.name} said={words(language, "we-talked")} language={language} />
           {/* "Sam supported me with $420.00 in total" (rule 23): only here, never beside a call. Nothing while nothing was paid. */}
-          {paidCents > 0 && (
-            <p className="opacity-70" data-paid={paidCents}>
-              {paidSaid(said, contact.name, paidCents, language)}
+          {/* (The mark for the checks: the cents alone for US dollars alone, as it always was; otherwise each sum with its money, "30000 usd + 12000 aud".) */}
+          {paid.length > 0 && (
+            <p className="opacity-70" data-paid={paid.length === 1 && paid[0].currency === "usd" ? paid[0].cents : paid.map((one) => `${one.cents} ${one.currency}`).join(" + ")}>
+              {paidSaid(said, contact.name, paid, language)}
             </p>
           )}
         </div>

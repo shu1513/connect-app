@@ -223,6 +223,9 @@ export default function HomePlace() {
             most={home.calendar.most}
             // (A server from before plans/95 does not send it: the line then leaves "All time" out.)
             allTimeCents={home.calendar.allTimeCents ?? 0}
+            // (Only for a host with another money than US dollars, plans/182, part 12: "All time" already written, and the money of her price today.)
+            allTimeText={home.calendar.allTimeText}
+            currency={home.calendar.currency}
             // Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4).
             nextId={card?.id ?? null}
             // A host with a link to share reads only "Nothing booked this week" in the box of days that hold nothing: her one "Share my link" is under her numbers (plans/161, part 5).

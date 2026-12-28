@@ -58,3 +58,33 @@ export function moneyText(cents: number, currency: string = "usd"): string {
   const number = places === 0 ? whole : `${whole}.${String(abs % unit).padStart(places, "0")}`;
   return `${cents < 0 ? "-" : ""}${MARKS.get(code) ?? `${code.toUpperCase()} `}${number}`;
 }
+
+/** The amounts of one money added up: cents in the smallest unit of `currency`. */
+export type MoneySum = { currency: string; cents: number };
+
+/**
+ * Amounts added up in each money by itself, never across two (plans/182-a-hosts-own-currency.md, rule 4; part 12).
+ * Nearly everyone has one money and gets one sum. With two: the money named in `first` (the money of the host's
+ * price today) stands first, the others after it by their letters, so that the same person reads the same order
+ * everywhere. A money whose amounts come to nothing is left out. An amount that names no money is US dollars.
+ */
+export function sumByMoney(items: readonly { cents: number; currency?: string | null }[], first?: string | null): MoneySum[] {
+  const sums = new Map<string, number>();
+  for (const { cents, currency } of items) {
+    const code = (currency ?? "usd").toLowerCase();
+    sums.set(code, (sums.get(code) ?? 0) + cents);
+  }
+  const lead = first?.toLowerCase();
+  return [...sums]
+    .filter(([, cents]) => cents !== 0)
+    .map(([currency, cents]) => ({ currency, cents }))
+    .sort((a, b) => (a.currency === lead ? -1 : b.currency === lead ? 1 : a.currency < b.currency ? -1 : 1));
+}
+
+/**
+ * Such sums as one piece of text, for the place where one amount always stood: "$120.00", and for someone with
+ * two moneys "A$76.78 + $29.36". With no sum at all: nothing, written in `emptyIn` ("$0.00").
+ */
+export function moneysText(sums: readonly MoneySum[], emptyIn: string = "usd"): string {
+  return sums.length === 0 ? moneyText(0, emptyIn) : sums.map((one) => moneyText(one.cents, one.currency)).join(" + ");
+}

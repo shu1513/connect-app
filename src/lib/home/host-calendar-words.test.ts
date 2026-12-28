@@ -24,6 +24,9 @@ import { say } from "./say";
 import type { SentencePart } from "./sentence-parts";
 import { markedEnglish, sentencesOf, shownWaiting, translated } from "./translated";
 
+// An amount in US dollars as the totals carry it since plans/182, part 12: one sum, and none for nothing.
+const usd = (cents: number) => (cents === 0 ? [] : [{ currency: "usd", cents }]);
+
 // Made-up German: the sentences this file fills, with their words in another order than the English ones. No translation file is read.
 const german = translated(HOST_CALENDAR_WORDS, {
   askBlock: [HOST_CALENDAR_WORDS.askBlock, "{count, plural, one {# Anfrage} other {# Anfragen}}"],
@@ -149,28 +152,31 @@ describe('what only a host reads on "My calendar" (plans/171, part 3, piece 3s)'
   });
 
   it("the line over the days in another language: whole sentences, the amounts in bold where the translation puts them", () => {
-    const line = weekLine(german, { calls: 4, over: false, earnedCents: 4000, scheduledCents: 1000 }, week, 124000, false, "de");
+    const line = weekLine(german, { calls: 4, over: false, earned: usd(4000), scheduled: usd(1000) }, week, 124000, false, "de");
     expect(line?.days).toEqual(["Diese Woche: ", { bold: "$10.00" }, " geplant, ", { bold: "$40.00" }, " verdient, 4 Gespräche"]);
     expect(line?.allTime).toEqual([{ bold: "$1,240.00" }, " verdient, insgesamt"]);
-    expect(text(weekLine(german, { calls: 1, over: true, earnedCents: 0, scheduledCents: 0 }, week, 0, false, "de")?.days)).toBe("Diese Woche: 1 Gespräch geleitet");
+    expect(text(weekLine(german, { calls: 1, over: true, earned: usd(0), scheduled: usd(0) }, week, 0, false, "de")?.days)).toBe("Diese Woche: 1 Gespräch geleitet");
     // Three days: the count of the days is a blank of the sentence, said by the language's own forms.
-    expect(text(weekLine(german, { calls: 2, over: false, earnedCents: 0, scheduledCents: 950 }, { days: 3, holdsToday: true }, 0, false, "de")?.days)).toBe("$9.50 geplant, 2 Gespräche: diese 3 Tage");
+    expect(text(weekLine(german, { calls: 2, over: false, earned: usd(0), scheduled: usd(950) }, { days: 3, holdsToday: true }, 0, false, "de")?.days)).toBe("$9.50 geplant, 2 Gespräche: diese 3 Tage");
+    // A host with calls in two moneys (plans/182, part 12): both stand where the one amount stood, wherever the translation puts it.
+    expect(text(weekLine(german, { calls: 2, over: false, earned: [], scheduled: [{ currency: "usd", cents: 950 }, { currency: "aud", cents: 6000 }] }, { days: 3, holdsToday: true }, "$80.00 + A$40.00", false, "de")?.days)).toBe("$9.50 + A$60.00 geplant, 2 Gespräche: diese 3 Tage");
+    expect(weekLine(german, null, week, "$80.00 + A$40.00", false, "de")?.allTime).toEqual([{ bold: "$80.00 + A$40.00" }, " verdient, insgesamt"]);
     // "from the calls shown" may stand before the line in another language.
-    expect(text(weekLine(german, { calls: 1, over: true, earnedCents: 0, scheduledCents: 0 }, week, 0, true, "de")?.days)).toBe("Aus den gezeigten Gesprächen: Diese Woche: 1 Gespräch geleitet");
+    expect(text(weekLine(german, { calls: 1, over: true, earned: usd(0), scheduled: usd(0) }, week, 0, true, "de")?.days)).toBe("Aus den gezeigten Gesprächen: Diese Woche: 1 Gespräch geleitet");
     // The two make ONE sentence: while only one of them is translated, both are said in English.
-    const english = text(weekLine(HOST_CALENDAR_WORDS, { calls: 2, over: true, earnedCents: 4000, scheduledCents: 0 }, week, 0, true, "en")?.days);
+    const english = text(weekLine(HOST_CALENDAR_WORDS, { calls: 2, over: true, earned: usd(4000), scheduled: usd(0) }, week, 0, true, "en")?.days);
     const onlyAround = translated(HOST_CALENDAR_WORDS, { fromShown: [HOST_CALENDAR_WORDS.fromShown, "Aus den gezeigten Gesprächen: <line></line>"] });
     const onlyLine = translated(HOST_CALENDAR_WORDS, { "week.hostedEarned": [HOST_CALENDAR_WORDS.week.hostedEarned, "Diese Woche: {calls, plural, one {# Gespräch} other {# Gespräche}} geleitet, <b>{earned}</b> verdient"] });
-    for (const half of [onlyAround, onlyLine]) expect(text(weekLine(half, { calls: 2, over: true, earnedCents: 4000, scheduledCents: 0 }, week, 0, true, "de")?.days)).toBe(english);
+    for (const half of [onlyAround, onlyLine]) expect(text(weekLine(half, { calls: 2, over: true, earned: usd(4000), scheduled: usd(0) }, week, 0, true, "de")?.days)).toBe(english);
     expect(english).toContain("2 calls hosted");
     // A sentence that still waits is the English one, counted the English way.
-    expect(text(weekLine(german, { calls: 1, over: false, earnedCents: 4000, scheduledCents: 0 }, week, 0, false, "de")?.days)).toBe("This week: 1 call, $40.00 earned");
+    expect(text(weekLine(german, { calls: 1, over: false, earned: usd(4000), scheduled: usd(0) }, week, 0, false, "de")?.days)).toBe("This week: 1 call, $40.00 earned");
   });
 
   it("never says an amount that is nothing, in any sentence of the line", () => {
     // The rule is kept by the choice of the sentence: a sentence that names an amount is taken only when that amount is more than nothing.
     for (const earnedCents of [0, 4000]) for (const scheduledCents of [0, 950]) for (const over of [true, false]) for (const view of [week, { days: 7, holdsToday: false }, { days: 3, holdsToday: false }]) for (const allTime of [0, 124000]) for (const cut of [true, false]) {
-      const line = weekLine(german, { calls: 2, over, earnedCents, scheduledCents }, view, allTime, cut, "de");
+      const line = weekLine(german, { calls: 2, over, earned: usd(earnedCents), scheduled: usd(scheduledCents) }, view, allTime, cut, "de");
       const whole = `${text(line?.days)} ${text(line?.allTime)}`;
       expect(whole, whole).not.toContain("$0.00");
       expect(whole.includes("$40.00"), whole).toBe(earnedCents > 0);

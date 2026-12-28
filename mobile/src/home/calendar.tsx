@@ -139,6 +139,8 @@ export function Calendar({
   cut,
   most,
   allTimeCents,
+  allTimeText,
+  currency,
   nextId,
   findHost,
   callComing,
@@ -161,8 +163,12 @@ export function Calendar({
   moving: boolean;
   cut: boolean;
   most: number;
-  /** Everything she has earned as a host, in cents: "All time" in the line over the calendar. */
+  /** Everything she has earned as a host, in cents: "All time" in the line over the calendar. Her US dollars alone (plans/182, part 12). */
   allTimeCents: number;
+  /** The same already written by the server, only for a host who earned in another money too: "$80.00 + A$40.00". The line says it in place of the number. */
+  allTimeText?: string;
+  /** The money of her price today, which stands first of two in the line; the server names it only where it is not US dollars. */
+  currency?: string;
   /** The call whose card is shown above, if one is. */
   nextId: string | null;
   /** The full address of her own page, for a host who has a link to share; null or nothing for everybody else. */
@@ -200,11 +206,12 @@ export function Calendar({
   const [removing, setRemoving] = useState(false);
   const [noteSaid, setNoteSaid] = useState<string | null>(null);
   const zone = phoneZone();
-  const { days, today, hours: usualHours, pieces, notesInView, remindersInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, total } = calendarView({ calls, asks, own, notes, reminders, kept, day, serverNow, zone });
+  const { days, today, hours: usualHours, pieces, notesInView, remindersInView, empty, inView, firstDayOf, ownInView, firstDayOfOwn, total } = calendarView({ calls, asks, own, notes, reminders, kept, day, serverNow, zone, first: currency });
   const shown = day ?? today;
   // The line over the calendar, in the website's own words (plans/95): never an amount that is nothing.
   // One whole sentence for each thing it can say; when not every call around these days could be loaded, it says that the sums are of the ones that were.
-  const line = weekLine(host, total, { days: days.length, holdsToday: days.includes(today) }, allTimeCents, cut, language);
+  // Each money is added up by itself (plans/182, part 12): a host with calls in two reads "$80.00 + A$40.00 earned".
+  const line = weekLine(host, total, { days: days.length, holdsToday: days.includes(today) }, allTimeText ?? allTimeCents, cut, language);
   // Days that hold nothing get the short grid (plans/76-empty-week-grid.md): daytime hours only, in lower rows.
   const hours = empty ? EMPTY_GRID.hours : usualHours;
   const hourPixels = empty ? EMPTY_GRID.hourPixels : CALENDAR.hourPixels;

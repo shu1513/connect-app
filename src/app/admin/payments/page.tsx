@@ -11,10 +11,10 @@ import { reasonWords, standingOf } from "@/lib/disputes/status";
 import { APP_NAME } from "@/lib/home/app-name";
 import { memberPartPaymentIds } from "@/lib/membership/part-call";
 import { readNotice } from "@/lib/notice";
-import { moneyNameOf } from "@/lib/home/money";
+import { moneyNameOf, moneysText, sumByMoney } from "@/lib/home/money";
 import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
-import { unsentEarnings } from "@/lib/payments/collect";
+import { unsentEarnings, type Earning } from "@/lib/payments/collect";
 import { isDecided, moneyPlan } from "@/lib/payments/take";
 import { requireAdmin } from "@/lib/session";
 import { chargeReviewed, finalCollection, releaseReviewed } from "../actions";
@@ -57,19 +57,25 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
 
   // Everything earned and not yet sent to a host, read on its own (not from the table below), so money that nobody
   // collects, or that belongs to a host who can no longer log in, stays in sight.
-  const uncollected = new Map<string, { totalCents: number; readyCents: number; oldestReady: Date | null }>();
-  for (const earning of await unsentEarnings(new Date())) {
+  //
+  // Added up in each money by itself, never across two (plans/182, rule 4; part 12): "$300.00 + A$120.00", US dollars
+  // first. A final collection sends one money for each press, so a closed account with two shows both amounts until
+  // the second press.
+  const unsent = await unsentEarnings(new Date());
+  const amountsOf = (shares: readonly Earning[]) => sumByMoney(shares.map((one) => ({ cents: one.shareCents, currency: one.payment.currency })), "usd");
+  const uncollected = new Map<string, { all: Earning[]; ready: Earning[]; oldestReady: Date | null }>();
+  for (const earning of unsent) {
     // By whose money it is: the call's host or, for expired member time (which has no call), its membership's host.
-    const row = uncollected.get(earning.hostId) ?? { totalCents: 0, readyCents: 0, oldestReady: null };
-    row.totalCents += earning.shareCents;
+    const row = uncollected.get(earning.hostId) ?? { all: [], ready: [], oldestReady: null };
+    row.all.push(earning);
     const readyAt = earning.payment.transferDueAt;
     if (earning.heldBack === null && readyAt) {
-      row.readyCents += earning.shareCents;
+      row.ready.push(earning);
       if (!row.oldestReady || readyAt < row.oldestReady) row.oldestReady = readyAt;
     }
     uncollected.set(earning.hostId, row);
   }
-  const uncollectedTotal = [...uncollected.values()].reduce((sum, row) => sum + row.totalCents, 0);
+  const uncollectedTotal = moneysText(amountsOf(unsent));
 
   // Money still on hold after a call: it is taken about a day later, or when a refund request is answered.
   // Listed on its own, with the moment it is due, so a charge that was not taken in time is noticed here too.
@@ -264,7 +270,7 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
         </ul>
       )}
 
-      <h2 className="mt-10 text-lg font-semibold">Earned and not yet collected ({formatMoney(uncollectedTotal)})</h2>
+      <h2 className="mt-10 text-lg font-semibold">Earned and not yet collected ({uncollectedTotal})</h2>
       {uncollected.size > 0 && (
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-left text-sm" data-uncollected>
@@ -285,8 +291,9 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
                       {nameOf.get(hostId)}
                     </Link>
                   </td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{formatMoney(row.totalCents)}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{formatMoney(row.readyCents)}</td>
+                  {/* (Nothing ready reads as nothing in the money that stands first in her total: "A$0.00".) */}
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{moneysText(amountsOf(row.all))}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{moneysText(amountsOf(row.ready), amountsOf(row.all)[0]?.currency)}</td>
                   <td className="py-1.5 pr-3">{row.oldestReady ? <LocalTime iso={row.oldestReady.toISOString()} /> : "—"}</td>
                   <td className="py-1.5">
                     {deletedByOwner.has(hostId) && "Deleted by its owner: the helper sends it"}

@@ -243,8 +243,9 @@ export const callNoteFor = (call: { callId: string; startsAt: string; hosted: bo
  * `language`: the asker's: the sentence about what was paid is said in it (the area "people", piece 3t).
  */
 export async function callNotesFor(hostId: string, customerId: string, now: Date, paidName: string | null, language: Language = ENGLISH): Promise<AppCallNotes | null> {
-  const [notes, paidCents] = await Promise.all([notesWith(hostId, customerId, now), paidName === null ? 0 : paidTo(hostId, customerId)]);
-  return notes ? { calls: notes.calls.map(callNoteFor), max: NOTE_MAX, paid: paidName !== null && paidCents > 0 ? paidSaid(words(language, "people"), paidName, paidCents, language) : null } : null;
+  // (What was paid comes in each money by itself, plans/182, part 12: the sentence stays one, and the apps get it whole.)
+  const [notes, paid] = await Promise.all([notesWith(hostId, customerId, now), paidName === null ? [] : paidTo(hostId, customerId)]);
+  return notes ? { calls: notes.calls.map(callNoteFor), max: NOTE_MAX, paid: paidName !== null && paid.length > 0 ? paidSaid(words(language, "people"), paidName, paid, language) : null } : null;
 }
 
 /** The person on the asker's own list, as it is now, that this mark stands for; null when it stands for nobody there. */

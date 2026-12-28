@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HOST_CARD_WORDS } from "./host-card-words";
-import { aboutEarnedSaid, aboutTalkedSaid, callsSaid, chartDaySaid, countSaid, earnedParts, graphDaySaid, graphTitleSaid, INSIGHTS_WORDS, numberSaid, priceSaid, requestsSaid, showAllSaid, talkedParts, type InsightsSaid } from "./insights-words";
+import { aboutEarnedSaid, aboutTalkedSaid, callsSaid, chartDaySaid, countSaid, earnedAmount, earnedParts, graphDaySaid, graphTitleSaid, INSIGHTS_WORDS, numberSaid, priceSaid, requestsSaid, showAllSaid, talkedParts, type InsightsSaid } from "./insights-words";
 import { LENGTH_WORDS } from "./length-words";
 import { say } from "./say";
 import { markedEnglish } from "./translated";
@@ -40,6 +40,21 @@ describe('the area "insights"', () => {
     expect([talkedParts(20), earnedParts(0)]).toEqual([null, null]);
     expect(aboutTalkedSaid(9.5 * 3600)).toBe("Talked: 9 hours 30 minutes in your calls.");
     expect(aboutEarnedSaid(41250, 30)).toBe("Earned: $412.50 received in these 30 days, after fees.");
+  });
+
+  it("what she earned in two moneys stands in the place of the one amount, each money added up by itself (plans/182, part 12)", () => {
+    // Tom's price was in Australian dollars and is in US dollars now: the money of his price today comes first.
+    const toms = [{ currency: "usd", cents: 8000 }, { currency: "aud", cents: 4000 }];
+    expect(earnedAmount(toms)).toBe("$80.00 + A$40.00");
+    expect(earnedParts(toms)).toEqual([{ bold: "$80.00 + A$40.00" }, " earned"]);
+    expect(aboutEarnedSaid(toms, 30)).toBe("Earned: $80.00 + A$40.00 received in these 30 days, after fees.");
+    // A host with US dollars alone reads what she always read, whether her cents come as a number or as her one sum.
+    expect(earnedParts([{ currency: "usd", cents: 41250 }])).toEqual(earnedParts(41250));
+    expect(aboutEarnedSaid([{ currency: "usd", cents: 41250 }], 30)).toBe(aboutEarnedSaid(41250, 30));
+    expect([earnedAmount(41250), earnedAmount([{ currency: "aud", cents: 4000 }])]).toEqual(["$412.50", "A$40.00"]);
+    // Never an amount that is nothing: not as a whole, and not as one of two.
+    expect([earnedAmount(0), earnedAmount([]), earnedParts([]), earnedParts([{ currency: "aud", cents: 0 }])]).toEqual([null, null, null, null]);
+    expect(earnedAmount([{ currency: "usd", cents: 0 }, { currency: "aud", cents: 4000 }])).toBe("A$40.00");
   });
 
   it("a day of the graph, the requests read aloud and a change of her price are what was glued before", () => {

@@ -14,7 +14,7 @@
  *
  * In this folder, importing nothing outside it, because the phone app reads it too.
  */
-import { moneyText } from "./money";
+import { moneysText, moneyText, type MoneySum } from "./money";
 import { say } from "./say";
 
 export const PEOPLE_WORDS = {
@@ -103,9 +103,13 @@ export function rowSaid(words: Pick<PeopleWords, "talked" | "talkedStanding">, t
   return standing ? say(words.talkedStanding, { talked, standing }, language) : talked;
 }
 
-/** "Sam supported me with $420.00 in total". */
-export function paidSaid(words: Pick<PeopleWords, "paid">, name: string, cents: number, language: string): string {
-  return say(words.paid, { name, amount: moneyText(cents) }, language);
+/**
+ * "Sam supported me with $420.00 in total". Someone who paid her in two moneys reads each by itself, in the same
+ * sentence: "Sam supported me with $300.00 + A$120.00 in total" (plans/182, rule 4; part 12). A plain number is
+ * US cents, as it always was.
+ */
+export function paidSaid(words: Pick<PeopleWords, "paid">, name: string, paid: number | readonly MoneySum[], language: string): string {
+  return say(words.paid, { name, amount: typeof paid === "number" ? moneyText(paid) : moneysText(paid) }, language);
 }
 
 /** "Sam's page". */

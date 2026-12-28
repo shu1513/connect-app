@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Fragment } from "react";
 import { Sentence } from "@/components/sentence";
 import { SitePage } from "@/components/site-page";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -9,7 +10,7 @@ import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { viewerLanguage } from "@/lib/language";
 import { formatMoney } from "@/lib/payments/access";
-import { basedInLine, COLUMNS, columnTitle, meaningValues, movesInYear, paidRowSaid, readYear, sourcesShown, statementFor, statementYears } from "@/lib/payments/statement";
+import { basedInLine, COLUMNS, columnTitle, meaningValues, movesInYear, paidRowSaid, readYear, sourcesShown, statementsFor, statementYears } from "@/lib/payments/statement";
 import { STATEMENT_WORDS } from "@/lib/payments/statement-words";
 import { requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
@@ -26,6 +27,10 @@ export const dynamic = "force-dynamic";
  *
  * Every sentence is the area "statement" in the reader's language (plans/171, part 3, piece 3j); the months are
  * the date helper's. Money is written as everywhere.
+ *
+ * Amounts of two moneys are never added (plans/182, rule 4; part 12): a host with payments in two moneys has a
+ * table for each, under the money's three capital letters. A host with one money has the one table, with no such
+ * line over it.
  */
 export default async function StatementPage(props: PageProps<"/host/statement">) {
   const user = await requireUser("/host/statement");
@@ -36,7 +41,7 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
   const query = await props.searchParams;
   // Last year's is the one a host comes for in January; before a first full year, this year's.
   const year = readYear(query.year, years.first, years.last) ?? Math.max(years.first, years.last - 1);
-  const statement = await statementFor(user.id, year);
+  const statements = await statementsFor(user.id, year);
   // A year in which she moved to another country says so, with the day (plans/83, part 2).
   const based = basedInLine(said, await movesInYear(user.id, year), language);
   const all = Array.from({ length: years.last - years.first + 1 }, (_, index) => years.last - index);
@@ -74,7 +79,8 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
         </p>
       ) : null}
       <p className="mt-3 rounded border border-neutral-400 p-3 text-sm">
-        <Sentence parts={sentenceParts(said.notice, { app: APP_NAME }, {}, language)} />
+        {/* (With an amount in another money the box names none: plans/182, part 12.) */}
+        <Sentence parts={sentenceParts(statements.some((one) => one.currency !== "usd") ? said.noticeMoney : said.notice, { app: APP_NAME }, {}, language)} />
       </p>
       <p className="mt-3 text-sm print:hidden">
         {said.year}{" "}
@@ -89,58 +95,68 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
         <span className="ms-3 opacity-70">{said.keepCopy}</span>
       </p>
 
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full border-collapse text-sm" data-statement>
-          <thead>
-            <tr>
-              <th scope="col" className={head}>
-                {said.month}
-              </th>
-              {COLUMNS.map((column) => (
-                <th key={column.key} scope="col" className={head}>
-                  {columnTitle(said, column.key, language)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {statement.months.map((sums, index) => (
-              <tr key={index}>
-                {/* A month's name is drawn alone, as a row's name: the date helper writes it in the reader's language. */}
-                <th scope="row" className={`${head} font-normal`}>
-                  {monthSaid(index + 1, "long", language)}
-                </th>
-                {COLUMNS.map((column) => (
-                  <td key={column.key} className={cell}>
-                    {formatMoney(sums[column.key])}
-                  </td>
+      {statements.map(({ currency, statement }) => (
+        <Fragment key={currency}>
+          {/* Only where she has two moneys: which money this table is in. (No translated name of a money fits: the three letters are the same in every language.) */}
+          {statements.length > 1 ? (
+            <h2 className="mt-6 text-lg font-semibold" data-statement-money={currency}>
+              {currency.toUpperCase()}
+            </h2>
+          ) : null}
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full border-collapse text-sm" data-statement>
+              <thead>
+                <tr>
+                  <th scope="col" className={head}>
+                    {said.month}
+                  </th>
+                  {COLUMNS.map((column) => (
+                    <th key={column.key} scope="col" className={head}>
+                      {columnTitle(said, column.key, language)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {statement.months.map((sums, index) => (
+                  <tr key={index}>
+                    {/* A month's name is drawn alone, as a row's name: the date helper writes it in the reader's language. */}
+                    <th scope="row" className={`${head} font-normal`}>
+                      {monthSaid(index + 1, "long", language)}
+                    </th>
+                    {COLUMNS.map((column) => (
+                      <td key={column.key} className={cell}>
+                        {formatMoney(sums[column.key], currency)}
+                      </td>
+                    ))}
+                  </tr>
                 ))}
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr data-statement-total>
-              <th scope="row" className={head}>
-                {say(said.yearRow, { year }, language)}
-              </th>
-              {COLUMNS.map((column) => (
-                <td key={column.key} className={`${cell} font-bold`} data-total={column.key}>
-                  {formatMoney(statement.total[column.key])}
-                </td>
-              ))}
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+              </tbody>
+              <tfoot>
+                <tr data-statement-total>
+                  <th scope="row" className={head}>
+                    {say(said.yearRow, { year }, language)}
+                  </th>
+                  {COLUMNS.map((column) => (
+                    <td key={column.key} className={`${cell} font-bold`} data-total={column.key}>
+                      {formatMoney(statement.total[column.key], currency)}
+                    </td>
+                  ))}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
 
-      <h2 className="mt-6 text-lg font-semibold">{said.paidForHeading}</h2>
-      <ul className="mt-2 list-disc ps-5 text-sm">
-        {sourcesShown(statement).map((source) => (
-          <li key={source} data-paid-by={source}>
-            {paidRowSaid(said, source, formatMoney(statement.paidBy[source]), language)}
-          </li>
-        ))}
-      </ul>
+          <h2 className="mt-6 text-lg font-semibold">{said.paidForHeading}</h2>
+          <ul className="mt-2 list-disc ps-5 text-sm">
+            {sourcesShown(statement).map((source) => (
+              <li key={source} data-paid-by={source}>
+                {paidRowSaid(said, source, formatMoney(statement.paidBy[source], currency), language)}
+              </li>
+            ))}
+          </ul>
+        </Fragment>
+      ))}
 
       {/* Folded (the founder, 21 December 2026: less to read). Nothing is dropped: a press opens it, and a printed page has it written out. */}
       <details className="mt-6 print:hidden" data-columns-fold>

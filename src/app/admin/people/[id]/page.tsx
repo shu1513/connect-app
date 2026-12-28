@@ -236,7 +236,7 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
               </p>
               <p className="mt-1 opacity-80">
                 ID check: {host.identity.passed ? "passed" : "not done"} · Last active: {host.lastActiveAt ? <LocalTime iso={host.lastActiveAt.toISOString()} /> : "not recorded"} · Not collected:{" "}
-                {formatMoney(host.notCollectedCents)}
+                {host.notCollected}
               </p>
               {host.accounts.length > 0 && (
                 <p className="mt-1">
