@@ -1,6 +1,6 @@
 # Plan 182: a host's own currency
 
-**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 8 are built (nothing
+**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 9 are built (nothing
 visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
@@ -723,6 +723,118 @@ when there was no exchange (the rate is then empty). `own-money.ts`, `collect-pl
 collection, and the preview, the press and the books agree. Tom's earnings page says "A$76.78", with no second
 amount in brackets.
 
+*Part 9 as built (27 December 2026).* A collection is in one money. The place a share is collected from is the
+account and, for another money than US dollars, the money too (`collect-place.ts`, `placeKeyOf`: "acct_…|aud";
+`accountOfPlaceKey` gives the account back). So earnings in Australian dollars and earnings in US dollars that
+sit in one Stripe account are two collections, and US-dollar places are exactly what they were.
+
+The charge is decision 9's: 0.25% of what is collected, rounded up to a whole cent, and 25 cents, counted in the
+money of the shares (`collect.ts`, `moneyOfShares`; `pricing.ts`, `collectionChargeOf`). Of A$264.00 it is
+A$0.91, and A$263.09 is paid to the bank. It is taken out of Tom's Stripe account in Australian dollars, with no
+exchange (`own-account-collect.ts`, `chargeInOwnMoney`). Where the largest share is smaller than the charge,
+the next largest carries the rest: each such share has its own taking at Stripe, with its own key, and a
+collection that stopped half way takes only what is still missing when it is picked up again. When what is
+ready is not more than the charge, nothing is collected, and the box says "That is not more than the collection
+charge, so there is nothing to collect yet." (US dollars keep "25 cents or less is ready…").
+
+What Tom reads (`host/earnings.tsx`, `earnings-lines.ts`, `earnings-box-words.ts`; the phone apps are sent the
+same sentences by `app-door/earnings.ts`, their own code did not change):
+
+- "Ready to collect: A$264.00 (from 2 calls)": one amount, with no second amount in brackets (`own-money.ts`,
+  `shareText` and `sharesText`; shares in two moneys are added up each by itself and joined with " + ").
+- Beside the button, the exact amount before he confirms: "A$264.00, less the A$0.91 collection charge: A$263.09
+  will be paid to your bank from your own Stripe account." It is exact because nothing is exchanged; the
+  US-dollar sentence for an own account keeps its "about".
+- After it: "A$263.09 paid to your bank from your own Stripe account, after the A$0.91 collection charge."
+- Among the rules: "The customer pays in your own money, and it is kept in your own Stripe account until you
+  collect. Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days,
+  we have what is ready paid to your bank ourselves, less the usual collection charge." It stands for a host
+  whose price is in her own money; the paragraph about the exchange stays for every other host of the six.
+
+The helper's email after a collection it started and the notice after a founder's last collection of a closed
+account write their amounts in the collection's money.
+
+Checked: unit tests; the real check (`scripts/own-currency-check.ts`, section 11) in Stripe's test mode: two
+calls paid in Australian dollars, what arrived written down with no rate, the preview, the press, A$0.91 taken
+from Tom's account, one payment of A$263.09 to his bank, the books in Australian dollars, the sentence
+afterwards, and the same press twice (the second time with its number in capitals) pays once. The older checks
+that collect were run again (`host-way-call-check.ts`, `host-way-member-check.ts`, `abroad-check.ts`,
+`app-earnings-check.ts`). The earnings box was read in a browser with pretended earnings of the test host.
+
+Not built in part 9, and why:
+
+- Earnings in two moneys in ONE account (Tom changed his price's money, or moved: part 11) are shown as two
+  amounts and collected with two presses, but the sentence above them is still the one for a host who changed
+  her country. Nobody can get there before part 11, which writes that sentence.
+- The page and the email before an account is deleted still add cents of different moneys
+  (`earnings-shown.ts`, `totalsOf`), and write "$" and "25 cents" for Australian dollars too
+  (`profiles/delete-words.ts`, `delete-lines.ts`): part 12.
+- The reminder emails about uncollected earnings and the send to a silent host read only what Connect holds,
+  which is always US dollars; the wording of every email is part 14.
+- A collection charge for a US-dollar price of a host of the six stays 25 US cents (decision 9's point for the
+  founder is unchanged).
+
+*Astra's check of part 9 (gpt-6.3-astra, effort high; "not ready", eight points).* Taken:
+
+- A collection whose refusal was interrupted (the last look said no, one share was marked, the helper died) is
+  now refused to its end with the same words (`own-account-collect.ts`, `refusedBefore`). Before, the shares that
+  were not yet marked would have been paid later without the charge a marked share carried. This gap was older
+  than part 9; with a charge spread over several shares it got wider.
+- A share in the host's own money with less left in her Stripe account than its part of the charge (the books
+  can be ahead of the account after a refund that was given and then failed): the collection is refused before
+  anything moves (`tooShort`, the reason "short_share"), because Connect pays none of this charge (decision 9).
+  A US-dollar share keeps its old way exactly, also where nothing is left of it: the run stops there, as it did
+  when Stripe refused a charge of zero.
+- A collection's number sent in capital letters is the same collection: it is made small at the door
+  (`collect.ts`, `collectEarnings`). Before, a helper that picked such a collection up again would not have
+  found the charge it had taken at Stripe, and would have taken it twice. Older than part 9.
+- In one money the sentence after a collection says the charge that was really taken, as written on the
+  collection, also while a share still waits to be marked (`viewOfCollection`).
+- `sharesText` no longer copies its lists.
+
+Not taken, and why:
+
+- *The amounts can change between the page and the press*, and *money missing in the account after a
+  take-back*: not taken at first, taken after CodeRabbit raised both too (below).
+- *A move to another country with a price in the old money* stops the earnings page (no fee list for the
+  pair). Part 11 makes him type a US-dollar price before the move; until then no host has another money.
+- *The page before an account is deleted* writes "$" and "25 cents" for a host with Australian dollars, also
+  with one money alone: part 12 (the list above now says so).
+
+*CodeRabbit on part 9 (two comments, both taken; Astra had raised the same two).*
+
+- *The figures he confirmed are the figures that are taken.* Tom reads "A$100.00, less the A$0.50 collection
+  charge". A second A$100.00 becomes ready before he presses. His press now takes nothing and says "What is
+  ready has changed since this page was opened. Please look at the new amounts and press again." The button
+  carries the two figures it showed (`seenOf`, a hidden field on the website, `collect.seen` for the phone
+  apps), and the press compares them with the locked shares (`CollectionInput.seen`, refusal `changed`). Only
+  for another money than US dollars: there the charge is the same 25 cents whatever is ready, and a press
+  takes what is ready, as always. A phone app from before sends no figures and is taken as before. The
+  helper's send and the founder's final collection send none either. The founder asked for "the exact amount
+  before he confirms a collection" (decision 9); the sentence of the refusal is mine.
+- *Money missing in his Stripe account after a take-back.* The press fills it first out of the earnings, so
+  his bank is paid less than "ready less the charge". The earnings page now looks at his account as the press
+  does (`lookAtOwnAccount`, in `collect-preview.ts`), takes the missing amount off what it says his bank is
+  paid, and adds: "A further A$20.00 of these earnings covers money that was taken back from your Stripe
+  account." Only for payments in his own money, where the page says exact amounts. If Stripe cannot be
+  asked, the page says the sentence without it, and the sentence afterwards still says what was really paid.
+  The wording is mine.
+
+Checked: a unit test for the two sentences; the real check presses once with the figures of an older page
+(refused, nothing collected) and then with the figures shown (paid). The missing-money sentence has no real
+check of its own: making money go missing in a test account needs a take-back, which part 10's check does.
+
+CodeRabbit's notes that change no code here:
+
+- A collection whose charge is carried by several shares, picked up by a helper that still runs the code
+  from before part 9, would take only one share's part of the charge. **Before the switch is opened (part
+  14), the helper must run the new code.** (The same holds for part 8's tips.)
+- A take-back that empties a share between two of a collection's reversals stops that collection, and a
+  person must look (`own-account-collect.ts` throws there on purpose). It cannot happen while the switch is
+  off.
+- The founder's final collection for a closed host takes one money at a time, so a closed host with two
+  moneys needs two presses: parts 11 and 12 look at that page.
+
 **Part 10. Refunds, bank disputes, money owed.** `refunds/`, `payments/actions.ts`, `disputes/record.ts`,
 `takeback.ts`, `owed-by-hand.ts`: every amount in the currency of its payment, also in the founder's and the
 support staff's fields. A bank's figure in another currency than the charge is left for a person. The limits in
@@ -776,9 +888,9 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 9 to 14.** Parts 1 to 8 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
+- **Parts 10 to 14.** Parts 1 to 9 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
   currency, no price or payment is in Australian dollars, and no page changed. A call and its payment would now
-  be made in the money of the host's price (part 6), and so would a membership (part 7) and a tip (part 8); collecting, refunds, a move to another
+  be made in the money of the host's price (part 6), and so would a membership (part 7) and a tip (part 8), and the host would collect them in that money (part 9); refunds, a move to another
   country, the totals and the rough figure are not ready for another money. Opening also waits for Stripe's
   written answers above.
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does

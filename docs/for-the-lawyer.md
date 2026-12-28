@@ -8596,6 +8596,18 @@ Nothing changes until the plan is built, and the agreements stay as they are unt
     line, a good moment of agreement, and should the record of what was agreed also keep the line that was
     shown? For a tip in US dollars nothing has changed yet: the same rule is built behind a switch that stays
     closed until the Payment Terms (section 11) and the Host Agreement (21.4) say it.
+14. Collecting as built (plan 182, part 9; see point 10). A host whose price is in her own currency collects
+    in that currency, from her own Stripe account. The charge is Stripe's price there: for Australian
+    dollars 0.25% of what is collected, rounded up to a whole cent, plus 25 cents, and Creator Blvd keeps
+    none of it. She reads the exact amounts before she confirms: "A$264.00, less the A$0.91 collection
+    charge: A$263.09 will be paid to your bank from your own Stripe account." Among her rules she reads:
+    "The customer pays in your own money, and it is kept in your own Stripe account until you collect.
+    Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days,
+    we have what is ready paid to your bank ourselves, less the usual collection charge." When what is
+    ready is not more than the charge, nothing can be collected until more is ready. Must the Host
+    Agreement name the percentage for each currency, or is "Stripe's charge for a payment to your bank,
+    shown before you confirm" enough? And is a charge that can be a cent more than Stripe's bill (the
+    rounding up) fine when it is said this way?
 
 ## 131. "Business or private" is one short line now, and what a check of the law found (new, 27 December 2026; the founder's decision; built on the website and in the phone apps)
 

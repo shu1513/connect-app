@@ -67,11 +67,40 @@ describe("a host's earnings, as the website and the app both say them", () => {
       tooSoon: "Earnings were already collected in the last 24 hours.",
       nothing: "Nothing is ready to collect right now.",
       tooLittle: "What is ready is not more than the 25-cent collection charge, so there is nothing to collect yet.",
+      tooLittleForCharge: "What is ready is not more than the collection charge, so there is nothing to collect yet.",
+      changed: "What is ready has changed since this page was opened. Please look at the new amounts and press again.",
       notAvailable: "Stripe has not made all of this money available yet. Please try again in a few hours.",
       belowBankMinimum: "What is ready is less than the smallest amount Stripe pays to a bank in your country, so there is nothing to collect yet.",
       notSettled: "A payment or a refund is still being written down. Please try again in a few minutes.",
       earlierUnfinished: "Your last collection is still being finished. Please try again later.",
     });
+  });
+
+  it("a host whose payments are in her own money reads each amount once, and the exact charge (plans/182, part 9)", () => {
+    // Beside the button: nothing is "about", and no amount stands a second time in another money.
+    expect(EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: "A$76.78", charge: "A$0.45", paid: "A$76.33" })).toBe("A$76.78, less the A$0.45 collection charge: A$76.33 will be paid to your bank from your own Stripe account.");
+    // Money is missing in her Stripe account after a take-back: what her bank is paid is less by it, and that is said.
+    expect(EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: "A$100.00", charge: "A$0.50", paid: "A$79.50", kept: "A$20.00" })).toBe(
+      "A$100.00, less the A$0.50 collection charge: A$79.50 will be paid to your bank from your own Stripe account. A further A$20.00 of these earnings covers money that was taken back from your Stripe account.",
+    );
+    expect(EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: "A$76.78", charge: "A$0.45", paid: "A$76.33", kept: null })).toBe(EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: "A$76.78", charge: "A$0.45", paid: "A$76.33" }));
+    // Too little to collect: the 25 cents are named for US dollars only, since her charge grows with the amount.
+    expect(EARNINGS_IN_ENGLISH.tooLittle("usd")).toBe("That is not more than the 25-cent collection charge, so there is nothing to collect yet.");
+    expect(EARNINGS_IN_ENGLISH.tooLittle("aud")).toBe("That is not more than the collection charge, so there is nothing to collect yet.");
+    // The paragraph about her own money: nothing is exchanged.
+    expect(EARNINGS_IN_ENGLISH.rulesAbroad(true, true, true)).toBe(TERMS.rulesOwnMoney);
+    expect(EARNINGS_IN_ENGLISH.rulesAbroad(true, true, false)).toBe(TERMS.rulesOwnAccount);
+    expect(EARNINGS_IN_ENGLISH.rulesAbroad(true, true)).toBe(TERMS.rulesOwnAccount);
+    expect(TERMS.rulesOwnMoney).not.toContain("US dollars");
+    expect(TERMS.rulesOwnMoney).not.toContain("exchange");
+    // Her last collection: what her bank was paid, once.
+    const money = (cents: number) => `A$${(cents / 100).toFixed(2)}`;
+    const last = { sentCents: 7633, feeCents: 45, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host", paidOwn: "A$76.33", oneMoney: true };
+    expect(EARNINGS_IN_ENGLISH.last(last, money)).toBe("A$76.33 paid to your bank from your own Stripe account, after the A$0.45 collection charge.");
+    // With a part kept for money that was taken back, the two amounts are not added up a second time.
+    expect(EARNINGS_IN_ENGLISH.last({ ...last, paidOwn: "A$50.00", keptOwn: "A$26.33" }, money)).toBe("A$50.00 paid to your bank from your own Stripe account, after the A$0.45 collection charge. A further A$26.33 of these earnings covered money that had been taken back from your Stripe account.");
+    // A US-dollar payment for a host in Sydney still says both moneys, as it always did.
+    expect(EARNINGS_IN_ENGLISH.last({ ...last, sentCents: 5591, feeCents: 25, paidOwn: "A$84.55", oneMoney: false }, (cents) => `$${(cents / 100).toFixed(2)}`)).toBe("A$84.55 paid to your bank from your own Stripe account ($55.91, after the $0.25 collection charge).");
   });
 
   it("the sentences made around an amount", () => {
@@ -109,11 +138,11 @@ describe("a host's earnings, as the website and the app both say them", () => {
     const box = readFileSync("src/app/host/earnings.tsx", "utf8");
     expect(box).toContain('earningsSaidIn(language, { said: words(language, "earnings-web"), english: EARNINGS_WEB_WORDS })');
     expect(box).toContain('words(language, "hosting").app.earnings');
-    for (const key of ["tooLittle", "payoutNotReady", "collectAgain", "collectButton", "afterAbroad", "afterOwnAccount"]) expect(box, key).toContain(`terms.${key}`);
+    for (const key of ["payoutNotReady", "collectAgain", "collectButton", "afterAbroad", "afterOwnAccount"]) expect(box, key).toContain(`terms.${key}`);
     for (const key of ["call", "callAdded", "expired", "expiredTo", "month", "monthTo"]) expect(box, key).toContain(`line.names.${key}`);
     for (const key of ["readyOn", "refundOnItsWay", "request", "answerApplying", "beingSent", "disputeOpen", "disputeLost", "notYet", "atStripeFrom", "atStripe", "heldByApp"]) expect(box, key).toContain(`line.reasons.${key}`);
     expect(box).toContain("box.lastHead");
-    for (const made of ["said.ready(", "said.from.calls(", "said.collect(", "said.collectOwnAccount(", "said.waiting(", "said.last(", "said.startedByApp(", "line.frame("]) expect(box, made).toContain(made);
+    for (const made of ["said.ready(", "said.from.calls(", "said.collect(", "said.collectOwnAccount(", "said.collectOwnMoney(", "said.tooLittle(", "said.waiting(", "said.last(", "said.startedByApp(", "line.frame("]) expect(box, made).toContain(made);
     expect(box).not.toContain("EARNINGS_WORDS");
     const page = readFileSync("src/app/host/page.tsx", "utf8");
     expect(page).toContain("{earned.terms.rulesAbroad}");
@@ -143,7 +172,8 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(earningsRulesAbroad(true, feeWordsViewFor("AU"))).toBe(EARNINGS_WORDS.rulesOwnAccount);
     expect(earningsRulesAbroad(true, feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rulesAbroad);
     expect(earningsRulesAbroad(false)).toBeNull();
-    expect(page).toContain("{earned.terms.rulesOwnAccount}");
+    // (The page asks for it by her price's money, plans/182, part 9: her own money gets the paragraph without an exchange.)
+    expect(page).toContain('{earned.rulesAbroad(abroad, true, profile.priceCurrency !== "usd")}');
     // The second half of piece 2d: the sentence beside her button, the one under the box, and her last collection.
     expect(collectWordsOwnAccount({ ready: "$56.16 (A$84.93)", charge: "$0.25", chargeOwn: "A$0.38", paidOwn: "A$84.55" })).toBe("$56.16 (A$84.93), less the $0.25 collection charge (about A$0.38): about A$84.55 will be paid to your bank from your own Stripe account.");
     expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("said.collectOwnAccount(");

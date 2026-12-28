@@ -52,9 +52,30 @@ export function ownMoneySum(shares: readonly { own: OwnMoney | null }[]): OwnMon
   return currency === null ? null : { amount, currency };
 }
 
-/** An amount in dollars, with the same in the host's own money after it where there is one: "$18.72 (A$28.31)". */
-export function withOwnMoney(dollars: string, own: OwnMoney | null): string {
-  return own ? `${dollars} (${ownMoneyText(own)})` : dollars;
+/**
+ * A share as the earnings page writes it (plans/182, part 9): in the money of its payment, and after it, in
+ * brackets, as it stands in the host's own Stripe account, but only where that is another money. A payment in US
+ * dollars for a host in Sydney: "$18.72 (A$28.31)". A payment in Australian dollars: "A$76.78", once.
+ */
+export function shareText(cents: number, currency: string, own: OwnMoney | null): string {
+  const text = moneyText(cents, currency);
+  return own && own.currency !== currency ? `${text} (${ownMoneyText(own)})` : text;
+}
+
+/**
+ * Several shares together, as the earnings page writes a total: added up in each money by itself, never across
+ * two (plans/182, rule 4). Nearly every host has one money: "A$76.78". A host with shares in two reads both,
+ * "$29.36 + A$76.78", in the order they first come. With no share at all: nothing, in `emptyIn`.
+ */
+export function sharesText(shares: readonly { shareCents: number; payment: { currency: string }; own: OwnMoney | null }[], emptyIn: string = "usd"): string {
+  if (shares.length === 0) return moneyText(0, emptyIn);
+  const byMoney = new Map<string, Array<{ shareCents: number; own: OwnMoney | null }>>();
+  for (const share of shares) {
+    const its = byMoney.get(share.payment.currency);
+    if (its) its.push(share);
+    else byMoney.set(share.payment.currency, [share]);
+  }
+  return [...byMoney].map(([currency, its]) => shareText(its.reduce((sum, one) => sum + one.shareCents, 0), currency, ownMoneySum(its))).join(" + ");
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inOwnMoney, ownMoneySum, ownMoneyText, placesOf, ratePerDollar, withOwnMoney } from "./own-money";
+import { inOwnMoney, ownMoneySum, ownMoneyText, placesOf, ratePerDollar, sharesText, shareText } from "./own-money";
 
 describe("a share in the host's own money (plans/78, piece 2d)", () => {
   it("is written in that money's own unit: cents for most, whole yen for Japan", () => {
@@ -31,8 +31,20 @@ describe("a share in the host's own money (plans/78, piece 2d)", () => {
   });
 
   it("stands in brackets after the dollars, and only where there is one", () => {
-    expect(withOwnMoney("$18.72", { amount: 2831, currency: "aud" })).toBe("$18.72 (A$28.31)");
-    expect(withOwnMoney("$18.72", null)).toBe("$18.72");
+    expect(shareText(1872, "usd", { amount: 2831, currency: "aud" })).toBe("$18.72 (A$28.31)");
+    expect(shareText(1872, "usd", null)).toBe("$18.72");
+    // A payment in her own money (plans/182, part 9): the amount stands once.
+    expect(shareText(7678, "aud", { amount: 7678, currency: "aud" })).toBe("A$76.78");
+    expect(shareText(7678, "aud", null)).toBe("A$76.78");
+    // A total is added up in each money by itself, never across two.
+    const usd = (cents: number, own: number | null) => ({ shareCents: cents, payment: { currency: "usd" }, own: own === null ? null : { amount: own, currency: "aud" } });
+    const aud = (cents: number) => ({ shareCents: cents, payment: { currency: "aud" }, own: { amount: cents, currency: "aud" } });
+    expect(sharesText([aud(4000), aud(3678)])).toBe("A$76.78");
+    expect(sharesText([usd(1872, 2831), usd(1000, 1500)])).toBe("$28.72 (A$43.31)");
+    expect(sharesText([usd(1872, 2831), usd(1000, null)])).toBe("$28.72");
+    expect(sharesText([usd(2936, null), aud(7678)])).toBe("$29.36 + A$76.78");
+    expect(sharesText([])).toBe("$0.00");
+    expect(sharesText([], "aud")).toBe("A$0.00");
   });
 
   it("is added up only when every share has one, all in the same money", () => {

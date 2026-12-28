@@ -6,7 +6,7 @@ import type { AppEarningsCollected } from "@/lib/app-door/types";
  * "Collect earnings" from the phone app (plans/45-phone-apps/16-a-hosts-earnings.md): the
  * website's button, on the same function.
  *
- *   POST /api/app/hosting/earnings/collect   { collectionId }
+ *   POST /api/app/hosting/earnings/collect   { collectionId, seen? }
  *
  * For whoever is signed in, a paused account too, as on the website: pausing does not keep back
  * money already earned. The host, the payout account and who pressed are all the signed-in
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   if (asked instanceof Response) return asked;
   const body = (await request.json().catch(() => null)) as unknown;
   const sent = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
-  const done = await collectFor(asked.person!.id, sent.collectionId, asked.language);
+  const done = await collectFor(asked.person!.id, sent.collectionId, asked.language, sent.seen);
   if ("refused" in done) return refuse("not_valid", done.refused ?? undefined, undefined, asked.language);
   return answer(done satisfies AppEarningsCollected);
 }

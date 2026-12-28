@@ -100,6 +100,12 @@ export const EARNINGS_TERMS = {
   /** In its place for a host who is paid in the host's own name (plans/78, piece 2d). */
   rulesOwnAccount:
     "The customer pays in US dollars. When a call is paid, Stripe turns your share into your own money at its exchange rate of that moment and keeps it in your own Stripe account until you collect. So each amount here is in US dollars and, in brackets, in your own money as it stands in your Stripe account. Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days, we have what is ready paid to your bank ourselves, less the usual collection charge.",
+  /**
+   * In its place for a host whose price is in her own money (plans/182, part 9): nothing is exchanged, and every
+   * amount is written once.
+   */
+  rulesOwnMoney:
+    "The customer pays in your own money, and it is kept in your own Stripe account until you collect. Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days, we have what is ready paid to your bank ourselves, less the usual collection charge.",
   /** And for a host in the United States. */
   afterHome: "Stripe then pays your bank. A first payout typically takes 7 to 14 days.",
   // Under the box.
@@ -108,6 +114,8 @@ export const EARNINGS_TERMS = {
 
   // Why she cannot collect right now. One of these at most is said.
   tooLittle: "That is not more than the 25-cent collection charge, so there is nothing to collect yet.",
+  /** The same for earnings in her own money (plans/182, decision 9), where the charge grows with the amount: it names no amount. */
+  tooLittleForCharge: "That is not more than the collection charge, so there is nothing to collect yet.",
   /** On the website, where "Getting paid" stands above the box. */
   payoutNotReady: "Your payout account at Stripe is not ready yet (see above). Once it is, you can collect this.",
   /** In the apps. */
@@ -124,6 +132,13 @@ export const EARNINGS_TERMS = {
    * "about" until it is taken. `{ready}`: "$56.16 (A$84.93)"; `{chargeOwn}`: "A$0.38"; `{paidOwn}`: "A$84.55".
    */
   collectOwnAccount: "{ready}, less the {charge} collection charge (about {chargeOwn}): about {paidOwn} will be paid to your bank from your own Stripe account.",
+  /**
+   * For a host whose payments are in her own money (plans/182, decision 9): the charge is counted in that money,
+   * so she reads the exact amounts before she confirms. `{ready}`: "A$76.78"; `{charge}`: "A$0.45"; `{paid}`: "A$76.33".
+   */
+  collectOwnMoney: "{ready}, less the {charge} collection charge: {paid} will be paid to your bank from your own Stripe account.",
+  /** After it, when money is missing in her Stripe account after a take-back: `{paid}` above is then less by `{kept}`, as the press pays it. */
+  collectOwnMoneyKept: "A further {kept} of these earnings covers money that was taken back from your Stripe account.",
   /**
    * For a host who changed her country and has earnings ready in more than one place (plan 83, part 3, piece 3b):
    * one more sentence beside the button. This collection pays from her own Stripe account in `{country}`.

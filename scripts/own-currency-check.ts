@@ -456,6 +456,91 @@ async function main() {
         await tip("Sam, a card from Australia", sam, sams.callId, "pm_card_au", "AU", { fee: 47 });
         await tip("Mia, a card from the United States", mia, mias.callId, "pm_card_visa", "US", { fee: 65 });
       }
+
+      console.log("\n11. Tom collects what he earned, in his own money (part 9; Stripe's test mode)");
+      {
+        const { collectEarnings, lastCollectionOf, seenOf, unsentEarnings, wouldCollect } = await import("../src/lib/payments/collect");
+        const { noteHostSide } = await import("../src/lib/payments/host-side");
+        const { collectionChargeOf } = await import("../src/lib/payments/pricing");
+        const { sharesText, ownMoneyText } = await import("../src/lib/payments/own-money");
+        const { EARNINGS_IN_ENGLISH } = await import("../src/lib/payments/earnings-lines");
+        const { earningsFor } = await import("../src/lib/app-door/earnings");
+        const { moneyText: written } = await import("../src/lib/home/money");
+        const ava = await person("ava", "America/Chicago");
+        const leo = await person("leo", "America/Chicago");
+        // Two more calls with Tom, paid with Stripe's test card whose money is available at once (a card from the United States).
+        const avas = await paidCall("Ava, whose call Tom collects", ava, await ask(ava, tom, slot(tom, 4), { pricePer15Cents: 7000, currency: "aud" }), "pm_card_bypassPending", "US", { fee: 800, stripes: 520 });
+        const leos = await paidCall("Leo, whose call Tom collects", leo, await ask(leo, tom, slot(tom, 5), { pricePer15Cents: 7000, currency: "aud" }), "pm_card_bypassPending", "US", { fee: 800, stripes: 520 });
+        if (avas && leos) {
+          const mine = [avas.paymentId, leos.paymentId];
+          const inToms = () => db.select().from(schema.payments).where(and(eq(schema.payments.sellerAccountId, account.id), eq(schema.payments.status, "charged")));
+          // What arrived in Tom's account is written down for every payment of his, as the helper does it (Stripe needs a moment).
+          for (let round = 0; round < 20; round++) {
+            const open = (await inToms()).filter((one) => one.hostNetAmount === null);
+            if (open.length === 0) break;
+            if (round > 0) await new Promise((resolve) => setTimeout(resolve, 3000));
+            for (const one of open) await noteHostSide(one.id).catch(() => false);
+          }
+          const all = await inToms();
+          check("what arrived in Tom's account is written down for every payment: in Australian dollars, with no exchange rate", all.length >= 2 && all.every((one) => one.hostNetAmount !== null && one.hostCurrency === "aud" && one.hostExchangeRate === null), all.map((one) => ({ own: one.hostNetAmount, currency: one.hostCurrency, rate: one.hostExchangeRate })));
+          check("for a payment in his own money, what arrived after the fee is his share in the books, to the cent", all.filter((one) => mine.includes(one.id)).every((one) => one.hostNetAmount === one.originalHostShareCents && one.hostNetAmount === 13_200), all.filter((one) => mine.includes(one.id)).map((one) => ({ own: one.hostNetAmount, share: one.originalHostShareCents })));
+          // Only the two new calls are collected here: the money of the earlier payments is not available at Stripe yet.
+          const clock = new Date(Date.now() + 4 * DAY);
+          for (const one of all) if (!mine.includes(one.id)) await db.update(schema.payments).set({ hostAvailableAt: new Date(clock.getTime() + 200 * DAY) }).where(eq(schema.payments.id, one.id));
+          const ready = (await unsentEarnings(clock, tom)).filter((share) => share.heldBack === null);
+          check("the two new calls are ready, in one place: Tom's own account, with his money", ready.length === 2 && ready.every((share) => mine.includes(share.payment.id) && share.place === `${account.id}|aud` && share.payment.currency === "aud"), ready.map((share) => ({ place: share.place, currency: share.payment.currency })));
+          const total = ready.reduce((sum, share) => sum + share.shareCents, 0);
+          const would = wouldCollect(ready);
+          check(
+            "the charge for A$264.00 is 0.25% of it, rounded up, and 25 cents: A$0.91, counted in his money and exact",
+            total === 26_400 && collectionChargeOf(total, "aud") === 91 && would?.currency === "aud" && would.feeCents === 91 && would.sendCents === 26_309 && would.own?.exact === true && would.own.fee.amount === 91 && would.own.fee.currency === "aud" && would.own.paid.amount === 26_309,
+            would,
+          );
+          const beside = would?.own ? EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: sharesText(ready), charge: ownMoneyText(would.own.fee), paid: ownMoneyText(would.own.paid) }) : "";
+          check(`beside the button he reads: "${beside}"`, beside === "A$264.00, less the A$0.91 collection charge: A$263.09 will be paid to your bank from your own Stripe account.", beside);
+          // The phone app's screen is sent the same sentences.
+          const screen = await earningsFor({ id: tom, timeZone: "Australia/Sydney" }, undefined, clock);
+          const flat = (parts: unknown) => (Array.isArray(parts) ? parts.map((part) => (typeof part === "string" ? part : part && typeof part === "object" && "bold" in part ? String((part as { bold: string }).bold) : "")).join("") : "");
+          const amounts = [flat(screen.box?.ready), screen.box?.collect?.words ?? "", flat(screen.box?.waiting?.words), ...(screen.box?.waiting?.lines ?? []).map((line) => flat(line.words))];
+          check(
+            "the phone app's screen says the same: \"Ready to collect: A$264.00 (from 2 calls)\", that sentence beside the button, and no amount in US dollars anywhere",
+            flat(screen.box?.ready) === "Ready to collect: A$264.00 (from 2 calls)" && screen.box?.collect?.words === beside && amounts.every((text) => !/(^|[^A])\$\d/.test(text)) && amounts.every((text) => !text.includes("(A$")),
+            amounts,
+          );
+          check("and the paragraph about his money says nothing of an exchange", (screen.box?.rules ?? []).includes(EARNINGS_IN_ENGLISH.terms.rulesOwnMoney) && !(screen.box?.rules ?? []).includes(EARNINGS_IN_ENGLISH.terms.rulesOwnAccount), screen.box?.rules);
+
+          // A press that carries other figures than the ones that are ready now (his page was drawn before the second call was ready) takes nothing.
+          const { COLLECT_REFUSALS } = await import("../src/lib/payments/collect-refusals");
+          const stale = await collectEarnings({ collectionId: randomUUID(), hostId: tom, startedBy: tom, now: clock, seen: seenOf({ sendCents: 13_142, feeCents: 58 }) }).then(
+            () => null,
+            (error: unknown) => String((error as Error).message),
+          );
+          check("a press with the figures of an older page is refused, and nothing is collected: he reads the new amounts first", stale === COLLECT_REFUSALS.changed && (await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.hostId, tom))).length === 0 && screen.box?.collect?.seen === seenOf(would!), stale);
+          // He presses, with the figures he read.
+          const collectionId = randomUUID();
+          const pressed = await collectEarnings({ collectionId, hostId: tom, startedBy: tom, now: clock, seen: seenOf(would!) }).then(
+            () => null,
+            (error: unknown) => String((error as Error).message),
+          );
+          const [made] = await db.select().from(schema.collections).where(eq(schema.collections.id, collectionId));
+          const payoutsOf = async () => (await stripe().payouts.list({ limit: 20 }, { stripeAccount: account.id })).data.filter((one) => one.metadata?.collectionId === collectionId);
+          const paid = await payoutsOf();
+          check("the collection is accepted, and the A$0.91 was taken from Tom's Stripe account in Australian dollars", pressed === null && made?.ownFeeAmount === 91 && made.ownCurrency === "aud", { pressed, fee: made?.ownFeeAmount, currency: made?.ownCurrency });
+          check("Stripe made one payment to Tom's bank, of A$263.09 in Australian dollars: the amount he read beforehand", paid.length === 1 && paid[0].amount === 26_309 && paid[0].currency === "aud" && made?.ownAmount === 26_309 && made.stripePayoutId === paid[0].id && (made.ownKeptAmount ?? 0) === 0, { payouts: paid.map((one) => [one.amount, one.currency]), own: made?.ownAmount, kept: made?.ownKeptAmount });
+          const sent = await db.select().from(schema.payments).where(inArray(schema.payments.id, mine));
+          const sumOf = (pick: (row: (typeof sent)[number]) => number | null) => sent.reduce((sum, row) => sum + (pick(row) ?? 0), 0);
+          check("in the books both shares are sent: A$263.09, and A$0.91 as the collection charge", sent.every((row) => row.transferStatus === "sent") && sumOf((row) => row.transferCents) === 26_309 && sumOf((row) => row.payoutFeeCents) === 91, sent.map((row) => ({ status: row.transferStatus, sent: row.transferCents, charge: row.payoutFeeCents })));
+          const lines = await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, mine));
+          const lineSum = (kind: string) => lines.filter((line) => line.kind === kind).reduce((sum, line) => sum + line.amountCents, 0);
+          check("and every line of the books for them is in Australian dollars, the two new ones too", lines.every((line) => line.currency === "aud") && lineSum("host_transfer") === -26_309 && lineSum("payout_fee") === 91, lines.filter((line) => line.kind === "host_transfer" || line.kind === "payout_fee"));
+          const last = (await lastCollectionOf(tom))?.last;
+          const lastSaid = last ? EARNINGS_IN_ENGLISH.last(last, (cents) => written(cents, last.currency)) : "";
+          check(`his last collection reads: "${lastSaid}"`, last?.currency === "aud" && last.oneMoney === true && lastSaid === "A$263.09 paid to your bank from your own Stripe account, after the A$0.91 collection charge.", { currency: last?.currency, oneMoney: last?.oneMoney, lastSaid });
+          // (Its number in capital letters is the same collection: Stripe is asked by the spelling the database keeps.)
+          await collectEarnings({ collectionId: collectionId.toUpperCase(), hostId: tom, startedBy: tom, now: clock });
+          check("the same press arriving twice, its number in capitals the second time, pays nothing a second time", (await payoutsOf()).length === 1 && (await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.hostId, tom))).length === 1);
+        }
+      }
     } finally {
       await setSwitches({ ownCurrency: before.ownCurrency, ownCurrencyHosts: before.ownCurrencyHosts, memberships: before.memberships, membershipsHosts: before.membershipsHosts }).catch((error) => console.error("could not put the switch back", error));
       const after = await switches();
@@ -536,10 +621,13 @@ async function main() {
           const calls = (await tx.select({ id: schema.calls.id }).from(schema.calls).where(inArray(schema.calls.hostId, ids))).map((one) => one.id);
           const pays = calls.length > 0 ? (await tx.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, calls))).map((one) => one.id) : [];
           if (pays.length > 0) {
+            await tx.delete(schema.collectionItems).where(inArray(schema.collectionItems.paymentId, pays));
             await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, pays));
             await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, pays));
             await tx.delete(schema.payments).where(inArray(schema.payments.id, pays));
           }
+          // (The collection of section 11: its lines went with their payments above.)
+          await tx.delete(schema.collections).where(inArray(schema.collections.hostId, ids));
           if (calls.length > 0) await tx.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, calls));
           const requests = (await tx.select({ id: schema.bookings.id }).from(schema.bookings).where(inArray(schema.bookings.hostId, ids))).map((one) => one.id);
           if (requests.length > 0) await tx.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, requests));

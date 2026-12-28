@@ -739,7 +739,8 @@ export default async function HostPage(props: PageProps<"/host">) {
               {payWayOf(profile.country) === "host" ? (
                 // Paid in the host's own name (plans/78): the money is in her own Stripe account, in her own money.
                 <p className="mt-1 opacity-70" data-paid-own-account>
-                  {earned.terms.rulesOwnAccount}
+                  {/* (Her price in her own money, plans/182: nothing is exchanged, and each amount is written once.) */}
+                  {earned.rulesAbroad(abroad, true, profile.priceCurrency !== "usd")}
                 </p>
               ) : abroad ? (
                 <p className="mt-1 opacity-70" data-paid-abroad>
@@ -780,7 +781,7 @@ export default async function HostPage(props: PageProps<"/host">) {
           </form>
         ))}
         {/* Also shown while the payout account is not ready: money already earned is still theirs to see. */}
-        {stripeConfigured() && settings.stripeAccountId && <Earnings hostId={user.id} payoutsReady={settings.payoutsReady} abroad={abroad} ownAccount={profile ? payWayOf(profile.country) === "host" : false} now={now} />}
+        {stripeConfigured() && settings.stripeAccountId && <Earnings hostId={user.id} payoutsReady={settings.payoutsReady} abroad={abroad} ownAccount={profile ? payWayOf(profile.country) === "host" : false} currency={profile?.priceCurrency ?? "usd"} now={now} />}
         {/* Every host has it, whatever she earned and whether or not payouts are set up (plans/46, part 5). */}
         {profile && (
           <p className="mt-4 text-sm">

@@ -78,7 +78,7 @@ export default function HostEarningsScreen() {
   );
 
   /** The press after "are you sure": sends the collection's number, says what came back, and reads again. */
-  async function collect(id: string, notKnown: string) {
+  async function collect(id: string, notKnown: string, seen?: string) {
     // Two quick presses are one request. (The same number is one collection in any case.)
     if (busy.current) return;
     busy.current = true;
@@ -86,7 +86,7 @@ export default function HostEarningsScreen() {
     setSending(true);
     setSaid(null);
     // The server sends the shares before it answers, which can take longer than the app usually waits.
-    const answer = await ask<AppEarningsCollected>("/api/app/hosting/earnings/collect", { body: { collectionId: id }, slow: true });
+    const answer = await ask<AppEarningsCollected>("/api/app/hosting/earnings/collect", { body: seen ? { collectionId: id, seen } : { collectionId: id }, slow: true });
     const words = saidAfterPress(answer, notKnown);
     // Whatever came back, or nothing: what the server now says is what the screen shows.
     await read();
@@ -138,7 +138,7 @@ export default function HostEarningsScreen() {
                     <Words>{box.collect.words}</Words>
                     {/* The question and its "yes" are the server's. A server from before sends neither: the button's own name then stands under the sentence. */}
                     {box.collect.sure ? <Words>{box.collect.sure}</Words> : null}
-                    <Button label={box.collect.yes ?? box.collect.button} busy={sending} onPress={() => void collect(box.collect!.id, box.collect!.notKnown)} />
+                    <Button label={box.collect.yes ?? box.collect.button} busy={sending} onPress={() => void collect(box.collect!.id, box.collect!.notKnown, box.collect!.seen)} />
                     <Button label={box.collect.no} kind="plain" disabled={sending} onPress={() => setAsking(false)} />
                   </Card>
                 ) : (

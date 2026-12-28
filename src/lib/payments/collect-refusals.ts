@@ -15,6 +15,10 @@ export const EARNINGS_REFUSALS = {
   tooSoon: "Earnings were already collected in the last 24 hours.",
   nothing: "Nothing is ready to collect right now.",
   tooLittle: "What is ready is not more than the 25-cent collection charge, so there is nothing to collect yet.",
+  /** The same for earnings in a host's own money (plans/182, decision 9), where the charge grows with the amount: it names no amount. */
+  tooLittleForCharge: "What is ready is not more than the collection charge, so there is nothing to collect yet.",
+  /** For payments in another money than US dollars (plans/182, decision 9): the amounts are others than the page showed, and she confirms exact amounts. */
+  changed: "What is ready has changed since this page was opened. Please look at the new amounts and press again.",
   // Only for a host who is paid in the host's own name (plans/78, piece 2d): the money is in her own Stripe account.
   notAvailable: "Stripe has not made all of this money available yet. Please try again in a few hours.",
   belowBankMinimum: "What is ready is less than the smallest amount Stripe pays to a bank in your country, so there is nothing to collect yet.",
@@ -24,7 +28,7 @@ export const EARNINGS_REFUSALS = {
   /**
    * For a press that cannot be taken at this moment, whatever the reason inside: it never says what the reason is
    * about. Thrown when her earnings kept changing under the press; and the one sentence the apps are told in place
-   * of every refusal that is not one of the eight above.
+   * of every refusal that is not one of the ten above.
    */
   notNow: "Collecting is not possible right now. Please try again in a few minutes.",
   /** A message from Stripe about a bank dispute waits to be read. It can be about anyone's payment, so the apps are told the sentence above. */
@@ -38,7 +42,7 @@ export const EARNINGS_REFUSALS = {
 } as const;
 
 /**
- * The eight refusals a host can wait out or do something about. The collection itself refuses with these; the
+ * The ten refusals a host can wait out or do something about. The collection itself refuses with these; the
  * website shows every refusal as it is, and these are the only ones the apps are told as they are.
  */
 export const COLLECT_REFUSALS = {
@@ -46,6 +50,8 @@ export const COLLECT_REFUSALS = {
   tooSoon: EARNINGS_REFUSALS.tooSoon,
   nothing: EARNINGS_REFUSALS.nothing,
   tooLittle: EARNINGS_REFUSALS.tooLittle,
+  tooLittleForCharge: EARNINGS_REFUSALS.tooLittleForCharge,
+  changed: EARNINGS_REFUSALS.changed,
   notAvailable: EARNINGS_REFUSALS.notAvailable,
   belowBankMinimum: EARNINGS_REFUSALS.belowBankMinimum,
   notSettled: EARNINGS_REFUSALS.notSettled,
