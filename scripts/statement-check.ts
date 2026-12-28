@@ -67,7 +67,7 @@ async function main() {
     await hostProfile(host, "host", at("2026-02-10T00:00:00Z"));
     await hostProfile(other, "other", at("2026-02-10T00:00:00Z"));
 
-    // 1. A call paid by card in March 2026: $50.00, fee $2.75, her share $47.25; collected ten days later, $47.00 after the 25-cent charge.
+    // 1. A call paid by card in March 2026: $50.00, fee $2.75, her share $47.25; collected ten days later, $47.00 after the 25-cent payout fee.
     const first = await cardPayment(await call(host, customer, at("2026-03-10T12:00:00Z")), at("2026-03-10T12:00:00Z"), 5000);
     await line({ paymentId: first }, "hold_released", 0, "2026-03-10T12:30:00Z");
     await line({ paymentId: first }, "customer_charge", 5000, "2026-03-11T13:00:00Z");

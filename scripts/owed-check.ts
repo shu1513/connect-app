@@ -450,7 +450,7 @@ async function main() {
       const debt = await debtOf(whole.id);
       const owedWrote = await phone.wrote();
       check("the notice also reaches her phone, once, and says only \"Connect has written to you.\"; touched, it opens the app's screen of this take-back", owedWrote.length === 1 && owedWrote[0].variant === "debt" && owedWrote[0].aboutId === debt.id && owedWrote[0].eventKey.includes(":owed:host:") && JSON.stringify(await phone.sent()) === JSON.stringify([`${APP_NAME} has written to you.`]) && JSON.stringify(await phone.opened(owedWrote[0].id)) === JSON.stringify({ screen: "owed", id: debt.id }), JSON.stringify(owedWrote).slice(0, 200));
-      check("her share lost all of it, and she owes only what was really sent to her (the charge for collecting is not asked back)", whole.hostOwesCents === sent.sentCents + 100 && debt?.status === "told" && debt.amountCents === sent.sentCents, `${whole.hostOwesCents} lost, ${debt?.amountCents} owed, ${sent.sentCents} sent`);
+      check("her share lost all of it, and she owes only what was really sent to her (the payout fee is not asked back)", whole.hostOwesCents === sent.sentCents + 100 && debt?.status === "told" && debt.amountCents === sent.sentCents, `${whole.hostOwesCents} lost, ${debt?.amountCents} owed, ${sent.sentCents} sent`);
       const other = await person("another host");
       const notHers = await said(objectToDebt({ debtId: debt.id, hostId: other.id, objection: "This is not right at all, I think." }));
       check("another person cannot object to it", /^debt: This is not one of your take-backs/.test(notHers) && (await debtOf(whole.id)).status === "told", notHers);
@@ -475,7 +475,7 @@ async function main() {
       await passOnly(new Date(Date.now() + 60 * DAYS), whole.id);
       check("and nothing is ever taken for it", (await transferAt(sent.transferId)).amount_reversed === 0 && (await operationsOf(paid.payment.id)).length === 0 && (await ledgerOf(paid.payment.id, "host_takeback")) === 0);
 
-      // A share whose charge for collecting was all of it: the app recorded a collection, and nothing was sent.
+      // A share whose payout fee was all of it: the app recorded a collection, and nothing was sent.
       const none = await charged(host, await person("customer"), CARD);
       const empty = await collect(none.payment.id, currentSplit(none.payment).hostShareCents);
       const lost = await refund(none.payment.id, 500);

@@ -8927,7 +8927,9 @@ after the $0.25 payout fee."), the emails, the phone apps, the pages for staff, 
 Host Agreement (28 December 2026): its short version, sections 6.4 ("The payout fee."), 7.7, 21.5, 21.7,
 21.8b and 21.9, and its summary of changes. That draft had never been online, so it was corrected in place.
 The drafts before it keep "collection charge". The amount, when it is taken and who keeps it are what they
-were.
+were. One sentence of that draft was also corrected, found while reading it for this change: section 21.9
+(a host who changed her country) said each collection takes "the payout fee of section 6.4"; it now adds
+"or of section 21.8b for earnings in your own currency", as section 21.8b itself says.
 
 Questions:
 

@@ -1962,7 +1962,7 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
 
     // A refund given BEFORE she collected had made her share smaller, and that smaller share is what was sent. What
     // was therefore never sent to her is worked out where it happened, at the collection: her share after the OTHER
-    // refunds given before the sending, less what was really sent with its charge for collecting, and less what
+    // refunds given before the sending, less what was really sent with its payout fee, and less what
     // she was already told is owed to her for an earlier refund of this kind. (Refunds given after the sending do
     // not come into it: they are take-backs of their own.) The app does not send it by itself.
     let underpaid = 0;

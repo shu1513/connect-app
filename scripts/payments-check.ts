@@ -640,7 +640,7 @@ async function main() {
           const later = await press(h, new Date(T.getTime() + DAY));
           const lc = await sent(c);
           check("exactly at 24 hours it is accepted, and takes the share that is ready by then", later === null && lc.status === "sent" && lc.transfers.length === 1, later?.message);
-          check("that second collection carries its own 25-cent charge", lc.fee === 25 && lc.cents === 1238 - 25);
+          check("that second collection carries its own 25-cent payout fee", lc.fee === 25 && lc.cents === 1238 - 25);
 
           const again = await press(h, new Date(T.getTime() + 5 * DAY), first);
           check("the first press arriving again, days later, changes nothing", again === null && (await collectionsOf(h)).length === 2 && (await sent(a)).transfers.length === 1);
@@ -787,7 +787,7 @@ async function main() {
           check("and goes out with the host's next collection", (await sent(callOf(never.paymentId))).status === "sent" && (await sent(callOf(never.paymentId))).transfers.length === 1);
         }
 
-        console.log("\n25. Two shares that are each smaller than the 25-cent charge");
+        console.log("\n25. Two shares that are each smaller than the 25-cent payout fee");
         {
           const h = await freshHost();
           // The host was there for 23 seconds: 51 cents charged, and a share of 19 cents.

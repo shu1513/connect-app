@@ -1703,7 +1703,7 @@ everything after the switch goes the new way. From the switch on, the sections o
 agreement for your new country apply to you, with that country's fee, which you are shown
 before you start. Starting the move is your agreement to this. While you have money in two
 places, each press of "Collect" collects from one of them, and the payout fee of
-section 6.4 is taken for each collection. Money we hold for you from before the move can be
+section 6.4, or of section 21.8b for earnings in your own currency, is taken for each collection. Money we hold for you from before the move can be
 paid only to a payout account in the country you were in then, so set that account up before
 you move. While you are based in one of these six countries your project takes no
 contributions (section 21.4). Where the Service does not let you make such a move, write to

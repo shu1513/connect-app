@@ -26901,3 +26901,9 @@ asked for its own view, recommended the same. Only the name changed.
 - **Not changed**: older plans, this record's earlier entries and the earlier lawyer sections still say
   "collection charge"; they are history. Translations: no stored translation held the words.
 - For the lawyer: docs/for-the-lawyer.md, section 135.
+- **Astra's check** (gpt-6.3-astra, effort medium): three points. Taken: section 21.9 of the draft said
+  every collection after a change of country takes the fee "of section 6.4", against section 21.8b
+  for earnings in her own currency; it names both now. Taken in part: the check scripts' labels that
+  said "25-cent charge" and "charge for collecting". Not taken: "Each collection costs 25 cents, which is
+  Stripe's charge." (`src/lib/payments/fee-terms.ts`) never said "collection charge"; whether it should
+  name the payout fee is the founder's to say.

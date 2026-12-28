@@ -642,7 +642,7 @@ async function main() {
           check("a minute before the tip's 7 days its share is not ready to collect, for that reason alone", before?.heldBack === "not_yet", before?.heldBack);
           const collected = await pressAt(new Date(Math.max(share.transferDueAt!.getTime(), taken.takenAt!.getTime() + 7 * DAY) + MIN));
           const after = await shareOf(paymentId);
-          // Her share of the tip, less the 25-cent charge of a collection (Stripe's charge for a payout).
+          // Her share of the tip, less the 25-cent payout fee of a collection (Stripe's charge for a payout).
           check("seven days after the taking she collects it: $4.55, less the 25-cent payout fee", collected === null && after.transferStatus === "sent" && after.transferCents === 430 && after.payoutFeeCents === 25, `${collected?.message} ${after.transferStatus} ${after.transferCents}`);
           const transfer = after.stripeTransferId ? await stripe().transfers.retrieve(after.stripeTransferId) : null;
           check("at Stripe the transfer comes from the tip's own charge", transfer?.destination === payoutAccount && transfer.source_transaction === taken.stripeChargeId);

@@ -929,8 +929,10 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
       return [old.filter((line) => !now.includes(line)).length, now.filter((line) => !old.includes(line)).length];
     };
     expect(changed("payment-terms")).toEqual([11, 49]);
-    // (Seven lines of each more than the change itself: the lines where "collection charge" became "payout fee".)
-    expect(changed("host-agreement")).toEqual([22, 104]);
+    // (Eight lines of each more than the change itself: seven where "collection charge" became "payout fee", and one
+    // in section 21.9, which now names section 21.8b beside section 6.4 for the payout fee after a change of country.)
+    expect(changed("host-agreement")).toEqual([23, 105]);
+    expect(flat("host-agreement")).toContain("and the payout fee of section 6.4, or of section 21.8b for earnings in your own currency, is taken for each collection.");
     // No clause number stands twice.
     for (const name of ["payment-terms", "host-agreement"] as const) {
       const numbers = [...textOf(name, "2026-12-28")!.matchAll(/^(?:\*\*)?(\d+a?\.\d+[a-z]?) \*\*/gm)].map((found) => found[1]);

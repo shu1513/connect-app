@@ -2225,7 +2225,7 @@ export const moneyOperations = pgTable(
 );
 
 /**
- * History only. While hosts were paid on a weekly payday, the 25-cent charge
+ * History only. While hosts were paid on a weekly payday, the 25-cent payout fee
  * was taken once per host per payday, and this row was what "once" meant.
  * Nothing reads or writes it any more: the charge is recorded per collection.
  */

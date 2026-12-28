@@ -988,7 +988,7 @@ async function main() {
       const own = randomUUID();
       await Collect.acceptCollection({ collectionId: own, hostId: opal.id, startedBy: opal.id });
       const ownItems = await itemsOf(own);
-      check("an open host's own collection still carries the 25-cent charge", ownItems.length === 1 && ownItems[0].payoutFeeCents === 25 && ownItems[0].amountCents === 1238 - 25, ownItems);
+      check("an open host's own collection still carries the 25-cent payout fee", ownItems.length === 1 && ownItems[0].payoutFeeCents === 25 && ownItems[0].amountCents === 1238 - 25, ownItems);
       // The same acceptance asked without the charge is refused for every account here. And 20 cents: not collected while her
       // account is open, sent whole once it is closed (nothing would ever join them, and the wipe waits for every cent).
       const tiny = await newPerson("tiny");
