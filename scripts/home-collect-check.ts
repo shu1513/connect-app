@@ -202,10 +202,6 @@ async function main() {
     await chromeDo("Network.enable");
     await chromeDo("Emulation.setTimezoneOverride", { timezoneId: ZONE });
     await chromeDo("Emulation.setDeviceMetricsOverride", { width: 1100, height: 900, deviceScaleFactor: 1, mobile: false });
-    const signIn = async (on: boolean) => {
-      await chromeDo("Network.clearBrowserCookies");
-      if (on) for (const [name, value] of maya.jar) await chromeDo("Network.setCookie", { name, value, url: BASE });
-    };
     const open = async (path: string, ready: string) => {
       await chromeDo("Page.navigate", { url: `${BASE}${path}` });
       for (let i = 0; i < 120; i++) {
