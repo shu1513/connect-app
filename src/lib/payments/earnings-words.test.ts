@@ -218,7 +218,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
     // What only the app says is read by no page of the website.
     // (The page's link "My yearly statement" is another sentence, the area "payouts"'s: it is set aside before the page is looked through.)
     // ("Are you sure?" is the apps' question. The website asks "Collect $29.11?" and falls back on it only where the amount is not known to the cent: plans/186.)
-    expect(readFileSync("src/app/host/collect-form.tsx", "utf8")).toContain("gets ? say(web.ask, { amount: gets }, language) : said.terms.sure");
+    expect(readFileSync("src/app/host/collect-form.tsx", "utf8")).toContain("gets ? say(said.terms.ask, { amount: gets }, language) : said.terms.sure");
     for (const key of ["payoutNotReadyApp", "acceptedApp", "notConfirmedApp", "statement", "showAll", "hideList"]) for (const source of [box, page.replaceAll("paidSaid.statement", ""), actions]) expect(source, key).not.toMatch(new RegExp(`\\.${key}\\b`));
   });
 

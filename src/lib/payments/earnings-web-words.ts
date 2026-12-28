@@ -26,10 +26,6 @@ export const EARNINGS_WEB_WORDS = {
   contributionTo: "Contribution to “{project}”",
   contributionToTaken: "Contribution to “{project}”, taken <when></when>",
 
-  // The press is asked once more, in the box itself (plans/186-collect-on-home.md). `{amount}`: what she gets.
-  ask: "Collect {amount}?",
-  askYes: "Yes, collect",
-  askCancel: "Cancel",
   // On her Home page, right after a collection that was sent whole to the account linked to her.
   doneSent: "{sent} sent to your Stripe payout account",
   doneAfter: "After the {charge} payout fee. Stripe then pays your bank.",

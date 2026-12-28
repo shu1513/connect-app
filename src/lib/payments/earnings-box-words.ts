@@ -145,9 +145,13 @@ export const EARNINGS_TERMS = {
   /** The same when this collection sends what the site holds for her. */
   onePlaceHeld: "Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that {app} holds for you. You can collect the rest separately.",
   collectButton: "Collect earnings",
-  /** In the apps the press is asked once more, under the same sentence with its amounts. The website asks "Collect $29.11?" (the area "earnings-web") and says this only where the amount is not known to the cent (plans/186). */
+  /** The question where what she gets is not known to the cent (a host paid in her own name, whose amount Stripe converts), and its "yes" in the apps. */
   sure: "Are you sure?",
   yes: "Yes: Collect earnings",
+  /** The question a press is answered with, on the website and in the apps, where what she gets is known to the cent (plans/186): in the box itself, with its two answers. */
+  ask: "Collect {amount}?",
+  askYes: "Yes, collect",
+  askCancel: "Cancel",
 
   /** Why a line is not ready, beside its amount: each stands after the colon of a line (the area "earnings"). */
   reasons: {

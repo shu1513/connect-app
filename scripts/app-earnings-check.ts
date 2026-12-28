@@ -394,7 +394,7 @@ async function main() {
     const empty = await read(nora);
     check("nothing earned: \"Ready to collect: $0.00\" with no caption, no reason, no button, nothing waiting, no last collection, nothing owed back", flat(empty.box?.ready) === "Ready to collect: $0.00" && empty.box?.why === null && empty.box.collect === null && empty.box.waiting === null && empty.box.last === null && empty.box.owed === null && empty.none === null && empty.toPayouts === null, empty.box);
     check("Stripe could not be asked about this account, and the screen says that it shows what was last known", empty.lastKnown === PAYOUT_WORDS.lastKnown);
-    check("the box has these parts and no other; the rules are the website's short lines, and Stripe paying her bank is said under it", Object.keys(empty.box ?? {}).sort().join(",") === "after,collect,disputes,last,owed,ready,rules,rulesFold,waiting,why" && empty.box?.disputes === null && empty.box?.rules.join("|") === [...earningsRuleLines(), W.afterHome].join("|") && empty.box.rulesFold === W.feesFold && empty.box.after === "");
+    check("the box has these parts and no other; the rules are the website's short lines, and Stripe paying her bank is said under it", Object.keys(empty.box ?? {}).sort().join(",") === "after,collect,disputes,last,owed,ready,readyFrom,readyLines,rules,rulesFold,waiting,why" && empty.box?.disputes === null && empty.box?.rules.join("|") === [...earningsRuleLines(), W.afterHome].join("|") && empty.box.rulesFold === W.feesFold && empty.box.after === "");
     const quarter = await callShare(nora, sam, { share: 25 });
     const small = await read(nora);
     check("exactly 25 cents ready: said as not more than the charge, and no button", flat(small.box?.ready) === "Ready to collect: $0.25 (from 1 call)" && flat(small.box?.why) === W.tooLittle && small.box?.collect === null, small.box);
@@ -411,8 +411,12 @@ async function main() {
     const readyCall = await callShare(maya, sam);
     const readyNow = await read(maya);
     check("a share that is ready: the caption counts the call, and the two amounts beside the button are the website's", flat(readyNow.box?.ready) === "Ready to collect: $12.38 (from 1 call)" && readyNow.box?.why === null && readyNow.box.collect?.words === collectWords({ ready: "$12.38", charge: "$0.25", sent: "$12.13", abroad: false }), readyNow.box?.collect);
-    check("the button comes with its number, its words, \"Not now\", and the sentence for a press with no answer", /^[0-9a-f-]{36}$/.test(readyNow.box?.collect?.id ?? "") && readyNow.box?.collect?.button === "Collect earnings" && readyNow.box.collect.no === "Not now" && readyNow.box.collect.notKnown === W.notConfirmedApp);
+    check("the button comes with its number, its words, the website's question with its two answers (plans/186), and the sentence for a press with no answer", /^[0-9a-f-]{36}$/.test(readyNow.box?.collect?.id ?? "") && readyNow.box?.collect?.button === "Collect earnings" && readyNow.box.collect.sure === "Collect $12.13?" && readyNow.box.collect.yes === "Yes, collect" && readyNow.box.collect.no === "Cancel" && readyNow.box.collect.notKnown === W.notConfirmedApp, readyNow.box?.collect);
     check("each reading draws a new number", (await read(maya)).box?.collect?.id !== readyNow.box?.collect?.id);
+    // For the box on her home screen (plans/186): the same sentence cut around what it is from, and the lines of what is ready.
+    check("the ready sentence comes cut around \"1 call\" as well, for the link on her home screen", JSON.stringify(readyNow.box?.readyFrom) === JSON.stringify({ stressed: "Ready to collect: $12.38", before: " (from ", things: "1 call", after: ")" }), readyNow.box?.readyFrom);
+    check("what is ready, line by line: the call with its start, her share, and the call's number to open its screen", readyNow.box?.readyLines?.length === 1 && flat(readyNow.box.readyLines[0].what) === `Call on ${when(readyCall.call.startsAt)}` && readyNow.box.readyLines[0].share === "$12.38" && readyNow.box.readyLines[0].callId === readyCall.call.id, readyNow.box?.readyLines);
+    check("with nothing ready: the amount alone, nothing to open, and no line", JSON.stringify(empty.box?.readyFrom) === JSON.stringify({ stressed: "Ready to collect: $0.00", before: "", things: "", after: "" }) && empty.box?.readyLines?.length === 0, empty.box?.readyFrom);
     check("reading wrote nothing down: no collection, and no note about the payout account", (await collectionsOf(maya)).length === 0 && (await settingsOf(maya)).payoutsCheckedAt === null);
 
     {
@@ -432,6 +436,7 @@ async function main() {
     const mixed = await read(maya);
     check("a tip ready, a contribution waiting and her calls: both totals count them", flat(mixed.box?.ready) === "Ready to collect: $17.38 (from 1 call and other earnings)" && flat(mixed.box?.waiting?.words) === "Not ready yet: $31.16", `${flat(mixed.box?.ready)} / ${flat(mixed.box?.waiting?.words)}`);
     check("what waits has the call's line and then one line \"Other earnings\" with its amount, always \"not ready yet\", with no day and nothing to open", lines(mixed).length === 2 && lines(mixed)[1] === "Other earnings, $18.78: not ready yet" && mixed.box?.waiting?.lines[1].callId === null && JSON.stringify(mixed.box.waiting.lines[1].words) === JSON.stringify(["Other earnings, $18.78: not ready yet"]), lines(mixed));
+    check("what is ready lists the call and then one line \"Other earnings\" with the tip's amount alone and nothing to open", mixed.box?.readyFrom?.things === "1 call and other earnings" && mixed.box.readyLines?.length === 2 && flat(mixed.box.readyLines[1].what) === "Other earnings" && mixed.box.readyLines[1].share === "$5.00" && mixed.box.readyLines[1].callId === null, mixed.box?.readyLines);
     check("the amount beside the button counts everything that is ready: one collection sends it all", mixed.box?.collect?.words === collectWords({ ready: "$17.38", charge: "$0.25", sent: "$17.13", abroad: false }), mixed.box?.collect?.words);
     await unknownAccount(tia, true);
     const onlyTip = await otherShare(tia, gil, { tipFor: await freeCall(tia, gil) }, { share: 700, readyAt: earlier });
@@ -583,6 +588,9 @@ async function main() {
       const [collection] = await collectionsOf(maya);
       const items = collection ? await db.select().from(schema.collectionItems).where(eq(schema.collectionItems.collectionId, collection.id)) : [];
       check("one collection was made under that number, by her and for her, and both shares were sent to the test payout account", (await collectionsOf(maya)).length === 1 && collection?.id === number && collection.startedBy === maya.id && collection.startedAs === "host" && items.length === 2 && (await paymentOf(realPayment.id)).transferStatus === "sent" && (await paymentOf(tipShare.id)).transferStatus === "sent", { items: items.length, call: (await paymentOf(realPayment.id)).transferStatus, tip: (await paymentOf(tipShare.id)).transferStatus });
+      // The box on her home screen (plans/186) shows no "My last collection": a press from there is answered with what the collection did.
+      const fromHome = await asApp(`${EARN}/collect`, { jar: maya.jar, body: { collectionId: number, from: "home" } });
+      check("the same press from her home screen is answered with what was sent, and starts nothing new", said(fromHome) === lastCollectionWords({ sentCents: total - 25, feeCents: 25, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host" }, money) && (await collectionsOf(maya)).length === 1, said(fromHome));
       const again = await press(maya, number);
       check("the same number sent twice is one collection: accepted again, and nothing new was started", said(again) === W.acceptedApp && (await collectionsOf(maya)).length === 1 && (await db.select().from(schema.collectionItems).where(eq(schema.collectionItems.collectionId, number))).length === 2, said(again));
       const afterwards = await read(maya);

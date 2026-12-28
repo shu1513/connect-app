@@ -1,5 +1,5 @@
 import type { AppEarnings } from "../../../src/lib/app-door/types";
-import { isEarnings, saidAfterPress, waitingFoldLabel, waitingFolds } from "./earnings-rules";
+import { homeCollectOf, isEarnings, saidAfterPress, waitingFoldLabel, waitingFolds } from "./earnings-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const NOT_KNOWN = 'We could not confirm what happened. Look at the time of "My last collection" below.';
@@ -118,5 +118,33 @@ describe("a long list of what is not ready yet", () => {
     expect(isEarnings({ ...earnings(), box: { ...whole, collect: { ...whole.collect!, sure: 3 } } })).toBe(false);
     expect(isEarnings({ ...earnings(), box: { ...whole, collect: { ...whole.collect!, yes: null } } })).toBe(false);
     for (const fold of [null, "Show", {}, { show: "Show all 30 lines" }, { show: "", hide: "Hide the list" }, { show: "Show all 30 lines", hide: 1 }]) expect(isEarnings({ ...earnings(), box: { ...whole, waiting: { ...whole.waiting!, fold } } })).toBe(false);
+  });
+});
+
+describe("the box on a host's home screen (plans/186)", () => {
+  const FROM = { stressed: "Ready to collect: $29.36", before: " (from ", things: "2 calls and other earnings", after: ")" };
+  const LINES = [
+    { what: ["Call on Sunday, November 29 at 1:00 PM EST"], share: "$12.38", callId: "call-1" },
+    { what: ["Other earnings"], share: "$16.98", callId: null },
+  ];
+
+  it("an answer with the cut sentence and the lines is whole; a broken one is treated as not reached", () => {
+    expect(isEarnings(earnings({ box: box({ readyFrom: FROM, readyLines: LINES }) }))).toBe(true);
+    // (A server from before sends neither.)
+    expect(isEarnings(earnings())).toBe(true);
+    expect(isEarnings(earnings({ box: box({ readyFrom: { ...FROM, stressed: "" } }) }))).toBe(false);
+    expect(isEarnings(earnings({ box: box({ readyFrom: { stressed: "Ready to collect: $29.36" } as never }) }))).toBe(false);
+    expect(isEarnings(earnings({ box: box({ readyLines: [{ ...LINES[0], share: "" }] }) }))).toBe(false);
+    expect(isEarnings(earnings({ box: box({ readyLines: [{ ...LINES[0], what: [] }] }) }))).toBe(false);
+    expect(isEarnings(earnings({ box: box({ readyLines: "none" as never }) }))).toBe(false);
+  });
+
+  it("there is a box only while a press would be taken, and only from a server that sends the cut sentence", () => {
+    const whole = earnings({ box: box({ readyFrom: FROM, readyLines: LINES }) });
+    expect(homeCollectOf(whole)).toEqual({ from: FROM, collect: whole.box!.collect });
+    expect(homeCollectOf(earnings({ box: box({ readyFrom: FROM, collect: null }) }))).toBeNull();
+    expect(homeCollectOf(earnings())).toBeNull();
+    expect(homeCollectOf(earnings({ box: null, none: "To host paid calls, set up a payout account." }))).toBeNull();
+    expect(homeCollectOf(null)).toBeNull();
   });
 });

@@ -15,11 +15,13 @@ import { db } from "@/db";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { HOME_COUNTRY, hostCountryName } from "@/lib/profiles/countries";
 import { words } from "@/words/areas";
+import { formatMoney } from "./access";
 import { placeToCollect, wouldCollect, type Earning } from "./collect";
 import { AT_CONNECT } from "./collect-place";
 import { onePlaceSaid } from "./earnings-lines";
 import { placeAccountReady } from "./hosts";
 import { lookAtOwnAccount } from "./own-account-collect";
+import { ownMoneyText } from "./own-money";
 import { accountOfPlace } from "./place";
 
 export type CollectPreview = {
@@ -43,6 +45,15 @@ export type CollectPreview = {
  * nothing ready, it is what is shown. `language`: the reader's, for that one sentence (plans/171, piece 3i); English
  * for a check that hands none.
  */
+/**
+ * What a press would bring her, where it is known to the cent: the question names it ("Collect $29.11?", plans/186).
+ * Null where it is only "about" (a host paid in her own name, whose amount Stripe converts): the question is then
+ * "Are you sure?".
+ */
+export function getsExactly(would: NonNullable<CollectPreview["would"]>): string | null {
+  return would.own ? (would.own.exact ? ownMoneyText(would.own.paid) : null) : formatMoney(would.sendCents, would.currency);
+}
+
 export async function previewOfCollection(hostId: string, ready: Earning[], linked: { payoutsReady: boolean; abroad: boolean; ownAccount: boolean }, language: Language = ENGLISH): Promise<CollectPreview> {
   const first = placeToCollect(ready);
   if (!first) return { shares: ready, would: wouldCollect(ready), ...linked, onePlace: null };

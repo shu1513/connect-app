@@ -3035,6 +3035,13 @@ export type AppHostingPayoutsStart = { url: string | null };
 export type AppEarningsLine = { words: AppPart[]; callId: string | null; dispute: AppDisputeLink | null };
 
 /**
+ * One line of what is ready to collect (plans/186-collect-on-home.md, the apps): what the money is for ("Call on …"),
+ * her share, and the call whose screen the line opens. No person is named, as nowhere in a host's earnings in the
+ * apps. Money that is not a call's or a member's is one line together, "Other earnings", with its amount alone.
+ */
+export type AppReadyLine = { what: AppPart[]; share: string; callId: string | null };
+
+/**
  * What the website's earnings box tells a host, for the app's screen "My earnings". Every amount
  * is a true total and every sentence is the server's: the app holds no rule about money.
  *
@@ -3062,6 +3069,13 @@ export type AppEarnings = {
     /** The button the rules are folded behind (21 December 2026). A server from before sends none: the rules then stand open. */
     rulesFold?: string;
     ready: AppPart[];
+    /**
+     * For the box on her home screen and the screen of what is ready (plans/186-collect-on-home.md): the sentence of
+     * `ready` cut around what the money is from ("Ready to collect: $94.50" | " (from " | "2 calls" | ")"), which is
+     * the way to that screen, and the screen's lines. Left out by a server from before it: the home screen then has no box.
+     */
+    readyFrom?: { stressed: string; before: string; things: string; after: string };
+    readyLines?: AppReadyLine[];
     why: AppPart[] | null;
     /**
      * `sure` and `yes`: the question the app asks once more after a press, and its "yes" (plans/171, piece 3i:

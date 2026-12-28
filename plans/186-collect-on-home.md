@@ -62,6 +62,36 @@ places behave alike. Until now the website collected on the first press; only th
 - Real check: `scripts/home-collect-check.ts` (a hidden Chrome on the running app; with `--payouts` it
   collects real test money through Stripe's test area).
 
+## The phone apps (the second change)
+
+The same on the apps' home screen, right after her calendar and before "Last 30 days":
+
+- The box: "Ready to collect: $94.50 (from 2 calls)", what a press would send, "Collect earnings". Only
+  while a press would be taken. `mobile/src/home/collect.tsx`, asked for by `mobile/src/home/use-collect.ts`
+  when the home screen comes to the front (its own question, as her numbers are: the screen does not
+  wait for it). It asks for the answer of "My earnings", so the box and that screen always agree.
+- "2 calls" opens a new screen, `mobile/src/app/hosting/ready.tsx`, headed "Ready to collect: $94.50":
+  each call with its time and her share, and the way to the call's own screen; "My calls" at the bottom.
+- A press asks the website's question, in the box: "Collect $94.25?", "Yes, collect", "Cancel". The
+  apps' screen "My earnings" asks the same now (it said "Are you sure?", "Yes: Collect earnings", "Not
+  now"). The three sentences moved from the website's own words to the ones both read (the area
+  "earnings-terms").
+- After "Yes, collect", where the box was: "$94.25 sent to your Stripe payout account, after the $0.25
+  payout fee.", with the way to "My earnings".
+
+The server (`src/lib/app-door/earnings.ts`) sends two new parts with the earnings answer: the ready
+sentence cut around what it is from (`readyFrom`), and the lines of what is ready (`readyLines`, written
+by `readyShown` in `earnings-shown.ts`). A press from the home screen says so (`from: "home"`) and is
+answered with what the collection did. An app from before reads none of it; a server from before sends
+none of it, and the home screen then has no box.
+
+As everywhere in the apps, a tip or a contribution is never named: such money is one line, "Other
+earnings", with its amount alone. No person is named on the list either (a host's earnings in the apps
+name nobody); the call's own screen says who it was with.
+
+Looked at on the iPhone simulator against a private database: the box, the list, a call's screen from
+it, the question, "Cancel", and a real collection of test money through Stripe's test area.
+
 ## The builder's own choices (not the founder's words)
 
 - The wording "Collect $94.25?", "Yes, collect", "Cancel" (shown to him in the pictures).
@@ -77,6 +107,9 @@ places behave alike. Until now the website collected on the first press; only th
 - The line about the fee reads "payout fee": the fee was renamed on the same day by another change
   (#747). The pictures still said "collection charge".
 - The half second before "Yes, collect" can be pressed.
+- In the apps: the list names no person, the notice after a press has a link "My earnings", and the apps
+  show no green box (the app's ordinary notice). The apps have no half-second wait: the question pushes
+  "Yes, collect" to another place than the first button.
 - A press counts only for the host the form was drawn for (`src/lib/payments/press-mark.ts`): a form left
   open in one tab collects nothing for someone else who signed in in another (found by Astra).
 - Home says what a collection did for ten minutes; after that the same address shows nothing. A payment
@@ -85,8 +118,6 @@ places behave alike. Until now the website collected on the first press; only th
 
 ## What is not built, and why
 
-- **The phone apps.** They come as the next change: the same box on the apps' Home, and the list of what
-  is ready. The apps already ask "Are you sure?" before collecting.
 - **Refusing a press when the amount changed since the page was drawn** (Astra's point). For US dollars a
   press collects what is ready at that moment, as the earnings box always did; the line afterwards says
   what was really sent. For payments in her own money the exact figures already go back with the press

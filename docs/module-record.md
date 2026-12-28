@@ -26995,3 +26995,21 @@ choices listed.
   The real check then passed again: 20 checks.
 - **Not built, with the reasons in the plan**: the phone apps (the next change), refusing a press when the
   amount changed, translations.
+
+## "Collect earnings" on a host's home screen in the phone apps (plan 186, the second change; 28 December 2026)
+
+The website's box (above), in the apps. Plan: `plans/186-collect-on-home.md`, the part "The phone apps".
+
+- **The server.** `earningsFor` (`src/lib/app-door/earnings.ts`) sends `readyFrom` (the ready sentence cut around
+  what it is from) and `readyLines` (what is ready, line by line: `readyShown` in `earnings-shown.ts`, which names
+  calls and members' months and puts everything else into one line "Other earnings"). `collectFor` answers a press
+  from the home screen (`from: "home"`) with what the collection did. No new address.
+- **One question everywhere.** "Collect {amount}?", "Yes, collect" and "Cancel" moved from the area "earnings-web"
+  to "earnings-terms" (`earnings-box-words.ts`); `getsExactly` (`collect-preview.ts`) says what she gets to the
+  cent, for the website's form and for the apps. The apps' "My earnings" asks the same question now.
+- **The apps.** `mobile/src/home/use-collect.ts` and `collect.tsx` (the box), `mobile/src/app/hosting/ready.tsx`
+  (the list), `homeCollectOf` and the checks of the two new parts in `mobile/src/lib/earnings-rules.ts`.
+- **Checked.** `scripts/app-earnings-check.ts --payouts`: 71 checks, with the new parts and the press from the
+  home screen. `scripts/home-collect-check.ts --payouts` again: 20 checks. A look on the iPhone simulator, with a
+  real collection of test money. Found on that look and fixed: the answer after a press said "What was sent is
+  shown below", which is true on "My earnings" and not on the home screen.

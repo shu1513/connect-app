@@ -20,6 +20,9 @@ const isTexts = (value: unknown): value is string[] => Array.isArray(value) && v
 const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(value) && ("bold" in value ? isText(value.bold) : isText(value.time) && !Number.isNaN(Date.parse(value.time))));
 const isSentence = (value: unknown): value is AppPart[] => Array.isArray(value) && value.every(isPart);
 
+const isReadyFrom = (value: unknown): boolean => isThing(value) && isText(value.stressed) && value.stressed !== "" && isText(value.before) && isText(value.things) && isText(value.after);
+const isReadyLine = (value: unknown): boolean => isThing(value) && isSentence(value.what) && value.what.length > 0 && isText(value.share) && value.share !== "" && isTextOrNull(value.callId);
+
 /** Whether the server's answer about a host's earnings is whole: either the sentence for "no earnings box", or the box. Anything else is treated as not reached. */
 export function isEarnings(value: unknown): value is AppEarnings {
   if (!isThing(value) || !isText(value.title) || !isTextOrNull(value.lastKnown) || !isTextOrNull(value.none) || !isTextOrNull(value.toPayouts) || !isTextOrNull(value.statement)) return false;
@@ -28,6 +31,8 @@ export function isEarnings(value: unknown): value is AppEarnings {
   if (box === null) return isText(value.none) && value.none !== "";
   if (value.none !== null || !isThing(box)) return false;
   if (!isTexts(box.rules) || !(box.rulesFold === undefined || isText(box.rulesFold)) || !isSentence(box.ready) || box.ready.length === 0 || !(box.why === null || isSentence(box.why)) || !(box.last === null || isSentence(box.last)) || !(box.owed === null || isOwedList(box.owed)) || !(box.disputes === null || isDisputeList(box.disputes)) || !isText(box.after)) return false;
+  // The ready amount cut around what it is from, and the lines of what is ready (plans/186). A server from before sends neither.
+  if (!(box.readyFrom === undefined || isReadyFrom(box.readyFrom)) || !(box.readyLines === undefined || (Array.isArray(box.readyLines) && box.readyLines.every(isReadyLine)))) return false;
   const { collect, waiting } = box;
   // A button is only drawn with everything it needs: its number, its sentence, both answers' words, and what to say when no answer comes.
   if (collect !== null && !(isThing(collect) && isText(collect.id) && collect.id !== "" && isText(collect.words) && collect.words !== "" && isText(collect.button) && isText(collect.no) && isText(collect.notKnown) && collect.notKnown !== "")) return false;
@@ -67,4 +72,16 @@ export const waitingFoldLabel = (open: boolean, fold: { show: string; hide: stri
 export function saidAfterPress(answer: Answer<{ said?: unknown }>, notKnown: string): string {
   if (answer.ok) return isText(answer.data?.said) && answer.data.said !== "" ? answer.data.said : notKnown;
   return answer.code === "unreachable" ? notKnown : answer.message;
+}
+
+type Box = NonNullable<AppEarnings["box"]>;
+
+/**
+ * What the box on a host's home screen shows (plans/186-collect-on-home.md): the ready amount with the way to
+ * what it is from, and the button. Only while a press would be taken (the server then sends the button), and only
+ * from a server that sends the cut sentence. In every other case the home screen has no box.
+ */
+export function homeCollectOf(answer: AppEarnings | null): { from: NonNullable<Box["readyFrom"]>; collect: NonNullable<Box["collect"]> } | null {
+  const box = answer?.box;
+  return box?.collect && box.readyFrom ? { from: box.readyFrom, collect: box.collect } : null;
 }
