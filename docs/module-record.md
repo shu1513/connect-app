@@ -26662,3 +26662,32 @@ Nothing changes for anyone yet: every host's price is in US dollars while the fo
   account as a press does (`collect-preview.ts`, `lookAtOwnAccount`): money missing there after a take-back
   is taken off what the page says the bank is paid, with one more sentence (`collectOwnMoneyKept`). Both
   sentences are my wording. For part 14: the helper must run this code before the switch is opened.
+
+## Refunds, disputes and money owed in the host's own money (plan 182, part 10; 28 December 2026)
+
+- **What it is.** Every amount of a refund, a bank dispute, a take-back and a line "owed by hand" is written
+  in the money of its payment. Nothing visible changes while the founder's switch is closed: no payment is in
+  another money than US dollars.
+- **Words.** `call-page/refund-words.ts` (the refund box; new keys `partialFieldAud`, `dollarsAud`,
+  `giveBackLabelAud`, `refundLabelAud` in `home/refund-words.ts`, `giveBackAud` in
+  `contributions/tip-words.ts`), `refunds/rules.ts`, `give-back.ts`, `email-words.ts`, `emails.ts`,
+  `payments/founder-refund.ts`, `admin/refund-record.ts`, `admin/levels.ts`, the staff pages under
+  `src/app/admin/`, `disputes/record.ts`, `proof.ts`, `takeback-words.ts` (`amountsWritten`,
+  `typedMoneyName`), the dispute and take-back pages, the app's doors for disputes and owed money.
+  `home/money.ts` has `moneyNameOf` ("Australian dollars").
+- **Rules.** `disputes/owed-by-hand.ts`: `writeOwedByHand` needs a `currency`. `takeback-rules.ts`:
+  `ownBeside` (no second amount when the payment's money is the host's), `ownAmountToTake` with `sameMoney`
+  (exactly the cents owed), `inHostsMoney`, `bankInOtherMoney`. `disputes/rules.ts`: `planFor` and `canChoose`
+  take the dispute's `currency`; a compliance dispute not in US dollars is "leave". `takeback.ts`: a lost
+  dispute whose amount is in another currency than the payment is left alone and the founders are told once
+  (`tellOfOtherMoney`).
+- **My choices** (the plan says why): a refund after collecting stays Connect's alone, with the notice and the
+  14 days; the support limit is 100.00 in the payment's own money; a compliance dispute in another money is
+  never fought by the app; one new email to the founders for a dispute in another currency than its charge.
+- **Checked.** Unit tests; `scripts/own-currency-check.ts` section 12 in Stripe's test mode (a refund before
+  collecting, a refund after collecting with its take-back of exactly A$131.09, and the earnings page that
+  then says what is kept back). The older checks for these flows were run again: `app-refunds-check.ts`, `disputes-check.ts`, `dispute-answers-check.ts`, `dispute-takeback-check.ts`, `app-disputes-check.ts`, `owed-check.ts`, `app-owed-check.ts`, `pay-back-by-hand-check.ts`, `host-way-call-check.ts`, `tip-check.ts`, and on a copy of the usual US test database `refunds-check.ts` and `admin-levels-check.ts`. (`dispute-answers-check.ts` had fallen behind plans 133 and 134 in one count of its own, and was brought up to date.)
+- **Not built**, with the reasons in the plan: Stripe's dispute fee in the books; a lost dispute in Australian
+  dollars run against Stripe; fields for a money without cents; the host's sentence about a compliance
+  dispute; the founder's totals across hosts (part 12).
+

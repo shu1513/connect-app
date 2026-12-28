@@ -8608,6 +8608,18 @@ Nothing changes until the plan is built, and the agreements stay as they are unt
     Agreement name the percentage for each currency, or is "Stripe's charge for a payment to your bank,
     shown before you confirm" enough? And is a charge that can be a cent more than Stripe's bill (the
     rounding up) fine when it is said this way?
+15. Refunds, disputes and money owed as built (plan 182, part 10). Every amount is in the currency of its
+    payment. Four things are my own choices and not the founder's words, for the lawyer to look at:
+    (a) A refund Creator Blvd gives AFTER a host collected is paid by Creator Blvd alone, and the host
+    gets the usual notice and 14 days before the amount is taken back from her Stripe account, also when
+    her price is in her own currency (Stripe could take it at once, with no notice; not chosen). (b) The
+    support staff may give back up to 100.00 of one payment in that payment's own currency (100.00
+    Australian dollars, not the worth of 100 US dollars). (c) A dispute about a card network's own rules
+    is never fought by the app when it is not in US dollars, whatever its amount; the Host Agreement's
+    words about which disputes are fought should not promise more. (d) When a bank's figure for a lost
+    dispute is in another currency than the charge, the app takes nothing from the host by itself and a
+    person settles it by hand, with Stripe's figures; does the Host Agreement's take-back clause cover
+    an amount worked out by hand in that case?
 
 ## 131. "Business or private" is one short line now, and what a check of the law found (new, 27 December 2026; the founder's decision; built on the website and in the phone apps)
 
