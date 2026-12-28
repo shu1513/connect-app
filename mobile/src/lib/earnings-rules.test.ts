@@ -5,7 +5,7 @@ import { APP_NAME } from "../../../src/lib/home/app-name";
 const NOT_KNOWN = 'We could not confirm what happened. Look at the time of "My last collection" below.';
 type Box = NonNullable<AppEarnings["box"]>;
 const box = (over: Partial<Box> = {}): Box => ({
-  rules: ["Collect your earnings with the button below, once every 24 hours."],
+  rules: ["The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund."],
   ready: [{ bold: "Ready to collect: $29.36" }, " (from 2 calls and other earnings)"],
   why: null,
   collect: { id: "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a11", words: "$29.36, less the $0.25 collection charge: $29.11 will be sent to your Stripe payout account. Stripe then pays your bank.", button: "Collect earnings", no: "Not now", notKnown: NOT_KNOWN },
@@ -86,7 +86,7 @@ describe("a host's earnings in the app", () => {
 
   it("after a press: the server's sentence when it answered, and \"not known\" when nothing readable came back", () => {
     expect(saidAfterPress({ ok: true, data: { said: "Your collection was accepted. What was sent is shown below." } }, NOT_KNOWN)).toBe("Your collection was accepted. What was sent is shown below.");
-    expect(saidAfterPress({ ok: false, code: "not_valid", message: "Earnings were already collected in the last 24 hours. Nothing was sent and no charge was taken." }, NOT_KNOWN)).toBe("Earnings were already collected in the last 24 hours. Nothing was sent and no charge was taken.");
+    expect(saidAfterPress({ ok: false, code: "not_valid", message: "Nothing is ready to collect right now. Nothing was sent and no charge was taken." }, NOT_KNOWN)).toBe("Nothing is ready to collect right now. Nothing was sent and no charge was taken.");
     // No answer, or one that says nothing: the press may have been taken. Never "collected", never "try again".
     expect(saidAfterPress({ ok: false, code: "unreachable", message: `We could not reach ${APP_NAME}. Please try again.` }, NOT_KNOWN)).toBe(NOT_KNOWN);
     expect(saidAfterPress({ ok: true, data: {} }, NOT_KNOWN)).toBe(NOT_KNOWN);

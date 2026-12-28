@@ -29,12 +29,12 @@ describe("a host's earnings, as the website and the app both say them", () => {
     // (The heading is the Hosting screen's row in the apps: the sentence stands once.)
     expect(HOSTING_FRAME_WORDS.app.earnings).toBe("My earnings");
     expect(EARNINGS_WORDS.rules).toBe(
-      `Collect once every 24 hours. The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. Each collection costs 25 cents, which is Stripe's charge.`,
+      `The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. Each collection costs 25 cents, which is Stripe's charge.`,
     );
     expect(EARNINGS_WORDS.rulesAbroad).toBe("Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.");
     expect(TERMS.tooLittle).toBe("That is not more than the 25-cent collection charge, so there is nothing to collect yet.");
     expect(TERMS.payoutNotReady).toBe("Your payout account at Stripe is not ready yet (see above). Once it is, you can collect this.");
-    expect([drawn(TERMS.collectAgain), TERMS.collectButton, drawn(BOX.lastHead)]).toEqual(["You can collect again from [t].", "Collect earnings", "My last collection, on [t]:"]);
+    expect([TERMS.collectButton, drawn(BOX.lastHead)]).toEqual(["Collect earnings", "My last collection, on [t]:"]);
     expect([drawn(BOX.call), drawn(BOX.callAdded), BOX.expired, drawn(BOX.expiredTo), BOX.from.expired]).toEqual(["Call on [t]", "Call on [t] (added time)", "Expired member time", "Expired member time, month to [t]", "expired member time"]);
     expect([BOX.month, drawn(BOX.monthTo), BOX.from.months]).toEqual(["A member's month", "A member's month, month to [t]", "member months"]);
     // A whole line of what is not ready, as the box and the app both write it.
@@ -60,11 +60,12 @@ describe("a host's earnings, as the website and the app both say them", () => {
 
   it("what a press answers on the website, to the letter", () => {
     expect(TERMS.accepted).toBe('Your collection was accepted. What was sent is shown under "Getting paid".');
-    expect(EARNINGS_IN_ENGLISH.refused(COLLECT_REFUSALS.tooSoon)).toBe("Earnings were already collected in the last 24 hours. Nothing was sent and no charge was taken.");
+    expect(EARNINGS_IN_ENGLISH.refused(COLLECT_REFUSALS.nothing)).toBe("Nothing is ready to collect right now. Nothing was sent and no charge was taken.");
+    // No 24 hours between two collections (the founder, 28 December 2026): no sentence refuses a press for coming too soon.
+    expect(JSON.stringify([COLLECT_REFUSALS, TERMS])).not.toMatch(/24 hours later|once every 24|in the last 24 hours|collect again/i);
     expect(TERMS.notConfirmed).toBe('We could not confirm what happened. Look under "Getting paid": if a collection is shown there, it was made and you do not need to press again.');
     expect(COLLECT_REFUSALS).toEqual({
       payout: "The payout account at Stripe is not ready yet, so nothing can be collected.",
-      tooSoon: "Earnings were already collected in the last 24 hours.",
       nothing: "Nothing is ready to collect right now.",
       tooLittle: "What is ready is not more than the 25-cent collection charge, so there is nothing to collect yet.",
       tooLittleForCharge: "What is ready is not more than the collection charge, so there is nothing to collect yet.",
@@ -138,7 +139,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
     const box = readFileSync("src/app/host/earnings.tsx", "utf8");
     expect(box).toContain('earningsSaidIn(language, { said: words(language, "earnings-web"), english: EARNINGS_WEB_WORDS })');
     expect(box).toContain('words(language, "hosting").app.earnings');
-    for (const key of ["payoutNotReady", "collectAgain", "collectButton"]) expect(box, key).toContain(`terms.${key}`);
+    for (const key of ["payoutNotReady", "collectButton"]) expect(box, key).toContain(`terms.${key}`);
     // (How her bank is paid, under the box, is chosen in one place for the website and the apps: plans/182, part 14.)
     expect(box).toContain("said.after(abroad, ownAccount, moneysShown(earnings, collection?.last))");
     expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("said.after(abroad, ownAccount, moneysShown(earnings, collection?.last))");
@@ -159,7 +160,6 @@ describe("a host's earnings, as the website and the app both say them", () => {
     for (const read of ["paid.off", "paid.notStarted", "paid.needsProfileApp", "paid.lastKnown", "rulesFold: paid.feesFold"]) expect(readFileSync("src/lib/app-door/earnings.ts", "utf8"), read).toContain(read);
     // Behind its button the rules are short lines, one sentence each, and nothing is left out of them.
     expect(earningsRuleLines()).toEqual([
-      "Collect once every 24 hours.",
       "The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund.",
       `The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents.`,
       "A card from outside the United States costs another 1.5%.",
@@ -238,9 +238,9 @@ describe("a host's earnings, as the website and the app both say them", () => {
 
   it("the one sentence for a host who changed her country and has earnings ready in two places (plan 83, part 3, piece 3b)", () => {
     // Tom moved from London to Sydney: his London earnings are with Connect, and this collection sends those.
-    expect(onePlaceWords(null)).toBe(`Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that ${APP_NAME} holds for you. You can collect the rest 24 hours later.`);
+    expect(onePlaceWords(null)).toBe(`Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that ${APP_NAME} holds for you. You can collect the rest separately.`);
     // Mia moved from Sydney to London: her Sydney earnings are in her Australian Stripe account, and this collection pays those out.
-    expect(onePlaceWords("Australia")).toBe("Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in Australia. You can collect the rest 24 hours later.");
+    expect(onePlaceWords("Australia")).toBe("Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in Australia. You can collect the rest separately.");
   });
 
   it("the files of sentences the app's door reads hold nothing about a project, a contribution, a diary or a tip: no sentence, no piece, no note", () => {

@@ -84,7 +84,6 @@ export const EARNINGS_TERMS = {
    * A host who is paid through the site's own account reads the first two.
    */
   rules: {
-    often: "Collect once every 24 hours.",
     ready: "The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund.",
     /**
      * In place of the line above, with the two lines after it, for a host who is paid in the host's own name
@@ -120,7 +119,6 @@ export const EARNINGS_TERMS = {
   payoutNotReady: "Your payout account at Stripe is not ready yet (see above). Once it is, you can collect this.",
   /** In the apps. */
   payoutNotReadyApp: "Your payout account at Stripe is not ready yet. Once it is, you can collect this.",
-  collectAgain: "You can collect again from <when></when>.",
 
   // Beside the button: what a press sends, each amount written out ("$29.36"). She accepts the charge by pressing.
   collect: "{sent} to your Stripe account after the {charge} collection charge.",
@@ -143,9 +141,9 @@ export const EARNINGS_TERMS = {
    * For a host who changed her country and has earnings ready in more than one place (plan 83, part 3, piece 3b):
    * one more sentence beside the button. This collection pays from her own Stripe account in `{country}`.
    */
-  onePlaceOwnAccount: "Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in {country}. You can collect the rest 24 hours later.",
+  onePlaceOwnAccount: "Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in {country}. You can collect the rest separately.",
   /** The same when this collection sends what the site holds for her. */
-  onePlaceHeld: "Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that {app} holds for you. You can collect the rest 24 hours later.",
+  onePlaceHeld: "Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that {app} holds for you. You can collect the rest separately.",
   collectButton: "Collect earnings",
   /** In the apps the press is asked once more, under the same sentence with its amounts. */
   sure: "Are you sure?",

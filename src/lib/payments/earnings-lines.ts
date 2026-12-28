@@ -230,14 +230,14 @@ export function earningsLines(words: EarningsWords, language: Language) {
     startedByApp: (ownAccount: boolean): string => (ownAccount ? say(terms.last.startedByAppOwnAccount, { app: APP_NAME, days: OWN_ACCOUNT_SEND_AFTER_DAYS }, language) : say(terms.last.startedByApp, { app: APP_NAME }, language)),
 
     /**
-     * The rules as short lines, one sentence each: when her money is ready and how often she can collect, then
+     * The rules as short lines, one sentence each: when her money is ready, then
      * the fee. A host with a view of her own (plans/78, piece 2a) is paid in her own name, and reads when her
      * money is ready that way. The fee's own sentences are those of her country, one a line, as the area
      * "fee-terms" has them for this reader (./fee-parts.ts).
      */
     rules(view?: FeeWordsView): string[] {
       const { rules } = terms;
-      const head = view ? [rules.often, rules.readyOwnAccount, rules.stripeDays, rules.memberMonth] : [rules.often, rules.ready];
+      const head = view ? [rules.readyOwnAccount, rules.stripeDays, rules.memberMonth] : [rules.ready];
       return [...head, ...feeRuleLinesSaid(words.fee, view, language)];
     },
     /**
