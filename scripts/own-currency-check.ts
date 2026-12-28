@@ -677,6 +677,632 @@ async function main() {
         }
       }
 
+      // ---- What sections 15 and 16 share. Section 15 (part 14) stands in two blocks, each where the state it needs
+      // exists: "15a" here, while Tom's price is in Australian dollars, and "15b" after section 14, when he has both
+      // moneys. Section 16 stands here too: its journeys need his Australian price.
+      const http = await import("node:http");
+      const { createHmac: hmacOf } = await import("node:crypto");
+      const { TERMS_VERSION: termsToday } = await import("../src/lib/terms");
+      const { APP_HEADER, SIGN_IN_HEADER } = await import("../src/lib/app-door/rules");
+      const { APP_NAME: appName } = await import("../src/lib/home/app-name");
+      const N = await import("../src/lib/booking/now");
+      const { payAfterChecks } = await import("../src/lib/booking/pay-after");
+      const { PAY_AFTER_CARD_VERSION } = await import("../src/lib/booking/rules");
+      const { settleFinishedCalls } = await import("../src/lib/payments/jobs");
+      // The running website, read as a person would get it. Only with "--app=" and the address of a website that runs
+      // on this same database (as in section 14, step 8). Pretended: each sign-in, written straight into the database
+      // with the cookie the website would have set for it (the website signs it with its own secret, from .env.local).
+      const siteAt = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "");
+      const cookieSecret = process.env.BETTER_AUTH_SECRET;
+      const canRead = Boolean(siteAt && cookieSecret);
+      const signIns = new Map<string, string>();
+      /** One sign-in for a person, as the cookie's name and value: the website reads it as a cookie, the app's door in the app's own header. */
+      const signInOf = async (userId: string) => {
+        const kept = signIns.get(userId);
+        if (kept) return kept;
+        const token = `occ-${randomUUID()}`;
+        await db.insert(schema.session).values({ id: `occ-${randomUUID()}`, token, userId, expiresAt: new Date(Date.now() + 120 * MIN) });
+        const pair = `better-auth.session_token=${encodeURIComponent(`${token}.${hmacOf("sha256", cookieSecret!).update(token).digest("base64")}`)}`;
+        signIns.set(userId, pair);
+        return pair;
+      };
+      /** A page's words as a person reads them (as scripts/admin-menu-check.ts reads them). */
+      const wordsOf = (html: string) =>
+        html
+          .replace(/<script[\s\S]*?<\/script>/g, " ")
+          .replace(/<!--.*?-->/g, "")
+          .replace(/<[^>]+>/g, " ")
+          .replace(/&quot;/g, '"')
+          .replace(/&#x27;/g, "'")
+          .replace(/&amp;/g, "&")
+          .replace(/\s+/g, " ");
+      /** A page of the running website, as this person (or as nobody). A first answer that is a fault of the server is asked for once more. */
+      const pageFor = async (userId: string | null, path: string) => {
+        const headers = userId ? { cookie: await signInOf(userId) } : undefined;
+        for (let again = 0; ; again++) {
+          const reply = await fetch(`${siteAt}${path}`, { headers, redirect: "manual" });
+          const text = await reply.text();
+          if (reply.status < 500 || again > 0) return { status: reply.status, text, said: wordsOf(text), to: reply.headers.get("location") };
+          await new Promise((resolve) => setTimeout(resolve, 5000));
+        }
+      };
+      /**
+       * One request the way a copy of the phone app sends it: its own mark ("ios 1.1.0") and its sign-in in the app's
+       * own header, and nothing else. (The usual `fetch` of this tool adds a browser's marks, which the door refuses:
+       * scripts/app-disputes-check.ts.)
+       */
+      const asApp = async (userId: string, path: string, copy: string) => {
+        const signIn = await signInOf(userId);
+        const once = () =>
+          new Promise<{ status: number; code: string | null; json: Record<string, unknown> | null }>((resolve, reject) => {
+            const request = http.request(new URL(`${siteAt}${path}`), { method: "GET", headers: { [APP_HEADER]: copy, [SIGN_IN_HEADER]: signIn }, signal: AbortSignal.timeout(120_000) }, (response) => {
+              const chunks: Buffer[] = [];
+              response.on("error", reject);
+              response.on("data", (chunk: Buffer) => chunks.push(chunk));
+              response.on("end", () => {
+                let json: Record<string, unknown> | null = null;
+                try {
+                  json = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+                } catch {
+                  // not JSON
+                }
+                const error = json?.error as { code?: string } | undefined;
+                resolve({ status: response.statusCode ?? 0, code: error?.code ?? null, json });
+              });
+            });
+            request.on("error", reject);
+            request.end();
+          });
+        const first = await once();
+        if (first.status < 500) return first;
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        return once();
+      };
+      /** Pretended while `work` runs: these people have today's general terms on their line, as someone the website lets in. Put back afterwards. */
+      const welcomed = async <T>(people: string[], work: () => Promise<T>): Promise<T> => {
+        await db.update(schema.user).set({ termsVersion: termsToday }).where(inArray(schema.user.id, people));
+        try {
+          return await work();
+        } finally {
+          await db.update(schema.user).set({ termsVersion: TERMS_VERSION }).where(inArray(schema.user.id, people));
+        }
+      };
+      /** Every word of an answer of the app's door, in its order: the parts of one sentence joined as they are read. */
+      const allWords = (value: unknown): string =>
+        typeof value === "string" ? value : Array.isArray(value) ? value.map(allWords).join("") : value && typeof value === "object" ? ("bold" in value ? String((value as { bold: unknown }).bold) : Object.values(value).map(allWords).join(" ")) : "";
+      const emailOf = async (key: string) => (await db.select({ to: schema.emailOutbox.to, subject: schema.emailOutbox.subject, text: schema.emailOutbox.body }).from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, key)))[0];
+      const noDollarAlone = (said: string) => !/(^|[^A])\$\d/.test(said);
+      const callNowOf = async (id: string) => (await db.select().from(schema.calls).where(eq(schema.calls.id, id)))[0];
+      const paymentNow = async (id: string) => (await db.select().from(schema.payments).where(eq(schema.payments.id, id)))[0];
+      /** The payments of a call, in the order of the minutes they pay for. */
+      const stretchesOf = async (callId: string) => (await db.select().from(schema.payments).where(eq(schema.payments.callId, callId))).sort((a, b) => a.coversFrom.getTime() - b.coversFrom.getTime());
+      /** The video service's messages, written by hand (they do not reach this computer): one connection of each person. */
+      const videoSaid = (call: { id: string }, who: string, type: "participant_joined" | "participant_left", at: Date) =>
+        db.insert(schema.attendanceEvents).values({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type, roomSessionId: "RM_owncurrency", participantIdentity: who, participantSessionId: `PA_${who.slice(-6)}_${call.id.slice(0, 6)}`, providerTime: at, payload: "{}" });
+      /**
+       * A call now with Tom, which has no length and is paid for afterwards (plans/85), asked for at `t` in Australian
+       * dollars and accepted 40 seconds later, as scripts/pay-after-check.ts plays it: Tom is available now, the card
+       * is typed, and his page kept sending its sign of life. `t` is a made-up time on which Tom has nothing.
+       */
+      const callNow = async (customerId: string, t: Date, card: string) => {
+        await N.setAvailableNow({ hostId: tom, on: true, now: t });
+        const { booking } = await B.askNow({ customer: { id: customerId, name: "Mia of the check", email: `${customerId}@example.test` }, hostId: tom, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: 7000, cardTermsVersion: PAY_AFTER_CARD_VERSION, currency: "aud" }, now: t });
+        const [asked] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, booking.id));
+        await stripe().setupIntents.confirm(asked.stripeSetupIntentId!, { payment_method: card, return_url: "https://example.com/return" });
+        const sent = await B.finishCardStep({ bookingId: booking.id, customerId, now: t });
+        const acceptedAt = new Date(t.getTime() + 40_000);
+        await db.update(schema.hostCalendars).set({ availableSeenAt: acceptedAt }).where(eq(schema.hostCalendars.userId, tom));
+        const { callId } = await B.accept({ bookingId: sent.id, hostId: tom, now: acceptedAt });
+        return { bookingId: sent.id, sent, call: await callNowOf(callId) };
+      };
+      /** The helper's look at one such call during it, at this moment (its own clock too, so that the made-up time holds throughout). */
+      const lookAt = (call: { id: string }, at: Date) => payAfterChecks(at, { onlyCallId: call.id, clock: () => at });
+      /** The moment the helper asks the bank for the stretch that ends then: a little inside its last 150 seconds. */
+      const askMoment = (endsAt: Date) => new Date(endsAt.getTime() - 140_000);
+      /** Tom's calendar as it stood, for what "available now" writes on it: put back after the calls now of this run. */
+      const calendarOf = async (id: string) => (await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, id)))[0];
+      const calendarBack = async (was: Awaited<ReturnType<typeof calendarOf>>) =>
+        db.update(schema.hostCalendars).set({ availableUntil: was.availableUntil, availableSeenAt: was.availableSeenAt, availablePeriod: was.availablePeriod, availablePlace: was.availablePlace, announceAt: was.announceAt, againAfterCall: was.againAfterCall, updatedAt: was.updatedAt }).where(eq(schema.hostCalendars.userId, was.userId));
+      /**
+       * Takes away what a block made for itself, at its end: these calls with their payments, lines, requests and
+       * attendance, and a membership with its months. The sections that follow then find Tom's calls, earnings and
+       * members exactly as they did before these blocks were written. A hold that is still open at Stripe is let go
+       * first. (What was charged at Stripe's test mode stays there as history, as everything else of this script.)
+       */
+      const takeAway = async (callIds: string[], membershipId?: string | null) => {
+        const monthIds = membershipId ? (await db.select({ id: schema.membershipMonths.id }).from(schema.membershipMonths).where(eq(schema.membershipMonths.membershipId, membershipId))).map((one) => one.id) : [];
+        const intents = [
+          ...(callIds.length > 0 ? await db.select({ id: schema.payments.stripePaymentIntentId }).from(schema.payments).where(inArray(schema.payments.callId, callIds)) : []),
+          ...(monthIds.length > 0 ? await db.select({ id: schema.membershipMonths.stripePaymentIntentId }).from(schema.membershipMonths).where(inArray(schema.membershipMonths.id, monthIds)) : []),
+        ];
+        for (const { id } of intents) {
+          if (!id) continue;
+          const left = await stripe()
+            .paymentIntents.retrieve(id)
+            .then(async (at) => (at.status === "succeeded" || at.status === "canceled" ? at.status : (await stripe().paymentIntents.cancel(id)).status))
+            .catch((error: unknown) => `not known: ${String((error as Error).message).slice(0, 120)}`);
+          if (left !== "succeeded" && left !== "canceled") check(`clean-up: nothing stays held at Stripe for ${id.slice(0, 12)}`, false, left);
+        }
+        await db.transaction(async (tx) => {
+          const pays = [
+            ...(callIds.length > 0 ? await tx.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, callIds)) : []),
+            ...(monthIds.length > 0 ? await tx.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.monthId, monthIds)) : []),
+          ].map((one) => one.id);
+          if (pays.length > 0) {
+            await tx.delete(schema.refunds).where(inArray(schema.refunds.paymentId, pays));
+            await tx.delete(schema.collectionItems).where(inArray(schema.collectionItems.paymentId, pays));
+            await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, pays));
+            await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, pays));
+          }
+          if (monthIds.length > 0) {
+            await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.monthId, monthIds));
+            await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.monthId, monthIds));
+            await tx.delete(schema.membershipRefunds).where(inArray(schema.membershipRefunds.monthId, monthIds));
+          }
+          if (pays.length > 0) await tx.delete(schema.payments).where(inArray(schema.payments.id, pays));
+          if (callIds.length > 0) {
+            await tx.delete(schema.callExtensions).where(inArray(schema.callExtensions.callId, callIds));
+            await tx.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds));
+            const requests = (await tx.select({ id: schema.bookings.id }).from(schema.bookings).where(inArray(schema.bookings.callId, callIds))).map((one) => one.id);
+            if (requests.length > 0) {
+              await tx.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, requests));
+              await tx.delete(schema.bookings).where(inArray(schema.bookings.id, requests));
+            }
+            await tx.delete(schema.calls).where(inArray(schema.calls.id, callIds));
+          }
+          if (membershipId) {
+            if (monthIds.length > 0) await tx.delete(schema.membershipMonths).where(inArray(schema.membershipMonths.id, monthIds));
+            await tx.delete(schema.membershipCards).where(eq(schema.membershipCards.membershipId, membershipId));
+            await tx.delete(schema.membershipAgreements).where(eq(schema.membershipAgreements.membershipId, membershipId));
+            await tx.delete(schema.membershipInvitations).where(eq(schema.membershipInvitations.membershipId, membershipId));
+            await tx.delete(schema.memberships).where(eq(schema.memberships.id, membershipId));
+          }
+        });
+      };
+      /** Kept in section 13, at the one moment a member's page says that the host switched the membership off, and judged in block 15b. */
+      let switchedOffSeen: { door: string[]; whole: string; page: { status: number; said: string } | null } | null = null;
+
+      console.log("\n15a. The last words, the switch and the gate, while Tom's price is in Australian dollars (part 14)");
+      {
+        const { EARNINGS_TERMS } = await import("../src/lib/payments/earnings-box-words");
+        const { earningsFor } = await import("../src/lib/app-door/earnings");
+        const { versionsOf, currentVersion, versionHref, DOCUMENTS: documents } = await import("../src/legal/versions");
+        const tomsCalendar = await calendarOf(tom);
+
+        // a. A call now in Australian dollars that ends owing money. Nothing is pretended but the clock and the video
+        // service's messages: Stripe's test card that can be saved and is refused when money is asked of it. Tom is
+        // there from the start, Owen comes 3 minutes late, and both stay to the end of the first 15 minutes: they
+        // talked 12 minutes, which at A$70.00 per 15 minutes are 7000 x 720 / 900 = 5600 cents, A$56.00.
+        const owen = await person("owen", "America/Chicago");
+        const owes = await callNow(owen, new Date(now.getTime() + 21 * DAY), "pm_card_chargeCustomerFail");
+        try {
+          const { call } = owes;
+          await videoSaid(call, tom, "participant_joined", call.startsAt);
+          await videoSaid(call, owen, "participant_joined", new Date(call.startsAt.getTime() + 3 * MIN));
+          await lookAt(call, askMoment(call.endsAt));
+          const stopped = await callNowOf(call.id);
+          const [asked, ...more] = await stretchesOf(call.id);
+          check(
+            "a. Owen's call now with Tom is in Australian dollars, and near the end of its first 15 minutes the bank says no: nothing is held, and the call gets no more time",
+            call.payAfter && call.currency === "aud" && call.pricePer15Cents === 7000 && stopped.payAfterStop === "bank_no" && stopped.endsAt.getTime() === call.endsAt.getTime() && more.length === 0 && asked?.status === "awaiting_payment" && asked.currency === "aud",
+            { payAfter: call.payAfter, currency: call.currency, stop: stopped.payAfterStop, status: asked?.status, payments: more.length + 1 },
+          );
+          for (const who of [tom, owen]) await videoSaid(call, who, "participant_left", call.endsAt);
+          await db.update(schema.calls).set({ closedAt: new Date(call.endsAt.getTime() + 1000) }).where(eq(schema.calls.id, call.id));
+          await settleFinishedCalls(new Date(call.endsAt.getTime() + 5 * MIN), call.id);
+          const [owed] = await stretchesOf(call.id);
+          const OWED = Math.round((7000 * 720) / 900);
+          check("after the call Owen owes for the 12 minutes they talked: A$56.00, in Australian dollars", OWED === 5600 && owed.status === "awaiting_payment" && owed.unpaidAt !== null && owed.bookedCents === OWED && owed.currency === "aud", { status: owed.status, owed: owed.bookedCents, currency: owed.currency, unpaid: owed.unpaidAt !== null });
+          const toOwen = await emailOf(`owed:${owes.bookingId}:customer`);
+          const toTom = await emailOf(`owed:${owes.bookingId}:host`);
+          check("his email says \"You owe A$56.00 for it.\", and no amount with a plain dollar sign", toOwen?.to === `${owen}@example.test` && toOwen.text.includes("You owe A$56.00 for it.") && noDollarAlone(toOwen.text), toOwen?.text.slice(0, 260) ?? "no email");
+          check("Tom's email names the same amount, \"(A$56.00).\", and no amount with a plain dollar sign", toTom?.to === `${tom}@example.test` && toTom.text.includes("(A$56.00).") && noDollarAlone(toTom.text), toTom?.text.slice(0, 260) ?? "no email");
+        } finally {
+          await takeAway([owes.call.id]);
+          await calendarBack(tomsCalendar);
+        }
+
+        // d (before the move). Tom has earnings in Australian dollars alone: the paragraph about his money and the
+        // sentence under his last collection are the ones for his own money, as before part 14.
+        const screen = await earningsFor({ id: tom, timeZone: "Australia/Sydney" }, undefined, new Date());
+        check(
+          "d. with Australian dollars alone, the app's earnings screen keeps the paragraph for his own money, and under his last collection the sentence about his own Stripe account",
+          (screen.box?.rules ?? []).includes(EARNINGS_TERMS.rulesOwnMoney) && !(screen.box?.rules ?? []).includes(EARNINGS_TERMS.rulesAbroad) && !(screen.box?.rules ?? []).includes(EARNINGS_TERMS.rulesOwnAccount) && screen.box?.after === EARNINGS_TERMS.afterOwnAccount,
+          { rules: screen.box?.rules, after: screen.box?.after },
+        );
+
+        if (!canRead) console.log("        (the running website is not read: no --app= address was given, or BETTER_AUTH_SECRET is not set)");
+        else {
+          const hostPage = await welcomed([tom], () => pageFor(tom, "/host"));
+          check(
+            "and his Hosting page, as the website gives it to him, says the same two sentences and none of the ones for US dollars",
+            hostPage.status === 200 && hostPage.said.includes(EARNINGS_TERMS.rulesOwnMoney) && hostPage.said.includes(EARNINGS_TERMS.afterOwnAccount) && !hostPage.said.includes(EARNINGS_TERMS.rulesAbroad) && !hostPage.said.includes(EARNINGS_TERMS.rulesOwnAccount) && !hostPage.said.includes(EARNINGS_TERMS.afterAbroad),
+            { status: hostPage.status, to: hostPage.to, ownMoney: hostPage.said.includes(EARNINGS_TERMS.rulesOwnMoney), after: hostPage.said.includes(EARNINGS_TERMS.afterOwnAccount) },
+          );
+
+          // e. The gate: a copy of the app from before a host's own money ("ios 1.1.0") would show Tom wrong amounts,
+          // so it is asked to update; nobody else is. The switch stands on "everyone" (section 6).
+          const old = "ios 1.1.0";
+          const knows = "ios 1.2.0";
+          const stood = await switches();
+          const seen = (answer: { status: number; code: string | null; json: Record<string, unknown> | null }) => [answer.status, answer.code ?? answer.json?.updateNeeded ?? ""];
+          await welcomed([tom, sam, ben], async () => {
+            const home = await asApp(tom, "/api/app/home", old);
+            const earnings = await asApp(tom, "/api/app/hosting/earnings", old);
+            check("e. Tom on \"ios 1.1.0\", with a price in Australian dollars and the switch on \"everyone\": his home screen and his earnings are refused with 426 \"update_needed\"", stood.ownCurrency === "everyone" && home.status === 426 && home.code === "update_needed" && earnings.status === 426 && earnings.code === "update_needed", { home: seen(home), earnings: seen(earnings) });
+            const opening = await asApp(tom, "/api/app/start", old);
+            check("the opening address still answers him with 200, and tells that copy to update", opening.status === 200 && opening.json?.updateNeeded === true, seen(opening));
+            const afterCall = sams ? await asApp(tom, `/api/app/calls/${sams.callId}/ended`, old) : null;
+            check("the screen after a call, a safety address, is not refused for this reason: it answers 200", afterCall?.status === 200 && afterCall.code === null, afterCall ? seen(afterCall) : "no call");
+            const samsHome = await asApp(sam, "/api/app/home", old);
+            const samsOpening = await asApp(sam, "/api/app/start", old);
+            check("Sam, a customer, on the same old copy: 200, and nothing to update", samsHome.status === 200 && samsOpening.status === 200 && samsOpening.json?.updateNeeded === false, { home: seen(samsHome), opening: seen(samsOpening) });
+            const bensHome = await asApp(ben, "/api/app/home", old);
+            const bensEarnings = await asApp(ben, "/api/app/hosting/earnings", old);
+            const bensOpening = await asApp(ben, "/api/app/start", old);
+            check("Ben, a host with US dollars alone, on the same old copy: 200 at his home screen and his earnings, and nothing to update", bensHome.status === 200 && bensEarnings.status === 200 && bensOpening.status === 200 && bensOpening.json?.updateNeeded === false, { home: seen(bensHome), earnings: seen(bensEarnings), opening: seen(bensOpening) });
+            const newHome = await asApp(tom, "/api/app/home", knows);
+            const newEarnings = await asApp(tom, "/api/app/hosting/earnings", knows);
+            const newOpening = await asApp(tom, "/api/app/start", knows);
+            check("Tom on \"ios 1.2.0\", a copy that knows moneys: 200 at all three, and nothing to update", newHome.status === 200 && newEarnings.status === 200 && newOpening.status === 200 && newOpening.json?.updateNeeded === false, { home: seen(newHome), earnings: seen(newEarnings), opening: seen(newOpening) });
+            // The founder's switch closed again takes no price away: Tom's is still in Australian dollars, so his old copy
+            // is still asked to update (the switch is not asked; decided with the founder's session on 27 December 2026).
+            try {
+              await setSwitches({ ownCurrency: "off" });
+              const closedHome = await asApp(tom, "/api/app/home", old);
+              const closedOpening = await asApp(tom, "/api/app/start", old);
+              const closedBen = await asApp(ben, "/api/app/home", old);
+              check(
+                "with the switch on \"off\" Tom's old copy is asked to update all the same (426 \"update_needed\", and the opening says so), and Ben's is not",
+                (await switches()).ownCurrency === "off" && closedHome.status === 426 && closedHome.code === "update_needed" && closedOpening.status === 200 && closedOpening.json?.updateNeeded === true && closedBen.status === 200,
+                { home: seen(closedHome), opening: seen(closedOpening), ben: seen(closedBen) },
+              );
+            } finally {
+              await setSwitches({ ownCurrency: stood.ownCurrency, ownCurrencyHosts: stood.ownCurrencyHosts });
+            }
+            const back = await switches();
+            check("and the switch is put back exactly as it stood", back.ownCurrency === stood.ownCurrency && back.ownCurrencyHosts.join(",") === stood.ownCurrencyHosts.join(","), [back.ownCurrency, back.ownCurrencyHosts.length]);
+          });
+
+          // f. The two forms on the settings page, pressed as a browser without scripts would send them (as
+          // scripts/admin-menu-check.ts presses a form). Pretended: a founder of this run's own, "boss", written as
+          // scripts/app-disputes-check.ts writes one (a line in `admins`, which is a "master", secured before the
+          // sign-in, and the second step of the login switched on).
+          const boss = await person("boss", "America/Chicago");
+          await db.insert(schema.admins).values({ userId: boss, securedAt: new Date(0) });
+          await db.update(schema.user).set({ twoFactorEnabled: true }).where(eq(schema.user.id, boss));
+          const switchRow = async () => (await db.select().from(schema.siteSwitches))[0];
+          const staffLines = () => db.select({ action: schema.adminActions.action, detail: schema.adminActions.detail }).from(schema.adminActions).where(eq(schema.adminActions.adminId, boss));
+          const formsOf = (html: string, mark: string) => (html.match(/<form[\s\S]*?<\/form>/g) ?? []).filter((one) => one.includes(`data-setting="${mark}"`));
+          /** Presses the one form of the settings page with this mark, with its hidden fields and these fields besides. What the redirect carries back is the sentence the page then shows. */
+          const press = async (mark: string, fields: Record<string, string>) => {
+            const forms = formsOf((await pageFor(boss, "/admin/settings")).text, mark);
+            if (forms.length !== 1) return { status: 0, notice: `${forms.length} forms with ${mark}, not one` };
+            const data = new FormData();
+            for (const [, name, , value] of forms[0].matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) data.append(name, (value ?? "").replace(/&amp;/g, "&"));
+            for (const [name, value] of Object.entries(fields)) data.append(name, value);
+            const reply = await fetch(`${siteAt}/admin/settings`, { method: "POST", headers: { origin: siteAt!, "sec-fetch-site": "same-origin", cookie: await signInOf(boss) }, body: data, redirect: "manual" });
+            await reply.text();
+            return { status: reply.status, notice: new URL(reply.headers.get("location") ?? "", siteAt).searchParams.get("notice") ?? "" };
+          };
+          const before15 = await switches();
+          try {
+            await welcomed([boss], async () => {
+              const settings = await pageFor(boss, "/admin/settings");
+              const ownForm = formsOf(settings.text, "own-currency");
+              const tipForm = formsOf(settings.text, "tip-card-fee");
+              check(
+                "f. the settings page shows a master the form for a host's own currency (off, named hosts, everyone, and the list of handles) and the one for the tip fee by the card, each once",
+                settings.status === 200 && ownForm.length === 1 && tipForm.length === 1 && ownForm[0].includes('name="ownCurrency"') && ownForm[0].includes('name="hosts"') && ["off", "named", "everyone"].every((value) => ownForm[0].includes(`value="${value}"`)) && tipForm[0].includes('name="tipCardFee"'),
+                { status: settings.status, to: settings.to, own: ownForm.length, tip: tipForm.length },
+              );
+              const handle = (await profileOf(tom)).handle;
+              const named = await press("own-currency", { ownCurrency: "named", hosts: `@${handle}` });
+              const afterNamed = await switchRow();
+              check(
+                `saved for named hosts with "@${handle}": the switch is written as "named" with Tom's own id in the list, the page says so, and it is on the staff record`,
+                named.status === 303 && named.notice === `A host's own currency is on for ${handle}.` && afterNamed.ownCurrency === "named" && afterNamed.ownCurrencyHosts === tom && (await staffLines()).some((line) => line.action === "own currency switch set" && line.detail === `on for ${handle}`),
+                { status: named.status, notice: named.notice, row: [afterNamed.ownCurrency, afterNamed.ownCurrencyHosts] },
+              );
+              const linesBefore = (await staffLines()).length;
+              const wrong = await press("own-currency", { ownCurrency: "named", hosts: `${handle}, nobody${RUN}` });
+              const afterWrong = await switchRow();
+              check(
+                `with a handle nobody has beside his, nothing is changed and the page says "No host has the handle nobody${RUN}. Nothing was changed."`,
+                wrong.status === 303 && wrong.notice === `No host has the handle nobody${RUN}. Nothing was changed.` && afterWrong.ownCurrency === "named" && afterWrong.ownCurrencyHosts === tom && (await staffLines()).length === linesBefore,
+                { status: wrong.status, notice: wrong.notice, row: [afterWrong.ownCurrency, afterWrong.ownCurrencyHosts] },
+              );
+              const tipOn = await press("tip-card-fee", { tipCardFee: "on" });
+              const afterTip = await switchRow();
+              check(
+                "the tip fee by the card switched on: the switch is written as on, the page says so, and it is on the staff record",
+                before15.tipCardFee === false && tipOn.status === 303 && /tip fee by the card is on\.$/.test(tipOn.notice) && afterTip.tipCardFee === true && (await staffLines()).some((line) => line.action === "tip card fee switch set" && line.detail === "on"),
+                { status: tipOn.status, notice: tipOn.notice, row: afterTip.tipCardFee },
+              );
+            });
+          } finally {
+            await setSwitches({ ownCurrency: before15.ownCurrency, ownCurrencyHosts: before15.ownCurrencyHosts, tipCardFee: before15.tipCardFee });
+            await db.delete(schema.adminActions).where(eq(schema.adminActions.adminId, boss));
+            await db.delete(schema.admins).where(eq(schema.admins.userId, boss));
+          }
+          const put = await switches();
+          check("and all three are put back as they stood: the switch, its list, the tip fee", put.ownCurrency === before15.ownCurrency && put.ownCurrencyHosts.join(",") === before15.ownCurrencyHosts.join(",") && put.tipCardFee === before15.tipCardFee, [put.ownCurrency, put.ownCurrencyHosts.length, put.tipCardFee]);
+
+          // g. The two agreements, as the running website shows them to anyone: the new sections, and the version
+          // before each still under its own address, the way an older version is reached ("?version=").
+          for (const [name, section, heading] of [
+            ["payment-terms", "1.3a", "A price in the host's own currency"],
+            ["host-agreement", "21.8b", "Where your prices are in your own currency"],
+          ] as const) {
+            const versions = versionsOf(name);
+            const current = currentVersion(name, new Date());
+            const earlier = versions[versions.indexOf(current) - 1];
+            const page = await pageFor(null, documents[name].path);
+            check(
+              `g. /${name} shows its version of 2026-12-28 with section ${section}, "${heading}"`,
+              current.version === "2026-12-28" && page.status === 200 && page.text.includes('data-legal-version="2026-12-28"') && page.said.includes(section) && page.said.includes(heading),
+              { version: current.version, status: page.status, section: page.said.includes(section), heading: page.said.includes(heading) },
+            );
+            const older = earlier ? await pageFor(null, versionHref(name, earlier.version)) : null;
+            check(
+              `the version before it (${earlier?.version}) is still there under the address the page links to: marked as an earlier version, and without that section`,
+              Boolean(earlier && older && page.text.includes(`href="${versionHref(name, earlier.version).replace(/&/g, "&amp;")}"`) && older.status === 200 && older.text.includes(`data-legal-version="${earlier.version}"`) && older.said.includes("This is an earlier version.") && !older.said.includes(heading)),
+              { status: older?.status, linked: earlier ? page.text.includes(`href="${versionHref(name, earlier.version)}"`) : false, earlier: older?.said.includes("This is an earlier version.") },
+            );
+          }
+        }
+      }
+
+      console.log("\n16. The journeys of a call in Australian dollars (before the opening; Stripe's test mode)");
+      // Each of these is played in US dollars by a script of its own (scripts/extend-check.ts, pay-after-check.ts,
+      // booking-check.ts, membership-check.ts). Here each is played once with Tom, in Australian dollars, with real
+      // steps at Stripe's test mode: the money and the amounts are read on our rows AND at Stripe. It stands here,
+      // before Tom's move, because it needs his Australian price; what it made is taken away at its end, so that the
+      // sections after it find Tom's calls, earnings and members as they always did.
+      {
+        const X = await import("../src/lib/extend/extend");
+        const { cancelCall } = await import("../src/lib/payments/cancel");
+        const J = await import("../src/lib/membership/join");
+        const C = await import("../src/lib/membership/charge");
+        const MB = await import("../src/lib/membership/book");
+        const { MEMBERSHIP_WORDING_VERSION } = await import("../src/lib/membership/wording");
+        const { CARD_CONSENT_VERSION } = await import("../src/lib/booking/rules");
+        const tomsCalendar = await calendarOf(tom);
+        const madeCalls: string[] = [];
+        let madeMembership: string | null = null;
+        const sellerOf = (intent: { on_behalf_of: string | { id: string } | null }) => (typeof intent.on_behalf_of === "string" ? intent.on_behalf_of : (intent.on_behalf_of?.id ?? null));
+        const audTerms = (row: { feePercentBps: number; feeFixedCents: number; feeForeignCardBps: number | null; sellerCountry: string | null; sellerAccountId: string | null }) =>
+          row.feePercentBps === 365 && row.feeFixedCents === 30 && row.feeForeignCardBps === 185 && row.sellerCountry === "AU" && row.sellerAccountId === account.id;
+        /** What Stripe holds for a payment that is not taken yet: its money, its amount, and in whose name. */
+        const heldAtStripe = async (paymentId: string, cents: number) => {
+          const row = await paymentNow(paymentId);
+          const intent = row.stripePaymentIntentId ? await stripe().paymentIntents.retrieve(row.stripePaymentIntentId) : null;
+          return { ok: row.status === "held" && row.currency === "aud" && row.bookedCents === cents && audTerms(row) && intent?.currency === "aud" && intent.amount === cents && intent.status === "requires_capture" && sellerOf(intent) === account.id, seen: { status: row.status, currency: row.currency, booked: row.bookedCents, stripe: intent ? [intent.status, intent.currency, intent.amount, sellerOf(intent)] : "no payment at Stripe" } };
+        };
+        /**
+         * A payment that was taken, on our rows and at Stripe: the amount, the fee by the Australian list for a card
+         * from the United States (3.65% and 1.85% more, and 30 cents), Tom's share, every line of the books, the
+         * charge, Connect's fee and Stripe's own part of it, and the transfer to Tom's account: all in Australian
+         * dollars, nothing in US dollars, and no exchange.
+         */
+        const takenInAud = async (who: string, paymentId: string, cents: number, wanted: { fee: number; stripes: number }) => {
+          const row = await paymentNow(paymentId);
+          const lines = await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.paymentId, paymentId));
+          const amountOf = (kind: string) => lines.find((line) => line.kind === kind)?.amountCents;
+          const amount = `A$${(cents / 100).toFixed(2)}`;
+          check(
+            `${who}: on our rows ${amount} is taken in Australian dollars; the fee is A$${(wanted.fee / 100).toFixed(2)} and Tom's share A$${((cents - wanted.fee) / 100).toFixed(2)}, and the books have exactly the charge, the fee and his share, each in Australian dollars`,
+            row.status === "charged" && row.currency === "aud" && row.chargedCents === cents && row.originalFeeCents === wanted.fee && row.originalHostShareCents === cents - wanted.fee && audTerms(row) && lines.length === 3 && lines.every((line) => line.currency === "aud") && amountOf("customer_charge") === cents && amountOf("platform_fee") === wanted.fee && amountOf("host_share") === cents - wanted.fee,
+            { status: row.status, currency: row.currency, charged: row.chargedCents, fee: row.originalFeeCents, share: row.originalHostShareCents, lines },
+          );
+          const charge = row.stripeChargeId ? await stripe().charges.retrieve(row.stripeChargeId, { expand: ["application_fee", "balance_transaction", "transfer"] }) : null;
+          const fee = charge?.application_fee && typeof charge.application_fee === "object" ? charge.application_fee : null;
+          const atConnect = charge?.balance_transaction && typeof charge.balance_transaction === "object" ? charge.balance_transaction : null;
+          const transfer = charge?.transfer && typeof charge.transfer === "object" ? charge.transfer : null;
+          const goesTo = typeof transfer?.destination === "string" ? transfer.destination : transfer?.destination?.id;
+          check(
+            `${who}: at Stripe ${amount} is taken in Australian dollars, Connect is given exactly that fee in Australian dollars, Stripe's own part is A$${(wanted.stripes / 100).toFixed(2)} with no exchange, and the money went to Tom's own account`,
+            charge?.currency === "aud" && charge.amount_captured === cents && fee?.amount === wanted.fee && fee.currency === "aud" && atConnect?.currency === "aud" && atConnect.exchange_rate === null && atConnect.fee === wanted.stripes && goesTo === account.id && transfer?.currency === "aud" && transfer.amount === cents,
+            { currency: charge?.currency, captured: charge?.amount_captured, fee: [fee?.amount, fee?.currency], stripes: [atConnect?.fee, atConnect?.currency, atConnect?.exchange_rate], goesTo, transfer: [transfer?.amount, transfer?.currency] },
+          );
+        };
+        /** A booked call of 30 minutes with Tom from asking to the hold: asked in Australian dollars, the card typed, Tom accepts, and A$140.00 is held on the saved card. Null (and a failed check) when it was not made. */
+        const heldCall = async (who: string, customerId: string, at: Date, card: string) => {
+          const request = await ask(customerId, tom, at, { pricePer15Cents: 7000, currency: "aud" });
+          if (typeof request === "string") {
+            check(`${who}: the request was made`, false, request);
+            return null;
+          }
+          await stripe().setupIntents.confirm(request.stripeSetupIntentId!, { payment_method: card, return_url: "https://example.com/return" });
+          const waiting = await B.finishCardStep({ bookingId: request.id, customerId, now });
+          const { callId } = await B.accept({ bookingId: request.id, hostId: tom, now });
+          madeCalls.push(callId);
+          const call = await callNowOf(callId);
+          const [payment] = await db.select().from(schema.payments).where(eq(schema.payments.callId, callId));
+          const held = await placeHoldWithSavedCard({ payment, call, customer: { id: customerId, name: "Mia of the check", email: `${customerId}@example.test` }, paymentMethodId: waiting.stripePaymentMethodId!, now: new Date() });
+          const atStripeNow = await heldAtStripe(payment.id, 14_000);
+          check(`${who}: the call is in Australian dollars, and Stripe holds A$140.00 for it in Australian dollars with Tom's account as the seller`, held === "held" && call.currency === "aud" && call.pricePer15Cents === 7000 && atStripeNow.ok, { held, call: call.currency, ...atStripeNow.seen });
+          return { call, paymentId: payment.id, bookingId: request.id };
+        };
+        /** Both were in the room for these seconds from the call's start, and the room is written down as closed after its end. */
+        const attended = async (callId: string, seconds: { host: number; customer: number }) => {
+          const call = await callNowOf(callId);
+          await videoSaid(call, call.hostId, "participant_joined", call.startsAt);
+          await videoSaid(call, call.customerId, "participant_joined", call.startsAt);
+          await videoSaid(call, call.hostId, "participant_left", new Date(call.startsAt.getTime() + seconds.host * 1000));
+          await videoSaid(call, call.customerId, "participant_left", new Date(call.startsAt.getTime() + seconds.customer * 1000));
+          await db.update(schema.calls).set({ closedAt: new Date(call.endsAt.getTime() + MIN) }).where(eq(schema.calls.id, callId));
+          return call;
+        };
+        try {
+          // a. Minutes added during a call (src/lib/extend). Ida books 30 minutes; 80 seconds before the end she asks
+          // for 15 more, which at A$70.00 per 15 minutes are A$70.00; Tom says yes; both stay for the 45 minutes. With
+          // a card from the United States the fee is 5.5% and 30 cents: A$8.00 of the A$140.00, A$4.15 of the A$70.00.
+          // Stripe's own part of each is 3.5% and 30 cents (A$5.20 and A$2.75), so Connect keeps its 2%.
+          const ida = await person("ida", "America/Chicago");
+          const first = await heldCall("a. Ida", ida, slot(tom, 10), "pm_card_visa");
+          if (first) {
+            const endsAt = first.call.endsAt;
+            const asked = await X.askForMoreTime({ callId: first.call.id, customerId: ida, minutes: 15, now: new Date(endsAt.getTime() - 80_000) });
+            const [extra] = await db.select().from(schema.payments).where(eq(schema.payments.extensionId, asked.extensionId));
+            const extraHeld = extra ? await heldAtStripe(extra.id, 7000) : null;
+            check(
+              "a. she asks for 15 more minutes: a payment of its own, for exactly those minutes, of A$70.00 in Australian dollars on the call's own fee list, and Stripe holds A$70.00 for it in Australian dollars before Tom is asked",
+              asked.state === "waiting" && extraHeld?.ok === true && extra.callId === first.call.id && extra.pricePer15Cents === 7000 && extra.coversFrom.getTime() === endsAt.getTime() && extra.coversUntil.getTime() === endsAt.getTime() + 15 * MIN,
+              { state: asked.state, ...(extraHeld?.seen ?? { payment: "none" }) },
+            );
+            const answered = await X.answerExtension({ extensionId: asked.extensionId, hostId: tom, accept: true, now: new Date(endsAt.getTime() - 40_000) });
+            const longer = await callNowOf(first.call.id);
+            const [request] = await db.select().from(schema.bookings).where(eq(schema.bookings.id, first.bookingId));
+            check(
+              "Tom says yes: the call ends 15 minutes later, and the request stands at 45 minutes and A$210.00, in Australian dollars",
+              answered === "accepted" && longer.endsAt.getTime() === endsAt.getTime() + 15 * MIN && longer.currency === "aud" && request.lengthMinutes === 45 && request.totalCents === 21_000 && request.currency === "aud",
+              { answered, minutes: request.lengthMinutes, total: request.totalCents, currency: request.currency },
+            );
+            await attended(first.call.id, { host: 2700, customer: 2700 });
+            await settleFinishedCalls(new Date(longer.startsAt.getTime() + (24 * 60 + 10) * MIN), first.call.id);
+            await takenInAud("the call's own 30 minutes", first.paymentId, 14_000, { fee: 800, stripes: 520 });
+            if (extra) await takenInAud("the 15 minutes added", extra.id, 7000, { fee: 415, stripes: 275 });
+          }
+
+          // b. A call now, paid for afterwards (src/lib/payments/pay-after.ts; scripts/pay-after-check.ts plays this
+          // journey in US dollars). Nothing is held when Tom accepts. Near the end of the first 15 minutes the bank is
+          // asked for them (A$70.00) and says yes, so the call gets its next hour, with a payment of its own. Both
+          // hang up 30 minutes in: of that hour they used 15 minutes, and after the call the bank is asked for exactly
+          // those (A$70.00). A day later both are taken.
+          // (Its made-up time is two hours after the start of the time kept for Cal's call below, where Tom has nothing:
+          // near enough that the two holds, which Stripe dates by the real clock, still stand when the money is taken.)
+          const bea = await person("bea", "America/Chicago");
+          const later = await callNow(bea, new Date(slot(tom, 11).getTime() + 2 * 60 * MIN), "pm_card_visa");
+          madeCalls.push(later.call.id);
+          {
+            const { call } = later;
+            const [waits, ...others] = await stretchesOf(call.id);
+            check(
+              "b. Bea's call now with Tom has no length and is in Australian dollars; when Tom accepts nothing is held, and its first payment waits in Australian dollars on the Australian fee list",
+              later.sent.payAfter && later.sent.currency === "aud" && call.payAfter && call.currency === "aud" && call.pricePer15Cents === 7000 && others.length === 0 && waits?.status === "awaiting_payment" && waits.currency === "aud" && waits.bookedCents === 7000 && waits.stripePaymentIntentId === null && audTerms(waits),
+              { request: [later.sent.payAfter, later.sent.currency], call: [call.payAfter, call.currency], payment: waits ? [waits.status, waits.currency, waits.bookedCents, waits.stripePaymentIntentId] : "none" },
+            );
+            const firstEnd = call.endsAt;
+            for (const who of [tom, bea]) await videoSaid(call, who, "participant_joined", call.startsAt);
+            await lookAt(call, askMoment(firstEnd));
+            const longer = await callNowOf(call.id);
+            const [firstPart, hour, ...more] = await stretchesOf(call.id);
+            const firstHeld = await heldAtStripe(firstPart.id, 7000);
+            check(
+              "near the end of the first 15 minutes the bank is asked for A$70.00 in Australian dollars, with Tom's account as the seller, and says yes; the call gets its next hour, whose own payment waits in Australian dollars on the same fee list",
+              firstHeld.ok && longer.endsAt.getTime() === firstEnd.getTime() + 60 * MIN && longer.payAfterStop === null && more.length === 0 && hour?.status === "awaiting_payment" && hour.currency === "aud" && hour.payAfter && hour.bookedCents === 28_000 && hour.stripePaymentIntentId === null && audTerms(hour),
+              { ...firstHeld.seen, hour: hour ? [hour.status, hour.currency, hour.bookedCents] : "none", stop: longer.payAfterStop },
+            );
+            for (const who of [tom, bea]) await videoSaid(call, who, "participant_left", new Date(call.startsAt.getTime() + 30 * MIN));
+            await lookAt(longer, askMoment(longer.endsAt));
+            await db.update(schema.calls).set({ closedAt: new Date(longer.endsAt.getTime() + 1000) }).where(eq(schema.calls.id, call.id));
+            await settleFinishedCalls(new Date(longer.endsAt.getTime() + 5 * MIN), call.id);
+            const exact = await heldAtStripe(hour.id, 7000);
+            check("after the call the bank is asked for exactly the 15 minutes they used of that hour: A$70.00 in Australian dollars, held with Tom's account as the seller", exact.ok, exact.seen);
+            await settleFinishedCalls(new Date(call.startsAt.getTime() + (24 * 60 + 10) * MIN), call.id);
+            await takenInAud("the first 15 minutes of the call now", firstPart.id, 7000, { fee: 415, stripes: 275 });
+            await takenInAud("the 15 minutes used of its next hour", hour.id, 7000, { fee: 415, stripes: 275 });
+          }
+
+          // c. A part charge: the hold is taken for less. Cal books 30 minutes and A$140.00 is held; Tom leaves after
+          // 15 minutes, and a booked call charges the host's time: A$70.00 is taken of the hold, and the rest is let go.
+          const cal = await person("cal", "America/Chicago");
+          const part = await heldCall("c. Cal", cal, slot(tom, 11), "pm_card_visa");
+          if (part) {
+            await attended(part.call.id, { host: 900, customer: 1800 });
+            await settleOrdinaryCharges(part.call.id, new Date(part.call.endsAt.getTime() + (24 * 60 + 5) * MIN));
+            const after = await paymentNow(part.paymentId);
+            const intent = await stripe().paymentIntents.retrieve(after.stripePaymentIntentId!);
+            check(
+              "c. Tom was there for 15 of the 30 minutes: of the A$140.00 that was held, A$70.00 is taken, and Stripe took exactly that of the hold and let the rest go",
+              after.status === "charged" && after.bookedCents === 14_000 && after.chargedCents === 7000 && intent.currency === "aud" && intent.amount === 14_000 && intent.amount_received === 7000 && intent.status === "succeeded" && intent.amount_capturable === 0,
+              { status: after.status, booked: after.bookedCents, charged: after.chargedCents, stripe: [intent.status, intent.currency, intent.amount, intent.amount_received, intent.amount_capturable] },
+            );
+            await takenInAud("the 15 minutes Tom was there", part.paymentId, 7000, { fee: 415, stripes: 275 });
+          }
+
+          // d. A hold let go. Dee books 30 minutes and A$140.00 is held; she cancels before the call starts, which
+          // costs nothing: nothing is charged, and the hold is released at Stripe.
+          const dee = await person("dee", "America/Chicago");
+          const gone = await heldCall("d. Dee", dee, slot(tom, 9), "pm_card_au");
+          if (gone) {
+            const outcome = await cancelCall({ call: gone.call, payment: await paymentNow(gone.paymentId), by: "customer", now: new Date() });
+            const after = await paymentNow(gone.paymentId);
+            const intent = await stripe().paymentIntents.retrieve(after.stripePaymentIntentId!);
+            const lines = await db.select({ kind: schema.ledgerEntries.kind }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.paymentId, gone.paymentId));
+            check(
+              "d. she cancels before the start, at no charge: the payment is closed with nothing charged, the books have no line for it, and the hold of A$140.00 in Australian dollars is released at Stripe",
+              outcome === "free" && (await callNowOf(gone.call.id)).cancelledAt !== null && after.status === "closed_uncharged" && after.currency === "aud" && (after.chargedCents ?? 0) === 0 && lines.length === 0 && intent.status === "canceled" && intent.currency === "aud" && intent.amount === 14_000 && intent.amount_received === 0,
+              { outcome, status: after.status, charged: after.chargedCents, lines: lines.length, stripe: [intent.status, intent.currency, intent.amount, intent.amount_received] },
+            );
+          }
+
+          // e. The first booking of a membership whose first month is still only held (the "paying" step of
+          // src/lib/membership/book.ts). Cal, who has had a call with Tom (the one of c, moved into the past for the
+          // invitation, as Mia's was in section 9), joins: A$80.00 a month for one hour. He pays with a card from the
+          // United States and the month is held, not taken. His first booking of 30 minutes takes the month's money
+          // first, and books only then. The fee of the month: 5.5% of A$80.00 and 30 cents, A$4.70; Stripe's own part
+          // is 3.5% and 30 cents, A$3.10, so Connect keeps its 2%, A$1.60.
+          if (part) {
+            const monthOf = async (id: string) => (await db.select().from(schema.membershipMonths).where(eq(schema.membershipMonths.id, id)))[0];
+            await db.update(schema.calls).set({ startsAt: new Date(Date.now() - 2 * DAY), endsAt: new Date(Date.now() - 2 * DAY + 30 * MIN) }).where(eq(schema.calls.id, part.call.id));
+            const invited = await J.invite({ hostId: tom, customerId: cal, now: new Date() });
+            const joined = await J.join({ customerId: cal, inviteId: invited.inviteId, requestId: randomUUID(), agreed: true, wordingVersion: MEMBERSHIP_WORDING_VERSION, now: new Date() });
+            madeMembership = joined.membershipId;
+            await C.payNow({ monthId: joined.monthId, memberId: cal });
+            await stripe().paymentIntents.confirm((await monthOf(joined.monthId)).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+            const heldMonth = await C.syncMonth(joined.monthId, new Date());
+            const heldIntent = await stripe().paymentIntents.retrieve(heldMonth.stripePaymentIntentId!);
+            check(
+              "e. Cal's first month is A$80.00 in Australian dollars and only held: Stripe holds it in Australian dollars with Tom's account as the seller, and nothing is taken yet",
+              heldMonth.status === "held" && heldMonth.currency === "aud" && heldMonth.totalCents === 8000 && audTerms(heldMonth) && heldIntent.currency === "aud" && heldIntent.amount === 8000 && heldIntent.status === "requires_capture" && sellerOf(heldIntent) === account.id,
+              { status: heldMonth.status, currency: heldMonth.currency, total: heldMonth.totalCents, stripe: [heldIntent.status, heldIntent.currency, heldIntent.amount, sellerOf(heldIntent)] },
+            );
+            const view = await MB.memberBookingView(cal, tom, new Date());
+            const openForHim = view ? await MB.memberOpenTimes(view, 30, new Date()) : [];
+            check("with the month only held he is offered times to book with his member time", view !== null && view.month.id === joined.monthId && openForHim.length > 5, { view: view !== null, times: openForHim.length });
+            if (view && openForHim.length > 5) {
+              const booked = await MB.bookAsMember({ customer: { id: cal, name: "Mia of the check", email: `${cal}@example.test` }, hostId: tom, startsAt: openForHim[openForHim.length - 5].startsAt, lengthMinutes: 30, requestKey: randomUUID(), seen: { pricePer15Cents: view.month.pricePer15Cents, freeCancelMinutes: view.offer.freeCancelMinutes, wordsVersion: CARD_CONSENT_VERSION, monthId: view.month.id }, now: new Date() });
+              if (booked.booking.callId) madeCalls.push(booked.booking.callId);
+              const taken = await monthOf(joined.monthId);
+              const intent = await stripe().paymentIntents.retrieve(taken.stripePaymentIntentId!);
+              const charge = taken.stripeChargeId ? await stripe().charges.retrieve(taken.stripeChargeId, { expand: ["application_fee", "balance_transaction", "transfer"] }) : null;
+              const fee = charge?.application_fee && typeof charge.application_fee === "object" ? charge.application_fee : null;
+              const atConnect = charge?.balance_transaction && typeof charge.balance_transaction === "object" ? charge.balance_transaction : null;
+              const transfer = charge?.transfer && typeof charge.transfer === "object" ? charge.transfer : null;
+              const goesTo = typeof transfer?.destination === "string" ? transfer.destination : transfer?.destination?.id;
+              check(
+                "his first booking takes the month's money first: the month runs, and Stripe took A$80.00 in Australian dollars into Tom's own account; Connect's fee is A$4.70 in Australian dollars, Stripe's own part A$3.10 with no exchange",
+                taken.status === "running" && taken.currency === "aud" && intent.status === "succeeded" && intent.currency === "aud" && intent.amount_received === 8000 && charge?.currency === "aud" && charge.amount_captured === 8000 && fee?.amount === 470 && fee.currency === "aud" && atConnect?.currency === "aud" && atConnect.exchange_rate === null && atConnect.fee === 310 && goesTo === account.id && transfer?.currency === "aud" && transfer.amount === 8000,
+                { status: taken.status, stripe: [intent.status, intent.currency, intent.amount_received], fee: [fee?.amount, fee?.currency], stripes: [atConnect?.fee, atConnect?.currency, atConnect?.exchange_rate], goesTo },
+              );
+              const [ownOfMonth] = await db.select().from(schema.payments).where(and(eq(schema.payments.monthId, joined.monthId), eq(schema.payments.kind, "member_month")));
+              const monthLines = await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.monthId, joined.monthId));
+              const ownLines = ownOfMonth ? await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.paymentId, ownOfMonth.id)) : [];
+              const lineOf = (rows: typeof monthLines, kind: string) => rows.find((row) => row.kind === kind)?.amountCents;
+              check(
+                "the month's own payment (fee A$4.70, Tom's share A$75.30) and every line of the books for it are in Australian dollars",
+                ownOfMonth?.currency === "aud" && ownOfMonth.originalFeeCents === 470 && ownOfMonth.originalHostShareCents === 7530 && [...monthLines, ...ownLines].every((line) => line.currency === "aud") && lineOf(monthLines, "customer_charge") === 8000 && lineOf(ownLines, "platform_fee") === 470 && lineOf(ownLines, "host_share") === 7530,
+                { own: ownOfMonth ? [ownOfMonth.currency, ownOfMonth.originalFeeCents, ownOfMonth.originalHostShareCents] : "none", monthLines, ownLines },
+              );
+              const memberCall = booked.booking.callId ? await callNowOf(booked.booking.callId) : null;
+              const [memberPayment] = memberCall ? await db.select().from(schema.payments).where(eq(schema.payments.callId, memberCall.id)) : [];
+              check(
+                "and only then the call is booked, in that same press: the booking, the call and its payment from the month's money are in Australian dollars, A$40.00 of the month's A$80.00, and A$40.00 is left",
+                booked.outcome === "booked" && booked.booking.stage === "accepted" && booked.booking.currency === "aud" && memberCall?.currency === "aud" && memberPayment?.currency === "aud" && memberPayment.kind === "member_call" && memberPayment.bookedCents === 4000 && taken.freeCents === 4000,
+                { outcome: booked.outcome, message: booked.message, stage: booked.booking.stage, booking: booked.booking.currency, call: memberCall?.currency, payment: memberPayment ? [memberPayment.kind, memberPayment.currency, memberPayment.bookedCents] : "none", free: taken.freeCents },
+              );
+            }
+          }
+        } finally {
+          await takeAway(madeCalls, madeMembership);
+          await calendarBack(tomsCalendar);
+        }
+        const left = madeCalls.length > 0 ? await db.select({ id: schema.calls.id }).from(schema.calls).where(inArray(schema.calls.id, madeCalls)) : [];
+        check("what these journeys made is taken away again: Tom's calls, earnings and members are as they were for the sections that follow", left.length === 0 && (madeMembership === null || (await db.select({ id: schema.memberships.id }).from(schema.memberships).where(eq(schema.memberships.id, madeMembership))).length === 0), { calls: left.length });
+      }
+
       console.log("\n13. Tom moves from Sydney to London (part 11; Stripe's test mode)");
       if (sams && mias) {
         const { changeCountryFor, finishMove } = await import("../src/lib/profiles/move");
@@ -1023,6 +1649,9 @@ async function main() {
           );
           const runningPage = await gatherMembership(sam, joined.membershipId, new Date());
           const runningScreen = await membershipPageFor({ id: sam, paused: false }, joined.membershipId, "on", new Date());
+          // (Kept for block 15b, part 14: this is the one moment at which a member's page says that the host switched the
+          // membership off during a month that runs. What the app's door hands over, and the website's page as Sam gets it.)
+          switchedOffSeen = { door: (runningScreen?.renewal?.lines ?? []).map(flat), whole: allWords(runningScreen), page: canRead ? await welcomed([sam], () => pageFor(sam, `/memberships/${joined.membershipId}`)) : null };
           check("and his page offers no such button: for him her membership is not on", runningPage?.otherMoney === true && runningPage.offerOn === false && runningScreen !== null && runningScreen.keep === null, { otherMoney: runningPage?.otherMoney, offerOn: runningPage?.offerOn, keep: runningScreen?.keep ?? null });
           const less = await no(offerLessTime({ membershipId: joined.membershipId, hostId: tom, minutes: 30, now: new Date() }));
           const more = await no(offerMoreTime({ membershipId: joined.membershipId, hostId: tom, minutes: 120, now: new Date() }));
@@ -1688,6 +2317,198 @@ async function main() {
             }
           }
         }
+        console.log("\n15b. The last words after Tom's move, when he has both moneys (part 14)");
+        {
+          const { EARNINGS_TERMS } = await import("../src/lib/payments/earnings-box-words");
+          const { unsentEarnings } = await import("../src/lib/payments/collect");
+          const { queueCanResumeEmail, queueHostTakesCallsAgainEmail } = await import("../src/lib/membership/emails");
+          const { MEMBERSHIP_EMAIL_TERMS } = await import("../src/lib/membership/email-sentences");
+          const { MEMBER_TERMS } = await import("../src/lib/membership/member-sentences");
+          const { DISPUTE_TERMS } = await import("../src/lib/disputes/page-words");
+          const { DISPUTE_EMAIL_TERMS } = await import("../src/lib/disputes/email-words");
+          const { disputeSaidIn } = await import("../src/lib/disputes/page-said");
+          const { planFor } = await import("../src/lib/disputes/rules");
+          const { bankInOtherMoney } = await import("../src/lib/disputes/takeback-rules");
+          const { aboutOwner, ownerOf, tellAll } = await import("../src/lib/disputes/record");
+          const { disputeFor } = await import("../src/lib/app-door/disputes");
+          const { moneyText: written } = await import("../src/lib/home/money");
+          const D = schema.disputes;
+          const oneMoney = [EARNINGS_TERMS.rulesAbroad, EARNINGS_TERMS.rulesOwnAccount, EARNINGS_TERMS.rulesOwnMoney, EARNINGS_TERMS.afterAbroad, EARNINGS_TERMS.afterOwnAccount];
+
+          // d. Tom's earnings are in both moneys now: nothing over them names one money. Ben, with US dollars alone,
+          // reads what he always read, to the letter.
+          const waitingMoneys = [...new Set((await unsentEarnings(new Date(), tom)).map((share) => share.payment.currency))].sort();
+          const tomsScreen = await earningsFor({ id: tom, timeZone: "Europe/London" }, undefined, new Date());
+          const tomsSaid = [...(tomsScreen.box?.rules ?? []), tomsScreen.box?.after ?? ""];
+          check(
+            "d. Tom's earnings that are not collected yet are in Australian dollars and in US dollars, and the app's earnings screen has no sentence over them that names one money",
+            waitingMoneys.join() === "aud,usd" && oneMoney.every((sentence) => !tomsSaid.includes(sentence)) && !tomsSaid.some((sentence) => /in US dollars|your own money/.test(sentence)),
+            { moneys: waitingMoneys, rules: tomsScreen.box?.rules, after: tomsScreen.box?.after ?? null },
+          );
+          const bensScreen = await earningsFor({ id: ben, timeZone: "America/Chicago" }, undefined, new Date());
+          const bensRules = "Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.";
+          const bensAfter = "The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank on its own schedule; your Stripe dashboard shows what arrived and when it is paid.";
+          check(
+            "Ben, in the United Kingdom with US dollars alone, reads the sentences he always read, to the letter: that his earnings are counted in US dollars, and that the amounts are in US dollars as we send them",
+            bensRules === EARNINGS_TERMS.rulesAbroad && bensAfter === EARNINGS_TERMS.afterAbroad && (bensScreen.box?.rules ?? []).includes(bensRules) && bensScreen.box?.after === bensAfter,
+            { rules: bensScreen.box?.rules, after: bensScreen.box?.after ?? null },
+          );
+          if (canRead) {
+            const [tomsPage, bensPage] = await welcomed([tom, ben], async () => [await pageFor(tom, "/host"), await pageFor(ben, "/host")]);
+            check(
+              "the Hosting page, as the website gives it to each: Tom's has none of the sentences that name one money, Ben's has his two",
+              tomsPage.status === 200 && oneMoney.every((sentence) => !tomsPage.said.includes(sentence)) && bensPage.status === 200 && bensPage.said.includes(bensRules) && bensPage.said.includes(bensAfter),
+              { statuses: [tomsPage.status, bensPage.status], to: [tomsPage.to, bensPage.to], toms: oneMoney.map((sentence) => tomsPage.said.includes(sentence)), bens: [bensPage.said.includes(bensRules), bensPage.said.includes(bensAfter)] },
+            );
+            // e, once more. Tom's price is in US dollars now, and he was paid in Australian dollars: his old copy is still asked to update.
+            const [tomsOld, tomsOpening, tomsNew] = await welcomed([tom], async () => [await asApp(tom, "/api/app/hosting/earnings", "ios 1.1.0"), await asApp(tom, "/api/app/start", "ios 1.1.0"), await asApp(tom, "/api/app/hosting/earnings", "ios 1.2.0")]);
+            check(
+              "e. Tom's price is in US dollars now, but he was paid in Australian dollars: \"ios 1.1.0\" is still refused with 426 \"update_needed\" and told to update at its opening, and \"ios 1.2.0\" gets his earnings",
+              (await profileOf(tom)).priceCurrency === "usd" && tomsOld.status === 426 && tomsOld.code === "update_needed" && tomsOpening.status === 200 && tomsOpening.json?.updateNeeded === true && tomsNew.status === 200,
+              { old: [tomsOld.status, tomsOld.code], opening: [tomsOpening.status, tomsOpening.json?.updateNeeded], knows: tomsNew.status },
+            );
+          }
+
+          // b. "You can resume". Mia agreed to Tom's membership in Australian dollars, and his membership of today is in
+          // US dollars: she comes back only as someone who joins, and her two emails say so. Sam resumed in US dollars
+          // (section 13): for him the old sentence stands. Pretended: the two emails are written by calling their own
+          // writers for the real memberships (the pause of an account or of a host's calls, and its end, is not played).
+          const [miasMembership] = await db.select().from(schema.memberships).where(and(eq(schema.memberships.hostId, tom), eq(schema.memberships.customerId, mia)));
+          const [samsMembership] = await db.select().from(schema.memberships).where(eq(schema.memberships.id, joined.membershipId));
+          const newestAgreed = async (membershipId: string) => (await db.select().from(schema.membershipAgreements).where(eq(schema.membershipAgreements.membershipId, membershipId))).sort((a, b) => b.at.getTime() - a.at.getTime())[0];
+          const offerNow = await membershipOfferOf(tom);
+          const at = new Date();
+          if (miasMembership && samsMembership) {
+            await db.transaction(async (tx) => {
+              for (const one of [miasMembership, samsMembership]) {
+                await queueCanResumeEmail(tx, one, at);
+                await queueHostTakesCallsAgainEmail(tx, one, at);
+              }
+            });
+          }
+          const resumeMails = async (membershipId: string | undefined) => [await emailOf(`membership-can-resume:${membershipId}:${at.getTime()}`), await emailOf(`membership-host-takes-calls-again:${membershipId}:${at.getTime()}`)];
+          const anew = MEMBERSHIP_EMAIL_TERMS.canResumeHowAnew.replaceAll("{host}", "Tom of the check");
+          const asBefore = "Your membership is still paused, and no new month starts until you resume it yourself. When you resume, a new month starts, with the time you had, at the price you had (or at Tom of the check's member price of that day, if that is lower). If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.";
+          const toMia = await resumeMails(miasMembership?.id);
+          const toSam = await resumeMails(samsMembership?.id);
+          check(
+            "b. Mia agreed in Australian dollars and Tom's membership of today is in US dollars: both \"you can resume\" emails to her say \"When you resume, you get Tom of the check's membership as it is then.\", and neither says \"price you had\"",
+            offerNow.on && offerNow.currency === "usd" && (await newestAgreed(miasMembership?.id ?? "")).currency === "aud" && toMia.every((mail) => mail?.to === `${mia}@example.test` && mail.text.includes(anew) && mail.text.includes("When you resume, you get Tom of the check's membership as it is then.") && !mail.text.includes("price you had") && !mail.text.includes("time you had")),
+            { offer: [offerNow.on, offerNow.currency], mails: toMia.map((mail) => mail?.text.slice(0, 420) ?? "no email") },
+          );
+          check(
+            "Sam, who resumed in US dollars, reads the old paragraph in both, to the letter: \"with the time you had, at the price you had (or at Tom of the check's member price of that day, if that is lower)\"",
+            (await newestAgreed(samsMembership?.id ?? "")).currency === "usd" && asBefore === MEMBERSHIP_EMAIL_TERMS.canResumeHow.replaceAll("{host}", "Tom of the check") && toSam.every((mail) => mail?.to === `${sam}@example.test` && mail.text.includes(asBefore) && !mail.text.includes(anew)),
+            { mails: toSam.map((mail) => mail?.text.slice(0, 420) ?? "no email") },
+          );
+          // The member's page. The one moment at which it says that the host switched the membership off during a month
+          // that runs was in section 13, for Sam (his month in Australian dollars ran when Tom's membership came back
+          // in US dollars; Mia had no running month then): what the app's door handed over and the website's page were
+          // kept there, and are judged here.
+          const cut = MEMBER_TERMS.offerSwitchedOffAnew.replaceAll("{host}", "Tom of the check");
+          check(
+            "the member's page, kept in section 13 while Sam's month ran: the app's door hands over \"Tom of the check switched the membership off during this month, so it does not renew.\" and stops there, and nothing on the screen says \"Keep my membership\"",
+            cut === "Tom of the check switched the membership off during this month, so it does not renew." && switchedOffSeen !== null && switchedOffSeen.door.includes(cut) && !switchedOffSeen.whole.includes("Keep my membership") && !switchedOffSeen.whole.includes("Once it is on again"),
+            { door: switchedOffSeen?.door ?? "not kept" },
+          );
+          if (canRead)
+            check(
+              "and the website's page, as Sam got it then, says that same sentence and no \"Keep my membership\"",
+              switchedOffSeen?.page?.status === 200 && switchedOffSeen.page.said.includes(cut) && !switchedOffSeen.page.said.includes("Keep my membership") && !switchedOffSeen.page.said.includes("Once it is on again"),
+              { status: switchedOffSeen?.page?.status ?? "not kept", cut: switchedOffSeen?.page?.said.includes(cut) ?? false },
+            );
+
+          // c. Bank disputes. Pretended: each dispute is a row written as the website's record would hold it (as
+          // scripts/app-disputes-check.ts writes one), on a real payment of this run. What the host reads is then asked
+          // of the code that writes it: the page's words, the app's door, her email (by the step that tells everyone
+          // about a dispute), and the page itself as the running website gives it to Tom.
+          const [usPayment] = (await db.select({ payment: schema.payments }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(and(eq(schema.calls.hostId, tom), eq(schema.calls.customerId, zoe), eq(schema.payments.currency, "usd"), eq(schema.payments.status, "charged")))).map((row) => row.payment);
+          const disputesMade: string[] = [];
+          const disputeOn = async (paymentId: string, customerId: string, values: Partial<typeof D.$inferInsert>) => {
+            const id = `du_occ${RUN}${disputesMade.length}`;
+            const openedAt = new Date(Math.floor((Date.now() - 2 * DAY) / 1000) * 1000 - disputesMade.length * MIN);
+            disputesMade.push(id);
+            await db.insert(D).values({ id, paymentId, hostId: tom, customerId, amountCents: 14_000, currency: "aud", reason: "fraudulent", stage: "chargeback", status: "needs_response", openedAt, dueBy: new Date(Date.now() + 9 * DAY), stageBeganAt: openedAt, askUntil: new Date(Math.floor((Date.now() + 20 * 60 * MIN) / 1000) * 1000), ...values });
+            return id;
+          };
+          const disputeNow = async (id: string) => (await db.select().from(D).where(eq(D.id, id)))[0];
+          /** Everything Tom reads about one dispute at this moment: the page's paragraphs, the app's screen, the website's page, and (after `event`) his email. */
+          const read = async (id: string, payment: { currency: string }, event?: { began: true } | { ended: "lost" }) => {
+            const dispute = await disputeNow(id);
+            const amount = written(dispute.amountCents, dispute.currency);
+            const means = disputeSaidIn("en").means(dispute, planFor(dispute), amount, bankInOtherMoney(dispute, payment)).map((line) => line.sentence);
+            const door = await disputeFor({ id: tom, timeZone: "Europe/London" }, id, "en", new Date());
+            const about = await aboutOwner(db, ownerOf(dispute));
+            if (event && about) await db.transaction((tx) => tellAll(tx, about, dispute, event));
+            const mail = event ? await emailOf(`dispute:${id}:${"began" in event ? `${dispute.stage}:began` : "ended:lost"}:host:${tom}`) : undefined;
+            const everyMail = event ? await db.select({ key: schema.emailOutbox.dedupeKey, text: schema.emailOutbox.body }).from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `dispute:${id}:%`)) : [];
+            const page = canRead ? await welcomed([tom], () => pageFor(tom, `/disputes/${id}`)) : null;
+            return { dispute, amount, means, door, screen: allWords(door), mail, everyMail, page };
+          };
+          try {
+            if (sams && usPayment) {
+              const networkOwn = DISPUTE_TERMS.means.networkOtherMoney.replaceAll("{app}", appName);
+              const networkUsd = `This is a dispute about the card network's own rules. Fighting one costs ${appName} 500 dollars each time, so ${appName} does not fight one of this size by itself.`;
+              // A dispute about the card network's rules ("compliance") over Sam's call, paid in Australian dollars.
+              const inAud = await read(await disputeOn(sams.paymentId, sam, { compliance: true, askUntil: null }), { currency: "aud" }, { began: true });
+              check(
+                `c. a dispute about the card network's rules over a payment in Australian dollars: the page's words, the app's screen and Tom's email say "${networkOwn}", and none of them the sentence about 500 dollars`,
+                networkOwn.startsWith("This is a dispute about the card network's own rules.") && networkOwn.includes("US dollars") && !networkOwn.includes("500") && inAud.means.includes(networkOwn) && inAud.screen.includes(networkOwn) && inAud.mail?.to === `${tom}@example.test` && inAud.mail.text.includes(networkOwn) && [inAud.means.join(" "), inAud.screen, inAud.mail.text].every((said) => !said.includes("500 dollars")),
+                { plan: planFor(inAud.dispute), means: inAud.means, mail: inAud.mail?.text.slice(0, 500) ?? "no email" },
+              );
+              // The same over Zoe's call of section 14, paid in US dollars: $40.00, far under the founder's line.
+              const inUsd = await read(await disputeOn(usPayment.id, zoe, { compliance: true, askUntil: null, amountCents: 4000, currency: "usd" }), { currency: "usd" }, { began: true });
+              check(
+                "over a payment in US dollars all three say the old sentence, to the letter: fighting one costs 500 dollars each time, so one of this size is not fought",
+                networkUsd === DISPUTE_TERMS.means.network.replaceAll("{app}", appName) && inUsd.means.includes(networkUsd) && inUsd.screen.includes(networkUsd) && Boolean(inUsd.mail?.text.includes(networkUsd)) && [inUsd.means.join(" "), inUsd.screen, inUsd.mail?.text ?? ""].every((said) => !said.includes(networkOwn)),
+                { plan: planFor(inUsd.dispute), means: inUsd.means, mail: inUsd.mail?.text.slice(0, 500) ?? "no email" },
+              );
+              if (canRead)
+                check(
+                  "and the two pages themselves, as the website gives them to Tom, say each its own sentence",
+                  inAud.page?.status === 200 && inAud.page.said.includes(networkOwn) && !inAud.page.said.includes("500 dollars") && inUsd.page?.status === 200 && inUsd.page.said.includes(networkUsd) && !inUsd.page.said.includes(networkOwn),
+                  { statuses: [inAud.page?.status, inUsd.page?.status], to: [inAud.page?.to, inUsd.page?.to] },
+                );
+            } else check("c. Sam's payment in Australian dollars and Zoe's in US dollars are there for the disputes", false, { sams: Boolean(sams), us: Boolean(usPayment) });
+
+            // A dispute over Mia's call, paid in Australian dollars, whose figure from the bank is in US dollars
+            // ($91.00): the app works out no amount of its own, and promises no 14 days anywhere Tom reads.
+            if (mias) {
+              const bankId = await disputeOn(mias.paymentId, mia, { amountCents: 9100, currency: "usd" });
+              const waiting = await read(bankId, { currency: "aud" }, { began: true });
+              const giveBack = waiting.door?.choose?.options.find((option) => option.choice === "give_back")?.words ?? "";
+              const giveBackOther = DISPUTE_TERMS.giveBackWordsBankOtherMoney.replaceAll("{app}", appName).replaceAll("{amount}", "$91.00");
+              check(
+                "a dispute whose figure from the bank ($91.00) is in another money than the payment (Australian dollars), while Tom can still choose: what giving back means says \"Your share of it is no longer yours.\", and no \"14 days\" on the app's screen, in his email or on the page",
+                giveBack === giveBackOther && giveBackOther.endsWith("Your share of it is no longer yours.") && !waiting.screen.includes("14 days") && waiting.mail !== undefined && !waiting.mail.text.includes("14 days") && (waiting.page === null || (waiting.page.status === 200 && !waiting.page.said.includes("14 days"))),
+                { giveBack, mail: waiting.mail?.text.slice(0, 400) ?? "no email", page: waiting.page?.status ?? "not read" },
+              );
+              const ended = new Date(Math.floor(Date.now() / 1000) * 1000);
+              await db.update(D).set({ choice: "fight", chosenAs: "host", chosenAt: new Date(ended.getTime() - 2 * 60 * MIN), answer: "proof", answeredAt: new Date(ended.getTime() - 60 * MIN), status: "lost", outcome: "lost", endedAt: ended, askUntil: null }).where(eq(D.id, bankId));
+              const lost = await read(bankId, { currency: "aud" }, { ended: "lost" });
+              const lostOther = DISPUTE_TERMS.means.lostBankOtherMoney.replaceAll("{app}", appName).replaceAll("{amount}", "$91.00");
+              const lostShare = DISPUTE_EMAIL_TERMS.host.lostShareBankOtherMoney.replaceAll("{app}", appName);
+              check(
+                "that dispute lost: the page's words and the app's screen say \"Your share of the $91.00 the bank took back is no longer yours, and the money for this payment stays held back.\", Tom's email says his share is no longer his, and \"14 days\" stands in none of them, nor in any email about it (the founder's too)",
+                lostOther === "Your share of the $91.00 the bank took back is no longer yours, and the money for this payment stays held back." && lost.means.includes(lostOther) && lost.screen.includes(lostOther) && Boolean(lost.mail?.text.includes(lostShare)) && [lost.means.join(" "), lost.screen, lost.mail?.text ?? ""].every((said) => !said.includes("14 days")) && lost.everyMail.length >= 2 && lost.everyMail.filter((mail) => (mail.key ?? "").includes(":ended:lost:")).every((mail) => !mail.text.includes("14 days")),
+                { means: lost.means, mail: lost.mail?.text.slice(0, 500) ?? "no email", with14: lost.everyMail.filter((mail) => mail.text.includes("14 days")).map((mail) => mail.key) },
+              );
+              if (canRead) check("and the page itself, as the website gives it to Tom, says that sentence and no \"14 days\"", lost.page?.status === 200 && lost.page.said.includes(lostOther) && !lost.page.said.includes("14 days"), { status: lost.page?.status, to: lost.page?.to });
+              // (The other side of it: the same lost dispute with the bank's figure in the payment's own money keeps the usual sentence, with its 14 days.)
+              await db.update(D).set({ amountCents: 14_000, currency: "aud" }).where(eq(D.id, bankId));
+              const same = await read(bankId, { currency: "aud" });
+              const lostUsual = DISPUTE_TERMS.means.lost.replaceAll("{app}", appName).replaceAll("{amount}", "A$140.00");
+              check("with the bank's figure in the payment's own money the usual sentence stands, with its 14 days", lostUsual.includes("14 days") && same.means.includes(lostUsual) && same.screen.includes(lostUsual), same.means);
+            }
+          } finally {
+            // (Each by its exact name. The emails first, to whomever they went: a founder of this database gets one too.)
+            for (const id of disputesMade) {
+              await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `dispute:${id}:%`));
+              await db.delete(schema.messages).where(like(schema.messages.key, `dispute:${id}:%`));
+              await db.delete(D).where(eq(D.id, id));
+            }
+          }
+        }
       }
     } finally {
       await setSwitches({ ownCurrency: before.ownCurrency, ownCurrencyHosts: before.ownCurrencyHosts, memberships: before.memberships, membershipsHosts: before.membershipsHosts }).catch((error) => console.error("could not put the switch back", error));
@@ -1784,6 +2605,8 @@ async function main() {
           // (The collection of section 11: its lines went with their payments above.)
           await tx.delete(schema.collections).where(inArray(schema.collections.hostId, ids));
           if (calls.length > 0) await tx.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, calls));
+          // (Section 16: a request for more time, should its own taking away not have run.)
+          if (calls.length > 0) await tx.delete(schema.callExtensions).where(inArray(schema.callExtensions.callId, calls));
           const requests = (await tx.select({ id: schema.bookings.id }).from(schema.bookings).where(inArray(schema.bookings.hostId, ids))).map((one) => one.id);
           if (requests.length > 0) await tx.delete(schema.busyEntries).where(inArray(schema.busyEntries.bookingId, requests));
           await tx.delete(schema.bookings).where(inArray(schema.bookings.hostId, ids));
@@ -1811,6 +2634,8 @@ async function main() {
           await tx.delete(schema.hostCountryChanges).where(inArray(schema.hostCountryChanges.userId, ids));
           await tx.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
           await tx.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `occ-${RUN}-%@example.test`));
+          // (Sections 15 and 16: the sign-ins written for reading the running website.)
+          await tx.delete(schema.session).where(inArray(schema.session.userId, ids));
           await tx.delete(schema.user).where(inArray(schema.user.id, ids));
         });
       }

@@ -1316,6 +1316,36 @@ more switches.
   - Every changed sentence is true with the switches closed and with them open. A unit test works every
     Australian-dollar figure of the texts out from the code.
 
+*The real check of part 14* (sections 15 and 16 of `scripts/own-currency-check.ts`, 64 new checks, 342 in
+all, against a real database, the running site and Stripe's test mode; passed twice in a row, and the
+database held the same rows before and after). No fault of the code was found.
+
+- **Section 15, the words, the switches and the gate.** A real call now in Australian dollars with a card
+  Stripe refuses ends owing: both emails say "A$56.00". Both "you can resume" emails to Mia carry the new
+  paragraph and never "price you had"; a member in US dollars reads the old one to the letter. The cut
+  sentence without "Keep my membership" stands on the website and in the app. A compliance dispute on an
+  Australian payment gives the new sentence on the page, in the app and in the email; on a US-dollar payment
+  the old one to the letter. With the bank's figure in another currency nobody reads "14 days", the founder
+  included; in the same currency it stays. Tom with both moneys reads no one-money sentence; a US host reads
+  his two to the letter. An app copy 1.1.0 in Tom's hands gets "please update" (also with the switch "off",
+  and after his price became US dollars), the opening address says so without refusing, "End call now"
+  passes, and a customer, a US-dollar host and a copy 1.2.0 pass. A master sees both forms once; "named"
+  writes Tom into the list; a wrong handle changes nothing. Both agreement pages show the versions of 28
+  December with 1.3a and 21.8b; the earlier ones still open.
+- **Section 16, the journeys earlier parts left for the day before the opening,** each once in Australian
+  dollars with real Stripe steps: minutes added during a call, a call now paid after, a part charge, a hold
+  let go, and the first booking of a membership whose month is only held. Each is checked on our rows and
+  at Stripe: Australian dollars, the Australian fee list, nothing exchanged, the transfer to Tom's account,
+  no line in US dollars.
+- **Stood in for:** the pause and its end are not played (the two email writers are called on the real
+  memberships); the disputes are rows written by hand on real payments; the master is an admin row made by
+  the run; sign-ins are written straight into the database.
+- **Older checks, run once each:** `app-disputes-check`, `disputes-check`, `app-earnings-check`,
+  `pay-after-check`, `app-membership-check` and `agreements-check` pass. `membership-check` fails the four
+  lines it fails on `main`. `app-door-check` fails two lines about a part `whole` of the welcome step, added
+  by plan 181, not by this plan. `admin-menu-check` could not start on this database (its test admin is not
+  set up there); section 15 covers the two forms, and the script's list knows them.
+
 *Fable's own choices in part 14 (to tell the founder; none is his decision).*
 
 - **The agreements go online with this change, before the switch is opened.** So everybody is asked once

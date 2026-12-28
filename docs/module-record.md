@@ -26849,8 +26849,9 @@ agreement versions, once.
   `OWN_CURRENCY_HOST_AGREEMENT` in `src/legal/versions.ts`; `registry.ts`. Tests in `registry.test.ts`
   work each Australian-dollar figure out from the code and pin how many lines differ from the version
   before.
-- **The real check**: sections 15 and 16 of `scripts/own-currency-check.ts`; `scripts/admin-menu-check.ts`
-  knows the two new forms.
+- **The real check**: sections 15 (the words, the switches, the gate, the agreement pages) and 16 (five
+  journeys in Australian dollars with real Stripe steps) of `scripts/own-currency-check.ts`: 342 checks in
+  all, passed twice. `scripts/admin-menu-check.ts` knows the two new forms.
 - **Astra's check**: 21 points, eight taken (the plan says which and why).
 - **Not built, with the reasons in the plan**: the Become a host page's "in US dollars", translations,
   telling a host before a move that her membership is switched off, the host's own list of members, and
