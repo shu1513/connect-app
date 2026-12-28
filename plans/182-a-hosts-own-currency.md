@@ -901,6 +901,37 @@ Not built in part 10, and why:
 - **The founder's totals across hosts** on the payments page still add cents of different moneys: part 12.
 - **A refund's `refunds` row has no currency column**: its money is its payment's, read where it is shown.
 
+*Astra's check of part 10 (gpt-6.3-astra, effort high; "not ready", eight points).* Taken:
+
+- *A take-back written down as taken in full when less could be asked of Stripe* (point 1). Tom's share is
+  A$37.50, but only A$22.50 of it is in his account (a refund that failed after it had gone through restores
+  the books; its money is on "Owed by hand"). Before he collected, a lost dispute now writes down A$22.50 as
+  taken, which is what Stripe is asked for. After he collected, a notice for more than is left in his account
+  is not taken by itself; a person looks. Only for payments in the host's own money, where both sides count
+  the same cents.
+- *A dispute in another currency than its charge kept every collection of that host waiting, for ever* (point
+  3). The stop wrote nothing, so the helper found the dispute again on every pass, and a collection from the
+  host's own account waits for a lost dispute that has no row. Now the stop writes the row "nothing is owed"
+  with the bank's figure kept on it (`leaveOtherMoneyToAPerson`), and the founders' one email goes out in the
+  same step and says "takes nothing, now or later". The host's collections go on; the amount is settled by hand.
+- *The real check* (points 6, 7, 8): it now proves that the take-back's day is at least 14 days after the
+  notice was DELIVERED and that nothing is taken a minute before; it reads the refund's own email by its key
+  (not Sam's tip email, which also says A$10.00); and it asks for exactly one line of A$131.09 in the books,
+  nothing left of that payment in his account, and exactly A$131.09 missing before the next collection.
+
+Not taken, and why:
+
+- *A take-back that the old code wrote from a bank's figure in another currency is still taken* (point 2).
+  There is no such row: the app has had no real dispute, and Stripe gives a dispute's amount in the charge's
+  currency as a rule. The stop is for the rare other case, from now on.
+- *The page about a customer subtracts a lost dispute's cents from what he paid without looking at the
+  currency* (point 4; `people/paid.ts`). Part 12 rewrites that total by currency, and takes this with it.
+- *A host whose lost dispute is in another currency still reads that the app will send a notice and take the
+  money after 14 days* (point 5; five sentences, translated). A person settles such a dispute by hand and
+  writes to the host. Part 14 (wording), with the sentence about a compliance dispute.
+- *A take-back of a part, with unequal amounts in the books and the account, run against Stripe* (the rest of
+  point 8): the unit tests hold the exact-cents rule against the old rule of three with such amounts.
+
 **Part 11. Tom moves from Sydney to London** (plan 83; `profiles/move.ts`, `country-change.ts`). London has
 only US dollars today. Before the switch he types his US dollar price. A booked Australian-dollar call finishes
 in Australian dollars through his old account, and so does a request that is still waiting. Mia keeps the month

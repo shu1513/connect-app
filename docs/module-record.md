@@ -26690,4 +26690,11 @@ Nothing changes for anyone yet: every host's price is in US dollars while the fo
 - **Not built**, with the reasons in the plan: Stripe's dispute fee in the books; a lost dispute in Australian
   dollars run against Stripe; fields for a money without cents; the host's sentence about a compliance
   dispute; the founder's totals across hosts (part 12).
+- **Astra's check** (gpt-6.3-astra, effort high; "not ready", eight points). Taken: in the host's own money
+  a take-back is never written down as taken for more than Stripe was asked for; a dispute in another currency
+  than its charge gets the row "nothing is owed" with the bank's figure on it (`leaveOtherMoneyToAPerson`), so
+  the helper does not find it again and the host's collections do not wait for it; three stricter asks in the
+  real check (the 14 days from delivery, the refund's own email, exact amounts in the books). Not taken, with
+  the reasons in the plan: older take-backs from a figure in another currency (there are none), the total on
+  the page about a customer (part 12), the host's sentences for such a dispute (part 14).
 

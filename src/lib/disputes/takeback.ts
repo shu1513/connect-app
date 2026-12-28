@@ -108,6 +108,8 @@ export type Basis = {
   /** What was really sent, and what refunds after the sending had taken off her share. Rows from before these were kept have neither: for them `sentCents` is what was sent. */
   transferCents?: number;
   refundsTookCents?: number;
+  /** The bank's figure when it is in another money than the charge (plans/182, part 10): then nothing was worked out, and the row says "nothing". */
+  bankInOtherMoney?: { amountCents: number; currency: string };
 };
 /** The same for a take-back that comes from a refund: what was sent, what the share lost to this refund and to the ones before it, and the room. */
 export type RefundBasis = { sentCents: number; reductionCents: number; reductionsBeforeCents: number; transferLeftCents: number; othersOpenCents: number; repaidOutsideCents: number };
@@ -317,8 +319,27 @@ async function tellOfRefundTotals(tx: Tx, paymentId: string, currency: string, a
 
 /**
  * The bank's figure of a lost dispute is in another money than the charge (takeback-rules.ts, bankInOtherMoney):
- * nothing is worked out for it. So that this does not wait unseen, the founder is told, once for that dispute.
+ * nothing is worked out for it, and a person settles it by hand. Written down as "nothing is owed", with the bank's
+ * figure kept on the row: so this dispute is not looked at again on every pass, and the host's collections do not
+ * wait for it for ever (own-account-collect.ts waits for a lost dispute that has no row). The founders are told in
+ * the same step, so once.
  */
+async function leaveOtherMoneyToAPerson(
+  tx: Tx,
+  input: { dispute: Dispute; paymentId: string; share: { currency: string; transferCents: number | null }; transferId: string; atStripe: { id: string; amount: number; currency: string }; charge: { amount_captured: number; amount_refunded: number; currency: string }; now: Date },
+): Promise<void> {
+  const sent = input.share.transferCents ?? 0;
+  const basis: Basis = { sentCents: sent, transferCents: sent, refundsTookCents: 0, disputedCents: 0, chargeLeftCents: input.charge.amount_captured - input.charge.amount_refunded, transferLeftCents: 0, othersOpenCents: 0, sameDisputeCents: 0, bankInOtherMoney: { amountCents: input.atStripe.amount, currency: input.atStripe.currency } };
+  const at = input.now.getTime() > Date.now() ? input.now : new Date();
+  const [row] = await tx
+    .insert(debts)
+    .values({ disputeId: input.dispute.id, paymentId: input.paymentId, hostId: input.dispute.hostId, stripeTransferId: input.transferId, amountCents: 0, currency: input.share.currency, basis: JSON.stringify(basis), status: "nothing", toldAt: at, dueAt: null })
+    .onConflictDoNothing()
+    .returning({ id: debts.id });
+  if (row) await tellOfOtherMoney(tx, input.paymentId, input.atStripe, input.charge);
+}
+
+/** The founders' email for the step above. */
 async function tellOfOtherMoney(tx: Tx, paymentId: string, atStripe: { id: string; amount: number; currency: string }, charge: { amount_captured: number; currency: string }): Promise<void> {
   const about = await aboutOwner(tx, await ownerOfShare(tx, paymentId));
   const people = about ? await peopleFor(tx, about) : null;
@@ -478,14 +499,14 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
     // Without the charge, what was left of it is not known: nothing is worked out on a guess. The next pass asks again.
     const charge = typeof atStripe.charge === "string" ? null : atStripe.charge;
     if (!charge) return false;
-    // The bank's figure in another money than the charge: nothing is worked out, and a person looks (plans/182, part 10).
-    if (bankInOtherMoney(atStripe, share)) {
-      await tellOfOtherMoney(tx, paymentId, atStripe, charge);
-      return false;
-    }
     // For a payment made in the host's name: the transfer the amount is taken out of. Not shown yet: the next pass asks again.
     const ownTransfer = share.sellerCountry && charge.transfer ? (typeof charge.transfer === "string" ? charge.transfer : charge.transfer.id) : null;
     if (share.sellerCountry && !ownTransfer) return false;
+    // The bank's figure in another money than the charge: nothing is worked out, and a person settles it (plans/182, part 10).
+    if (bankInOtherMoney(atStripe, share)) {
+      await leaveOtherMoneyToAPerson(tx, { dispute, paymentId, share, transferId: ownTransfer ?? share.stripeTransferId!, atStripe, charge, now });
+      return false;
+    }
     // For a call's own payment: Stripe's total of refunds on the charge has to be the app's. If Stripe knows of a
     // refund the app has not confirmed yet, the look waits for the app's record to catch up.
     if (dispute.paymentId === paymentId && charge.amount_refunded !== share.refundedCents) {
@@ -603,9 +624,9 @@ async function takeLostBeforeCollecting(dispute: Dispute, paymentId: string, now
     const charge = typeof atStripe.charge === "string" ? null : atStripe.charge;
     const transferId = charge?.transfer ? (typeof charge.transfer === "string" ? charge.transfer : charge.transfer.id) : null;
     if (!charge || !transferId) return false;
-    // The bank's figure in another money than the charge: nothing is taken, and a person looks (plans/182, part 10).
+    // The bank's figure in another money than the charge: nothing is taken, and a person settles it (plans/182, part 10).
     if (bankInOtherMoney(atStripe, share)) {
-      await tellOfOtherMoney(tx, paymentId, atStripe, charge);
+      await leaveOtherMoneyToAPerson(tx, { dispute, paymentId, share, transferId, atStripe, charge, now });
       return false;
     }
     // Stripe's total of refunds on the charge has to be the app's. (For a tip's share the charge is the tip's own
@@ -624,9 +645,13 @@ async function takeLostBeforeCollecting(dispute: Dispute, paymentId: string, now
     const chargeLeftCents = charge.amount_captured - charge.amount_refunded;
     const leftCents = Math.max(0, shareCents - takenBefore);
     const basis: Basis = { sentCents: shareCents, transferCents: shareCents, refundsTookCents: 0, disputedCents: atStripe.amount, chargeLeftCents, transferLeftCents: leftCents, othersOpenCents: 0, sameDisputeCents: 0 };
-    const amountCents = owedCents(basis);
+    const owed = owedCents(basis);
     // (Counted in the host's own money: exactly the cents owed. takeback-rules.ts.)
-    const ownAmount = ownAmountToTake({ owedCents: amountCents, leftCents, ownLeft: share.hostNetAmount ?? 0, sameMoney: inHostsMoney(share) });
+    const ownAmount = ownAmountToTake({ owedCents: owed, leftCents, ownLeft: share.hostNetAmount ?? 0, sameMoney: inHostsMoney(share) });
+    // In the host's own money the books and the account count the same cents: what is written down as taken is what
+    // is really taken, also when less is left in the account than the books' share (a refund that failed after it
+    // had gone through restores the books, and its money is on "Owed by hand", not in the account).
+    const amountCents = inHostsMoney(share) && ownAmount !== null ? Math.min(owed, ownAmount) : owed;
     if (amountCents <= 0 || ownAmount === null) {
       // Nothing can be taken (an earlier dispute over the same payment took it all, say). Written down as "nothing
       // is owed", as for every other host, so this dispute is not looked at again and the host's collections do
@@ -1336,6 +1361,9 @@ export function takePlan(debt: Pick<HostDebt, "id" | "paymentId">, now: Date = n
         const leftCents = (payment.transferCents ?? 0) - before.filter((one) => one.status === "taken").reduce((sum, one) => sum + one.amountCents, 0);
         ownAmount = ownAmountToTake({ owedCents: row.amountCents, leftCents, ownLeft: payment.hostNetAmount ?? 0, sameMoney: inHostsMoney(payment) });
         if (ownAmount === null) throw new MoneyError("Nothing is left of this payment in the host's own money to take this from.");
+        // In the host's own money the cents are the same on both sides: a take-back is never written down as taken
+        // in full when less than that can be asked of Stripe (plans/182, part 10). A person looks.
+        if (inHostsMoney(payment) && ownAmount < row.amountCents) throw new MoneyError("Less is left of this payment in the host's own Stripe account than is owed, so it is not taken by itself.");
       }
       await tx.update(debts).set({ status: "taking", updatedAt: new Date() }).where(eq(debts.id, row.id));
       return { debtId: row.id, transferId: row.stripeTransferId, amountCents: row.amountCents, labelled: true, ...(ownAmount !== null ? { ownAmount } : {}) };

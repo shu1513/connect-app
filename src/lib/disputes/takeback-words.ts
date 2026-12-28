@@ -778,7 +778,7 @@ export function disputeOtherMoneyWordsForFounder(input: { what: string; hostName
     subject: `A lost dispute is in another currency than its charge: ${input.hostName}`,
     text:
       `For ${input.what}, the bank took back ${input.bank}, and the charge was ${input.charged}. The two are in different currencies.\n\n` +
-      `The app cannot hold one against the other, so it works out no take-back from ${input.hostName} for this dispute and takes nothing. What the host owes for it has to be settled by hand, with Stripe's own figures for this dispute.`,
+      `The app cannot hold one against the other, so it works out no take-back from ${input.hostName} for this dispute and takes nothing, now or later. What the host owes for it has to be settled by hand, with Stripe's own figures for this dispute.`,
   };
 }
 

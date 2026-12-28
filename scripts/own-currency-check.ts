@@ -576,8 +576,9 @@ async function main() {
               const [given] = await db.select().from(schema.refunds).where(eq(schema.refunds.paymentId, sams.paymentId));
               const answer = given ? refundAnswer(await refundOutcome(given.id), "host") : "";
               check(`what Tom reads afterwards names Australian dollars, and no amount in US dollars: "${answer}"`, answer.includes("A$10.00") && noPlainDollar(answer), answer);
-              const mails = await db.select({ text: schema.emailOutbox.body }).from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, `${sam}@example.test`), like(schema.emailOutbox.body, "%A$10.00%")));
-              check("Sam's email about the refund says A$10.00, and no amount in US dollars", mails.length > 0 && mails.every((mail) => noPlainDollar(mail.text)), mails.map((mail) => mail.text.slice(0, 300)));
+              // (The refund's own email, by its key: Sam also got an email about a tip of A$10.00 earlier in this run.)
+              const mails = given ? await db.select({ to: schema.emailOutbox.to, text: schema.emailOutbox.body }).from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `refund:${given.id}`)) : [];
+              check("Sam's email about the refund says A$10.00, and no amount in US dollars", mails.length === 1 && mails[0].to === `${sam}@example.test` && mails[0].text.includes("refunded A$10.00") && noPlainDollar(mails[0].text), mails.map((mail) => mail.text.slice(0, 300)));
             }
 
             // After he collected: Connect gives Ava her whole A$140.00 back, alone. Tom owes what his bank got for that call.
@@ -623,11 +624,25 @@ async function main() {
                   told?.status === "told" && told.currency === "aud" && told.amountCents === carrier.transferCents && Boolean(notice?.body.includes(owed)) && !notice?.body.includes("(about") && noPlainDollar(notice?.body ?? ""),
                   { status: told?.status, currency: told?.currency, amount: told?.amountCents, body: notice?.body?.slice(0, 400) },
                 );
-                // In the place of the sending service: the notice is reported as delivered, and the take-back gets its day.
-                if (told?.noticeEmailId) await db.update(schema.emailOutbox).set({ status: "sent", sentAt: told.toldAt, deliveredAt: told.toldAt }).where(eq(schema.emailOutbox.id, told.noticeEmailId));
+                // In the place of the sending service: the notice is reported as delivered, three hours after it was
+                // written, and the take-back gets its day: 14 days from the delivery, not from the writing.
+                const delivered = new Date((told?.toldAt?.getTime() ?? Date.now()) + 180 * MIN);
+                if (told?.noticeEmailId) await db.update(schema.emailOutbox).set({ status: "sent", sentAt: delivered, deliveredAt: delivered }).where(eq(schema.emailOutbox.id, told.noticeEmailId));
                 await takeBackPass(new Date(0), only);
                 const dated = await debtOf();
-                await takeBackPass(new Date((dated?.dueAt?.getTime() ?? Date.now()) + MIN), only);
+                const due = dated?.dueAt?.getTime() ?? 0;
+                const reversalsNow = async () => {
+                  const charge = await stripe().charges.retrieve(carrier.stripeChargeId!, { expand: ["transfer"] });
+                  const id = typeof charge.transfer === "string" ? charge.transfer : charge.transfer!.id;
+                  return (await stripe().transfers.listReversals(id, { limit: 100 })).data.filter((one) => one.metadata?.debtId === dated?.id);
+                };
+                await takeBackPass(new Date(due - MIN), only);
+                check(
+                  "the take-back's day is no sooner than 14 days after the notice was delivered, and a minute before it nothing is taken",
+                  due >= delivered.getTime() + 14 * DAY && due < delivered.getTime() + 15 * DAY && (await debtOf())?.status === "told" && (await reversalsNow()).length === 0 && (await balance()) === beforeRefund,
+                  { delivered: delivered.toISOString(), due: dated?.dueAt?.toISOString(), status: (await debtOf())?.status },
+                );
+                await takeBackPass(new Date(due + MIN), only);
                 const taken = await debtOf();
                 const transferId = await (async () => {
                   const charge = await stripe().charges.retrieve(carrier.stripeChargeId!, { expand: ["transfer"] });
@@ -637,7 +652,7 @@ async function main() {
                 const lines = await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.paymentId, carrier.id));
                 check(
                   `after the 14 days exactly ${owed} is taken back out of Tom's Stripe account, in Australian dollars: the cents he owes, with no rule of three`,
-                  taken?.status === "taken" && reversals.length === 1 && reversals[0].amount === carrier.transferCents && reversals[0].currency === "aud" && beforeRefund - (await balance()) === carrier.transferCents && lines.filter((line) => line.kind === "host_takeback").every((line) => line.currency === "aud") && lines.some((line) => line.kind === "host_takeback"),
+                  taken?.status === "taken" && reversals.length === 1 && reversals[0].amount === carrier.transferCents && reversals[0].currency === "aud" && beforeRefund - (await balance()) === carrier.transferCents && lines.filter((line) => line.kind === "host_takeback").length === 1 && lines.filter((line) => line.kind === "host_takeback").every((line) => line.currency === "aud" && Math.abs(line.amountCents) === carrier.transferCents) && (await reload(carrier.id)).hostNetAmount === 0,
                   { status: taken?.status, refusal: taken?.refusal, reversals: reversals.map((one) => [one.amount, one.currency]), sent: carrier.transferCents, own: (await reload(carrier.id)).hostNetAmount },
                 );
                 // That money had gone to his bank, so it is now missing in his account. His next collection fills it first,
@@ -651,7 +666,7 @@ async function main() {
                 const pageSaid = page.would?.own ? EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: sharesText(page.shares), charge: ownMoneyText(page.would.own.fee), paid: ownMoneyText(page.would.own.paid), kept: kept ? ownMoneyText(kept) : null }) : "";
                 check(
                   `before his next collection the page takes what is missing off what his bank is paid, and says so: "${pageSaid}"`,
-                  Boolean(plain?.own && look && look.missing > 0 && kept && kept.amount === Math.min(look.missing, plain.own.paid.amount) && page.would?.own?.paid.amount === plain.own.paid.amount - kept.amount && pageSaid.includes(`A further ${ownMoneyText(kept)} of these earnings covers money that was taken back from your Stripe account.`)),
+                  Boolean(plain?.own && look && look.missing === carrier.transferCents && kept && kept.amount === Math.min(carrier.transferCents ?? 0, plain.own.paid.amount) && page.would?.own?.paid.amount === plain.own.paid.amount - kept.amount && pageSaid.includes(`A further ${ownMoneyText(kept)} of these earnings covers money that was taken back from your Stripe account.`)),
                   { missing: look?.missing, no: look?.no, plainPaid: plain?.own?.paid.amount, kept: kept?.amount, paid: page.would?.own?.paid.amount },
                 );
               }
