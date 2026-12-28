@@ -117,6 +117,17 @@ No way was found for someone with terms to accept to do more than before. Seven 
 7. *Taken.* The browser check took the red button's presence for "connected". It now asks that it can be pressed,
    which the video service allows only while connected.
 
+## The other reviews
+
+- **The automatic security check of the commit** found one point in the fix for Astra's point 2, taken: an answer
+  kept from the call could bring a person's screens back after they signed out on that phone, if the server
+  could not be reached just then. A kept answer now counts only for the same person, still signed in.
+- **CodeRabbit** had reached its review limit ("next review in 44 minutes"). As agreed for that case, the review
+  is my own, line by line over the whole change. Nothing further to fix. Two things looked at and left: while a
+  host with terms to accept is in a call, the frame's looks go on and are turned away each time (nothing is shown
+  or heard; the first look after the call draws the page anew, as before this plan); and in the app a host's
+  "Available now" look puts the opening question once per look for the rest of such a call (each answer waits).
+
 ## What is not built, and why (kept up to date)
 
 - **Not tried on a phone.** The app's rules are tested and the server's side is tried by the check scripts, but
