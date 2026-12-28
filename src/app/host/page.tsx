@@ -6,6 +6,8 @@ import { db, schema } from "@/db";
 import { hasHours } from "@/lib/booking/calendar";
 import { readNotice, withNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
+import { unsentEarnings } from "@/lib/payments/collect";
+import { moneysShown } from "@/lib/payments/earnings-lines";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { feeSaidIn } from "@/lib/payments/fee-said";
 import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/payments/hosts";
@@ -225,6 +227,10 @@ export default async function HostPage(props: PageProps<"/host">) {
   const earlierAccounts = profile && !user.paused && stripeConfigured() ? await earlierAccountsOf(user.id) : [];
   // A host outside the United States is paid in their own money, which Stripe turns their dollars into.
   const abroad = profile ? profile.country !== HOME_COUNTRY : false;
+  // What she has not collected yet, read once for the page: the earnings box draws it, and the paragraph about her
+  // own money ("Your earnings are counted in US dollars. …") is said only above shares it is true for (plans/182, part 14).
+  const uncollected = stripeConfigured() && settings.stripeAccountId ? await unsentEarnings(now, user.id) : [];
+  const moneyRule = profile ? earned.rulesAbroad(abroad, payWayOf(profile.country) === "host", profile.priceCurrency !== "usd", moneysShown(uncollected)) : null;
   // The host's saved languages by name; none for a host who has not chosen yet (plans/34-host-languages.md).
   const savedLanguages = profile ? languageNames(profile.languages) : [];
   // One confirmed account is what the page needs to go live (plans/62-stand-in-hosts.md, decision 25).
@@ -732,16 +738,21 @@ export default async function HostPage(props: PageProps<"/host">) {
                   <li key={line}>{line}</li>
                 ))}
               </ul>
+              {/* (For a host abroad `moneyRule`, above: none while a share on the page is in another money than the paragraph says.) */}
               {payWayOf(profile.country) === "host" ? (
                 // Paid in the host's own name (plans/78): the money is in her own Stripe account, in her own money.
-                <p className="mt-1 opacity-70" data-paid-own-account>
-                  {/* (Her price in her own money, plans/182: nothing is exchanged, and each amount is written once.) */}
-                  {earned.rulesAbroad(abroad, true, profile.priceCurrency !== "usd")}
-                </p>
+                // (Her price in her own money, plans/182: nothing is exchanged, and each amount is written once.)
+                moneyRule && (
+                  <p className="mt-1 opacity-70" data-paid-own-account>
+                    {moneyRule}
+                  </p>
+                )
               ) : abroad ? (
-                <p className="mt-1 opacity-70" data-paid-abroad>
-                  {earned.terms.rulesAbroad}
-                </p>
+                moneyRule && (
+                  <p className="mt-1 opacity-70" data-paid-abroad>
+                    {moneyRule}
+                  </p>
+                )
               ) : (
                 <p className="mt-1 opacity-70">{earned.terms.afterHome}</p>
               )}
@@ -777,7 +788,7 @@ export default async function HostPage(props: PageProps<"/host">) {
           </form>
         ))}
         {/* Also shown while the payout account is not ready: money already earned is still theirs to see. */}
-        {stripeConfigured() && settings.stripeAccountId && <Earnings hostId={user.id} payoutsReady={settings.payoutsReady} abroad={abroad} ownAccount={profile ? payWayOf(profile.country) === "host" : false} currency={profile?.priceCurrency ?? "usd"} now={now} />}
+        {stripeConfigured() && settings.stripeAccountId && <Earnings hostId={user.id} earnings={uncollected} payoutsReady={settings.payoutsReady} abroad={abroad} ownAccount={profile ? payWayOf(profile.country) === "host" : false} currency={profile?.priceCurrency ?? "usd"} now={now} />}
         {/* Every host has it, whatever she earned and whether or not payouts are set up (plans/46, part 5). */}
         {profile && (
           <p className="mt-4 text-sm">

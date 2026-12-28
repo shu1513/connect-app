@@ -31,7 +31,7 @@ import { and, asc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Dispute } from "@/db/schema";
 import { chooseAnswer, ChoiceError } from "@/lib/disputes/choose";
-import { takenAtOnce } from "@/lib/disputes/takeback-rules";
+import { bankInOtherMoney, takenAtOnce } from "@/lib/disputes/takeback-rules";
 import { cutAtEarnings } from "@/lib/disputes/page-lines";
 import { disputeSaidIn, owedSaidIn } from "@/lib/disputes/page-said";
 import { DISPUTE_ID, disputeForViewer, disputesOfHost } from "@/lib/disputes/pages";
@@ -62,12 +62,14 @@ type Reader = { id: string; timeZone: string | null };
  * it is about (such a dispute is not shown). The customer's name is put through the apps' own
  * check in both places of the sentence; where it does not pass, the sentence says "the customer".
  */
-async function openingFor(reader: Reader, dispute: Dispute, language: Language): Promise<string | null> {
+async function openingFor(reader: Reader, dispute: Dispute, language: Language): Promise<{ said: string; bankOtherMoney: boolean } | null> {
   const about = await aboutOwner(db, ownerOf(dispute));
   if (!about) return null;
   const [customer] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, dispute.customerId));
   // The call's time is written out for the time zone saved on her account, and names that zone, as in her email.
-  return textOf(disputeSaidIn(language).opening(dispute.stage === "question", shownName(customer?.name ?? null), about.thing), (moment, written) => whenSaid(reader, moment, written));
+  const said = textOf(disputeSaidIn(language).opening(dispute.stage === "question", shownName(customer?.name ?? null), about.thing), (moment, written) => whenSaid(reader, moment, written));
+  // (With it: whether the bank's figure is in another money than the payment, as the website's page asks, plans/182, part 14.)
+  return { said, bankOtherMoney: bankInOtherMoney(dispute, about) };
 }
 
 /** A sentence with a marked stretch in it ("<mail>…</mail>"), as plain words: the app draws no link there. */
@@ -78,12 +80,12 @@ const plain = (sentence: string): string => partsOf(sentence).map((part) => (typ
  * answered and before a choice is looked at. Gives back the dispute with its opening sentence, or
  * null. Never asked as a founder.
  */
-async function ownShown(reader: Reader, id: unknown, language: Language): Promise<{ dispute: Dispute; about: string } | null> {
+async function ownShown(reader: Reader, id: unknown, language: Language): Promise<{ dispute: Dispute; about: string; bankOtherMoney: boolean } | null> {
   if (typeof id !== "string" || !DISPUTE_ID.test(id)) return null;
   const dispute = await disputeForViewer(id, reader, false);
   if (!dispute || !disputeInApp(dispute)) return null;
   const about = await openingFor(reader, dispute, language);
-  return about ? { dispute, about } : null;
+  return about ? { dispute, about: about.said, bankOtherMoney: about.bankOtherMoney } : null;
 }
 
 /**
@@ -94,7 +96,7 @@ async function ownShown(reader: Reader, id: unknown, language: Language): Promis
 export async function disputeFor(person: Reader, id: unknown, language: Language, now: Date = new Date()): Promise<AppDispute | null> {
   const found = await ownShown(person, id, language);
   if (!found) return null;
-  const { dispute, about } = found;
+  const { dispute, about, bankOtherMoney } = found;
   const W = disputeSaidIn(language);
   const amount = formatMoney(dispute.amountCents, dispute.currency);
   const chosen = W.chosen(dispute);
@@ -120,7 +122,7 @@ export async function disputeFor(person: Reader, id: unknown, language: Language
           words: inWords(person, W.chooseBy(dispute.askUntil!)),
           options: [
             { choice: "fight", label: W.fight, words: W.fightWords },
-            { choice: "give_back", label: W.giveBack, words: W.giveBackWords(amount) },
+            { choice: "give_back", label: W.giveBack, words: W.giveBackWords(amount, bankOtherMoney) },
           ],
           // "Not now" stands once, in the area "app".
           no: words(language, "app").notNow,
@@ -128,7 +130,7 @@ export async function disputeFor(person: Reader, id: unknown, language: Language
       : null,
     answered: [...(chosen ? [[chosen]] : []), ...(sent ? [inWords(person, sent)] : [])],
     // The paragraph with the word that leads to her earnings is handed over cut at that word: the app opens her earnings screen from it.
-    means: W.means(dispute, planFor(dispute), amount).map((line) => meansLine(plain(line.sentence), line.kind === "free" ? cutAtEarnings(line.sentence) : null)),
+    means: W.means(dispute, planFor(dispute), amount, bankOtherMoney).map((line) => meansLine(plain(line.sentence), line.kind === "free" ? cutAtEarnings(line.sentence) : null)),
     write: plain(W.writeTo(SUPPORT_EMAIL)),
     // Whenever there is one, also after the bank has changed its decision. The amount is what was first owed, as on the website's page.
     takeBacks:
@@ -177,7 +179,7 @@ export async function disputeListFor(person: Reader, language: Language): Promis
   const W = disputeSaidIn(language);
   const entries: AppDisputeList["entries"] = [];
   for (const dispute of await disputesOfHost(person.id, ENDED_SHOWN, true)) {
-    const about = disputeInApp(dispute) ? await openingFor(person, dispute, language) : null;
+    const about = disputeInApp(dispute) ? ((await openingFor(person, dispute, language))?.said ?? null) : null;
     // `line`: the amount and where it stands as one whole sentence, which the app draws as it is. The two alone stay for a copy of the app from before, which put them together itself.
     if (about) entries.push({ id: dispute.id, about, amount: formatMoney(dispute.amountCents, dispute.currency), where: W.where(dispute), line: W.listLine(formatMoney(dispute.amountCents, dispute.currency), dispute) });
   }

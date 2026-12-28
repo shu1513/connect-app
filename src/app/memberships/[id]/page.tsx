@@ -125,7 +125,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
           </p>
         )}
 
-        {running && <Running said={said} membershipId={membership.id} facts={running} memberStopped={Boolean(membership.memberStoppedAt)} hostStopped={Boolean(membership.hostStoppedAt)} offerStopped={Boolean(membership.offerStoppedAt)} offerOpen={Boolean(membership.offerId)} hostName={hostName} hostHandle={host?.handle ?? null} hostCanBook={host?.canBook ?? false} hostNotTakingCalls={host?.notTakingCalls ?? false} open={open} offerOn={page.offerOn} nextCents={nextCents} fourteenUntil={fourteen?.lastDay ?? null} fourteenAsked={fourteen?.asked ?? null} fourteenBlockedBy={fourteen ? said.fourteenStops(fourteen) : null} />}
+        {running && <Running said={said} membershipId={membership.id} facts={running} memberStopped={Boolean(membership.memberStoppedAt)} hostStopped={Boolean(membership.hostStoppedAt)} offerStopped={Boolean(membership.offerStoppedAt)} offerOpen={Boolean(membership.offerId)} hostName={hostName} hostHandle={host?.handle ?? null} hostCanBook={host?.canBook ?? false} hostNotTakingCalls={host?.notTakingCalls ?? false} open={open} offerOn={page.offerOn} otherMoney={page.otherMoney} nextCents={nextCents} fourteenUntil={fourteen?.lastDay ?? null} fourteenAsked={fourteen?.asked ?? null} fourteenBlockedBy={fourteen ? said.fourteenStops(fourteen) : null} />}
 
         {membership.status === "active" && !started && (
           <>
@@ -276,7 +276,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
 }
 
 /** A membership with a month that has started: the time, the hold, whether and when it renews, and the buttons. What is offered is worked out in src/lib/membership/member-page.ts (runningFacts). */
-function Running(props: { /** The page's sentences, as said to the reader. */ said: MemberSaid; membershipId: string; facts: RunningFacts; memberStopped: boolean; hostStopped: boolean; offerStopped: boolean; /** An offer of less time is open. */ offerOpen: boolean; hostName: string; hostHandle: string | null; hostCanBook: boolean; /** The host is paused for missed calls (plans/99). */ hostNotTakingCalls: boolean; open: boolean; offerOn: boolean; nextCents: number; /** The last day (UTC) "Cancel within 14 days" is open for this new membership, or null when it is not. */ fourteenUntil: string | null; /** A request to cancel within 14 days that is on record and not finished: the button stays, also after the last day. */ fourteenAsked: { day: string; inWriting: boolean } | null; /** A rule that stops such a request for now: said on the page, with no button. */ fourteenBlockedBy: string | null }) {
+function Running(props: { /** The page's sentences, as said to the reader. */ said: MemberSaid; membershipId: string; facts: RunningFacts; memberStopped: boolean; hostStopped: boolean; offerStopped: boolean; /** An offer of less time is open. */ offerOpen: boolean; hostName: string; hostHandle: string | null; hostCanBook: boolean; /** The host is paused for missed calls (plans/99). */ hostNotTakingCalls: boolean; open: boolean; offerOn: boolean; /** What the member agreed to is in another money than her membership of today (plans/182): "Keep my membership" never opens for them. */ otherMoney: boolean; nextCents: number; /** The last day (UTC) "Cancel within 14 days" is open for this new membership, or null when it is not. */ fourteenUntil: string | null; /** A request to cancel within 14 days that is on record and not finished: the button stays, also after the last day. */ fourteenAsked: { day: string; inWriting: boolean } | null; /** A rule that stops such a request for now: said on the page, with no button. */ fourteenBlockedBy: string | null }) {
   const { said, facts, hostName, fourteenUntil, fourteenAsked, fourteenBlockedBy } = props;
   const { month, troubled, held, endsAt, cancelNowUntil, canCancelNow, saidNo, stopped, ownStop, price, minutes } = facts;
 
@@ -328,12 +328,14 @@ function Running(props: { /** The page's sentences, as said to the reader. */ sa
           <Parts strongMoments parts={said.youCancelled(endsAt)} />
         </p>
       )}
-      {props.offerStopped && <p className="mt-1">{said.offerSwitchedOff(hostName)}</p>}
+      {/* (To a member whose price is in another money than her membership of today, without the half about "Keep my membership": plans/182, part 14.) */}
+      {props.offerStopped && <p className="mt-1">{said.offerSwitchedOff(hostName, props.otherMoney)}</p>}
       {saidNo && <p className="mt-1">{said.saidNo(hostName)}</p>}
       {props.hostStopped && !saidNo && <p className="mt-1">{said.hostPaused(hostName)}</p>}
 
       {/* Not beside "is not taking calls": that line, above, is the reason, and the sentence here would name another. */}
-      {ownStop && !facts.keepOpen && !props.hostNotTakingCalls && <p className="mt-3">{said.keepClosed(hostName, props.offerOn)}</p>}
+      {/* Nor to a member whose price is in another money than her membership of today (plans/182, part 14): the button is never here again for them. */}
+      {ownStop && !facts.keepOpen && !props.hostNotTakingCalls && !props.otherMoney && <p className="mt-3">{said.keepClosed(hostName, props.offerOn)}</p>}
       {facts.keepOpen && (
         <form action={keepAction} className="mt-3">
           <input type="hidden" name="membership" value={props.membershipId} />

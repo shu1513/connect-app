@@ -35,7 +35,7 @@ const flat = (parts: ReadonlyArray<OwedPart | { day: Date }> | null) => (parts ?
 /** The language each moment of a sentence is to be written in. */
 const writtenIn = (parts: readonly OwedPart[] | null) => (parts ?? []).flatMap((part) => (typeof part !== "string" && "day" in part ? [part.written] : []));
 /** Tom's bank disputes the $40.00 he paid for a call with Hana: a dispute that waits for an answer, to be changed case by case. */
-const dispute = (over: Record<string, unknown> = {}) => ({ stage: "chargeback", status: "needs_response", noAnswer: false, choice: null as string | null, chosenAs: null as string | null, answer: "none", answeredAt: null as Date | null, ...over });
+const dispute = (over: Record<string, unknown> = {}) => ({ stage: "chargeback", status: "needs_response", noAnswer: false, currency: "usd", choice: null as string | null, chosenAs: null as string | null, answer: "none", answeredAt: null as Date | null, ...over });
 const WHAT = "the payment for your call with Tom on [2026-12-03T19:00:00.000Z]";
 const THING: Thing = { kind: "call", startsAt: CALL, added: false };
 
@@ -223,13 +223,44 @@ describe("a bank dispute's page, as the website and the app both say it", () => 
     for (const status of STATUSES) {
       for (const noAnswer of [true, false]) {
         for (const plan of ["leave", "answer", "ask"] as Plan[]) {
-          const now = said.means({ status, noAnswer }, plan, "$40.00").map((line) => ({ kind: line.kind, ...(cutAtEarnings(line.sentence) ?? { words: line.sentence }) }));
+          const now = said.means({ status, noAnswer, currency: "usd" }, plan, "$40.00").map((line) => ({ kind: line.kind, ...(cutAtEarnings(line.sentence) ?? { words: line.sentence }) }));
           expect(now, `${status} ${noAnswer} ${plan}`).toEqual(Old.meansWords({ status, noAnswer }, plan, "$40.00"));
         }
       }
     }
     // The line with the support address: the address stands inside the sentence, where the website makes it a link.
     expect(said.writeTo("help@example.com")).toBe("If you think something here is wrong, write to <mail>help@example.com</mail>.");
+  });
+
+  it("what is true for another money (plans/182, part 14): why a dispute about the network's rules is left alone, and a loss a person settles", () => {
+    const OPEN = { kind: "open", sentence: "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the customer about it." };
+    // Tom's payment was in Australian dollars: such a dispute is left alone whatever its size, so the reason he reads is the money.
+    expect(said.means(dispute({ currency: "aud" }), "leave", "A$40.00")).toEqual([{ kind: "network", sentence: `This is a dispute about the card network's own rules. ${APP_NAME} fights one by itself only when the payment is in US dollars.` }, OPEN]);
+    expect(said.means(dispute({ currency: "AUD" }), "leave", "A$40.00")).toEqual(said.means(dispute({ currency: "aud" }), "leave", "A$40.00"));
+    expect(said.means(dispute({ currency: "aud" }), "leave", "A$40.00")[0].sentence).not.toMatch(/of this size/);
+    // Lost, and the bank's figure is in another money than the payment: a person settles it, so no message and no 14 days are promised.
+    const lost = said.means(dispute({ status: "lost", currency: "eur" }), "ask", "€26.00", true);
+    expect(lost).toEqual([{ kind: "lost", sentence: "Your share of the €26.00 the bank took back is no longer yours, and the money for this payment stays held back." }]);
+    expect(said.giveBackWords("€26.00", true)).toBe(`${APP_NAME} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the €26.00, and it stays with the customer. Your share of it is no longer yours.`);
+    for (const sentence of [lost[0].sentence, said.giveBackWords("€26.00", true)]) expect(sentence).not.toMatch(/14 days|message|asks Stripe/);
+    // Each of the two is the usual sentence up to where it stops being true: nothing was added.
+    expect(said.means(dispute({ status: "lost" }), "ask", "€26.00")[0].sentence.startsWith(lost[0].sentence)).toBe(true);
+    expect(said.giveBackWords("€26.00").startsWith(said.giveBackWords("€26.00", true))).toBe(true);
+    // A payment in Australian dollars whose figure from the bank is in Australian dollars too: the usual sentences, with its money.
+    expect(said.means(dispute({ status: "lost", currency: "aud" }), "ask", "A$40.00")).toEqual(said.means(dispute({ status: "lost" }), "ask", "A$40.00"));
+    expect(said.means(dispute({ status: "lost", currency: "aud" }), "ask", "A$40.00", false)[0].sentence).toContain("nothing is taken for 14 days after that");
+    expect(said.giveBackWords("A$40.00", false)).toBe(said.giveBackWords("A$40.00"));
+    // Nothing else changes with the money: every other state reads as in US dollars.
+    for (const status of STATUSES) {
+      for (const plan of ["answer", "ask"] as Plan[]) expect(said.means({ status, noAnswer: false, currency: "aud" }, plan, "$40.00"), `${status} ${plan}`).toEqual(said.means({ status, noAnswer: false, currency: "usd" }, plan, "$40.00"));
+    }
+    // The website's page and the apps' door both ask, from the payment's own money.
+    for (const file of ["src/app/disputes/[id]/page.tsx", "src/lib/app-door/disputes.ts"]) {
+      const source = readFileSync(file, "utf8");
+      expect(source, file).toContain("bankInOtherMoney(dispute, about)");
+      expect(source, file).toMatch(/\.means\(dispute, (plan|planFor\(dispute\)), [^)]+\)?, bankOtherMoney\)/);
+      expect(source, file).toMatch(/giveBackWords\([^;]*bankOtherMoney\)/);
+    }
     expect(said.writeTo("help@example.com").replace(/<\/?mail>/g, "")).toBe(`${Old.DISPUTE_WORDS.writeTo} help@example.com.`);
   });
 
@@ -380,8 +411,8 @@ describe("where a bank dispute's sentences stand", () => {
   });
 
   it("the choice and what each means stand in an area of their own, for the lawyer", () => {
-    expect(Object.keys(DISPUTE_TERMS)).toEqual(["chooseHead", "chooseBy", "fight", "fightWords", "giveBack", "giveBackWords", "means"]);
-    expect(Object.keys(DISPUTE_TERMS.means)).toEqual(["network", "open", "free", "lost"]);
+    expect(Object.keys(DISPUTE_TERMS)).toEqual(["chooseHead", "chooseBy", "fight", "fightWords", "giveBack", "giveBackWords", "giveBackWordsBankOtherMoney", "means"]);
+    expect(Object.keys(DISPUTE_TERMS.means)).toEqual(["network", "networkOtherMoney", "open", "free", "lost", "lostBankOtherMoney"]);
     // Nothing of it stands in the plain area too.
     const plain = sentencesOf(DISPUTE_WORDS).map((one) => one.english);
     for (const { english } of sentencesOf(DISPUTE_TERMS)) expect(plain).not.toContain(english);

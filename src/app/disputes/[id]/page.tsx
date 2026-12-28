@@ -16,7 +16,7 @@ import { whenSaid } from "@/lib/disputes/when-said";
 import { aboutOwner, ownerOf } from "@/lib/disputes/record";
 import { canChoose, planFor, stopsPaying } from "@/lib/disputes/rules";
 import { debtsOfDispute, isGiftDebt } from "@/lib/disputes/takeback";
-import { canHold, takenAtOnce, toGiveBackCents } from "@/lib/disputes/takeback-rules";
+import { bankInOtherMoney, canHold, takenAtOnce, toGiveBackCents } from "@/lib/disputes/takeback-rules";
 import { isAppeal, standingOf } from "@/lib/disputes/status";
 import { ENGLISH } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
@@ -87,6 +87,9 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
   const when = (moment: Date) => whenFor(user, moment);
 
   const about = await aboutOwner(db, ownerOf(dispute));
+  // The bank's figure in another money than the payment (plans/182, part 14): a person settles a loss then, so the
+  // host's sentences promise no message and no 14 days.
+  const bankOtherMoney = about ? bankInOtherMoney(dispute, about) : false;
   const [customer] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, dispute.customerId));
   const [host] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, dispute.hostId));
   const [profile] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, dispute.hostId));
@@ -211,7 +214,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
               <input type="hidden" name="dispute" value={dispute.id} />
               <input type="hidden" name="choice" value="give_back" />
               <p className="font-medium">{said.giveBack}</p>
-              <p className="mt-1 opacity-80">{said.giveBackWords(formatMoney(dispute.amountCents, dispute.currency))}</p>
+              <p className="mt-1 opacity-80">{said.giveBackWords(formatMoney(dispute.amountCents, dispute.currency), bankOtherMoney)}</p>
               <button type="submit" className={`${button} mt-3`}>
                 {said.giveBack}
               </button>
@@ -247,7 +250,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
         {asHost ? (
           <>
             {/* What it means for her money, by state: every paragraph is in the shared words. */}
-            {said.means(dispute, plan, formatMoney(dispute.amountCents, dispute.currency)).map((line) =>
+            {said.means(dispute, plan, formatMoney(dispute.amountCents, dispute.currency), bankOtherMoney).map((line) =>
               line.kind === "free" ? (
                 <p key={line.kind}>
                   {/* One word of the sentence leads to her earnings. */}

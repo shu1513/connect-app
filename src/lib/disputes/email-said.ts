@@ -23,6 +23,7 @@ export function disputeEmailsIn(language: Language): DisputeEmails {
     hostWhat: { said: page.what, english: DISPUTE_WORDS.what, web: { said: words(language, "dispute-web").what, english: DISPUTE_WEB_WORDS.what } },
     reasons: page.reasons,
     network: words(language, "dispute-terms").means.network,
+    networkOtherMoney: words(language, "dispute-terms").means.networkOtherMoney,
     earnings: words(language, "hosting").app.earnings,
     hosting: words(language, "frame").hosting,
   });

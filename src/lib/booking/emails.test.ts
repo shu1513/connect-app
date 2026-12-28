@@ -632,10 +632,10 @@ describe("the emails of a booking: each of the two in their own language", () =>
 });
 
 describe("a payment that is owed after a call paid for afterwards", () => {
-  const owed = async (customer: Kept, host: Kept) => {
+  const owed = async (customer: Kept, host: Kept, booking: Record<string, unknown> = {}) => {
     answers(schema.user, [maya(host), sam(customer)]);
     answers(schema.hostProfiles, [{ displayName: "Maya Lopez" }]);
-    await queueOwedEmails(fakeDb as never, BOOKING as unknown as Booking, 250);
+    await queueOwedEmails(fakeDb as never, { ...BOOKING, ...booking } as unknown as Booking, 250);
     const { emails } = taken();
     return emails.map((email) => [email.to, email.subject, email.body]);
   };
@@ -677,6 +677,16 @@ describe("a payment that is owed after a call paid for afterwards", () => {
       ["sam@example.test", EN_CUSTOMER.subject, whole("en", "Sam Reed", EN_CUSTOMER)],
       ["maya@example.test", EN_HOST.subject, whole("en", "Maya L", EN_HOST)],
     ]);
+  });
+
+  it("a call priced in Australian dollars: both read the amount with its money (plans/182, part 14)", async () => {
+    // A booking in US dollars, said so or not said at all (a row from before there were moneys): to the letter what it was.
+    expect(await owed(null, null, { currency: "usd" })).toEqual(await owed(null, null));
+    const [toCustomer, toHost] = await owed(null, null, { currency: "aud" });
+    expect(toCustomer[2]).toBe(whole("en", "Sam Reed", { ...EN_CUSTOMER, lines: [EN_CUSTOMER.lines[0].replace("You owe $2.50 for it.", "You owe A$2.50 for it."), EN_CUSTOMER.lines[1]] }));
+    expect(toHost[2]).toBe(whole("en", "Maya L", { ...EN_HOST, lines: [EN_HOST.lines[0].replace("($2.50)", "(A$2.50)"), EN_HOST.lines[1]] }));
+    // Nowhere a bare "$2.50" any more.
+    for (const body of [toCustomer[2], toHost[2]]) expect(body.replaceAll("A$2.50", "")).not.toContain("$2.50");
   });
 
   it("each of the two in their own language", async () => {

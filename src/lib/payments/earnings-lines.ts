@@ -243,14 +243,41 @@ export function earningsLines(words: EarningsWords, language: Language) {
     /**
      * What follows the rules about her own money: nothing for a host in the United States, one paragraph for the
      * 33 countries of plan 27 abroad, another for a host who is paid in the host's own name.
+     *
+     * `shown` (plans/182, part 14): the money of each share on the screen. Each paragraph names one money: US
+     * dollars, or, for a price in her own money, that money. A host who moved, or who changed the money of her
+     * price, has shares in the other money for a while. Above those the paragraph would be untrue, and no sentence is
+     * true for the two together, so none is said. With no share on the screen it is said as before.
      */
-    rulesAbroad: (abroad: boolean, ownAccount: boolean, /** Her price is in her own money (plans/182): nothing is exchanged. */ ownMoney = false): string | null => (ownAccount ? (ownMoney ? terms.rulesOwnMoney : terms.rulesOwnAccount) : abroad ? terms.rulesAbroad : null),
+    rulesAbroad: (abroad: boolean, ownAccount: boolean, /** Her price is in her own money (plans/182): nothing is exchanged. */ ownMoney = false, shown: readonly string[] = []): string | null => {
+      const paragraph = ownAccount ? (ownMoney ? terms.rulesOwnMoney : terms.rulesOwnAccount) : abroad ? terms.rulesAbroad : null;
+      const saysDollars = !(ownAccount && ownMoney);
+      return shown.every((money) => inDollars(money) === saysDollars) ? paragraph : null;
+    },
+    /**
+     * Under the box, by the place a press takes: how her bank is paid. Nothing for a host in the United States
+     * (the website says nothing there; in the apps the line stands with the rules).
+     *
+     * `shown` (plans/182, part 14): the money of each amount in the box. "The amounts here are in US dollars" is
+     * said only while they all are; over an amount in another money nothing is said in its place.
+     */
+    after: (abroad: boolean, ownAccount: boolean, shown: readonly string[] = []): string | null => (ownAccount ? terms.afterOwnAccount : abroad && shown.every(inDollars) ? terms.afterAbroad : null),
 
     /** What a refused press answers: the refusal's own sentence, and that nothing was sent. */
     refused: (refusal: string): string => say(terms.refused, { refusal }, language),
   };
 }
 export type EarningsSaid = ReturnType<typeof earningsLines>;
+
+/** Whether a money is US dollars, however its code is written. */
+const inDollars = (money: string): boolean => money.toLowerCase() === "usd";
+
+/**
+ * The moneys on a host's earnings screen, for the sentences that name one (plans/182, part 14): of each share she
+ * has not collected yet and, where the box is meant, of her last collection, which is written there too. The
+ * website and the apps' door both ask this, so they cannot decide differently.
+ */
+export const moneysShown = (earnings: readonly { payment: { currency: string } }[], last?: { currency: string } | null): string[] => [...earnings.map((one) => one.payment.currency), ...(last ? [last.currency] : [])];
 
 /** English, read from the code alone: for a check that hands no language, and for the forms the check scripts ask for. */
 export const EARNINGS_IN_ENGLISH: EarningsSaid = earningsLines({ box: EARNINGS_BOX_WORDS, terms: EARNINGS_TERMS, lists: LIST_WORDS, listsEnglish: LIST_WORDS, fee: FEE_TERMS }, ENGLISH);

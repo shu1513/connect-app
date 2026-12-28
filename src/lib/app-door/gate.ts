@@ -10,6 +10,8 @@
  * never looked at here (see SIGN_IN_HEADER).
  */
 import "server-only";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
 import { errorSummary } from "@/lib/email";
 import { ENGLISH, tagsOf, type Language } from "@/lib/home/languages";
 import type { Refusal as Refused } from "@/lib/home/refusal";
@@ -19,7 +21,7 @@ import { switches, type Switches } from "@/lib/safety/switches";
 import { signedInFrom, type SignedIn } from "@/lib/session";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
-import { comesTheAppsWay, isTooOld, LANGUAGE_HEADER, signInFrom, whyNot, type AppClient, type Who } from "./rules";
+import { comesTheAppsWay, isTooOld, knowsMoneys, LANGUAGE_HEADER, signInFrom, whyNot, type AppClient, type Who } from "./rules";
 import type { Refusal, RefusalCode } from "./types";
 import { APP_NAME } from "../home/app-name";
 
@@ -73,7 +75,11 @@ export type AppRequest = {
   person: SignedIn | null;
   /** The founder's switches, as read for this request, so an address does not read them twice. */
   switches: Switches;
-  /** Whether this copy is older than the oldest allowed. Only ever true at the opening address, which says so instead of refusing. */
+  /**
+   * Whether this copy is older than the oldest allowed, or is a copy from before a host's own money in the hands of
+   * a host who has another money (plans/182, part 14). Only ever true at the opening address, which says so instead
+   * of refusing.
+   */
   updateNeeded: boolean;
   /**
    * The language to answer in (plans/171-the-app-in-your-language.md): the one the person chose on their account,
@@ -81,6 +87,19 @@ export type AppRequest = {
    */
   language: Language;
 };
+
+/**
+ * Whether a host has another money than US dollars (plans/182-a-hosts-own-currency.md, part 14): her price is in
+ * one, or she was ever paid in one. Someone with no host's page is a customer, and has none. The gate asks this only
+ * for a copy of the app from before a host's own money, and only while the founder's switch is not "off".
+ */
+async function hasOtherMoney(userId: string): Promise<boolean> {
+  const [profile] = await db.select({ priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
+  if (!profile) return false;
+  if (profile.priceCurrency !== "usd") return true;
+  // The payments' own code is loaded only here: the gate stands before every address, and almost none of them needs it.
+  return (await import("@/lib/payments/collect")).everPaidInOtherMoney(userId);
+}
 
 /**
  * The gate. Gives back who is asking, or the refusal to send. An address calls it first:
@@ -97,6 +116,11 @@ export type AppRequest = {
  *
  * `opening` is for the one address the app asks when it opens: a copy that is too old is not
  * refused there, since that address is the one that must still answer it, to say "please update".
+ *
+ * A copy from before a host's own money (plans/182, part 14) is asked to update in the same way, at the same
+ * addresses, but only where it would show wrong amounts: the founder's switch for a host's own money is not "off",
+ * and the person signed in is a host whose price is in another money than US dollars, or who was ever paid in one.
+ * Those amounts stand on a host's own screens, so a customer and a host with US dollars alone are never asked.
  *
  * It reads the login without extending it (only the phone's own request to the login tool does
  * that, or the renewed login would never reach the phone) and changes nothing of Connect's own. A
@@ -134,6 +158,11 @@ export async function appRequest(request: Request, who: Who, options: { opening?
   const person = found && !found.closed && (who !== "anyone" || found.emailVerified) ? found : null;
   // The language to answer in, a refusal too: the asker's own choice, else their phone's (plans/171).
   const language = await languageOf(person);
+  // A copy from before a host's own money, in the hands of a host who has another money (plans/182, part 14). Her
+  // page and her payments are read only for such a copy, and only while the switch is not "off": every other
+  // request costs what it did. Never at a safety address, as for a copy that is too old.
+  const moneysNeeded = !updateNeeded && !options.safety && person !== null && all.ownCurrency !== "off" && !knowsMoneys(client) && (await hasOtherMoney(person.id));
+  if (moneysNeeded && !options.opening) return refuse("update_needed", undefined, undefined, language);
   // A safety address is for someone who is in a call or was a moment ago: ending it, the screen after it, reporting
   // and blocking. A new version of the terms can take effect in the middle of a call, so none of these is refused
   // over terms still to accept: she ends the call, makes her choice, and is asked to accept at the next thing she
@@ -141,5 +170,5 @@ export async function appRequest(request: Request, who: Who, options: { opening?
   // address narrows this itself to a report about a call (src/app/api/app/report/route.ts).
   const refusal = whyNot(options.safety && who === "member" ? "confirmed" : who, person);
   if (refusal) return refuse(refusal, undefined, undefined, language);
-  return { client, person, switches: all, updateNeeded, language };
+  return { client, person, switches: all, updateNeeded: updateNeeded || moneysNeeded, language };
 }

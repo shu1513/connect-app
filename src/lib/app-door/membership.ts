@@ -254,11 +254,13 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
     const renews: AppPart[][] = [];
     if (!running.stopped) renews.push([host?.notTakingCalls ? said.noNextWhileNotTaking(hostName) : !open ? said.notRenewing : membership.offerId ? said.renewsIfAccepted(hostName) : said.nextPayment(nextCents, running.minutes, running.price)]);
     if (membership.memberStoppedAt) renews.push(said.youCancelled(endsAt));
-    if (membership.offerStoppedAt) renews.push([said.offerSwitchedOff(hostName)]);
+    // (To a member whose price is in another money than her membership of today, without the half about "Keep my membership", as on the website: plans/182, part 14.)
+    if (membership.offerStoppedAt) renews.push([said.offerSwitchedOff(hostName, page.otherMoney)]);
     if (running.saidNo) renews.push([said.saidNo(hostName)]);
     if (membership.hostStoppedAt && !running.saidNo) renews.push([said.hostPaused(hostName)]);
     // "Keep my membership" switches the renewal back on: said and offered only where the apps may do that.
-    if (may("keep") && running.ownStop && !running.keepOpen && !host?.notTakingCalls) renews.push([said.keepClosed(hostName, page.offerOn)]);
+    // (Never to that member: the button is not here again for them.)
+    if (may("keep") && running.ownStop && !running.keepOpen && !host?.notTakingCalls && !page.otherMoney) renews.push([said.keepClosed(hostName, page.offerOn)]);
     renewal = { title: said.nextTitle(running.stopped), lines: renews };
     if (running.keepOpen && mayStart("keep")) {
       // (Beside a pause of the host's the amount is said only where a next month would cost more than this one, as on the website.)

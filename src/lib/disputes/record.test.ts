@@ -78,6 +78,7 @@ const about = {
   hostId: "host",
   customerId: "customer",
   customerPath: "/calls/c1/results",
+  currency: "usd",
   what: () => "the payment for the call of Ana (host) and Ben (customer) on Monday",
   thing: { kind: "call" as const, startsAt: CALL, added: false },
 } as Parameters<typeof tellAll>[1];
@@ -132,7 +133,7 @@ describe("a bank dispute began: a German host, an English customer, and the foun
 
   // Plans/182, part 10: the disputed amount is written in the dispute's own money, for all three.
   it("a dispute in Australian dollars is told in Australian dollars, to the host, the customer and the founder", async () => {
-    await tellAll(tx, about, dispute({ currency: "aud" }), { began: true });
+    await tellAll(tx, { ...about, currency: "aud" }, dispute({ currency: "aud" }), { began: true });
     expect(String(messageTo("host")?.body)).toContain("für dein Gespräch mit Ben (A$13.33) hat die Bank von Ben einen Streit eröffnet.");
     expect(String(messageTo("customer")?.body)).toContain(`on ${whenFor({ timeZone: "America/New_York" }, CALL)} (A$13.33).`);
     expect(String(emailTo("founder@example.test")?.body)).toContain("A$13.33");
@@ -200,6 +201,39 @@ describe("the other events", () => {
     expect(emailTo("founder@example.test")?.subject).toBe("A bank dispute was lost: Ben and Ana");
     expect(emailTo("host@example.test")?.expiresAt).toBeNull();
     expect(wrote).not.toHaveBeenCalled();
+  });
+
+  // Plans/182, part 14: what the host is told follows the money of the dispute and of the payment.
+  it("a compliance dispute over a payment in Australian dollars: the host reads that the reason is the money", async () => {
+    rows.people = [person("host", "Ana Host", "America/New_York", null), person("customer", "Ben", "America/New_York", null)];
+    const usual = "does not fight one of this size by itself.";
+    await tellAll(tx, about, dispute({ compliance: true, askUntil: null }), { began: true });
+    expect(String(messageTo("host")?.body)).toContain(usual);
+    written.length = 0;
+    await tellAll(tx, { ...about, currency: "aud" }, dispute({ compliance: true, askUntil: null, currency: "aud", amountCents: 900000 }), { began: true });
+    expect(String(messageTo("host")?.body)).toContain(`This is a dispute about the card network's own rules. ${APP_NAME} fights one by itself only when the payment is in US dollars.`);
+    expect(String(messageTo("host")?.body)).not.toContain(usual);
+  });
+
+  it("lost: the message and the 14 days are promised only when the bank's figure is in the payment's own money", async () => {
+    rows.people = [person("host", "Ana Host", "America/New_York", null), person("customer", "Ben", "America/New_York", null)];
+    const lost = { status: "lost", outcome: "lost", askUntil: null };
+    const promise = "you get a message with the amount first, and nothing is taken for 14 days after that.";
+    // US dollars on both sides, and Australian dollars on both sides: as it always was.
+    await tellAll(tx, about, dispute(lost), { ended: "lost" });
+    const usual = String(messageTo("host")?.body);
+    expect(usual).toContain(promise);
+    written.length = 0;
+    await tellAll(tx, { ...about, currency: "aud" }, dispute({ ...lost, currency: "AUD" }), { ended: "lost" });
+    expect(String(messageTo("host")?.body)).toBe(usual.replace("$13.33", "A$13.33"));
+    // The bank's figure in euros for a payment in Australian dollars: a person settles it, and nothing of that is promised.
+    written.length = 0;
+    await tellAll(tx, { ...about, currency: "aud" }, dispute({ ...lost, currency: "eur" }), { ended: "lost" });
+    const byHand = String(messageTo("host")?.body);
+    expect(byHand).toContain("Your share of that money is no longer yours, and the money for this payment stays held back.\n\n");
+    expect(byHand).not.toMatch(/14 days|message with the amount|asks Stripe/);
+    // The customer's words do not follow it.
+    expect(String(messageTo("customer")?.body)).not.toMatch(/14 days/);
   });
 
   it("a fault and an appeal go to the founder alone, in English", async () => {

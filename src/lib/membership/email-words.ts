@@ -219,13 +219,19 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
       return { subject, text: text(host, because, W.pausedHostStays, given.hostPage) };
     },
 
-    /** A paused membership can be resumed: the pause of an account is over (plans/53), or the host takes calls again (plans/99). */
-    canResume: (member: Receiver, given: { host: string; after: "account" | "host_calls"; page: string }): Written => ({
+    /**
+     * A paused membership can be resumed: the pause of an account is over (plans/53), or the host takes calls again (plans/99).
+     *
+     * `anew` (plans/182, part 14), as in `pausedMember`: what the member agreed to is in another money than her
+     * membership of today. They come back only as someone who joins, so the email ends in the sentence the pause
+     * email ends in for them, in place of "with the time you had, at the price you had".
+     */
+    canResume: (member: Receiver, given: { host: string; after: "account" | "host_calls"; page: string; anew?: boolean }): Written => ({
       subject: word("canResumeSubject", () => ({ host: given.host })),
       text: text(
         member,
         given.after === "account" ? word("canResumeAccount", () => ({ host: given.host })) : word("takesCallsAgain", () => ({ host: given.host, app: APP_NAME })),
-        term("canResumeHow", () => ({ host: given.host })),
+        term(given.anew ? "pausedResumeAnew" : "canResumeHow", () => ({ host: given.host })),
         yourMembership(given.page),
       ),
     }),

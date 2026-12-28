@@ -130,7 +130,9 @@ export async function queueCanResumeEmail(tx: Writer, membership: Membership, at
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
-  const told = await queueEmail(tx, { to: member.email, key: `membership-can-resume:${membership.id}:${at.getTime()}`, ...(await found.toMember()).canResume(member, { host: hostName, after: "account", page: memberPage(membership) }) });
+  // (What resuming gives is said as it will be, as in the pause email: a member from before the money of her price
+  // changed comes back only as someone who joins, plans/182, part 14.)
+  const told = await queueEmail(tx, { to: member.email, key: `membership-can-resume:${membership.id}:${at.getTime()}`, ...(await found.toMember()).canResume(member, { host: hostName, after: "account", page: memberPage(membership), anew: await agreedInOtherMoney(tx, membership) }) });
   if (told) await needsYouNotice(tx, membership, { key: `membership-can-resume:${membership.id}:${at.getTime()}`, variant: "resume", expiresAt: null });
 }
 
@@ -148,7 +150,8 @@ export async function queueHostTakesCallsAgainEmail(tx: Writer, membership: Memb
   if (!found) return;
   const { member, hostName } = found;
   const key = `membership-host-takes-calls-again:${membership.id}:${at.getTime()}`;
-  const told = await queueEmail(tx, { to: member.email, key, ...(await found.toMember()).canResume(member, { host: hostName, after: "host_calls", page: memberPage(membership) }) });
+  // (The same for a member whose price is in another money than her membership of today, plans/182, part 14.)
+  const told = await queueEmail(tx, { to: member.email, key, ...(await found.toMember()).canResume(member, { host: hostName, after: "host_calls", page: memberPage(membership), anew: await agreedInOtherMoney(tx, membership) }) });
   if (told) await needsYouNotice(tx, membership, { key, variant: "resume", expiresAt: null });
 }
 

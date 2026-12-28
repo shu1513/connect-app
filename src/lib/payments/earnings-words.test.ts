@@ -138,14 +138,19 @@ describe("a host's earnings, as the website and the app both say them", () => {
     const box = readFileSync("src/app/host/earnings.tsx", "utf8");
     expect(box).toContain('earningsSaidIn(language, { said: words(language, "earnings-web"), english: EARNINGS_WEB_WORDS })');
     expect(box).toContain('words(language, "hosting").app.earnings');
-    for (const key of ["payoutNotReady", "collectAgain", "collectButton", "afterAbroad", "afterOwnAccount"]) expect(box, key).toContain(`terms.${key}`);
+    for (const key of ["payoutNotReady", "collectAgain", "collectButton"]) expect(box, key).toContain(`terms.${key}`);
+    // (How her bank is paid, under the box, is chosen in one place for the website and the apps: plans/182, part 14.)
+    expect(box).toContain("said.after(abroad, ownAccount, moneysShown(earnings, collection?.last))");
+    expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("said.after(abroad, ownAccount, moneysShown(earnings, collection?.last))");
     for (const key of ["call", "callAdded", "expired", "expiredTo", "month", "monthTo"]) expect(box, key).toContain(`line.names.${key}`);
     for (const key of ["readyOn", "refundOnItsWay", "request", "answerApplying", "beingSent", "disputeOpen", "disputeLost", "notYet", "atStripeFrom", "atStripe", "heldByApp"]) expect(box, key).toContain(`line.reasons.${key}`);
     expect(box).toContain("box.lastHead");
     for (const made of ["said.ready(", "said.from.calls(", "said.collect(", "said.collectOwnAccount(", "said.collectOwnMoney(", "said.tooLittle(", "said.waiting(", "said.last(", "said.startedByApp(", "line.frame("]) expect(box, made).toContain(made);
     expect(box).not.toContain("EARNINGS_WORDS");
     const page = readFileSync("src/app/host/page.tsx", "utf8");
-    expect(page).toContain("{earned.terms.rulesAbroad}");
+    // The paragraph about her own money is asked for once, with the moneys of the shares on the page (plans/182, part 14); the apps' door asks the same.
+    expect(page).toContain('earned.rulesAbroad(abroad, payWayOf(profile.country) === "host", profile.priceCurrency !== "usd", moneysShown(uncollected))');
+    expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain('said.rulesAbroad(linkedAbroad, linkedOwnAccount, priceMoney !== "usd", moneysShown(earnings))');
     // The paragraph of rules is made for the host's country (plans/78, piece 2a): the page and the app both ask for it.
     expect(page).toContain("earned.rules(feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency)))");
     expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("said.rules(feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency)))");
@@ -173,7 +178,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(earningsRulesAbroad(true, feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rulesAbroad);
     expect(earningsRulesAbroad(false)).toBeNull();
     // (The page asks for it by her price's money, plans/182, part 9: her own money gets the paragraph without an exchange.)
-    expect(page).toContain('{earned.rulesAbroad(abroad, true, profile.priceCurrency !== "usd")}');
+    expect(page).toContain('profile.priceCurrency !== "usd", moneysShown(uncollected))');
     // The second half of piece 2d: the sentence beside her button, the one under the box, and her last collection.
     expect(collectWordsOwnAccount({ ready: "$56.16 (A$84.93)", charge: "$0.25", chargeOwn: "A$0.38", paidOwn: "A$84.55" })).toBe("$56.16 (A$84.93), less the $0.25 collection charge (about A$0.38): about A$84.55 will be paid to your bank from your own Stripe account.");
     expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("said.collectOwnAccount(");

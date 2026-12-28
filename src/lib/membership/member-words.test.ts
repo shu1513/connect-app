@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 // The money formatter lives beside code that reads the database; nothing here reads anything.
@@ -57,6 +58,17 @@ describe("the sentences of a member's own membership, word for word as the websi
     expect(MEMBER_WORDS.hostPaused("Maya")).toBe("Maya has paused your membership after this month. Only Maya can take that back. You can resume by yourself afterwards, when there is room.");
     expect(MEMBER_WORDS.keepClosed("Maya", false)).toBe("\"Keep my membership\" is not open at the moment, because Maya is not offering a membership right now. If that changes before this month ends, the button is here again. Otherwise your membership is paused then, and you can resume it later.");
     expect(MEMBER_WORDS.keepClosed("Maya", true)).toContain("because memberships are not being renewed at the moment.");
+    expect(MEMBER_WORDS.offerSwitchedOff("Maya")).toBe("Maya switched the membership off during this month, so it does not renew. Once it is on again, \"Keep my membership\" brings your renewal back.");
+    expect(MEMBER_WORDS.offerSwitchedOff("Maya", false)).toBe(MEMBER_WORDS.offerSwitchedOff("Maya"));
+    // A member from before the money of the host's price changed (plans/182, part 14): the button never comes back for
+    // them, so the sentence stops before it, and the one about the closed button is not said to them at all.
+    expect(MEMBER_WORDS.offerSwitchedOff("Tom", true)).toBe("Tom switched the membership off during this month, so it does not renew.");
+    expect(MEMBER_WORDS.offerSwitchedOff("Maya").startsWith(MEMBER_WORDS.offerSwitchedOff("Maya", true))).toBe(true);
+    for (const file of ["src/app/memberships/[id]/page.tsx", "src/lib/app-door/membership.ts"]) {
+      const source = readFileSync(file, "utf8");
+      expect(source, file).toMatch(/said\.offerSwitchedOff\(hostName, (props|page)\.otherMoney\)/);
+      expect(source, file).toMatch(/!(props|page)\.otherMoney\)? (&& <p className="mt-3">\{|renews\.push\(\[)said\.keepClosed\(/);
+    }
     expect(plain(MEMBER_WORDS.keepNext(6000, 120, later, "Maya"))).toBe(`Your next payment would be $60.00 for 2 hours, on ${L}. It needs room in Maya's hours for your next month.`);
   });
 

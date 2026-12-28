@@ -762,6 +762,34 @@ const NO_TICK_HOST_AGREEMENT: DocumentVersion = {
     "Section 1.3: you accept this agreement when you apply to host by pressing the button on the form, beside the line that names and links the agreement. A box is no longer ticked for it, except where our phone app still shows one.",
 };
 /**
+ * The drafts of 28 December 2026 of the Payment Terms and the Host Agreement (plans/182-a-hosts-own-currency.md,
+ * part 14): what holds when a host's prices are in the currency of her own country, which the founder's switch
+ * still keeps closed. Until now both documents said that every price, charge, refund and fee is in US dollars,
+ * that Stripe's 2% for an exchange is in the fee of a host of section 21, that a collection costs 25 cents, that a
+ * member resumes "at the price you had", and that a tip's fee is one rate whatever the card. Every changed sentence
+ * is true with the switch closed and with it open, and means for a price in US dollars what it meant. The one
+ * change for a US-dollar tip (no more than 1.5% of it on top with a card from outside the United States) is in
+ * before the founder's other switch, `tipCardFee`, is opened. The versions before these were online as drafts, so
+ * these are new files. Named for the day they were added by UTC. A draft follows a draft: nothing was in force,
+ * and nobody is emailed.
+ */
+const OWN_CURRENCY_PAYMENT_TERMS: DocumentVersion = {
+  version: "2026-12-28",
+  effectiveFrom: "2026-12-28",
+  addedOn: "2026-12-28",
+  draft: true,
+  summary:
+    "New section 1.3a, and section 1.3: where we let a host set prices in the currency of the host's own country (the Australian dollar, for a host in Australia), you are charged and refunded in the currency you were shown when you agreed, and a rough figure in another currency beside a price is an estimate only. New section 10.13: a membership is not renewed in another currency; you join again at the new price. Section 11.5: a tip's payment fee can be up to 1.5% of the tip more when your card was issued outside the United States, and for a tip in the host's own currency it is set by the card you pay with.",
+};
+const OWN_CURRENCY_HOST_AGREEMENT: DocumentVersion = {
+  version: "2026-12-28",
+  effectiveFrom: "2026-12-28",
+  addedOn: "2026-12-28",
+  draft: true,
+  summary:
+    "New section 21.8b, to which sections 6.1, 7.5, 21.2 to 21.5, 21.8a and 21.9 now point: where we let you set your prices in the currency of your own country (the Australian dollar, for a host in Australia), you are paid in it with nothing exchanged, the payment processing fee is Stripe's price without its 2% for an exchange, and a collection costs 0.25% plus 25 Australian cents in place of 25 cents. New section 10.8: a membership is not renewed in another currency. Sections 6.3 and 21.4: a tip's payment fee can be up to 1.5% of the tip more when the customer's card was issued outside the United States.",
+};
+/**
  * The second legal review, of 23 December 2026 (docs/legal/lawyer-review-2026-12-23/): every point of
  * docs/for-the-lawyer.md was researched again at the source (the laws, the regulators, the courts, and how
  * comparable companies word the same things), and seven documents were brought up to what the app does today and
@@ -810,9 +838,9 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
       HOLD_TERMS,
     ],
   },
-  "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS, SAVED_CARDS_PAYMENT_TERMS, BLOCK_CANCELS_PAYMENT_TERMS, CALL_NOW_CARD_PAYMENT_TERMS, KNOWN_CARD_PAYMENT_TERMS, secondReview("payment-terms"), STAND_IN_MONEY_PAYMENT_TERMS] },
+  "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS, SAVED_CARDS_PAYMENT_TERMS, BLOCK_CANCELS_PAYMENT_TERMS, CALL_NOW_CARD_PAYMENT_TERMS, KNOWN_CARD_PAYMENT_TERMS, secondReview("payment-terms"), STAND_IN_MONEY_PAYMENT_TERMS, OWN_CURRENCY_PAYMENT_TERMS] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"]), secondReview("community-rules")] },
-  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT, FOLLOWERS_HOST_AGREEMENT, MISSED_CALLS_HOST_AGREEMENT, FOLLOWER_HOST_PAGE_HOST_AGREEMENT, SELF_EMPLOYED_HOST_AGREEMENT, TIP_FEE_HOST_AGREEMENT, HOSTS_SEE_ACCOUNTS_HOST_AGREEMENT, KNOWN_CARD_HOST_AGREEMENT, AWAY_PAUSE_HOST_AGREEMENT, secondReview("host-agreement"), STAND_IN_MONEY_HOST_AGREEMENT, NO_TICK_HOST_AGREEMENT] },
+  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT, FOLLOWERS_HOST_AGREEMENT, MISSED_CALLS_HOST_AGREEMENT, FOLLOWER_HOST_PAGE_HOST_AGREEMENT, SELF_EMPLOYED_HOST_AGREEMENT, TIP_FEE_HOST_AGREEMENT, HOSTS_SEE_ACCOUNTS_HOST_AGREEMENT, KNOWN_CARD_HOST_AGREEMENT, AWAY_PAUSE_HOST_AGREEMENT, secondReview("host-agreement"), STAND_IN_MONEY_HOST_AGREEMENT, NO_TICK_HOST_AGREEMENT, OWN_CURRENCY_HOST_AGREEMENT] },
   "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY, PAY_AFTER_PRIVACY, FOLLOWERS_PRIVACY, FOLLOWER_HOST_PAGE_PRIVACY, FACEBOOK_SIGN_IN_PRIVACY, EMAIL_THROUGH_AMAZON_PRIVACY, SAVED_CARDS_PRIVACY, CUSTOMERS_CONNECT_PRIVACY, HOSTS_SEE_ACCOUNTS_PRIVACY, TIME_WAITS_PRIVACY, UNFOLLOW_ON_HER_PAGE_PRIVACY, POST_RESULTS_PRIVACY, CUSTOMER_VIDEOS_PRIVACY, QUIET_HOST_PRIVACY, secondReview("privacy-policy", "2026-12-25"), HOLD_PRIVACY] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"]), secondReview("copyright-policy")] },
   "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"]), ID_BEFORE_CALL_NOTICE, ONE_ID_NOTICE, secondReview("identity-check-notice"), ONE_FACE_CHECK_ID_NOTICE] },
