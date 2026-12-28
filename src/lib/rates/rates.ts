@@ -28,11 +28,33 @@ function fileAddress(): string | null {
   return standIn === "none" ? BANK_FILE : standIn === null ? null : `${standIn}${new URL(BANK_FILE).pathname}`;
 }
 
+/** The bank's file is about 2,000 bytes. An answer longer than this is not read to its end. */
+const LONGEST_ANSWER_BYTES = 200_000;
+
+/** An answer's text, read piece by piece and given up (null) once it is longer than `most` bytes. */
+async function textUpTo(answer: Response, most: number): Promise<string | null> {
+  if (!answer.body) return null;
+  const reader = answer.body.getReader();
+  const pieces: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > most) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    pieces.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(pieces));
+}
+
 /** One request for the file, shaped like `send` in src/lib/calendar/outside.ts: its text, or null when there was none. Never throws, follows no redirect, and is not tried again here. It says nothing about us but a plain name. */
 async function ask(url: string): Promise<string | null> {
   try {
     const answer = await fetch(url, { headers: { accept: "application/xml, text/xml", "user-agent": "daily-rates-reader" }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(TIME_LIMIT_MS) });
-    return answer.status === 200 ? await answer.text() : null;
+    return answer.status === 200 ? await textUpTo(answer, LONGEST_ANSWER_BYTES) : null;
   } catch {
     return null;
   }

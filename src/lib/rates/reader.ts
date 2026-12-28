@@ -14,13 +14,26 @@ import { roughFigureOn } from "./switch";
 
 export type { RoughFigure };
 
-/** The writer for the reader of one page or one answer of the app's door. Never throws. */
-export async function roughFigureFor(reader: { timeZone: string | null; headers: { get(name: string): string | null } }, now: Date = new Date()): Promise<RoughFigure> {
+/** How long a page waits for the list of rates. The figure is an extra: past this, the price stands alone. */
+const WAIT_MS = 1_500;
+
+/**
+ * The writer for the reader of one page or one answer of the app's door. Never throws, and never holds the page
+ * up for longer than `WAIT_MS`. `open`: the plan's switch, where the caller has read the switches already (the
+ * app's door has); otherwise it is read here.
+ */
+export async function roughFigureFor(reader: { timeZone: string | null; headers: { get(name: string): string | null } }, now: Date = new Date(), open?: boolean): Promise<RoughFigure> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const to = moneyOfReader(reader);
-    if (!to || !(await roughFigureOn())) return NONE;
-    return figureFrom(to, await newestRates(), now);
+    if (!to || open === false) return NONE;
+    const looked = (async () => ((open ?? (await roughFigureOn())) ? figureFrom(to, await newestRates(), now) : NONE))();
+    // (A look that fails after the wait is over must not become an unhandled fault.)
+    looked.catch(() => undefined);
+    return await Promise.race([looked, new Promise<RoughFigure>((resolve) => (timer = setTimeout(() => resolve(NONE), WAIT_MS)))]);
   } catch {
     return NONE;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }

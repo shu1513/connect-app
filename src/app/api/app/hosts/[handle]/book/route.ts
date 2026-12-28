@@ -40,7 +40,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/hosts/[h
   // With member time (plans/169): only where the apps may book from a paid month, the one rule the address for a
   // member's own booking asks too (rules.ts, mayInApp).
   if (query.get("part") !== null && !mayInApp(switchesForApps(asked.switches).memberships, "book_paid")) return refuse("switched_off", undefined, undefined, asked.language);
-  const summary = await bookSummaryFor(asked.person!, handle, { start: query.get("start"), length: query.get("length"), kept: query.get("kept"), proposal: query.get("proposal"), part: query.get("part") }, new Date(), asked.language, await roughFigureFor({ timeZone: asked.person!.timeZone ?? null, headers: request.headers }));
+  const summary = await bookSummaryFor(asked.person!, handle, { start: query.get("start"), length: query.get("length"), kept: query.get("kept"), proposal: query.get("proposal"), part: query.get("part") }, new Date(), asked.language, await roughFigureFor({ timeZone: asked.person!.timeZone ?? null, headers: request.headers }, new Date(), asked.switches.ownCurrency !== "off"));
   return summary ? answer(summary) : refuse("not_found", undefined, undefined, asked.language);
 }
 

@@ -1290,7 +1290,7 @@ async function main() {
                 const left = await reload();
                 if (left.stripePaymentIntentId && left.status !== "charged") {
                   const at = await stripe().paymentIntents.retrieve(left.stripePaymentIntentId);
-                  if (at.status !== "succeeded" && at.status !== "canceled") await stripe().paymentIntents.cancel(left.stripePaymentIntentId).catch(() => undefined);
+                  if (at.status !== "succeeded" && at.status !== "canceled") await stripe().paymentIntents.cancel(left.stripePaymentIntentId).catch((error) => check("the hold of this check on the test card is let go", false, String(error)));
                 }
               }
             }

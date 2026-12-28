@@ -18,7 +18,9 @@ export function figureFrom(to: string | null, list: DayRates | null, now: Date):
   return (cents, currency) => {
     // (The writer is called while a page is drawn: whatever is wrong with a list, the answer is "no figure", never a fault.)
     try {
-      const about = aboutIn({ cents, currency: currency ?? "usd" }, to, list, now);
+      // (Decision 13: where the list has no rate for the reader's own money, the figure is in US dollars.)
+      const into = typeof list.rates?.[to] === "number" ? to : "usd";
+      const about = aboutIn({ cents, currency: currency ?? "usd" }, into, list, now);
       return about ? roughMoneyText(about.whole, about.currency) : null;
     } catch {
       return null;

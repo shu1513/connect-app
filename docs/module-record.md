@@ -26812,5 +26812,9 @@ money (`own_currency` no longer "off").
   in `profiles/host-page-words.ts`; the last argument of `priceSaid` in `booking/book-words.ts`.
 - **Where it is shown**: `src/app/h/[handle]/page.tsx`, `src/app/h/[handle]/book/page.tsx`, and for the apps
   `app-door/host-page.ts` and `app-door/booking.ts` (their two routes ask for the writer).
-- **Not built, with the reasons in the plan**: the figure on cards, in search, in the call-now box, beside a
-  member price or a tip; naming the bank on a screen; translations of the new sentence.
+- **The apps' door**: a length's `price` stays the bare amount; `shown` carries the amount with its figure,
+  only where there is one (`AppLength` in `app-door/types.ts`; the row in `mobile/src/app/h/[handle].tsx`).
+- **The real check**: `scripts/rough-figure-check.ts` (70 checks; the bank is stood in for).
+- **Astra's check**: 14 points, eight taken (the plan says which and why).
+- **Not built, with the reasons in the plan**: the figure on cards, in search, in the call-now box, in the
+  proposal box, beside a member price or a tip; naming the bank on a screen; translations of the new sentence.

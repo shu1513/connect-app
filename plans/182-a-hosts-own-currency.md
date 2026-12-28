@@ -1111,8 +1111,8 @@ Tom moved from Sydney to London in August. In 2026 he earned A$120.00 before the
 - **The year's summary.** One table for each money, under "USD" and "AUD"; the file has one part for each,
   under a line with those three letters. Each money's months add up to its own year. The box over the page and
   the file's first line no longer say "US dollars" when another money is in it.
-- **Before an account is deleted.** "... $300.00 + A$120.00 ready and A$31.16 not ready yet ...", on the page
-  and in the email.
+- **Before an account is deleted.** "... $300.00 + A$120.00 ready and A$31.16 not ready yet ..." on the page.
+  The email names no amounts (it never did); it takes the same wording about the collection charge.
 - **The founder's pages.** "Earned and not yet collected ($300.00 + A$120.00)" and each host's row; on a
   person's page "Not collected: $300.00 + A$120.00".
 
@@ -1239,6 +1239,28 @@ at all made the host's page, the booking step and the door fail; now the price s
   where the source must be named (the Terms would be the place).
 - **Translations of "{price} (about {figure})"** wait for the founder's "translate"; until then the word
   "about" is English in every language.
+- **The box for a proposed time, and the lengths on "Next call with ..." after a call** show the price alone.
+  They are neither the host's page nor the booking step.
+
+*Astra's check of part 13 (gpt-6.3-astra, high; 28 December 2026): "not ready, 14 findings". Eight taken, six
+not.*
+
+- *Taken.* A row of rates that is no list broke the host's page (point 1; the real check had found it too):
+  the writer catches anything. A page never waits longer than a second and a half for the list, and the app's
+  door does not read the switches twice (point 2). The bank's answer is read with a limit of 200,000 bytes
+  (point 3). A file cut short, or with a comment or a declaration in it, is refused (point 4). A US dollar
+  rate no euro ever had (under 0.5 or over 2) is refused also on the first day, when there is no earlier list
+  to compare with (point 5). A reader whose own money the list lacks reads US dollars, as decision 13 says
+  (point 7). The price of a row may take a second line on a narrow phone, website and apps (point 8). In the
+  apps' door `price` stays the bare amount, which the app compares with the price of the request, and the
+  amount with its figure travels in a new field, `shown` (point 10): otherwise the app would have written the
+  price twice. A list of a day that has not come is not used (point 12).
+- *Not taken.* The time-zone list learning every country (point 6): the connection's country already names
+  any country; only someone whose saved time zone and connection disagree (a traveller, a VPN) gets the
+  connection's money. The figure in the proposal box and on "Next call with ..." (point 9): above. Two helpers
+  fetching two different days in the same second (point 11): there is one helper. Rounding exactly at .50 and
+  a move of exactly a quarter (point 13): the figure is rough by its name. Uninhabited territories and a
+  made-up country code (point 14).
 
 **Part 14. The words, and the opening.** The agreements (below), the host form, the emails that exist (the
 currency in their amounts; **no new email**). The phone apps are released first, and `app-door/gate.ts` turns

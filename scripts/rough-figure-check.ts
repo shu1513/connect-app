@@ -263,7 +263,8 @@ async function main() {
   const reader = (country: string | null, timeZone: string | null = null) => ({ timeZone, headers: new Headers(country ? { "cf-ipcountry": country } : {}) });
   const from = (country: string | null): Record<string, string> => (country ? { "cf-ipcountry": country } : {});
   const asApp = (path: string, country: string | null, cookie?: string) => get(path, { [APP_HEADER]: "android 1.0.0", ...(cookie ? { [SIGN_IN_HEADER]: cookie } : {}), ...from(country) });
-  type DoorLengths = { ask?: { lengths?: { minutes: number; words: string; price: string }[] } | null };
+  // (`price` stays the bare amount, which the app compares with the request's price; `shown` carries the figure.)
+  type DoorLengths = { ask?: { lengths?: { minutes: number; words: string; price: string; shown?: string }[] } | null };
   const jsonOf = <T>(reply: Reply): T | null => {
     try {
       return JSON.parse(reply.text) as T;
@@ -393,7 +394,7 @@ async function main() {
       return (
         reply.status === 200 &&
         sent.length === lengths.length &&
-        lengths.every((one, index) => sent[index].minutes === one.minutes && sent[index].price === `${one.price} (about ${one.figure})` && sent[index].words === `${one.length}, ${one.price} (about ${one.figure})`) &&
+        lengths.every((one, index) => sent[index].minutes === one.minutes && sent[index].price === one.price && sent[index].shown === `${one.price} (about ${one.figure})` && sent[index].words === `${one.length}, ${one.price} (about ${one.figure})`) &&
         sameSet(
           abouts(reply.text),
           lengths.map((one) => one.figure),
@@ -402,7 +403,7 @@ async function main() {
     };
     const doorAlone = (reply: Reply, lengths: ReturnType<typeof lengthsOf>) => {
       const sent = jsonOf<DoorLengths>(reply)?.ask?.lengths ?? [];
-      return reply.status === 200 && sent.length === lengths.length && lengths.every((one, index) => sent[index].price === one.price && sent[index].words === `${one.length}, ${one.price}`) && !reply.text.includes("(about");
+      return reply.status === 200 && sent.length === lengths.length && lengths.every((one, index) => sent[index].price === one.price && sent[index].shown === undefined && sent[index].words === `${one.length}, ${one.price}`) && !reply.text.includes("(about");
     };
     const doorBrief = (reply: Reply) => ({ status: reply.status, lengths: jsonOf<DoorLengths>(reply)?.ask?.lengths?.map((one) => one.words) ?? reply.text.slice(0, 160) });
 

@@ -22,6 +22,11 @@ describe("the rough figure for one reader (plans/182, part 13)", () => {
     expect(figureFrom("usd", LIST, new Date("2026-12-31T12:00:00Z"))(8000, "aud")).toBe("US$52");
   });
 
+  it("a reader whose own money the list does not have reads US dollars (decision 13), and nothing for a US-dollar price", () => {
+    expect(figureFrom("zar", LIST, NOW)(8000, "aud")).toBe("US$52");
+    expect(figureFrom("zar", LIST, NOW)(5000, "usd")).toBeNull();
+  });
+
   it("never throws while a page is drawn: a row whose rates are no list at all gives no figure", () => {
     expect(figureFrom("usd", { day: "2026-12-24", rates: null as never }, NOW)(8000, "aud")).toBeNull();
     expect(figureFrom("usd", { day: "2026-12-24", rates: "none" as never }, NOW)(8000, "aud")).toBeNull();

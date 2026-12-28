@@ -20,6 +20,9 @@ export const BELIEVED_FOR_DAYS = 7;
 const FEWEST_MONEYS = 20;
 /** The real file has about 1,500 letters. Anything far longer is not it, and is not even looked through. */
 const LONGEST_FILE = 100_000;
+/** The US dollars for one euro that a file may name and still be believed. */
+const USD_AT_LEAST = 0.5;
+const USD_AT_MOST = 2;
 const DAY_MS = 24 * 3_600_000;
 
 /** The start of a day written "2026-12-24", counted in UTC, or null when that is no day of the calendar ("2026-02-30"). */
@@ -52,6 +55,9 @@ export function daysOld(day: string | Date, now: Date): number | null {
  */
 export function parseDayRates(file: string): DayRates | null {
   if (typeof file !== "string" || file.length > LONGEST_FILE) return null;
+  // The whole file, and nothing hidden in it: a file cut short has no closing line, and the bank's file has no
+  // comment, no declaration of its own and no marked section, in which a line could stand that is not meant.
+  if (!/<\/gesmes:Envelope>\s*$/.test(file) || /<!--|<!DOCTYPE|<!ENTITY|<!\[CDATA\[/i.test(file)) return null;
   const days = [...file.matchAll(/<Cube\s+time=(['"])(\d{4}-\d{2}-\d{2})\1\s*>/g)];
   if (days.length !== 1 || startOf(days[0][2]) === null) return null;
   // Every line that starts like a money's line must read as one: a line we cannot read refuses the whole file.
@@ -65,6 +71,10 @@ export function parseDayRates(file: string): DayRates | null {
   }
   const read = rates.size - 1;
   if (read !== lines || read < FEWEST_MONEYS || !rates.has("usd")) return null;
+  // A measure that needs no earlier list (the first day, or after a long gap): one euro has been between 0.82
+  // and 1.60 US dollars since it began. A decimal point in the wrong place is far outside this.
+  const dollars = rates.get("usd") ?? 0;
+  if (dollars < USD_AT_LEAST || dollars > USD_AT_MOST) return null;
   return { day: days[0][2], rates: Object.fromEntries(rates) };
 }
 
@@ -91,7 +101,8 @@ export function aboutIn(amount: { cents: number; currency: string }, to: string,
   const into = to.toLowerCase();
   if (!list || from === into || !(amount.cents > 0)) return null;
   const age = daysOld(list.day, now);
-  if (age === null || age > BELIEVED_FOR_DAYS) return null;
+  // (Nor a list of a day that has not come: only a helper with a wrong clock could have written one.)
+  if (age === null || age < 0 || age > BELIEVED_FOR_DAYS) return null;
   const fromRate = rateOf(list.rates, from);
   const intoRate = rateOf(list.rates, into);
   if (fromRate === null || intoRate === null) return null;

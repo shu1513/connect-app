@@ -31,6 +31,30 @@ describe("reading the bank's daily file (plans/182, part 13)", () => {
     expect(parseDayRates(BANK_FILE + " ".repeat(100_000))).toBeNull();
   });
 
+  it("a file cut short after enough moneys, or with a hidden part, is refused", () => {
+    // Cut off after the twentieth money: every line that is there reads well, and the file is still not whole.
+    const at = BANK_FILE.indexOf("<Cube currency='INR'");
+    expect(at).toBeGreaterThan(0);
+    expect((BANK_FILE.slice(0, at).match(/<Cube\s+currency=/g) ?? []).length).toBeGreaterThanOrEqual(20);
+    expect(parseDayRates(BANK_FILE.slice(0, at))).toBeNull();
+    // A line inside a comment is not meant, and must not be read.
+    expect(parseDayRates(BANK_FILE.replace("<Cube currency='USD' rate='1.0695'/>", "<!-- <Cube currency='USD' rate='1.25'/> --><Cube rate='1.0695' currency='USD'/>"))).toBeNull();
+    expect(parseDayRates(BANK_FILE.replace("<gesmes:Envelope", '<!DOCTYPE x [<!ENTITY a "b">]><gesmes:Envelope'))).toBeNull();
+  });
+
+  it("a US dollar rate no euro ever had is refused, with no earlier list to compare with", () => {
+    expect(parseDayRates(BANK_FILE.replace("rate='1.0695'", "rate='106.95'"))).toBeNull();
+    expect(parseDayRates(BANK_FILE.replace("rate='1.0695'", "rate='0.10695'"))).toBeNull();
+    expect(parseDayRates(BANK_FILE.replace("rate='1.0695'", "rate='1.45'"))?.rates.usd).toBe(1.45);
+  });
+
+  it("a list of a day that has not come gives no figure", () => {
+    const list = parseDayRates(BANK_FILE);
+    expect(list).not.toBeNull();
+    expect(aboutIn({ cents: 8000, currency: "aud" }, "usd", list, new Date("2026-12-23T12:00:00Z"))).toBeNull();
+    expect(aboutIn({ cents: 8000, currency: "aud" }, "usd", list, new Date("2026-12-24T00:30:00Z"))).toEqual({ whole: 52, currency: "usd" });
+  });
+
   it("a file without a real day is refused, and so is one with two days", () => {
     expect(parseDayRates(BANK_FILE.replace("time='2026-12-24'", "time='2026-02-30'"))).toBeNull();
     expect(parseDayRates(BANK_FILE.replace("time='2026-12-24'", "time='2026-13-01'"))).toBeNull();

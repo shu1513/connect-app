@@ -23,7 +23,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/hosts/[h
   const { handle } = await ctx.params;
   const query = new URL(request.url).searchParams;
   const viewer = asked.person?.welcomed ? { id: asked.person.id } : null;
-  const page = await hostPageFor(viewer, handle, { length: query.get("length") ?? undefined, mlength: query.get("mlength") ?? undefined, after: query.get("after") ?? undefined }, switchesForApps(asked.switches), { counted: asked.switches.pageVisitsOnAt !== null, signedInId: asked.person?.id ?? null }, knowsTextPosts(asked.client), asked.language, await roughFigureFor({ timeZone: asked.person?.timeZone ?? null, headers: request.headers }));
+  const page = await hostPageFor(viewer, handle, { length: query.get("length") ?? undefined, mlength: query.get("mlength") ?? undefined, after: query.get("after") ?? undefined }, switchesForApps(asked.switches), { counted: asked.switches.pageVisitsOnAt !== null, signedInId: asked.person?.id ?? null }, knowsTextPosts(asked.client), asked.language, await roughFigureFor({ timeZone: asked.person?.timeZone ?? null, headers: request.headers }, new Date(), asked.switches.ownCurrency !== "off"));
   if (!page && asked.person && !asked.person.welcomed) return refuse("welcome_needed", undefined, undefined, asked.language);
   return page ? answer(page) : refuse("not_found", undefined, undefined, asked.language);
 }
