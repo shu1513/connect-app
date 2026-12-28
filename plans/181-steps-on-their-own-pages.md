@@ -73,8 +73,8 @@ three of the four, her photo after connecting an account is the fourth and comes
   you work alone." On "My price", in the box on the Hosting page, and in the apps.
 - "My page is live" is the last screen of step 2: her page's address, "Look at my page" (her page as a customer
   sees it, in a new tab), "Share my link" (the Hosting page's own button), and "Continue" to step 3. She comes
-  to it after a sign-in that connected an account, from "Continue" on the account screen, and from "Continue" on
-  her hours when she has an account already. "Back" leads to her accounts. Only for a page that is open to
+  to it from "Continue" on the account screen, and from "Continue" on her hours when she has an account already.
+  (A sign-in that connected an account leads back to the account screen, where her photo now is: see below.) "Back" leads to her accounts. Only for a page that is open to
   everyone: asked for it before that (or with her page hidden) she gets the screen she is on. It is never where
   `/start` opens by itself: someone who comes back later lands on step 3, as before.
 - Apps: the "i" is the same. On the guided way after a new profile, the accounts screen is headed "Connect one
@@ -86,6 +86,31 @@ three of the four, her photo after connecting an account is the fourth and comes
 - Not built: a longer "i" that also says what a host who is a business owes her customers (lawyer file, section
   132); "(most common)" beside "Privately"; another wording of the question itself. The words of the "i" and of
   the new screen are English until the founder says "translate".
+
+**Her photo after connecting an account** (the founder, 27 December 2026: "so after the host links a social, then
+the profile picture thing appears. (before linking at least 1 social, maybe not have that profile picture thing
+appear)"; the fourth of "Build all four").
+
+- Before she has an account, the account screen has nothing about a photo.
+- After a sign-in she is back on "Connect one of my accounts" (before this change: straight on to "My page is
+  live"). The screen now shows her account, her photo's place, and "Continue".
+- With no photo yet: her letter beside one button for each connected account that can give a photo ("Use my
+  Instagram photo", "Use my YouTube photo", "Use my TikTok photo"), so one press gives her a photo, and a small
+  "Upload a photo" that opens in place. With a photo: the photo and a small "Change photo", which opens the same
+  ways in place. Each comes back to this screen.
+- **Built but switched off: the photo by itself.** The founder had agreed that the picture should come by itself
+  when she connects Instagram or YouTube, with no press. It is built (`photo-after-connect.ts`) and stays off
+  (`PHOTO_AFTER_CONNECT`), because Astra's check found it would make two things we tell people untrue: the line
+  under the sign-in button says we read the account's number and name "and nothing else", and the Privacy
+  Policy says we fetch the picture "when you choose to use the account's profile picture as your photo". To
+  switch it on, both texts have to change first (a new version of the Privacy Policy), and three smaller points
+  in the code are still open (they stand at the top of that file). The founder decides; lawyer file, section 133.
+- Apps: an account is connected on the website only. On the guided accounts screen, once she has an account,
+  the app shows her photo (or her letter) with "Change photo", which opens the app's own photo screen. The
+  screen reads again when she comes back to the app from the browser.
+- Not built: TikTok's picture by itself, even when the switch is on (Connect keeps no key from TikTok, so its
+  picture needs a sign-in of its own); the same for someone with no host profile; a sentence saying where the
+  picture came from; "Remove" on this screen (it is on her Hosting page and her Account page).
 
 What she has is read afresh after every save, so a screen is never shown twice by mistake. Someone who connected
 an account as a customer before (plan 129) has one already: her page goes live when her profile is made, and

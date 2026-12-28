@@ -95,6 +95,8 @@ export const HOSTING_FRAME_WORDS = {
     /** The screen that ends step 2 (the founder, same day): her page's address, to look at and to share right there. */
     live: "My page is live",
     look: "Look at my page",
+    /** Beside her photo on "Connect one of my accounts", once she has an account (the founder, same day). */
+    changePhoto: "Change photo",
     hours: "My available hours",
     zone: "My time zone",
     /** Under the one button of step 3: she can do it later, and is taken to her Hosting page. */

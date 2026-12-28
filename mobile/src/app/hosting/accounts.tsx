@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Switch, Text, View } from "react-native";
+import { AppState, Switch, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppHosting, AppHostingAccount, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
@@ -8,7 +8,8 @@ import { slideAddress, slideBody } from "@/lib/customer-videos-rules";
 import { guidedEnd, isHosting } from "@/lib/hosting-rules";
 import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
-import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, QuietLink, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, QuietLink, TextLink, Title, Words } from "@/ui/pieces";
+import { Photo } from "@/ui/photo";
 import { Sentence } from "@/ui/sentence";
 import { useColors } from "@/ui/theme";
 
@@ -61,6 +62,12 @@ export default function HostAccountsScreen() {
   useFocusEffect(
     useCallback(() => {
       void read();
+      // She connects an account on the website and comes back: that is no new focus for this screen, so it reads
+      // again when the app is in front again (Astra's check), as her Insights do.
+      const listener = AppState.addEventListener("change", (state) => {
+        if (state === "active") void read();
+      });
+      return () => listener.remove();
     }, [read]),
   );
 
@@ -86,10 +93,23 @@ export default function HostAccountsScreen() {
   // "Continue" on the guided way: how things stand is read at the press, since she may have connected an account on
   // the website meanwhile, and coming back from another app does not read this screen again (Astra's check). An
   // answer that does not come keeps her here, told so, to press again.
+  // A press whose answer comes after she has left this screen leads nowhere (CodeRabbit's check): as on her hours.
+  const leadTurn = useRef(0);
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        leadTurn.current += 1;
+        setBusy((was) => (was === "lead" ? null : was));
+      },
+      [],
+    ),
+  );
   const leadOn = async () => {
     if (busy) return;
+    const turn = ++leadTurn.current;
     setBusy("lead");
     const answer = await ask<AppHosting>("/api/app/hosting");
+    if (turn !== leadTurn.current) return;
     setBusy(null);
     if (!answer.ok || !isHosting(answer.data)) return setProblem(answer.ok ? unreachable() : answer.message);
     setPage(answer.data);
@@ -114,6 +134,9 @@ export default function HostAccountsScreen() {
   const off = busy !== null || Boolean(page.paused);
   const intro = accounts.introVideo ?? null;
   const asked = Boolean(guided) && accounts.list.length === 0;
+  // Her photo on the guided way, only once she has an account (the founder, 27 December 2026): the photo she has, or
+  // her letter, with "Change photo" to the photo screen. Not for someone whose photo was removed and reported.
+  const photo = guided && accounts.list.length > 0 && page.photo && !page.photo.locked && page.profile ? { id: page.photo.id, name: page.profile.displayName } : null;
   // "Unlink Instagram?", with the account under it. (A server from before plans/137 sends no question: the button's word is asked then.)
   const remove = (one: AppHostingAccount) =>
     askAt(one.ask ?? `${one.remove}?`, one.name, [
@@ -180,6 +203,14 @@ export default function HostAccountsScreen() {
       ))}
 
       {accounts.hint ? <Words soft>{accounts.hint}</Words> : null}
+
+      {/* Her photo, right under her accounts: only on the guided way, and only once she has one. */}
+      {photo ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+          <Photo photoId={photo.id} name={photo.name} />
+          <TextLink label={screens.changePhoto} onPress={() => router.push("/hosting/photo")} />
+        </View>
+      ) : null}
 
       {/* Her intro video (plans/136-host-intro-video.md, part 3): the link is pasted here; every sentence is the server's.
           A link that was not saved stays in the box, with the server's sentence about it above. */}

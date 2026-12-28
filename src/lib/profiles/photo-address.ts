@@ -5,9 +5,19 @@ import { withNotice } from "@/lib/notice";
  * the sentence the step has to say. A photo that passed its check has none (the founder, 15 December 2026: only a
  * photo that did not pass is spoken of), and the person simply sees their new photo. `at=photo` tells the page to
  * show the sentence in the photo part, where the page opens, and not at its top, which is out of sight by then.
+ *
+ * `/start`: her photo on "Connect one of my accounts" (the founder, 27 December 2026). She comes back to that
+ * screen, which says the sentence at its top; it is small enough to be in sight.
  */
-export function photoAddress(page: "/host" | "/account", text: string): string {
+export type PhotoPage = "/host" | "/account" | "/start";
+export function photoAddress(page: PhotoPage, text: string): string {
+  if (page === "/start") return text ? `${withNotice("/start", text)}&at=account` : "/start?at=account";
   return text ? `${withNotice(page, text)}&at=photo#photo` : `${page}#photo`;
+}
+
+/** Which page a photo's button says it was pressed on: the Hosting page unless it names one of the other two. */
+export function photoPageOf(back: unknown): PhotoPage {
+  return back === "account" ? "/account" : back === "start" ? "/start" : "/host";
 }
 
 /** Whether a page's sentence belongs in its photo part (see `photoAddress`). */

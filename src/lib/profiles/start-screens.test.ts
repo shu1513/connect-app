@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { backFrom, nextStartScreen, screenAfterSignIn, startAddress, startScreen, type StartScreenFacts } from "./start-screens";
+import { describe, expect, it, vi } from "vitest";
+import { readNotice } from "@/lib/notice";
+import { photoAddress, photoPageOf } from "./photo-address";
+import { backFrom, nextStartScreen, startAddress, startScreen, type StartScreenFacts } from "./start-screens";
 
 const none: StartScreenFacts = { status: null, identityPassed: false, proven: false, paid: false, payoutsReady: false, hasHours: false, moving: false, canConnect: true };
 const made: StartScreenFacts = { ...none, status: "pending", paid: true };
@@ -84,12 +86,24 @@ describe("the screen `/start` shows (plans/181)", () => {
   });
 });
 
-describe("where a sign-in started on `/start` comes back to", () => {
-  it("leads to \"My page is live\" with one proven account more, and back to \"Connect one of my accounts\" otherwise", () => {
-    expect(startAddress(screenAfterSignIn(0, 1))).toBe("/start?at=live");
-    expect(startAddress(screenAfterSignIn(1, 2))).toBe("/start?at=live");
-    // The sign-in did not go through: she is told so where the buttons are, also when another account already counts.
-    expect(startAddress(screenAfterSignIn(0, 0))).toBe("/start?at=account");
-    expect(startAddress(screenAfterSignIn(1, 1))).toBe("/start?at=account");
+describe("where a photo step comes back to", () => {
+  it("is the page its button was pressed on: the Hosting page unless it names her Account page or `/start`", () => {
+    expect(photoPageOf("account")).toBe("/account");
+    expect(photoPageOf("start")).toBe("/start");
+    for (const back of ["host", "", null, undefined, "https://elsewhere.example"]) expect(photoPageOf(back)).toBe("/host");
+  });
+  it("on `/start` that is \"Connect one of my accounts\", with what the step has to say", () => {
+    // What a step says travels signed (src/lib/notice.ts): a key of this test's own.
+    vi.stubEnv("BETTER_AUTH_SECRET", "a secret for this test only");
+    expect(photoAddress("/start", "")).toBe("/start?at=account");
+    const told = new URL(photoAddress("/start", "That picture cannot be used."), "https://creatorblvd.com");
+    expect(told.pathname).toBe("/start");
+    expect(told.searchParams.get("at")).toBe("account");
+    // The sentence is signed for `/start`, so that page shows it.
+    expect(readNotice("/start", Object.fromEntries(told.searchParams))).toBe("That picture cannot be used.");
+    // The other two pages open at their photo part, as before.
+    expect(photoAddress("/host", "")).toBe("/host#photo");
+    expect(photoAddress("/account", "")).toBe("/account#photo");
+    vi.unstubAllEnvs();
   });
 });

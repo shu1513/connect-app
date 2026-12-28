@@ -11,7 +11,7 @@ import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import type { cookies } from "next/headers";
 import { db, schema } from "@/db";
 import { withNotice } from "@/lib/notice";
-import { screenAfterSignIn, startAddress } from "./start-screens";
+import { startAddress } from "./start-screens";
 
 const COOKIE = "connect_start_back";
 type Network = "instagram" | "youtube" | "tiktok";
@@ -58,12 +58,11 @@ export async function provenCount(userId: string): Promise<number> {
 }
 
 /**
- * Where a sign-in that was started on `/start` leads. With one account more than before, on to "My page is live"
- * (or the screen she has not done yet, while her page is not); otherwise back to "Connect one of my accounts", also
- * when another account already counts. What the
- * sign-in has to say goes with her either way.
+ * Where a sign-in that was started on `/start` leads: back to "Connect one of my accounts", whether it connected an
+ * account or not. With one, the screen shows the account, her photo and "Continue" to "My page is live" (the founder,
+ * 27 December 2026); without one, the buttons again. What the sign-in has to say goes with her either way.
  */
-export function afterStartSignIn(said: string | null | undefined, before: number, after: number): string {
-  const to = startAddress(screenAfterSignIn(before, after));
+export function afterStartSignIn(said: string | null | undefined): string {
+  const to = startAddress("account");
   return said ? withNotice(to, said) : to;
 }

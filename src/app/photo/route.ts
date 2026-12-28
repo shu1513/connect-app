@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { uploadPhoto } from "@/lib/profiles/photo";
-import { photoAddress } from "@/lib/profiles/photo-address";
+import { photoAddress, photoPageOf } from "@/lib/profiles/photo-address";
 import { PHOTO_REFUSALS } from "@/lib/profiles/photo-refusals";
 import { photoNotice } from "@/lib/profiles/photo-words";
 import { ProjectError } from "@/lib/projects/rules";
@@ -35,10 +35,10 @@ export async function POST(request: Request) {
   if (!user) return goTo(`/login?next=${encodeURIComponent("/account")}`);
   if (user.paused) return goTo("/paused");
   // Where the person is sent back to: someone with no host profile to the Account page, always. A host's photo
-  // stands on the Hosting page and on the Account page, and she comes back to the one she pressed the button on:
-  // the Account page's form says so in its address. Only ever one of these two pages of our own.
+  // stands on the Hosting page, on the Account page and on "Connect one of my accounts" of `/start`, and she comes
+  // back to the one she pressed the button on: the form says so in its address. Only ever one of these pages of our own.
   const [hostProfile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
-  const page = hostProfile && new URL(request.url).searchParams.get("from") !== "account" ? "/host" : "/account";
+  const page = hostProfile ? photoPageOf(new URL(request.url).searchParams.get("from")) : "/account";
 
   // 3. A file form, and not one that says it is too large.
   const language = await viewerLanguage();

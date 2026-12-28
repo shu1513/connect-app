@@ -66,13 +66,3 @@ export function backFrom(screen: StartScreen, facts: { canConnect: boolean }): S
 
 /** The address of a screen of `/start`. */
 export const startAddress = (screen?: StartScreen): string => (screen ? `/start?at=${screen}` : "/start");
-
-/**
- * The screen a sign-in at Instagram, YouTube or TikTok comes back to when it was started on `/start`. With one
- * proven account more than before: "My page is live", which shows the screen she has not done yet instead while her
- * page is not public or something of step 2 is still missing. Otherwise "Connect one of my accounts" again, also
- * when another account of hers already counts: the sign-in she just tried did not go through.
- */
-export function screenAfterSignIn(provenBefore: number, provenAfter: number): StartScreen {
-  return provenAfter > provenBefore ? "live" : "account";
-}
