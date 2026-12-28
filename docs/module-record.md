@@ -26624,3 +26624,26 @@ tip in US dollars keeps its one rate.
   (`tipReachesHost`), on the tip's page, the call's page and the staff list; one look at where the host is decides
   both whether a tip can be given and its fee. For the opening (part 14): the helper runs the new code before the
   switch is opened.
+
+## Collecting in the host's own money (plan 182, part 9; 27 December 2026)
+
+Nothing changes for anyone yet: every host's price is in US dollars while the founder's switch is closed.
+
+- **One collection, one money.** The place of a share is its account and, for another money than US dollars,
+  that money (`src/lib/payments/collect-place.ts`, `placeKeyOf`, `accountOfPlaceKey`). US-dollar places are
+  unchanged.
+- **The charge** is 0.25% rounded up plus 25 cents for Australian dollars (decision 9), counted in the money of
+  the shares (`collect.ts`, `moneyOfShares`), taken from the host's Stripe account without an exchange
+  (`own-account-collect.ts`, `chargeInOwnMoney`), from several shares where the largest is too small, each with
+  its own taking and key. Not more than the charge ready: nothing is collected (`tooLittleForCharge`).
+- **What she reads**: one amount with no brackets (`own-money.ts`, `shareText`, `sharesText`); the exact amount
+  beside the button (`collectOwnMoney`); the sentence afterwards; her own paragraph among the rules
+  (`rulesOwnMoney`). Website `src/app/host/earnings.tsx` and `page.tsx`; the phone apps through
+  `src/lib/app-door/earnings.ts` and `earnings-shown.ts` (the apps' own code is unchanged).
+- **Emails and notices** of a collection write the collection's money (`uncollected.ts`, `admin/actions.ts`).
+- **Checked**: unit tests (`own-money.test.ts`, `collect-place.test.ts`, `earnings-words.test.ts`); the real
+  check, `scripts/own-currency-check.ts` section 11, in Stripe's test mode (A$264.00 ready, A$0.91 taken,
+  A$263.09 paid, the same press twice pays once); the older collecting checks run again; the box read in a
+  browser.
+- **Not built**, with the reasons in the plan ("Part 9 as built"): the sentence for two moneys in one account
+  (part 11), the total before an account is deleted (part 12), email wording (part 14).

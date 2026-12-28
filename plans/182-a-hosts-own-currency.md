@@ -1,6 +1,6 @@
 # Plan 182: a host's own currency
 
-**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 8 are built (nothing
+**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 9 are built (nothing
 visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
@@ -723,6 +723,56 @@ when there was no exchange (the rate is then empty). `own-money.ts`, `collect-pl
 collection, and the preview, the press and the books agree. Tom's earnings page says "A$76.78", with no second
 amount in brackets.
 
+*Part 9 as built (27 December 2026).* A collection is in one money. The place a share is collected from is the
+account and, for another money than US dollars, the money too (`collect-place.ts`, `placeKeyOf`: "acct_…|aud";
+`accountOfPlaceKey` gives the account back). So earnings in Australian dollars and earnings in US dollars that
+sit in one Stripe account are two collections, and US-dollar places are exactly what they were.
+
+The charge is decision 9's: 0.25% of what is collected, rounded up to a whole cent, and 25 cents, counted in the
+money of the shares (`collect.ts`, `moneyOfShares`; `pricing.ts`, `collectionChargeOf`). Of A$264.00 it is
+A$0.91, and A$263.09 is paid to the bank. It is taken out of Tom's Stripe account in Australian dollars, with no
+exchange (`own-account-collect.ts`, `chargeInOwnMoney`). Where the largest share is smaller than the charge,
+the next largest carries the rest: each such share has its own taking at Stripe, with its own key, and a
+collection that stopped half way takes only what is still missing when it is picked up again. When what is
+ready is not more than the charge, nothing is collected, and the box says "That is not more than the collection
+charge, so there is nothing to collect yet." (US dollars keep "25 cents or less is ready…").
+
+What Tom reads (`host/earnings.tsx`, `earnings-lines.ts`, `earnings-box-words.ts`; the phone apps are sent the
+same sentences by `app-door/earnings.ts`, their own code did not change):
+
+- "Ready to collect: A$264.00 (from 2 calls)": one amount, with no second amount in brackets (`own-money.ts`,
+  `shareText` and `sharesText`; shares in two moneys are added up each by itself and joined with " + ").
+- Beside the button, the exact amount before he confirms: "A$264.00, less the A$0.91 collection charge: A$263.09
+  will be paid to your bank from your own Stripe account." It is exact because nothing is exchanged; the
+  US-dollar sentence for an own account keeps its "about".
+- After it: "A$263.09 paid to your bank from your own Stripe account, after the A$0.91 collection charge."
+- Among the rules: "The customer pays in your own money, and it is kept in your own Stripe account until you
+  collect. Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days,
+  we have what is ready paid to your bank ourselves, less the usual collection charge." It stands for a host
+  whose price is in her own money; the paragraph about the exchange stays for every other host of the six.
+
+The helper's email after a collection it started and the notice after a founder's last collection of a closed
+account write their amounts in the collection's money.
+
+Checked: unit tests; the real check (`scripts/own-currency-check.ts`, section 11) in Stripe's test mode: two
+calls paid in Australian dollars, what arrived written down with no rate, the preview, the press, A$0.91 taken
+from Tom's account, one payment of A$263.09 to his bank, the books in Australian dollars, the sentence
+afterwards, and the same press twice pays once. The older checks that collect were run again
+(`host-way-call-check.ts`, `host-way-member-check.ts`, `abroad-check.ts`, `payments-check.ts`,
+`app-earnings-check.ts`). The earnings box was read in a browser with pretended earnings of the test host.
+
+Not built in part 9, and why:
+
+- Earnings in two moneys in ONE account (Tom changed his price's money, or moved: part 11) are shown as two
+  amounts and collected with two presses, but the sentence above them is still the one for a host who changed
+  her country. Nobody can get there before part 11, which writes that sentence.
+- The total a person is shown before her account is deleted still adds cents of different moneys
+  (`earnings-shown.ts`, `totalsOf`): part 12.
+- The reminder emails about uncollected earnings and the send to a silent host read only what Connect holds,
+  which is always US dollars; the wording of every email is part 14.
+- A collection charge for a US-dollar price of a host of the six stays 25 US cents (decision 9's point for the
+  founder is unchanged).
+
 **Part 10. Refunds, bank disputes, money owed.** `refunds/`, `payments/actions.ts`, `disputes/record.ts`,
 `takeback.ts`, `owed-by-hand.ts`: every amount in the currency of its payment, also in the founder's and the
 support staff's fields. A bank's figure in another currency than the charge is left for a person. The limits in
@@ -776,9 +826,9 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 9 to 14.** Parts 1 to 8 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
+- **Parts 10 to 14.** Parts 1 to 9 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
   currency, no price or payment is in Australian dollars, and no page changed. A call and its payment would now
-  be made in the money of the host's price (part 6), and so would a membership (part 7) and a tip (part 8); collecting, refunds, a move to another
+  be made in the money of the host's price (part 6), and so would a membership (part 7) and a tip (part 8), and the host would collect them in that money (part 9); refunds, a move to another
   country, the totals and the rough figure are not ready for another money. Opening also waits for Stripe's
   written answers above.
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does
