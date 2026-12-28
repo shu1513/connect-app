@@ -10,7 +10,7 @@ import { PLAIN_HTTP_ALLOWED } from "@/lib/config";
 import { useWatch } from "@/lib/here";
 import { useLanguage, useWords } from "@/lib/language";
 import { useSigns } from "@/ui/signs";
-import { useOpening } from "@/lib/opening";
+import { useCallScreen } from "@/lib/opening";
 import { clockLine, isEnded, isLive, isMoreTimeAnswered, isMoreTimeAsked, isPass, isRoom, laterEnd, notTheMoment, payAfterLine, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, roomPayAfter, saidEnd, timeOfDay } from "@/lib/room-rules";
 import { isFaceCheckPage, openWebsite } from "@/lib/website";
 import { InCall } from "@/room/in-call";
@@ -45,7 +45,9 @@ function OneRoom({ id }: { id: string }) {
   const colors = useColors();
   const signs = useSigns();
   const watch = useWatch();
-  const { refresh: askOpening } = useOpening();
+  // The call's own screen: while it is in front, "terms to accept" and "this copy is too old" wait (plans/184). What
+  // this screen itself asks after a refusal counts at once.
+  const askOpening = useCallScreen();
   // What this screen says by itself, in the language in effect (plans/171, piece 2l): the room's few own sentences
   // (the area "room"), and what the call's screen and every screen say too (the areas "call" and "app").
   const own = useWords("room");

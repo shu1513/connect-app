@@ -163,6 +163,10 @@ person who is in a call at the midnight a new version of something they accepted
 is sent to the welcome step by the next thing they press. One press, and they are back. This
 was so for the general terms before this plan.
 
+*(28 December 2026, plan 184: it was worse than "the next thing they press". The app's screens were swapped away
+when it came back to the front, and on the website the call's screen could no longer read its call. Both are put
+right in `plans/184-a-call-is-not-interrupted.md`.)*
+
 ## What is not built, and why (kept up to date)
 
 - Nothing is left out on purpose.

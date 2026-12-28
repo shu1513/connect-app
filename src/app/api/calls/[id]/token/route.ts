@@ -1,4 +1,5 @@
 import { viewerLanguage } from "@/lib/language";
+import { turnedAwaySaid } from "@/lib/call-page/in-call-user";
 import { getUser } from "@/lib/session";
 import { enterCall } from "@/lib/video/enter";
 import { words } from "@/words/areas";
@@ -14,7 +15,8 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/calls/[id]
   const user = await getUser();
   // What this address refuses with is shown on the call's check screen: in the language of that page (plans/171, piece 2l).
   const language = await viewerLanguage();
-  if (!user) return Response.json({ error: words(language, "door").not_signed_in }, { status: 401 });
+  // (Someone who is signed in and has terms to accept is told that, not "Please sign in.": plans/184.)
+  if (!user) return Response.json({ error: await turnedAwaySaid(language) }, { status: 401 });
   const { id } = await ctx.params;
   const pass = await enterCall(user, id);
   if ("refused" in pass) {

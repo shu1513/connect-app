@@ -1,6 +1,6 @@
 import type { AppStart } from "../../../src/lib/app-door/types";
 import { UNREACHABLE } from "./api-rules";
-import { gotThrough, isStart, openingAfter, openingFrom, pausedWords, PLEASE_UPDATE, nobodySignedIn, signedOut, someoneSignedIn, storeWords, withDetails, type Opening } from "./opening-rules";
+import { callHold, gotThrough, isStart, openingAfter, openingFrom, pausedWords, PLEASE_UPDATE, nobodySignedIn, signedOut, someoneSignedIn, storeWords, waitsForCall, withDetails, type Opening } from "./opening-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const start: AppStart = { updateNeeded: false, switches: { memberships: "on", tips: false, availableNow: true, messages: true, accountDeletion: false }, deleteAccountLabel: null, me: null, termsVersion: "2026-11-rules", supportEmail: "support@connect.example" };
@@ -124,6 +124,109 @@ describe("what the app shows when it opens", () => {
     // A switch that was turned, or a pause, is a different answer.
     const turned = { ...start, switches: { ...start.switches, availableNow: !start.switches.availableNow } };
     expect(openingAfter(ready, { ok: true, data: turned })).toEqual({ kind: "ready", start: turned });
+  });
+
+  describe("while one of a call's own screens is in front (plans/184)", () => {
+    const ada = { id: "u1", name: "Ada", email: "ada@example.com", timeZone: null, paused: false, next: null, host: null } as const;
+    const inApp = { kind: "ready", start: { ...start, me: ada } } as const;
+    const owesTerms = { ok: true, data: { ...start, termsVersion: "newer", me: { ...ada, next: "welcome" } } } as const;
+    const tooOld = { ok: true, data: { ...start, updateNeeded: true, me: ada } } as const;
+    const refusedTooOld = { ok: false, code: "update_needed", message: "Please update." } as const;
+
+    /** A hold with one of a call's screens in front. */
+    const inCall = () => {
+      const hold = callHold();
+      hold.enter();
+      return hold;
+    };
+
+    it("terms to accept wait: the call's screens stay, and nothing about the app changes", () => {
+      expect(waitsForCall(inApp, owesTerms)).toBe(true);
+      expect(inCall().holds(inApp, owesTerms, false)).toBe(true);
+    });
+
+    it("\"this copy is too old\" waits too, however the server says it", () => {
+      expect(inCall().holds(inApp, tooOld, false)).toBe(true);
+      expect(inCall().holds(inApp, refusedTooOld, false)).toBe(true);
+      // Also from a later server whose answer this copy cannot read otherwise.
+      expect(inCall().holds(inApp, { ok: true, data: { updateNeeded: true, somethingNew: 1 } as never }, false)).toBe(true);
+    });
+
+    it("on any other screen both come at once, as before", () => {
+      const nowhere = callHold();
+      for (const answer of [owesTerms, tooOld, refusedTooOld]) expect(nowhere.holds(inApp, answer, false)).toBe(false);
+      expect(openingAfter(inApp, owesTerms)).toEqual({ kind: "ready", start: owesTerms.data });
+      expect(openingAfter(inApp, tooOld).kind).toBe("update");
+      expect(openingAfter(inApp, refusedTooOld).kind).toBe("update");
+      // And nothing waited, so leaving a screen later asks nothing.
+      nowhere.enter();
+      expect(nowhere.leave()).toBe(false);
+    });
+
+    it("what the call's screen asks itself never waits: a screen the server refused leads to the terms or the update", () => {
+      const hold = inCall();
+      expect(hold.holds(inApp, owesTerms, true)).toBe(false);
+      expect(hold.holds(inApp, tooOld, true)).toBe(false);
+      expect(hold.leave()).toBe(false);
+    });
+
+    it("everything else counts at once in a call too: signed out elsewhere, somebody else, a refusal, a pause", () => {
+      const hold = inCall();
+      const someoneElse = { ok: true, data: { ...start, me: { ...ada, id: "u2", next: "welcome" } } } as const;
+      const paused = { ok: true, data: { ...start, me: { ...ada, paused: true } } } as const;
+      for (const answer of [{ ok: true, data: start }, someoneElse, paused, { ok: false, code: "not_signed_in", message: "Please sign in." }] as const) {
+        expect(waitsForCall(inApp, answer)).toBe(false);
+        expect(hold.holds(inApp, answer, false)).toBe(false);
+      }
+      expect(openingAfter(inApp, { ok: true, data: start })).toEqual({ kind: "ready", start });
+      expect(openingAfter(inApp, someoneElse)).toEqual({ kind: "ready", start: someoneElse.data });
+      expect(hold.leave()).toBe(false);
+    });
+
+    it("only for someone who is signed in and in the app: nobody else has a call's screen to keep", () => {
+      for (const now of [{ kind: "asking" }, { kind: "ready", start }, { kind: "ready", start: owesTerms.data }, { kind: "update", message: "Please update." }, { kind: "unreachable", message: UNREACHABLE }] as Opening[]) {
+        expect(waitsForCall(now, owesTerms)).toBe(false);
+        expect(waitsForCall(now, tooOld)).toBe(false);
+        expect(inCall().holds(now, tooOld, false)).toBe(false);
+      }
+    });
+
+    it("an answer that did not get through is not one that waits", () => {
+      const lost = { ok: false, code: "unreachable", message: UNREACHABLE } as const;
+      expect(waitsForCall(inApp, lost)).toBe(false);
+      expect(waitsForCall(inApp, { ok: true, data: {} as never })).toBe(false);
+      expect(openingAfter(inApp, lost)).toBe(inApp);
+    });
+
+    it("the question that waited is put again when the last of the call's screens is left, once", () => {
+      const hold = inCall();
+      expect(hold.holds(inApp, owesTerms, false)).toBe(true);
+      expect(hold.leave()).toBe(true);
+      // Asked once: the next screen left asks nothing more.
+      hold.enter();
+      expect(hold.leave()).toBe(false);
+    });
+
+    it("from the call to the screen after it, the hold goes on, whichever of the two the phone says first", () => {
+      // The new screen is in front before the old one has gone: never without a screen, so nothing is asked between.
+      const overlap = inCall();
+      expect(overlap.holds(inApp, tooOld, false)).toBe(true);
+      overlap.enter();
+      expect(overlap.leave()).toBe(false);
+      expect(overlap.holds(inApp, tooOld, false)).toBe(true);
+      expect(overlap.leave()).toBe(true);
+      // The old one goes first: the question is put between the two, and its answer waits again for the new screen.
+      const gap = inCall();
+      expect(gap.holds(inApp, owesTerms, false)).toBe(true);
+      expect(gap.leave()).toBe(true);
+      gap.enter();
+      expect(gap.holds(inApp, owesTerms, false)).toBe(true);
+      expect(gap.leave()).toBe(true);
+      // A screen that says twice that it is gone does not count below none.
+      expect(gap.leave()).toBe(false);
+      gap.enter();
+      expect(gap.holds(inApp, owesTerms, false)).toBe(true);
+    });
   });
 
   it("under \"please update\", while the app is in no store: one sentence that names the store and says the update is not there yet (plans/61)", () => {

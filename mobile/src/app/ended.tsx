@@ -5,6 +5,7 @@ import type { AppBlocked, AppEndedScreen, AppRated } from "../../../src/lib/app-
 import { ask, unreachable } from "@/lib/api";
 import { isId } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
+import { useCallScreen } from "@/lib/opening";
 import { forgetKeptFeed } from "@/lib/kept-feed";
 import { useWords } from "@/lib/language";
 import { isRated } from "@/lib/results-rules";
@@ -32,6 +33,8 @@ export default function EndedScreen() {
 
 function Ended({ id, refused }: { id: string | null; /** Opened because the call's own screen was refused (see the note above). */ refused: boolean }) {
   const watch = useWatch();
+  // One of a call's own screens: "Report" and "Block" stay in reach whatever the opening question says meanwhile (plans/184).
+  useCallScreen();
   const W = useWords("ended");
   const call = useWords("call");
   const app = useWords("app");

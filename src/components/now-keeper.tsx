@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { NowRequestsBox } from "./now-requests-box";
 import { notReachedSaid, tabTitleSaid, type AvailableNowSaid } from "@/lib/home/available-now-words";
+import { inCallNow } from "@/lib/call-page/in-call-now";
 import { markStraightIn } from "@/lib/call-page/straight-in";
 
 /** One person asking for a call right now, as the server hands her to the host's browser. `customerRating`: the person's average in words, in the host's language; `rating`: the same as numbers, or null for someone with too few ratings. */
@@ -232,7 +233,9 @@ export function NowKeeper({ children }: { children: ReactNode }) {
   /** "Please sign in": signed out somewhere else, or someone else has signed in in this browser. Nothing of the person before stays, and the page is drawn anew for whoever is there now. */
   const gone = useCallback(() => {
     forget();
-    router.refresh();
+    // Not while this tab is in a call: "please sign in" is also said to a host who has terms to accept, and the page
+    // drawn anew for her is the terms' page, in the middle of her call (plans/184). The call's own screen leads on when it ends.
+    if (!inCallNow()) router.refresh();
   }, [forget, router]);
 
   /** Makes the sound ready, or wakes it: only does anything during a press of hers, which is when a browser allows it. */

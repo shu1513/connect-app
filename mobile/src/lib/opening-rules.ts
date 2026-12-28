@@ -139,6 +139,59 @@ export function withDetails(now: Opening, id: string, details: { name: string; t
   return { kind: "ready", start: { ...now.start, me: { ...me, name: details.name, timeZone: details.timeZone } } };
 }
 
+/**
+ * Whether an answer waits while one of a call's own screens is in front (the call, the screen after it, the three
+ * choices, a report about the call): plans/184-a-call-is-not-interrupted.md. Two answers take every screen of the
+ * app away, "this copy is too old" and "terms to accept", and either can become true in the middle of a call. The
+ * person who is signed in and in the app then keeps the screens they have: the server still answers a call's own
+ * addresses for them (src/lib/app-door/gate.ts, `safety`), and the question is put when they leave those screens.
+ * Every other answer counts at once, as always: signed out elsewhere, or somebody else signed in.
+ */
+export function waitsForCall(now: Opening, answer: Answer<AppStart>): boolean {
+  if (now.kind !== "ready" || now.start.me === null || now.start.me.next !== null) return false;
+  if (!answer.ok) return answer.code === "update_needed";
+  if (saysUpdate(answer.data)) return true;
+  return isStart(answer.data) && answer.data.me?.id === now.start.me.id && answer.data.me.next === "welcome";
+}
+
+/**
+ * The count that goes with it: how many of a call's own screens are in front (one, or none; for a moment two or
+ * none while one takes the other's place), and whether an answer waits. Plain bookkeeping, kept here so that it is
+ * tested; the app has one of these for as long as it runs (./opening.tsx).
+ */
+export type CallHold = {
+  /** One of a call's own screens came in front. */
+  enter: () => void;
+  /** It no longer is. True when no such screen is left and an answer waited: the opening question is put again now, and its answer counts. */
+  leave: () => boolean;
+  /**
+   * Whether this answer waits, and is to change nothing. `fromCall`: the call's screen itself asked, because the
+   * server refused it; that answer never waits, so a screen that cannot go on still leads to the update or the terms.
+   */
+  holds: (now: Opening, answer: Answer<AppStart>, fromCall: boolean) => boolean;
+};
+
+export function callHold(): CallHold {
+  let screens = 0;
+  let waited = false;
+  return {
+    enter: () => {
+      screens++;
+    },
+    leave: () => {
+      screens = Math.max(0, screens - 1);
+      if (screens > 0 || !waited) return false;
+      waited = false;
+      return true;
+    },
+    holds: (now, answer, fromCall) => {
+      if (fromCall || screens === 0 || !waitsForCall(now, answer)) return false;
+      waited = true;
+      return true;
+    },
+  };
+}
+
 export function openingAfter(now: Opening, answer: Answer<AppStart>, said?: OpeningWords): Opening {
   if (now.kind === "ready" && !gotThrough(answer)) return now;
   const next = openingFrom(answer, said);

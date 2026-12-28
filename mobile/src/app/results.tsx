@@ -10,7 +10,7 @@ import { useWatch } from "@/lib/here";
 import { forgetKeptFeed } from "@/lib/kept-feed";
 import { useWords } from "@/lib/language";
 import { useSigns } from "@/ui/signs";
-import { useOpening } from "@/lib/opening";
+import { useCallScreen } from "@/lib/opening";
 import { isRefund } from "@/lib/refund-rules";
 import { holdNextCall, nextCallWords } from "@/lib/next-call-words";
 import { MoreMenu } from "@/results/more-menu";
@@ -65,7 +65,8 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   const appWords = useWords("app");
   // "My note on this call", over her note for this call (the area "notes", plans/171, piece 3t).
   const notesWords = useWords("notes");
-  const { refresh: askOpening } = useOpening();
+  // One of a call's own screens (plans/184): from the call, this screen leads on to "Report" and "Block".
+  const askOpening = useCallScreen();
   const watch = useWatch();
   const [page, setPage] = useState<AppResults | null>(null);
   /** What the results say about a refund: asked of its own address, beside the page. */

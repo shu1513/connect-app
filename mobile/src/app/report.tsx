@@ -7,7 +7,7 @@ import { ask, unreachable } from "@/lib/api";
 import { afterReport, isConversation, messagePlace, messagesOn } from "@/lib/conversation-rules";
 import { useWatch } from "@/lib/here";
 import { useLanguage, useWords } from "@/lib/language";
-import { useOpening } from "@/lib/opening";
+import { useCallScreen, useOpening } from "@/lib/opening";
 import { isStart } from "@/lib/opening-rules";
 import { blockSent } from "@/lib/requests-fresh";
 import { isBlocked, isReportForm, isReportSent, pictureOf, receiptOf, reportPlace } from "@/lib/room-rules";
@@ -54,7 +54,7 @@ function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quo
   const own = useWords("safety-app");
   const { done: doneLabel } = useWords("hours-grid");
   const language = useLanguage();
-  const { opening, refresh: askOpening } = useOpening();
+  const { opening } = useOpening();
   const watch = useWatch();
   const [form, setForm] = useState<AppReportForm | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -71,6 +71,8 @@ function ReportForm({ from, quote }: { from: ReturnType<typeof reportPlace>; quo
   const busy = useRef(false);
   const place = from?.place ?? null;
   const placeId = from?.id ?? null;
+  // A report about a call is one of the call's own screens (plans/184): the form, and what was typed, stay.
+  const askOpening = useCallScreen(place === "call");
 
   const load = useCallback(async () => {
     if (!place || !placeId) {

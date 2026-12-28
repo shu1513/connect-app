@@ -498,6 +498,33 @@ async function main() {
         // three choices, is gone: there is one page after a call, and the earlier address leads to it.
         const earlier = await send(`/calls/${paid.id}/ended`, { jar: coryJar });
         check("the address of the earlier screen after the press leads to the call's own page", earlier.status === 307 && (earlier.location ?? "").endsWith(`/calls/${paid.id}/results`), `${earlier.status} ${earlier.location}`);
+        // New terms take effect in the middle of the call (plans/184-a-call-is-not-interrupted.md): for a moment his
+        // line names an older version, as it does from the midnight a new version starts until he accepts it.
+        {
+          const [{ held }] = await db.select({ held: schema.user.termsVersion }).from(schema.user).where(eq(schema.user.id, cory.id));
+          await db.update(schema.user).set({ termsVersion: "an-older-version" }).where(eq(schema.user.id, cory.id));
+          try {
+            const ACCEPT_FIRST = "Please accept the current terms to carry on.";
+            const opened = await send(`/calls/${paid.id}`, { jar: coryJar });
+            check("with new terms to accept, a page he opens leads to the step that asks, and back", opened.status === 307 && (opened.location ?? "").startsWith("/welcome?next="), `${opened.status} ${opened.location}`);
+            const live = await send(`/api/calls/${paid.id}/live`, { jar: coryJar });
+            check("the call's own screen still reads where the call stands, so it does not take the call for over", live.status === 200 && live.json?.endsAt === paid.endsAt.toISOString() && live.json?.safetyEnded === false && live.json?.cancelled === false, `${live.status} ${JSON.stringify(live.json)}`);
+            // (An empty batch is turned away for being empty, 400, which is past the door. Before: 401.)
+            const notes = await send(`/api/calls/${paid.id}/quality`, { body: {}, jar: coryJar });
+            check("its notes about the connection still get past the door", notes.status === 400, String(notes.status));
+            check("somebody else's call stays shut to him", (await send(`/api/calls/${randomUUID()}/live`, { jar: coryJar })).status === 404 && (await send(`/api/calls/${paid.id}/live`)).status === 401);
+            const join = await send(`/api/calls/${paid.id}/token`, { method: "POST", jar: coryJar });
+            check('joining a call waits for the terms, and says so, not "Please sign in."', join.status === 401 && join.json?.error === ACCEPT_FIRST, `${join.status} ${JSON.stringify(join.json)}`);
+            const more = await send(`/api/calls/${paid.id}/extend`, { body: { minutes: 15 }, jar: coryJar });
+            check("so does asking for more time", more.status === 401 && more.json?.error === ACCEPT_FIRST, `${more.status} ${JSON.stringify(more.json)}`);
+            const card = await send(`/api/bookings/${randomUUID()}/card-saved`, { method: "POST", jar: coryJar });
+            check("and the card step of a request", card.status === 401 && card.json?.error === ACCEPT_FIRST, `${card.status} ${JSON.stringify(card.json)}`);
+            check('someone who is not signed in is still told "Please sign in."', (await send(`/api/calls/${paid.id}/token`, { method: "POST" })).json?.error === "Please sign in.");
+          } finally {
+            await db.update(schema.user).set({ termsVersion: held }).where(eq(schema.user.id, cory.id));
+          }
+          check("once he holds the terms again, the page opens as before", (await send(`/calls/${paid.id}`, { jar: coryJar })).status === 200);
+        }
         const stop = await send(`/api/calls/${paid.id}/end-now`, { method: "POST", jar: coryJar });
         check("the customer presses the button on the website: ended, by him", stop.status === 200 && stop.json?.ended === "you" && (await callOf(paid.id)).endedNowBy === "customer", `${stop.status} ${JSON.stringify(stop.json)}`);
         const repeat = await send(`/api/calls/${paid.id}/end-now`, { method: "POST", jar: hanaJar });

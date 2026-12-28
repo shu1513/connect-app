@@ -357,7 +357,13 @@ async function main() {
           refusal(await asApp(`/api/app/report?call=${nobodysCall}`, { jar: one.jar })),
         ];
         check("nor are the steps after it: the three choices, blocking, the report form", after[0] === "not_found" && after[1] === "not_found" && after.every((code) => code !== "welcome_needed" && code !== "not_signed_in"), JSON.stringify(after));
+        // The notes a call's screen sends about the connection are a safety address too (plans/184): they must not
+        // stop in the middle of a call. A call that is not hers is "not found" (a bare status: nothing waits for it).
+        const notes = await asApp(`/api/app/calls/${nobodysCall}/quality`, { body: {}, jar: one.jar });
+        check("nor are a call's notes about the connection", notes.status === 404 && refusal(notes) !== "welcome_needed", `${notes.status} ${refusal(notes)}`);
         check("an address that is not a safety one is still shut for her", refusal(await asApp("/api/app/home", { jar: one.jar })) === "welcome_needed");
+        // Joining a call starts something: it waits for the terms, as before.
+        check("and so is joining a call", refusal(await asApp(`/api/app/calls/${nobodysCall}/enter`, { body: {}, jar: one.jar })) === "welcome_needed");
         // Only a report about a call is let through: one about a profile waits until she has accepted, to read and to send.
         const profile = randomUUID();
         check("and so is a report about anything but a call", refusal(await asApp(`/api/app/report?profile=${profile}`, { jar: one.jar })) === "welcome_needed" && refusal(await asApp("/api/app/report", { body: { place: "profile", id: profile, reason: "other", text: "" }, jar: one.jar })) === "welcome_needed");

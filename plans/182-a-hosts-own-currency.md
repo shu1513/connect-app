@@ -1379,7 +1379,8 @@ database held the same rows before and after). No fault of the code was found.
   the question to accept them (website: the call's screen can no longer read the call; app: coming back
   to the front opens the question). That is how every new version has been asked since plan 91, not
   something this plan added, and it needs a change of its own. Until then: put new versions online at a
-  quiet hour.
+  quiet hour. *(Closed on 28 December 2026 by plan 184, `plans/184-a-call-is-not-interrupted.md`: the question
+  now waits until the call and its screens are left.)*
 - **The switch and its line in the staff record are two database steps,** as for every other switch.
 
 *The day of opening (the founder's steps, in order).* Stripe's written answers ("What to ask Stripe"). The
