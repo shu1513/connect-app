@@ -137,7 +137,8 @@ export function TipLine({ view, role, otherName, said }: { view: TipView; role: 
           <input type="hidden" name="request" value={randomUUID()} />
           <label>
             {/* The gap stands on the words: the field is from the left in every language, so its own "start" is always its left. */}
-            <span className="me-2">{steps.giveBack}</span>
+            {/* The label names the money of the tip (plans/182, part 10): Australian dollars for a tip in them, and for every other the words as they were. */}
+            <span className="me-2">{tip.currency === "aud" ? said.tip.giveBackAud : steps.giveBack}</span>
             <input dir="ltr" name="amount" type="text" inputMode="decimal" maxLength={12} defaultValue={(row.refundableCents / 100).toFixed(2)} className="w-28 rounded border border-neutral-400 bg-transparent px-2 py-1" />
           </label>
           <button type="submit" className={smallButton}>

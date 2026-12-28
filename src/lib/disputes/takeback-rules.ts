@@ -8,6 +8,7 @@
  * back out of the transfer that carried it. Never while a dispute is open, never more than was
  * sent, and never the bank's fees.
  */
+import { inOwnMoney } from "@/lib/payments/own-money";
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -241,9 +242,44 @@ export const takenAtOnce = (debt: { status: string; dueAt: Date | null; noticeEm
  * payment in the host's money (what went to the host's bank for it, less what was taken back since) as they are of
  * what is left of the share in the books. Everything that is left, when everything is owed. Never more than is
  * left; null when there is nothing to take it from.
+ *
+ * `sameMoney`: the payment is counted in the host's own money (plans/182-a-hosts-own-currency.md, part 10: a call
+ * in Australian dollars with a host in Sydney). Nothing is turned into another money then, so the cents owed are
+ * taken as they are: A$37.50 owed is A$37.50 taken. Never more than is left of the payment in the host's account,
+ * which can be a little less than the share in the books (a collection charge was taken out of it).
  */
-export function ownAmountToTake(input: { owedCents: number; leftCents: number; ownLeft: number }): number | null {
+export function ownAmountToTake(input: { owedCents: number; leftCents: number; ownLeft: number; sameMoney?: boolean }): number | null {
   if (input.ownLeft <= 0 || input.owedCents <= 0 || input.leftCents <= 0) return null;
+  if (input.sameMoney) return Math.min(input.ownLeft, input.owedCents);
   if (input.owedCents >= input.leftCents) return input.ownLeft;
   return Math.min(input.ownLeft, Math.max(1, Math.round((input.ownLeft * input.owedCents) / input.leftCents)));
+}
+
+/**
+ * A take-back's amount in the host's own money, to be said "about" beside the amount ("$12.38 (about €11.20)"), or
+ * null when the amount is said once.
+ *
+ * Only a payment made in the host's name has such an amount: Stripe turned the host's share into the host's own
+ * money when it was paid, and takes it back in that money, at that payment's rate. And only where that is ANOTHER
+ * money than the payment's (plans/182-a-hosts-own-currency.md, part 10): a call in Australian dollars with a host in
+ * Sydney is taken back in the very money it is counted in, so "A$37.50" is the whole of it, with no second amount
+ * and no "about". (The earnings page says a share by the same rule: payments/own-money.ts, shareText.)
+ */
+/** Whether a payment made in the host's name is counted in the host's own money: then no amount of it is turned into another money. */
+export const inHostsMoney = (payment: { currency: string; hostCurrency: string | null }): boolean => payment.hostCurrency !== null && payment.hostCurrency.toLowerCase() === payment.currency.toLowerCase();
+
+/**
+ * A bank's figure in another money than the charge's (plans/182, part 10). Stripe gives a dispute's amount with its
+ * own currency; as a rule that is the charge's. When it is not, the amount cannot be held against the charge, the
+ * share or the transfer, which are all in the payment's money: nothing is worked out, and a person looks.
+ */
+export const bankInOtherMoney = (dispute: { currency: string }, payment: { currency: string }): boolean => dispute.currency.toLowerCase() !== payment.currency.toLowerCase();
+
+export function ownBeside(
+  cents: number,
+  payment: { sellerCountry: string | null; chargedCents: number | null; arrivedAmount: number | null; currency: string; hostCurrency: string | null } | null | undefined,
+): { amount: number; currency: string } | null {
+  if (!payment?.sellerCountry || !payment.chargedCents || !payment.arrivedAmount || !payment.hostCurrency) return null;
+  if (payment.hostCurrency.toLowerCase() === payment.currency.toLowerCase()) return null;
+  return { amount: inOwnMoney(cents, { chargedCents: payment.chargedCents, arrivedAmount: payment.arrivedAmount }), currency: payment.hostCurrency };
 }

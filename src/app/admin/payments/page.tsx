@@ -11,6 +11,7 @@ import { reasonWords, standingOf } from "@/lib/disputes/status";
 import { APP_NAME } from "@/lib/home/app-name";
 import { memberPartPaymentIds } from "@/lib/membership/part-call";
 import { readNotice } from "@/lib/notice";
+import { moneyNameOf } from "@/lib/home/money";
 import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
 import { unsentEarnings } from "@/lib/payments/collect";
@@ -134,7 +135,7 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
                 {nameOf.get(call.hostId)} (host) and {nameOf.get(call.customerId)} (customer), <LocalTime iso={call.startsAt.toISOString()} />
               </p>
               <p className="mt-1">
-                {payment.kind === "member_call" ? "Set aside from the customer's membership" : "Held"}: {formatMoney(payment.bookedCents)}. Decide by{" "}
+                {payment.kind === "member_call" ? "Set aside from the customer's membership" : "Held"}: {formatMoney(payment.bookedCents, payment.currency)}. Decide by{" "}
                 <strong>
                   <LocalTime iso={decideBy.toISOString()} />
                 </strong>
@@ -157,7 +158,8 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
                   <form action={chargeReviewed} className="flex items-end gap-2">
                     <input type="hidden" name="paymentId" value={payment.id} />
                     <label>
-                      Charge (US dollars, up to {formatMoney(payment.bookedCents)})
+                      {/* In the money of the payment (plans/182, part 10): "Charge (Australian dollars, up to A$140.00)". */}
+                      Charge ({moneyNameOf(payment.currency)}, up to {formatMoney(payment.bookedCents, payment.currency)})
                       <input name="amount" type="number" min={0.5} max={payment.bookedCents / 100} step="0.01" required className={field} />
                     </label>
                     <button type="submit" className="rounded bg-blue-600 px-3 py-1.5 font-medium text-white">
@@ -214,7 +216,7 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
               return (
                 <li key={dispute.id} data-standing={standing}>
                   <Link href={`/disputes/${dispute.id}`} className={link}>
-                    {nameOf.get(dispute.customerId)} (customer) and {nameOf.get(dispute.hostId)} (host), {formatMoney(dispute.amountCents)}
+                    {nameOf.get(dispute.customerId)} (customer) and {nameOf.get(dispute.hostId)} (host), {formatMoney(dispute.amountCents, dispute.currency)}
                   </Link>
                   : {dispute.stage === "question" ? "a bank's question" : "a dispute"}, {reasonWords(dispute.reason)}.{" "}
                   {left === "appeal" && <strong data-appeal-waits>An appeal: the bank waits for an answer{by}. The app sends nothing in an appeal; an answer is given in Stripe. </strong>}
@@ -246,7 +248,7 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
               <Link href={`/calls/${call.id}/results`} className={link}>
                 {nameOf.get(call.hostId)} and {nameOf.get(call.customerId)}
               </Link>
-              : {formatMoney(heldCents)} held.{" "}
+              : {formatMoney(heldCents, call.currency)} held.{" "}
               {isDecided(plan.request) ? (
                 "The answer to a refund request is being applied."
               ) : plan.timing ? (
@@ -331,6 +333,8 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
             {rows.map(({ payment, call }) => {
               const split = currentSplit(payment);
               const paid = (payment.chargedCents ?? 0) - payment.refundedCents;
+              // Every amount of this row is in the payment's own money (plans/182, part 10).
+              const money = (cents: number) => formatMoney(cents, payment.currency);
               return (
                 <tr key={payment.id} className="border-b border-neutral-300/40 align-top" data-payment={payment.id}>
                   <td className="py-1.5 pr-3 whitespace-nowrap">
@@ -352,22 +356,22 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
                     {payment.needsReview ? " (needs review)" : ""}
                     {memberParts.has(payment.id) ? " · member time of a call partly by card" : payment.extensionId ? " · more time" : ""}
                   </td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{formatMoney(payment.bookedCents)}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{money(payment.bookedCents)}</td>
                   <td className="py-1.5 pr-3 text-right tabular-nums">
-                    {payment.chargedCents === null ? "—" : formatMoney(payment.chargedCents)}
+                    {payment.chargedCents === null ? "—" : money(payment.chargedCents)}
                     {/* A lowered charge shows what the record gave and who lowered it. */}
                     {payment.loweredBy && payment.recordCents !== null && (
                       <span className="block text-xs opacity-70">
-                        record gave {formatMoney(payment.recordCents)}; lowered by {payment.loweredBy === "admin" ? APP_NAME : "the host"}
+                        record gave {money(payment.recordCents)}; lowered by {payment.loweredBy === "admin" ? APP_NAME : "the host"}
                       </span>
                     )}
                   </td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{payment.refundedCents ? formatMoney(payment.refundedCents) : "—"}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{payment.status === "charged" ? formatMoney(split.feeCents) : "—"}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{payment.status === "charged" ? formatMoney(split.hostShareCents) : "—"}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{payment.refundedCents ? money(payment.refundedCents) : "—"}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{payment.status === "charged" ? money(split.feeCents) : "—"}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{payment.status === "charged" ? money(split.hostShareCents) : "—"}</td>
                   <td className="py-1.5 pr-3">
                     {payment.transferStatus === "sent"
-                      ? formatMoney(payment.transferCents ?? 0)
+                      ? money(payment.transferCents ?? 0)
                       : payment.transferStatus === "not_owed"
                         ? "nothing owed"
                         : payment.transferDueAt

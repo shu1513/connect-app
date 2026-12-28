@@ -87,11 +87,13 @@ export async function gatherRefund(results: CallResults, now: Date, options: { f
   };
   const mayOpenRecord = recordVisibleTo({ role, founder: options.founder, requestReason: request.reason, canStillAsk: false });
   const saved = mayOpenRecord ? parseSummary(request.summary) : null;
+  // Every amount is written in the money of its own payment (plans/182, part 10); a payment that is not among the call's is in the call's money.
+  const currencyOf = (paymentId: string): string => results.payments.find((p) => p.id === paymentId)?.currency ?? call.currency;
   const words = requestWords({
     role,
     names,
     request,
-    answers: view.answers,
+    answers: view.answers.map((answer) => ({ ...answer, currency: currencyOf(answer.paymentId) })),
     answered: view.answered,
     nothingAtStake: view.nothingAtStake,
     beingDecided: view.beingDecided,
@@ -101,11 +103,12 @@ export async function gatherRefund(results: CallResults, now: Date, options: { f
       label: chargeLabel(p),
       recordCents: results.toBeCharged.get(p.id) ?? null,
       bookedCents: p.bookedCents,
+      currency: p.currency,
     })),
     // After the money was taken: the payments she can still give back of, as their own forms would offer it.
     afterCharges: results.payments.flatMap((p) => {
       const form = giveBack.get(p.id)?.form;
-      return form ? [{ paymentId: p.id, label: chargeLabel(p), paidCents: form.maxCents, member: form.fromMembership }] : [];
+      return form ? [{ paymentId: p.id, label: chargeLabel(p), paidCents: form.maxCents, member: form.fromMembership, currency: p.currency }] : [];
     }),
     // (A part that still waits for its payment, on a call paid for afterwards, can still be taken too.)
     givenBackAll: !results.payments.some((p) => p.status === "held" || p.status === "awaiting_payment" || (p.status === "charged" && paidCents(p) > 0)),

@@ -176,6 +176,29 @@ describe("the emails about a refund, for an English receiver: to the letter what
     );
   });
 
+  it("each amount is in the money of its payment (plans/182, part 10): the answer, the refund, and member time given back", () => {
+    // The answer before the money is taken: one charge, and several.
+    expect(answer({ lines: [{ ...line(CALL_ITSELF, "less", 700), currency: "aud" }] }).text).toContain("\n\nAnswer: partial refund: no more than A$7.00 is charged.\n\n");
+    expect(answer({ lines: [{ ...line(CALL_ITSELF, "nothing"), currency: "aud" }, { ...line(ADDED, "less", 700), currency: "aud" }] }).text).toContain("\n\n- The call itself: full refund.\n- The time added during the call (2): partial refund: no more than A$7.00 is charged.\n\n");
+    // A refund on its way.
+    expect(refundEmail(E, { customer: NY, who: "Maya L.", amountCents: 1550, currency: "aud", startsAt: STARTS, message: null, page: PAGE })).toEqual({
+      subject: "A refund of A$15.50 is on its way to you",
+      text: `Maya L. refunded A$15.50 for your call on ${WHEN}. Your bank usually shows it within 5 to 10 days.\n\nThe call's page:\n${PAGE}\n`,
+    });
+    // Member time given back, into the membership and to the card.
+    const back = (over: Partial<Parameters<typeof timeBackEmail>[1]> = {}) => timeBackEmail(E, { customer: NY, who: "Maya L.", amountCents: 1550, currency: "aud", startsAt: STARTS, to: "free", afterCollection: false, message: null, page: PAGE, ...over });
+    expect(back()).toEqual({
+      subject: "A$15.50 of membership time is back in your membership",
+      text: `Maya L. gave back A$15.50 of the membership time your call on ${WHEN} used. It is back in your membership and can be booked again until your month ends.\n\nThe call's page:\n${PAGE}\n`,
+    });
+    expect(back({ to: "card" }).subject).toBe("A$15.50 of your membership will be paid back to your card");
+    expect(back({ to: "card", afterCollection: true }).text).toContain(`Maya L. gave back A$15.50 of the membership time your call on ${WHEN} used.`);
+    // Named as US dollars, each is the email a payment without a money gets.
+    expect(answer({ lines: [{ ...line(CALL_ITSELF, "less", 700), currency: "usd" }] })).toEqual(answer({ lines: [line(CALL_ITSELF, "less", 700)] }));
+    expect(refundEmail(E, { customer: NY, who: "Maya L.", amountCents: 1550, currency: "usd", startsAt: STARTS, message: null, page: PAGE })).toEqual(refundEmail(E, { customer: NY, who: "Maya L.", amountCents: 1550, startsAt: STARTS, message: null, page: PAGE }));
+    expect(back({ currency: "usd" })).toEqual(back({ currency: undefined }));
+  });
+
   it("a name or a typed text with braces or marks in it is written as it is", () => {
     const odd = request({ customerName: "Maria {x} <b>", note: "{when} </b>" });
     expect(odd.subject).toBe("Maria {x} <b> asked for a refund");

@@ -92,7 +92,8 @@ export async function giveTimeBack(input: {
     // A form that explained another outcome than this press would have gives nothing back.
     if (input.shownCollected !== undefined && input.shownCollected !== collected) throw new MoneyError(collected ? "The host has collected her share of this call since this page was drawn. Nothing was given back. Look at the form again: giving time back now makes her owe her share of it back." : "This page is out of date. Nothing was given back. Look at the form again.");
     // A support person's refund (plans/178-admin-for-a-support-team.md, part 3; src/lib/admin/levels.ts): never after the host has collected, and at most $100 of one payment, counting what was given back of it and what is on its way. Looked at here, with the payment held, so that two presses at once cannot pass it together.
-    const supportNo = input.bySupport ? supportRefundRefusal({ role: "support", collected, alreadyRefundedCents: payment.refundedCents, amountCents: input.amountCents }) : null;
+    // (The same number in the payment's own money: 100.00 of it. plans/182, part 10.)
+    const supportNo = input.bySupport ? supportRefundRefusal({ role: "support", collected, alreadyRefundedCents: payment.refundedCents, amountCents: input.amountCents, currency: payment.currency }) : null;
     if (supportNo) throw new MoneyError(supportNo);
     if (collected) {
       if (!(input.afterCollection && input.decidedAs === "admin")) throw new MoneyError(COLLECTED_WORDS.member);

@@ -229,7 +229,7 @@ export async function Earnings({ hostId, now, currency, ...linked }: { hostId: s
             {takeBacks.map((debt) => (
               <li key={debt.id} data-take-back={debt.status}>
                 {/* The amount and where it stands: every case is in the shared words. */}
-                <OwedParts parts={owed.listEntry(debt, formatMoney)} />{" "}
+                <OwedParts parts={owed.listEntry(debt, (cents) => formatMoney(cents, debt.currency))} />{" "}
                 <Link href={debt.path} className="underline underline-offset-2">
                   {debt.refundId ? owed.read : owed.readDispute}
                 </Link>

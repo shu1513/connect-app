@@ -17,7 +17,7 @@ import type { Tx } from "@/lib/payments/operations";
 import { lockForMonth } from "@/lib/membership/locks";
 import { ByHandError, closeStoppedByHand } from "@/lib/membership/payback";
 import { recordAdminAction } from "@/lib/safety/audit";
-import { stoppedPayBackOf, type ClosedHow } from "./owed-by-hand-rules";
+import { owedByHandRow, stoppedPayBackOf, type ClosedHow, type OwedItem } from "./owed-by-hand-rules";
 
 export { isClosedHow, stoppedPayBackOf, type ClosedHow } from "./owed-by-hand-rules";
 
@@ -42,16 +42,14 @@ export class OwedError extends Error {}
  * Writes one line, in the caller's own database step. `event` names what happened (a take-back, a refund, a reversal);
  * with the person and the reason it is the line's key, so the same amount is on the list once, however often the step
  * runs. An amount of nothing is not written, except for an objection: that line is about looking, not about a sum.
+ *
+ * `currency`: the money the amount is in, which is that of the payment, the take-back, the month or the contribution
+ * the line comes from (plans/182-a-hosts-own-currency.md, part 10). Every writer names it: the founder pays these by
+ * hand, and A$80.00 must never read as $80.00.
  */
-export async function writeOwedByHand(
-  tx: Tx,
-  item: { personId: string; reason: OwedReason; amountCents: number; event: string; paymentId?: string | null; debtId?: string | null; refundId?: string | null },
-): Promise<void> {
+export async function writeOwedByHand(tx: Tx, item: OwedItem & { reason: OwedReason }): Promise<void> {
   if (item.amountCents <= 0 && item.reason !== "objection_in_time") return;
-  await tx
-    .insert(owed)
-    .values({ personId: item.personId, reason: item.reason, amountCents: Math.max(0, item.amountCents), paymentId: item.paymentId ?? null, debtId: item.debtId ?? null, refundId: item.refundId ?? null, key: `${item.reason}:${item.event}:${item.personId}` })
-    .onConflictDoNothing();
+  await tx.insert(owed).values(owedByHandRow(item)).onConflictDoNothing();
 }
 
 /**

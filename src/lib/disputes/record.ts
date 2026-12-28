@@ -50,6 +50,7 @@ export type Owner = { kind: "payment" | "month" | "contribution"; id: string };
 /** A person who is told: with the time zone and the language kept on their account, which what they are written follows. */
 type Person = { id: string; name: string; email: string; timeZone: string | null; language: string | null };
 
+/** An amount in the dispute's own money, as Stripe gave it with the amount (plans/182, part 10): "$13.33", "A$80.00". */
 const money = moneyText;
 const ownerKey = (owner: Owner) => `${owner.kind}:${owner.id}`;
 
@@ -211,10 +212,11 @@ export async function tellAll(tx: Tx, about: About, dispute: Dispute, event: Eve
       noAnswer: dispute.noAnswer,
       plan: planFor(dispute),
       compliance: dispute.compliance,
+      otherMoney: dispute.currency.toLowerCase() !== "usd",
       askUntil: dispute.askUntil ? whenFor(founder, dispute.askUntil) : null,
       stopStays: stopsPaying(dispute) === "lost",
       what: about.what("founder", founder, names),
-      amount: money(dispute.amountCents),
+      amount: money(dispute.amountCents, dispute.currency),
       reason: reasonWords(dispute.reason),
       dueBy: dispute.dueBy ? whenFor(founder, dispute.dueBy) : null,
       duePassed: dispute.dueBy !== null && dispute.dueBy.getTime() <= Date.now(),
@@ -245,7 +247,7 @@ export async function tellAll(tx: Tx, about: About, dispute: Dispute, event: Eve
       stopStays: stopsPaying(dispute) === "lost",
       membership: dispute.monthId !== null,
       thing: about.thing,
-      amount: money(dispute.amountCents),
+      amount: money(dispute.amountCents, dispute.currency),
       reason: dispute.reason,
       hostName: people.hostName,
       customerName: people.customer.name,
@@ -313,7 +315,7 @@ export function seenIn(found: Stripe.Dispute, now: Date) {
  * host is asked, and until when, is fixed here; everything about an earlier stage's choice and answer
  * starts afresh. A host whose account is closed is not asked.
  */
-async function stageStart(tx: Tx, dispute: { stage: string; compliance: boolean; amountCents: number; noAnswer: boolean; dueBy: Date | null; hostId: string }, now: Date) {
+async function stageStart(tx: Tx, dispute: { stage: string; compliance: boolean; amountCents: number; currency: string; noAnswer: boolean; dueBy: Date | null; hostId: string }, now: Date) {
   const [host] = await tx.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, dispute.hostId));
   return {
     stageBeganAt: now,

@@ -111,6 +111,20 @@ describe('what a refund is refused with (the area "refund-refusals"; plans/171, 
     expect(isRefusal(partialTooMuchRefusal(-10), REFUND_REFUSALS.partialTooSmall)).toBe(true);
   });
 
+  it("the amount of that sentence is in the money of the payment (plans/182, part 10); US dollars as they always were", () => {
+    expect(partialTooMuch(1950, REFUND_REFUSALS, "en", "aud")).toBe('A partial refund can be A$19.50 at most. For more, choose "Full refund".');
+    const refusal = partialTooMuchRefusal(1950, "aud");
+    expect([refusal.message, isRefusal(refusal, REFUND_REFUSALS.partialAtMost), refusal.values]).toEqual([partialTooMuch(1950, REFUND_REFUSALS, "en", "aud"), true, { amount: "A$19.50" }]);
+    // Whoever catches it says it in the reader's language, the amount as it is.
+    expect(refusalSaid(refusal, "de")).toBe("Für mehr „Volle Rückerstattung“ wählen: eine Teilrückerstattung kann höchstens A$19.50 sein.");
+    // Too small for a partial refund names no amount, in any money.
+    expect(partialTooMuch(0, REFUND_REFUSALS, "en", "aud")).toBe(partialTooMuch(0));
+    // Named as US dollars it is the sentence it always was, with no mark at the thousand, as before.
+    expect(partialTooMuch(1950, REFUND_REFUSALS, "en", "usd")).toBe(partialTooMuch(1950));
+    expect(partialTooMuch(249950, REFUND_REFUSALS, "en", "usd")).toBe('A partial refund can be $2499.50 at most. For more, choose "Full refund".');
+    expect(partialTooMuchRefusal(249950).values).toEqual({ amount: "$2499.50" });
+  });
+
   it("after the host has collected: the money step's own sentences are these", () => {
     expect(COLLECTED_WORDS).toEqual({ card: REFUND_REFUSALS.collectedCard, member: REFUND_REFUSALS.collectedMember });
   });

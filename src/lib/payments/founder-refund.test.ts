@@ -73,6 +73,30 @@ describe("what the founder is told about a refund (plans/46-part-3-money-owed.md
     expect(refundAnswer({ ...done, afterCollection: false, hostOwesCents: 0 }, "founder")).toBe("$5.00 was given back to the customer. The host had not collected this share, so nobody owes anything.");
     expect(refundAnswer({ ...done, afterCollection: false, hostOwesCents: 0 }, "host")).toBe("The refund of $5.00 was sent to the customer.");
   });
+
+  it("every amount is in the money of the payment (plans/182, part 10): none is left a plain dollar", () => {
+    const aud: RefundOutcome = { ...done, currency: "aud" };
+    expect(refundAnswer(aud, "founder")).toBe(
+      `A$5.00 was given back to the customer from ${APP_NAME}'s money. The host's share shrank by A$4.64. The app now works out whether the host owes anything for it (never more than is left of the A$12.38 that was sent to them), usually within a minute. If they do, they are told, and it is listed under "Money hosts owe back".`,
+    );
+    expect(refundAnswer({ ...aud, takeBack: { status: "told", amountCents: 464 } }, "founder")).toContain("The host's share shrank by A$4.64. The host owes A$4.64 and has been told.");
+    expect(refundAnswer({ ...aud, status: "failed", failure: "insufficient_funds" }, "founder")).toBe("Stripe refused the refund of A$5.00 (insufficient_funds). Nothing was given back. You can try again.");
+    expect(refundAnswer({ ...aud, status: "in_progress" }, "founder")).toBe("The refund of A$5.00 is on its way: Stripe has accepted it and has not confirmed it yet. The app finishes it by itself. What the host owes is worked out once it is confirmed.");
+    expect(refundAnswer({ ...aud, afterCollection: false, hostOwesCents: 0 }, "founder")).toBe("A$5.00 was given back to the customer. The host had not collected this share, so nobody owes anything.");
+    expect(refundAnswer({ ...aud, afterCollection: false, hostOwesCents: 0 }, "host")).toBe("The refund of A$5.00 was sent to the customer.");
+    expect(refundAnswer({ ...aud, memberTime: "card", takeBack: { status: "told", amountCents: 464 } }, "founder")).toContain(`A$5.00 of the member's time was given back: its money is owed to the member's card, and is sent there by itself, from ${APP_NAME}'s money.`);
+    // Every reading, where the take-back stands and what kind of call it was: no "$" without its "A".
+    const takeBacks: RefundOutcome["takeBack"][] = ["not_yet", "nothing", ...["waiting", "told", "objected", "answered", "taking", "taken", "settled", "cancelled"].map((status) => ({ status, amountCents: 464 }))];
+    for (const takeBack of takeBacks)
+      for (const memberTime of [null, "free", "card"] as const)
+        for (const status of ["done", "in_progress", "failed"] as const)
+          for (const afterCollection of [true, false]) {
+            const one: RefundOutcome = { ...aud, takeBack, memberTime, status, afterCollection };
+            for (const as of ["founder", "host"] as const) expect(refundAnswer(one, as), JSON.stringify(one)).not.toMatch(/(^|[^A])\$/);
+            // Named as US dollars, it is what a refund without a money reads.
+            expect(refundAnswer({ ...one, currency: "usd" }, "founder")).toBe(refundAnswer({ ...one, currency: undefined }, "founder"));
+          }
+  });
 });
 
 describe("what a host is told about her own card refund, in her language (plans/171, part 4, piece 4f)", () => {

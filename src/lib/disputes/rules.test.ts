@@ -4,7 +4,7 @@ import { answerLabel, ASK_MS, askUntilFor, BEFORE_DUE_MS, canChoose, complianceF
 const at = (iso: string) => new Date(iso);
 const NOW = at("2027-01-10T12:00:00Z");
 const DAY = 24 * 3_600_000;
-const chargeback = { stage: "chargeback", compliance: false, amountCents: 1333, noAnswer: false };
+const chargeback = { stage: "chargeback", compliance: false, amountCents: 1333, currency: "usd", noAnswer: false };
 
 describe("the amount from which a compliance dispute is fought", () => {
   it("is 5,000 dollars unless the setting says otherwise (the founder's decision)", () => {
@@ -54,6 +54,25 @@ describe("what the app does about a stage that waits for an answer", () => {
 
   it("never fights a compliance dispute when the setting says never", () => {
     expect(planFor({ ...chargeback, compliance: true, amountCents: 2_400_000 }, null)).toBe("leave");
+  });
+
+  // The founder's line is in US dollars (plans/182, part 10): it is never held against cents of another money.
+  it("leaves a compliance dispute in another money alone, under the line and above it, also as a question", () => {
+    const australian = { ...chargeback, compliance: true, currency: "aud" };
+    expect(planFor({ ...australian, amountCents: 499_999 }, 500_000)).toBe("leave");
+    // 600000 Australian cents: above the line as a number, about 3,960 US dollars as money.
+    expect(planFor({ ...australian, amountCents: 600_000 }, 500_000)).toBe("leave");
+    expect(planFor({ ...australian, amountCents: 90_000_000 }, 500_000)).toBe("leave");
+    expect(planFor({ ...australian, amountCents: 600_000, stage: "question" }, 500_000)).toBe("leave");
+    // Stripe's three letters, however they are written.
+    expect(planFor({ ...australian, amountCents: 600_000, currency: "AUD" }, 500_000)).toBe("leave");
+    expect(planFor({ ...chargeback, compliance: true, amountCents: 600_000, currency: "USD" }, 500_000)).toBe("ask");
+  });
+
+  it("handles a dispute in another money that is not a compliance one like any other", () => {
+    expect(planFor({ ...chargeback, currency: "aud" })).toBe("ask");
+    expect(planFor({ ...chargeback, currency: "aud", stage: "question" })).toBe("answer");
+    expect(planFor({ ...chargeback, currency: "aud", noAnswer: true })).toBe("leave");
   });
 });
 
@@ -121,6 +140,13 @@ describe("whether the host can still choose", () => {
     expect(canChoose({ ...open, status: "lost" }, NOW)).toBe(false);
     expect(canChoose({ ...open, noAnswer: true }, NOW)).toBe(false);
     expect(canChoose({ ...open, compliance: true }, NOW, 500_000)).toBe(false);
+  });
+
+  it("is no for a compliance dispute in another money, under the founder's line and above it; yes for any other dispute in that money", () => {
+    expect(canChoose({ ...open, compliance: true, amountCents: 600_000 }, NOW, 500_000)).toBe(true);
+    expect(canChoose({ ...open, compliance: true, amountCents: 600_000, currency: "aud" }, NOW, 500_000)).toBe(false);
+    expect(canChoose({ ...open, compliance: true, amountCents: 400_000, currency: "aud" }, NOW, 500_000)).toBe(false);
+    expect(canChoose({ ...open, currency: "aud" }, NOW)).toBe(true);
   });
 });
 

@@ -18,6 +18,7 @@
  */
 import { giveTimeBack } from "@/lib/membership/give-back";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { moneyText } from "@/lib/home/money";
 import { paymentToRefund } from "@/lib/payments/access";
 import { refundPayment } from "@/lib/payments/actions";
 import { refundAnswer, refundOutcome } from "@/lib/payments/founder-refund";
@@ -43,8 +44,8 @@ export type GaveBack = {
   recorded: string | null;
 };
 
-/** The question to ask once more before anything is given back: the amount as it was read, and whether it is a member's time. */
-export type GiveBackQuestion = { is: "ask"; cents: number; member: boolean };
+/** The question to ask once more before anything is given back: the amount as it was read, the money of its payment, and whether it is a member's time. */
+export type GiveBackQuestion = { is: "ask"; cents: number; currency: string; member: boolean };
 
 type Input = {
   callId: string;
@@ -52,7 +53,7 @@ type Input = {
   userId: string;
   /** A full admin login (second step included). The phone app never has one. */
   adminLogin: boolean;
-  /** The amount as it was typed, in US dollars. */
+  /** The amount as it was typed, in dollars and cents of the payment's own money. */
   amount: unknown;
   /** The message to the customer that goes with it. They see it beside the refund and in the email about it. */
   reason: string;
@@ -79,10 +80,13 @@ export async function giveMoneyBack(input: Input & { onlyAsk?: boolean }): Promi
   if (!Number.isFinite(dollars) || dollars <= 0) return { is: "refused", words: refusals.enterAmount, decidedAs, recorded: null };
   const amountCents = Math.round(dollars * 100);
   const member = found.payment.kind === "member_call";
+  // Every amount here is in the money of the payment (plans/182, part 10).
+  const { currency } = found.payment;
   // The phone app asks once more first, with the amount as it was read here. Nothing is given back by that.
-  if (input.onlyAsk) return { is: "ask", cents: amountCents, member };
+  if (input.onlyAsk) return { is: "ask", cents: amountCents, currency, member };
   // What the admin record says about it: the amount the form named, until the refund's own line says otherwise.
-  const named = `$${dollars.toFixed(2)}`;
+  // (US dollars to the letter as before; another money as it is written everywhere, "A$12.50".)
+  const named = currency === "usd" ? `$${dollars.toFixed(2)}` : moneyText(amountCents, currency);
 
   if (member) {
     // Paid from a membership: the time goes back into the membership, or its money to the member's card. Nothing is refunded at Stripe by this step.
@@ -128,6 +132,6 @@ export async function giveMoneyBack(input: Input & { onlyAsk?: boolean }): Promi
     words: refundAnswer(outcome, decidedAs === "admin" ? "founder" : "host", refused, { refund: said, refusals, language }),
     decidedAs,
     // For the admin record: the amount that was written down, and where it stands.
-    recorded: outcome ? `$${(outcome.amountCents / 100).toFixed(2)} (${outcome.status === "done" ? "given back" : outcome.status === "in_progress" ? "on its way" : "refused by Stripe"})` : named,
+    recorded: outcome ? `${currency === "usd" ? `$${(outcome.amountCents / 100).toFixed(2)}` : moneyText(outcome.amountCents, currency)} (${outcome.status === "done" ? "given back" : outcome.status === "in_progress" ? "on its way" : "refused by Stripe"})` : named,
   };
 }

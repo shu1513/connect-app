@@ -197,6 +197,71 @@ describe("giving money back", () => {
   });
 });
 
+describe("a call paid in another money (plans/182, part 10): each amount in the money of its payment, the typed field named after it", () => {
+  const audCharge = { paymentId: "p1", label: "The call itself", recordCents: 2000, bookedCents: 2000, currency: "aud" };
+
+  it("BEFORE the money is taken: the legend, the field's name, its hint and the red line", () => {
+    expect(requestWords(input({ charges: [audCharge] })).answer?.charges).toEqual([
+      { paymentId: "p1", label: "The call itself", legend: "The call itself: A$20.00 by the call's record", full: "No refund", less: "Partial refund:", lessField: "Partial refund, in Australian dollars", lessHint: "Australian dollars", nothing: "Full refund", lessMostCents: 1950, lessOver: 'A partial refund can be A$19.50 at most. For more, choose "Full refund".' },
+    ]);
+    // Named as US dollars, the box is the one a call without a money gets.
+    expect(requestWords(input({ charges: [{ ...audCharge, currency: "usd" }] }))).toEqual(requestWords(input()));
+    // Each charge by its own payment.
+    const mixed = requestWords(input({ charges: [audCharge, { paymentId: "p2", label: "The 15 minutes added during the call", recordCents: 1500, bookedCents: 1500 }] })).answer?.charges ?? [];
+    expect(mixed.map((charge) => [charge.legend, charge.lessField, charge.lessHint])).toEqual([
+      ["The call itself: A$20.00 by the call's record", "Partial refund, in Australian dollars", "Australian dollars"],
+      ["The 15 minutes added during the call: $15.00 by the call's record", "Partial refund, in US dollars", "US dollars"],
+    ]);
+  });
+
+  it("AFTER the money was taken: the same, for a charge by card and for member time", () => {
+    const taken = { charges: [], answerBy: null, afterCharges: [{ paymentId: "p1", label: "The call itself", paidCents: 5000, member: false, currency: "aud" }, { paymentId: "p2", label: "The 15 minutes added during the call", paidCents: 1500, member: true, currency: "aud" }] };
+    const { after } = requestWords(input(taken));
+    expect(after?.charges.map((charge) => charge.legend)).toEqual(["The call itself: A$50.00 charged", "The 15 minutes added during the call: A$15.00 of membership time used"]);
+    expect(after?.charges[0]).toMatchObject({ lessField: "Partial refund, in Australian dollars", lessHint: "Australian dollars", fullCents: 5000, lessMostCents: 4999, lessOver: 'A partial refund can be A$49.99 at most. For more, choose "Full refund".' });
+    const usd = { ...taken, afterCharges: taken.afterCharges.map((charge) => ({ ...charge, currency: "usd" })) };
+    const plain = { ...taken, afterCharges: taken.afterCharges.map(({ paymentId, label, paidCents, member }) => ({ paymentId, label, paidCents, member })) };
+    expect(requestWords(input(usd))).toEqual(requestWords(input(plain)));
+    expect(requestWords(input(plain)).after?.charges[0]).toMatchObject({ legend: "The call itself: $50.00 charged", lessField: "Partial refund, in US dollars", lessHint: "US dollars" });
+  });
+
+  it("an answer read back, and the questions asked once more", () => {
+    const answeredAt = new Date("2026-11-20T20:00:00.000Z");
+    const words = requestWords(input({ answered: true, charges: [], answers: [{ choice: "full", maxCents: null, currency: "aud" }, { choice: "less", maxCents: 700, currency: "aud" }] }, { status: "answered", decidedAt: answeredAt, decidedAs: "host" }));
+    expect(words.decided?.lines).toEqual(["Charge 1: no refund", "Charge 2: partial refund: no more than A$7.00 is charged"]);
+    expect(answerLine("less", 700, null, ENGLISH_REFUND, "aud")).toBe("partial refund: no more than A$7.00 is charged");
+    expect(sureAnswerLine("The call itself", "full", null, 2000, ENGLISH_REFUND, "aud")).toBe("The call itself: no refund (A$20.00 is charged).");
+    expect(sureAnswerLine("The call itself", "less", 700, 2000, ENGLISH_REFUND, "aud")).toBe("The call itself: partial refund of A$13.00 (A$7.00 is charged).");
+    expect(sureAnswerLine("The call itself", "less", 700, null, ENGLISH_REFUND, "aud")).toBe("The call itself: partial refund: no more than A$7.00 is charged.");
+    expect(sureAfterLine("The call itself", "nothing", 5000, ENGLISH_REFUND, "aud")).toBe("The call itself: full refund of A$50.00");
+    expect(sureAfterLine("The call itself", "less", 2000, ENGLISH_REFUND, "aud")).toBe("The call itself: partial refund of A$20.00");
+    expect(sureGiveBack(1250, false, ENGLISH_REFUND, "aud")).toBe("Refund A$12.50 to the customer? A refund cannot be taken back afterwards.");
+    expect(sureGiveBack(1250, true, ENGLISH_REFUND, "aud")).toBe("Give A$12.50 back to the member? It cannot be taken back afterwards.");
+    // Named as US dollars, each is the sentence it always was.
+    expect([answerLine("less", 700, null, ENGLISH_REFUND, "usd"), sureAfterLine("The call itself", "less", 2000, ENGLISH_REFUND, "usd"), sureGiveBack(1250, false, ENGLISH_REFUND, "usd")]).toEqual([answerLine("less", 700), sureAfterLine("The call itself", "less", 2000), sureGiveBack(1250, false)]);
+  });
+
+  it("giving money back: the field says the money and the most in it", () => {
+    const charged = { kind: "card", status: "charged", chargedCents: 4000, refundedCents: 500, transferStatus: "due", disputeOpen: false, currency: "aud" } as unknown as Payment;
+    const back = (payment: Partial<Payment> = {}) => giveBackWords({ payment: { ...charged, ...payment } as Payment, role: "host", monthFrozen: false });
+    expect(back().form).toMatchObject({ label: "Refund to the customer (Australian dollars, up to A$35.00)", button: "Refund", open: "Refund more", maxCents: 3500 });
+    expect(back({ kind: "member_call" }).form).toMatchObject({ label: "Give back to the member (Australian dollars, up to A$35.00)", button: "Give back", maxCents: 3500 });
+    // US dollars, named: word for word what it was.
+    expect(back({ currency: "usd" }).form?.label).toBe("Refund to the customer (US dollars, up to $35.00)");
+    expect(back({ currency: "usd", kind: "member_call" }).form?.label).toBe("Give back to the member (US dollars, up to $35.00)");
+  });
+
+  it("the new names stand beside the old ones, which are word for word what they were", () => {
+    expect([REFUND_WORDS.partialField, REFUND_WORDS.dollars, REFUND_WORDS.giveBackLabel, REFUND_WORDS.refundLabel]).toEqual(["Partial refund, in US dollars", "US dollars", "Give back to the member (US dollars, up to {amount})", "Refund to the customer (US dollars, up to {amount})"]);
+    expect([REFUND_WORDS.partialFieldAud, REFUND_WORDS.dollarsAud, REFUND_WORDS.giveBackLabelAud, REFUND_WORDS.refundLabelAud]).toEqual([
+      "Partial refund, in Australian dollars",
+      "Australian dollars",
+      "Give back to the member (Australian dollars, up to {amount})",
+      "Refund to the customer (Australian dollars, up to {amount})",
+    ]);
+  });
+});
+
 describe("the call's connection record", () => {
   const times = { excellent: 80, good: 0, poor: 15, lost: 0, reported: 95, unknown: 1705 };
   const faked = { excellent: 0, good: 0, poor: 1800, lost: 0, reported: 1800, unknown: 0 };

@@ -175,7 +175,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
         </p>
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
           <dt className="opacity-70">{said.labels.amount}</dt>
-          <dd data-amount>{formatMoney(dispute.amountCents)}</dd>
+          <dd data-amount>{formatMoney(dispute.amountCents, dispute.currency)}</dd>
           <dt className="opacity-70">{said.labels.reason}</dt>
           <dd>{said.reason(dispute.reason)}</dd>
           <dt className="opacity-70">{said.labels.opened}</dt>
@@ -211,7 +211,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
               <input type="hidden" name="dispute" value={dispute.id} />
               <input type="hidden" name="choice" value="give_back" />
               <p className="font-medium">{said.giveBack}</p>
-              <p className="mt-1 opacity-80">{said.giveBackWords(formatMoney(dispute.amountCents))}</p>
+              <p className="mt-1 opacity-80">{said.giveBackWords(formatMoney(dispute.amountCents, dispute.currency))}</p>
               <button type="submit" className={`${button} mt-3`}>
                 {said.giveBack}
               </button>
@@ -247,7 +247,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
         {asHost ? (
           <>
             {/* What it means for her money, by state: every paragraph is in the shared words. */}
-            {said.means(dispute, plan, formatMoney(dispute.amountCents)).map((line) =>
+            {said.means(dispute, plan, formatMoney(dispute.amountCents, dispute.currency)).map((line) =>
               line.kind === "free" ? (
                 <p key={line.kind}>
                   {/* One word of the sentence leads to her earnings. */}
@@ -283,7 +283,8 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
             {standing === "waiting" && dispute.noAnswer && <p>The bank takes no answer to this one, so there is nothing to send. It decides by itself.</p>}
             {standing === "waiting" && !dispute.noAnswer && plan === "leave" && (
               <p data-plan="leave">
-                This is a compliance dispute: fighting it costs 500 dollars, returned only on a win. It is under the amount from which the app fights these, so the app sends nothing.
+                This is a compliance dispute: fighting it costs 500 dollars, returned only on a win.{" "}
+                {dispute.currency.toLowerCase() === "usd" ? "It is under the amount from which the app fights these" : "It is not in US dollars, and the app fights these only in US dollars"}, so the app sends nothing.
                 If you want to fight this one, do it in Stripe before the bank&apos;s deadline; otherwise it is lost when that date passes.
               </p>
             )}
@@ -340,15 +341,15 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                 <p>
                   {asHost ? (
                     // The host's side (what was first owed, what was already taken by hand, where it stands) is in the shared words; the founder's stays here.
-                    <OwedParts parts={owed.disputeEntry(debt, formatMoney)} reader={user} />
+                    <OwedParts parts={owed.disputeEntry(debt, (cents) => formatMoney(cents, debt.currency))} reader={user} />
                   ) : (
                     <>
                       {/* What was first owed. Where a reversal made by hand has paid part of it, what is left is said after it. */}
-                      <span className="font-medium">{formatMoney(debt.amountCents + debt.byHandCents)}</span>
+                      <span className="font-medium">{formatMoney(debt.amountCents + debt.byHandCents, debt.currency)}</span>
                       {debt.byHandCents > 0 &&
                         (["told", "objected", "answered"].includes(debt.status)
-                          ? ` (of which ${formatMoney(debt.byHandCents)} was already taken by a person at ${APP_NAME}, and ${formatMoney(debt.amountCents)} is still owed)`
-                          : ` (of which ${formatMoney(debt.byHandCents)} was taken by a reversal a person at ${APP_NAME} made at Stripe)`)}
+                          ? ` (of which ${formatMoney(debt.byHandCents, debt.currency)} was already taken by a person at ${APP_NAME}, and ${formatMoney(debt.amountCents, debt.currency)} is still owed)`
+                          : ` (of which ${formatMoney(debt.byHandCents, debt.currency)} was taken by a reversal a person at ${APP_NAME} made at Stripe)`)}
                       {(debt.status === "told" || debt.status === "answered") &&
                         (debt.dueAt ? (
                           <>
@@ -366,7 +367,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                       {/* A day only for what the app itself took: what a person at Connect took by hand has its own day at Stripe. */}
                       {debt.status === "taken" && debt.takenAt && debt.amountCents > 0 && (
                         <>
-                          : taken back{debt.byHandCents > 0 ? `, the last ${formatMoney(debt.amountCents)}` : ""} on {when(debt.takenAt)}.
+                          : taken back{debt.byHandCents > 0 ? `, the last ${formatMoney(debt.amountCents, debt.currency)}` : ""} on {when(debt.takenAt)}.
                         </>
                       )}
                       {debt.status === "taken" && (!debt.takenAt || debt.amountCents === 0) && ": taken back."}
@@ -374,16 +375,16 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                       {/* What Connect carries is what the books hold for it now: nothing, once the bank has decided the other way. */}
                       {debt.status === "settled" &&
                         (debt.leftoverToldAt
-                          ? `: it had been settled outside the app. ${formatMoney(debt.repaidCents ?? 0)} was paid back, and the rest was let go.`
-                          : `: settled outside the app. ${formatMoney(debt.repaidCents ?? 0)} was paid back${debt.costBookedCents > 0 ? `, and ${APP_NAME} carries the remaining ${formatMoney(debt.costBookedCents)}` : ""}. Nothing more is owed for it.`)}
+                          ? `: it had been settled outside the app. ${formatMoney(debt.repaidCents ?? 0, debt.currency)} was paid back, and the rest was let go.`
+                          : `: settled outside the app. ${formatMoney(debt.repaidCents ?? 0, debt.currency)} was paid back${debt.costBookedCents > 0 ? `, and ${APP_NAME} carries the remaining ${formatMoney(debt.costBookedCents, debt.currency)}` : ""}. Nothing more is owed for it.`)}
                     </>
                   )}
                 </p>
                 {debt.overpaidCents > 0 && (
                   <p className="mt-1 opacity-80" data-overpaid>
                     {asHost
-                      ? owed.disputeOverpaid(formatMoney(debt.overpaidCents))
-                      : `${formatMoney(debt.overpaidCents)} was taken on top of this by a reversal made by hand at Stripe: send it back to the host.`}
+                      ? owed.disputeOverpaid(formatMoney(debt.overpaidCents, debt.currency))
+                      : `${formatMoney(debt.overpaidCents, debt.currency)} was taken on top of this by a reversal made by hand at Stripe: send it back to the host.`}
                   </p>
                 )}
                 {debt.objection && (debt.status === "objected" || debt.status === "answered") && (
@@ -422,8 +423,8 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                   <p className="mt-1 opacity-80" data-leftover>
                     {/* The amount she really paid back, whichever way: never the row's own number, which can be nothing. */}
                     {asHost
-                      ? owed.leftover(formatMoney(toGiveBackCents(debt)))
-                      : `The bank has since decided the other way. The app does not give anything back by itself: send ${formatMoney(toGiveBackCents(debt))} to the host by hand.`}
+                      ? owed.leftover(formatMoney(toGiveBackCents(debt), debt.currency))
+                      : `The bank has since decided the other way. The app does not give anything back by itself: send ${formatMoney(toGiveBackCents(debt), debt.currency)} to the host by hand.`}
                   </p>
                 )}
                 {asHost && debt.status === "told" && (
@@ -483,7 +484,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
                     <input type="hidden" name="dispute" value={dispute.id} />
                     <input type="hidden" name="debt" value={debt.id} />
                     <button type="submit" className={button}>
-                      {`Cancel this take-back (${APP_NAME} carries `}{formatMoney(debt.amountCents)})
+                      {`Cancel this take-back (${APP_NAME} carries `}{formatMoney(debt.amountCents, debt.currency)})
                     </button>
                   </form>
                 )}

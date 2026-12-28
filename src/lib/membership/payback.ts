@@ -109,7 +109,9 @@ async function stopForGood(tx: Tx, line: Pick<MembershipRefund, "id" | "monthId"
   const marked = await tx.update(lines).set({ stoppedAt: now }).where(and(eq(lines.id, line.id), isNull(lines.stoppedAt))).returning({ id: lines.id });
   if (marked.length === 0) return;
   const { tellFoundersRefundStopped } = await import("@/lib/disputes/takeback");
-  await tellFoundersRefundStopped(tx, { owner: { kind: "month", id: line.monthId }, lineId: line.id, amountCents: line.amountCents, how, reason });
+  // (The pay-back's money is its month's: plans/182, part 10.)
+  const [month] = await tx.select({ currency: schema.membershipMonths.currency }).from(schema.membershipMonths).where(eq(schema.membershipMonths.id, line.monthId));
+  await tellFoundersRefundStopped(tx, { owner: { kind: "month", id: line.monthId }, lineId: line.id, amountCents: line.amountCents, currency: month?.currency ?? "usd", how, reason });
 }
 
 /** A refusal the founder reads when a stopped pay-back cannot be closed by hand right now. Nothing was changed. */

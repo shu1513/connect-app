@@ -181,7 +181,8 @@ export async function queueClosedEmail(tx: Writer, call: CallRef, request: { id:
 /** To the customer: a refund has gone through, with the message that came with it. */
 export async function queueRefundEmail(tx: Writer, refund: { id: string; paymentId: string; amountCents: number; decidedAs: string; reason: string | null }): Promise<void> {
   const [row] = await tx
-    .select({ id: schema.calls.id, hostId: schema.calls.hostId, customerId: schema.calls.customerId, startsAt: schema.calls.startsAt })
+    // (The money of the payment too: a refund's line names none of its own, and its amount is written in its payment's. plans/182, part 10.)
+    .select({ id: schema.calls.id, hostId: schema.calls.hostId, customerId: schema.calls.customerId, startsAt: schema.calls.startsAt, currency: schema.payments.currency })
     .from(schema.payments)
     .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
     .where(eq(schema.payments.id, refund.paymentId));
@@ -192,7 +193,7 @@ export async function queueRefundEmail(tx: Writer, refund: { id: string; payment
   const told = await queueEmail(tx, {
     to: found.customer.email,
     key: `refund:${refund.id}`,
-    ...refundEmail(said, { customer: found.customer, who, amountCents: refund.amountCents, startsAt: row.startsAt, message: refund.reason, page: results(row) }),
+    ...refundEmail(said, { customer: found.customer, who, amountCents: refund.amountCents, currency: row.currency, startsAt: row.startsAt, message: refund.reason, page: results(row) }),
   });
   // A refund (or time given back) is also the answer to a request for one that was still open: told once for that request.
   if (told) await answeredNoticeForCall(tx, found.customer.id, row.id);
@@ -205,7 +206,7 @@ export async function queueRefundEmail(tx: Writer, refund: { id: string; payment
  */
 export async function queueTimeBackEmail(tx: Writer, refund: { id: string; paymentId: string; amountCents: number; decidedAs: string; reason: string | null; afterCollection?: boolean }, to: "free" | "card"): Promise<void> {
   const [row] = await tx
-    .select({ id: schema.calls.id, hostId: schema.calls.hostId, customerId: schema.calls.customerId, startsAt: schema.calls.startsAt })
+    .select({ id: schema.calls.id, hostId: schema.calls.hostId, customerId: schema.calls.customerId, startsAt: schema.calls.startsAt, currency: schema.payments.currency })
     .from(schema.payments)
     .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
     .where(eq(schema.payments.id, refund.paymentId));
@@ -216,7 +217,7 @@ export async function queueTimeBackEmail(tx: Writer, refund: { id: string; payme
   const told = await queueEmail(tx, {
     to: found.customer.email,
     key: `refund:${refund.id}`,
-    ...timeBackEmail(said, { customer: found.customer, who, amountCents: refund.amountCents, startsAt: row.startsAt, to, afterCollection: refund.afterCollection === true, message: refund.reason, page: results(row) }),
+    ...timeBackEmail(said, { customer: found.customer, who, amountCents: refund.amountCents, currency: row.currency, startsAt: row.startsAt, to, afterCollection: refund.afterCollection === true, message: refund.reason, page: results(row) }),
   });
   // A refund (or time given back) is also the answer to a request for one that was still open: told once for that request.
   if (told) await answeredNoticeForCall(tx, found.customer.id, row.id);

@@ -121,9 +121,11 @@ export function reminderEmail(said: RefundEmailSaid, input: { host: Receiver; cu
 
 /**
  * One charge's answer, for the email. `label`: what the charge is for, as a function of the words it is written
- * with, because the email is written in the customer's language and not in that of whoever answered.
+ * with, because the email is written in the customer's language and not in that of whoever answered. `currency`:
+ * the money of the charge's payment, in which `maxCents` is and is written (plans/182, part 10); US dollars when it
+ * is not said.
  */
-export type AnswerLine = { label: (said: RefundEmailSaid) => string; choice: "full" | "less" | "nothing"; maxCents: number | null };
+export type AnswerLine = { label: (said: RefundEmailSaid) => string; choice: "full" | "less" | "nothing"; maxCents: number | null; currency?: string };
 
 /**
  * What a charge is called in the email with the answer, on a call with more than one: the two parts of a call paid
@@ -144,7 +146,7 @@ export function answerEmail(said: RefundEmailSaid, input: { customer: Receiver; 
   const english = ENGLISH_REFUND_EMAIL;
   const { who } = input;
   const app = APP_NAME;
-  const amount = (line: AnswerLine) => moneyText(line.maxCents ?? 0);
+  const amount = (line: AnswerLine) => moneyText(line.maxCents ?? 0, line.currency);
   /** The answer of a call with one charge. (What is saved as "charge nothing" is a full refund, and "charge in full" is no refund.) */
   const alone = (line: AnswerLine) => (line.choice === "nothing" ? terms.answerFull : line.choice === "less" ? say(terms.answerPartial, { amount: amount(line) }, language) : terms.answerNone);
   /** One charge of several: a line of the list, in the sentence the phone app asks once more with (the area "refund-terms"). */
@@ -214,11 +216,11 @@ export function closedEmail(said: RefundEmailSaid, input: { customer: Receiver; 
   };
 }
 
-/** To the customer: a refund has gone through, with the message that came with it. */
-export function refundEmail(said: RefundEmailSaid, input: { customer: Receiver; who: string; amountCents: number; startsAt: Date; message: string | null; page: string }): EmailWritten {
+/** To the customer: a refund has gone through, with the message that came with it. `currency`: the money of the payment that was refunded (plans/182, part 10); US dollars when it is not said. */
+export function refundEmail(said: RefundEmailSaid, input: { customer: Receiver; who: string; amountCents: number; currency?: string; startsAt: Date; message: string | null; page: string }): EmailWritten {
   const { email, terms, language } = said;
   const { who } = input;
-  const amount = moneyText(input.amountCents);
+  const amount = moneyText(input.amountCents, input.currency);
   return {
     subject: say(terms.refundSubject, { amount }, language),
     text: `${say(terms.refunded, { who, amount, when: moment(said, input.customer, input.startsAt, terms.refunded, ENGLISH_REFUND_EMAIL.terms.refunded) }, language)}\n${message(said, who, input.message)}\n${email.callsPage}\n${input.page}\n`,
@@ -229,13 +231,13 @@ export function refundEmail(said: RefundEmailSaid, input: { customer: Receiver; 
  * The same for a call that was booked from a membership, where nothing is refunded at Stripe by this step: the time
  * goes back into the membership ("free"), or its money is owed back to the member's card. `afterCollection`: given
  * back after the host had collected (plans/50-part-2-member-time-owed-back.md), which goes to the card also while
- * the month can still be booked from.
+ * the month can still be booked from. `currency`: the money of the call's payment; US dollars when it is not said.
  */
-export function timeBackEmail(said: RefundEmailSaid, input: { customer: Receiver; who: string; amountCents: number; startsAt: Date; to: "free" | "card"; afterCollection: boolean; message: string | null; page: string }): EmailWritten {
+export function timeBackEmail(said: RefundEmailSaid, input: { customer: Receiver; who: string; amountCents: number; currency?: string; startsAt: Date; to: "free" | "card"; afterCollection: boolean; message: string | null; page: string }): EmailWritten {
   const { email, terms, language } = said;
   const english = ENGLISH_REFUND_EMAIL.terms;
   const { who } = input;
-  const amount = moneyText(input.amountCents);
+  const amount = moneyText(input.amountCents, input.currency);
   const pick = input.to === "free" ? "timeBack" : input.afterCollection ? "timeToCardAfterCollecting" : "timeToCardMonthOver";
   return {
     subject: input.to === "free" ? say(terms.timeBackSubject, { amount }, language) : say(terms.timeToCardSubject, { amount }, language),

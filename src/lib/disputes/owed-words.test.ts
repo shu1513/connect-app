@@ -7,6 +7,7 @@ vi.mock("@/db", async () => ({ db: {}, schema: await vi.importActual("@/db/schem
 import { APP_NAME } from "@/lib/home/app-name";
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
+import { moneyText } from "@/lib/home/money";
 import { Refusal } from "@/lib/home/refusal";
 import { sentencesOf, translated, type Translations } from "@/lib/home/translated";
 import { COLLECT_REFUSALS, EARNINGS_REFUSALS } from "@/lib/payments/collect-refusals";
@@ -484,5 +485,42 @@ describe("where the sentences about money owed back stand", () => {
     expect(collect.match(/new MoneyError\(DELETED_ACCOUNT, \{ app: APP_NAME \}\)/g)).toHaveLength(2);
     expect(collect).toContain("new MoneyError(CLOSED_ACCOUNT)");
     expect(collect).not.toContain("plans/171, part 4");
+  });
+});
+
+// Plans/182, part 10: these lines take the writer of an amount from whoever asks. Every page and the apps' door hand
+// one that is bound to the take-back's own money, so a take-back of a payment in Australian dollars reads "A$…".
+describe("money a host owes back for a payment in Australian dollars", () => {
+  const inAud = (cents: number) => moneyText(cents, "aud");
+  const refund = { shareBeforeCents: 2476, shareAfterCents: 1238, hostOwesCents: 1238 };
+  const STATUSES = ["told", "waiting", "objected", "answered", "taking", "taken", "settled", "cancelled"];
+
+  it("the line on her earnings page, the line on a dispute's page and the lines of the take-back's own page say it in that money", () => {
+    expect(flat(said.listEntry(debt({ status: "taking" }), inAud))).toBe("A$12.38 is being taken back now.");
+    expect(flat(said.listEntry(debt({ status: "taken", takenAt: TAKEN, amountCents: 738, byHandCents: 500 }), inAud))).toContain("A$12.38 was taken back from your Stripe balance, the last A$7.38 on ");
+    expect(said.disputeEntry(debt({ refundId: null, dueAt: DUE }), inAud)[0]).toEqual({ bold: "A$12.38" });
+    expect(said.refundSum(debt(), refund, false, inAud)).toEqual(["Your share of that payment was A$24.76 before this refund and is A$12.38 after it.", " ", "What I owe back: ", { bold: "A$12.38" }, "."]);
+    expect(said.byHand(debt({ byHandCents: 500 }), false, inAud)).toBe(`A$5.00 more was owed and has been taken already, by a reversal a person at ${APP_NAME} made at Stripe.`);
+    expect(flat(said.standing(debt({ status: "settled", repaidCents: 1000, costBookedCents: 238 }), false, inAud))).toContain("A$10.00");
+  });
+
+  it("no amount of any line is left in US dollars, whatever the take-back's state", () => {
+    for (const status of STATUSES)
+      for (const over of [{}, { amountCents: 738, byHandCents: 500 }, { takenAt: TAKEN, dueAt: DUE, repaidCents: 1000, costBookedCents: 238, overpaidCents: 100, leftoverToldAt: TAKEN }]) {
+        const one = debt({ status, ...over });
+        const afterDispute = debt({ status, ...over, refundId: null });
+        const lines = [flat(said.listEntry(one, inAud)), flat(said.listEntry(afterDispute, inAud)), flat(said.disputeEntry(afterDispute, inAud)), flat(said.refundSum(one, refund, false, inAud)), flat(said.refundSum(one, refund, true, inAud)), said.byHand(one, false, inAud), flat(said.standing(one, false, inAud))];
+        for (const line of lines) expect(line.replaceAll("A$", ""), `${status}: ${line}`).not.toContain("$");
+      }
+  });
+
+  it("with the writer of US dollars every line is what it always was", () => {
+    const inUsd = (cents: number) => moneyText(cents, "usd");
+    for (const status of STATUSES) {
+      const one = debt({ status, takenAt: TAKEN, amountCents: 738, byHandCents: 500 });
+      expect(said.listEntry(one, inUsd)).toEqual(said.listEntry(one, money));
+      expect(said.disputeEntry(one, inUsd)).toEqual(said.disputeEntry(one, money));
+      expect(said.standing(one, false, inUsd)).toEqual(said.standing(one, false, money));
+    }
   });
 });

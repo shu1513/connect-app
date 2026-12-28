@@ -9,6 +9,7 @@ import { readNotice } from "@/lib/notice";
 import type { ProjectPicture } from "@/db/schema";
 import { tipReachesHost } from "@/lib/contributions/tip-rules";
 import { ATTENTION, forFounder, projectPaymentsForFounder, stateOf, tipPaymentsForFounder, type FounderRow } from "@/lib/contributions/views";
+import { moneyNameOf } from "@/lib/home/money";
 import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
 import { splitAfterRefunds } from "@/lib/payments/pricing";
@@ -516,7 +517,7 @@ function ContributionRow({ row, master }: { row: FounderRow; master: boolean }) 
     share && share.chargedCents !== null && share.originalHostShareCents !== null
       ? money(Math.min(wasSent, Math.max(0, currentSplit(share).hostShareCents - splitAfterRefunds({ chargeCents: share.chargedCents, refundedCents: Math.min(share.chargedCents, share.refundedCents + row.refundableCents), originalHostShareCents: share.originalHostShareCents }).hostShareCents)))
       : money(0);
-  // The most this member of staff gives back of it: for support nothing once her share was sent, and up to $100 of one payment (levels.ts).
+  // The most this member of staff gives back of it: for support nothing once her share was sent, and up to $100 of one payment (levels.ts): the same number in the payment's own money.
   const mine = master ? row.refundableCents : sent ? 0 : Math.min(row.refundableCents, supportRefundLeftCents(payment.refundedCents + row.refundUnderWayCents));
   return (
     <li className="rounded border border-neutral-400 p-3" data-payment={state}>
@@ -612,7 +613,7 @@ function ContributionRow({ row, master }: { row: FounderRow; master: boolean }) 
           {/* What this form says below depends on it: if the share is sent (or not) by the time of the press, nothing is refunded. */}
           <input type="hidden" name="sent" value={sent ? "yes" : "no"} />
           <label>
-            Give back, in dollars
+            {`Give back, in ${payment.currency === "usd" ? "dollars" : moneyNameOf(payment.currency)}`}
             <input name="amount" type="text" inputMode="decimal" maxLength={12} defaultValue={(mine / 100).toFixed(2)} className={`${reasonBox} w-28`} />
           </label>
           <label>

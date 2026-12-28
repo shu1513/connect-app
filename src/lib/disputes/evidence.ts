@@ -99,6 +99,8 @@ export async function gatherFacts(reader: Reader, dispute: { stage: string; reas
     const hasTotals = payment.frozenHostSeconds !== null && payment.frozenCustomerSeconds !== null && payment.frozenTogetherSeconds !== null;
     return {
       ...common,
+      // The money of the payment itself (plans/182, part 10): every amount of the proof is written in it.
+      currency: payment.currency,
       chargedCents: payment.chargedCents,
       refundedCents: payment.refundedCents,
       chargedAt: payment.chargedAt,
@@ -149,6 +151,7 @@ export async function gatherFacts(reader: Reader, dispute: { stage: string; reas
     const byHand = await reader.select({ amountCents: schema.membershipRefunds.amountCents }).from(schema.membershipRefunds).where(and(eq(schema.membershipRefunds.monthId, month.id), isNotNull(schema.membershipRefunds.byHand)));
     return {
       ...common,
+      currency: month.currency,
       chargedCents: month.takenCents,
       refundedCents: Math.max(0, month.paidBackCents - byHand.reduce((sum, line) => sum + line.amountCents, 0)),
       chargedAt: month.takenAt,
@@ -178,6 +181,7 @@ export async function gatherFacts(reader: Reader, dispute: { stage: string; reas
   const [agreement] = await reader.select({ agreedAt: schema.contributionAgreements.agreedAt }).from(schema.contributionAgreements).where(eq(schema.contributionAgreements.contributionId, row.contribution.id)).orderBy(asc(schema.contributionAgreements.agreedAt)).limit(1);
   return {
     ...common,
+    currency: row.payment.currency,
     chargedCents: row.payment.takenCents,
     refundedCents: row.payment.refundedCents,
     chargedAt: row.payment.takenAt,

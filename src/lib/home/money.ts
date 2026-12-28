@@ -37,6 +37,15 @@ export function placesOf(currency: string): number {
 }
 
 /**
+ * A money's name in English words, for the label of a field on the staff's pages, which are English alone: "US
+ * dollars", "Australian dollars". A money with no name here is its code, "SGD".
+ */
+export function moneyNameOf(currency: string): string {
+  const code = currency.toLowerCase();
+  return code === "usd" ? "US dollars" : code === "aud" ? "Australian dollars" : code.toUpperCase();
+}
+
+/**
  * An amount, given in the smallest unit of its money (cents; whole yen), as it is written: "$13.33", "A$80.00",
  * "¥2,744", "SGD 25.10". Without a money it is US dollars.
  */

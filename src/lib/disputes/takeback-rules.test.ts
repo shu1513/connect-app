@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AFTER_ANSWER_MS, againstBank, ownAmountToTake, paidBackCents, repaidOutsideStanding, toGiveBackCents, canAnswer, canCancel, canHold, canObject, canSettle, objectedInTime, objectionOpen, takenWhileObjected, dueDay, dueToTake, leftAfterRefunds, NOTICE_MS, OPEN, owedCents, refundOwes, RESERVED, RETRY_MS, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, TELL_FOUNDER_AFTER_MS, tellFounderOfRefusals, takenAtOnce } from "./takeback-rules";
+import { AFTER_ANSWER_MS, againstBank, bankInOtherMoney, inHostsMoney, ownAmountToTake, ownBeside, paidBackCents, repaidOutsideStanding, toGiveBackCents, canAnswer, canCancel, canHold, canObject, canSettle, objectedInTime, objectionOpen, takenWhileObjected, dueDay, dueToTake, leftAfterRefunds, NOTICE_MS, OPEN, owedCents, refundOwes, RESERVED, RETRY_MS, roomOn, stateBeforeTaking, TAKEABLE, takebackLabel, TELL_FOUNDER_AFTER_MS, tellFounderOfRefusals, takenAtOnce } from "./takeback-rules";
 
 const at = (iso: string) => new Date(iso);
 const NOW = at("2027-02-01T12:00:00Z");
@@ -342,5 +342,52 @@ describe("a take-back taken at once (plans/78, part 3b)", () => {
     expect(takenAtOnce({ ...row, noticeEmailId: "e" })).toBe(false);
     expect(takenAtOnce({ ...row, status: "told" })).toBe(false);
     expect(takenAtOnce({ ...row, refundId: "r" })).toBe(false);
+  });
+});
+
+describe("a take-back's amount in the host's own money, said beside it (plans/182, part 10)", () => {
+  // A call paid in US dollars to a host in Sydney: $20.00 became A$30.40 in her own Stripe account.
+  const inDollars = { sellerCountry: "AU", chargedCents: 2000, arrivedAmount: 3040, currency: "usd", hostCurrency: "aud" };
+  it("is said for a payment whose money is not the host's, at that payment's rate", () => {
+    expect(ownBeside(1238, inDollars)).toEqual({ amount: 1882, currency: "aud" });
+    expect(ownBeside(1238, { ...inDollars, arrivedAmount: 1810, hostCurrency: "eur" })).toEqual({ amount: 1120, currency: "eur" });
+  });
+  it("is not said where the payment's money IS the host's: the amount stands once", () => {
+    const inHerMoney = { sellerCountry: "AU", chargedCents: 5000, arrivedAmount: 3750, currency: "aud", hostCurrency: "aud" };
+    expect(ownBeside(3750, inHerMoney)).toBeNull();
+    // Stripe's three letters, however they are written.
+    expect(ownBeside(3750, { ...inHerMoney, hostCurrency: "AUD" })).toBeNull();
+  });
+  it("is not said for a payment that was not made in the host's name, or whose arrival is not written down", () => {
+    expect(ownBeside(1238, { ...inDollars, sellerCountry: null })).toBeNull();
+    expect(ownBeside(1238, { ...inDollars, arrivedAmount: null })).toBeNull();
+    expect(ownBeside(1238, { ...inDollars, chargedCents: null })).toBeNull();
+    expect(ownBeside(1238, { ...inDollars, hostCurrency: null })).toBeNull();
+    expect(ownBeside(1238, undefined)).toBeNull();
+    expect(ownBeside(1238, null)).toBeNull();
+  });
+});
+
+describe("a take-back from a payment in the host's own money (plans/182, part 10)", () => {
+  it("takes exactly the cents owed: nothing is turned into another money", () => {
+    // Tom in Sydney, a call of A$50.00: his share is A$37.50, and all of it is owed.
+    expect(ownAmountToTake({ owedCents: 3750, leftCents: 3750, ownLeft: 3750, sameMoney: true })).toBe(3750);
+    // A part of it is owed: that part, to the cent, with no rule of three.
+    expect(ownAmountToTake({ owedCents: 1250, leftCents: 3750, ownLeft: 3750, sameMoney: true })).toBe(1250);
+    // A collection charge of A$0.91 was taken out of this share's money: 1,250 cents are still 1,250 cents...
+    expect(ownAmountToTake({ owedCents: 1250, leftCents: 3750, ownLeft: 3659, sameMoney: true })).toBe(1250);
+    // ...where the old rule would have asked for a little less.
+    expect(ownAmountToTake({ owedCents: 1250, leftCents: 3750, ownLeft: 3659 })).toBe(1220);
+    // Never more than is left of the payment in his account.
+    expect(ownAmountToTake({ owedCents: 3750, leftCents: 3750, ownLeft: 3659, sameMoney: true })).toBe(3659);
+    expect(ownAmountToTake({ owedCents: 3750, leftCents: 3750, ownLeft: 0, sameMoney: true })).toBeNull();
+  });
+
+  it("knows a payment in the host's own money, and a bank's figure in another money than the charge", () => {
+    expect(inHostsMoney({ currency: "aud", hostCurrency: "aud" })).toBe(true);
+    expect(inHostsMoney({ currency: "usd", hostCurrency: "aud" })).toBe(false);
+    expect(inHostsMoney({ currency: "usd", hostCurrency: null })).toBe(false);
+    expect(bankInOtherMoney({ currency: "AUD" }, { currency: "aud" })).toBe(false);
+    expect(bankInOtherMoney({ currency: "eur" }, { currency: "aud" })).toBe(true);
   });
 });

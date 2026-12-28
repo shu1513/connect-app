@@ -288,14 +288,14 @@ async function main() {
     // -----------------------------------------------------------------------------------------------------------
     const giver = await person("giver", "Ben Giver");
     const event = `contribution-refund:${randomUUID()}`;
-    await db.transaction((tx) => Owed.writeOwedByHand(tx, { personId: giver.id, reason: "refund_failed", amountCents: 700, event }));
+    await db.transaction((tx) => Owed.writeOwedByHand(tx, { personId: giver.id, reason: "refund_failed", amountCents: 700, currency: "usd", event }));
     const [tipItem] = await Owed.openOwedByHandOf(giver.id);
     const tipNoChoice = await close(tipItem.id, null, "Sent by bank transfer.");
     const [tipAfter] = await db.select().from(schema.owedByHand).where(eq(schema.owedByHand.id, tipItem.id));
     const tipActions = await actionsOn(tipItem.id);
     check("a tip's or contribution's refund that failed needs no choice: it closes with the note alone, and the record says what it always said", Owed.stoppedPayBackOf(tipItem) === null && tipNoChoice === true && tipAfter.closedNote === "Sent by bank transfer." && tipActions.length === 1 && tipActions[0].action === "owed by hand: closed", { tipNoChoice, note: tipAfter.closedNote });
     const event2 = `contribution-refund:${randomUUID()}`;
-    await db.transaction((tx) => Owed.writeOwedByHand(tx, { personId: giver.id, reason: "refund_failed", amountCents: 300, event: event2 }));
+    await db.transaction((tx) => Owed.writeOwedByHand(tx, { personId: giver.id, reason: "refund_failed", amountCents: 300, currency: "usd", event: event2 }));
     const [tipItem2] = await Owed.openOwedByHandOf(giver.id);
     const tipWithChoice = await close(tipItem2.id, "paid", "Sent by bank transfer.");
     const [tipAfter2] = await db.select().from(schema.owedByHand).where(eq(schema.owedByHand.id, tipItem2.id));

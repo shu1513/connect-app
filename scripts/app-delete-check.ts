@@ -1837,7 +1837,7 @@ async function main() {
 
       // A line on the founder's list "Owed by hand" that names the person.
       const lou = await newPerson("lou");
-      await db.transaction((tx) => Owed.writeOwedByHand(tx, { personId: lou.id, reason: "refund_failed", amountCents: 300, event: `appdel-${RUN}-lou` }));
+      await db.transaction((tx) => Owed.writeOwedByHand(tx, { personId: lou.id, reason: "refund_failed", amountCents: 300, currency: "usd", event: `appdel-${RUN}-lou` }));
       await deleteAsOwner(lou);
       await holds('an open line on "Owed by hand"', lou, /Owed by hand/, async () => {
         for (const line of await Owed.openOwedByHandOf(lou.id)) await Owed.closeOwedByHand({ itemId: line.id, adminId: payer.id, note: "Paid by hand." });

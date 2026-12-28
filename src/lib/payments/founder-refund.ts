@@ -178,6 +178,8 @@ export async function paymentsForRefund(search: RefundSearch, before?: RefundSea
 
 export type RefundOutcome = {
   paymentId: string;
+  /** The money of the payment, in which every amount here is (plans/182, part 10); US dollars when it is not said. */
+  currency?: string;
   /** What the refund's line says was asked for: never the number a form sent. */
   amountCents: number;
   status: "done" | "in_progress" | "failed";
@@ -203,7 +205,7 @@ export type RefundOutcome = {
 export async function refundOutcome(refundId: string): Promise<RefundOutcome | null> {
   const [refund] = await db.select().from(schema.refunds).where(eq(schema.refunds.id, refundId));
   if (!refund) return null;
-  const [seen] = await db.select({ kind: schema.payments.kind, monthId: schema.payments.monthId, transferStatus: schema.payments.transferStatus, transferCents: schema.payments.transferCents }).from(schema.payments).where(eq(schema.payments.id, refund.paymentId));
+  const [seen] = await db.select({ kind: schema.payments.kind, monthId: schema.payments.monthId, transferStatus: schema.payments.transferStatus, transferCents: schema.payments.transferCents, currency: schema.payments.currency }).from(schema.payments).where(eq(schema.payments.id, refund.paymentId));
   // (A member's call in a month charged in the host's name: what was sent is the month's own payment's.)
   const [monthShare] =
     seen?.kind === "member_call" && seen.monthId
@@ -215,6 +217,8 @@ export async function refundOutcome(refundId: string): Promise<RefundOutcome | n
   const [debt] = await db.select({ status: schema.hostDebts.status, amountCents: schema.hostDebts.amountCents }).from(schema.hostDebts).where(eq(schema.hostDebts.refundId, refund.id));
   return {
     paymentId: refund.paymentId,
+    // (A refund's line names no money of its own: it is its payment's.)
+    currency: seen?.currency,
     amountCents: refund.amountCents,
     status: refund.status as RefundOutcome["status"],
     stripeRefundId: refund.stripeRefundId,
@@ -251,7 +255,9 @@ export function refundAnswer(outcome: RefundOutcome | null, as: "founder" | "hos
   const { refund: W, refusals, language } = as === "founder" ? ENGLISH_ANSWER : given;
   // No line: nothing was begun and nothing was asked of Stripe.
   if (!outcome) return refused ?? refusals.notStarted;
-  const amount = formatMoney(outcome.amountCents);
+  // Every amount in the money of the payment (plans/182, part 10): "A$5.00" of a payment in Australian dollars.
+  const money = (cents: number) => formatMoney(cents, outcome.currency);
+  const amount = money(outcome.amountCents);
   if (outcome.status === "failed") {
     const why = outcome.failure ?? refused;
     return why ? say(refusals.stripeRefusedWhy, { amount, why }, language) : say(refusals.stripeRefused, { amount }, language);
@@ -273,14 +279,14 @@ export function refundAnswer(outcome: RefundOutcome | null, as: "founder" | "hos
     return as === "founder" ? `${amount} was given back to the customer. The host had not collected this share, so nobody owes anything.` : say(W.refundSent, { amount }, language);
   }
   const shrank = outcome.memberTime
-    ? `${amount} of the member's time was given back: ${timeWent}, from ${APP_NAME}'s money. The host's share shrank by ${formatMoney(outcome.hostOwesCents)}.`
-    : `${amount} was given back to the customer from ${APP_NAME}'s money. The host's share shrank by ${formatMoney(outcome.hostOwesCents)}.`;
+    ? `${amount} of the member's time was given back: ${timeWent}, from ${APP_NAME}'s money. The host's share shrank by ${money(outcome.hostOwesCents)}.`
+    : `${amount} was given back to the customer from ${APP_NAME}'s money. The host's share shrank by ${money(outcome.hostOwesCents)}.`;
   if (outcome.takeBack === "nothing" || outcome.sentCents <= 0 || outcome.hostOwesCents <= 0) return `${shrank} Nothing can be taken back for it: nothing was sent to the host for this share, or nothing is left of what was sent.`;
   // Nothing is promised that is not known yet: earlier refunds may have used up everything that was sent.
   // A member's time: nothing is asked of the host before the member's money has really gone back.
   if (outcome.takeBack === "not_yet" && outcome.memberTime === "card" && !outcome.memberPaidBack) return `${shrank} What the host owes for it is worked out once that money has really reached the member's card, not before. If they then owe something, they are told, and it is listed under "Money hosts owe back".`;
-  if (outcome.takeBack === "not_yet") return `${shrank} The app now works out whether the host owes anything for it (never more than is left of the ${formatMoney(outcome.sentCents)} that was sent to them), usually within a minute. If they do, they are told, and it is listed under "Money hosts owe back".`;
-  const owed = formatMoney(outcome.takeBack.amountCents);
+  if (outcome.takeBack === "not_yet") return `${shrank} The app now works out whether the host owes anything for it (never more than is left of the ${money(outcome.sentCents)} that was sent to them), usually within a minute. If they do, they are told, and it is listed under "Money hosts owe back".`;
+  const owed = money(outcome.takeBack.amountCents);
   const where = 'It is listed under "Money hosts owe back".';
   // Where the take-back stands now, whatever it is: this is also what a form sent a second time is answered with.
   switch (outcome.takeBack.status) {
