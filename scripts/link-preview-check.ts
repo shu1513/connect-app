@@ -462,7 +462,14 @@ async function main() {
     const list = await listed();
     // The framework sends its own line for such a file: "public, max-age=0, must-revalidate". A copy may be stored, and must be asked for anew before every use.
     check("the list answers as XML, and no copy of it may be used without asking again", list.reply.status === 200 && /xml/.test(list.reply.type) && (/no-store/.test(list.reply.cache) || (/max-age=0/.test(list.reply.cache) && /must-revalidate/.test(list.reply.cache) && !/s-maxage|stale-/.test(list.reply.cache))), { status: list.reply.status, type: list.reply.type, cache: list.reply.cache });
-    check("it begins with the home page and \"Become a host\"", list.addresses[0] === PUBLIC && list.addresses[1] === `${PUBLIC}/become-a-host`, list.addresses.slice(0, 2));
+    check("it begins with the home page and the page for creators", list.addresses[0] === PUBLIC && list.addresses[1] === `${PUBLIC}/creators`, list.addresses.slice(0, 2));
+    // The page's address until 28 December 2026: it, its link card's picture and its pictures lead on for good (next.config.ts).
+    for (const [old, now] of [["/become-a-host", "/creators"], ["/become-a-host/preview", "/creators/preview"], ["/become-a-host/week.png", "/creators/week.png"]]) {
+      const answer = await fetch(`${BASE}${old}`, { redirect: "manual" });
+      const to = answer.headers.get("location");
+      check(`the old address ${old} leads on to ${now}, for good`, answer.status === 308 && to !== null && new URL(to, BASE).origin === new URL(BASE).origin && new URL(to, BASE).pathname === now, { status: answer.status, to });
+      check(`${now} answers`, (await send(now)).status === 200);
+    }
     check("it names Maya and Nora, by their pages' main addresses", list.addresses.includes(`${PUBLIC}/h/${maya.handle}`) && list.addresses.includes(norasAddress), ours(list.addresses));
     // Said once more here, apart from the app's own rule: approved, not hidden, the account neither closed nor paused.
     const open = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).innerJoin(schema.user, eq(schema.user.id, schema.hostProfiles.userId)).where(and(like(schema.hostProfiles.handle, `lp${RUN}%`), eq(schema.hostProfiles.status, "approved"), eq(schema.hostProfiles.hidden, false), isNull(schema.user.closedAt), isNull(schema.user.pausedAt)));

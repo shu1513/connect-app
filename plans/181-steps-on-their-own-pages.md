@@ -576,7 +576,8 @@ part its own pull request; the two check scripts. Not taken: nothing.
 - **The photo, the intro video, rules, membership, projects** on `/start`: they stay on the Hosting page. Step 2
   asks only for what her page needs to go live and be booked.
 - **Steps at the left as links**: plan 180's decision. "Back" is the way.
-- **A new name for `/become-a-host`**: waits for the founder's word.
+- **A new name for `/become-a-host`**: waits for the founder's word. (Done on 28 December 2026: `/creators`,
+  see plans/108-become-a-host-page.md, "The page's address is /creators".)
 - **Translations** of the new words: on the founder's "translate".
 
 ## For the lawyer

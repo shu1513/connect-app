@@ -58,7 +58,7 @@ function Shot({ shot, children }: { shot: BecomeShot; children?: ReactNode }) {
     <figure className="mx-auto w-full max-w-[340px]">
       <div className="relative overflow-hidden rounded-[26px] border-[6px] border-[#1c1917] bg-white">
         {/* eslint-disable-next-line @next/next/no-img-element -- a small saved picture; nothing to resize on the way */}
-        <img src={`/become-a-host/${shot.file}`} width={shot.width} height={shot.height} alt={shot.alt} loading="lazy" decoding="async" className="block h-auto w-full" />
+        <img src={`${BECOME_PATH}/${shot.file}`} width={shot.width} height={shot.height} alt={shot.alt} loading="lazy" decoding="async" className="block h-auto w-full" />
         {children}
       </div>
     </figure>
@@ -77,7 +77,7 @@ function CallPicture({ alt }: { /** What is read aloud for the picture, in the r
       <div className="overflow-hidden rounded-[26px] border-[6px] border-[#1c1917] bg-[#292524]">
         {/* eslint-disable-next-line @next/next/no-img-element -- a small saved picture; nothing to resize on the way */}
         <img
-          src={`/become-a-host/${file}`}
+          src={`${BECOME_PATH}/${file}`}
           width={width}
           height={height}
           alt={alt}

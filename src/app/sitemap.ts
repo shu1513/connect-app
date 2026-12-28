@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { BECOME_PATH } from "@/lib/profiles/become-words";
 import { hostPageAddress, siteAddress } from "@/lib/profiles/host-page";
 import { findableHandles } from "@/lib/profiles/search";
 
@@ -15,5 +16,5 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const site = siteAddress();
   const hosts = await findableHandles();
-  return [{ url: site }, { url: `${site}/become-a-host` }, ...hosts.map((handle) => ({ url: hostPageAddress(handle) }))];
+  return [{ url: site }, { url: `${site}${BECOME_PATH}` }, ...hosts.map((handle) => ({ url: hostPageAddress(handle) }))];
 }

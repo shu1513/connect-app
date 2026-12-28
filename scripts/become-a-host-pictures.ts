@@ -3,17 +3,19 @@
  *
  * It makes the page's made-up people, Maya the host and Sam her follower, in a database made for checking, opens the
  * real pages of the running app in a hidden Chrome at a phone's width, and saves the part of each that the page
- * shows into public/become-a-host. Then it removes the people again. The story it plays, in this order:
+ * shows into public/creators. Then it removes the people again. The story it plays, in this order:
  *
  *   1. Maya is open on Thursdays from 2:00 to 4:00 PM and on Saturdays from 10:00 AM to 1:00 PM. Sam asks her for
  *      one hour on Thursday at 2:00 PM: $100.00 at her price of $25.00 for 15 minutes. (2:00 PM is the one time her
  *      Thursday offers for an hour: the next would begin after her 5-minute break, at 3:05 PM, and end after 4:00 PM.)
+ *      Sam has the best rating there is (the founder, 28 December 2026, in place of "Rating: New"): eight made-up hosts
+ *      each gave him five stars after a call that ended a month ago, so his request reads "★ 5.0 from 8 ratings".
  *      Pictures: three days of her calendar from a Thursday, 9 AM to 5 PM, with her open hours; the request.
  *   2. The call has happened and is paid. Pictures: her earnings ("Ready to collect").
  *
  * The days in the two pictures of step 1 are not what the page shows (the founder, 25 December 2026): the page writes
  * the reader's own days over the calendar's month and three days, and over the request's two times
- * (src/app/become-a-host/picture-dates.tsx). After new pictures, look at the page: the words must still stand
+ * (src/app/creators/picture-dates.tsx). After new pictures, look at the page: the words must still stand
  * exactly over the pictures'.
  *
  * Run it again whenever a pictured screen or a money rule changes, in the same change, and copy the sizes it prints
@@ -45,7 +47,7 @@ import { requireLocalDatabase } from "./local-only";
 const arg = (name: string) => process.argv.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3);
 const BASE = (arg("app") ?? "http://localhost:3000").replace(/\/$/, "");
 const LOOK = arg("look") ?? null;
-const OUT = LOOK ?? "public/become-a-host";
+const OUT = LOOK ?? "public/creators";
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const RUN = randomUUID().slice(0, 8);
 const MINUTE = 60_000;
@@ -67,6 +69,12 @@ const OPEN_HOURS = [
 ] as const;
 /** The hours the picture of her calendar shows: 9 AM to 5 PM, one hour before her first open hour and one after her last. */
 const PICTURE_HOURS = { from: 9, to: 17 } as const;
+
+/**
+ * How many made-up hosts have rated Sam, each with five stars. An average is shown from five different people's ratings
+ * on, and after that in whole groups of three (src/lib/ratings/rules.ts): eight is five and three.
+ */
+const RATERS = 8;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 type Jar = Map<string, string>;
@@ -109,14 +117,16 @@ async function main() {
   if ((await send("/login").catch(() => 0)) !== 200) throw new Error(`The app is not running at ${BASE}. Start it first, on the same database.`);
 
   const now = new Date();
-  // The two made-up people of this run, known by their addresses before either exists: whatever happens after, these two and nobody else are removed.
-  const addresses = [`become-${RUN}-maya@example.test`, `become-${RUN}-sam@example.test`];
+  // The made-up people of this run, known by their addresses before any of them exists: Maya, Sam, and the hosts who rated Sam. Whatever happens after, these and nobody else are removed.
+  const raterAddresses = Array.from({ length: RATERS }, (_, n) => `become-${RUN}-rater-${n + 1}@example.test`);
+  const addresses = [`become-${RUN}-maya@example.test`, `become-${RUN}-sam@example.test`, ...raterAddresses];
   /** Removes the made-up people and every row that hangs on them, and nobody else. */
   const removePeople = async (ids: string[]) => {
     if (ids.length === 0) return;
     const calls = (await db.select({ id: schema.calls.id }).from(schema.calls).where(inArray(schema.calls.hostId, ids))).map((row) => row.id);
     if (calls.length > 0) {
       await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, calls));
+      await db.delete(schema.ratings).where(inArray(schema.ratings.callId, calls));
       await db.delete(schema.payments).where(inArray(schema.payments.callId, calls));
     }
     await db.delete(schema.bookings).where(inArray(schema.bookings.hostId, ids));
@@ -157,6 +167,15 @@ async function main() {
 
     const samId = `become-${RUN}-sam`;
     await db.insert(schema.user).values({ id: samId, name: follower, email: addresses[1], emailVerified: true, ...welcomed });
+    // Sam's rating: each of the made-up hosts had one call with him, over long enough for its rating to count (seven days), and gave him five stars.
+    const raters = raterAddresses.map((email, n) => ({ id: `become-${RUN}-rater-${n + 1}`, name: `Host ${n + 1}`, email, emailVerified: true, ...welcomed }));
+    await db.insert(schema.user).values(raters);
+    const ratedEnd = new Date(now.getTime() - 30 * DAY);
+    const ratedCalls = await db
+      .insert(schema.calls)
+      .values(raters.map((rater) => ({ hostId: rater.id, customerId: samId, startsAt: new Date(ratedEnd.getTime() - 30 * MINUTE), endsAt: ratedEnd, roomName: `become-${randomUUID()}`, pricePer15Cents, closedAt: new Date(ratedEnd.getTime() + MINUTE) })))
+      .returning();
+    await db.insert(schema.ratings).values(ratedCalls.map((call) => ({ callId: call.id, raterId: call.hostId, ratedId: samId, ratedAs: "customer", stars: 5 })));
 
     // Her host profile, live: one proven account, a passed ID check, a payout account that is pretended ready, her hours and her membership offer.
     await db.insert(schema.hostProfiles).values({ userId: maya.id, handle, handleKey: handle, displayName: host, about: "I make cooking videos. Ask me anything about your kitchen.", pricePer15Cents, status: "approved", sellerKind: "private", languages: ["en"], usConfirmedAt: now });
@@ -282,6 +301,9 @@ async function main() {
     // A little air below, so that the hour named on the last line is whole.
     await shoot("week", `${part("[data-hours-heading]")}?.parentElement`, hourLine(PICTURE_HOURS.to), 12, 10);
     await open("/host/requests", `[data-request="${first.id}"]`);
+    // The picture is only right with his rating on it: "5.0 from 8 ratings", never "New".
+    const ratingSaid = await inPage<string>(`${requestBox(first.id)}?.textContent ?? ""`);
+    if (!ratingSaid.includes(`5.0 from ${RATERS} ratings`)) throw new Error(`Sam's request does not show "5.0 from ${RATERS} ratings".`);
     await shoot("request", requestBox(first.id));
 
     // ---------------------------------------------------------------------- 2. The call has happened and is paid
