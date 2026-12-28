@@ -26529,6 +26529,9 @@ appears. (before linking at least 1 social, maybe not have that profile picture 
   photo"). Looked at in a browser at computer and phone width, with a real upload from the screen, and on an
   iPhone simulator. Not tried: pressing "Use my Instagram photo" or "Use my YouTube photo" on this screen
   against the real networks (the same action as on the Hosting page), and a real sign-in.
+- **CodeRabbit** was at its limit ("Review limit reached", pull request 736), so by the founder's rule the whole
+  change was read line by line in its place: the three `return` routes, the photo forms' way back
+  (`photoPageOf`, `photoAddress`), the screen, the app's accounts screen and the switched-off step. Nothing found.
 
 ## A call and its payment in the host's money (plan 182, part 6; 27 December 2026)
 
