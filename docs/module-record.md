@@ -26984,5 +26984,14 @@ choices listed.
 - **The real check.** `scripts/home-collect-check.ts --payouts`, on a private database against Stripe's test
   area: 18 checks, among them a real collection made with the two presses, after which Home says
   "$18.47 sent to your Stripe payout account" and the books hold one collection whose transfer Stripe accepted.
+- **Astra's check of the code** (GPT-6.3 Astra, effort high): nothing wrong found in what was moved out of the
+  earnings box or in the Next.js use. Taken: a press counts only for the host the form was drawn for
+  (`press-mark.ts`: a form left open in one tab while someone else signed in in another); the question closes
+  when the amount changes under it; Home says what a collection did for ten minutes only, and never in green
+  for a payment her bank sent back; the box is for every host profile, also a paused one; the half second
+  begins again after "Cancel"; the check script asks for the test key, has two different shares, tries the
+  double tap and the old address. Not taken, with the reasons in the plan: asking Stripe about her payout
+  account on every look at Home, and the exact amount of an own-money host when Stripe cannot be asked.
+  The real check then passed again: 20 checks.
 - **Not built, with the reasons in the plan**: the phone apps (the next change), refusing a press when the
   amount changed, translations.

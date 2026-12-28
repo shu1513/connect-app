@@ -798,9 +798,10 @@ export default async function HomePage(props: PageProps<"/">) {
         box that is there only while a press would be accepted, and right after a press made here says what it did.
         The page does not wait for it (it reads her earnings, and for some hosts asks Stripe).
       */}
-      {hosts && ownProfile && (
+      {/* For everyone with a host profile, also one with no call or request on this page: her earnings are hers to collect. */}
+      {ownProfile && (
         <Suspense fallback={null}>
-          <HomeCollect hostId={user.id} collectedId={typeof query.collected === "string" ? query.collected : null} language={language} />
+          <HomeCollect hostId={user.id} now={drawn} collectedId={typeof query.collected === "string" ? query.collected : null} language={language} />
         </Suspense>
       )}
 

@@ -77,6 +77,11 @@ places behave alike. Until now the website collected on the first press; only th
 - The line about the fee reads "payout fee": the fee was renamed on the same day by another change
   (#747). The pictures still said "collection charge".
 - The half second before "Yes, collect" can be pressed.
+- A press counts only for the host the form was drawn for (`src/lib/payments/press-mark.ts`): a form left
+  open in one tab collects nothing for someone else who signed in in another (found by Astra).
+- Home says what a collection did for ten minutes; after that the same address shows nothing. A payment
+  her bank sent back never gets the green line (both found by Astra).
+- The box is for everyone with a host profile, also a paused host with nothing on her calendar.
 
 ## What is not built, and why
 
@@ -86,6 +91,12 @@ places behave alike. Until now the website collected on the first press; only th
   press collects what is ready at that moment, as the earnings box always did; the line afterwards says
   what was really sent. For payments in her own money the exact figures already go back with the press
   and it takes those or none (`seen`).
+- **Asking Stripe on every look at Home whether her payout account is ready** (Astra's point). Home
+  goes by what was last written down, as the phone apps do; her Hosting page asks Stripe and writes it
+  down. A press asks Stripe in any case, and a refused press leads to the earnings box, which says why.
+- **A fix for the exact amount of a host paid in her own money when Stripe cannot be asked** (Astra's
+  point). The question repeats the figure of the sentence above it, which the earnings box already said;
+  the line afterwards says what was really paid.
 - **The box for a host who cannot collect** (too little, payout account not ready, a dispute message
   waiting). Home shows nothing; the earnings box keeps its sentence that says why.
 - **A page for the box's question without scripts.** With scripts switched off in the browser the button

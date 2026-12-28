@@ -74,6 +74,7 @@ async function main() {
   const [{ name: connected }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
   if (connected !== database || !connected.endsWith("_check")) throw new Error(`Connected to "${connected}", not to "${database}". Nothing was touched.`);
   if ((await send("/login").catch(() => 0)) !== 200) throw new Error(`The app is not running at ${BASE}. Start it first, on the same database.`);
+  if (WITH_PAYOUTS && !process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) throw new Error("With --payouts this check needs the Stripe test key (sk_test_...) in .env.local.");
   const { stripe } = await import("../src/lib/payments/stripe");
   const { createPaymentForCall, startHold, syncHold } = await import("../src/lib/payments/hold");
   const { capturePayment } = await import("../src/lib/payments/actions");
@@ -85,6 +86,7 @@ async function main() {
   const [seeded] = await db.select().from(schema.user).where(eq(schema.user.email, "host@test.local"));
   const [seededSettings] = seeded ? await db.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, seeded.id)) : [];
   const testAccount = seededSettings?.stripeAccountId ?? null;
+  const testAccountReady = seededSettings?.payoutsReady ?? false;
   let lent = false;
 
   /** Removes the made-up people and every row that hangs on them, and nobody else. */
@@ -149,8 +151,7 @@ async function main() {
     await db.insert(schema.hostCalendars).values({ userId: maya.id, timeZone: ZONE, lengths: "15,30,45,60", noticeHours: 24, horizonWeeks: 4, breakMinutes: 5 });
 
     /** A call that happened and was paid (pretended: Stripe does not know its charge), ready to collect. */
-    const pretendCall = async (daysBack: number) => {
-      const minutes = 30;
+    const pretendCall = async (daysBack: number, minutes: number) => {
       const totalCents = pricePer15Cents * (minutes / 15);
       const startsAt = new Date(Math.floor((Date.now() - daysBack * DAY) / (60 * MINUTE)) * 60 * MINUTE);
       const endsAt = new Date(startsAt.getTime() + minutes * MINUTE);
@@ -242,8 +243,8 @@ async function main() {
     check("with nothing to collect her Home page has no box", (await text("[data-home-collect]")) === null && (await text("[data-home-collected]")) === null);
 
     console.log("\n2. Money ready, payout account not ready");
-    const first = await pretendCall(2);
-    const second = await pretendCall(4);
+    const first = await pretendCall(2, 30);
+    const second = await pretendCall(4, 45);
     const readyCents = first.shareCents + second.shareCents;
     await home();
     check("with her payout account not ready there is still no box", (await text("[data-home-collect]")) === null);
@@ -260,13 +261,18 @@ async function main() {
     await open("/host/ready", "[data-ready-title]");
     const rows = await inPage<string[]>(`[...document.querySelectorAll("[data-ready-row]")].map((row) => row.innerText.replace(/\\s+/g, " ").trim())`);
     check("its heading is the ready amount, not \"My calls\"", (await text("[data-ready-title]")) === `Ready to collect: ${dollars(readyCents)}`, await text("[data-ready-title]"));
-    check("it lists the two calls, each with Sam, her share and the way to the call", rows.length === 2 && rows.every((row) => row.includes("Sam") && row.includes(dollars(first.shareCents)) && row.includes("Details")), rows);
+    const links = await inPage<string[]>(`[...document.querySelectorAll('[data-ready-row] [data-cell="link"] a')].map((a) => a.getAttribute("href"))`);
+    check("it lists the two calls, each with Sam, her own share of it and the way to that call", rows.length === 2 && rows.every((row) => row.includes("Sam") && row.includes("Details")) && [first, second].every((one) => rows.some((row) => row.includes(dollars(one.shareCents))) && links.includes(`/calls/${one.call.id}/results`)) && first.shareCents !== second.shareCents, { rows, links });
     check('the column is headed "My share", and "All my calls" leads to the whole list', ((await text("[data-ready-list] thead")) ?? "").includes("My share") && (await inPage<boolean>(`[...document.querySelectorAll("a")].some((a) => a.innerText.trim() === "All my calls" && a.getAttribute("href") === "/calls")`)));
 
     console.log("\n5. A press asks first");
     await home();
     await click("[data-collect]");
     await until(`document.querySelector("[data-collect-ask]")`);
+    // A second tap that follows the first at once falls on a button that cannot be pressed yet.
+    const tooSoon = await inPage<boolean>(`(() => { const yes = document.querySelector("[data-collect-yes]"); if (!yes) return false; const off = yes.disabled; yes.click(); return off; })()`);
+    await pause(1200);
+    check('"Yes, collect" cannot be pressed in the first moment: a double tap collects nothing', tooSoon && (await collectionsOfMaya()).length === 0 && (await inPage<string>("location.pathname + location.search")) === "/");
     const asked = (await text("[data-collect-ask]")) ?? "";
     check('the button turns into "Collect $…?" with "Yes, collect" and "Cancel", in the box itself', asked.includes(`Collect ${dollars(readyCents - 25)}?`) && asked.includes("Yes, collect") && asked.includes("Cancel") && (await text("[data-collect]")) === null, asked);
     check("nothing was collected by the first press", (await collectionsOfMaya()).length === 0);
@@ -326,6 +332,11 @@ async function main() {
       check("opened again without the press, her Home page has no box: nothing is ready", (await text("[data-home-collect]")) === null && (await text("[data-home-collected]")) === null);
       await home(`/?collected=${randomUUID()}`);
       check("an address that names another collection says nothing", (await text("[data-home-collected]")) === null);
+      await home(`/?collected=${made[0]?.id}`);
+      const again = await text("[data-home-collected]");
+      await db.update(schema.collections).set({ acceptedAt: new Date(Date.now() - 20 * MINUTE) }).where(eq(schema.collections.hostId, maya.id));
+      await home(`/?collected=${made[0]?.id}`);
+      check("the same address says it again for a few minutes, and no longer twenty minutes later", again !== null && (await text("[data-home-collected]")) === null, again);
     }
 
     socket.close();
@@ -338,7 +349,7 @@ async function main() {
     if (lent && seeded && testAccount)
       await db.transaction(async (tx) => {
         await tx.update(schema.hostSettings).set({ stripeAccountId: null, payoutsReady: false }).where(inArray(schema.hostSettings.userId, ids));
-        await tx.update(schema.hostSettings).set({ stripeAccountId: testAccount, payoutsReady: true }).where(eq(schema.hostSettings.userId, seeded.id));
+        await tx.update(schema.hostSettings).set({ stripeAccountId: testAccount, payoutsReady: testAccountReady }).where(eq(schema.hostSettings.userId, seeded.id));
       });
     await removePeople(ids);
     await db.delete(schema.emailOutbox).where(inArray(schema.emailOutbox.to, addresses));

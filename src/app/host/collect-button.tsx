@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 
 /**
@@ -12,6 +12,7 @@ import { useFormStatus } from "react-dom";
 export function CollectButton({ label, ask, yes, cancel }: { label: string; ask: string; yes: string; cancel: string }) {
   const [asked, setAsked] = useState<"no" | "wait" | "yes">("no");
   const { pending } = useFormStatus();
+  const wait = useRef<ReturnType<typeof setTimeout> | null>(null);
   if (asked === "no")
     return (
       <button
@@ -20,7 +21,9 @@ export function CollectButton({ label, ask, yes, cancel }: { label: string; ask:
         data-collect
         onClick={() => {
           setAsked("wait");
-          setTimeout(() => setAsked((now) => (now === "wait" ? "yes" : now)), 500);
+          // (One wait at a time: "Cancel" and a new press begin the half second again.)
+          if (wait.current) clearTimeout(wait.current);
+          wait.current = setTimeout(() => setAsked((now) => (now === "wait" ? "yes" : now)), 500);
         }}
       >
         {label}

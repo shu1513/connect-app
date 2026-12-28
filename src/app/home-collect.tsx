@@ -19,6 +19,9 @@ import { words } from "@/words/areas";
 import { CollectForm } from "./host/collect-form";
 import { readyFrom } from "./host/ready-from";
 
+/** How long her Home page says what a collection made on it did. */
+const SAID_FOR_MS = 10 * 60_000;
+
 /**
  * "Collect earnings" on a host's Home page, right after her calendar (plans/186-collect-on-home.md; the founder,
  * 28 December 2026: "a direct button right there to collect").
@@ -28,7 +31,7 @@ import { readyFrom } from "./host/ready-from";
  * earnings box on her Hosting page says why. What a press would do and the button are the earnings box's own
  * (`CollectForm`). Right after a press made here (`collectedId`), the box says what that collection did.
  */
-export async function HomeCollect({ hostId, collectedId, language }: { hostId: string; /** The collection she made on this page a moment ago, as the address names it. */ collectedId: string | null; language: Language }) {
+export async function HomeCollect({ hostId, now, collectedId, language }: { hostId: string; /** The moment the page is drawn for. */ now: Date; /** The collection she made on this page a moment ago, as the address names it. */ collectedId: string | null; language: Language }) {
   if (!stripeConfigured()) return null;
   // Read only: her Hosting page is what writes this row.
   const [settings] = await db.select({ stripeAccountId: schema.hostSettings.stripeAccountId, payoutsReady: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
@@ -41,11 +44,13 @@ export async function HomeCollect({ hostId, collectedId, language }: { hostId: s
 
   // Hers and no one else's: the address only says which one, the collection is read by its host.
   const made = collectedId ? await lastCollectionOf(hostId) : null;
-  const last = made && made.last.id === collectedId ? made.last : null;
+  // Only for a few minutes: the address stays in her browser, and opened again tomorrow it must not read as news.
+  const last = made && made.last.id === collectedId && now.getTime() - made.last.acceptedAt.getTime() < SAID_FOR_MS ? made.last : null;
   const money = (cents: number) => formatMoney(cents, last?.currency ?? "usd");
-  const whole = last !== null && last.sentCents > 0 && last.checkingCents === 0 && last.checkingFeeCents === 0 && last.unanswered === 0 && last.refusedCents === 0;
+  // Green only when all of it went through: nothing still being checked, nothing refused, and no payment her bank sent back.
+  const whole = last !== null && last.sentCents > 0 && last.checkingCents === 0 && last.checkingFeeCents === 0 && last.unanswered === 0 && last.refusedCents === 0 && !last.cameBack;
 
-  const ready = (await unsentEarnings(new Date(), hostId)).filter((one) => one.heldBack === null);
+  const ready = (await unsentEarnings(now, hostId)).filter((one) => one.heldBack === null);
   const { would, shares: taken, payoutsReady, abroad, onePlace } = await previewOfCollection(hostId, ready, { payoutsReady: settings.payoutsReady, abroad: country !== HOME_COUNTRY, ownAccount: payWayOf(country) === "host" }, language);
   const offered = would !== null && payoutsReady && !(await disputeMessageWaiting());
   const line = offered ? readyLinked(said.ready, sharesText(ready, priceCurrency), readyFrom(said, ready)) : null;
@@ -82,6 +87,7 @@ export async function HomeCollect({ hostId, collectedId, language }: { hostId: s
       {offered && line && would && (
         <section className={`${warm.card} mt-6 text-sm`} data-home-collect>
           <CollectForm
+            hostId={hostId}
             would={would}
             taken={taken}
             abroad={abroad}

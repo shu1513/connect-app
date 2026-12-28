@@ -1,5 +1,6 @@
 "use server";
 
+import { pressMarkOf } from "@/lib/payments/press-mark";
 import { signInOnFor } from "@/lib/profiles/sign-ins";
 import { and, eq } from "drizzle-orm";
 import { acceptIdentityNotice, AgreementError, readShown } from "@/legal/accept";
@@ -171,6 +172,9 @@ export async function collectEarningsAction(formData: FormData) {
   // Said in the reader's language (plans/171, piece 3i): what the press answers, and the refusal's own sentence.
   const language = await viewerLanguage();
   const said = earningsSaidIn(language);
+  // The form was drawn for someone else, who was signed in in this browser before (press-mark.ts): nothing is
+  // collected, and she is shown her own earnings.
+  if (formData.get("for") !== pressMarkOf(user.id)) redirect(hostPartAddress("paid", ""));
   let notice: string;
   // A press on her Home page (plans/186): once accepted, that page says what the collection did. A press that was
   // refused, or whose outcome is not known, leads to the earnings box as always: the whole explanation is there.

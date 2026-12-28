@@ -3,6 +3,7 @@ import { LIST_WORDS } from "@/lib/home/list-words";
 import { EARNINGS_BOX_WORDS, EARNINGS_TERMS } from "./earnings-box-words";
 import { earningsLines } from "./earnings-lines";
 import { FEE_TERMS } from "./fee-terms";
+import { pressMarkOf } from "./press-mark";
 import { readyLinked } from "./ready-link";
 
 const said = earningsLines({ box: EARNINGS_BOX_WORDS, terms: EARNINGS_TERMS, lists: LIST_WORDS, listsEnglish: LIST_WORDS, fee: FEE_TERMS }, "en");
@@ -21,5 +22,14 @@ describe("the ready amount with its things as a link (plans/186)", () => {
   it("links nothing when a sentence does not let the things be found", () => {
     const odd = (amount: string, things: readonly string[]) => [{ bold: `Ready: ${amount}` }, things.length > 0 ? " (several things)" : ""];
     expect(readyLinked(odd, "$5.00", ["2 calls"])).toEqual({ stressed: "Ready: $5.00", before: " (several things)", things: "", after: "" });
+  });
+});
+
+describe("the mark of the host a collect form was drawn for (plans/186)", () => {
+  it("is the same for one host, differs between hosts, and is not her account's number", () => {
+    expect(pressMarkOf("host-1")).toBe(pressMarkOf("host-1"));
+    expect(pressMarkOf("host-1")).not.toBe(pressMarkOf("host-2"));
+    expect(pressMarkOf("host-1")).toMatch(/^[0-9a-f]{16}$/);
+    expect(pressMarkOf("host-1")).not.toContain("host-1");
   });
 });

@@ -7,6 +7,7 @@ import type { CollectPreview } from "@/lib/payments/collect-preview";
 import type { EarningsSaid } from "@/lib/payments/earnings-lines";
 import type { EarningsWebWords } from "@/lib/payments/earnings-web-words";
 import { ownMoneyText, sharesText } from "@/lib/payments/own-money";
+import { pressMarkOf } from "@/lib/payments/press-mark";
 import { collectEarningsAction } from "./actions";
 import { CollectButton } from "./collect-button";
 
@@ -17,7 +18,7 @@ import { CollectButton } from "./collect-button";
  * `lead`: what stands over the sentence (Home: "Ready to collect: …"). `home`: the press comes from her Home page,
  * which then says what the collection did; the button stands beside the sentences on a wide screen.
  */
-export function CollectForm({ would, taken, abroad, onePlace, said, web, language, lead, home }: { would: NonNullable<CollectPreview["would"]>; taken: Earning[]; abroad: boolean; onePlace: string | null; said: EarningsSaid; web: EarningsWebWords; language: string; lead?: ReactNode; home?: boolean }) {
+export function CollectForm({ hostId, would, taken, abroad, onePlace, said, web, language, lead, home }: { /** Whose earnings these are: the press counts only for her (press-mark.ts). */ hostId: string; would: NonNullable<CollectPreview["would"]>; taken: Earning[]; abroad: boolean; onePlace: string | null; said: EarningsSaid; web: EarningsWebWords; language: string; lead?: ReactNode; home?: boolean }) {
   // What she gets, where it is known to the cent: the question names it. Where it is only "about", the question is the apps' "Are you sure?".
   const gets = would.own ? (would.own.exact ? ownMoneyText(would.own.paid) : null) : formatMoney(would.sendCents, would.currency);
   return (
@@ -25,6 +26,7 @@ export function CollectForm({ would, taken, abroad, onePlace, said, web, languag
       <input type="hidden" name="collectionId" value={randomUUID()} />
       {/* The figures she reads here go back with the press: for payments in her own money they are exact, and a press takes these or none (collect.ts, `seen`). */}
       <input type="hidden" name="seen" value={seenOf(would)} />
+      <input type="hidden" name="for" value={pressMarkOf(hostId)} />
       {home && <input type="hidden" name="from" value="home" />}
       <div className="min-w-0 flex-1">
         {lead}
@@ -44,7 +46,8 @@ export function CollectForm({ would, taken, abroad, onePlace, said, web, languag
         )}
       </div>
       <div className="shrink-0">
-        <CollectButton label={said.terms.collectButton} ask={gets ? say(web.ask, { amount: gets }, language) : said.terms.sure} yes={web.askYes} cancel={web.askCancel} />
+        {/* Asked anew when the amount changes under it: her Home page reads itself again every few seconds. */}
+        <CollectButton key={gets ?? "sure"} label={said.terms.collectButton} ask={gets ? say(web.ask, { amount: gets }, language) : said.terms.sure} yes={web.askYes} cancel={web.askCancel} />
       </div>
     </form>
   );
