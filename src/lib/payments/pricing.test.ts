@@ -168,7 +168,7 @@ describe("the split after a refund", () => {
   });
 });
 
-describe("the collection charge", () => {
+describe("the payout fee", () => {
   it("takes 25 cents from a collection of one share", () => {
     expect(collectionAmounts([{ id: "a", shareCents: 7578 }])).toEqual([{ id: "a", amountCents: 7553, payoutFeeCents: 25 }]);
   });
@@ -450,7 +450,7 @@ describe("a price in a money of its own (plans/182, part 1)", () => {
     expect(attendanceChargeCents({ pricePer15Cents: 4000, bookedSeconds: 1800, countedSeconds: 11 })).toBe(attendanceChargeCents({ pricePer15Cents: 4000, bookedSeconds: 1800, countedSeconds: 11, currency: "usd" }));
   });
 
-  it("a collection of Australian-dollar shares takes the Australian collection charge once, from the largest share", () => {
+  it("a collection of Australian-dollar shares takes the Australian payout fee once, from the largest share", () => {
     const shares = [{ id: "a", shareCents: 7678 }, { id: "b", shareCents: 7530 }];
     // A$152.08 in all: 0.25% is 38.02 cents, rounded up to 39, and 25: 64 cents (decision 9).
     expect(collectionAmounts(shares, { currency: "aud" })).toEqual([{ id: "a", amountCents: 7614, payoutFeeCents: 64 }, { id: "b", amountCents: 7530, payoutFeeCents: 0 }]);

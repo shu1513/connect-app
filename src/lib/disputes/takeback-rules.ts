@@ -246,7 +246,7 @@ export const takenAtOnce = (debt: { status: string; dueAt: Date | null; noticeEm
  * `sameMoney`: the payment is counted in the host's own money (plans/182-a-hosts-own-currency.md, part 10: a call
  * in Australian dollars with a host in Sydney). Nothing is turned into another money then, so the cents owed are
  * taken as they are: A$37.50 owed is A$37.50 taken. Never more than is left of the payment in the host's account,
- * which can be a little less than the share in the books (a collection charge was taken out of it).
+ * which can be a little less than the share in the books (a payout fee was taken out of it).
  */
 export function ownAmountToTake(input: { owedCents: number; leftCents: number; ownLeft: number; sameMoney?: boolean }): number | null {
   if (input.ownLeft <= 0 || input.owedCents <= 0 || input.leftCents <= 0) return null;

@@ -48,8 +48,8 @@ export const HOST_RECEIPT_WORDS = {
 
   // Where her payout of this payment stands.
   payoutSent: "Sent {amount}",
-  /** `charge`: the collection charge that was taken off, "$0.25". */
-  payoutSentAfterCharge: "Sent {amount} after a {charge} collection charge",
+  /** `charge`: the payout fee that was taken off, "$0.25". */
+  payoutSentAfterCharge: "Sent {amount} after a {charge} payout fee",
   payoutNothing: "Nothing to pay out",
   /** A refund request on the call still waits for her answer: nothing of the call can be collected until then. */
   payoutWaitsAnswer: "Not collected yet. It waits for your answer to the refund request.",

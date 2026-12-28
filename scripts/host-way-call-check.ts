@@ -21,7 +21,7 @@
  *
  * Last (piece 2d, second half), "Collect earnings": refused while Stripe has not made the money
  * available; then, for calls paid with Stripe's test card whose money is available at once, one
- * payment from the host's Stripe account to the host's bank, after the collection charge was taken
+ * payment from the host's Stripe account to the host's bank, after the payout fee was taken
  * there in the host's own money; the same press twice pays once; and a collection whose sending
  * never began is paid by the helper, once.
  *
@@ -357,14 +357,14 @@ async function main() {
     const carrier = [await reload(first), await reload(second)].find((row) => (row.payoutFeeCents ?? 0) > 0);
     const chargeOwn = carrier ? inOwnMoney(25, { chargedCents: carrier.chargedCents!, arrivedAmount: carrier.hostArrivedAmount! }) : -1;
     check(`${country}: "Collect earnings" is accepted`, pressed === null && made !== undefined, pressed);
-    check(`${country}: the 25-cent collection charge was taken from the host's Stripe account in the host's own money (${ownMoneyText({ amount: chargeOwn, currency: test.currency })})`, made?.ownFeeAmount === chargeOwn && chargeOwn > 0, { taken: made?.ownFeeAmount, chargeOwn });
+    check(`${country}: the 25-cent payout fee was taken from the host's Stripe account in the host's own money (${ownMoneyText({ amount: chargeOwn, currency: test.currency })})`, made?.ownFeeAmount === chargeOwn && chargeOwn > 0, { taken: made?.ownFeeAmount, chargeOwn });
     check(`${country}: Stripe made one payment to the host's bank, for the two shares less the charge, in ${test.currency}`, paid.length === 1 && paid[0].amount === ownBefore - chargeOwn && paid[0].currency === test.currency && made?.stripePayoutId === paid[0].id && made?.ownAmount === paid[0].amount, { payouts: paid.map((one) => one.amount), ownBefore, chargeOwn, written: made?.ownAmount });
     check(`${country}: that is the amount the page named beside the button beforehand`, would?.own?.paid.amount === paid[0]?.amount && would?.own?.fee.amount === chargeOwn, would?.own);
     const after = await inAccount();
     check(`${country}: exactly that much left the host's Stripe account, and what is still there is the money of the calls not collected`, before.available + before.pending - (after.available + after.pending) === ownBefore, { before, after, ownBefore });
     const sent = [await reload(first), await reload(second)];
     const sharesInBooks = sent.reduce((sum, row) => sum + currentSplit(row).hostShareCents, 0);
-    check(`${country}: in the books both shares are sent, $0.25 of them as the collection charge`, sent.every((row) => row.transferStatus === "sent" && row.stripeTransferId === null) && sent.reduce((sum, row) => sum + (row.transferCents ?? 0), 0) === sharesInBooks - 25 && sent.reduce((sum, row) => sum + (row.payoutFeeCents ?? 0), 0) === 25, sent.map((row) => ({ status: row.transferStatus, sent: row.transferCents, charge: row.payoutFeeCents })));
+    check(`${country}: in the books both shares are sent, $0.25 of them as the payout fee`, sent.every((row) => row.transferStatus === "sent" && row.stripeTransferId === null) && sent.reduce((sum, row) => sum + (row.transferCents ?? 0), 0) === sharesInBooks - 25 && sent.reduce((sum, row) => sum + (row.payoutFeeCents ?? 0), 0) === 25, sent.map((row) => ({ status: row.transferStatus, sent: row.transferCents, charge: row.payoutFeeCents })));
     check(`${country}: the books carry the same`, (await ledger(first, "host_transfer")) + (await ledger(second, "host_transfer")) === -(sharesInBooks - 25) && (await ledger(first, "payout_fee")) + (await ledger(second, "payout_fee")) === 25);
     await collectEarnings({ collectionId, hostId: host.id, startedBy: host.id, now: clock });
     check(`${country}: the same press arriving twice pays nothing a second time`, (await payoutsOf(collectionId)).length === 1 && (await inAccount()).available === after.available);
@@ -441,7 +441,7 @@ async function main() {
     let chargeInBooks76 = 0;
     for (const id of readyIds) chargeInBooks76 += (await reload(id)).payoutFeeCents ?? 0;
     check(
-      `${country}: after 76 days the app has everything that is ready paid to the bank, in one payment, less the usual 25-cent collection charge`,
+      `${country}: after 76 days the app has everything that is ready paid to the bank, in one payment, less the usual 25-cent payout fee`,
       tries.length === 1 && tries[0].outcome === "collected" && byItself.length === 1 && chargeOwn76 > 0 && byItself[0].amount === readyOwn - chargeOwn76 && sentBySend?.ownAmount === byItself[0].amount && fourthNow.transferStatus === "sent" && chargeInBooks76 === 25 && sentBySend?.startedAs === "helper" && beforeSend.available - (await inAccount()).available === readyOwn,
       { tries: tries.map((one) => [one.outcome, one.reason]), payouts: byItself.map((one) => one.amount), readyOwn, chargeOwn76, chargeInBooks76, status: fourthNow.transferStatus },
     );
@@ -449,7 +449,7 @@ async function main() {
     const [toldHost] = await db.select().from(schema.messages).where(and(eq(schema.messages.userId, host.id), sql`${schema.messages.key} like 'uncollected:%'`));
     check(
       `${country}: the host is told why, and what was paid, in the host's own money`,
-      Boolean(toldHost) && toldHost.body.includes("had waited in your Stripe account for 75 days") && toldHost.body.includes("less the usual collection charge.") && toldHost.body.includes(`Paid to your bank from your own Stripe account: ${ownMoneyText({ amount: readyOwn - chargeOwn76, currency: test.currency })}.`) && toldHost.body.includes("The collection charge that was taken: US$0.25.") && !/US dollars|payout account/.test(toldHost.body),
+      Boolean(toldHost) && toldHost.body.includes("had waited in your Stripe account for 75 days") && toldHost.body.includes("less the usual payout fee.") && toldHost.body.includes(`Paid to your bank from your own Stripe account: ${ownMoneyText({ amount: readyOwn - chargeOwn76, currency: test.currency })}.`) && toldHost.body.includes("The payout fee that was taken: US$0.25.") && !/US dollars|payout account/.test(toldHost.body),
       toldHost?.body,
     );
     await collectUncollected(new Date(day76.getTime() + 60 * MIN), { hostIds: [host.id] });
@@ -775,7 +775,7 @@ async function main() {
     const tipSent = tipShare ? await reload(tipShare.id) : undefined;
     const tipPayouts = await payoutsOf(tipCollection);
     check(
-      `${country}: "Collect earnings" pays the tip to the host's bank from the host's own Stripe account, less the collection charge`,
+      `${country}: "Collect earnings" pays the tip to the host's bank from the host's own Stripe account, less the payout fee`,
       tipSent?.transferStatus === "sent" && Boolean(tipCollected?.stripePayoutId?.startsWith("po_")) && tipPayouts.length === 1 && tipPayouts[0].amount === tipCollected?.ownAmount && (tipCollected?.ownAmount ?? 0) > 0 && (tipCollected?.ownAmount ?? 0) + (tipCollected?.ownFeeAmount ?? 0) + (tipCollected?.ownKeptAmount ?? 0) >= (tipArrived?.hostNetAmount ?? 0),
       { status: tipSent?.transferStatus, payout: tipCollected?.stripePayoutId, amount: tipCollected?.ownAmount, charge: tipCollected?.ownFeeAmount, kept: tipCollected?.ownKeptAmount, net: tipArrived?.hostNetAmount },
     );

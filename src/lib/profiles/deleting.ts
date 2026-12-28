@@ -98,7 +98,7 @@ export async function whatDeletingDoes(userId: string, now: Date = new Date()): 
 }
 
 /**
- * Whether the email at the lock names the collection charge without a figure (plans/182, part 12): for a host
+ * Whether the email at the lock names the payout fee without a figure (plans/182, part 12): for a host
  * whose price is in another money than US dollars, or who was ever paid in one. The charge is 25 cents in US
  * dollars only. Her price and every payment count, not only the shares of this moment, because a call that just
  * ended becomes a share of hers a day after the lock.
@@ -181,7 +181,7 @@ export async function deleteOwnAccount(input: { userId: string; signIn: Headers;
   // A right press is not a wrong try.
   await db.delete(schema.rateLimit).where(eq(schema.rateLimit.key, triesKey(input.userId)));
   // Read before the lock, and never a reason to stop the press: where it cannot be read, the email names the
-  // collection charge without a figure, which is true in every money.
+  // payout fee without a figure, which is true in every money.
   const otherMoney = await leavesOtherMoney(input.userId).catch(() => true);
   try {
     // The account is locked in one database step; what that step leaves over, the helper finishes (closing.ts).

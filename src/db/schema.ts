@@ -2091,7 +2091,7 @@ export const payments = pgTable(
     transferDueAt: timestamp("transfer_due_at", { withTimezone: true }),
     /** What was actually sent to the host for this call. */
     transferCents: integer("transfer_cents"),
-    /** The 25-cent collection charge, if this share was the one that carried it. */
+    /** The 25-cent payout fee, if this share was the one that carried it. */
     payoutFeeCents: integer("payout_fee_cents"),
     stripeTransferId: text("stripe_transfer_id"),
     transferredAt: timestamp("transferred_at", { withTimezone: true }),
@@ -2278,7 +2278,7 @@ export const collections = pgTable(
     stripePayoutId: text("stripe_payout_id"),
     ownAmount: integer("own_amount"),
     ownCurrency: text("own_currency"),
-    /** What the collection charge came to in the host's own money (smallest unit), once it was taken there. */
+    /** What the payout fee came to in the host's own money (smallest unit), once it was taken there. */
     ownFeeAmount: integer("own_fee_amount"),
     /**
      * How much of these earnings, in the host's own money, did not go to the bank because it filled what was missing
@@ -2396,7 +2396,7 @@ export const collectionItems = pgTable(
       .references(() => moneyOperations.id),
     /** What is sent to the host for this share. */
     amountCents: integer("amount_cents").notNull(),
-    /** The collection charge taken from this share: all of it for one share of the collection, 0 for the others. */
+    /** The payout fee taken from this share: all of it for one share of the collection, 0 for the others. */
     payoutFeeCents: integer("payout_fee_cents").notNull(),
   },
   (t) => [primaryKey({ columns: [t.collectionId, t.paymentId] }), index("collection_items_payment_idx").on(t.paymentId)],

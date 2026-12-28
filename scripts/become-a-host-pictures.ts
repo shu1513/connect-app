@@ -320,6 +320,13 @@ async function main() {
       .insert(schema.payments)
       .values({ callId: call.id, coversFrom: startsAt, coversUntil: endsAt, pricePer15Cents, bookedCents: totalCents, feePercentBps: terms.percentBps, feeFixedCents: terms.fixedCents, feeForeignCardBps: terms.foreignCardBps, status: "charged", chargedCents: totalCents, chargedAt: endsAt, originalFeeCents: split.feeCents, originalHostShareCents: split.hostShareCents, transferDueAt: new Date(endsAt.getTime() + DAY) });
     await open("/host", "[data-earnings]");
+    // Her earnings are in the row "Getting paid", which is closed until she presses it (plans/183): it is opened here. The picture ends under the
+    // button "Collect earnings" (the founder, 26 December 2026), so what the box shows under the button is taken out of sight first.
+    const shown = await inPage<boolean>(
+      `(() => { const box = document.querySelector("[data-earnings]"); const row = box?.closest("details"); const form = box?.querySelector("form"); if (!box || !row || !form) return false; row.open = true; for (let after = form.nextElementSibling; after; after = after.nextElementSibling) after.style.display = "none"; return true; })()`,
+    );
+    if (!shown) throw new Error("Maya's earnings, with the button to collect them, were not found on the Hosting page.");
+    await pause(300);
     await shoot("earnings", part("[data-earnings]"));
 
     socket.close();

@@ -7,7 +7,7 @@
  * (plans/79-silent-host-is-sent-her-earnings.md). While a host uses her
  * account, her earnings wait (plans/59-earnings-wait-for-the-host.md). The
  * collections for a closed account, the helper's and the founder's, take
- * the usual collection charge, and so does the helper's for a silent host
+ * the usual payout fee, and so does the helper's for a silent host
  * (the founder's decisions of 4 December 2026). Only the last 25 cents or
  * less of a closed account are sent whole.
  *
@@ -533,7 +533,7 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
 // ---------------------------------------------------------------------------
 
 /**
- * A share so small that the collection charge takes all of it: nothing goes to
+ * A share so small that the payout fee takes all of it: nothing goes to
  * Stripe for it. It counts as sent only once another share of its collection
  * has gone through, because a collection in which nothing went through carries
  * no charge. Returns false while that cannot be known yet.
@@ -555,7 +555,7 @@ export async function settleEmptyShare(operation: { id: string; paymentId: strin
     return true;
   }
   if (others.includes("started")) return false;
-  await failOperation(operation.id, operation.paymentId, "Nothing else in this collection went through, so its charge was not taken.");
+  await failOperation(operation.id, operation.paymentId, "Nothing else in this collection went through, so its payout fee was not taken.");
   return true;
 }
 
@@ -592,7 +592,7 @@ export async function sendCollection(started: StartedTransfer[], collectionId?: 
 /**
  * The look before a press (plan 83, part 3, piece 3b): which of her places this collection takes. Her places are
  * looked at with the oldest money first, and the first one that can be paid now is chosen (collect-place.ts).
- * "Can be paid now": there is more in it than the collection charge, the account its money goes to is ready, and,
+ * "Can be paid now": there is more in it than the payout fee, the account its money goes to is ready, and,
  * for money in an own Stripe account of hers, Stripe has made it available there and what would be paid is not less
  * than the smallest amount Stripe pays to a bank in that country. When no place can be paid, the first one is
  * chosen, and the host is told why that one cannot.
@@ -702,7 +702,7 @@ export async function collectEarnings(given: CollectionInput): Promise<void> {
  * in to collect. Refused for an open account: that host collects for themselves. Refused for an account
  * its owner deleted: the helper sends what she left, by its own rules. Otherwise it is an
  * ordinary collection, to the host's own payout account, and the record says who pressed. It takes
- * the usual collection charge; 25 cents or less is sent whole (the Host Agreement, section 7.7).
+ * the usual payout fee; 25 cents or less is sent whole (the Host Agreement, section 7.7).
  */
 export async function collectForClosedHost(input: { collectionId: string; hostId: string; adminId: string; now?: Date }): Promise<void> {
   const [host] = await db.select({ closedAt: schema.user.closedAt, deletedAt: schema.user.deletedByOwnerAt }).from(schema.user).where(eq(schema.user.id, input.hostId));
@@ -807,7 +807,7 @@ function moneyOfShares(shares: readonly { payment: { currency: string } }[]): Pr
 }
 
 /**
- * What pressing the button now would send, after the collection charge. Null when there would be no collection.
+ * What pressing the button now would send, after the payout fee. Null when there would be no collection.
  * `ready`: the shares of one place, so all in one money (`currency`), in which `sendCents` and `feeCents` are counted.
  */
 export function wouldCollect(ready: Earning[]): { sendCents: number; feeCents: number; /** The money these shares, and so both amounts, are counted in. */ currency: PriceCurrency; /** For a host who is paid in the host's own name: what the charge comes to in her own money, and what her bank is paid ("about" both, while her price is in US dollars: `exact` says which). */ own: { fee: OwnMoney; paid: OwnMoney; /** Her payments are in her own money (plans/182): the charge is counted in it, so nothing here is "about". */ exact: boolean; /** Only the Earnings page fills this in (collect-preview.ts): what of these earnings stays in her Stripe account for money that was taken back from it. `paid` is then less by it. */ kept?: OwnMoney } | null } | null {
@@ -853,13 +853,13 @@ export function placeToCollect(ready: Earning[], notReady: readonly string[] = [
 export type CollectionView = {
   id: string;
   acceptedAt: Date;
-  /** Sent to the host's Stripe account, after the collection charge. */
+  /** Sent to the host's Stripe account, after the payout fee. */
   sentCents: number;
-  /** The collection charge that was really taken. */
+  /** The payout fee that was really taken. */
   feeCents: number;
   /** Written down, with no clear answer from Stripe yet. */
   checkingCents: number;
-  /** The collection charge carried by shares with no clear answer yet: not known to be taken or not. */
+  /** The payout fee carried by shares with no clear answer yet: not known to be taken or not. */
   checkingFeeCents: number;
   /** How many of its shares have no clear answer yet (one that only carries the charge is one of them, with nothing in `checkingCents`). */
   unanswered: number;
@@ -1059,7 +1059,7 @@ export async function lastCollectionThrough(reader: Reader, hostId: string): Pro
  * When each collection of this host was accepted that has a share whose transfer has no answer yet. Such a
  * collection may turn out to have gone through, so the next collection for a host who deleted her account waits
  * for every one of them. (There are never many: an unanswered transfer is settled within about a day.) A share
- * that only carries the collection charge (nothing is sent for it) counts too.
+ * that only carries the payout fee (nothing is sent for it) counts too.
  */
 export async function unansweredCollectionsOf(reader: Reader, hostId: string): Promise<Date[]> {
   const rows = await reader

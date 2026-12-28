@@ -43,19 +43,19 @@ describe("the sentences about deleting an account, as the website and the app bo
 
   it("a host's earnings: the two totals, then what happens to what she leaves, or that nothing can be sent yet", () => {
     expect(DELETE_WORDS.earnings("$29.36", "$31.16", true)).toBe(
-      'Earnings you have not collected: $29.36 ready and $31.16 not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole.',
+      'Earnings you have not collected: $29.36 ready and $31.16 not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole.',
     );
     expect(DELETE_WORDS.earnings("$29.36", "$31.16", false)).toBe(
       'Earnings you have not collected: $29.36 ready and $31.16 not ready yet. Your payout account at Stripe is not ready, so nothing can be sent to you. Finish it first, under "Getting paid".',
     );
   });
 
-  it("a host with earnings in another money than US dollars: the same sentence, with the collection charge named without a figure (plans/182, part 12)", () => {
+  it("a host with earnings in another money than US dollars: the same sentence, with the payout fee named without a figure (plans/182, part 12)", () => {
     // The charge is 25 cents in US dollars only, so no figure for it stands here.
     expect(DELETE_WORDS.earnings("$300.00 + A$120.00", "A$31.16", true, true)).toBe(
-      'Earnings you have not collected: $300.00 + A$120.00 ready and A$31.16 not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge for each send. An amount no larger than the charge is sent whole.',
+      'Earnings you have not collected: $300.00 + A$120.00 ready and A$31.16 not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee for each send. An amount no larger than the fee is sent whole.',
     );
-    expect(DELETE_ACCOUNT_TERMS.earningsReadyOther).toBe(DELETE_ACCOUNT_TERMS.earningsReady.replace(" of 25 cents for each send. 25 cents or less is sent whole.", " for each send. An amount no larger than the charge is sent whole."));
+    expect(DELETE_ACCOUNT_TERMS.earningsReadyOther).toBe(DELETE_ACCOUNT_TERMS.earningsReady.replace(" of 25 cents for each send. 25 cents or less is sent whole.", " for each send. An amount no larger than the fee is sent whole."));
     expect(DELETE_ACCOUNT_TERMS.earningsReadyOther).not.toMatch(/\d/);
     // While her payout account is not ready nothing is said about the charge, in any money.
     expect(DELETE_WORDS.earnings("A$120.00", "A$0.00", false, true)).toBe(DELETE_WORDS.earnings("A$120.00", "A$0.00", false));
@@ -63,13 +63,13 @@ describe("the sentences about deleting an account, as the website and the app bo
     expect(DELETE_WORDS.earnings("$29.36", "$31.16", true, false)).toBe(DELETE_WORDS.earnings("$29.36", "$31.16", true));
     // The email at the lock, likewise.
     const email = (otherMoney?: boolean) => deletedEmail({ name: "Tom", reference: "account-789", supportEmail: "support@connect.example", photoDeleted: false, host: true, otherMoney }).text;
-    expect(email(true)).toContain("Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual collection charge for each send. An amount no larger than the charge is sent whole. An email tells you each time. You can still tell us that you think a take-back is wrong: write to support@connect.example from the account's email address.\n\n");
+    expect(email(true)).toContain("Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual payout fee for each send. An amount no larger than the fee is sent whole. An email tells you each time. You can still tell us that you think a take-back is wrong: write to support@connect.example from the account's email address.\n\n");
     expect(email(true)).not.toMatch(/25 cents/);
-    expect(DELETING_EMAILS.deletedHostOther).toBe(DELETING_EMAILS.deletedHost.replace(" of 25 cents for each send. 25 cents or less is sent whole.", " for each send. An amount no larger than the charge is sent whole."));
+    expect(DELETING_EMAILS.deletedHostOther).toBe(DELETING_EMAILS.deletedHost.replace(" of 25 cents for each send. 25 cents or less is sent whole.", " for each send. An amount no larger than the fee is sent whole."));
     expect(email()).toBe(email(false));
-    expect(email()).toContain("less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole.");
+    expect(email()).toContain("less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole.");
     // Someone who is no host reads nothing about earnings, whatever is said about the money.
-    expect(deletedEmail({ name: "Ben", reference: "account-123", supportEmail: "support@connect.example", photoDeleted: false, otherMoney: true }).text).not.toMatch(/Earnings|collection charge/);
+    expect(deletedEmail({ name: "Ben", reference: "account-123", supportEmail: "support@connect.example", photoDeleted: false, otherMoney: true }).text).not.toMatch(/Earnings|payout fee/);
   });
 
   it("the cards and the payout account are kept apart, and a host is told how to object later", () => {
@@ -141,7 +141,7 @@ describe("the sentences about deleting an account, as the website and the app bo
     // Only a host reads about earnings left behind and about objecting to a take-back.
     expect(email.text).not.toMatch(/Earnings|take-back/);
     const forHost = deletedEmail({ name: "Maya", reference: "account-456", supportEmail: "support@connect.example", photoDeleted: false, host: true }).text;
-    expect(forHost).toContain("Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole. An email tells you each time. You can still tell us that you think a take-back is wrong: write to support@connect.example from the account's email address.\n\n");
+    expect(forHost).toContain("Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole. An email tells you each time. You can still tell us that you think a take-back is wrong: write to support@connect.example from the account's email address.\n\n");
     expect(email.text).toContain("name this reference: account-123");
     expect(email.text).toContain("support@connect.example");
   });
@@ -255,7 +255,7 @@ describe("deleting an account: the sentences as areas, to the letter", () => {
     expect(earningsSentence(nothing, said)).toBeNull();
     expect(earningsSentence({ ...nothing, host: { members: 0, ready: [], waiting: [], payoutReady: true } }, said)).toBeNull();
     // Tom has earnings in two moneys (plans/182, part 12): each amount is written in each money by itself, the money
-    // of his price today first, and the collection charge has no figure.
+    // of his price today first, and the payout fee has no figure.
     const toms: WhatDeletingDoes = { ...nothing, host: { members: 0, ready: [{ currency: "usd", cents: 30000 }, { currency: "aud", cents: 12000 }], waiting: [{ currency: "aud", cents: 3116 }], payoutReady: true } };
     expect(earningsSentence(toms, said)).toBe(DELETE_WORDS.earnings("$300.00 + A$120.00", "A$31.16", true, true));
     expect(earningsSentence(toms, said)).toContain("$300.00 + A$120.00 ready and A$31.16 not ready yet.");
@@ -447,7 +447,7 @@ describe("the two emails of a deleted account, for the person who receives them"
       text: `Hi Ben,\n\nYou deleted your ${APP_NAME} account. It is closed, and nobody can sign in to it.\n\n${ended} Your photo is deleted.\n\n${money}\n\n${details}\n\n${end}`,
     });
     expect(deletedEmail({ name: "Maya", reference: "account-123", supportEmail: SUPPORT, photoDeleted: false, host: true }).text).toBe(
-      `Hi Maya,\n\nYou deleted your ${APP_NAME} account. It is closed, and nobody can sign in to it.\n\n${ended}\n\n${money}\n\nEarnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole. An email tells you each time. You can still tell us that you think a take-back is wrong: write to ${SUPPORT} from the account's email address.\n\n${details}\n\n${end}`,
+      `Hi Maya,\n\nYou deleted your ${APP_NAME} account. It is closed, and nobody can sign in to it.\n\n${ended}\n\n${money}\n\nEarnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole. An email tells you each time. You can still tell us that you think a take-back is wrong: write to ${SUPPORT} from the account's email address.\n\n${details}\n\n${end}`,
     );
   });
 

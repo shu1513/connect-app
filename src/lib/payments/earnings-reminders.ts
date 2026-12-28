@@ -4,7 +4,7 @@
  * earnings-reminder-rules.ts, the words in uncollected-words.ts.
  *
  * Who gets one: a person who hosts, with an open account, whose last sign of life is 30 days old
- * or older and less than 90, who has more than the collection charge ready at Connect (less cannot
+ * or older and less than 90, who has more than the payout fee ready at Connect (less cannot
  * be collected by her own press), and who has not switched "reminder emails" off. Only the shares
  * Connect holds for her count: the reminder says what waits "at Connect" and what Connect sends by
  * itself after 90 days, and money in an own Stripe account of hers (plans/78) is neither. It is a reminder

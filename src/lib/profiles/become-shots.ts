@@ -15,16 +15,15 @@
  * Sam's request shows the best rating there is, "★ 5.0 from 8 ratings" (the founder, 28 December 2026, in place of
  * "Rating: New"): the command gives him eight made-up hosts' five stars.
  *
- * Her earnings end under the button "Collect earnings" (the founder, 26 December 2026): the paragraph that stood
- * under it was cut out of the saved picture by hand, with the box's lower edge moved up. The command above was not
- * changed for it, so after a new picture of her earnings, cut whatever stands under the button out again.
+ * Her earnings end under the button "Collect earnings" (the founder, 26 December 2026): the command opens the row
+ * "Getting paid" and takes what the box shows under the button out of sight before it takes the picture.
  */
 export type BecomeShot = { file: string; width: number; height: number; alt: string };
 
 export const BECOME_SHOTS = {
   week: { file: "week.png", width: 750, height: 1078, alt: "Maya's calendar from 9 AM to 5 PM on three days, beginning today. The first day is open for calls from 2:00 PM to 4:00 PM, in green. The second is not open. The third is open from 10:00 AM to 1:00 PM." },
   request: { file: "request.png", width: 750, height: 519, alt: "A request from Sam, rated 5.0 from 8 ratings, for a call the day after tomorrow at 10:00 AM: 60 minutes, $100.00, to answer by tomorrow, with the buttons Accept, Decline and Propose another time." },
-  earnings: { file: "earnings.png", width: 750, height: 469, alt: "Maya's earnings after the call: ready to collect, $94.80 from 1 call. Less the 25-cent collection charge, $94.55 will be sent to her payout account. Under it the button Collect earnings." },
+  earnings: { file: "earnings.png", width: 750, height: 420, alt: "Maya's earnings after the call: ready to collect, $94.80 from 1 call. $94.55 to her Stripe account after the $0.25 payout fee. Under it the button Collect earnings." },
 } as const satisfies Record<string, BecomeShot>;
 
 /**

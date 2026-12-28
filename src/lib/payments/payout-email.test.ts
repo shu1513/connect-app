@@ -107,7 +107,7 @@ describe("the two areas", () => {
 
   it("the sentences her earnings box already says, and the names inside a sentence, are read from the screens' own areas", () => {
     expect(PAYOUT_EMAIL_IN_ENGLISH.box.nothingConfirmed).toBe("Nothing is confirmed as sent yet.");
-    expect(PAYOUT_EMAIL_IN_ENGLISH.box.nothingSent).toBe("Nothing was sent, and no collection charge was taken.");
+    expect(PAYOUT_EMAIL_IN_ENGLISH.box.nothingSent).toBe("Nothing was sent, and no payout fee was taken.");
     expect(PAYOUT_EMAIL_IN_ENGLISH.names).toEqual({
       collect: { said: "Collect earnings", english: "Collect earnings" },
       earnings: { said: "My earnings", english: "My earnings" },
@@ -116,7 +116,7 @@ describe("the two areas", () => {
     });
     // No second copy of any of them stands in the two areas.
     const own = [...sentencesOf(PAYOUT_EMAIL), ...sentencesOf(PAYOUT_EMAIL_TERMS)].map((one) => one.english);
-    for (const elsewhere of ["Nothing is confirmed as sent yet.", "Nothing was sent, and no collection charge was taken.", "Collect earnings", "My earnings", "Getting paid", "Update its bank details at Stripe"]) {
+    for (const elsewhere of ["Nothing is confirmed as sent yet.", "Nothing was sent, and no payout fee was taken.", "Collect earnings", "My earnings", "Getting paid", "Update its bank details at Stripe"]) {
       for (const sentence of own) expect(sentence, elsewhere).not.toContain(elsewhere);
     }
   });
@@ -135,12 +135,12 @@ describe("an English receiver's email is to the letter what it was", () => {
     expect(uncollectedWords({ ...nothing, sent: "$12.38", charge: "$0.25", notSent: "$12.38", checking: "$12.38", checkingCharge: "$0.25", abroad: true })).toEqual({
       subject: "We sent you your earnings: $12.38",
       text: [
-        `You have not used your ${APP_NAME} account for 90 days. When that happens, we send the earnings that are ready to your payout account ourselves, less the usual collection charge of 25 cents (the Host Agreement, section 7.7).`,
+        `You have not used your ${APP_NAME} account for 90 days. When that happens, we send the earnings that are ready to your payout account ourselves, less the usual payout fee of 25 cents (the Host Agreement, section 7.7).`,
         "",
         "Sent to your Stripe payout account: $12.38, in US dollars.",
-        "The collection charge that was taken: $0.25. The amount above is what was sent after it.",
+        "The payout fee that was taken: $0.25. The amount above is what was sent after it.",
         "Not sent in this collection: $12.38.",
-        "Still being checked: $12.38, with a collection charge of $0.25. We have no clear answer from Stripe for it yet. If it went through, it is in your Stripe payout account.",
+        "Still being checked: $12.38, with a payout fee of $0.25. We have no clear answer from Stripe for it yet. If it went through, it is in your Stripe payout account.",
         "If you have not used your account by then, we try again in about 30 days.",
         '"My earnings" on your Hosting page shows what is yours to collect now.',
         "",
@@ -160,7 +160,7 @@ describe("an English receiver's email is to the letter what it was", () => {
         "",
         "Nothing is confirmed as sent yet.",
         "Not sent in this collection: $29.36.",
-        "Still being checked: a collection charge of $0.20. We do not know yet whether it is taken.",
+        "Still being checked: a payout fee of $0.20. We do not know yet whether it is taken.",
         "We try again by ourselves. You do not need to do anything.",
         "",
         "—",
@@ -173,11 +173,11 @@ describe("an English receiver's email is to the letter what it was", () => {
   it("a host paid in her own name: what is still being checked is on its way to her bank", () => {
     expect(uncollectedWords({ ...nothing, checking: "US$18.72", checkingCharge: "US$0.25", notSent: "US$1.00", ownAccount: true }).text).toBe(
       [
-        "Some of your earnings had waited in your Stripe account for 75 days. Stripe does not keep money there for more than 90 days. When that happens, we have the earnings that are ready paid to your bank ourselves, less the usual collection charge.",
+        "Some of your earnings had waited in your Stripe account for 75 days. Stripe does not keep money there for more than 90 days. When that happens, we have the earnings that are ready paid to your bank ourselves, less the usual payout fee.",
         "",
         "Nothing is confirmed as sent yet.",
         "Not sent in this collection: US$1.00.",
-        "Still being checked: US$18.72, with a collection charge of US$0.25. We have no clear answer from Stripe for it yet. If it went through, it is on its way to your bank.",
+        "Still being checked: US$18.72, with a payout fee of US$0.25. We have no clear answer from Stripe for it yet. If it went through, it is on its way to your bank.",
         "We try again by ourselves, about once a day.",
         '"My earnings" on your Hosting page shows what is yours to collect now.',
         "",
@@ -190,7 +190,7 @@ describe("an English receiver's email is to the letter what it was", () => {
     expect(couldNotSendWords({ amount: "$40.00", reason: "not_ready" })).toEqual({
       subject: "We could not send you your earnings",
       text: [
-        `You have $40.00 waiting at ${APP_NAME}. You have not used your account for 90 days, so we tried to send it to your payout account ourselves, less the usual collection charge of 25 cents. It could not be sent, and nothing was taken.`,
+        `You have $40.00 waiting at ${APP_NAME}. You have not used your account for 90 days, so we tried to send it to your payout account ourselves, less the usual payout fee of 25 cents. It could not be sent, and nothing was taken.`,
         "",
         "Your payout account at Stripe, the company that pays your bank, is not ready.",
         "",
@@ -349,7 +349,7 @@ describe("the same emails for a German receiver (made-up translations, sentences
     expect(payoutCameBackWords({ amount: "$1.00", failureCode: "no_account", supportEmail: "s@e.example" }, GERMAN).text).toContain("Stripe nennt als Grund: the bank could not find an account with these details.");
     // Only the labels are translated, the sentences she relies on are held back: the button keeps its English name inside them.
     const held: PayoutEmailSaid = { ...GERMAN, terms: PAYOUT_EMAIL_TERMS, email: PAYOUT_EMAIL };
-    expect(uncollectedWords({ ...nothing, notSent: "$1.00" }, held)).toEqual({ ...uncollectedWords({ ...nothing, notSent: "$1.00" }), text: uncollectedWords({ ...nothing, notSent: "$1.00" }).text.replace("Nothing was sent, and no collection charge was taken.", "Nichts wurde gesendet und keine Gebühr abgezogen.") });
+    expect(uncollectedWords({ ...nothing, notSent: "$1.00" }, held)).toEqual({ ...uncollectedWords({ ...nothing, notSent: "$1.00" }), text: uncollectedWords({ ...nothing, notSent: "$1.00" }).text.replace("Nothing was sent, and no payout fee was taken.", "Nichts wurde gesendet und keine Gebühr abgezogen.") });
     expect(cameBackWords({ amount: "A$1.00" }, held)).toEqual(cameBackWords({ amount: "A$1.00" }));
     // A test server that marks what waits shows the mark around the whole sentence, with the English name inside.
     const marked: PayoutEmailSaid = { ...GERMAN, terms: translated(PAYOUT_EMAIL_TERMS, {}, true) };

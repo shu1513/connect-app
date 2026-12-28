@@ -32,7 +32,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
       `Collect once every 24 hours. The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. Each collection costs 25 cents, which is Stripe's charge.`,
     );
     expect(EARNINGS_WORDS.rulesAbroad).toBe("Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.");
-    expect(TERMS.tooLittle).toBe("That is not more than the 25-cent collection charge, so there is nothing to collect yet.");
+    expect(TERMS.tooLittle).toBe("That is not more than the 25-cent payout fee, so there is nothing to collect yet.");
     expect(TERMS.payoutNotReady).toBe("Your payout account at Stripe is not ready yet (see above). Once it is, you can collect this.");
     expect([drawn(TERMS.collectAgain), TERMS.collectButton, drawn(BOX.lastHead)]).toEqual(["You can collect again from [t].", "Collect earnings", "My last collection, on [t]:"]);
     expect([drawn(BOX.call), drawn(BOX.callAdded), BOX.expired, drawn(BOX.expiredTo), BOX.from.expired]).toEqual(["Call on [t]", "Call on [t] (added time)", "Expired member time", "Expired member time, month to [t]", "expired member time"]);
@@ -60,14 +60,14 @@ describe("a host's earnings, as the website and the app both say them", () => {
 
   it("what a press answers on the website, to the letter", () => {
     expect(TERMS.accepted).toBe('Your collection was accepted. What was sent is shown under "Getting paid".');
-    expect(EARNINGS_IN_ENGLISH.refused(COLLECT_REFUSALS.tooSoon)).toBe("Earnings were already collected in the last 24 hours. Nothing was sent and no charge was taken.");
+    expect(EARNINGS_IN_ENGLISH.refused(COLLECT_REFUSALS.tooSoon)).toBe("Earnings were already collected in the last 24 hours. Nothing was sent and no payout fee was taken.");
     expect(TERMS.notConfirmed).toBe('We could not confirm what happened. Look under "Getting paid": if a collection is shown there, it was made and you do not need to press again.');
     expect(COLLECT_REFUSALS).toEqual({
       payout: "The payout account at Stripe is not ready yet, so nothing can be collected.",
       tooSoon: "Earnings were already collected in the last 24 hours.",
       nothing: "Nothing is ready to collect right now.",
-      tooLittle: "What is ready is not more than the 25-cent collection charge, so there is nothing to collect yet.",
-      tooLittleForCharge: "What is ready is not more than the collection charge, so there is nothing to collect yet.",
+      tooLittle: "What is ready is not more than the 25-cent payout fee, so there is nothing to collect yet.",
+      tooLittleForCharge: "What is ready is not more than the payout fee, so there is nothing to collect yet.",
       changed: "What is ready has changed since this page was opened. Please look at the new amounts and press again.",
       notAvailable: "Stripe has not made all of this money available yet. Please try again in a few hours.",
       belowBankMinimum: "What is ready is less than the smallest amount Stripe pays to a bank in your country, so there is nothing to collect yet.",
@@ -78,15 +78,15 @@ describe("a host's earnings, as the website and the app both say them", () => {
 
   it("a host whose payments are in her own money reads each amount once, and the exact charge (plans/182, part 9)", () => {
     // Beside the button: nothing is "about", and no amount stands a second time in another money.
-    expect(EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: "A$76.78", charge: "A$0.45", paid: "A$76.33" })).toBe("A$76.78, less the A$0.45 collection charge: A$76.33 will be paid to your bank from your own Stripe account.");
+    expect(EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: "A$76.78", charge: "A$0.45", paid: "A$76.33" })).toBe("A$76.78, less the A$0.45 payout fee: A$76.33 will be paid to your bank from your own Stripe account.");
     // Money is missing in her Stripe account after a take-back: what her bank is paid is less by it, and that is said.
     expect(EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: "A$100.00", charge: "A$0.50", paid: "A$79.50", kept: "A$20.00" })).toBe(
-      "A$100.00, less the A$0.50 collection charge: A$79.50 will be paid to your bank from your own Stripe account. A further A$20.00 of these earnings covers money that was taken back from your Stripe account.",
+      "A$100.00, less the A$0.50 payout fee: A$79.50 will be paid to your bank from your own Stripe account. A further A$20.00 of these earnings covers money that was taken back from your Stripe account.",
     );
     expect(EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: "A$76.78", charge: "A$0.45", paid: "A$76.33", kept: null })).toBe(EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: "A$76.78", charge: "A$0.45", paid: "A$76.33" }));
     // Too little to collect: the 25 cents are named for US dollars only, since her charge grows with the amount.
-    expect(EARNINGS_IN_ENGLISH.tooLittle("usd")).toBe("That is not more than the 25-cent collection charge, so there is nothing to collect yet.");
-    expect(EARNINGS_IN_ENGLISH.tooLittle("aud")).toBe("That is not more than the collection charge, so there is nothing to collect yet.");
+    expect(EARNINGS_IN_ENGLISH.tooLittle("usd")).toBe("That is not more than the 25-cent payout fee, so there is nothing to collect yet.");
+    expect(EARNINGS_IN_ENGLISH.tooLittle("aud")).toBe("That is not more than the payout fee, so there is nothing to collect yet.");
     // The paragraph about her own money: nothing is exchanged.
     expect(EARNINGS_IN_ENGLISH.rulesAbroad(true, true, true)).toBe(TERMS.rulesOwnMoney);
     expect(EARNINGS_IN_ENGLISH.rulesAbroad(true, true, false)).toBe(TERMS.rulesOwnAccount);
@@ -96,11 +96,11 @@ describe("a host's earnings, as the website and the app both say them", () => {
     // Her last collection: what her bank was paid, once.
     const money = (cents: number) => `A$${(cents / 100).toFixed(2)}`;
     const last = { sentCents: 7633, feeCents: 45, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host", paidOwn: "A$76.33", oneMoney: true };
-    expect(EARNINGS_IN_ENGLISH.last(last, money)).toBe("A$76.33 paid to your bank from your own Stripe account, after the A$0.45 collection charge.");
+    expect(EARNINGS_IN_ENGLISH.last(last, money)).toBe("A$76.33 paid to your bank from your own Stripe account, after the A$0.45 payout fee.");
     // With a part kept for money that was taken back, the two amounts are not added up a second time.
-    expect(EARNINGS_IN_ENGLISH.last({ ...last, paidOwn: "A$50.00", keptOwn: "A$26.33" }, money)).toBe("A$50.00 paid to your bank from your own Stripe account, after the A$0.45 collection charge. A further A$26.33 of these earnings covered money that had been taken back from your Stripe account.");
+    expect(EARNINGS_IN_ENGLISH.last({ ...last, paidOwn: "A$50.00", keptOwn: "A$26.33" }, money)).toBe("A$50.00 paid to your bank from your own Stripe account, after the A$0.45 payout fee. A further A$26.33 of these earnings covered money that had been taken back from your Stripe account.");
     // A US-dollar payment for a host in Sydney still says both moneys, as it always did.
-    expect(EARNINGS_IN_ENGLISH.last({ ...last, sentCents: 5591, feeCents: 25, paidOwn: "A$84.55", oneMoney: false }, (cents) => `$${(cents / 100).toFixed(2)}`)).toBe("A$84.55 paid to your bank from your own Stripe account ($55.91, after the $0.25 collection charge).");
+    expect(EARNINGS_IN_ENGLISH.last({ ...last, sentCents: 5591, feeCents: 25, paidOwn: "A$84.55", oneMoney: false }, (cents) => `$${(cents / 100).toFixed(2)}`)).toBe("A$84.55 paid to your bank from your own Stripe account ($55.91, after the $0.25 payout fee).");
   });
 
   it("the sentences made around an amount", () => {
@@ -111,24 +111,24 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(fromWords(["1 call"])).toBe(" (from 1 call)");
     expect(fromWords(["2 calls", "expired member time"])).toBe(" (from 2 calls and expired member time)");
     expect(fromWords(["2 calls", "expired member time", "other earnings"])).toBe(" (from 2 calls, expired member time and other earnings)");
-    expect(collectWords({ ready: "$29.36", charge: "$0.25", sent: "$29.11", abroad: false })).toBe("$29.11 to your Stripe account after the $0.25 collection charge.");
-    expect(collectWords({ ready: "$29.36", charge: "$0.25", sent: "$29.11", abroad: true })).toBe("$29.11 to your Stripe account after the $0.25 collection charge. Stripe then pays your bank in your own money, at its exchange rate of that moment.");
+    expect(collectWords({ ready: "$29.36", charge: "$0.25", sent: "$29.11", abroad: false })).toBe("$29.11 to your Stripe account after the $0.25 payout fee.");
+    expect(collectWords({ ready: "$29.36", charge: "$0.25", sent: "$29.11", abroad: true })).toBe("$29.11 to your Stripe account after the $0.25 payout fee. Stripe then pays your bank in your own money, at its exchange rate of that moment.");
   });
 
   it("the last collection, in every case", () => {
-    expect(lastCollectionWords(collection({ sentCents: 2911, feeCents: 25 }), money)).toBe("$29.11 sent to your Stripe payout account, after the $0.25 collection charge.");
+    expect(lastCollectionWords(collection({ sentCents: 2911, feeCents: 25 }), money)).toBe("$29.11 sent to your Stripe payout account, after the $0.25 payout fee.");
     expect(lastCollectionWords(collection({ sentCents: 10 }), money)).toBe("$0.10 sent to your Stripe payout account.");
     // The charge took the whole of a tiny share: nothing was sent for it, and the charge is still said.
-    expect(lastCollectionWords(collection({ feeCents: 19 }), money)).toBe("$0.00 sent to your Stripe payout account, after the $0.19 collection charge.");
+    expect(lastCollectionWords(collection({ feeCents: 19 }), money)).toBe("$0.00 sent to your Stripe payout account, after the $0.19 payout fee.");
     expect(lastCollectionWords(collection({ unanswered: 1, checkingCents: 1213, checkingFeeCents: 25 }), money)).toBe("Nothing is confirmed as sent yet. $12.13 is being checked. You do not need to press again.");
     // One that Connect started: she did not press, so nothing is said about pressing.
     expect(lastCollectionWords(collection({ unanswered: 1, checkingCents: 1213, checkingFeeCents: 25, startedAs: "helper" }), money)).toBe("Nothing is confirmed as sent yet. $12.13 is being checked.");
-    expect(lastCollectionWords(collection({ refusedCents: 1238 }), money)).toBe("Nothing was sent, and no collection charge was taken. $12.38 was not sent in this collection.");
+    expect(lastCollectionWords(collection({ refusedCents: 1238 }), money)).toBe("Nothing was sent, and no payout fee was taken. $12.38 was not sent in this collection.");
     // Only the share that carries the charge has no answer yet.
-    expect(lastCollectionWords(collection({ sentCents: 1238, unanswered: 1, checkingFeeCents: 19 }), money)).toBe("$12.38 sent to your Stripe payout account. The collection charge of $0.19 is still being checked.");
-    expect(lastCollectionWords(collection({ unanswered: 1, checkingFeeCents: 19 }), money)).toBe("Nothing is confirmed as sent yet. The collection charge of $0.19 is still being checked.");
+    expect(lastCollectionWords(collection({ sentCents: 1238, unanswered: 1, checkingFeeCents: 19 }), money)).toBe("$12.38 sent to your Stripe payout account. The payout fee of $0.19 is still being checked.");
+    expect(lastCollectionWords(collection({ unanswered: 1, checkingFeeCents: 19 }), money)).toBe("Nothing is confirmed as sent yet. The payout fee of $0.19 is still being checked.");
     expect(lastCollectionWords(collection({ sentCents: 1213, feeCents: 25, unanswered: 1, checkingCents: 500, refusedCents: 1238 }), money)).toBe(
-      "$12.13 sent to your Stripe payout account, after the $0.25 collection charge. $5.00 is being checked. You do not need to press again. $12.38 was not sent in this collection.",
+      "$12.13 sent to your Stripe payout account, after the $0.25 payout fee. $5.00 is being checked. You do not need to press again. $12.38 was not sent in this collection.",
     );
   });
 
@@ -180,15 +180,15 @@ describe("a host's earnings, as the website and the app both say them", () => {
     // (The page asks for it by her price's money, plans/182, part 9: her own money gets the paragraph without an exchange.)
     expect(page).toContain('profile.priceCurrency !== "usd", moneysShown(uncollected))');
     // The second half of piece 2d: the sentence beside her button, the one under the box, and her last collection.
-    expect(collectWordsOwnAccount({ ready: "$56.16 (A$84.93)", charge: "$0.25", chargeOwn: "A$0.38", paidOwn: "A$84.55" })).toBe("$56.16 (A$84.93), less the $0.25 collection charge (about A$0.38): about A$84.55 will be paid to your bank from your own Stripe account.");
+    expect(collectWordsOwnAccount({ ready: "$56.16 (A$84.93)", charge: "$0.25", chargeOwn: "A$0.38", paidOwn: "A$84.55" })).toBe("$56.16 (A$84.93), less the $0.25 payout fee (about A$0.38): about A$84.55 will be paid to your bank from your own Stripe account.");
     expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("said.collectOwnAccount(");
     const usd = (cents: number) => "$" + (cents / 100).toFixed(2);
     const paid = { sentCents: 5591, feeCents: 25, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host" };
-    expect(lastCollectionWords({ ...paid, paidOwn: "A$84.55" }, usd)).toBe("A$84.55 paid to your bank from your own Stripe account ($55.91, after the $0.25 collection charge).");
-    expect(lastCollectionWords({ ...paid, paidOwn: null }, usd)).toBe("$55.91 sent to your Stripe payout account, after the $0.25 collection charge.");
+    expect(lastCollectionWords({ ...paid, paidOwn: "A$84.55" }, usd)).toBe("A$84.55 paid to your bank from your own Stripe account ($55.91, after the $0.25 payout fee).");
+    expect(lastCollectionWords({ ...paid, paidOwn: null }, usd)).toBe("$55.91 sent to your Stripe payout account, after the $0.25 payout fee.");
     // Money had been taken back from her Stripe account before (plans/78, part 3a): these earnings covered it first.
     expect(lastCollectionWords({ ...paid, paidOwn: "A$56.54", keptOwn: "A$28.01" }, usd)).toBe(
-      "A$56.54 paid to your bank from your own Stripe account, after the $0.25 collection charge. A further A$28.01 of these earnings covered money that had been taken back from your Stripe account. Together that is $55.91.",
+      "A$56.54 paid to your bank from your own Stripe account, after the $0.25 payout fee. A further A$28.01 of these earnings covered money that had been taken back from your Stripe account. Together that is $55.91.",
     );
     // While a share of the collection has no answer yet, the dollars of both parts are not all counted: not said.
     expect(lastCollectionWords({ ...paid, paidOwn: "A$56.54", keptOwn: "A$28.01", checkingCents: 1200 }, usd)).toContain("taken back from your Stripe account. $12.00 is being checked.");
@@ -205,7 +205,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(gone).not.toContain("Collect earnings");
     // Everything filled what was missing: no payment to the bank is claimed.
     expect(lastCollectionWords({ ...paid, paidOwn: "A$0.00", keptOwn: "A$84.55", nothingToBank: true }, usd)).toBe(
-      "Nothing went to your bank this time: A$84.55 of these earnings covered money that had been taken back from your Stripe account, after the $0.25 collection charge. That is $55.91.",
+      "Nothing went to your bank this time: A$84.55 of these earnings covered money that had been taken back from your Stripe account, after the $0.25 payout fee. That is $55.91.",
     );
     expect(COLLECT_REFUSALS.notAvailable).toBe("Stripe has not made all of this money available yet. Please try again in a few hours.");
     expect(earningsRules(feeWordsViewFor("AU"))).toContain(`on the month's payment. The fee is 5.65% plus 20 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 3.65% plus 20 cents.`);

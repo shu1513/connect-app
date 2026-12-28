@@ -439,7 +439,7 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n2. A share that paid a collection charge; the host objects; the founder answers, then calls it off");
+    console.log("\n2. A share that paid a payout fee; the host objects; the founder answers, then calls it off");
     {
       const paid = await charged(host, await person("customer"), CARD);
       const sent = await collect(paid.payment.id, 100);

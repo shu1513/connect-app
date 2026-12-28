@@ -511,7 +511,7 @@ function ContributionRow({ row, master }: { row: FounderRow; master: boolean }) 
   // The line of the 30-day rule is 1,000 of each money by itself (plans/182, part 8).
   const overLine = payment.currency === "usd" ? "$1,000" : "1,000";
   // What her share would lose if everything that can still be refunded were, and never more than was sent to her
-  // (the collection charge came off it): the most she can come to owe for it.
+  // (the payout fee came off it): the most she can come to owe for it.
   const wasSent = share?.transferCents ?? 0;
   const owesAtMost =
     share && share.chargedCents !== null && share.originalHostShareCents !== null

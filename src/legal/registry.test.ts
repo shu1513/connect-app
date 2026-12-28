@@ -71,17 +71,22 @@ describe("the list of legal documents", () => {
   // part 1, the Service decides the money of a call reported as taken by someone else: sections 7.4 and 8.3; the
   // one of 26 December, plans/181, part 2, no box is ticked for the agreement: section 1.3; the one of 28 December,
   // plans/182, part 14, a host's own currency: sections 6.1, 6.3, 7.2, 7.5, 10.5, 10.8 and 21, where 21.8b gives the
-  // collection charge for earnings in another currency than US dollars.)
-  it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the collection charge", () => {
+  // payout fee for earnings in another currency than US dollars.)
+  it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the payout fee", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
     expect(newest.version).toBe("2026-12-28");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
-    expect(section).toContain("we send what is ready to your payout account ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
-    expect(section).toContain("If your account is closed, by you or by us, we send what is due to your payout account as it becomes ready, less the collection charge of 25 cents for each send (section 6.4). 25 cents or less is sent whole.");
+    expect(section).toContain("we send what is ready to your payout account ourselves, less the payout fee of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
+    expect(section).toContain("If your account is closed, by you or by us, we send what is due to your payout account as it becomes ready, less the payout fee of 25 cents for each send (section 6.4). 25 cents or less is sent whole.");
     expect(text).toContain("We keep the same 25 cents each time we send your earnings for you: after 90 days without a sign of life, or once your account is closed, by you or by us (section 7.7). If 25 cents or less is all that is ready in a closed account, we send it whole and keep nothing.");
     expect(text).toContain("and 25 cents each time you collect your earnings, or we send them for you: after 90 days without a sign of life from you, or once your account is closed, by you or by us.");
     expect(text).not.toContain("without the collection charge");
+    expect(text).not.toContain("without the payout fee");
+    // The founder, 28 December 2026: the charge is named "payout fee" ("collection charge" sounds like collecting a
+    // debt). This draft had not been online, so it was corrected in place; the versions before keep the old name.
+    expect(text).not.toContain("collection charge");
+    expect(text).toContain("6.4 **The payout fee.** Each time you collect your earnings we keep 25 cents, which covers what sending the money costs.");
   });
 
   // The founder's decision of 9 December 2026 ("make it explicit"): the Host Agreement uses the word "self-employed",
@@ -846,12 +851,12 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
     expect(host).toContain("you set a new price in US dollars with the change; without one the change is not made.");
     expect(host).toContain("keep their currency and their price: they are charged in it and paid into the Stripe account of the country you left");
     for (const pointer of [
-      "Where your prices are in your own country's currency, section 21.8b gives your fee and your collection charge.",
+      "Where your prices are in your own country's currency, section 21.8b gives your fee and your payout fee.",
       "and section 21.8b what applies to a payment in a host's own currency.",
       "(for a payment in your own currency nothing is exchanged: section 21.8b)",
       "Section 21.8b gives the fee for a price in your own currency.",
       "Section 21.8b gives the fee of a tip in your own currency.",
-      "Section 21.8b gives the collection charge for earnings in your own currency.",
+      "Section 21.8b gives the payout fee for earnings in your own currency.",
       "For a payment in your own currency, section 21.8b applies in place of this section.",
       "Section 21.8b says what else a change of country does where your prices are in your own currency.",
       "(section 10.8 says what applies if your prices are later in another currency)",
@@ -891,7 +896,7 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
     const limits = priceLimitsOf("aud");
     expect([limits.payoutFeeBps, limits.payoutFeeCents, collectionChargeOf(7530, "aud")]).toEqual([25, 25, 44]);
     expect(host).toContain("in Australian dollars 0.25% of what you collect, rounded up to a whole cent, plus 25 Australian cents (collecting A$75.30 costs 44 Australian cents).");
-    expect(host).toContain("Nothing is collected or sent while what is ready is not more than the charge; in a closed account such an amount is sent whole.");
+    expect(host).toContain("Nothing is collected or sent while what is ready is not more than the payout fee; in a closed account such an amount is sent whole.");
     // The fixed amounts: the same numbers as in US dollars.
     const dollars = priceLimitsOf("usd");
     expect([limits.minChargeCents, limits.highestTopPricePer15Cents]).toEqual([dollars.minChargeCents, dollars.highestTopPricePer15Cents]);
@@ -924,7 +929,8 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
       return [old.filter((line) => !now.includes(line)).length, now.filter((line) => !old.includes(line)).length];
     };
     expect(changed("payment-terms")).toEqual([11, 49]);
-    expect(changed("host-agreement")).toEqual([15, 97]);
+    // (Seven lines of each more than the change itself: the lines where "collection charge" became "payout fee".)
+    expect(changed("host-agreement")).toEqual([22, 104]);
     // No clause number stands twice.
     for (const name of ["payment-terms", "host-agreement"] as const) {
       const numbers = [...textOf(name, "2026-12-28")!.matchAll(/^(?:\*\*)?(\d+a?\.\d+[a-z]?) \*\*/gm)].map((found) => found[1]);

@@ -51,7 +51,7 @@ export const TIP_FOUNDER_WORDS = {
   hostHeld: "It is held on the customer's card and taken on <when></when>. Until then they can cancel it. A payment fee of {fee} comes out of it, and {reaches} is the host's.",
   hostShare: "The host's share: {amount}.",
   sent: "{amount} was sent to her.",
-  sentAfter: "{amount} was sent to her, after {charge} of the collection charge.",
+  sentAfter: "{amount} was sent to her, after {charge} of the payout fee.",
   among: "It is among her earnings; the earliest day to collect it is <when></when>.",
   hostProblem: "Something about this payment needs a look by {app}. Nothing has been written for the host yet.",
 } as const;

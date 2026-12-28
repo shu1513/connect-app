@@ -30,7 +30,7 @@
  *      (plans/127-paid-by-hand.md): the month is finished and the host can collect it; a pay-back whose money
  *      was never taken out of the host's account cannot be closed by hand (pretended: its mark is taken away);
  *  12. a month paid with Stripe's test card whose money is available at once is collected for real:
- *      one payment to the host's bank, less the collection charge; time given back just before
+ *      one payment to the host's bank, less the payout fee; time given back just before
  *      opens the month again and makes the collection wait; after collecting, nothing is given back.
  *
  *  10. (once per run) a pay-back that fails at the member's bank is owed again, and the next try
@@ -628,7 +628,7 @@ async function main() {
         { settled12, refunded: own12.refundedCents, month: (await M(fifth.monthId)).status, pressed },
       );
       check(
-        `${country}: 5c: Stripe made one payment to the host's bank for what is the host's of that month, less the 25-cent collection charge, in ${test.currency}; the month's payment is sent, and exactly that left the host's Stripe account`,
+        `${country}: 5c: Stripe made one payment to the host's bank for what is the host's of that month, less the 25-cent payout fee, in ${test.currency}; the month's payment is sent, and exactly that left the host's Stripe account`,
         paid.length === 1 && paid[0].currency === test.currency && paid[0].amount === (own12.hostNetAmount ?? 0) - chargeOwn && made?.ownFeeAmount === chargeOwn && chargeOwn > 0 && sent12.transferStatus === "sent" && before12 - (await inAccount()) === own12.hostNetAmount,
         { payouts: paid.map((one) => one.amount), net: own12.hostNetAmount, chargeOwn, taken: made?.ownFeeAmount, status: sent12.transferStatus, left: before12 - (await inAccount()) },
       );

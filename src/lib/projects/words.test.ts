@@ -136,7 +136,7 @@ describe("the sentences of a host's project pages", () => {
     // What a contribution's payment shares with a tip's is the tip's sentence: each stands once.
     const tip = AREAS.tip;
     expect([tip.letGo, tip.refund, tip.giveBack, drawn(tip.taken, { amount: "$25.00" }), say(tip.hostShare, { amount: "$23.60" }, "en")]).toEqual(["Let it go", "Refund", "Give back, in dollars", "$25.00 was taken on [t].", "My share: $23.60."]);
-    expect([say(tip.sent, { amount: "$23.35" }, "en"), say(tip.sentAfter, { amount: "$23.35", charge: "$0.25" }, "en")]).toEqual(["$23.35 was sent to you.", "$23.35 was sent to you, after $0.25 of the collection charge."]);
+    expect([say(tip.sent, { amount: "$23.35" }, "en"), say(tip.sentAfter, { amount: "$23.35", charge: "$0.25" }, "en")]).toEqual(["$23.35 was sent to you.", "$23.35 was sent to you, after $0.25 of the payout fee."]);
   });
 
   it("what a step answers with", () => {

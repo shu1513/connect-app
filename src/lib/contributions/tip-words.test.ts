@@ -68,9 +68,9 @@ const PINNED = {
   hostTaken: "The money was taken on <when></when>.",
   hostShare: "My share: {amount}.",
   collected: "{amount} was collected.",
-  collectedAfter: "{amount} was collected, after {charge} of the collection charge.",
+  collectedAfter: "{amount} was collected, after {charge} of the payout fee.",
   sent: "{amount} was sent to you.",
-  sentAfter: "{amount} was sent to you, after {charge} of the collection charge.",
+  sentAfter: "{amount} was sent to you, after {charge} of the payout fee.",
   among: "It is among your earnings; the earliest day to collect it is <when></when>.",
   hostProblem: "Something about this payment needs a look by {app}. Nothing has been written for you yet.",
   hostTakenCancelled: "It had been cancelled before, so all of it goes back to the customer.",
@@ -190,7 +190,7 @@ function lineBefore(facts: TipLineFacts): { title: string; paragraphs: string[];
     let said = `The money was taken on ${time(facts.takenAt)}.` + " ";
     if (share) {
       said += `${role === "host" ? "My share" : "The host's share"}: ${formatMoney(share.cents)}.` + " ";
-      if (share.sent) said += `${formatMoney(share.transferCents)} ${share.ownAccount ? "was collected" : `was sent to ${role === "host" ? "you" : "her"}`}` + (share.payoutFeeCents > 0 ? `, after ${formatMoney(share.payoutFeeCents)} of the collection charge` : "") + ".";
+      if (share.sent) said += `${formatMoney(share.transferCents)} ${share.ownAccount ? "was collected" : `was sent to ${role === "host" ? "you" : "her"}`}` + (share.payoutFeeCents > 0 ? `, after ${formatMoney(share.payoutFeeCents)} of the payout fee` : "") + ".";
       else if (share.cents > 0 && !disputed && share.dueAt) said += `It is among ${role === "host" ? "your" : "her"} earnings; the earliest day to collect it is ${time(share.dueAt)}.`;
     } else if (facts.problem) said += `Something about this payment needs a look by ${APP_NAME}. Nothing has been written for ` + (role === "host" ? "you" : "the host") + " yet.";
     else said += "It had been cancelled before, so all of it goes back to the customer.";
@@ -212,7 +212,7 @@ const TAKE_AT = "2026-12-27T18:00:00.000Z";
 const TAKEN_AT = "2026-12-24T09:30:00.000Z";
 const DUE_AT = "2026-12-31T09:30:00.000Z";
 
-/** Every share a tip's line can meet: none, and one that was sent or not, collected by herself or not, with a collection charge or not, with something left or not, with a day or not. */
+/** Every share a tip's line can meet: none, and one that was sent or not, collected by herself or not, with a payout fee or not, with something left or not, with a day or not. */
 function everyShare(): TipLineFacts["share"][] {
   const all: TipLineFacts["share"][] = [null];
   for (const sent of [false, true]) for (const ownAccount of [false, true]) for (const payoutFeeCents of [0, 25]) for (const cents of [0, 455]) for (const dueAt of [null, DUE_AT]) all.push({ cents, sent, transferCents: Math.max(0, cents - payoutFeeCents), ownAccount, payoutFeeCents, dueAt });
@@ -452,7 +452,7 @@ describe("the line of a tip on the call's results (the area \"tip\")", () => {
     expect(tipLineWords(ENGLISH_TIP, taken).paragraphs.map(read)).toEqual([`$5.00 was taken on ⟨${TAKEN_AT}⟩. A payment fee of $0.45 came out of it. $2.50 of it was paid back to your card.`]);
     const host = tipLineWords(ENGLISH_TIP, { ...taken, role: "host", otherName: "Cara" });
     expect(host.title).toBe("A tip of $5.00 from Cara");
-    expect(host.paragraphs.map(read)).toEqual([`The money was taken on ⟨${TAKEN_AT}⟩. My share: $4.55. $4.30 was sent to you, after $0.25 of the collection charge.`, "$2.50 was paid back to the customer."]);
+    expect(host.paragraphs.map(read)).toEqual([`The money was taken on ⟨${TAKEN_AT}⟩. My share: $4.55. $4.30 was sent to you, after $0.25 of the payout fee.`, "$2.50 was paid back to the customer."]);
     expect(host.link).toBeNull();
   });
 
@@ -466,7 +466,7 @@ describe("the line of a tip on the call's results (the area \"tip\")", () => {
     expect(tipLineWords(ENGLISH_TIP, taken).paragraphs.map(read)).toEqual([`A$10.00 was taken on ⟨${TAKEN_AT}⟩. A payment fee of A$0.47 came out of it. A$2.50 of it was paid back to your card. A$1.00 is on its way back to your card.`]);
     const host = tipLineWords(ENGLISH_TIP, { ...taken, role: "host", otherName: "Sam" });
     expect(host.title).toBe("A tip of A$10.00 from Sam");
-    expect(host.paragraphs.map(read)).toEqual([`The money was taken on ⟨${TAKEN_AT}⟩. My share: A$9.53. A$9.28 was collected, after A$0.25 of the collection charge.`, "A$2.50 was paid back to the customer.", "A$1.00 is on its way back to the customer."]);
+    expect(host.paragraphs.map(read)).toEqual([`The money was taken on ⟨${TAKEN_AT}⟩. My share: A$9.53. A$9.28 was collected, after A$0.25 of the payout fee.`, "A$2.50 was paid back to the customer.", "A$1.00 is on its way back to the customer."]);
     const founder = tipLineWords(ENGLISH_TIP, { ...facts, role: "admin", otherName: "Sam" });
     expect(founder.title).toBe("A tip of A$10.00");
     expect(founder.paragraphs.map(read)).toEqual([`It is held on the customer's card and taken on ⟨${TAKE_AT}⟩. Until then they can cancel it. A payment fee of A$0.47 comes out of it, and A$9.53 is the host's.`]);

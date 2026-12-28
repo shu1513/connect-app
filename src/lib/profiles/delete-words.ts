@@ -109,13 +109,13 @@ export const DELETE_ACCOUNT_TERMS = {
   // happens to what she leaves (part 19b): the helper sends it by itself, whole; or, while her payout account is not
   // ready, nothing can be sent. `{ready}`, `{waiting}`: the two amounts.
   earningsReady:
-    'Earnings you have not collected: {ready} ready and {waiting} not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole.',
+    'Earnings you have not collected: {ready} ready and {waiting} not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole.',
   /**
    * `earningsReady` for a host with earnings in another money than US dollars (plans/182, part 12): there the
-   * collection charge is not 25 cents, so it is named without a figure.
+   * payout fee is not 25 cents, so it is named without a figure.
    */
   earningsReadyOther:
-    'Earnings you have not collected: {ready} ready and {waiting} not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual collection charge for each send. An amount no larger than the charge is sent whole.',
+    'Earnings you have not collected: {ready} ready and {waiting} not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee for each send. An amount no larger than the fee is sent whole.',
   earningsNotReady: 'Earnings you have not collected: {ready} ready and {waiting} not ready yet. Your payout account at Stripe is not ready, so nothing can be sent to you. Finish it first, under "Getting paid".',
 
   // ---- "Cancel within 14 days": the membership's own words come first (the areas "member-terms" and
@@ -234,7 +234,7 @@ export function deleteSaid(set: DeleteSet, language: Language) {
     signedOut: T.signedOut,
 
     // ---- A host's earnings she has not collected.
-    /** `otherMoney`: one of the two amounts holds another money than US dollars, so the collection charge is named without a figure. */
+    /** `otherMoney`: one of the two amounts holds another money than US dollars, so the payout fee is named without a figure. */
     earnings: (ready: string, waiting: string, payoutReady: boolean, otherMoney: boolean = false) => say(!payoutReady ? T.earningsNotReady : otherMoney ? T.earningsReadyOther : T.earningsReady, { ready, waiting }, language),
     toEarnings: set.myEarnings,
 
@@ -295,10 +295,10 @@ export const DELETING_EMAILS = {
   deletedMoney: "Deleting your account cancelled no money you owe and stopped no bank dispute. A payment made in the past can still be disputed by a customer's bank.",
   /** For a host only: what happens to earnings she left, with no amounts of hers, and how to object to a take-back now that she cannot sign in. */
   deletedHost:
-    "Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual collection charge of 25 cents for each send. 25 cents or less is sent whole. An email tells you each time. You can still tell us that you think a take-back is wrong: write to {supportEmail} from the account's email address.",
-  /** `deletedHost` for a host with earnings in another money than US dollars (plans/182, part 12): the collection charge without a figure. */
+    "Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole. An email tells you each time. You can still tell us that you think a take-back is wrong: write to {supportEmail} from the account's email address.",
+  /** `deletedHost` for a host with earnings in another money than US dollars (plans/182, part 12): the payout fee without a figure. */
   deletedHostOther:
-    "Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual collection charge for each send. An amount no larger than the charge is sent whole. An email tells you each time. You can still tell us that you think a take-back is wrong: write to {supportEmail} from the account's email address.",
+    "Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual payout fee for each send. An amount no larger than the fee is sent whole. An email tells you each time. You can still tell us that you think a take-back is wrong: write to {supportEmail} from the account's email address.",
   /** `{days}`: the promise (`WIPE_WITHIN_DAYS`). */
   deletedDetails:
     "Your details are removed within {days, plural, one {# day} other {# days}}. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. The same goes for a call with a refund request that still needs an answer or a report we have not closed. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept, with its emails, until that is over. A second email tells you when we have finished removing your details.",
@@ -348,7 +348,7 @@ export function deletedEmail(
     photoDeleted: boolean;
     /** They had a host profile. */
     host?: boolean;
-    /** A host with earnings in another money than US dollars: the collection charge is named without a figure (plans/182, part 12). */
+    /** A host with earnings in another money than US dollars: the payout fee is named without a figure (plans/182, part 12). */
     otherMoney?: boolean;
   },
   said: DeletingSaid = ENGLISH_DELETING,

@@ -18,7 +18,7 @@
  * Not here, because each stands once: "← Hosting" (the yearly statement's area), "Save" (the account page's),
  * "Remove" (the saved cards'), "Not found" (the public host page's), and the words a payment of a contribution
  * shares with a tip, which only the website says too (the area "tip"): "Let it go", "Refund", "Give back, in
- * dollars", "… was taken on …", "My share: …", "… was sent to you" with and without the collection charge. And
+ * dollars", "… was taken on …", "My share: …", "… was sent to you" with and without the payout fee. And
  * "This monthly contribution has ended.", which a contributor's own page says first (the area "contribution",
  * the website's alone too).
  *

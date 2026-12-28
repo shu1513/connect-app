@@ -216,7 +216,7 @@ describe("what a refund after the sending makes a host owe (plans/46-part-3-mone
     expect(refundOwes({ sentCents: 8000, reductionsBeforeCents: 2400, reductionCents: 5600, roomCents: room })).toBe(5600);
   });
 
-  it("for a share that carried the collection charge is at most what was sent: 79.75 of 80", () => {
+  it("for a share that carried the payout fee is at most what was sent: 79.75 of 80", () => {
     expect(refundOwes({ sentCents: 7975, reductionsBeforeCents: 0, reductionCents: 4000, roomCents: room })).toBe(4000);
     expect(refundOwes({ sentCents: 7975, reductionsBeforeCents: 0, reductionCents: 8000, roomCents: room })).toBe(7975);
   });
@@ -374,7 +374,7 @@ describe("a take-back from a payment in the host's own money (plans/182, part 10
     expect(ownAmountToTake({ owedCents: 3750, leftCents: 3750, ownLeft: 3750, sameMoney: true })).toBe(3750);
     // A part of it is owed: that part, to the cent, with no rule of three.
     expect(ownAmountToTake({ owedCents: 1250, leftCents: 3750, ownLeft: 3750, sameMoney: true })).toBe(1250);
-    // A collection charge of A$0.91 was taken out of this share's money: 1,250 cents are still 1,250 cents...
+    // A payout fee of A$0.91 was taken out of this share's money: 1,250 cents are still 1,250 cents...
     expect(ownAmountToTake({ owedCents: 1250, leftCents: 3750, ownLeft: 3659, sameMoney: true })).toBe(1250);
     // ...where the old rule would have asked for a little less.
     expect(ownAmountToTake({ owedCents: 1250, leftCents: 3750, ownLeft: 3659 })).toBe(1220);

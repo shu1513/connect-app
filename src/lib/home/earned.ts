@@ -5,7 +5,7 @@
  *
  * It is her share of what was charged for the call, time added during it included, after
  * Connect's fee and after any refund that has gone through. It is not what she can collect: that
- * depends on what she has collected already, and the collection charge comes off there.
+ * depends on what she has collected already, and the payout fee comes off there.
  */
 // (From this folder alone: the phone app's bundler reads it. See mobile/metro.config.js.)
 import { sumByMoney, type MoneySum } from "./money";

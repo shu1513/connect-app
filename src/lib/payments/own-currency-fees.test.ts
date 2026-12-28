@@ -175,7 +175,7 @@ describe("what a host is told ahead of time about a collection (the founder, 27 
     for (const { code } of [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES]) expect(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor(code)).join(" "), code).not.toContain("0.25%");
   });
 
-  it("under her country when she starts, once she chose its own money: her fee in that money, and the collection charge", () => {
+  it("under her country when she starts, once she chose its own money: her fee in that money, and the payout fee", () => {
     const notes = signUpOwnMoneyNotesSaid(FEE_TERMS);
     expect(Object.keys(notes)).toEqual(["AU"]);
     expect(notes.AU).toContain("of a 15-minute call at A$20.00, paid with a card from Australia, you get A$18.97");

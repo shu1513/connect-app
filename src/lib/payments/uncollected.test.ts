@@ -38,10 +38,10 @@ describe("what the host is told", () => {
   it("says why, what was sent in US dollars, the charge, and that she can collect herself", () => {
     const told = uncollectedWords({ ...nothing, sent: "$79.75", charge: "$0.25" });
     expect(told.subject).toBe("We sent you your earnings: $79.75");
-    expect(told.text).toContain(`You have not used your ${APP_NAME} account for 90 days. When that happens, we send the earnings that are ready to your payout account ourselves, less the usual collection charge of 25 cents (the Host Agreement, section 7.7).`);
-    expect(told.text).not.toMatch(/12 months|no longer does this|without the collection charge/);
+    expect(told.text).toContain(`You have not used your ${APP_NAME} account for 90 days. When that happens, we send the earnings that are ready to your payout account ourselves, less the usual payout fee of 25 cents (the Host Agreement, section 7.7).`);
+    expect(told.text).not.toMatch(/12 months|no longer does this|without the payout fee/);
     expect(told.text).toContain("Sent to your Stripe payout account: $79.75, in US dollars.");
-    expect(told.text).toContain("The collection charge that was taken: $0.25. The amount above is what was sent after it.");
+    expect(told.text).toContain("The payout fee that was taken: $0.25. The amount above is what was sent after it.");
     // No address is asked for, anywhere.
     expect(told.text).not.toMatch(/address/i);
     expect(told.text).toContain("Stripe pays what it received to your bank account.");
@@ -57,25 +57,25 @@ describe("what the host is told", () => {
     expect(told.text).toContain("Not sent in this collection: $12.38.");
     expect(told.text).toContain("Still being checked: $12.38. We have no clear answer from Stripe for it yet. If it went through, it is in your Stripe payout account.");
     expect(told.text).toContain('"My earnings" on your Hosting page shows what is yours to collect now.');
-    expect(told.text).not.toContain("The collection charge that was taken");
+    expect(told.text).not.toContain("The payout fee that was taken");
     // Why it did not go is not always known, and what is hers by the time she reads this is not ours to promise.
     expect(told.text).not.toContain("refused");
     expect(told.text).not.toContain("stays ready");
     expect(told.text).not.toContain("still yours");
   });
 
-  it("names a collection charge whose share has no answer yet", () => {
+  it("names a payout fee whose share has no answer yet", () => {
     const withShare = uncollectedWords({ ...nothing, checking: "$12.13", checkingCharge: "$0.25" });
-    expect(withShare.text).toContain("Still being checked: $12.13, with a collection charge of $0.25.");
+    expect(withShare.text).toContain("Still being checked: $12.13, with a payout fee of $0.25.");
     const chargeOnly = uncollectedWords({ ...nothing, sent: "$0.20", checkingCharge: "$0.20" });
-    expect(chargeOnly.text).toContain("Still being checked: a collection charge of $0.20. We do not know yet whether it is taken.");
-    expect(chargeOnly.text).not.toContain("The collection charge that was taken");
+    expect(chargeOnly.text).toContain("Still being checked: a payout fee of $0.20. We do not know yet whether it is taken.");
+    expect(chargeOnly.text).not.toContain("The payout fee that was taken");
   });
 
   it("never says anything was sent when nothing was", () => {
     const notSent = uncollectedWords({ ...nothing, notSent: "$24.76" });
     expect(notSent.subject).toBe("We tried to send you your earnings");
-    expect(notSent.text).toContain("Nothing was sent, and no collection charge was taken.");
+    expect(notSent.text).toContain("Nothing was sent, and no payout fee was taken.");
     expect(notSent.text).not.toContain("Stripe pays what it received");
     const checking = uncollectedWords({ ...nothing, checking: "$12.13" });
     expect(checking.subject).toBe("We are sending you your earnings");
@@ -94,7 +94,7 @@ describe("what the host is told", () => {
     expect(sent.text.startsWith(`You deleted your ${APP_NAME} account. This is about earnings you had not collected.\n\nSent to your Stripe payout account: $29.36, in US dollars.`)).toBe(true);
     expect(sent.text).toContain("Stripe pays what it received to your bank account.");
     for (const one of [sent, uncollectedWords({ ...nothing, notSent: "$29.36", deleted: true }), uncollectedWords({ ...nothing, checking: "$29.36", deleted: true }), uncollectedWords({ ...nothing, sent: "$10.00", notSent: "$5.00", checking: "$2.00", deleted: true })]) {
-      expect(one.text).not.toMatch(/12 months|Hosting page|Collect earnings|collection charge|sign in|log in/i);
+      expect(one.text).not.toMatch(/12 months|Hosting page|Collect earnings|payout fee|sign in|log in/i);
       // Totals only: nothing about where the money came from.
       expect(one.text).not.toMatch(/project|contribut|diary|\btips?\b/i);
     }
@@ -110,7 +110,7 @@ describe("what the host is told", () => {
     expect(notSent.subject).toBe("We tried to send you your earnings");
     expect(notSent.text).toContain("Nothing was sent.\nNot sent in this collection: $29.36.\nWe try again by ourselves. You do not need to do anything.");
     // A collection begun before she deleted can carry a charge, and then it is named.
-    expect(uncollectedWords({ ...nothing, sent: "$29.11", charge: "$0.25", deleted: true }).text).toContain("The collection charge that was taken: $0.25.");
+    expect(uncollectedWords({ ...nothing, sent: "$29.11", charge: "$0.25", deleted: true }).text).toContain("The payout fee that was taken: $0.25.");
   });
 
   it("has a sentence for her Hosting page", () => {
@@ -124,10 +124,10 @@ describe("what the host is told", () => {
     expect(told.subject).toBe("We sent you your earnings: A$84.93");
     expect(told.text).toBe(
       [
-        "Some of your earnings had waited in your Stripe account for 75 days. Stripe does not keep money there for more than 90 days. When that happens, we have the earnings that are ready paid to your bank ourselves, less the usual collection charge.",
+        "Some of your earnings had waited in your Stripe account for 75 days. Stripe does not keep money there for more than 90 days. When that happens, we have the earnings that are ready paid to your bank ourselves, less the usual payout fee.",
         "",
         "Paid to your bank from your own Stripe account: A$84.93.",
-        "The collection charge that was taken: US$0.25. The amount above is what was sent after it.",
+        "The payout fee that was taken: US$0.25. The amount above is what was sent after it.",
         "",
         'You can collect your earnings yourself, once in 24 hours, with "Collect earnings" on your Hosting page.',
       ].join("\n"),
@@ -136,7 +136,7 @@ describe("what the host is told", () => {
 
   it("a host paid in her own name: what did not go is tried again by the app, about once a day", () => {
     const notSent = uncollectedWords({ ...nothing, notSent: "US$18.72", abroad: true, ownAccount: true });
-    expect(notSent.text).toContain("Nothing was sent, and no collection charge was taken.");
+    expect(notSent.text).toContain("Nothing was sent, and no payout fee was taken.");
     expect(notSent.text).toContain("We try again by ourselves, about once a day.");
     expect(notSent.text).not.toContain("30 days");
     const checking = uncollectedWords({ ...nothing, checking: "US$18.72", abroad: true, ownAccount: true });
@@ -148,7 +148,7 @@ describe("what the host is told", () => {
   it("says once that the money could not be sent, why if the app knows, that it stays hers, and what to do", () => {
     const none = couldNotSendWords({ amount: "$40.00", reason: "no_account" });
     expect(none.subject).toBe("We could not send you your earnings");
-    expect(none.text).toContain(`You have $40.00 waiting at ${APP_NAME}. You have not used your account for 90 days, so we tried to send it to your payout account ourselves, less the usual collection charge of 25 cents. It could not be sent, and nothing was taken.`);
+    expect(none.text).toContain(`You have $40.00 waiting at ${APP_NAME}. You have not used your account for 90 days, so we tried to send it to your payout account ourselves, less the usual payout fee of 25 cents. It could not be sent, and nothing was taken.`);
     expect(none.text).toContain("You have not set up a payout account yet.");
     expect(none.text).toContain("The money stays yours. Sign in and look at your payout details on your Hosting page.");
     expect(none.text).toContain("While you do not use your account, we try again about once a month.");

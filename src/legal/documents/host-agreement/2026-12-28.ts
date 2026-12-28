@@ -39,7 +39,7 @@ This box is a summary to help you. It is not the agreement; the numbered section
   customer's card is charged in your own name, your fee is not the one above but Stripe's price
   in your country plus our 2%, and your earnings wait in your own Stripe account, for 75 days
   at most: section 21. Where your prices are in your own country's currency, section 21.8b
-  gives your fee and your collection charge.
+  gives your fee and your payout fee.
 - **You handle your own taxes.**
 - **Pay for Connect calls on Connect only.** If you take payment for one in another way, you
   owe us our fee on it: section 14.4.
@@ -548,8 +548,8 @@ customer what you receive before they pay. If the law of a place, or a rule of t
 companies, asks for another way, we may switch tips off there or change how the fee is borne,
 and we tell you first.
 
-6.4 **The collection charge.** Each time you collect your earnings we keep 25 cents, which
-covers what sending the money costs. If Stripe changes its price, the charge changes only as
+6.4 **The payout fee.** Each time you collect your earnings we keep 25 cents, which
+covers what sending the money costs. If Stripe changes its price, the payout fee changes only as
 section 6.7 says. It is taken once for each collection, not for each call.
 We keep the same 25 cents each time we send your earnings for you: after 90 days without a
 sign of life, or once your account is closed, by you or by us (section 7.7). If 25 cents or less is all that is
@@ -661,7 +661,7 @@ charge nothing for leaving them. While your account is open and you use it, we d
 them to you ourselves: they wait until you collect them.
 **If you give no sign of life for 90 days** (you have not signed in, used Connect while
 signed in, joined a call or pressed "Collect"), we send what is ready to your payout account
-ourselves, less the collection charge of 25 cents (section 6.4), and tell you by email what we
+ourselves, less the payout fee of 25 cents (section 6.4), and tell you by email what we
 sent and what was kept. We do this only when more than 25 cents is ready. Money sent this way
 counts as collected. From that moment it is in your payout account at Stripe, under your own
 agreement with Stripe, and no longer waits with us. Before that we remind you by email, after 30 days and after 60 days, if
@@ -670,7 +670,7 @@ sent, we tell you by email at the address on your account and try again from tim
 agree that notices about money that waits for you may be sent by email. We may also send your
 earnings sooner where the law, Stripe or a bank requires it.
 If your account is closed, by you or by us, we send what is due to your payout account as it becomes ready,
-less the collection charge of 25 cents for each send (section 6.4). 25 cents or less is sent
+less the payout fee of 25 cents for each send (section 6.4). 25 cents or less is sent
 whole. If money cannot be sent to you (no working payout account), or stays uncollected for a
 long time, it stays owed to you, and we deal with it as the law on unclaimed property that applies to it
 requires (that can be the law of the place of your last known address). That can mean paying
@@ -1587,9 +1587,9 @@ payments. Section 21.8b gives the fee of a tip in your own currency. You cannot 
 account to your bank. On top of what section 7.2 says, money is ready only once Stripe has made
 it available in your Stripe account, which takes Stripe some days after the payment; your
 earnings page shows the day. Stripe pays a bank no less than its smallest amount for your
-country (today 1 pound in Gibraltar and 1 Singapore dollar in Singapore). The collection charge
+country (today 1 pound in Gibraltar and 1 Singapore dollar in Singapore). The payout fee
 of section 6.4 is taken out of your Stripe account, in your money, at the exchange rate of the
-payment it is taken from. Section 21.8b gives the collection charge for earnings in your own
+payment it is taken from. Section 21.8b gives the payout fee for earnings in your own
 currency.
 
 21.6 **A member's month.** In place of what section 7.2 says about a membership: the money for
@@ -1601,7 +1601,7 @@ time you still owe your member. You agree to wait for it in this way.
 
 21.7 **Money may not wait for long.** Stripe does not let money stay in your Stripe account for
 more than 90 days. Once money of yours has waited there for 75 days, we have what is ready paid
-to your bank ourselves. We keep the collection charge of section 6.4 for this send too, as for
+to your bank ourselves. We keep the payout fee of section 6.4 for this send too, as for
 your own collection. We do this whether or not you have used Connect in that time, and we tell
 you by message and email.
 
@@ -1668,15 +1668,15 @@ fee for hosting, in place of what section 21.4 says. Apart from that fee we keep
 tip. The customer is shown the fee and what you receive before they pay: of a A$10.00 tip you
 receive A$9.53 with an Australian card and A$9.35 with any other.
 
-**Collecting.** For earnings in your own currency the collection charge is not the 25 cents of
+**Collecting.** For earnings in your own currency the payout fee is not the 25 cents of
 section 6.4. It is set at what Stripe charges for paying your bank: in Australian dollars
 0.25% of what you collect, rounded up to a whole cent, plus 25 Australian cents (collecting
 A$75.30 costs 44 Australian cents). It is taken out of your Stripe account in that currency,
 with no exchange rate, each time you collect and each time your earnings are sent for you
-(section 21.7). Nothing is collected or sent while what is ready is not more than the charge;
-in a closed account such an amount is sent whole. Your earnings page shows the charge and what
+(section 21.7). Nothing is collected or sent while what is ready is not more than the payout fee;
+in a closed account such an amount is sent whole. Your earnings page shows the payout fee and what
 your bank is expected to be paid before you confirm a collection. Earnings in two currencies are collected
-separately, one currency with each press of "Collect", and the charge of each currency is
+separately, one currency with each press of "Collect", and the payout fee of each currency is
 taken for its collection.
 
 **The amounts of this agreement.** Where this agreement names an amount in US dollars (the
@@ -1702,7 +1702,7 @@ refunded and taken back the earlier way, through the earlier account and to its 
 everything after the switch goes the new way. From the switch on, the sections of this
 agreement for your new country apply to you, with that country's fee, which you are shown
 before you start. Starting the move is your agreement to this. While you have money in two
-places, each press of "Collect" collects from one of them, and the collection charge of
+places, each press of "Collect" collects from one of them, and the payout fee of
 section 6.4 is taken for each collection. Money we hold for you from before the move can be
 paid only to a payout account in the country you were in then, so set that account up before
 you move. While you are based in one of these six countries your project takes no

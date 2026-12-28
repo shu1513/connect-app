@@ -612,7 +612,7 @@ async function main() {
       check("and her press is accepted: a collection is written down for her", said(pausedPress) === W.acceptedApp && olgas?.startedBy === olga.id, said(pausedPress));
       // Her share is a pretended one, with a charge Stripe does not know: Stripe refuses the transfer.
       const refusedAll = flat((await read(olga)).box?.last);
-      check("Stripe refused her share: the last collection says that nothing was sent, no charge was taken, and what was not sent", refusedAll.includes("Nothing was sent, and no collection charge was taken. $12.38 was not sent in this collection."), refusedAll);
+      check("Stripe refused her share: the last collection says that nothing was sent, no payout fee was taken, and what was not sent", refusedAll.includes("Nothing was sent, and no payout fee was taken. $12.38 was not sent in this collection."), refusedAll);
 
       // ----------------------------------------------------------------------
       console.log("\n10. The test payout account goes back");

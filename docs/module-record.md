@@ -26877,3 +26877,27 @@ the page changed.
   "Rating: New" (the founder, the same day). `scripts/become-a-host-pictures.ts` gives him eight
   made-up hosts' five stars (`RATERS`); only `public/creators/request.png` is new, in its old size;
   its read-aloud text in `src/lib/profiles/become-shots.ts` names the rating.
+
+## "Payout fee" in place of "collection charge" (28 December 2026)
+
+The founder: "collection charge" sounds bad (like collecting a debt). He chose "payout fee"; Astra,
+asked for its own view, recommended the same. Only the name changed.
+
+- **What people read.** Every sentence that said "collection charge" says "payout fee": the earnings box
+  (`src/lib/payments/earnings-box-words.ts`), the emails, deleting an account, disputes, tips,
+  contributions, the pages for staff, the handbook (`docs/admin-handbook.md`). Where a sentence said
+  "the charge" for short, it says "the fee" or "the payout fee" ("no payout fee was taken", "An amount
+  no larger than the fee is sent whole").
+- **The Host Agreement.** The draft of 28 December 2026 had never been online (the live site ended at
+  26 December), so it was corrected in place: `src/legal/documents/host-agreement/2026-12-28.ts`, its
+  summary in `src/legal/versions.ts`, its tests in `src/legal/registry.test.ts`. The drafts before keep
+  the old name.
+- **Names inside the code** (`collectionChargeOf`, `collectionChargesCents`, `payoutFeeCents`) stay.
+- **The check scripts** expect the new words (17 scripts).
+- **The picture of step 4 on /creators** is new. `scripts/become-a-host-pictures.ts` had fallen behind
+  the Hosting page (plan 183: her earnings are in the closed row "Getting paid"): it now opens the row
+  and takes what stands under the button out of sight, so nothing is cut by hand any more. The real
+  screen reads "My earnings" and "$94.55 to your Stripe account after the $0.25 payout fee."
+- **Not changed**: older plans, this record's earlier entries and the earlier lawyer sections still say
+  "collection charge"; they are history. Translations: no stored translation held the words.
+- For the lawyer: docs/for-the-lawyer.md, section 135.
