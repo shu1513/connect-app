@@ -26959,3 +26959,21 @@ asked for its own view, recommended the same. Only the name changed.
   for word the same, so the mark keeps the old name. Nobody reads it on a screen. Not taken: the yearly
   statement file's column is headed "Payout fees" now, so a file downloaded again differs from an older
   one in that heading. It is a word a host reads, and no host has a file yet.
+
+## The payout fee's line in the fee list (28 December 2026)
+
+The founder's sentence, in place of "Each collection costs 25 cents, which is Stripe's charge.": "In
+addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your
+bank." For earnings in Australian dollars: "In addition, a payout fee of 0.25% plus 25¢ is taken each time
+you collect to cover Stripe's charges to send money to your bank."
+
+- **Where**: `collection` and `collectionWithPercent` in `src/lib/payments/fee-terms.ts`; shown under "Fees
+  and how I am paid" on the Hosting page, under a country when she starts, and on the apps' earnings screen.
+- **Why it changed twice that day.** I first wrote "Stripe charges a 25-cent payout fee each time you
+  collect." The founder doubted it and was right: Stripe charges for each payment to her bank ("0.25% + 25¢
+  per payout sent", and $2 for each month an account is paid), and a host in the United States is paid by
+  Stripe once a business day however often she collects (plans/185). The app pays the 0.25% and the $2.
+- **Mine, not taken**: "to help cover". He kept "to cover".
+- **Not changed**: the page for creators still says Stripe has "a 25-cent fee each time you collect your
+  money".
+- For the lawyer: docs/for-the-lawyer.md, section 136, question 0. Text only: checks, no Astra, no CodeRabbit.

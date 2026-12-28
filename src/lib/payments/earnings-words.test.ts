@@ -29,7 +29,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
     // (The heading is the Hosting screen's row in the apps: the sentence stands once.)
     expect(HOSTING_FRAME_WORDS.app.earnings).toBe("My earnings");
     expect(EARNINGS_WORDS.rules).toBe(
-      `The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. Each collection costs 25 cents, which is Stripe's charge.`,
+      `The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.`,
     );
     expect(EARNINGS_WORDS.rulesAbroad).toBe("Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.");
     expect(TERMS.tooLittle).toBe("That is not more than the 25-cent payout fee, so there is nothing to collect yet.");
@@ -163,7 +163,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
       "The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund.",
       `The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents.`,
       "A card from outside the United States costs another 1.5%.",
-      "Each collection costs 25 cents, which is Stripe's charge.",
+      "In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.",
     ]);
     expect(earningsRuleLines(feeWordsViewFor("AU")).join(" ")).toBe(earningsRules(feeWordsViewFor("AU")));
     expect(earningsRules()).toBe(EARNINGS_WORDS.rules);
