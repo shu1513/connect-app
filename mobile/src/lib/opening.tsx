@@ -62,12 +62,14 @@ export function OpeningProvider({ children }: { children: ReactNode }) {
     const mine = ++newest.current;
     // First the phone's own request that keeps the sign-in alive (part 01, decision 2), then the question.
     await renewSignIn(renewNow);
-    const answer = await ask<AppStart>("/api/app/start");
+    const asked = await ask<AppStart>("/api/app/start");
     if (mine === newest.current) {
       // In a call, or on the screens right after it: "this copy is too old" and "terms to accept" wait until those
       // screens are left, and nothing about the app changes meanwhile (plans/184). Not when the screen itself asked:
-      // the server has refused it, and the answer says where the person belongs.
-      if (inCall.holds(shown.current, answer, fromCall)) return answer;
+      // the server has refused it, and the answer says where the person belongs. (And an answer that waited counts
+      // in place of "could not reach the server", once those screens are left.)
+      const answer = inCall.settle(shown.current, asked, fromCall);
+      if (answer === null) return asked;
       // A whole answer says who is signed in. When that is someone else than before, what the app kept for the
       // person before (photos) is dropped here, before any screen for the new person is drawn.
       if (answer.ok && isStart(answer.data)) {
@@ -92,7 +94,7 @@ export function OpeningProvider({ children }: { children: ReactNode }) {
       const said = { pleaseUpdate: say(wordsNow("door").update_needed, { app: APP_NAME }, languageNow()), unreachable: unreachable() };
       setOpening((now) => openingAfter(now, answer, said));
     }
-    return answer;
+    return asked;
   }, [setOpening, inCall]);
 
   useEffect(() => {
@@ -124,7 +126,7 @@ export function OpeningProvider({ children }: { children: ReactNode }) {
   const holdForCall = useCallback(() => {
     inCall.enter();
     return () => {
-      // The last of a call's screens is left: the question that waited is put now, and its answer counts.
+      // The last of a call's screens is left, and an answer waits: the question is put again now, and counts.
       if (inCall.leave()) void put();
     };
   }, [put, inCall]);
@@ -172,9 +174,23 @@ export function OpeningProvider({ children }: { children: ReactNode }) {
  * counts, so a screen that cannot go on still leads to the update or to the terms.
  */
 export function useCallScreen(on = true): () => Promise<Answer<AppStart>> {
-  const { holdForCall, askFromCall } = useContext(OpeningContext);
-  useFocusEffect(useCallback(() => (on ? holdForCall() : undefined), [on, holdForCall]));
-  return askFromCall;
+  const { holdForCall, askFromCall, refresh } = useContext(OpeningContext);
+  /** Whether this very screen is the one in front. */
+  const front = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!on) return undefined;
+      front.current = true;
+      const release = holdForCall();
+      return () => {
+        front.current = false;
+        release();
+      };
+    }, [on, holdForCall]),
+  );
+  // Only the screen in front asks as "the call's screen". One that lies under another (the screen after the call,
+  // under a report being written) asks like anything else in the app, and its answer waits.
+  return useCallback(() => (front.current ? askFromCall() : refresh()), [askFromCall, refresh]);
 }
 
 export function useOpening(): Value {

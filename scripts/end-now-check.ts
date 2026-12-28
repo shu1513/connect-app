@@ -512,7 +512,26 @@ async function main() {
             // (An empty batch is turned away for being empty, 400, which is past the door. Before: 401.)
             const notes = await send(`/api/calls/${paid.id}/quality`, { body: {}, jar: coryJar });
             check("its notes about the connection still get past the door", notes.status === 400, String(notes.status));
-            check("somebody else's call stays shut to him", (await send(`/api/calls/${randomUUID()}/live`, { jar: coryJar })).status === 404 && (await send(`/api/calls/${paid.id}/live`)).status === 401);
+            check("a call that does not exist stays shut to him, and his own to someone who is not signed in", (await send(`/api/calls/${randomUUID()}/live`, { jar: coryJar })).status === 404 && (await send(`/api/calls/${paid.id}/live`)).status === 401);
+            // A real call of two other people, the host with somebody else: his terms to accept open nothing of it.
+            const otherId = `endnow-other-${randomUUID()}`;
+            await db.insert(schema.user).values({ id: otherId, name: "Somebody Else", email: `${otherId}@example.test`, emailVerified: true });
+            try {
+              const theirStart = new Date(paid.endsAt.getTime() + 3 * 24 * 60 * MIN);
+              const [theirs] = await db.insert(schema.calls).values({ hostId: hana.id, customerId: otherId, startsAt: theirStart, endsAt: new Date(theirStart.getTime() + 30 * MIN), roomName: `endnow-${randomUUID()}` }).returning();
+              try {
+                check("that call is there for its host", (await send(`/api/calls/${theirs.id}/live`, { jar: hanaJar })).status === 200);
+                const theirLive = await send(`/api/calls/${theirs.id}/live`, { jar: coryJar });
+                check("somebody else's call stays shut to him: where it stands", theirLive.status === 404, String(theirLive.status));
+                const theirEnd = await send(`/api/calls/${theirs.id}/end-now`, { method: "POST", jar: coryJar });
+                check('and its "End call now"', theirEnd.status === 404 && (await callOf(theirs.id)).endedNowBy === null, `${theirEnd.status} ${JSON.stringify(theirEnd.json)}`);
+              } finally {
+                await db.delete(schema.attendanceEvents).where(eq(schema.attendanceEvents.callId, theirs.id));
+                await db.delete(schema.calls).where(eq(schema.calls.id, theirs.id));
+              }
+            } finally {
+              await db.delete(schema.user).where(eq(schema.user.id, otherId));
+            }
             const join = await send(`/api/calls/${paid.id}/token`, { method: "POST", jar: coryJar });
             check('joining a call waits for the terms, and says so, not "Please sign in."', join.status === 401 && join.json?.error === ACCEPT_FIRST, `${join.status} ${JSON.stringify(join.json)}`);
             const more = await send(`/api/calls/${paid.id}/extend`, { body: { minutes: 15 }, jar: coryJar });

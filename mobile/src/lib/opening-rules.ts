@@ -145,49 +145,63 @@ export function withDetails(now: Opening, id: string, details: { name: string; t
  * app away, "this copy is too old" and "terms to accept", and either can become true in the middle of a call. The
  * person who is signed in and in the app then keeps the screens they have: the server still answers a call's own
  * addresses for them (src/lib/app-door/gate.ts, `safety`), and the question is put when they leave those screens.
- * Every other answer counts at once, as always: signed out elsewhere, or somebody else signed in.
+ * Every other answer counts at once, as always: signed out elsewhere, or somebody else signed in. That goes for an
+ * answer that says both, "too old" and "nobody is signed in": who is signed in comes first.
  */
 export function waitsForCall(now: Opening, answer: Answer<AppStart>): boolean {
   if (now.kind !== "ready" || now.start.me === null || now.start.me.next !== null) return false;
   if (!answer.ok) return answer.code === "update_needed";
+  // A whole answer names who is signed in. (One that only says "too old" names nobody, and waits.)
+  if (isStart(answer.data) && answer.data.me?.id !== now.start.me.id) return false;
   if (saysUpdate(answer.data)) return true;
-  return isStart(answer.data) && answer.data.me?.id === now.start.me.id && answer.data.me.next === "welcome";
+  return isStart(answer.data) && answer.data.me?.next === "welcome";
 }
 
 /**
  * The count that goes with it: how many of a call's own screens are in front (one, or none; for a moment two or
- * none while one takes the other's place), and whether an answer waits. Plain bookkeeping, kept here so that it is
+ * none while one takes the other's place), and the answer that waits. Plain bookkeeping, kept here so that it is
  * tested; the app has one of these for as long as it runs (./opening.tsx).
  */
 export type CallHold = {
   /** One of a call's own screens came in front. */
   enter: () => void;
-  /** It no longer is. True when no such screen is left and an answer waited: the opening question is put again now, and its answer counts. */
+  /** It no longer is. True when no such screen is left and an answer waits: the opening question is put again now. */
   leave: () => boolean;
   /**
-   * Whether this answer waits, and is to change nothing. `fromCall`: the call's screen itself asked, because the
-   * server refused it; that answer never waits, so a screen that cannot go on still leads to the update or the terms.
+   * What an answer that just came in counts as. Null: it waits, and changes nothing. Otherwise the answer to go by,
+   * which is the one that came in, with one exception: the server could not be reached, an answer waits, and no call
+   * screen holds it back any more. Then the one that waited counts, so that it is not lost to a bad connection.
+   * `fromCall`: the call's screen itself asked, because the server refused it; that answer never waits, so a screen
+   * that cannot go on still leads to the update or the terms.
    */
-  holds: (now: Opening, answer: Answer<AppStart>, fromCall: boolean) => boolean;
+  settle: (now: Opening, answer: Answer<AppStart>, fromCall: boolean) => Answer<AppStart> | null;
 };
 
 export function callHold(): CallHold {
   let screens = 0;
-  let waited = false;
+  let waited: Answer<AppStart> | null = null;
   return {
     enter: () => {
       screens++;
     },
     leave: () => {
       screens = Math.max(0, screens - 1);
-      if (screens > 0 || !waited) return false;
-      waited = false;
-      return true;
+      return screens === 0 && waited !== null;
     },
-    holds: (now, answer, fromCall) => {
-      if (fromCall || screens === 0 || !waitsForCall(now, answer)) return false;
-      waited = true;
-      return true;
+    settle: (now, answer, fromCall) => {
+      if (!fromCall && screens > 0 && waitsForCall(now, answer)) {
+        waited = answer;
+        return null;
+      }
+      // The server answered, and this answer counts: whatever waited is older than it.
+      if (gotThrough(answer)) {
+        waited = null;
+        return answer;
+      }
+      if (waited === null || screens > 0) return answer;
+      const kept = waited;
+      waited = null;
+      return kept;
     },
   };
 }

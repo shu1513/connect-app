@@ -3,6 +3,9 @@ import { BookingError } from "@/lib/booking/bookings";
 import { availableAgain, liveForHost, setAvailableNow, stillHere } from "@/lib/booking/now";
 import { placeFrom } from "@/lib/booking/now-rules";
 import { isUuid } from "@/lib/booking/rules";
+import { TERMS_ONLY } from "@/lib/call-page/in-call-now";
+import { owesOnlyTerms } from "@/lib/call-page/in-call-user";
+import type { Language } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { getUser } from "@/lib/session";
 import { words } from "@/words/areas";
@@ -19,6 +22,17 @@ function forSomeoneElse(request: Request, userId: string): boolean {
 }
 
 /**
+ * "Please sign in." With one thing more for the page that asked (plans/184-a-call-is-not-interrupted.md): a header
+ * that says when the very person the page shows is signed in and only has terms to accept. A page that is in a call
+ * then stays as it is; for everything else it is drawn anew, as always.
+ */
+async function pleaseSignIn(request: Request, language: Language): Promise<Response> {
+  const owes = await owesOnlyTerms();
+  const termsOnly = owes !== null && !forSomeoneElse(request, owes);
+  return Response.json({ error: words(language, "door").not_signed_in }, { status: 401, headers: termsOnly ? { [TERMS_ONLY]: "1" } : undefined });
+}
+
+/**
  * What the host's "Available now" page shows; it asks every few seconds. `?place=`: the name the
  * page made up for its tab, so the answer can say whether the period that runs is this tab's own.
  *
@@ -29,7 +43,7 @@ function forSomeoneElse(request: Request, userId: string): boolean {
 export async function GET(request: Request) {
   const user = await getUser();
   const language = await viewerLanguage();
-  if (!user || forSomeoneElse(request, user.id)) return Response.json({ error: words(language, "door").not_signed_in }, { status: 401 });
+  if (!user || forSomeoneElse(request, user.id)) return pleaseSignIn(request, language);
   const place = placeFrom("web", new URL(request.url).searchParams.get("place"));
   return Response.json(await liveForHost(user.id, new Date(), place, language), { headers: { "cache-control": "no-store" } });
 }
@@ -55,7 +69,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const user = await getUser();
   const language = await viewerLanguage();
-  if (!user || forSomeoneElse(request, user.id)) return Response.json({ error: words(language, "door").not_signed_in }, { status: 401 });
+  if (!user || forSomeoneElse(request, user.id)) return pleaseSignIn(request, language);
   if (user.paused) return Response.json({ error: words(language, "door").paused }, { status: 403 });
   const refusals = words(language, "available-now-refusals");
   const body = (await request.json().catch(() => ({}))) as { on?: unknown; minutes?: unknown; heartbeat?: boolean; place?: unknown; period?: unknown; until?: unknown; again?: unknown };

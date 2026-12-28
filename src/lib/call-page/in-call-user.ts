@@ -31,3 +31,12 @@ export async function userInCall(): Promise<SignedIn | null> {
 export async function turnedAwaySaid(language: Language): Promise<string> {
   return words(language, "door")[whyNot("member", await getSignedIn()) ?? "not_signed_in"];
 }
+
+/**
+ * The signed-in person's id when terms to accept are the only thing between them and the other addresses; null for
+ * everybody else (nobody, a closed account, an address to confirm, and someone with nothing to accept).
+ */
+export async function owesOnlyTerms(): Promise<string | null> {
+  const person = await getSignedIn();
+  return person && whyNot("member", person) === "welcome_needed" ? person.id : null;
+}

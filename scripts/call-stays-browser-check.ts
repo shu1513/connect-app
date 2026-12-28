@@ -10,9 +10,11 @@
  *
  *   1. On the call's page BEFORE she joins, terms to accept still bring the step that asks, by itself, and lead back
  *      to the call. (That is how she gets to accept before a call; it also shows that the frame really does this.)
- *   2. IN the call, the same moment changes nothing: the frame is told "please sign in" and the page stays, she is
+ *   2. IN the call, signed out in another tab of the same browser: the page is drawn anew for whoever is there now,
+ *      as always. (Only terms to accept leave a call's page standing.)
+ *   3. IN the call, terms to accept change nothing: the frame is told "please sign in" and the page stays, she is
  *      still connected, and her screen still reads where the call stands.
- *   3. "End call now" works for her, and the next page is the step that asks, which leads on to the call's page.
+ *   4. "End call now" works for her, and the next page is the step that asks, which leads on to the call's page.
  *
  * It makes its own two people (one real sign-up; the rest written straight to the database), needs the video
  * service the app is set up with and no Stripe, and removes what it made. It needs Google Chrome on this computer
@@ -180,14 +182,29 @@ async function main() {
     check("which leads back to the call once she has accepted", (await where()) === `/welcome?next=${encodeURIComponent(callPath)}`, await where());
     await holds(true);
 
-    console.log("\n2. In the call: the same moment changes nothing");
-    await toCallFromHome();
-    const canJoin = await until(() => inPage<boolean>(`(() => { const b = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Join call"); return Boolean(b) && !b.disabled; })()`), 30);
-    if (!canJoin) throw new Error(`"Join call" never became pressable: ${await inPage<string>(`document.querySelector("[role=alert]")?.textContent ?? "no reason shown"`)}`);
-    await inPage(`[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Join call").click()`);
-    // (The red button of the call's own bar is only there while she is connected.)
-    const inCall = () => inPage<boolean>(`document.querySelector(".lk-disconnect-button") !== null`);
-    if (!(await until(inCall, 40))) throw new Error(`She never got into the call: ${await inPage<string>(`document.body.innerText.replace(/\\s+/g, " ").slice(0, 200)`)}`);
+    /** From her home page into the call: "Join call", and then connected. */
+    const joinCall = async () => {
+      await toCallFromHome();
+      const canJoin = await until(() => inPage<boolean>(`(() => { const b = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Join call"); return Boolean(b) && !b.disabled; })()`), 30);
+      if (!canJoin) throw new Error(`"Join call" never became pressable: ${await inPage<string>(`document.querySelector("[role=alert]")?.textContent ?? "no reason shown"`)}`);
+      await inPage(`[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Join call").click()`);
+      if (!(await until(inCall, 40))) throw new Error(`She never got into the call: ${await inPage<string>(`document.body.innerText.replace(/\\s+/g, " ").slice(0, 200)`)}`);
+    };
+    // (The red button of the call's own bar is there with the call's screen, and can be pressed only while she is connected.)
+    const inCall = () => inPage<boolean>(`(() => { const b = document.querySelector(".lk-disconnect-button"); return b !== null && !b.disabled; })()`);
+
+    console.log("\n2. In the call, signed out in another tab: the page is drawn anew, as always");
+    await holds(true);
+    await joinCall();
+    check("she is in the call", (await where()) === callPath && (await samePage()));
+    await inPage("window.__looks = []");
+    await chromeDo("Network.clearBrowserCookies");
+    const leftCall = await until(async () => !(await where()).startsWith("/calls/"), TWO_LOOKS_MS / 1000);
+    check("the call's page gives way to the page for whoever is there now", leftCall, await where());
+    for (const [name, value] of hana.jar) await chromeDo("Network.setCookie", { name, value, url: BASE });
+
+    console.log("\n3. In the call, terms to accept: nothing changes");
+    await joinCall();
     check("she is in the call, on the page she came to from her home page", (await where()) === callPath && (await samePage()));
     await inPage("window.__looks = []");
     await holds(false);
@@ -199,7 +216,7 @@ async function main() {
     const live = await inPage<{ status: number; safetyEnded: unknown }>(`fetch("/api/calls/${call.id}/live", { cache: "no-store" }).then(async (r) => ({ status: r.status, safetyEnded: (await r.json()).safetyEnded }))`);
     check("her screen still reads where the call stands", live.status === 200 && live.safetyEnded === false, JSON.stringify(live));
 
-    console.log('\n3. "End call now", and the question at the next page');
+    console.log('\n4. "End call now", and the question at the next page');
     await inPage(`document.querySelector(".lk-disconnect-button").click()`);
     if (!(await until(() => inPage<boolean>(`document.querySelector(".call-leave-choices [data-end]") !== null`)))) throw new Error("The red button's two choices never came.");
     await inPage(`document.querySelector(".call-leave-choices [data-end]").click()`);
