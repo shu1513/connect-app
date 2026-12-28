@@ -193,3 +193,12 @@ export function isStricter(from: AppMemberships, to: AppMemberships): boolean {
  */
 export const TEXT_POSTS_FROM = "1.1.0";
 export const knowsTextPosts = (client: AppClient): boolean => VERSION.test(client.version) && !isTooOld(client.version, TEXT_POSTS_FROM);
+
+/**
+ * The first version of the app that knows a host's own money (plans/182-a-hosts-own-currency.md, part 14). An older
+ * copy writes every amount of a host's own screens with a plain "$" and adds the cents of two moneys into one sum.
+ * So the gate (gate.ts) asks such a copy to update, and only where it is the copy of a host with another money
+ * than US dollars. A copy whose version cannot be read counts as an older one.
+ */
+export const MONEYS_FROM = "1.2.0";
+export const knowsMoneys = (client: AppClient): boolean => VERSION.test(client.version) && !isTooOld(client.version, MONEYS_FROM);

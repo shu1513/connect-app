@@ -8,7 +8,7 @@ import { AREAS, words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 import { COLLECT_REFUSALS, EARNINGS_REFUSALS } from "./collect-refusals";
 import { EARNINGS_BOX_WORDS, EARNINGS_TERMS, type EarningsBoxWords, type EarningsTerms } from "./earnings-box-words";
-import { EARNINGS_IN_ENGLISH as ENGLISH_SAID, earningsLines, onePlaceSaid, withSlots, type CollectionFacts } from "./earnings-lines";
+import { EARNINGS_IN_ENGLISH as ENGLISH_SAID, earningsLines, moneysShown, onePlaceSaid, withSlots, type CollectionFacts } from "./earnings-lines";
 import { earningsSaidIn } from "./earnings-said";
 import { EARNINGS_WEB_WORDS } from "./earnings-web-words";
 import { feeRuleLinesSaid } from "./fee-parts";
@@ -105,6 +105,46 @@ describe("\"My earnings\", said for one reader (plans/171, piece 3i)", () => {
     ]);
     expect(ENGLISH_SAID.rules().slice(2)).toEqual(feeRuleLinesSaid(FEE_TERMS));
     expect(ENGLISH_SAID.rules(feeWordsViewFor("AU")).slice(4)).toEqual(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU")));
+  });
+
+  it("a sentence that names a money is said only above amounts in that money (plans/182, part 14)", () => {
+    const T = EARNINGS_TERMS;
+    const usd = ["usd", "USD", "usd"];
+    const aud = ["aud", "AUD"];
+    const both = ["usd", "aud"];
+    // Someone with US dollars alone, or with nothing on the screen, reads what she always read: every host of today.
+    for (const shown of [undefined, [], usd]) {
+      expect(ENGLISH_SAID.rulesAbroad(true, false, false, shown)).toBe(T.rulesAbroad);
+      expect(ENGLISH_SAID.rulesAbroad(true, true, false, shown)).toBe(T.rulesOwnAccount);
+      expect(ENGLISH_SAID.rulesAbroad(false, false, false, shown)).toBeNull();
+      expect(ENGLISH_SAID.after(true, false, shown)).toBe(T.afterAbroad);
+      expect(ENGLISH_SAID.after(true, true, shown)).toBe(T.afterOwnAccount);
+      expect(ENGLISH_SAID.after(false, false, shown)).toBeNull();
+    }
+    // Tom moved from Sydney to London: Australian dollars wait in his Australian account, and the page is for a
+    // host abroad who is paid through the site. "Your earnings are counted in US dollars" is not said above them,
+    // alone or beside new US dollars; nor "The amounts here are in US dollars".
+    for (const shown of [aud, both]) {
+      expect(ENGLISH_SAID.rulesAbroad(true, false, false, shown), String(shown)).toBeNull();
+      expect(ENGLISH_SAID.after(true, false, shown), String(shown)).toBeNull();
+    }
+    // A host in Australia who went back to a price in US dollars: "each amount here is in US dollars and, in brackets, …" is not said above Australian dollars.
+    for (const shown of [aud, both]) expect(ENGLISH_SAID.rulesAbroad(true, true, false, shown), String(shown)).toBeNull();
+    // A host in Australia with a price in Australian dollars: "The customer pays in your own money" above Australian dollars, and not above US dollars from before.
+    expect(ENGLISH_SAID.rulesAbroad(true, true, true)).toBe(T.rulesOwnMoney);
+    expect(ENGLISH_SAID.rulesAbroad(true, true, true, aud)).toBe(T.rulesOwnMoney);
+    for (const shown of [usd, both]) expect(ENGLISH_SAID.rulesAbroad(true, true, true, shown), String(shown)).toBeNull();
+    // Paid from her own Stripe account: that sentence names no amount's money, and stays.
+    for (const shown of [usd, aud, both]) expect(ENGLISH_SAID.after(true, true, shown), String(shown)).toBe(T.afterOwnAccount);
+    // The moneys on the screen: of each share, and of her last collection where the box is meant.
+    const share = (currency: string) => ({ payment: { currency } });
+    expect(moneysShown([])).toEqual([]);
+    expect(moneysShown([share("usd"), share("aud")])).toEqual(["usd", "aud"]);
+    expect(moneysShown([share("usd")], { currency: "aud" })).toEqual(["usd", "aud"]);
+    expect(moneysShown([share("usd")], null)).toEqual(["usd"]);
+    // Tom has collected his Australian dollars and has nothing waiting: the last collection is still written in them.
+    expect(ENGLISH_SAID.after(true, false, moneysShown([], { currency: "aud" }))).toBeNull();
+    expect(ENGLISH_SAID.after(true, false, moneysShown([], { currency: "usd" }))).toBe(T.afterAbroad);
   });
 
   it("a made-up language, with its words in another order", () => {

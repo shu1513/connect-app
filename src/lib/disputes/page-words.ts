@@ -141,16 +141,29 @@ export const DISPUTE_TERMS = {
   giveBack: "Give the money back",
   giveBackWords:
     "{app} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the {amount}, and it stays with the customer. Your share of it is no longer yours. If you had already collected it, {app} asks Stripe to take it back from your Stripe balance, after a message with the amount and 14 days.",
+  /**
+   * In its place when the bank's figure is in another money than the payment (plans/182, part 14;
+   * takeback-rules.ts, `bankInOtherMoney`): the app works out no amount then and takes nothing by itself, a person
+   * settles it. So the sentence stops before the message and the 14 days.
+   */
+  giveBackWordsBankOtherMoney: "{app} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the {amount}, and it stays with the customer. Your share of it is no longer yours.",
 
   /** What the dispute means for her money, a paragraph for each state. */
   means: {
     /** A dispute about the card network's own rules that the app leaves alone. */
     network: "This is a dispute about the card network's own rules. Fighting one costs {app} 500 dollars each time, so {app} does not fight one of this size by itself.",
+    /**
+     * In its place for a payment that is not in US dollars (plans/182, part 14): such a dispute is left alone
+     * whatever its size (rules.ts, `planFor`), so the reason is the money, as the founder's own note says.
+     */
+    networkOtherMoney: "This is a dispute about the card network's own rules. {app} fights one by itself only when it is in US dollars.",
     open: "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the customer about it.",
     /** One word leads to her earnings: the website makes it a link to her Hosting page, the app opens her earnings screen. */
     free: "This dispute no longer holds the money for this payment back. Your <earnings>earnings</earnings> show when it can be collected.",
     /** `{amount}`: the disputed amount. */
     lost: "Your share of the {amount} the bank took back is no longer yours, and the money for this payment stays held back. If you had already collected it, {app} asks Stripe to take it back from your Stripe balance: you get a message with the amount first, and nothing is taken for 14 days after that.",
+    /** In its place when the bank's figure is in another money than the payment (plans/182, part 14): a person settles it, so nothing is promised about a message or 14 days. */
+    lostBankOtherMoney: "Your share of the {amount} the bank took back is no longer yours, and the money for this payment stays held back.",
   },
 } as const;
 export type DisputeTerms = typeof DISPUTE_TERMS;

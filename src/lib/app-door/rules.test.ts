@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_HEADER, comesTheAppsWay, isStricter, isTooOld, knowsTextPosts, mayInApp, readAppHeader, whyNot, type MembershipStep, type Standing, type Who } from "./rules";
+import { APP_HEADER, comesTheAppsWay, isStricter, isTooOld, knowsMoneys, knowsTextPosts, mayInApp, MONEYS_FROM, readAppHeader, whyNot, type MembershipStep, type Standing, type Who } from "./rules";
 
 const headers = (values: Record<string, string>) => new Headers(values);
 
@@ -56,6 +56,17 @@ describe("which copy of the app is sent a host's text posts (plans/144, part 4)"
   });
   it("is not a copy whose version cannot be read: its reader may be an old one", () => {
     for (const version of ["", "1.1", "v1.1.0", "latest", "1.1.0-beta"]) expect(knowsTextPosts({ platform: "ios", version }), version).toBe(false);
+  });
+});
+
+describe("which copy of the app knows a host's own money (plans/182, part 14)", () => {
+  it("is the copy that names version 1.2.0 or a later one", () => {
+    expect(MONEYS_FROM).toBe("1.2.0");
+    for (const version of ["1.2.0", "1.2.1", "1.10.0", "2.0.0"]) expect(knowsMoneys({ platform: "ios", version }), version).toBe(true);
+    for (const version of ["1.1.0", "1.1.9", "1.0.0", "0.9.9"]) expect(knowsMoneys({ platform: "android", version }), version).toBe(false);
+  });
+  it("is not a copy whose version cannot be read: it may be an old one", () => {
+    for (const version of ["", "1.2", "v1.2.0", "latest", "1.2.0-beta"]) expect(knowsMoneys({ platform: "ios", version }), version).toBe(false);
   });
 });
 

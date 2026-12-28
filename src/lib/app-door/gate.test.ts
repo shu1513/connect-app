@@ -6,9 +6,16 @@ const switches = vi.fn();
 const signedInFrom = vi.fn();
 vi.mock("@/lib/safety/switches", () => ({ switches: () => switches() }));
 vi.mock("@/lib/session", () => ({ signedInFrom: (headers: Headers) => signedInFrom(headers) }));
-// The one thing the gate may read from the database itself: whether an account is a founder's (for a language still closed).
+// The two things the gate may read from the database itself: whether an account is a founder's (for a language still
+// closed), and a host's page with the money of her price (for a copy from before a host's own money: plans/182, part 14).
 const founders = vi.fn();
-vi.mock("@/db", async () => ({ db: { select: () => ({ from: () => ({ where: () => founders() }) }) }, schema: await vi.importActual("@/db/schema") }));
+const hostPages = vi.fn();
+vi.mock("@/db", async () => {
+  const schema = await vi.importActual<typeof import("@/db/schema")>("@/db/schema");
+  return { db: { select: () => ({ from: (table: unknown) => ({ where: () => (table === schema.hostProfiles ? hostPages() : founders()) }) }) }, schema };
+});
+const everPaid = vi.fn();
+vi.mock("@/lib/payments/collect", () => ({ everPaidInOtherMoney: (hostId: string) => everPaid(hostId) }));
 
 import { APP_NAME } from "../home/app-name";
 import { appRequest, refuse } from "./gate";
@@ -27,9 +34,11 @@ const code = async (result: unknown) => {
 };
 
 beforeEach(() => {
-  switches.mockReset().mockResolvedValue({ appOldestVersion: "", openLanguages: [] });
+  switches.mockReset().mockResolvedValue({ appOldestVersion: "", openLanguages: [], ownCurrency: "off" });
   signedInFrom.mockReset().mockResolvedValue(null);
   founders.mockReset().mockResolvedValue([]);
+  hostPages.mockReset().mockResolvedValue([]);
+  everPaid.mockReset().mockResolvedValue(false);
 });
 
 describe("the language the gate answers in (plans/171)", () => {
@@ -136,6 +145,96 @@ describe("a refusal is said in the asker's language (plans/171, piece 1c)", () =
     expect(((await refuse("not_found", undefined, undefined, "de").json()) as { error: { message: string } }).error.message).toBe("Nicht gefunden.");
     expect(((await refuse("not_found").json()) as { error: { message: string } }).error.message).toBe("Not found.");
     expect(((await refuse("not_valid", "Its own sentence.", undefined, "de").json()) as { error: { message: string } }).error.message).toBe("Its own sentence.");
+  });
+});
+
+describe("a copy of the app from before a host's own money (plans/182, part 14)", () => {
+  const open = (ownCurrency: "off" | "named" | "everyone") => switches.mockResolvedValue({ appOldestVersion: "", openLanguages: [], ownCurrency });
+  const copy = (version: string) => ask({ [APP_HEADER]: `ios ${version}`, [SIGN_IN_HEADER]: "s=1" });
+  /** "update_needed", or "let in" with what the gate says about updating. */
+  const outcome = async (result: unknown) => (result instanceof Response ? ((await result.json()) as { error: { code: string } }).error.code : `let in, updateNeeded ${(result as { updateNeeded: boolean }).updateNeeded}`);
+  const australian = () => hostPages.mockResolvedValue([{ priceCurrency: "aud" }]);
+
+  beforeEach(() => {
+    signedInFrom.mockResolvedValue(person);
+    open("everyone");
+  });
+
+  it("lets the old copy of a host with US dollars alone pass", async () => {
+    hostPages.mockResolvedValue([{ priceCurrency: "usd" }]);
+    for (const position of ["named", "everyone"] as const) {
+      open(position);
+      expect(await outcome(await appRequest(copy("1.1.0"), "member")), position).toBe("let in, updateNeeded false");
+    }
+    expect(everPaid).toHaveBeenCalledWith("u1");
+  });
+
+  it("lets the old copy of a customer pass: someone with no host's page", async () => {
+    expect(await outcome(await appRequest(copy("1.1.0"), "member"))).toBe("let in, updateNeeded false");
+    expect(await outcome(await appRequest(copy("1.0.0"), "active"))).toBe("let in, updateNeeded false");
+    expect(everPaid).not.toHaveBeenCalled();
+  });
+
+  it("asks the old copy of a host with a price in Australian dollars to update, whatever the switch says: closing it again takes no price away", async () => {
+    australian();
+    for (const position of ["named", "everyone", "off"] as const) {
+      open(position);
+      const refused = await appRequest(copy("1.1.0"), "member");
+      expect(refused instanceof Response && refused.status, position).toBe(426);
+      expect(await outcome(refused), position).toBe("update_needed");
+      // An address for anyone is no exception for her, as for a copy that is too old.
+      expect(await outcome(await appRequest(copy("1.0.0"), "anyone")), position).toBe("update_needed");
+    }
+    // Her price says it already: her payments are not read as well.
+    expect(everPaid).not.toHaveBeenCalled();
+  });
+
+  it("asks a host who was ever paid in another money too, though her price is in US dollars now", async () => {
+    hostPages.mockResolvedValue([{ priceCurrency: "usd" }]);
+    everPaid.mockResolvedValue(true);
+    expect(await outcome(await appRequest(copy("1.1.0"), "member"))).toBe("update_needed");
+  });
+
+  it("always lets a copy that knows moneys pass, and reads nothing more for it", async () => {
+    australian();
+    everPaid.mockResolvedValue(true);
+    for (const version of ["1.2.0", "1.2.1", "1.10.0", "2.0.0"]) expect(await outcome(await appRequest(copy(version), "member")), version).toBe("let in, updateNeeded false");
+    expect(hostPages).not.toHaveBeenCalled();
+    expect(everPaid).not.toHaveBeenCalled();
+  });
+
+  it("reads nothing more for somebody who is not signed in", async () => {
+    australian();
+    signedInFrom.mockResolvedValue(null);
+    expect(await outcome(await appRequest(copy("1.1.0"), "anyone"))).toBe("let in, updateNeeded false");
+    expect(await outcome(await appRequest(copy("1.1.0"), "member"))).toBe("not_signed_in");
+    expect(hostPages).not.toHaveBeenCalled();
+  });
+
+  it("the opening address answers her with \"update\" instead of refusing", async () => {
+    australian();
+    expect(await outcome(await appRequest(copy("1.1.0"), "anyone", { opening: true }))).toBe("let in, updateNeeded true");
+    // And says nothing of the kind to a host with US dollars alone, or to a customer.
+    hostPages.mockResolvedValue([{ priceCurrency: "usd" }]);
+    expect(await outcome(await appRequest(copy("1.1.0"), "anyone", { opening: true }))).toBe("let in, updateNeeded false");
+    hostPages.mockResolvedValue([]);
+    expect(await outcome(await appRequest(copy("1.1.0"), "anyone", { opening: true }))).toBe("let in, updateNeeded false");
+  });
+
+  it("never refuses a safety address: \"End call now\", the screen after it, a report, a block", async () => {
+    australian();
+    everPaid.mockResolvedValue(true);
+    expect(await outcome(await appRequest(copy("1.1.0"), "member", { safety: true }))).toBe("let in, updateNeeded false");
+    expect(await outcome(await appRequest(copy("1.0.0"), "anyone", { safety: true }))).toBe("let in, updateNeeded false");
+    expect(hostPages).not.toHaveBeenCalled();
+  });
+
+  it("is said in the person's own language, like every refusal after the sign-in", async () => {
+    australian();
+    switches.mockResolvedValue({ appOldestVersion: "", openLanguages: ["de"], ownCurrency: "named" });
+    signedInFrom.mockResolvedValue({ ...person, kept: { language: "de", languageChosen: true } });
+    const refused = (await appRequest(ask({ [APP_HEADER]: "ios 1.1.0", [SIGN_IN_HEADER]: "s=1", [LANGUAGE_HEADER]: "en" }), "member")) as Response;
+    expect(((await refused.json()) as { error: { message: string } }).error.message).toBe(`Diese Version der App von ${APP_NAME} ist zu alt. Bitte aktualisiere die App, um weiterzumachen.`);
   });
 });
 

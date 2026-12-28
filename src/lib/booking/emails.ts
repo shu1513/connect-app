@@ -112,7 +112,8 @@ export async function queueOwedEmails(tx: Writer, booking: Booking, owedCents: n
   const C = bookingEmailFor(customer, await languages.of(customer));
   const H = bookingEmailFor(host, await languages.of(host));
   const page = `${appUrl()}/calls/${booking.callId}`;
-  const amount = moneyText(owedCents);
+  // What is owed is written in the money of the call (plans/182, part 14): A$2.50 for a call priced in Australian dollars.
+  const amount = moneyText(owedCents, booking.currency);
   const told = await queueEmail(tx, {
     to: customer.email,
     subject: C.say("owedSubject"),

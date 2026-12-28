@@ -168,6 +168,40 @@ describe("what a host and a customer are written about a bank dispute, for an En
   });
 });
 
+describe("what a host is written when the money is another one (plans/182, part 14)", () => {
+  const NETWORK = `This is a dispute about the card network's own rules. Fighting one costs ${APP_NAME} 500 dollars each time, so ${APP_NAME} does not fight one of this size by itself.`;
+  const SHARE = `Your share of that money is no longer yours, and the money for this payment stays held back. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance: you get a message with the amount first, and nothing is taken for 14 days after that.`;
+  const left: EmailFacts = { ...person, plan: "leave", askUntil: null };
+
+  it("a dispute about the network's rules over a payment in Australian dollars: the reason is the money, never its size", () => {
+    const usd = english.began("host", left);
+    expect(usd.text).toContain(`\n\n${NETWORK}\n\n`);
+    expect(english.began("host", { ...left, otherMoney: false })).toEqual(usd);
+    const aud = english.began("host", { ...left, amount: "A$13.33", otherMoney: true });
+    expect(aud.subject).toBe(usd.subject);
+    // The same message, with the one sentence exchanged and the amount in its money.
+    expect(aud.text).toBe(usd.text.replace("$13.33", "A$13.33").replace(NETWORK, `This is a dispute about the card network's own rules. ${APP_NAME} fights one by itself only when it is in US dollars.`));
+    expect(aud.text).not.toMatch(/of this size/);
+    // Only that sentence follows the money: a host who is asked reads what she always read.
+    expect(english.began("host", { ...person, otherMoney: true })).toEqual(english.began("host", person));
+    expect(english.choice({ ...person, otherMoney: true })).toEqual(english.choice(person));
+  });
+
+  it("lost, with the bank's figure in another money than the payment: a person settles it, so no message and no 14 days are promised", () => {
+    const usual = english.ended("host", person, "lost");
+    expect(usual.text).toContain(`\n\n${SHARE}\n\n`);
+    expect(english.ended("host", { ...person, bankOtherMoney: false }, "lost")).toEqual(usual);
+    const byHand = english.ended("host", { ...person, bankOtherMoney: true }, "lost");
+    expect(byHand.subject).toBe(usual.subject);
+    // The same message; the one paragraph stops where it stops being true.
+    expect(byHand.text).toBe(usual.text.replace(SHARE, "Your share of that money is no longer yours, and the money for this payment stays held back."));
+    expect(byHand.text).not.toMatch(/14 days|message with the amount|asks Stripe/);
+    // Nobody else's words, and no other ending, follow it.
+    expect(english.ended("customer", { ...person, bankOtherMoney: true }, "lost")).toEqual(english.ended("customer", person, "lost"));
+    for (const outcome of ["won", "closed"] as const) expect(english.ended("host", { ...person, bankOtherMoney: true }, outcome), outcome).toEqual(english.ended("host", person, outcome));
+  });
+});
+
 describe("what the founder is written about a bank dispute stays English, to the letter what it was", () => {
   it("every notice, in every state", () => {
     let compared = 0;
@@ -293,6 +327,7 @@ describe("what a host and a customer are written about a bank dispute, for a Ger
     hostWhat: { said: PAGE_DE.what, english: DISPUTE_WORDS.what, web: { said: WEB_DE.what, english: DISPUTE_WEB_WORDS.what } },
     reasons: PAGE_DE.reasons,
     network: NETWORK_DE,
+    networkOtherMoney: DISPUTE_TERMS.means.networkOtherMoney,
     earnings: "Meine Einnahmen",
     hosting: "Gastgeben",
   };
@@ -456,6 +491,7 @@ describe("what a host and a customer are written about a bank dispute, for a Ger
       hostWhat: { said: translated(DISPUTE_WORDS, {}, true).what, english: DISPUTE_WORDS.what, web: { said: translated(DISPUTE_WEB_WORDS, {}, true).what, english: DISPUTE_WEB_WORDS.what } },
       reasons: translated(DISPUTE_WORDS, {}, true).reasons,
       network: translated(DISPUTE_TERMS, {}, true).means.network,
+      networkOtherMoney: translated(DISPUTE_TERMS, {}, true).means.networkOtherMoney,
       earnings: translated(HOSTING_FRAME_WORDS, {}, true).app.earnings,
       hosting: translated(FRAME_WORDS, {}, true).hosting,
     });
@@ -504,7 +540,8 @@ describe("where the sentences of these messages stand", () => {
     expect(AREAS["dispute-email"]).toBe(DISPUTE_EMAIL);
     expect(AREAS["dispute-email-terms"]).toBe(DISPUTE_EMAIL_TERMS);
     expect(words("en", "dispute-email")).toBe(DISPUTE_EMAIL);
-    expect([sentencesOf(DISPUTE_EMAIL).length, sentencesOf(DISPUTE_EMAIL_TERMS).length]).toEqual([32, 27]);
+    // (28: with the one sentence of plans/182, part 14, for a loss a person settles.)
+    expect([sentencesOf(DISPUTE_EMAIL).length, sentencesOf(DISPUTE_EMAIL_TERMS).length]).toEqual([32, 28]);
     for (const area of mine) {
       const count = (thing: unknown): number => (typeof thing === "string" ? 1 : thing !== null && typeof thing === "object" ? Object.values(thing).reduce((sum: number, one) => sum + count(one), 0) : Number.NaN);
       expect(count(AREAS[area]), area).toBe(sentencesOf(AREAS[area]).length);
@@ -514,7 +551,7 @@ describe("where the sentences of these messages stand", () => {
   });
 
   it("what tells a person about their money, a deadline or their rights stands in the area a lawyer reads first", () => {
-    expect(Object.keys(DISPUTE_EMAIL_TERMS.host)).toEqual(["alreadyDeciding", "noAnswer", "choose", "noTime", "questionHeld", "disputeHeld", "bankDecides", "closedQuestion", "closedDispute", "closedFrees", "won", "wonFrees", "earnings", "lost", "lostShare"]);
+    expect(Object.keys(DISPUTE_EMAIL_TERMS.host)).toEqual(["alreadyDeciding", "noAnswer", "choose", "noTime", "questionHeld", "disputeHeld", "bankDecides", "closedQuestion", "closedDispute", "closedFrees", "won", "wonFrees", "earnings", "lost", "lostShare", "lostShareBankOtherMoney"]);
     expect(Object.keys(DISPUTE_EMAIL_TERMS.customer)).toEqual(["cannotStart", "membershipEnds", "bookedStays", "bankDecides", "closedQuestion", "closedDispute", "nothingChanges", "paysAgain", "won", "lost", "yoursAgain", "stopStays"]);
     // No sentence of the plain area says until when, what is held, taken or switched off, or how the bank decided.
     for (const { name, english: sentence } of sentencesOf(DISPUTE_EMAIL)) {
@@ -532,7 +569,7 @@ describe("where the sentences of these messages stand", () => {
     // The host's names of a payment, the bank's reasons, the sentence about the card network's rules and the two places' names are other areas'.
     const lines = source("src/lib/disputes/email-lines.ts");
     const said = source("src/lib/disputes/email-said.ts");
-    for (const read of ['words(language, "dispute")', 'words(language, "dispute-web").what', 'words(language, "dispute-terms").means.network', 'words(language, "hosting").app.earnings', 'words(language, "frame").hosting']) expect(said, read).toContain(read);
+    for (const read of ['words(language, "dispute")', 'words(language, "dispute-web").what', 'words(language, "dispute-terms").means.network', 'words(language, "dispute-terms").means.networkOtherMoney', 'words(language, "hosting").app.earnings', 'words(language, "frame").hosting']) expect(said, read).toContain(read);
     for (const sentence of ["a tip from", "the cardholder", "Fighting one costs", '"My earnings" on', "the payment for your call"]) expect(lines, sentence).not.toContain(sentence);
     expect(DISPUTE_EMAIL_ENGLISH.network).toBe(`This is a dispute about the card network's own rules. Fighting one costs {app} 500 dollars each time, so {app} does not fight one of this size by itself.`);
     expect(Object.keys(DISPUTE_EMAIL.what)).toEqual(["call", "callAdded", "month", "tip", "tipOn", "contribution", "contributionTo"]);

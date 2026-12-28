@@ -135,6 +135,12 @@ export const DISPUTE_EMAIL_TERMS = {
     lost: "The dispute {customer}'s bank had opened over <what></what> has ended: the bank decided for the customer, and the {amount} does not come back to {app}.",
     lostShare:
       "Your share of that money is no longer yours, and the money for this payment stays held back. If you had already collected it, {app} asks Stripe to take it back from your Stripe balance: you get a message with the amount first, and nothing is taken for 14 days after that.",
+    /**
+     * In its place when the bank's figure is in another money than the payment (plans/182, part 14;
+     * takeback-rules.ts, `bankInOtherMoney`): the app takes nothing by itself then, a person settles it. So the
+     * sentence stops before the message and the 14 days.
+     */
+    lostShareBankOtherMoney: "Your share of that money is no longer yours, and the money for this payment stays held back.",
   },
 
   /** To the customer whose bank it is. */

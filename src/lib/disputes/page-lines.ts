@@ -116,8 +116,12 @@ export function disputeLines(told: DisputeTold) {
     fight: T.fight as string,
     fightWords: say(T.fightWords, app, language),
     giveBack: T.giveBack as string,
-    /** What "Give the money back" does. `amount`: the disputed amount, written out. */
-    giveBackWords: (amount: string): string => say(T.giveBackWords, { ...app, amount }, language),
+    /**
+     * What "Give the money back" does. `amount`: the disputed amount, written out. `bankOtherMoney` (plans/182,
+     * part 14): the bank's figure is in another money than the payment, so a person settles it and the sentence
+     * promises no message and no 14 days.
+     */
+    giveBackWords: (amount: string, bankOtherMoney = false): string => say(bankOtherMoney ? T.giveBackWordsBankOtherMoney : T.giveBackWords, { ...app, amount }, language),
 
     /** What was chosen, for a dispute with a choice: her own, or the one that stands when she made none in time. Null where the page says nothing about a choice. */
     chosen(dispute: { stage: string; choice: string | null; chosenAs: string | null }): string | null {
@@ -148,14 +152,19 @@ export function disputeLines(told: DisputeTold) {
     /**
      * What the dispute means for her money, paragraph by paragraph, in the page's order. `plan`: what the app does
      * about a dispute that waits (`planFor` in rules.ts). `amount`: the disputed amount, written out.
+     *
+     * Two sentences are said as they are true for another money (plans/182, part 14). A dispute about the card
+     * network's rules that is not in US dollars (`currency`: the dispute's own) is left alone for that reason, never
+     * for its size. And a lost dispute whose figure from the bank is in another money than the payment
+     * (`bankOtherMoney`) is settled by a person: nothing is said of a message or of 14 days.
      */
-    means(dispute: { status: string; noAnswer: boolean }, plan: Plan, amount: string): MeansLine[] {
+    means(dispute: { status: string; noAnswer: boolean; currency: string }, plan: Plan, amount: string, bankOtherMoney = false): MeansLine[] {
       const standing = standingOf(dispute.status);
       const lines: MeansLine[] = [];
-      if (standing === "waiting" && plan === "leave" && !dispute.noAnswer) lines.push({ kind: "network", sentence: say(T.means.network, app, language) });
+      if (standing === "waiting" && plan === "leave" && !dispute.noAnswer) lines.push({ kind: "network", sentence: say(dispute.currency.toLowerCase() === "usd" ? T.means.network : T.means.networkOtherMoney, app, language) });
       if (standing === "waiting" || standing === "with_bank") lines.push({ kind: "open", sentence: T.means.open });
       if (standing === "won" || standing === "closed") lines.push({ kind: "free", sentence: T.means.free });
-      if (standing === "lost") lines.push({ kind: "lost", sentence: say(T.means.lost, { ...app, amount }, language) });
+      if (standing === "lost") lines.push({ kind: "lost", sentence: say(bankOtherMoney ? T.means.lostBankOtherMoney : T.means.lost, { ...app, amount }, language) });
       return lines;
     },
 

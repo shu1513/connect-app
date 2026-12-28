@@ -21,6 +21,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, seenOf, unsentEarnings } from "@/lib/payments/collect";
 import { previewOfCollection } from "@/lib/payments/collect-preview";
 import { EARNINGS_BOX_WORDS, EARNINGS_TERMS } from "@/lib/payments/earnings-box-words";
+import { moneysShown } from "@/lib/payments/earnings-lines";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { ownMoneyText, sharesText } from "@/lib/payments/own-money";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
@@ -75,8 +76,9 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
   const linkedOwnAccount = profile ? payWayOf(profile.country) === "host" : false;
   // The money of her price (plans/182): an empty total is written in it, and with her own money nothing is exchanged.
   const priceMoney = profile?.priceCurrency ?? "usd";
-  const secondRule = profile ? said.rulesAbroad(linkedAbroad, linkedOwnAccount, priceMoney !== "usd") : null;
   const earnings = await unsentEarnings(now, userId);
+  // (Said only above shares it is true for, as on the website: plans/182, part 14.)
+  const secondRule = profile ? said.rulesAbroad(linkedAbroad, linkedOwnAccount, priceMoney !== "usd", moneysShown(earnings)) : null;
   const ready = earnings.filter((one) => one.heldBack === null);
   const collection = await lastCollectionOf(userId);
   // The charge and what is sent count every share that is ready in the place a press takes (plan 83, part 3, piece
@@ -134,7 +136,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
     box: {
       // Folded behind one button in the apps (the founder, 21 December 2026: less to read). For a host in the United
       // States the line about Stripe's own schedule stands with them, no longer under the box.
-      rules: profile && linkedReady ? [...said.rules(feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency))), ...(secondRule ? [secondRule] : [terms.afterHome])] : [],
+      rules: profile && linkedReady ? [...said.rules(feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency))), ...(secondRule ? [secondRule] : linkedAbroad || linkedOwnAccount ? [] : [terms.afterHome])] : [],
       rulesFold: paid.feesFold,
       ready: said.ready(sharesText(ready, priceMoney), shown.from),
       why,
@@ -184,7 +186,8 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
       // Her bank disputes about a call or a membership month: all that are open, and the latest five that are over (part 16c). In her language (plans/171, piece 4h).
       disputes: await disputeListFor(person, language),
       // (By the place a press takes; with nothing ready, by where she is today. Her own Stripe account: plans/78.)
-      after: ownAccount ? terms.afterOwnAccount : abroad ? terms.afterAbroad : "",
+      // (And only above amounts it is true for: plans/182, part 14.)
+      after: said.after(abroad, ownAccount, moneysShown(earnings, collection?.last)) ?? "",
     },
     statement: profile ? W.statement : null,
   };

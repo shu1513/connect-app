@@ -227,6 +227,11 @@ export const MEMBER_TERMS = {
   /** The stressed words and the day belong together: the website writes both strong. */
   youCancelled: "You cancelled. Your membership <b>ends on</b> <when></when> and is then paused. Until then nothing changes: your bookings stay, and the time you have left can still be booked and used. No new month is charged.",
   offerSwitchedOff: "{host} switched the membership off during this month, so it does not renew. Once it is on again, \"Keep my membership\" brings your renewal back.",
+  /**
+   * In its place for a member whose price is in another money than {host}'s membership of today (plans/182, part
+   * 14): "Keep my membership" never comes back for them, so only why it does not renew is said.
+   */
+  offerSwitchedOffAnew: "{host} switched the membership off during this month, so it does not renew.",
   saidNo: "You said \"No thanks\" to the smaller time {host} offered, so your membership is paused when this month ends. You can resume it later when there is room.",
   hostPaused: "{host} has paused your membership after this month. Only {host} can take that back. You can resume by yourself afterwards, when there is room.",
 

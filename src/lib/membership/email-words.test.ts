@@ -100,7 +100,7 @@ describe("the two areas of the emails about a membership", () => {
     expect(AREAS["membership-email"]).toBe(MEMBERSHIP_EMAIL);
     expect(AREAS["membership-email-terms"]).toBe(MEMBERSHIP_EMAIL_TERMS);
     expect(words("en", "membership-email")).toBe(MEMBERSHIP_EMAIL);
-    expect([sentencesOf(W).length, sentencesOf(T).length]).toEqual([59, 112]);
+    expect([sentencesOf(W).length, sentencesOf(T).length]).toEqual([59, 113]);
     for (const { name, english: sentence } of [...sentencesOf(W), ...sentencesOf(T)]) expect(faultsOfEnglish(sentence), name).toEqual([]);
   });
 
@@ -220,6 +220,26 @@ describe("an email about a membership for a German receiver (made-up translation
     }
     // A pause that was like joining again already reads the same either way.
     expect(english.pausedMember(SAM, { host: "Tom", reason: "payment", page: PAGE, anew: true })).toEqual(english.pausedMember(SAM, { host: "Tom", reason: "payment", page: PAGE }));
+  });
+
+  it("\"you can resume\", to such a member (plans/182, part 14): both emails end in the same sentence, never in \"the price you had\"", () => {
+    const how = "Your membership is still paused, and no new month starts until you resume it yourself. When you resume, a new month starts, with the time you had, at the price you had (or at Tom's member price of that day, if that is lower). If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.";
+    const joins = "When you resume, you get Tom's membership as it is then.";
+    // The same paragraph with its middle sentence exchanged: the two assurances around it stay.
+    const anew = `Your membership is still paused, and no new month starts until you resume it yourself. ${joins} If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.`;
+    for (const after of ["account", "host_calls"] as const) {
+      // In one money: to the letter what it was, said or not said.
+      const sameMoney = english.canResume(SAM, { host: "Tom", after, page: PAGE });
+      expect(sameMoney.text, after).toContain(`\n\n${how}\n\n`);
+      expect(english.canResume(SAM, { host: "Tom", after, page: PAGE, anew: false }), after).toEqual(sameMoney);
+      // Across two moneys: the same email, with the one paragraph about resuming exchanged for the sentence that exists.
+      const otherMoney = english.canResume(SAM, { host: "Tom", after, page: PAGE, anew: true });
+      expect(otherMoney.subject, after).toBe(sameMoney.subject);
+      expect(otherMoney.text, after).toBe(sameMoney.text.replace(how, anew));
+      expect(otherMoney.text, after).not.toMatch(/price you had|time you had/);
+      // The pause email of the same member ends in the same sentence.
+      expect(english.pausedMember(SAM, { host: "Tom", reason: after, page: PAGE, anew: true }).text, after).toContain(joins);
+    }
   });
 
   it("switched off with a move that changed the money: the same email without the sentence about keeping the membership", () => {

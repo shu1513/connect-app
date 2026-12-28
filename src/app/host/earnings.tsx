@@ -11,8 +11,9 @@ import { debtsOfHost } from "@/lib/disputes/takeback";
 import { say } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { viewerLanguage } from "@/lib/language";
-import { disputeMessageWaiting, lastCollectionOf, seenOf, unsentEarnings } from "@/lib/payments/collect";
+import { disputeMessageWaiting, lastCollectionOf, seenOf, type Earning } from "@/lib/payments/collect";
 import { previewOfCollection } from "@/lib/payments/collect-preview";
+import { moneysShown } from "@/lib/payments/earnings-lines";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { EARNINGS_WEB_WORDS } from "@/lib/payments/earnings-web-words";
 import { ownMoneyText, sharesText, shareText } from "@/lib/payments/own-money";
@@ -42,11 +43,10 @@ function Stressed({ parts }: { parts: SentencePart[] }) {
  * Said in the reader's language (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3i). What a tip and a
  * contribution to her project are called is the website's alone (the area "earnings-web"): the phone apps never name them.
  */
-export async function Earnings({ hostId, now, currency, ...linked }: { hostId: string; /** Whether the account linked to her is ready. */ payoutsReady: boolean; abroad: boolean; /** Paid in the host's own name (plans/78): the money is in her own Stripe account. */ ownAccount?: boolean; /** The money of her price (plans/182): an empty total is written in it. Every amount is written in the money of its own payment. */ currency: string; now: Date }) {
+export async function Earnings({ hostId, now, currency, earnings, ...linked }: { hostId: string; /** What she has not collected yet, as the page read it (`unsentEarnings`): the page says a sentence of its own by these too. */ earnings: Earning[]; /** Whether the account linked to her is ready. */ payoutsReady: boolean; abroad: boolean; /** Paid in the host's own name (plans/78): the money is in her own Stripe account. */ ownAccount?: boolean; /** The money of her price (plans/182): an empty total is written in it. Every amount is written in the money of its own payment. */ currency: string; now: Date }) {
   const language = await viewerLanguage();
   const said = earningsSaidIn(language, { said: words(language, "earnings-web"), english: EARNINGS_WEB_WORDS });
   const { box, terms, line } = said;
-  const earnings = await unsentEarnings(now, hostId);
   const ready = earnings.filter((e) => e.heldBack === null);
   const waiting = earnings.filter((e) => e.heldBack !== null);
   const collection = await lastCollectionOf(hostId);
@@ -74,6 +74,8 @@ export async function Earnings({ hostId, now, currency, ...linked }: { hostId: s
   // A share collected before a bank dispute was lost is taken back (plans/47, part 3): what is owed, from when, and what was taken.
   const takeBacks = await debtsOfHost(hostId);
   const owed = owedSaidIn(language);
+  // How her bank is paid, under the box: said only above amounts it is true for (plans/182, part 14), as in the apps.
+  const after = said.after(abroad, ownAccount, moneysShown(earnings, collection?.last));
 
   return (
     <div className="mt-5 rounded border border-neutral-400 p-4 text-sm" data-earnings>
@@ -239,16 +241,16 @@ export async function Earnings({ hostId, now, currency, ...linked }: { hostId: s
         </div>
       )}
 
-      {ownAccount ? (
+      {after === null ? null : ownAccount ? (
         <p className="mt-4 opacity-70" data-earnings-own-account>
-          {terms.afterOwnAccount}
+          {after}
         </p>
-      ) : abroad ? (
+      ) : (
         // No number of days is promised to a host abroad: it was only ever measured for hosts in the United States.
         <p className="mt-4 opacity-70" data-earnings-abroad>
-          {terms.afterAbroad}
+          {after}
         </p>
-      ) : null}
+      )}
     </div>
   );
 }

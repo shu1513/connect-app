@@ -40,6 +40,7 @@ import type { EmailFacts } from "./email-lines";
 import { disputeEmailsIn } from "./email-said";
 import { askUntilFor, planFor, stopsPaying, waits } from "./rules";
 import type { Thing } from "./said-parts";
+import { bankInOtherMoney } from "./takeback-rules";
 import { isAppeal, isCompliance, outcomeOf, reasonWords, stageOf, standingOf, type Outcome } from "./status";
 import { appealWords, beganWords, endedWords, lateWords, type Facts, type Role, type Told } from "./words";
 import { moneyText } from "@/lib/format";
@@ -83,6 +84,12 @@ type About = {
   customerId: string;
   customerPath: string | null;
   /**
+   * The money of the payment itself (plans/182, part 14). As a rule a dispute's amount is in it too; when the bank's
+   * figure is in another money, a person settles a loss (takeback-rules.ts, `bankInOtherMoney`), and the host is
+   * told nothing of a message or of 14 days.
+   */
+  currency: string;
+  /**
    * What it is, in English words, as each reader would call it. The founder's reading, which stays English for
    * good, and the messages about a take-back are written from these. (The messages about a dispute to its host
    * and its customer are not: they name the payment from `thing`, in the receiver's language.)
@@ -101,7 +108,7 @@ type Reader = Pick<typeof db, "select">;
 export async function aboutOwner(reader: Reader, owner: Owner): Promise<About | null> {
   if (owner.kind === "payment") {
     const [row] = await reader
-      .select({ intentId: schema.payments.stripePaymentIntentId, extensionId: schema.payments.extensionId, call: schema.calls })
+      .select({ intentId: schema.payments.stripePaymentIntentId, currency: schema.payments.currency, extensionId: schema.payments.extensionId, call: schema.calls })
       .from(schema.payments)
       .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
       .where(eq(schema.payments.id, owner.id));
@@ -112,6 +119,7 @@ export async function aboutOwner(reader: Reader, owner: Owner): Promise<About | 
       hostId: row.call.hostId,
       customerId: row.call.customerId,
       customerPath: `/calls/${row.call.id}/results`,
+      currency: row.currency,
       thing: { kind: "call", startsAt: row.call.startsAt, added: Boolean(row.extensionId) },
       what: (role, person, names) =>
         role === "host"
@@ -123,7 +131,7 @@ export async function aboutOwner(reader: Reader, owner: Owner): Promise<About | 
   }
   if (owner.kind === "month") {
     const [row] = await reader
-      .select({ intentId: schema.membershipMonths.stripePaymentIntentId, number: schema.membershipMonths.number, membership: schema.memberships })
+      .select({ intentId: schema.membershipMonths.stripePaymentIntentId, currency: schema.membershipMonths.currency, number: schema.membershipMonths.number, membership: schema.memberships })
       .from(schema.membershipMonths)
       .innerJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
       .where(eq(schema.membershipMonths.id, owner.id));
@@ -133,6 +141,7 @@ export async function aboutOwner(reader: Reader, owner: Owner): Promise<About | 
       hostId: row.membership.hostId,
       customerId: row.membership.customerId,
       customerPath: `/memberships/${row.membership.id}`,
+      currency: row.currency,
       thing: { kind: "month", number: row.number },
       what: (role, _person, names) =>
         role === "host"
@@ -143,7 +152,7 @@ export async function aboutOwner(reader: Reader, owner: Owner): Promise<About | 
     };
   }
   const [row] = await reader
-    .select({ intentId: schema.contributionPayments.stripePaymentIntentId, contribution: schema.contributions, project: schema.projects.name, tipCallStartsAt: schema.calls.startsAt })
+    .select({ intentId: schema.contributionPayments.stripePaymentIntentId, currency: schema.contributionPayments.currency, contribution: schema.contributions, project: schema.projects.name, tipCallStartsAt: schema.calls.startsAt })
     .from(schema.contributionPayments)
     .innerJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
     .leftJoin(schema.projects, eq(schema.projects.id, schema.contributions.projectId))
@@ -157,6 +166,7 @@ export async function aboutOwner(reader: Reader, owner: Owner): Promise<About | 
     hostId: contribution.hostId,
     customerId: contribution.contributorId,
     customerPath: tip && contribution.callId ? `/calls/${contribution.callId}/results` : `/contributions/${contribution.id}`,
+    currency: row.currency,
     thing: { kind: "gift", tip, callStartsAt: tip ? tipCallStartsAt : null, project: tip ? null : project },
     what: (role, person, names) => {
       const thing = tip ? `a tip${tipCallStartsAt ? ` for the call on ${whenFor(person, tipCallStartsAt)}` : ""}` : `a contribution${project ? ` to "${project}"` : ""}`;
@@ -213,6 +223,7 @@ export async function tellAll(tx: Tx, about: About, dispute: Dispute, event: Eve
       plan: planFor(dispute),
       compliance: dispute.compliance,
       otherMoney: dispute.currency.toLowerCase() !== "usd",
+      bankOtherMoney: bankInOtherMoney(dispute, about),
       askUntil: dispute.askUntil ? whenFor(founder, dispute.askUntil) : null,
       stopStays: stopsPaying(dispute) === "lost",
       what: about.what("founder", founder, names),
@@ -243,6 +254,10 @@ export async function tellAll(tx: Tx, about: About, dispute: Dispute, event: Eve
       standing: standingOf(dispute.status),
       noAnswer: dispute.noAnswer,
       plan: planFor(dispute),
+      // What is true for another money (plans/182, part 14): why a dispute about the card network's rules is left
+      // alone, and that a loss whose figure from the bank is in another money than the payment is settled by a person.
+      otherMoney: dispute.currency.toLowerCase() !== "usd",
+      bankOtherMoney: bankInOtherMoney(dispute, about),
       askUntil: dispute.askUntil,
       stopStays: stopsPaying(dispute) === "lost",
       membership: dispute.monthId !== null,

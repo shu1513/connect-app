@@ -30,6 +30,8 @@ export type Facts = {
   compliance: boolean;
   /** The dispute is in another money than US dollars: a compliance dispute is then left alone for that reason (plans/182, part 10). Not said: US dollars. */
   otherMoney?: boolean;
+  /** The bank's figure is in another money than the payment's: the app takes nothing back by itself (plans/182, parts 10 and 14). */
+  bankOtherMoney?: boolean;
   /** Until when the host can choose, written for the founder. Empty when nobody is asked. */
   askUntil: string | null;
   /** What the dispute is about, worded for the founder: "the payment for the call of Ana (host) and Ben (customer) on Monday, ...". */
@@ -104,8 +106,10 @@ export function endedWords(facts: Facts, outcome: Outcome): Told {
     subject: `A bank dispute was lost: ${facts.customerName} and ${facts.hostName}`,
     text:
       `The dispute over ${facts.what} is lost: the bank decided for the customer, and the ${facts.amount} it had taken from ${APP_NAME} does not come back.\n\n` +
-      `The host's share of this payment stays held back. If the host had already collected it, the app tells them the amount and, 14 days later, asks Stripe to take it back out of the transfer. ` +
-      `You get an email when that is so, and can cancel it on the dispute's page until the app starts it.` +
+      (facts.bankOtherMoney
+        ? `The host's share of this payment stays held back. The bank's figure is in another currency than the payment, so the app takes nothing back from the host by itself: that is settled by hand.`
+        : `The host's share of this payment stays held back. If the host had already collected it, the app tells them the amount and, 14 days later, asks Stripe to take it back out of the transfer. ` +
+          `You get an email when that is so, and can cancel it on the dispute's page until the app starts it.`) +
       (facts.stopStays ? `\n\nThe customer cannot start new payments until you allow it again, on the dispute's page.` : ""),
   };
 }

@@ -321,7 +321,7 @@ async function main() {
 
     console.log('\n6. "Settings"');
     const settings = drawn.get("/admin/settings")!.text;
-    const SWITCHES = ["stop", "memberships", "projects", "tips", "video-posts", "text-posts", "post-results", "apps", "languages", "account-deletion", "page-visits", "face-check", "six-countries", "time-waits", "connection"];
+    const SWITCHES = ["stop", "memberships", "projects", "tips", "video-posts", "text-posts", "post-results", "apps", "languages", "account-deletion", "page-visits", "face-check", "six-countries", "time-waits", "connection", "own-currency", "tip-card-fee"];
     check("it has every switch, each once", SWITCHES.every((name) => formsWith(settings, [`data-setting="${name}"`]).length === 1), SWITCHES.filter((name) => formsWith(settings, [`data-setting="${name}"`]).length !== 1).join(", "));
     const FORM_FIELDS: Record<string, string[]> = {
       stop: ["requestsOff", "joiningOff", "conversationsOff"],

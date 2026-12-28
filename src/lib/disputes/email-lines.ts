@@ -47,6 +47,8 @@ export type DisputeEmailTold = {
   reasons: DisputeWords["reasons"];
   /** "This is a dispute about the card network's own rules. …" (the area "dispute-terms"). */
   network: string;
+  /** The same for a payment that is not in US dollars (plans/182, part 14): the reason is the money, not the size. */
+  networkOtherMoney: string;
   /** "My earnings", as her Hosting page heads it (the area "hosting"). */
   earnings: string;
   /** "Hosting", as the top bar names the page (the area "frame"). */
@@ -61,6 +63,7 @@ export const DISPUTE_EMAIL_ENGLISH: DisputeEmailTold = {
   hostWhat: { said: DISPUTE_WORDS.what, english: DISPUTE_WORDS.what, web: { said: DISPUTE_WEB_WORDS.what, english: DISPUTE_WEB_WORDS.what } },
   reasons: DISPUTE_WORDS.reasons,
   network: DISPUTE_TERMS.means.network,
+  networkOtherMoney: DISPUTE_TERMS.means.networkOtherMoney,
   earnings: HOSTING_FRAME_WORDS.app.earnings,
   hosting: FRAME_WORDS.hosting,
 };
@@ -74,6 +77,10 @@ export type EmailFacts = {
   noAnswer: boolean;
   /** What the app does about this stage (see planFor in rules.ts). */
   plan: Plan;
+  /** The dispute is in another money than US dollars: one about the card network's rules is then left alone for that reason (plans/182, part 14). Not said: US dollars. */
+  otherMoney?: boolean;
+  /** The bank's figure is in another money than the payment (takeback-rules.ts, `bankInOtherMoney`): after a loss a person settles it, and the host is promised no message and no 14 days. Not said: the same money. */
+  bankOtherMoney?: boolean;
   /** Until when the host can choose. Null when nobody is asked. */
   askUntil: Date | null;
   /** What the dispute is about, as the code knows it (./record.ts). */
@@ -148,7 +155,7 @@ export function disputeEmails(told: DisputeEmailTold) {
   const hostNext = (facts: EmailFacts): string => {
     if (facts.standing !== "waiting") return T.host.alreadyDeciding;
     if (facts.noAnswer) return T.host.noAnswer;
-    if (facts.plan === "leave") return say(told.network, { app }, language);
+    if (facts.plan === "leave") return say(facts.otherMoney ? told.networkOtherMoney : told.network, { app }, language);
     if (facts.askUntil) return say(T.host.choose, { app, when: momentInSentence(facts.receiver, facts.askUntil, T.host.choose, ET.host.choose, language) }, language);
     return say(T.host.noTime, { app }, language);
   };
@@ -259,7 +266,7 @@ export function disputeEmails(told: DisputeEmailTold) {
       if (role === "host") {
         return {
           subject: W.host.lostSubject,
-          text: paragraphs(about(termsPair((terms) => terms.host.lost), { customer, amount, app }, named, facts), say(T.host.lostShare, { app }, language), say(W.host.writeIfWrong, { supportEmail }, language)),
+          text: paragraphs(about(termsPair((terms) => terms.host.lost), { customer, amount, app }, named, facts), say(facts.bankOtherMoney ? T.host.lostShareBankOtherMoney : T.host.lostShare, { app }, language), say(W.host.writeIfWrong, { supportEmail }, language)),
         };
       }
       const yours = row(about(termsPair((terms) => terms.customer.lost), {}, named, facts), say(T.customer.yoursAgain, { amount }, language));

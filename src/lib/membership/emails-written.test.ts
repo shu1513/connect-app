@@ -24,7 +24,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 type Row = Record<string, unknown>;
 
 /** What the stood-in database holds. A read gives the rows of the table it asks. */
-const world = { users: [] as Row[], profile: null as Row | null, due: [] as Row[], offerOn: true, membershipsOn: true, open: [] as string[] };
+const world = { users: [] as Row[], profile: null as Row | null, due: [] as Row[], offerOn: true, membershipsOn: true, open: [] as string[], /** What the member agreed to last, and the money of the host's membership of today (plans/182): none said, as before there were moneys. */ agreed: [] as Row[], offerIn: null as string | null };
 const emails: Row[] = [];
 const notices: Row[] = [];
 
@@ -36,7 +36,8 @@ vi.mock("@/db", async () => {
     if (table === schema.user) return world.users;
     if (table === schema.hostProfiles) return world.profile ? [world.profile] : [];
     if (table === schema.membershipMonths) return world.due;
-    if (table === schema.membershipOffers) return [{ on: world.offerOn }];
+    if (table === schema.membershipOffers) return [{ on: world.offerOn, ...(world.offerIn ? { currency: world.offerIn } : {}) }];
+    if (table === schema.membershipAgreements) return world.agreed;
     return [];
   };
   /** Anything asked of the made-up database: every step gives the same thing back, and waiting for it gives `result()`. */
@@ -241,6 +242,8 @@ const FIXTURE = path.join(process.cwd(), "src", "lib", "membership", "emails-eng
 beforeEach(() => {
   process.env.BETTER_AUTH_URL = "https://app.example.test";
   world.open = [];
+  world.agreed = [];
+  world.offerIn = null;
   SAM.language = null;
   MAYA.language = null;
 });
@@ -388,6 +391,53 @@ describe("the emails of a membership in another money (plans/182-a-hosts-own-cur
       // The notification on the member's phone beside it says nothing in another money than its email.
       expect(JSON.stringify(aud.notices), name).not.toMatch(NO_PLAIN_DOLLAR);
       expect(JSON.stringify(aud.notices).replaceAll("A$", "$"), name).toBe(JSON.stringify(usd.notices));
+    }
+  });
+});
+
+describe("\"you can resume\", to a member whose price is in another money than the host's membership of today (plans/182-a-hosts-own-currency.md, part 14)", () => {
+  type Sent = { emails: Array<{ subject: string; body: string; key: string }>; notices: Array<Record<string, unknown>> };
+  const HOW = "Your membership is still paused, and no new month starts until you resume it yourself. When you resume, a new month starts, with the time you had, at the price you had (or at Maya Lopez's member price of that day, if that is lower). If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.";
+  const ANEW = "Your membership is still paused, and no new month starts until you resume it yourself. When you resume, you get Maya Lopez's membership as it is then. If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.";
+  const agreed = { agreementId: "ag_1" };
+  const BOTH: Array<[name: string, write: (more?: Row) => Promise<unknown>]> = [
+    ["can resume", (more) => E.queueCanResumeEmail(tx, membership(more), AT)],
+    ["host takes calls again", (more) => E.queueHostTakesCallsAgainEmail(tx, membership(more), AT)],
+  ];
+
+  it("Mia agreed in Australian dollars and Tom now offers US dollars: each ends in the sentence the pause email ends in for her", async () => {
+    for (const [name, write] of BOTH) {
+      const before = (await written(() => write())) as Sent;
+      expect(before.emails[0].body, name).toContain(`\n\n${HOW}\n\n`);
+      world.agreed = [{ currency: "aud" }];
+      world.offerIn = "usd";
+      const now = (await written(() => write(agreed))) as Sent;
+      // The same email under the same key, with the same notification: one paragraph exchanged, nothing added.
+      expect(now.emails.length, name).toBe(1);
+      expect(now.emails[0].body, name).toBe(before.emails[0].body.replace(HOW, ANEW));
+      expect({ ...now.emails[0], body: "" }, name).toEqual({ ...before.emails[0], body: "" });
+      expect(now.notices, name).toEqual(before.notices);
+      expect(now.emails[0].body, name).not.toMatch(/price you had|time you had/);
+      world.agreed = [];
+      world.offerIn = null;
+    }
+  });
+
+  it("in one money, said or not said, each reads to the letter what it did", async () => {
+    for (const [name, write] of BOTH) {
+      const before = await written(() => write());
+      // An agreement in US dollars beside a membership in US dollars; and one in Australian dollars beside hers in Australian dollars.
+      for (const money of ["usd", "aud"]) {
+        world.agreed = [{ currency: money }];
+        world.offerIn = money;
+        expect(await written(() => write(agreed)), `${name} ${money}`).toEqual(before);
+      }
+      // A membership with nothing agreed yet: nothing to differ.
+      world.agreed = [{ currency: "aud" }];
+      world.offerIn = "usd";
+      expect(await written(() => write({ agreementId: null })), name).toEqual(before);
+      world.agreed = [];
+      world.offerIn = null;
     }
   });
 });

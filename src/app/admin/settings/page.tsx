@@ -19,6 +19,7 @@ import {
   faceCheckSwitchAction,
   membershipsSwitchAction,
   openLanguagesAction,
+  ownCurrencySwitchAction,
   pageVisitsAction,
   postResultsSwitchAction,
   postsSwitchAction,
@@ -26,6 +27,7 @@ import {
   switchesAction,
   textPostsSwitchAction,
   timeWaitsSwitchAction,
+  tipCardFeeSwitchAction,
 } from "../reports/actions";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -40,8 +42,8 @@ export default async function AdminSettingsPage(props: PageProps<"/admin/setting
   await requireMaster();
   const notice = readNotice("/admin/settings", await props.searchParams);
   const [current, position] = await Promise.all([switches(), qualityMemberSwitch()]);
-  // The hosts named for memberships and for projects, shown by their handle.
-  const named = [...new Set([...current.membershipsHosts, ...current.projectsHosts])];
+  // The hosts named for memberships, for projects and for a host's own currency, shown by their handle.
+  const named = [...new Set([...current.membershipsHosts, ...current.projectsHosts, ...current.ownCurrencyHosts])];
   const handles = named.length ? await db.select({ userId: schema.hostProfiles.userId, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, named)) : [];
   const handlesOf = (ids: string[]) => handles.filter((host) => ids.includes(host.userId)).map((host) => host.handle).join(", ");
   const field = "mt-1 rounded border border-neutral-400 bg-transparent px-2 py-1";
@@ -126,6 +128,40 @@ export default async function AdminSettingsPage(props: PageProps<"/admin/setting
         </label>
         <button type="submit" className={button}>
           Save tips switch
+        </button>
+      </form>
+
+      {/* The two switches of plans/182-a-hosts-own-currency.md (part 14): both born closed. */}
+      <h2 className={title}>A host&apos;s own currency</h2>
+      <form action={ownCurrencySwitchAction} className={form} data-setting="own-currency">
+        <label className="block">
+          A host&apos;s own currency is
+          <select name="ownCurrency" defaultValue={current.ownCurrency} className={`${field} ml-2`}>
+            <option value="off">off</option>
+            <option value="named">on for the hosts named below</option>
+            <option value="everyone">on for everyone</option>
+          </select>
+        </label>
+        <label className="block">
+          Named hosts, by their handle, with commas between
+          <input name="hosts" defaultValue={handlesOf(current.ownCurrencyHosts)} className={`${field} block w-full max-w-md`} />
+        </label>
+        <button type="submit" className={button}>
+          Save own currency switch
+        </button>
+      </form>
+
+      <h2 className={title}>US-dollar tip fee by the card</h2>
+      <form action={tipCardFeeSwitchAction} className={form} data-setting="tip-card-fee">
+        <label className="block">
+          US-dollar tip fee by the card is
+          <select name="tipCardFee" defaultValue={current.tipCardFee ? "on" : "off"} className={`${field} ml-2`}>
+            <option value="on">on</option>
+            <option value="off">off</option>
+          </select>
+        </label>
+        <button type="submit" className={button}>
+          Save tip fee switch
         </button>
       </form>
 

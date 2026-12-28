@@ -205,7 +205,12 @@ export function memberSaid(set: MemberSet, language: Language, currency: string 
     nextPayment: (nextCents: number, minutes: number, price: string) => say(T.nextPayment, { amount: money(nextCents), time: length(minutes, T.nextPayment, MEMBER_TERMS.nextPayment), price }, language),
     /** "You cancelled. Your membership **ends on <the day>** and is then paused. …": the stressed words and the day belong together. */
     youCancelled: (endsAt: Date): Part[] => parts(T.youCancelled, {}, { when: endsAt }),
-    offerSwitchedOff: (hostName: string) => say(T.offerSwitchedOff, { host: hostName }, language),
+    /**
+     * `anew` (plans/182, part 14; member-page.ts, `otherMoney`): what the member agreed to is in another money than
+     * her membership of today. "Keep my membership" is never open for them, so the sentence does not promise it.
+     * (Nor is `keepClosed` said to them: whoever shows it leaves it out.)
+     */
+    offerSwitchedOff: (hostName: string, anew = false) => say(anew ? T.offerSwitchedOffAnew : T.offerSwitchedOff, { host: hostName }, language),
     saidNo: (hostName: string) => say(T.saidNo, { host: hostName }, language),
     hostPaused: (hostName: string) => say(T.hostPaused, { host: hostName }, language),
 
