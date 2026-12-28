@@ -26877,3 +26877,45 @@ the page changed.
   "Rating: New" (the founder, the same day). `scripts/become-a-host-pictures.ts` gives him eight
   made-up hosts' five stars (`RATERS`); only `public/creators/request.png` is new, in its old size;
   its read-aloud text in `src/lib/profiles/become-shots.ts` names the rating.
+
+## A host collects as often as something is ready (plan 185; 28 December 2026)
+
+**The founder's decision (28 December 2026):** "remove the 24 hours and keep 25 cents every collection". Since
+module 12 a host could collect once in 24 hours; the record gave no reason. He asked first what the builder and
+Astra thought, and how Uber and Lyft do it (their pages were read: $1.75 for every early cash-out in the United
+States, up to 6 and 5 a day). His other idea, 25 cents once a day, he set aside: Stripe's day and ours do not line
+up, so now and then the app would have paid 25 cents itself. Plan: `plans/185-collect-without-24-hours.md`.
+
+- **The rule.** `COLLECT_EVERY_MS` and `canCollectAgainAt` (`src/lib/payments/rules.ts`) are gone, with the
+  check in `acceptCollection` (`collect.ts`) and the look in `claimTry` (`uncollected.ts`). The app's own sends
+  keep their own rhythm (a try a day; 30 days for a silent host). `lastCollectionOf` gives back the collection
+  alone.
+- **The screens.** No "You can collect again from …" beside the amount or under her last collection
+  (`src/app/host/earnings.tsx`, `src/lib/app-door/earnings.ts`); the phone apps show what the server says and
+  need no new version. Gone from the sentences: the rule "Collect once every 24 hours.", `collectAgain`
+  (`earnings-box-words.ts`) and the refusal `tooSoon` (`collect-refusals.ts`: nine refusals now).
+- **Other words.** "You can collect the rest separately." for a host with earnings in two places. The email
+  line `collectYourself` without "once in 24 hours". The "Become a host" answer: "You can collect whenever money
+  is ready." The Host Agreement's section 7.1 in the draft of 28 December 2026, corrected in place (the live
+  site answered 404 for that version, so it had never been online), with its summary in `versions.ts` and its
+  tests in `registry.test.ts`.
+- **Tried and taken out: "one collection at a time" for every host.** The builder had told the founder this
+  guard would be added for hosts in the United States. Astra's check showed it could keep a host from
+  collecting anything for longer than the 24 hours ever did, when an answer from Stripe cannot be found. So it
+  stays as it was, for money in a host's own Stripe account only. A share without its answer is held back by
+  itself, as always.
+- **Astra's check of the code** (GPT-6.3 Astra, effort high): no way found to send money twice or take a charge
+  twice. Five points; taken: the check script's unanswered share needs a payment of its own (a real fault of
+  the script), the promise "within a day" was wrong (answered by taking the guard out), "right afterwards" was
+  too definite ("separately"), and leftover words. Not taken: the order of two refusals, which the guard's
+  removal made moot.
+- **The real check.** On a private database (`influencer_app_collect_check`), against Stripe's test area:
+  `scripts/payments-check.ts --payouts` (a second press a second before a share is ready is refused as
+  "nothing is ready"; the moment it is ready it is accepted, however soon after the first, with its own
+  charge), `scripts/app-earnings-check.ts --payouts` (the button is back minutes after a collection; a second
+  collection is accepted while a share of the first has no answer, and leaves that share alone) and
+  `scripts/host-way-call-check.ts` (a host who moved collects her other place a minute later).
+- **For the lawyer**: `docs/for-the-lawyer.md`, section 135.
+- **Not built, with the reasons in the plan**: a limit on presses a day, "25 cents once a day", showing an
+  older collection that is still being checked, a collect line on the host's Home page (asked about by the
+  founder the same day; a question of its own), translations.
