@@ -63,8 +63,17 @@ export function isPhoto(value: unknown): value is AppHostingPhoto {
 /** What a host who may still change her country is shown; null or absent when she may not. */
 function isCountryChange(value: unknown): boolean {
   if (value === undefined || value === null) return true;
+  // (Her price in US dollars, for a country that cannot be paid in the money of her price, came with plans/182, part 11: a server from before it sends none.)
+  const { price } = isThing(value) ? value : { price: undefined };
+  if (price !== undefined && !(isThing(price) && isTexts(price.countries) && isText(price.label))) return false;
   return isThing(value) && isText(value.open) && isText(value.hint) && isText(value.choose) && isText(value.button) && isText(value.sure) && isChoices(value.countries) && isTextsByKeyOrAbsent(value.notes) && isTextsByKeyOrAbsent(value.named);
 }
+
+/** Whether the country that is picked in the card for a change of country asks for her price in US dollars (plans/182, part 11). */
+export const asksPriceFor = (hosting: AppHosting, country: string): boolean => country !== "" && (hosting.profile?.countryChange?.price?.countries.includes(country) ?? false);
+
+/** What a change of country sends: the country, and her price in US dollars as she typed it where the card asked for it. */
+export const countryBody = (hosting: AppHosting, country: string, price: string): { country: string; price?: string } => (asksPriceFor(hosting, country) ? { country, price: price.trim() } : { country });
 
 /** A host's move to another country that is under way; null or absent when there is none. */
 function isMove(value: unknown): boolean {
@@ -183,6 +192,16 @@ export function moneyStartOf(hosting: AppHosting, country: string): string | nul
  */
 export function moneyKeptOf(hosting: AppHosting, country: string, was: string | null): string | null {
   return moneyChoicesOf(hosting, country).some((one) => one.value === was) ? was : moneyStartOf(hosting, country);
+}
+
+/**
+ * The price of a form that is kept while the answer is read anew: what she typed. Unless the money of her saved
+ * price changed on the server meanwhile (a change of country wrote a new price in US dollars, plans/182, part 11):
+ * then the field starts from the price on file, never the old number under the new money.
+ */
+export function priceKeptOf(before: AppHosting | null, fresh: AppHosting, typed: ProfileForm["price"]): ProfileForm["price"] {
+  const money = (hosting: AppHosting) => hosting.form.price.money?.currency ?? "usd";
+  return before !== null && money(before) !== money(fresh) ? fresh.form.price.start : typed;
 }
 
 /** Whether what the server says about her saved price (her fee, her own top price) is about the money now chosen: not while another one is picked. */

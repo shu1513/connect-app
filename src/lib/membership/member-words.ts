@@ -270,13 +270,19 @@ export function memberSaid(set: MemberSet, language: Language, currency: string 
       const then = reason === ACCOUNT_PAUSE ? W.pausedUntilPauseOver : reason === HOST_CALLS_PAUSE ? say(W.pausedUntilCalls, host, language) : hostTakesCalls ? say(W.pausedCanBook, host, language) : say(W.pausedNotTaking, host, language);
       return [bold(why), ` ${W.pausedCosts} ${then}`];
     },
-    pausedResuming: (reason: string | null, hostName: string) =>
-      reason === ACCOUNT_PAUSE || reason === HOST_CALLS_PAUSE
-        ? say(T.pausedResumingKept, { host: hostName }, language)
-        : keepsOwnPrice(reason)
-          ? // A pause the member did not cause keeps the member's price (plans/134).
-            say(T.pausedResumingOwnPrice, { host: hostName }, language)
-          : say(T.pausedResumingAnew, { host: hostName }, language),
+    /**
+     * `anew`: what the member agreed to is in another money than her membership of today (plans/182, part 11;
+     * member-page.ts, `otherMoney`). Then nothing of theirs is kept, whatever paused them, and the line says so.
+     */
+    pausedResuming: (reason: string | null, hostName: string, anew = false) =>
+      anew
+        ? say(T.pausedResumingAnew, { host: hostName }, language)
+        : reason === ACCOUNT_PAUSE || reason === HOST_CALLS_PAUSE
+          ? say(T.pausedResumingKept, { host: hostName }, language)
+          : keepsOwnPrice(reason)
+            ? // A pause the member did not cause keeps the member's price (plans/134).
+              say(T.pausedResumingOwnPrice, { host: hostName }, language)
+            : say(T.pausedResumingAnew, { host: hostName }, language),
     resumeButton: W.resumeButton,
     cannotResume: W.cannotResume,
 

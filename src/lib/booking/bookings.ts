@@ -17,7 +17,7 @@ import { db, schema } from "@/db";
 import type { Booking, DayBlock, KeptTime } from "@/db/schema";
 import { bookingCardRemoved, bookingCardSeen } from "@/lib/membership/cards";
 import { lockPartMonth, lockPartRows, MEMBER_TIME_GONE, otherPartWaiting, PART_NO_LONGER, PART_WORDS, PartGoneError, partOfferFor, writeMemberPart, type PartOffer } from "@/lib/membership/part-call";
-import { createPaymentForCall, stripeCustomerFor } from "@/lib/payments/hold";
+import { createPaymentForCall, NoPlaceForMoneyError, stripeCustomerFor } from "@/lib/payments/hold";
 import { asPriceCurrency, bookedTotalCents, priceLimitsOf, type PriceCurrency } from "@/lib/payments/pricing";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
@@ -1275,6 +1275,10 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
       const offer = await offerOf(booking.hostId, tx);
       // A request whose card step is finished must reach her, also before Stripe has approved her (plans/176, part 2).
       if (!offer || !(isOrdinaryRequest(booking) ? offer.takesRequests : offer.canTakePaid)) return end("the host can no longer be booked");
+      // Nor in another money than her price is in now (plans/182, part 11): she changed her country while this card
+      // form was open, and the money of her price with it. A change of country ends the requests that wait for
+      // her; this one had not been sent yet. Its customer asks again at the new price.
+      if (offer.currency !== asPriceCurrency(booking.currency)) return end("the host can no longer be booked");
       // The deadlines come from the terms fixed on this request, so the time is checked against those
       // same terms, not against whatever the host's settings are now.
       const asAsked = { ...offer, pricePer15Cents: booking.pricePer15Cents, currency: asPriceCurrency(booking.currency), freeCancelMinutes: booking.freeCancelMinutes, breakMinutes: booking.breakMinutes };
@@ -1327,7 +1331,7 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
 // ---------------------------------------------------------------------------
 
 /** Ends a waiting request without a call, frees the customer's time, and tells them. */
-async function endWaiting(
+export async function endWaiting(
   tx: Tx,
   where: ReturnType<typeof and>,
   stage: "declined" | "passed_over" | "ran_out" | "taken_back",
@@ -1496,6 +1500,16 @@ export async function accept(input: { bookingId: string; hostId: string; now: Da
       });
       // (The sentence she reads when a request can no longer be accepted for any other reason: the area
       // "host-request-refusals", so a refusal's lookup says it in her language.)
+      throw new BookingError(PART_NO_LONGER);
+    }
+    if (error instanceof NoPlaceForMoneyError) {
+      // The request's money can be paid in no place of hers any more (plans/182, part 11: she changed her country
+      // and kept no account where that money was agreed). A change of country ends such requests itself; this is
+      // the net behind it. The request ends in a step of its own, as above, and its customer can ask again.
+      await db.transaction(async (tx) => {
+        await lockCalendars(tx, [seen.hostId, seen.customerId]);
+        await endWaiting(tx, eq(schema.bookings.id, seen.id), "declined", "the host is no longer available", input.live ? new Date() : input.now);
+      });
       throw new BookingError(PART_NO_LONGER);
     }
     throw error;

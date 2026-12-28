@@ -212,11 +212,21 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
     room: offer?.on || members.length > 0 ? { hoursMinutes: hours, promisedMinutes: promised, placesLeft: offer?.on ? roomFor : null } : null,
     cannotOffer,
     idNeeded: idStand === "passed" ? null : idStand,
-    form: !cannotOffer && (open || offer) ? { on: offer?.on ?? true, price: ((offer?.pricePer15Cents ?? regular ?? MEMBERSHIP.minPricePer15Cents) / 100).toFixed(2), minutes: offer?.includedMinutes ?? MEMBERSHIP.startMinutes } : null,
+    // (The field starts on her member price only while that is in the money of her price: a number from another
+    // money is never carried into the form, plans/182, part 11. Then it starts as for a first membership.)
+    form: !cannotOffer && (open || offer) ? { on: offer?.on ?? true, price: (((offer && offer.currency === currency ? offer.pricePer15Cents : null) ?? regular ?? MEMBERSHIP.minPricePer15Cents) / 100).toFixed(2), minutes: offer?.includedMinutes ?? MEMBERSHIP.startMinutes } : null,
     memberHours: keepsMemberHours ? { weeklyMinutes: memberBlocks.reduce((sum, block) => sum + block.endMinute - block.startMinute, 0) } : null,
     invitations: invitations.length,
     // The member list is for a host who has, or has had, a membership: with memberships on for every host, someone who has not set one up yet is not shown an empty list.
-    members: offer || listed.length > 0 ? listed.map(({ membership, month }) => memberRow({ membership, month, currency: moneyOf(membership, month), name: names.get(membership.customerId) ?? null, open, now, offerPricePer15Cents: offer?.on ? offer.pricePer15Cents : null, offerMinutes: offer?.on ? offer.includedMinutes : null, mostMinutes: most.get(membership.id) ?? 0, shortestCallMinutes })) : null,
+    // (More or less time is offered only in one money, plans/182, part 11: for a member whose own price is in another
+    // money than her membership of today, the row is told that she offers none, as ending.ts refuses both.)
+    members:
+      offer || listed.length > 0
+        ? listed.map(({ membership, month }) => {
+            const offered = offer?.on && moneyOf(membership, month) === offer.currency ? offer : null;
+            return memberRow({ membership, month, currency: moneyOf(membership, month), name: names.get(membership.customerId) ?? null, open, now, offerPricePer15Cents: offered?.pricePer15Cents ?? null, offerMinutes: offered?.includedMinutes ?? null, mostMinutes: most.get(membership.id) ?? 0, shortestCallMinutes });
+          })
+        : null,
   };
 }
 

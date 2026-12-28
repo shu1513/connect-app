@@ -154,6 +154,38 @@ describe("the reminder before a membership month ends is written with its facts 
     }
   });
 
+  // Tom moved from Sydney to London and offers his membership in US dollars; Mia agreed to hers in Australian dollars
+  // (plans/182-a-hosts-own-currency.md, part 11). After the offer and the switch, the look reads what she agreed to.
+  it("no next payment is announced to a member who agreed in another money than the membership of today: a pause, as when it is not offered", async () => {
+    const mia = { membership: { agreementId: "ag_aud", ownPricePer15Cents: 2000, ownMinutes: 120 } } as Given;
+    const membership = { ...MEMBERSHIP, ...mia.membership };
+    reads.push([{ membership, month: MONTH }], [], [MEMBER], [{ displayName: "Tom" }], [{ on: true, currency: "usd" }], [{ currency: "aud" }]);
+    expect(await writeMembershipReminders(NOW)).toBe(1);
+    expect(reads).toEqual([]);
+    const email = written[0] as { subject: string; body: string; facts: string | null };
+    expect(readReminderFacts(email.facts)).toEqual({ kind: "pause", reason: "host_not_offering", goesBack: false });
+    expect(email.subject).toBe("Your membership with Tom will be paused when your month ends");
+    expect(email.body).toContain("Your membership is paused then, because the host is not offering a membership at the moment. No payment is taken.");
+    expect(email.body).not.toMatch(/next payment|\$|A\$/);
+  });
+
+  it("and in the same money the next payment is announced as always, with what was agreed read once", async () => {
+    const membership = { ...MEMBERSHIP, agreementId: "ag_usd" };
+    reads.push([{ membership, month: MONTH }], [], [MEMBER], [{ displayName: "Maya Lopez" }], [{ on: true, currency: "usd" }], [{ currency: "usd" }]);
+    expect(await writeMembershipReminders(NOW)).toBe(1);
+    expect(reads).toEqual([]);
+    const email = written[0] as { subject: string; facts: string | null };
+    expect(email.subject).toBe("Your membership with Maya Lopez renews soon");
+    expect(email.facts).toBe('{"kind":"renewal","totalCents":6000,"minutes":60,"goesBack":false}');
+  });
+
+  it("a reminder of a renewal that waits is dropped once the membership is offered in another money", async () => {
+    const email = await write();
+    reads.push([{ membership: { ...MEMBERSHIP, agreementId: "ag_aud" }, month: MONTH }], [{ on: true, currency: "usd" }], [{ currency: "aud" }]);
+    expect(await membershipReminderProblem("mo1", email)).not.toBeNull();
+    expect(reads).toEqual([]);
+  });
+
   it("what is written today still holds the English an old reminder is asked by: nothing queued at the deploy differs from it", async () => {
     const cases: Given[] = [{}, { membership: { ownPricePer15Cents: 1000, ownMinutes: 90 } }, { month: { hostCallsPausedAt: AT } }, { membership: { offerId: "of_1", offeredMinutes: 30 } }, ...EVERY.map(([, given]) => given)];
     for (const given of cases) {

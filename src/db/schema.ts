@@ -1872,6 +1872,12 @@ export const hostMoves = pgTable(
     toCountry: text("to_country").notNull(),
     /** The payout account opened at Stripe for the new country. Empty until Stripe has opened it. */
     accountId: text("account_id"),
+    /**
+     * Her new price per 15 minutes in US dollars, in cents, typed when she started the move (plans/182, part 11):
+     * only for a move into a country that cannot be paid in the money of her price. The switch writes it with the
+     * country. Empty when her price stays as it is.
+     */
+    pricePer15Cents: integer("price_per_15_cents"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     /** How it ended: "switched" (she is in the new country now) or "cancelled". Empty while it is under way. */
     outcome: text("outcome"),

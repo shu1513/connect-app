@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hostMinutesInFourWeeks, placesKept } from "./rules";
+import { hostMinutesInFourWeeks, placesKept, priceFloorOf } from "./rules";
 
 const at = (iso: string) => new Date(iso);
 
@@ -47,5 +47,33 @@ describe("who keeps their place at a renewal", () => {
   });
   it("keeps nobody without hours", () => {
     expect(placesKept({ hostMinutes: 0, members: [older, newer] }).size).toBe(0);
+  });
+});
+
+describe("the lowest regular price a host may have", () => {
+  const usdOffer = { on: true, pricePer15Cents: 1500, currency: "usd" };
+  it("is her member price while her membership is on, or the highest price of an open month", () => {
+    expect(priceFloorOf(usdOffer, [])).toBe(1500);
+    expect(priceFloorOf(usdOffer, [{ price: 2000, currency: "usd" }, { price: 1200, currency: "usd" }])).toBe(2000);
+    expect(priceFloorOf({ ...usdOffer, on: false }, [{ price: 1200, currency: "usd" }])).toBe(1200);
+    expect(priceFloorOf(undefined, [])).toBe(0);
+  });
+  it("in one money is the same whether the money is named or not", () => {
+    const months = [{ price: 2000, currency: "usd" }, { price: 1200, currency: "usd" }];
+    expect(priceFloorOf(usdOffer, months, "usd")).toBe(priceFloorOf(usdOffer, months));
+  });
+  // Tom moved from Sydney to London (plans/182, part 11): Mia's month at A$20.00 still runs, and he types US$15.00.
+  it("Mia's running month at A$20.00 does not hold Tom's new US dollar price up", () => {
+    const miasMonth = [{ price: 2000, currency: "aud" }];
+    expect(priceFloorOf({ on: false, pricePer15Cents: 2000, currency: "aud" }, miasMonth, "usd")).toBe(0);
+    // Nor does a member price that is still on in the old money.
+    expect(priceFloorOf({ on: true, pricePer15Cents: 2000, currency: "aud" }, miasMonth, "usd")).toBe(0);
+  });
+  it("while a month in the money being judged still does, beside hers", () => {
+    expect(priceFloorOf(usdOffer, [{ price: 2000, currency: "aud" }, { price: 1800, currency: "usd" }], "usd")).toBe(1800);
+    expect(priceFloorOf(usdOffer, [{ price: 2000, currency: "aud" }], "usd")).toBe(1500);
+  });
+  it("and with no money named every month counts, as it always did", () => {
+    expect(priceFloorOf(usdOffer, [{ price: 2000, currency: "aud" }])).toBe(2000);
   });
 });

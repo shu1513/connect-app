@@ -60,7 +60,11 @@ export async function fillOwnAccount(tx: Pick<typeof db, "select" | "update">, h
 }
 
 export async function paymentTermsOfHost(reader: Reader, hostId: string, currency: PriceCurrency = "usd"): Promise<PaymentTerms & MadeFor> {
-  const place = await placeOf(reader, hostId);
+  return paymentTermsAt(await placeOf(reader, hostId), currency);
+}
+
+/** The same, from a place that was read already: whoever judges her place and then writes for it does both from one look. */
+export function paymentTermsAt(place: HostPlace, currency: PriceCurrency = "usd"): PaymentTerms & MadeFor {
   // The fee list of her country AND the money of what is paid (plans/182, rule 6); US dollars when it is not said.
   const terms = paymentTermsFor(place.country ?? "US", currency);
   return { ...terms, sellerAccountId: terms.sellerCountry ? place.accountId : null };

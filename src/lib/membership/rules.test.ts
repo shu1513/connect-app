@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEADLINE_CUSHION_MS, TAKE_BEFORE_EXPIRY_MS } from "@/lib/payments/rules";
 import { bookedTotalCents } from "@/lib/payments/pricing";
-import { feeTermsFor, giveUpAt, holdTiming, isFrozen, lessTimeProblem, memberCallCents, minutesCovered, minutesHeld, partCallOf, HOST_CANCELLED_REASON, monthEnd, monthEndReason, monthTotalCents, moreTimeOpen, moreTimeProblem, nextTryAt, offerProblem, onlyHostCancels, payBackReasonFor, resumeTerms, splitAtEnd, sumOfPlaces, timeWords } from "./rules";
+import { feeTermsFor, giveUpAt, holdTiming, isFrozen, lessTimeProblem, memberCallCents, minutesCovered, minutesHeld, partCallOf, HOST_CANCELLED_REASON, monthEnd, monthEndReason, monthTotalCents, moreTimeOpen, moreTimeProblem, nextTryAt, offerProblem, onlyHostCancels, payBackReasonFor, resumeTerms, splitAtEnd, sumOfPlaces, timeWords, loweredMembers, offerMoneyOf } from "./rules";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -255,6 +255,70 @@ describe("the price and the time a member comes back with", () => {
   });
   it("a membership with no price or time of its own written on it gets the host's", () => {
     expect(resumeTerms({ pausedReason: "account", ownPricePer15Cents: null, ownMinutes: null }, offer)).toEqual({ pricePer15Cents: 900, includedMinutes: 60, kept: false });
+  });
+});
+
+/**
+ * Tom was a host in Sydney with a membership in Australian dollars; Mia agreed to A$20.00 per 15 minutes (2000) for
+ * 2 hours a month. He moved to London, where only US dollars can be paid, and now offers US$15.00 (1500) for 1 hour
+ * (plans/182-a-hosts-own-currency.md, part 11). Her 2000 and his 1500 are amounts in two moneys.
+ */
+describe("a member from before the money of the host's price changed", () => {
+  const mia = { ownPricePer15Cents: 2000, ownMinutes: 120 };
+  const usdOffer = { pricePer15Cents: 1500, includedMinutes: 60 };
+  const anew = { pricePer15Cents: 1500, includedMinutes: 60, kept: false };
+
+  it("resumes only anew, whatever paused her: his membership as it is today, never her own price or her own time", () => {
+    for (const pausedReason of ["offer_off", "offer", "host", "no_room", "switch", "account", "host_calls", "payment", "cancel_now", "member", null]) {
+      expect(resumeTerms({ ...mia, pausedReason }, usdOffer, false), String(pausedReason)).toEqual(anew);
+    }
+  });
+  it("and not at her own number where that happens to be the lower one: A$10.00 is not US$10.00", () => {
+    expect(resumeTerms({ pausedReason: "offer_off", ownPricePer15Cents: 1000, ownMinutes: 120 }, usdOffer, false)).toEqual(anew);
+    expect(resumeTerms({ pausedReason: "account", ownPricePer15Cents: 1000, ownMinutes: 120 }, usdOffer, false)).toEqual(anew);
+  });
+  it("in one money everything is as it was, said or left out", () => {
+    for (const pausedReason of ["offer_off", "account", "payment"]) {
+      expect(resumeTerms({ ...mia, pausedReason }, usdOffer, true)).toEqual(resumeTerms({ ...mia, pausedReason }, usdOffer));
+    }
+    expect(resumeTerms({ ...mia, pausedReason: "offer_off" }, usdOffer)).toEqual({ pricePer15Cents: 1500, includedMinutes: 60, kept: false, ownPrice: true });
+  });
+
+  it("is never lowered to his new member price: on his first save in US dollars, and on every later one", () => {
+    const paying = [{ id: "mia", own: 2000, minutes: 120, agreedIn: "aud" }];
+    expect(loweredMembers(paying, 1500, "usd")).toEqual([]);
+    expect(loweredMembers(paying, 100, "usd")).toEqual([]);
+  });
+  it("while a member who agreed in the money of today is lowered as always, beside her", () => {
+    const paying = [
+      { id: "mia", own: 2000, minutes: 120, agreedIn: "aud" },
+      { id: "sam", own: 2000, minutes: 90, agreedIn: "usd" },
+      { id: "ana", own: 1500, minutes: 60, agreedIn: "usd" },
+      { id: "ben", own: 1200, minutes: 60, agreedIn: "usd" },
+    ];
+    expect(loweredMembers(paying, 1500, "usd")).toEqual([{ membershipId: "sam", fromPricePer15Cents: 2000, toPricePer15Cents: 1500, minutes: 90 }]);
+  });
+  it("and while Tom still lived in Sydney she was lowered like anyone, in Australian dollars", () => {
+    expect(loweredMembers([{ id: "mia", own: 2000, minutes: 120, agreedIn: "aud" }], 1500, "aud")).toEqual([{ membershipId: "mia", fromPricePer15Cents: 2000, toPricePer15Cents: 1500, minutes: 120 }]);
+  });
+  it("a member with nothing agreed on record is lowered into no money", () => {
+    expect(loweredMembers([{ id: "x", own: 2000, minutes: 60, agreedIn: null }], 1500, "usd")).toEqual([]);
+  });
+});
+
+describe("the money a host's membership is offered in today", () => {
+  it("is her offer's own while it is switched on", () => {
+    expect(offerMoneyOf({ on: true, currency: "aud" }, "aud")).toBe("aud");
+    expect(offerMoneyOf({ on: true, currency: "usd" }, "usd")).toBe("usd");
+  });
+  it("is the money of her price while it is off: Tom's old offer still says Australian dollars, and what he offers next is in US dollars", () => {
+    expect(offerMoneyOf({ on: false, currency: "aud" }, "usd")).toBe("usd");
+    expect(offerMoneyOf(null, "aud")).toBe("aud");
+    expect(offerMoneyOf(undefined, "usd")).toBe("usd");
+  });
+  it("is the old offer's, then US dollars, for a host with no page", () => {
+    expect(offerMoneyOf({ on: false, currency: "aud" }, null)).toBe("aud");
+    expect(offerMoneyOf(null, null)).toBe("usd");
   });
 });
 

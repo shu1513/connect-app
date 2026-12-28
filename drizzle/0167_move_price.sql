@@ -1,0 +1,1 @@
+ALTER TABLE "host_moves" ADD COLUMN "price_per_15_cents" integer;

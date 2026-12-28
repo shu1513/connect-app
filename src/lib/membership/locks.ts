@@ -9,9 +9,12 @@
  * A step takes only the locks it needs, but never an earlier one after a later one.
  */
 import { and, eq, sql } from "drizzle-orm";
-import { schema } from "@/db";
+import { schema, type db } from "@/db";
 import type { Membership, MembershipMonth } from "@/db/schema";
 import { MoneyError, type Owner, type Tx } from "@/lib/payments/operations";
+import { offerMoneyOf } from "./rules";
+
+type Reader = Pick<typeof db, "select">;
 
 /** The same lock `lockCalendars` in booking/bookings.ts takes for one person. */
 export async function lockCalendar(tx: Tx, hostId: string): Promise<void> {
@@ -77,8 +80,23 @@ export const isCurrent = ({ membership, month }: LockedMonth): boolean => member
  * The money of what this member agreed to last: the money of their own price (plans/182-a-hosts-own-currency.md,
  * part 7; the price itself has none written beside it). Null for a membership with no agreement yet.
  */
-export async function agreedMoney(tx: Tx, membership: Pick<Membership, "agreementId">): Promise<string | null> {
+export async function agreedMoney(reader: Reader, membership: Pick<Membership, "agreementId">): Promise<string | null> {
   if (!membership.agreementId) return null;
-  const [agreed] = await tx.select({ currency: schema.membershipAgreements.currency }).from(schema.membershipAgreements).where(eq(schema.membershipAgreements.id, membership.agreementId));
+  const [agreed] = await reader.select({ currency: schema.membershipAgreements.currency }).from(schema.membershipAgreements).where(eq(schema.membershipAgreements.id, membership.agreementId));
   return agreed?.currency ?? null;
+}
+
+/**
+ * Whether what this member agreed to last is in another money than their host's membership is offered in today
+ * (plans/182-a-hosts-own-currency.md, part 11; `offerMoneyOf`, rules.ts). Only after the money of her price
+ * changed with a move: Mia agreed to Australian dollars, and Tom, now in London, offers US dollars. Such a member's
+ * own price is never compared with the member price of today, and they come back only by joining again. False for
+ * a membership with no agreement yet: nothing was agreed that could differ.
+ */
+export async function agreedInOtherMoney(reader: Reader, membership: Pick<Membership, "agreementId" | "hostId">): Promise<boolean> {
+  const agreed = await agreedMoney(reader, membership);
+  if (agreed === null) return false;
+  const [offer] = await reader.select({ on: schema.membershipOffers.on, currency: schema.membershipOffers.currency }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId));
+  const [priced] = offer?.on ? [] : await reader.select({ priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
+  return agreed !== offerMoneyOf(offer, priced?.priceCurrency);
 }

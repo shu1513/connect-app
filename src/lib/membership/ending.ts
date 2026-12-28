@@ -341,6 +341,11 @@ export async function undoStop(input: { membershipId: string; by: "member" | "ho
     const [month] = await tx.select({ endsAt: months.endsAt, totalCents: months.totalCents }).from(months).where(eq(months.id, membership.currentMonthId));
     if (!month?.endsAt || afterTheWait(now) >= month.endsAt) throw new MembershipError(NO.monthEnded);
     const offer = await mustBeOpen(tx, membership.hostId, membership.customerId, { forTheHost: by === "host" });
+    // A renewal is never promised across two moneys (plans/182-a-hosts-own-currency.md, part 11): what this member
+    // agreed to is in another money than her membership of today, so there is no next month to switch back on
+    // (close.ts pauses them when this one ends). Refused as while her membership is off: for this member it is.
+    // They resume afterwards, at her member price of that day.
+    if ((await agreedMoney(tx, membership)) !== offer.currency) throw new MembershipError(by === "host" ? NO.renewalNotBack : NO.hostNotOffering);
     // "Keep my membership" is a promise to pay the next month, so it carries the amount its button showed (plans/133:
     // the member may have accepted more time since the page was drawn). Never more than that is agreed to. A button
     // that sends no amount (an app from before this rule) keeps a membership only while its next month costs no more
@@ -526,6 +531,9 @@ export async function offerLessTime(input: { membershipId: string; hostId: strin
     if (month.problem || isFrozen(month) || requestOnRecord(membership, month.id)) throw new MembershipError(NO.lessNotNow);
     if (moreTimeOpen(membership, month, afterTheWait(now)) !== null) throw new MembershipError(NO.lessAfterMore);
     const offer = await mustBeOpen(tx, membership.hostId, membership.customerId, { forTheHost: true });
+    // (Nothing is offered for a next month that cannot come: the member's price is in another money than her
+    // membership of today, plans/182, part 11.)
+    if ((await agreedMoney(tx, membership)) !== offer.currency) throw new MembershipError(NO.lessNotNow);
     // An offer he could not accept would only pause him: he must be free to agree to a new amount at all.
     // (Its own sentence for a host speaks of switching a renewal back on, which is not what she pressed.)
     await mustBeFreeToAgree(tx, membership.customerId, { forTheHost: true }).catch((error: unknown) => {
@@ -589,6 +597,9 @@ export async function offerMoreTime(input: { membershipId: string; hostId: strin
     if (month.problem || isFrozen(month) || requestOnRecord(membership, month.id)) throw new MembershipError(NO.moreNotNow);
     if (moreTimeOpen(membership, month, afterTheWait(now)) !== null) throw new MembershipError(NO.moreAlreadyOffered);
     const offer = await mustBeOpen(tx, membership.hostId, membership.customerId, { forTheHost: true });
+    // The two prices are only compared in one money (plans/182, part 11): a member whose price is in another money
+    // than her membership of today is offered nothing, as the accepting already refuses.
+    if ((await agreedMoney(tx, membership)) !== offer.currency) throw new MembershipError(NO.moreNotNow);
     const pricePer15Cents = Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents);
     const problem = moreTimeWhy({ offeredMinutes: minutes, minutesNow: membership.ownMinutes, pricePer15Cents, shortestCallMinutes: await shortestCallOf(tx, membership.hostId), currency: offer.currency });
     if (problem) throw refusalOf(problem);

@@ -27,6 +27,13 @@
  *
  * A host for whom nothing has happened with money does not come here: she changes her country at once
  * (country-change.ts). `changeCountryFor` chooses between the two.
+ *
+ * One thing does change with the country: the money of her price, when the new country cannot be paid in it
+ * (plans/182-a-hosts-own-currency.md, part 11). Tom's price is in Australian dollars and he moves from Sydney to
+ * London. He types a price in US dollars when he starts the move; it is kept on the move's row, and the switch
+ * writes it, its money and the end of his membership in the same step as the country, also when the helper
+ * switches him with nobody there. A move that is cancelled drops the price with its row. A host whose price is in
+ * US dollars is asked nothing and moves as she always did.
  */
 import { and, asc, desc, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import Stripe from "stripe";
@@ -51,10 +58,11 @@ import type { Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { words } from "@/words/areas";
 import { hostCountries, hostCountryName, inSentence, isHostCountry, SIX_NAMES_OR } from "./countries";
-import { changeOwnCountry, nothingWithMoney } from "./country-change";
+import { changeOwnCountry, checkedPriceAfterMove, nothingWithMoney, stopForNewMoney } from "./country-change";
 import { countryLines, type Across } from "./country-lines";
 import { COUNTRY_REFUSALS } from "./country-refusals";
 import { HOSTING_REFUSALS } from "./hosting-refusals";
+import { priceAfterMove } from "./price-currency";
 import { openPersonIn, ProfileError } from "./profiles";
 
 type Reader = Pick<typeof db, "select">;
@@ -193,22 +201,29 @@ export type CountryChange = { is: "changed"; country: string; hadAccount: boolea
 /**
  * The one step behind the website's and the app's "change my country". A host for whom nothing has happened with
  * money is changed at once; every other host starts a move. A refusal is a ProfileError she can read.
+ *
+ * `pricePer15Cents`: her price in US dollars, in cents, as the form's one field or the app sent it (plans/182,
+ * part 11). It is needed only when the new country cannot be paid in the money of her price; a change that needs
+ * it and comes without a valid one is refused before anything is written. Not looked at otherwise.
  */
-export async function changeCountryFor(userId: string, toCountry: string): Promise<CountryChange> {
+export async function changeCountryFor(userId: string, toCountry: string, pricePer15Cents?: number): Promise<CountryChange> {
   if (!isHostCountry(toCountry, await sixCountriesOpen())) throw new ProfileError(HOSTING_REFUSALS.country);
   if (!(await openMoveOf(userId)) && (await nothingWithMoney(userId))) {
-    const changed = await changeOwnCountry(userId, toCountry);
+    const changed = await changeOwnCountry(userId, toCountry, pricePer15Cents);
     return { is: "changed", ...changed };
   }
-  return startMove(userId, toCountry);
+  return startMove(userId, toCountry, pricePer15Cents);
 }
 
 /**
  * Starts a move, or changes the country at once for a host who has no payout account (she was never paid, so
  * there is no account to leave and nothing for Stripe to check yet; Stripe checks her when she sets payouts up).
  * Pressing again for the same country gives the move that is under way.
+ *
+ * `pricePer15Cents`: as for `changeCountryFor`. A change at once writes it with the country; a move keeps it on its
+ * row for the switch.
  */
-export async function startMove(userId: string, toCountry: string): Promise<CountryChange> {
+export async function startMove(userId: string, toCountry: string, pricePer15Cents?: number): Promise<CountryChange> {
   if (!isHostCountry(toCountry, await sixCountriesOpen())) throw new ProfileError(HOSTING_REFUSALS.country);
   return db.transaction(async (tx) => {
     // Her calendar first: this step may change her country at once (a host with no payout account), and every
@@ -216,7 +231,7 @@ export async function startMove(userId: string, toCountry: string): Promise<Coun
     // everywhere: the person, then her profile, then her settings.
     await lockCalendar(tx, userId);
     await openPersonIn(tx, userId);
-    const [profile] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
+    const [profile] = await tx.select({ country: schema.hostProfiles.country, priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
     if (!profile) throw new ProfileError(HOSTING_REFUSALS.noProfile);
     const [settings] = await tx.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId)).for("update");
     const open = await openMoveOf(userId, tx);
@@ -232,13 +247,23 @@ export async function startMove(userId: string, toCountry: string): Promise<Coun
       // change into one of the six, where her account would be of the other kind. She sets up payouts where she
       // is first, and then moves. (Read with her page's line held, which a tip that is being written waits for.)
       if (payWayOf(toCountry) === "host" && (await waitsAtConnect(userId, tx))) throw new ProfileError(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: SIX_NAMES_OR });
+      // The money of her price is one her new country can be paid in (plans/182, part 11): where it is not, the
+      // price she typed in US dollars is written with the country, and her own top price, an amount in the old
+      // money, goes. No line for her price graph, as when she changes the money herself.
+      const price = checkedPriceAfterMove(toCountry, profile.priceCurrency, pricePer15Cents);
       const now = new Date();
-      await tx.update(schema.hostProfiles).set({ country: toCountry, usConfirmedAt: now, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
+      await tx.update(schema.hostProfiles).set({ country: toCountry, usConfirmedAt: now, updatedAt: now, ...(price ?? {}) }).where(eq(schema.hostProfiles.userId, userId));
       await tx.insert(schema.hostCountryChanges).values({ userId, fromCountry: profile.country, toCountry, fromAccountId: null });
+      // She has no payout account to finish anything through: her membership is switched off, and the requests
+      // that wait for her answer in the old money end. Their customers can ask again at the new price.
+      if (price) await stopForNewMoney(tx, userId, profile.priceCurrency, false, now);
       return { is: "changed", country: hostCountryName(toCountry), hadAccount: false };
     }
     if (await owesOrDisputed(userId, tx)) throw new ProfileError(COUNTRY_REFUSALS.owes);
-    await tx.insert(moves).values({ userId, fromCountry: profile.country, toCountry });
+    // Her price in US dollars, where the new country needs one (plans/182, part 11), is kept on the move: the switch
+    // can come with nobody there. Until then nothing about her price changes.
+    const price = checkedPriceAfterMove(toCountry, profile.priceCurrency, pricePer15Cents);
+    await tx.insert(moves).values({ userId, fromCountry: profile.country, toCountry, pricePer15Cents: price?.pricePer15Cents ?? null });
     return { is: "moving", country: hostCountryName(toCountry) };
   });
 }
@@ -291,7 +316,9 @@ export type MoveOutcome = "switched" | "waiting" | "none";
  * country on her profile, the account her earnings go to, the end of the move, and the row that keeps her earlier
  * account. "Ready" is what it is for payout setup in the new country: for one of the six, also that the account can
  * take card payments and pays its bank only when asked, which is set here. A host who comes back into one of the 33
- * has her monthly contributions started again in the same step. She is told in writing, once. "waiting" while Stripe is not done (or her account is paused: nothing is
+ * has her monthly contributions started again in the same step. Where the new country cannot be paid in the money of
+ * her price, the price she typed at the start, its money and the end of her membership are part of that step too
+ * (plans/182, part 11). She is told in writing, once. "waiting" while Stripe is not done (or her account is paused: nothing is
  * switched for an account that cannot act); "none" when no move is under way. The move of a closed account is
  * ended: it is going nowhere, and the helper closes its unused account.
  */
@@ -322,7 +349,7 @@ export async function finishMove(userId: string): Promise<MoveOutcome> {
     await lockCalendar(tx, userId);
     const [person] = await tx.select({ id: schema.user.id, email: schema.user.email, language: schema.user.language, closedAt: schema.user.closedAt, pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
     if (!person || person.closedAt || person.pausedAt) return "waiting";
-    const [profile] = await tx.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
+    const [profile] = await tx.select({ country: schema.hostProfiles.country, priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
     // (Her settings are held too: "Collect earnings" holds them while it decides where the money goes.)
     const [settings] = await tx.select({ accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, userId)).for("update");
     const [still] = await tx.select().from(moves).where(and(eq(moves.id, move.id), isNull(moves.endedAt))).for("update");
@@ -335,12 +362,25 @@ export async function finishMove(userId: string): Promise<MoveOutcome> {
       await tx.update(moves).set({ outcome: "cancelled", endedAt: now }).where(eq(moves.id, move.id));
       return "none";
     }
+    // The money of her price is one her new country can be paid in (plans/182, part 11): where it is not, the price
+    // she typed when she started the move is written with the country, and her own top price, an amount in the old
+    // money, goes. No line for her price graph, as when she changes the money herself. (A move that needs a price
+    // and has none on its row should not exist, since starting it asks for one. It is not switched: she can cancel
+    // it and start it again.)
+    const price = priceAfterMove(move.toCountry, profile.priceCurrency, still.pricePer15Cents);
+    if ("problem" in price) {
+      console.error(`[profiles] the move of ${userId} needs a price in US dollars and has no valid one; it was not switched.`);
+      return "waiting";
+    }
     // A payment in her name that carries no account (there should be none: payments/place.ts) gets the one she leaves.
     if (payWayOf(move.fromCountry) === "host" && settings.accountId) await fillOwnAccount(tx, userId, move.fromCountry, settings.accountId);
-    await tx.update(schema.hostProfiles).set({ country: move.toCountry, usConfirmedAt: now, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
+    await tx.update(schema.hostProfiles).set({ country: move.toCountry, usConfirmedAt: now, updatedAt: now, ...(price.set ?? {}) }).where(eq(schema.hostProfiles.userId, userId));
     await tx.update(schema.hostSettings).set({ stripeAccountId: accountId, payoutsReady: true, payoutsCheckedAt: now, payoutSetupAt: now, payoutsReadyFirstAt: now, updatedAt: now }).where(eq(schema.hostSettings.userId, userId));
     await tx.update(moves).set({ outcome: "switched", endedAt: now }).where(eq(moves.id, move.id));
     await tx.insert(schema.hostCountryChanges).values({ userId, fromCountry: move.fromCountry, toCountry: move.toCountry, fromAccountId: settings.accountId, fromAccountKept: settings.accountId !== null });
+    // With the money of her price, her membership is switched off in this step. The account she leaves is kept, so
+    // a request that waits for her answer stays: her yes finishes it through that account (payments/hold.ts).
+    if (price.set) await stopForNewMoney(tx, userId, profile.priceCurrency, settings.accountId !== null, now);
     if (projectsBack) await startAgainFor(tx, userId, now);
     if (projectsStop) {
       toLetGo = await stopFor(tx, userId, now);

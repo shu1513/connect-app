@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, besideEachOther, bytesOf, changeBody, consentKey, countryNoteOf, countryStartOf, guidedAfter, guidedEnd, moneyChoicesOf, moneyKeptOf, moneyStartOf, notesFitMoney, priceLabelOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
+import { applyBody, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, countryStartOf, guidedAfter, guidedEnd, moneyChoicesOf, moneyKeptOf, priceKeptOf, moneyStartOf, notesFitMoney, priceLabelOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -264,6 +264,24 @@ describe("the form", () => {
     expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, notes: { AU: 7 } } as never } }))).toBe(false);
     expect(isHosting(hosting({ profile: { ...profile, countryFixed: 7 as never } }))).toBe(false);
   });
+  it("a change of country may ask for her price in US dollars, for the countries the server names (plans/182, part 11)", () => {
+    const change = { open: "I have moved to another country", hint: "…", choose: "Choose my country", button: "Start the move", sure: "Start your move?", countries: [{ value: "GB", label: "United Kingdom" }, { value: "NZ", label: "New Zealand" }] };
+    const price = { countries: ["GB", "NZ"], label: "Price per 15 minutes, in US dollars (at least $1)" };
+    const asking = hosting({ profile: { ...profile, countryChange: { ...change, price } } });
+    expect(isHosting(asking)).toBe(true);
+    expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, price: { countries: "GB", label: "Price" } } as never } }))).toBe(false);
+    expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, price: { countries: ["GB"] } } as never } }))).toBe(false);
+    expect(asksPriceFor(asking, "GB")).toBe(true);
+    expect(asksPriceFor(asking, "")).toBe(false);
+    expect(asksPriceFor(asking, "DE")).toBe(false);
+    expect(countryBody(asking, "GB", " 30 ")).toEqual({ country: "GB", price: "30" });
+    expect(countryBody(asking, "DE", "30")).toEqual({ country: "DE" });
+    // A host whose price is in US dollars, and a server from before this: no field, and only the country is sent.
+    const plain = hosting({ profile: { ...profile, countryChange: change } });
+    expect(asksPriceFor(plain, "GB")).toBe(false);
+    expect(countryBody(plain, "GB", "30")).toEqual({ country: "GB" });
+    expect(countryBody(hosting({ profile: { ...profile, countryChange: null } }), "GB", "30")).toEqual({ country: "GB" });
+  });
   it("a host's answer may carry a move that is under way, whole or not at all", () => {
     const move = { goOn: "Continue at Stripe", cancel: "Cancel the move", cancelSure: "Cancel your move?" };
     expect(isHosting(hosting({ profile: { ...profile, move } }))).toBe(true);
@@ -314,6 +332,12 @@ describe("the form", () => {
     expect(moneyKeptOf(hers, "", "usd")).toBe("usd");
     expect(moneyKeptOf(hers, "", null)).toBe("aud");
     expect(moneyKeptOf(fixed, "", "usd")).toBeNull();
+    // Her typing stays while the money of her saved price is the same; a change of country that wrote a new price
+    // in another money starts the field from the price on file (plans/182, part 11).
+    expect(priceKeptOf(hers, hers, "40")).toBe("40");
+    expect(priceKeptOf(null, hers, "40")).toBe("40");
+    const moved = withMoney({ currency: "usd", choices: [], byCountry: {} }, { profile });
+    expect(priceKeptOf(hers, moved, "40")).toBe(moved.form.price.start);
     expect(moneyKeptOf(withMoney(), "US", "aud")).toBeNull();
     // Her fee and her top price are said of her saved money only.
     expect(notesFitMoney(hers, "aud")).toBe(true);

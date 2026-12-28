@@ -183,21 +183,27 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
     // ---- Paused, and able to resume.
 
     /** The membership is paused: why, what becomes of its money, and how it can be resumed. To the member. `reason`: as the database keeps it. */
-    pausedMember: (member: Receiver, given: { host: string; reason: string; page: string }): Written => {
+    /**
+     * `anew` (plans/182, part 11): what the member agreed to is in another money than her membership of today. Then
+     * they come back only as someone who joins, and the last sentence is the one that says so, whatever paused them.
+     */
+    pausedMember: (member: Receiver, given: { host: string; reason: string; page: string; anew?: boolean }): Written => {
       const { host, reason } = given;
       const why = Object.hasOwn(W.pausedMember, reason) ? (reason as keyof MembershipEmailWords["pausedMember"]) : "other";
       const because = put(W.pausedMember[why], MEMBERSHIP_EMAIL.pausedMember[why], () => ({ host }));
       const subject = word("pausedSubject", () => ({ host }));
       // Paused with an account (plans/53): the paid month is settled as after an ending, and resuming waits for the account.
-      if (reason === ACCOUNT_PAUSE) return { subject, text: text(member, because, T.pausedAccountMoney, term("pausedAccountResume", () => ({ host })), yourMembership(given.page)) };
+      // (For a member whose price is in another money than her membership of today, both of these end in the one
+      // sentence that is true for them, "you get her membership as it is then", in place of "at the price you had".)
+      if (reason === ACCOUNT_PAUSE) return { subject, text: text(member, because, T.pausedAccountMoney, term(given.anew ? "pausedResumeAnew" : "pausedAccountResume", () => ({ host })), yourMembership(given.page)) };
       // The host is paused for missed calls (plans/99-host-misses-calls.md). Never why she is paused.
-      if (reason === HOST_CALLS_PAUSE) return { subject, text: text(member, because, T.pausedCallsMoney, term("pausedCallsResume", () => ({ host })), yourMembership(given.page)) };
+      if (reason === HOST_CALLS_PAUSE) return { subject, text: text(member, because, T.pausedCallsMoney, term(given.anew ? "pausedResumeAnew" : "pausedCallsResume", () => ({ host })), yourMembership(given.page)) };
       return {
         subject,
         text: text(
           member,
           because,
-          together(reason === "cancel_now" && T.pausedCancelNow, T.pausedNoTime, canBook(host), keepsOwnPrice(reason) ? term("pausedResumeOwnPrice", () => ({ host })) : term("pausedResumeAnew", () => ({ host }))),
+          together(reason === "cancel_now" && T.pausedCancelNow, T.pausedNoTime, canBook(host), keepsOwnPrice(reason) && !given.anew ? term("pausedResumeOwnPrice", () => ({ host })) : term("pausedResumeAnew", () => ({ host }))),
           yourMembership(given.page),
         ),
       };
@@ -446,9 +452,14 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
     }),
 
     /** The host switched her membership off: this member keeps the month they paid for, and is paused when it ends unless it is on again and they keep it. */
-    offerOff: (member: Receiver, given: { host: string; endsAt: Date; page: string }): Written => ({
+    /**
+     * `noKeep` (plans/182, part 11): it was switched off because the money of her price changed with a move. The
+     * sentence about keeping it is then left out: this member cannot keep a membership in another money (ending.ts,
+     * `undoStop`), and the email promises nothing it cannot hold. Everything else is the same email.
+     */
+    offerOff: (member: Receiver, given: { host: string; endsAt: Date; page: string; noKeep?: boolean }): Written => ({
       subject: word("offerOffSubject", () => ({ host: given.host })),
-      text: text(member, term("offerOff", (i) => ({ host: given.host, when: i.when(member, given.endsAt) })), term("offerOffKeep", (i) => ({ host: given.host, button: i.named(KEEP) })), given.page),
+      text: text(member, term("offerOff", (i) => ({ host: given.host, when: i.when(member, given.endsAt) })), ...(given.noKeep ? [] : [term("offerOffKeep", (i) => ({ host: given.host, button: i.named(KEEP) }))]), given.page),
     }),
 
     // ---- The reminder before a month ends.

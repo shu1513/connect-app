@@ -6,7 +6,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
-import { applyBody, changeBody, countryNoteOf, guidedAfter, isHosting, isStripePayoutPage, moneyChoicesOf, moneyKeptOf, moneyStartOf, notesFitMoney, priceLabelOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
+import { applyBody, asksPriceFor, changeBody, countryBody, countryNoteOf, guidedAfter, isHosting, isStripePayoutPage, moneyChoicesOf, moneyKeptOf, moneyStartOf, priceKeptOf, notesFitMoney, priceLabelOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { PressLine } from "@/hosting/press-line";
@@ -60,6 +60,8 @@ export default function HostProfileScreen() {
   const [open, setOpen] = useState<"countries" | "languages" | "newCountry" | null>(null);
   /** The country a host has chosen in "Change my country", not sent yet. */
   const [newCountry, setNewCountry] = useState("");
+  // Her price in US dollars, typed in the card for a change of country where the picked country asks for it (plans/182, part 11).
+  const [newPrice, setNewPrice] = useState("");
   // A move is rare: its paragraph, its list and its button wait behind the one line, as on the website (the founder, 21 December 2026).
   // (Its arrow stays "▸" when open: with "▾" Android measured this long line too narrow and cut its last word off, seen on the test phone.)
   const [moveOpen, setMoveOpen] = useState(false);
@@ -71,6 +73,8 @@ export default function HostProfileScreen() {
   const latest = useRef<{ form: ProfileForm | null; page: AppHosting | null }>({ form: null, page: null });
   /** The form that was last on the screen was the one for applying. */
   const wasApplying = useRef(false);
+  /** The last answer that arrived from the server: what the form on the screen was drawn from. */
+  const served = useRef<AppHosting | null>(null);
   /** The server has answered that her new profile is made: the rest of the app was already told. */
   const confirmed = useRef(false);
   useEffect(() => {
@@ -97,13 +101,18 @@ export default function HostProfileScreen() {
           if (!confirmed.current) void askOpening();
           setApplied(true);
           setDone((now) => now ?? words);
-        } else
+        } else {
+          // (The answer before this one: what the price field was drawn from. The last one that arrived, also when
+          // a reading in between failed and took the page away.)
+          const before = served.current;
           setForm((now) => {
             if (!(keep && now)) return startOf(fresh);
             const country = fresh.form.countries.some((one) => one.value === now.country) ? now.country : "";
             // The money of her price is kept only while the bar still offers it (plans/182, part 4).
-            return { ...now, agreed: false, country, priceCurrency: moneyKeptOf(fresh, country, now.priceCurrency) };
+            return { ...now, agreed: false, country, price: priceKeptOf(before, fresh, now.price), priceCurrency: moneyKeptOf(fresh, country, now.priceCurrency) };
           });
+        }
+        served.current = fresh;
         setPage(fresh);
         setProblem(null);
         return true;
@@ -247,16 +256,17 @@ export default function HostProfileScreen() {
     setSending(false);
   }
 
-  /** A host changes a wrong country (plans/83, part 1). The server decides whether she still may. */
-  async function sendCountry(country: string) {
+  /** A host changes a wrong country (plans/83, part 1). The server decides whether she still may. Her price in US dollars goes with it where the card asked for it (plans/182, part 11). */
+  async function sendCountry(body: { country: string; price?: string }) {
     if (busy.current) return;
     busy.current = true;
     setSending(true);
     setSaid(null);
     const still = watch();
-    const answer = await ask<AppHostingDone>("/api/app/hosting/country", { body: { country } });
+    const answer = await ask<AppHostingDone>("/api/app/hosting/country", { body });
     setSaid(answer.ok && typeof answer.data?.said === "string" ? answer.data.said : answer.ok ? unreachable() : answer.message);
     setNewCountry("");
+    setNewPrice("");
     setOpen(null);
     // A host with customers and money starts a move: Stripe's own form for her new payout account opens.
     if (answer.ok) await openStripe(answer.data?.url, still);
@@ -341,6 +351,8 @@ export default function HostProfileScreen() {
                 <Words>{newCountry ? labelOf(countryChange.countries, newCountry) : countryChange.choose}</Words>
                 {/* The fee of one of the six countries, and the currency she is paid in, as soon as she picks (the server's sentence). */}
                 {newCountry && countryChange.notes?.[newCountry] ? <Words>{countryChange.notes[newCountry]}</Words> : null}
+                {/* A country that cannot be paid in the money of her price asks for her price in US dollars: one field, the server's label (plans/182, part 11). */}
+                {asksPriceFor(page, newCountry) ? <Field label={countryChange.price?.label ?? ""} value={newPrice} onChangeText={(price) => (sending ? undefined : setNewPrice(price))} editable={!sending} keyboardType="decimal-pad" /> : null}
                 <TextLink label={open === "newCountry" ? closeList : own.choose} onPress={() => setOpen(open === "newCountry" ? null : "newCountry")} />
                 {open === "newCountry"
                   ? countryChange.countries.map((one) => (
@@ -359,12 +371,12 @@ export default function HostProfileScreen() {
                 <Button
                   label={countryChange.button}
                   kind="plain"
-                  disabled={sending || newCountry === ""}
+                  disabled={sending || newCountry === "" || (asksPriceFor(page, newCountry) && newPrice.trim() === "")}
                   onPress={() =>
                     // (Whole sentences, one after the other: the country she picked, what the server says about it, and what the press does.)
                     askAt(countryChange.sure, [say(country.sureCountry, { country: countryChange.named?.[newCountry] ?? labelOf(countryChange.countries, newCountry) }, language), ...(countryChange.notes?.[newCountry] ? [countryChange.notes[newCountry]] : []), countryChange.hint].join(" "), [
                       { text: own.notYet, style: "cancel" },
-                      { text: countryChange.button, onPress: () => void sendCountry(newCountry) },
+                      { text: countryChange.button, onPress: () => void sendCountry(countryBody(page, newCountry, newPrice)) },
                     ])
                   }
                 />

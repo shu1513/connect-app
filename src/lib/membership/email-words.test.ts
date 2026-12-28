@@ -198,6 +198,41 @@ describe("an email about a membership for a German receiver (made-up translation
     expect(german.pausedHost(MAYA, { member: "Sam", reason: "something_new", hostPage: HOST_PAGE }).text).toContain("\n\nSam's membership with you is paused, because it could not go on.\n\n");
   });
 
+  it("paused, to a member from before the money of the host's price changed (plans/182, part 11): resuming is said as joining again, never as keeping a price", () => {
+    const kept = "at the price you had";
+    const anew = "When you resume, you get Tom's membership as it is then.";
+    // The host switched the membership off (as a move does): in one money the member keeps their price, and reads so.
+    const sameMoney = english.pausedMember(SAM, { host: "Tom", reason: "offer_off", page: PAGE });
+    expect(sameMoney.text).toContain(kept);
+    expect(english.pausedMember(SAM, { host: "Tom", reason: "offer_off", page: PAGE, anew: false })).toEqual(sameMoney);
+    // Across two moneys: the same email, with the one sentence about resuming exchanged.
+    const otherMoney = english.pausedMember(SAM, { host: "Tom", reason: "offer_off", page: PAGE, anew: true });
+    expect(otherMoney.subject).toBe(sameMoney.subject);
+    expect(otherMoney.text).not.toContain(kept);
+    expect(otherMoney.text).toBe(sameMoney.text.replace("When you resume, you get Tom's membership time as it is then, at the price you had (or at Tom's member price of that day, if that is lower).", anew));
+    for (const reason of ["offer", "host", "no_room", "switch"]) expect(english.pausedMember(SAM, { host: "Tom", reason, page: PAGE, anew: true }).text, reason).toContain(anew);
+    // Paused with an account, or because the host is paused for missed calls: the same sentence, and never "the price you had".
+    for (const reason of ["account", "host_calls"]) {
+      const said = english.pausedMember(SAM, { host: "Tom", reason, page: PAGE, anew: true }).text;
+      expect(said, reason).toContain(anew);
+      expect(said, reason).not.toMatch(/price you had/);
+      expect(english.pausedMember(SAM, { host: "Tom", reason, page: PAGE }).text, reason).toMatch(/price you had/);
+    }
+    // A pause that was like joining again already reads the same either way.
+    expect(english.pausedMember(SAM, { host: "Tom", reason: "payment", page: PAGE, anew: true })).toEqual(english.pausedMember(SAM, { host: "Tom", reason: "payment", page: PAGE }));
+  });
+
+  it("switched off with a move that changed the money: the same email without the sentence about keeping the membership", () => {
+    const usual = english.offerOff(SAM, { host: "Tom", endsAt: ENDS, page: PAGE });
+    const keep = 'If Tom switches the membership on again before then, you can keep yours with "Keep my membership". After that day you can resume it whenever it is offered again and there is room.';
+    expect(usual.text).toContain(`\n\n${keep}\n\n`);
+    expect(english.offerOff(SAM, { host: "Tom", endsAt: ENDS, page: PAGE, noKeep: false })).toEqual(usual);
+    const moved = english.offerOff(SAM, { host: "Tom", endsAt: ENDS, page: PAGE, noKeep: true });
+    expect(moved.subject).toBe(usual.subject);
+    expect(moved.text).toBe(usual.text.replace(`${keep}\n\n`, ""));
+    expect(moved.text).not.toMatch(/keep yours/);
+  });
+
   it("ended: the reason the database keeps in English is looked up, in the language of the sentence it stands in", () => {
     const ended = german.endedMember(SAM, { host: "Maya", reason: MEMBERSHIP_REASONS.ended.byHost, page: PAGE });
     expect(ended.subject).toBe("Beendet: deine Mitgliedschaft bei Maya");

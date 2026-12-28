@@ -368,7 +368,8 @@ export async function updateHostProfile(
     // at everyone's, until the founder gives her one again.
     const top = moneyChanged ? priceLimitsOf(currency).maxPricePer15Cents : topPriceOf(profile, currency);
     const details = { ...checkedDetails(input, top, currency), languages: checkedLanguages(input.languages), ...(input.sellerKind === undefined ? {} : { sellerKind: checkedSellerKind(input.sellerKind) }) };
-    const floor = await memberPriceFloor(tx, userId);
+    // (Only her members' months in the money of this price hold it up: plans/182, part 11.)
+    const floor = await memberPriceFloor(tx, userId, currency);
     if (floor > 0 && details.pricePer15Cents < floor) {
       throw new ProfileError(HOST_PROFILE_REFUSALS.priceUnderMembers, { amount: moneyText(floor, currency) });
     }
@@ -415,7 +416,7 @@ export async function setTopPrice(input: { userId: string; topPricePer15Cents: n
     if (was === top) throw new ProfileError(`${profile.displayName}'s top price is already ${dollars(top)} per 15 minutes. Nothing was changed.`);
     const lowered = profile.pricePer15Cents > top;
     if (lowered) {
-      const floor = await memberPriceFloor(tx, input.userId);
+      const floor = await memberPriceFloor(tx, input.userId, currency);
       if (floor > top) {
         throw new ProfileError(
           `${profile.displayName} has a member price of ${dollars(floor)} per 15 minutes (offered now, or in a member's month that is still open), and a regular price can never be below a member price. Nothing was changed. You can lower the top price to ${dollars(floor)} now; it can go lower once the host has lowered the member price and the months at the old price have ended.`,

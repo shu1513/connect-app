@@ -11,7 +11,7 @@ import { feeSaidIn } from "@/lib/payments/fee-said";
 import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/payments/hosts";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { asPriceCurrency, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
-import { priceFieldOf } from "@/lib/profiles/price-currency";
+import { movePriceField, priceFieldOf } from "@/lib/profiles/price-currency";
 import { PriceField } from "@/components/price-field";
 import { moneyText } from "@/lib/home/money";
 import { countryChoicesIn, HOME_COUNTRY, hostCountries } from "@/lib/profiles/countries";
@@ -92,7 +92,7 @@ import { shareLinkSaid } from "@/lib/share-link-said";
 import { PhotoPart } from "@/components/photo-part";
 import { SitePage } from "@/components/site-page";
 import { Earnings } from "./earnings";
-import { CountryField } from "./country-field";
+import { CountryChangeFields } from "./country-change-fields";
 import { LanguagePicker } from "./language-picker";
 import { MembershipPart } from "./membership";
 
@@ -213,6 +213,9 @@ export default async function HostPage(props: PageProps<"/host">) {
   const sixOpen = await sixCountriesOpen();
   // Under a list of countries, once one is picked: its own fee (the six of plans/78) and the money she is paid in.
   const countryNotes = fees.countryNotes(sixOpen);
+  // A country that cannot be paid in the money of her price asks for her price in US dollars, in the two country
+  // forms (plans/182, part 11). None for a price in US dollars.
+  const movePrice = profile ? { ...movePriceField(hostCountries(sixOpen), profile.priceCurrency), labels: mine.priceLabels } : null;
   // A host with a project who could move into one of the six reads what that does to her project (website only).
   const projectNote = profile && sixOpen && (countryWay.is === "move" || (countryWay.is === "at_once" && countryWay.anyWay)) ? await projectNoteFor(user.id, profile.country) : false;
   // One of her project's sentences (the area "project-terms", plans/171, piece 4k), with the six countries named in its own language.
@@ -402,11 +405,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                         {moveProjectNote}
                       </p>
                     )}
-                    <label className="block">
-                      {countrySaid.said.moveLabel}
-                      {/* The fee of one of the six countries, and the currency she is paid in, are shown as soon as she picks. */}
-                      <CountryField name="newCountry" choose={mine.said.countryChoose} countries={countryChoicesIn(moveCountries(profile.country, sixOpen), mine.language)} start="" fees={countryNotes} className={field} />
-                    </label>
+                    <CountryChangeFields label={countrySaid.said.moveLabel} choose={mine.said.countryChoose} countries={countryChoicesIn(moveCountries(profile.country, sixOpen), mine.language)} fees={countryNotes} price={movePrice!} className={field} />
                     <button type="submit" className={smallButton}>
                       {countrySaid.said.moveButton}
                     </button>
@@ -449,17 +448,14 @@ export default async function HostPage(props: PageProps<"/host">) {
                         {countrySaid.payoutsFirst}
                       </p>
                     )}
-                    <label className="block">
-                      {countrySaid.said.label}
-                      <CountryField
-                        name="newCountry"
-                        choose={mine.said.countryChoose}
-                        countries={countryChoicesIn(hostCountries(sixOpen && countryWay.is === "at_once" && countryWay.anyWay).filter((country) => country.code !== profile.country), mine.language)}
-                        start=""
-                        fees={countryNotes}
-                        className={field}
-                      />
-                    </label>
+                    <CountryChangeFields
+                      label={countrySaid.said.label}
+                      choose={mine.said.countryChoose}
+                      countries={countryChoicesIn(hostCountries(sixOpen && countryWay.is === "at_once" && countryWay.anyWay).filter((country) => country.code !== profile.country), mine.language)}
+                      fees={countryNotes}
+                      price={movePrice!}
+                      className={field}
+                    />
                     <button type="submit" className={smallButton}>
                       {countrySaid.said.change}
                     </button>

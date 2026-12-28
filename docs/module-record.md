@@ -26701,3 +26701,59 @@ Nothing changes for anyone yet: every host's price is in US dollars while the fo
   account is judged where "no room" is judged, so the founders are told once (`takeOne`); the row of a dispute
   in another currency is not cleared by `freeSetAside`; the real check removes the take-back's emails.
 
+
+## A host moves and the money of her price (plan 182, part 11; 28 December 2026)
+
+One rule: the money of a host's price is always one her country can be paid in. Nothing visible changes for
+anyone today (no host has a price in another money than US dollars, and the founder's switch stays off).
+
+- **The rule and the price** (`src/lib/profiles/price-currency.ts`): `moneyAfter(country, priceCurrency)`,
+  `priceAfterMove(toCountry, priceCurrency, typedPer15Cents)` (nothing, the new price with "usd" and no own
+  top price, or a refusal), `movePriceField(countries, priceCurrency)` for the forms. The one new sentence:
+  `COUNTRY_REFUSALS.priceNeeded`, "Enter your price in US dollars."
+- **The three steps that write a country** (`src/lib/profiles/country-change.ts`, `move.ts`):
+  `changeCountryFor(userId, toCountry, pricePer15Cents?)`; `changeOwnCountry` and the no-account branch of
+  `startMove` write price, money and the cleared top price with the country; a move keeps the price on
+  `host_moves.price_per_15_cents` (database step `drizzle/0167_move_price.sql`, one nullable column) and
+  `finishMove` writes it at the switch. All three call `stopForNewMoney(tx, hostId, was, throughAccount, now)`
+  when the money changes: the membership is switched off, and without an account to finish through her waiting
+  requests in the old money end (`endWaiting`, now exported from `booking/bookings.ts`).
+- **The forms**: `src/app/host/country-change-fields.tsx` (the country list and the one price field, used by
+  both country forms on `src/app/host/page.tsx`; `changeCountry` in `src/app/host/actions.ts` passes the
+  price). Apps: the door's `countryChange.price?: { countries, label }` (`src/lib/app-door/hosting.ts`,
+  `types.ts`), the route takes `{ country, price }` (`src/app/api/app/hosting/[step]/route.ts`), the card in
+  `mobile/src/app/hosting/profile.tsx` with `asksPriceFor` and `countryBody` in `mobile/src/lib/hosting-rules.ts`.
+  An installed copy that sends no price where one is needed is refused with the new sentence.
+- **Promises from before the move** (`src/lib/payments/hold.ts`): `paymentTermsOfCall` writes a call's payment
+  for the place its money was agreed for when her country of today cannot be paid in it (`oldPlaceFor`: the
+  newest kept earlier account whose country can; country, account and fee terms of that one place);
+  `NoPlaceForMoneyError` when she has none. `accept` (`booking/bookings.ts`) then ends the request and says
+  the sentence for a request that can no longer be accepted; `extend/extend.ts` refuses minutes by card with
+  its usual sentence. `paymentTermsOfHost` itself never looks back.
+- **Memberships** (`src/lib/membership/`): `switchOffForMoneyChange(tx, hostId, now)` in `offers.ts` (the
+  shared part of `saveOffer` is now `applyToMembers`; the member's email leaves out the "keep" sentence,
+  `queueOfferOffEmail(..., noKeep)`). Guards by the money each member agreed to (`agreedMoney`,
+  `agreedInOtherMoney` in `locks.ts`; `offerMoneyOf`, `loweredMembers`, `priceFloorOf`,
+  `resumeTerms(membership, offer, sameMoney)` in `rules.ts`): no lowering (`offers.ts`), resuming anew
+  (`join.ts`, `member-page.ts`, the words in `member-words.ts` and `email-words.ts`), "Keep my membership"
+  and offers of more or less time refused (`ending.ts`), the renewal paused as `offer_off` also for a money
+  her country cannot be paid in (`close.ts`), no "next payment" reminder
+  (`notifications/membership-reminders.ts`), `memberPriceFloor(reader, hostId, money)` (`room.ts`, called
+  with the price's money from `profiles/profiles.ts`).
+- **Tests**: `price-currency.test.ts`, `hold-place.test.ts`, `other-money.test.ts`, more cases in
+  `rules.test.ts`, `room.test.ts`, `member-words.test.ts`, `email-words.test.ts`,
+  `membership-reminders.test.ts`, `mobile/src/lib/hosting-rules.test.ts`. The real check is section 13 of
+  `scripts/own-currency-check.ts` (Tom moves from Sydney to London, against Stripe's test mode).
+- **Astra's check** (11 findings, seven taken): the page's collection figures carry their money (`seenOf`
+  in `payments/collect.ts`); the app's price field starts from the price on file after the money changed
+  (`priceKeptOf` in `mobile/src/lib/hosting-rules.ts`); a request at its card step in another money than her
+  price ends there (`booking/bookings.ts`); no choice of a money while a move is open
+  (`priceCurrencyChoices`); a member the move stopped is not told again (`applyToMembers`); the unit test
+  asks for `NoPlaceForMoneyError`. Not taken, with the reasons in the plan: points 1, 2, 4 and 8.
+- **CodeRabbit's review** (three comments, all taken): the app keeps the last answer that arrived (`served`
+  in `mobile/src/app/hosting/profile.tsx`); the pause emails for an account pause and a host paused for
+  missed calls end in `pausedResumeAnew` for a member in another money (`membership/email-words.ts`); the
+  host's place is read once when a call's payment is written (`paymentTermsAt` in `payments/place.ts`).
+- **Not built, with the reasons in the plan**: a line that tells the host beforehand that her membership is
+  switched off; a staff button; two older emails' and two page sentences' wording for a member in another
+  money; translations of the new sentence.

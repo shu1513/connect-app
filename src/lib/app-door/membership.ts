@@ -320,7 +320,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
     lines.push({ words: said.paused(membership.pausedReason, hostName, Boolean(host?.canBook)) });
     // What resuming is, and the way to it, only where the apps may resume: nothing says where else to.
     if (may("resume")) {
-      lines.push({ words: [said.pausedResuming(membership.pausedReason, hostName)], soft: true });
+      lines.push({ words: [said.pausedResuming(membership.pausedReason, hostName, page.otherMoney)], soft: true });
       if (!host) lines.push({ words: [said.cannotResume] });
       else if (!person.paused) {
         const { offer, open: resumable, terms } = await resumeView(host, membership);

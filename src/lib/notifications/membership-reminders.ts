@@ -20,6 +20,7 @@ import { db, schema } from "@/db";
 import type { Membership, MembershipMonth } from "@/db/schema";
 import { queueEmail } from "@/lib/email";
 import { membershipEmailsIn } from "@/lib/membership/email-said";
+import { agreedMoney } from "@/lib/membership/locks";
 import { minutesCovered } from "@/lib/membership/rules";
 import { receiverLanguages } from "@/lib/receiver-language";
 import { membershipsOnFor } from "@/lib/safety/switches";
@@ -43,9 +44,14 @@ async function standing(membership: Membership): Promise<Standing> {
   if (membership.hostStoppedAt) return { kind: "pause", reason: membership.pausedReason === "offer" ? "said_no_to_offer" : "host_paused" };
   if (membership.offerStoppedAt) return { kind: "pause", reason: "host_switched_off" };
   // Before the offer of less time: accepting it brings no renewal while the host's membership or the founder's switch is off.
-  const [offer] = await db.select({ on: schema.membershipOffers.on }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId));
+  const [offer] = await db.select({ on: schema.membershipOffers.on, currency: schema.membershipOffers.currency }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId));
   if (!offer?.on) return { kind: "pause", reason: "host_not_offering" };
   if (!(await membershipsOnFor(membership.hostId))) return { kind: "pause", reason: "not_renewed" };
+  // No next payment is announced in another money than the member agreed to (plans/182-a-hosts-own-currency.md,
+  // part 11): the month's end pauses such a member as when the host no longer offers the membership (close.ts,
+  // `whyNoRenewal`), and the reminder says the same.
+  const agreed = await agreedMoney(db, membership);
+  if (agreed !== null && agreed !== offer.currency) return { kind: "pause", reason: "host_not_offering" };
   if (membership.offerId && membership.offeredMinutes) return { kind: "offer" };
   return { kind: "renewal" };
 }

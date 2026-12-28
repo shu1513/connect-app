@@ -209,6 +209,11 @@ account is paused. Nobody at Connect has to do anything.
 4. **Coming bookings, members and tips.** Maria pays Connect, as before. Her booked call, her
    membership and her tips go on unchanged, and she notices nothing. Tom is never "not ready
    to be paid" in between, because the switch waits for the new account.
+   *(Changed by plan 182, part 11, 28 December 2026: this holds while the money of her price stays the
+   same. A host whose price is in Australian dollars and who moves out of Australia types a price in US
+   dollars with the move; at the switch her membership is switched off, each member keeps the month
+   already paid for and agrees afresh to a member price in US dollars; a booked call and a waiting
+   request are still paid in Australian dollars through the account she leaves.)*
 5. **The fee after the move.** Nothing changes: the fee is the same in all 33 countries. What
    changes is that Stripe now turns Tom's dollars into euros, not pounds.
 6. **The yearly statement.** It is made from Connect's own books, in dollars, for a calendar

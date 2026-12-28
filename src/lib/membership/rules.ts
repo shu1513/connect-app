@@ -234,10 +234,19 @@ export function keepsOwnPrice(pausedReason: string | null): boolean {
   return pausedReason !== null && NOT_THE_MEMBERS_PAUSE.has(pausedReason);
 }
 
+/**
+ * `sameMoney` (plans/182-a-hosts-own-currency.md, part 11): whether what the member agreed to last is in the money
+ * her membership is offered in today. Where it is not, both exceptions are off and resuming is joining again: the
+ * member's own price is an amount in another money, so it is never compared with her member price, and never
+ * carried over. Mia agreed to A$20.00 while Tom lived in Sydney; he offers US$15.00 from London; she comes back
+ * at US$15.00 with his time of that day, whatever paused her. Left out: one money, as it always was.
+ */
 export function resumeTerms(
   membership: { pausedReason: string | null; ownPricePer15Cents: number | null; ownMinutes: number | null },
   offer: { pricePer15Cents: number; includedMinutes: number },
+  sameMoney = true,
 ): { pricePer15Cents: number; includedMinutes: number; kept: boolean; ownPrice?: boolean } {
+  if (!sameMoney) return { pricePer15Cents: offer.pricePer15Cents, includedMinutes: offer.includedMinutes, kept: false };
   if ((membership.pausedReason === ACCOUNT_PAUSE || membership.pausedReason === HOST_CALLS_PAUSE) && membership.ownPricePer15Cents && membership.ownMinutes) {
     return { pricePer15Cents: Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents), includedMinutes: membership.ownMinutes, kept: true };
   }
@@ -245,6 +254,43 @@ export function resumeTerms(
     return { pricePer15Cents: Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents), includedMinutes: offer.includedMinutes, kept: false, ownPrice: true };
   }
   return { pricePer15Cents: offer.pricePer15Cents, includedMinutes: offer.includedMinutes, kept: false };
+}
+
+/**
+ * The money a host's membership is offered in today (plans/182, part 11): her offer's own while it is switched on.
+ * While it is off, or she has none, the money of her price, because switching it on writes it in that money
+ * (offers.ts, `workOut`). Tom's membership was switched off in Australian dollars when he moved to London: what he
+ * offers next is in US dollars, whatever his old offer still says.
+ */
+export function offerMoneyOf(offer: { on: boolean; currency: string } | null | undefined, priceCurrency: string | null | undefined): string {
+  return offer?.on ? offer.currency : (priceCurrency ?? offer?.currency ?? "usd");
+}
+
+/**
+ * The paying members whose own price goes down for good when the host saves a member price (the rulebook's
+ * "Changing the membership"): those whose own price is above it. `money` is the money the membership is saved in,
+ * and `agreedIn` the money each member agreed to last, which is the money of their own price. Only a member in
+ * that same money is lowered (plans/182, part 11): an amount in one money is never "above" an amount in another,
+ * and nobody's price is carried from one into the other without their yes.
+ */
+export function loweredMembers(
+  paying: Array<{ id: string; own: number | null; minutes: number | null; agreedIn: string | null }>,
+  pricePer15Cents: number,
+  money: string,
+): Array<{ membershipId: string; fromPricePer15Cents: number; toPricePer15Cents: number; minutes: number }> {
+  return paying
+    .filter((member) => member.agreedIn === money && member.own !== null && member.own > pricePer15Cents)
+    .map((member) => ({ membershipId: member.id, fromPricePer15Cents: member.own!, toPricePer15Cents: pricePer15Cents, minutes: member.minutes ?? 0 }));
+}
+
+/**
+ * The one sum of the lowest regular price a host may have (room.ts, `memberPriceFloor`), from what that read: her
+ * member price while her membership is on, and the price of every month that is open. With `money`, the money of
+ * the price being judged, amounts in another money are left out (plans/182, part 11): they are never compared.
+ */
+export function priceFloorOf(offer: { on: boolean; pricePer15Cents: number; currency: string } | undefined, months: Array<{ price: number; currency: string }>, money?: string): number {
+  const counts = (currency: string) => money === undefined || currency === money;
+  return Math.max(offer?.on && counts(offer.currency) ? offer.pricePer15Cents : 0, ...months.filter((month) => counts(month.currency)).map((month) => month.price));
 }
 
 /** What a month costs. Exact: the time is always a whole number of half hours. */

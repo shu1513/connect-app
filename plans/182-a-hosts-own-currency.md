@@ -1,6 +1,6 @@
 # Plan 182: a host's own currency
 
-**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 10 are built (nothing
+**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 11 are built (nothing
 visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
@@ -961,6 +961,134 @@ account (plan 176) and then change his country. There is no Australian account t
 request ends the way a request ends today when it cannot be kept, and the customer can ask again at the new
 price.
 
+*Part 11 as built (28 December 2026).* One rule: **the money of a host's price is always one her country can
+be paid in.** Every step that writes a host's country keeps it true (`profiles/price-currency.ts`, `moneyAfter`
+and `priceAfterMove`). Tom is in Sydney, his price is A$80.00, and Mia is a member at A$20.00.
+
+- **Tom types his price in US dollars with the move.** In the two small country forms on Hosting, and in the
+  apps' country card, one field appears under the country list as soon as he picks a country that cannot be
+  paid in the money of his price: "Price per 15 minutes, in US dollars (at least $1)", the label the profile
+  form has. No bar, no sentence. Without a price the change is refused before anything is written: "Enter your
+  price in US dollars." (the one new sentence). A price outside the limits gets the profile form's sentences.
+  A host whose price is in US dollars is asked nothing and moves as she always did.
+- **The switch writes everything in one step.** With a payout account (a move) the price is kept on the move
+  (`host_moves.price_per_15_cents`, database step 0167) and nothing about Tom changes until the app switches
+  him (`finishMove`, also from the hourly helper). In the step that writes his country: his price, its money
+  (US dollars), and his own top price from the founder taken away (it was an amount in Australian dollars).
+  A change at once (a host with no payout account, or the wrong pick of plan 83, part 1) writes the same with
+  the country. A move that is cancelled drops the price with its row.
+- **His membership is switched off in that same step** (`switchOffForMoneyChange`, the very steps of his own
+  "switch off"): open invitations are taken back, a joining at its card step is undone, Mia keeps the month
+  she paid for and can book with its time, and no next month is charged. She gets the email that exists
+  ("Tom has switched the membership off. Nothing changes until ...") without its second sentence about
+  keeping the membership. Tom saves a member price in US dollars on the form that exists, and Mia comes back
+  with "Resume membership", agreeing to the new price. **This changes plan 83** (noted there).
+- **What was promised before stays in its money.** A booked A$ call was always charged through the account
+  Tom left. Now a request that still waits for his answer is too: his yes from London writes the payment for
+  the place the money was agreed for (the country, the account and the fee terms of his Australian account,
+  from one line of his moves; `payments/hold.ts`, `paymentTermsOfCall`). The same for minutes by card on a
+  member's A$ call. A host who never had a payout account (plan 176) has no place for that money: her waiting
+  A$ requests end with the change, the customer reads the existing "the host is no longer available" and can
+  ask again at the new price. Should such a request ever be answered after all, the yes ends it the same way.
+- **A member's price is never compared with a member price in another money.** Mia's A$20.00 is never
+  "above" Tom's new member price of US$15.00: she is not lowered (on his first save or any later one), "Keep
+  my membership" and offers of more or less time are refused in the sentences that exist, no "next payment"
+  reminder is sent, the month's end pauses her as when a membership is off, and resuming is joining anew at
+  Tom's price and time of that day (her page and the pause email say the "joining again" sentence, not "at
+  the price you had"). Her A$ month does not hold Tom's new US-dollar price up.
+- **Nothing stops any more.** His Hosting page, earnings box, both app screens and the page about a change of
+  member price read the fee list of his country and his price's money; that pair is now always a valid one.
+
+My own choices in part 11 (not the founder's words): the price is asked in the country forms and not on a
+screen of its own; the membership is switched off by the move and members agree afresh (no price is turned
+into another money, and nobody is charged a price they did not agree to); the member's email is the existing
+one, one sentence shorter, and Tom gets no email about it (as few emails as possible; his Hosting page says
+"Your membership is switched off."); a waiting request is kept when there is an account to finish it through
+and ended when there is none; Australian dollars are not offered at a move INTO Australia (a host with a
+US-dollar price keeps it, because everything she has promised is in US dollars; she can choose Australian
+dollars herself afterwards where the founder's switch allows).
+
+Not built in part 11, and why:
+
+- *Tom is not told before the move that it switches his membership off.* The form has no room for it under
+  the founder's rule of no explaining text. To tell the founder: one line in the move's "are you sure" words
+  would do it.
+- *A staff button for such a change.* The founder's staff cannot change a host's country today either.
+- *Two older emails still say "at the price you had"* to a member whose price is in another money: the email
+  when a host's account is paused, and "you can resume". No sentence that exists fits; they are worded in
+  part 14 with the other emails. The page and the pause email of the move itself are right.
+- *The sentence above earnings in two moneys in one account* (noted in part 9). A move never puts two moneys
+  into one account (Australian dollars stay in the Australian account, US dollars go to the new one), so the
+  move needs no new sentence. It stays open for a host in Australia who changes her price's money herself:
+  part 14.
+- *The founder's final collection of one host in two moneys with one press* (noted in part 9): part 12, with
+  the totals.
+- *Translations of "Enter your price in US dollars."* wait for the founder's "translate", as every new
+  sentence does.
+- *A move that was started before this part is online and needs a price* has none on its row: it is not
+  switched and waits (she cancels it and starts again). No host has a price in another money yet, so there is
+  no such move.
+- *Two sentences on a member's page* still say that "Keep my membership" comes back once the membership is on
+  again, also to a member whose price is in another money (for whom it is refused). With the two emails: part 14.
+
+*The real check of part 11* (section 13 of `scripts/own-currency-check.ts`, 54 checks against a real database
+and Stripe's test mode, passed twice in a row): the refusals word for word with nothing written; the price kept
+on the move and nothing changed until the switch; the switch in one step with the membership off and the
+member's email; Tom's yes from London to a request in Australian dollars held and charged at Stripe on his
+Australian account (A$140.00, fee A$5.41, his share A$134.59); the member never lowered, refused "Keep my
+membership", paused at the month's end and resumed at US$15.00 under a new agreement, with US$90.00 held;
+a host without a payout account changed at once and her waiting request ended; a host with a US-dollar price
+asked nothing, also when moving into Australia. Not checked there: Stripe's own form of a move (a prepared
+test account stands in for it), the Hosting page as a browser draws it (looked at by hand: the price field
+appears under the country list), and a resumed month being taken (it is held).
+
+*Astra's check of part 11 (gpt-6.3-astra, high; 28 December 2026): "not ready, 11 findings". Seven taken, four not.*
+
+Taken:
+
+- *A press to collect one money could send the other* (point 3). After a move Tom can have Australian dollars
+  ready in the account he left and US dollars in the new one. The figures his page showed now carry their
+  money (`seenOf`), and a press beside one money never takes the other: he reads the new amounts first.
+- *The phone app kept the old number in the price field* after a change of country wrote a new price (point
+  5): "40" would have been saved as US$40.00 with his next save. The field now starts from the price on file
+  when the money of the saved price changed (`priceKeptOf`).
+- *A request still at its card step* when the host changed country (point 6) was sent to her afterwards in
+  the old money. It now ends at the card step ("the host can no longer be booked") when its money is not the
+  money of her price any more.
+- *A move could become one that never finishes* (point 7): a host who starts a move with a US-dollar price
+  and then chooses Australian dollars while Stripe checks her. The choice of a money is closed while a move
+  is open (`priceCurrencyChoices`).
+- *A second, wrong email to a member* (point 9): Tom offers a membership in US dollars after the move and
+  switches it off before Mia's old month ends. Mia, whom the move already stopped, is left alone.
+- *The unit test said more than it proved* (point 11): it now names section 13 of the real check, and asks
+  for the refusal of its own (`NoPlaceForMoneyError`).
+- Part of point 10 is in "Not built" above (two older emails), and the page's two sentences about "Keep my
+  membership" for such a member join them there: part 14 words them.
+
+Not taken, and why:
+
+- *An old "Keep my membership" button after Mia resumed in US dollars and cancelled again* (point 1). By then
+  she has agreed to the US-dollar price, and the button does what it always does: it takes back her own
+  cancelling at the price she agreed to.
+- *An older copy of the app that sends a price without its money* (point 2). True of every older copy and
+  every host with a price in another money, with or without a move: part 14 turns those copies away
+  (`app-door/gate.ts`) before the choice is opened.
+- *A second move back to Australia sends new minutes by card to the newer Australian account* (point 4). That
+  is her own account in the same country, with the same fee terms; nothing goes to a wrong place.
+- *The founder's top-price form saved in the second in which a move switches* (point 8). The amount would be
+  under everyone's ceiling in the new money, and the founder sees it on the next look.
+
+*CodeRabbit on part 11 (three comments, all taken).*
+
+- *The phone app's price field after a reading that failed.* The app now remembers the last answer that
+  arrived, so the field still starts from the price on file when the reading in between failed.
+- *The email to a member who is paused with an account, or because the host is paused for missed calls,*
+  still said "at the price you had" to a member whose price is in another money. Both now end in the
+  sentence that exists and is true for them: "When you resume, you get Tom's membership as it is then."
+  (This takes one of the two older emails off the "Not built" list above; "you can resume" stays for part 14.)
+- *The host's place was read twice* when a call's payment is written; a move saved between the two readings
+  would have stopped the step with a plain fault. It is read once now (`paymentTermsAt`).
+
 **Part 12. Totals.** Home, the calendar and Insights (`home/calendar.ts`, `earned-all-time.ts`,
 `posts/results.ts`), the page about a customer (`people/paid.ts`), the year's summary
 (`payments/statement.ts`), the founder's lists, and the same in the apps (`app-door/home.ts`, `insights.ts`,
@@ -999,10 +1127,11 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 11 to 14.** Parts 1 to 10 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
+- **Parts 12 to 14.** Parts 1 to 11 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
   currency, no price or payment is in Australian dollars, and no page changed. A call and its payment would now
-  be made in the money of the host's price (part 6), and so would a membership (part 7) and a tip (part 8), and the host would collect them in that money (part 9); refunds, a move to another
-  country, the totals and the rough figure are not ready for another money. Opening also waits for Stripe's
+  be made in the money of the host's price (part 6), and so would a membership (part 7) and a tip (part 8), and the host would collect them in that money (part 9); refunds and disputes are in the payment's money (part 10), and a
+  move to another country keeps her price in a money that country can be paid in (part 11). The totals and the
+  rough figure are not ready for another money. Opening also waits for Stripe's
   written answers above.
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does
   not work with a card that is held first and charged later, nor with our card form (Stripe's page, read 27
