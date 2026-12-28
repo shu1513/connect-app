@@ -737,7 +737,7 @@ async function main() {
         const signIn = await signInOf(userId);
         const once = () =>
           new Promise<{ status: number; code: string | null; json: Record<string, unknown> | null }>((resolve, reject) => {
-            const request = (siteAt.startsWith("https:") ? https : http).request(new URL(`${siteAt}${path}`), { method: "GET", headers: { [APP_HEADER]: copy, [SIGN_IN_HEADER]: signIn }, signal: AbortSignal.timeout(120_000) }, (response) => {
+            const request = (siteAt?.startsWith("https:") ? https : http).request(new URL(`${siteAt}${path}`), { method: "GET", headers: { [APP_HEADER]: copy, [SIGN_IN_HEADER]: signIn }, signal: AbortSignal.timeout(120_000) }, (response) => {
               const chunks: Buffer[] = [];
               response.on("error", reject);
               response.on("data", (chunk: Buffer) => chunks.push(chunk));
