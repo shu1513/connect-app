@@ -37,8 +37,10 @@ export const HOLD_CHECK_PAGE = "/face-check";
  * The website's page "Become a host" (plans/108-become-a-host-page.md): what hosting is, for anyone, with example
  * screens. It needs no sign-in and says nothing of what the apps may not name, so the app's first screen and its
  * Hosting screen may open it. Becoming a host inside the app stays the Hosting screen's own "Apply to host".
+ * Its address was "/become-a-host" until 28 December 2026; the website leads that one on to this one, so a copy
+ * of the app from before still opens the page.
  */
-export const BECOME_A_HOST_PAGE = "/become-a-host";
+export const BECOME_A_HOST_PAGE = "/creators";
 
 export function isWebsitePage(page: string): boolean {
   return page === BECOME_A_HOST_PAGE || page === HOLD_CHECK_PAGE || READABLE.test(page) || REPORT_PAGE.test(page) || FACE_CHECK_PAGE.test(page);
