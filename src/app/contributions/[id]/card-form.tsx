@@ -1,7 +1,7 @@
 "use client";
 
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe, type StripeElementsOptions } from "@stripe/stripe-js";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { CardFormSaid, PaymentCheckSaid } from "@/lib/contributions/contribution-page";
@@ -17,9 +17,10 @@ type Props = {
   /**
    * A tip whose payment processing fee follows the card that pays it (plans/182-a-hosts-own-currency.md, decision
    * 12): the amount and the money of the payment. The form then takes two presses: "Continue" reads the card and
-   * shows what the host receives with it, and only the second press holds the money.
+   * shows what the host receives with it, and only the second press holds the money. `seller`: the Stripe account
+   * the payment names as its seller (a tip made in the host's name), which Stripe wants named here too, or null.
    */
-  byCard?: { amountCents: number; currency: string };
+  byCard?: { amountCents: number; currency: string; seller: string | null };
 };
 
 /** Asks the server what the host receives with the card Stripe made this token of. Null when it cannot be told now. */
@@ -60,7 +61,7 @@ async function askServer(contributionId: string, paymentId: string): Promise<{ s
 export function ContributionCardForm(props: Props) {
   const stripe = useMemo(() => loadStripe(props.publishableKey), [props.publishableKey]);
   const { byCard, clientSecret } = props;
-  const options = useMemo(() => (byCard ? ({ mode: "payment", amount: byCard.amountCents, currency: byCard.currency, captureMethod: "manual", paymentMethodTypes: ["card"] } as const) : { clientSecret }), [byCard?.amountCents, byCard?.currency, clientSecret]); // eslint-disable-line react-hooks/exhaustive-deps
+  const options = useMemo((): StripeElementsOptions => (byCard ? { mode: "payment", amount: byCard.amountCents, currency: byCard.currency, captureMethod: "manual", allowedPaymentMethodTypes: ["card"], ...(byCard.seller ? { onBehalfOf: byCard.seller } : {}) } : { clientSecret }), [byCard?.amountCents, byCard?.currency, byCard?.seller, clientSecret]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="mt-4 rounded bg-white p-4">
       <Elements stripe={stripe} options={options}>
@@ -77,8 +78,8 @@ function CardForm({ contributionId, paymentId, clientSecret, button, said, byCar
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bankStep, setBankStep] = useState(false);
-  // With `byCard`: the card as Stripe read it at the first press, and what the host receives with it.
-  const [read, setRead] = useState<{ token: string; line: string } | null>(null);
+  // With `byCard`: what the host receives with the card as Stripe read it at the last press, as the line below says it.
+  const [read, setRead] = useState<string | null>(null);
 
   /** Asks the server, then shows the page as the server now knows it. True when the payment is no longer waiting for a card. */
   async function tellServer(): Promise<boolean> {
@@ -109,8 +110,10 @@ function CardForm({ contributionId, paymentId, clientSecret, button, said, byCar
     setBusy(true);
     setError(null);
     const return_url = window.location.href.split("?")[0];
-    if (byCard && !read) {
-      // The first press: the card is checked and read, and nothing is held. What the host receives with it is shown.
+    let result;
+    if (byCard) {
+      // Every press reads the card as it stands in the form at that moment, and asks what the host receives with it.
+      // Nothing is held by that.
       const checked = await elements.submit();
       const made = checked.error ? null : await stripe.createConfirmationToken({ elements, params: { return_url } });
       const problem = checked.error ?? made?.error;
@@ -120,13 +123,24 @@ function CardForm({ contributionId, paymentId, clientSecret, button, said, byCar
         return;
       }
       const line = await askFee(contributionId, paymentId, made.confirmationToken.id);
-      if (line) setRead({ token: made.confirmationToken.id, line });
-      else setError(said.feeNotKnown);
-      setBusy(false);
-      return;
+      if (!line) {
+        setError(said.feeNotKnown);
+        setBusy(false);
+        return;
+      }
+      // The first press, or a card that gives the host another amount than the line said: the line is shown, and
+      // only a press after that holds the money. So nothing is ever held before its amount for the host was read.
+      // (It does not lean on the form telling us that the card was changed, which it does not always do.)
+      if (read !== line) {
+        setRead(line);
+        setBusy(false);
+        return;
+      }
+      // The very card that was just read, on the payment the server made.
+      result = await stripe.confirmPayment({ clientSecret, confirmParams: { confirmation_token: made.confirmationToken.id, return_url }, redirect: "if_required" });
+    } else {
+      result = await stripe.confirmPayment({ elements, confirmParams: { return_url }, redirect: "if_required" });
     }
-    // (With `byCard`: the very card that was read, on the payment the server made.)
-    const result = read ? await stripe.confirmPayment({ clientSecret, confirmParams: { confirmation_token: read.token, return_url }, redirect: "if_required" }) : await stripe.confirmPayment({ elements, confirmParams: { return_url }, redirect: "if_required" });
     if (result.error) {
       setError(result.error.message ?? said.cardNotUsed);
       setBusy(false);
@@ -162,11 +176,11 @@ function CardForm({ contributionId, paymentId, clientSecret, button, said, byCar
       ) : (
         <>
           {/* Cards only. Stripe's "Link" extras cannot be held and charged later. */}
-          {/* (A card that is changed after it was read is read again: the line below follows the card.) */}
+          {/* (A card that is changed after it was read: the line goes where the form says so, and the next press reads the card again either way.) */}
           <PaymentElement options={{ wallets: { link: "never" } }} onChange={() => (read ? setRead(null) : undefined)} />
           {read && (
             <p className="mt-4 text-sm" data-tip-on-card>
-              {read.line}
+              {read}
             </p>
           )}
           <button type="submit" disabled={!stripe || busy} className="mt-4 w-full rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50">

@@ -241,7 +241,7 @@ export async function payNow(input: { paymentId: string; contributorId: string; 
  * For a page that is only being loaded: the secret of the PaymentIntent this payment ALREADY has,
  * when it is ready to be paid by hand. It never makes one and never changes one. Null otherwise.
  */
-export async function secretToPay(input: { paymentId: string; contributorId: string; now?: Date }): Promise<{ clientSecret: string } | null> {
+export async function secretToPay(input: { paymentId: string; contributorId: string; now?: Date }): Promise<{ clientSecret: string; /** The Stripe account the payment names as its seller, for one made in the host's name; else null. A card form that is drawn before the payment is confirmed must name the same one. */ seller: string | null } | null> {
   const own = await ownPayment(input.paymentId, input.contributorId);
   const at = input.now ?? new Date();
   if (!own?.payment.stripePaymentIntentId || !canPay(own.payment, at)) return null;
@@ -254,5 +254,5 @@ export async function secretToPay(input: { paymentId: string; contributorId: str
   // Looked at once more after Stripe answered, by the real clock.
   const still = await paymentById(input.paymentId);
   if (!canPay(still, new Date(Math.max(at.getTime(), Date.now()))) || still!.stripePaymentIntentId !== intent.id) return null;
-  return { clientSecret: intent.client_secret };
+  return { clientSecret: intent.client_secret, seller: typeof intent.on_behalf_of === "string" ? intent.on_behalf_of : (intent.on_behalf_of?.id ?? null) };
 }

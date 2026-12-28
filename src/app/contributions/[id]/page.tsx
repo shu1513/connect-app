@@ -165,7 +165,7 @@ export default async function ContributionPage(props: PageProps<"/contributions/
                 </p>
               )}
               {read.secret ? (
-                <ContributionCardForm contributionId={contribution.id} paymentId={waiting.id} clientSecret={read.secret.clientSecret} publishableKey={stripePublishableKey()} button={holdButton(waiting.amountCents, said, waiting.currency)} said={cardFormSaid(said)} byCard={tip && feeFollowsCard(waiting) ? { amountCents: waiting.amountCents, currency: waiting.currency } : undefined} />
+                <ContributionCardForm contributionId={contribution.id} paymentId={waiting.id} clientSecret={read.secret.clientSecret} publishableKey={stripePublishableKey()} button={holdButton(waiting.amountCents, said, waiting.currency)} said={cardFormSaid(said)} byCard={tip && feeFollowsCard(waiting) ? { amountCents: waiting.amountCents, currency: waiting.currency, seller: read.secret.seller } : undefined} />
               ) : !read.reached ? (
                 <p role="alert" className="mt-4 rounded border border-red-600 p-3">
                   {own.notReached}
