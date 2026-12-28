@@ -594,8 +594,9 @@ async function main() {
       const rightAfter = await read(maya);
       check("with money ready minutes after a collection: the button is offered again, with no reason (no 24 hours between two collections)", rightAfter.box?.collect != null && rightAfter.box.why === null && flat(rightAfter.box.ready) === "Ready to collect: $12.38 (from 1 call)", rightAfter.box);
       // A share of her first collection that has no answer from Stripe yet (pretended, as in part 5: a transfer written
-      // down that nothing can move) does not keep her other earnings waiting: it is held back by itself.
-      const unanswered = await callShare(maya, sam, { readyAt: soon });
+      // down that nothing can move) does not keep her other earnings waiting: it is held back by itself. Its day has
+      // come, so only the transfer without an answer keeps it out of the next collection.
+      const unanswered = await callShare(maya, sam, { readyAt: earlier });
       hidden.push(unanswered.paymentId);
       const [waiting] = await db.insert(schema.moneyOperations).values({ paymentId: unanswered.paymentId, kind: "transfer", label: `transfer:${unanswered.paymentId}:appearn-wait-${RUN}`, params: JSON.stringify({ amountCents: 1213, payoutFeeCents: 0, destination: "acct_appearn_not_real", group: unanswered.call.id }), status: "started" }).returning({ id: schema.moneyOperations.id });
       await db.insert(schema.collectionItems).values({ collectionId: number, paymentId: unanswered.paymentId, operationId: waiting.id, amountCents: 1213, payoutFeeCents: 0 });
@@ -607,6 +608,7 @@ async function main() {
       // Taken away again at once, so that nothing of it is left for the helper.
       await db.delete(schema.collectionItems).where(eq(schema.collectionItems.operationId, waiting.id));
       await db.delete(schema.moneyOperations).where(eq(schema.moneyOperations.id, waiting.id));
+      await db.update(schema.payments).set({ transferDueAt: soon }).where(eq(schema.payments.id, unanswered.paymentId));
       // (Its one share is the pretended one: Stripe refuses the transfer, so nothing is sent and no charge is taken.)
       const secondSaid = flat((await read(maya)).box?.last);
       check("Stripe refused its pretended share: nothing was sent and no second charge was taken", secondSaid.includes("Nothing was sent, and no collection charge was taken. $12.38 was not sent in this collection."), secondSaid);

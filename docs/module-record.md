@@ -26909,6 +26909,10 @@ up, so now and then the app would have paid 25 cents itself. Plan: `plans/185-co
   the script), the promise "within a day" was wrong (answered by taking the guard out), "right afterwards" was
   too definite ("separately"), and leftover words. Not taken: the order of two refusals, which the guard's
   removal made moot.
+- **Astra's second look** (the answer to its first): nothing wrong found in the code. One gap in the apps'
+  earnings check, taken: the unanswered share had a day still to come, so the check would have passed without
+  the protection it names. Its day now lies in the past. CodeRabbit was at its limit for this change (asked
+  twice); the builder read the change in its place.
 - **The real check.** On a private database (`influencer_app_collect_check`), against Stripe's test area:
   `scripts/payments-check.ts --payouts` (a second press a second before a share is ready is refused as
   "nothing is ready"; the moment it is ready it is accepted, however soon after the first, with its own
