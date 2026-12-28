@@ -136,7 +136,9 @@ describe("a host's earnings, as the website and the app both say them", () => {
   it("the website's own files read these sentences from here", () => {
     // (The page writes the app's name as ${APP_NAME}; its pieces are compared with the name written out.)
     // The box reads every sentence in the reader's language (plans/171, piece 3i): none is typed into it any more.
-    const box = readFileSync("src/app/host/earnings.tsx", "utf8");
+    // The box and the pieces it shares with her Home page and the page of what is ready (plans/186): the form with
+    // the button, the name of a line, and what the ready amount is made of.
+    const box = ["earnings.tsx", "collect-form.tsx", "earning-what.tsx", "ready-from.ts"].map((file) => readFileSync(`src/app/host/${file}`, "utf8")).join("\n");
     expect(box).toContain('earningsSaidIn(language, { said: words(language, "earnings-web"), english: EARNINGS_WEB_WORDS })');
     expect(box).toContain('words(language, "hosting").app.earnings');
     for (const key of ["payoutNotReady", "collectButton"]) expect(box, key).toContain(`terms.${key}`);
@@ -215,7 +217,9 @@ describe("a host's earnings, as the website and the app both say them", () => {
     for (const key of Object.keys(COLLECT_REFUSALS)) expect(collect, key).toContain(`COLLECT_REFUSALS.${key}`);
     // What only the app says is read by no page of the website.
     // (The page's link "My yearly statement" is another sentence, the area "payouts"'s: it is set aside before the page is looked through.)
-    for (const key of ["payoutNotReadyApp", "acceptedApp", "notConfirmedApp", "statement", "showAll", "hideList", "sure"]) for (const source of [box, page.replaceAll("paidSaid.statement", ""), actions]) expect(source, key).not.toMatch(new RegExp(`\\.${key}\\b`));
+    // ("Are you sure?" is the apps' question. The website asks "Collect $29.11?" and falls back on it only where the amount is not known to the cent: plans/186.)
+    expect(readFileSync("src/app/host/collect-form.tsx", "utf8")).toContain("gets ? say(web.ask, { amount: gets }, language) : said.terms.sure");
+    for (const key of ["payoutNotReadyApp", "acceptedApp", "notConfirmedApp", "statement", "showAll", "hideList"]) for (const source of [box, page.replaceAll("paidSaid.statement", ""), actions]) expect(source, key).not.toMatch(new RegExp(`\\.${key}\\b`));
   });
 
   it("what only the app says", () => {
