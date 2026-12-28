@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import type { AppEarnings, AppEarningsCollected } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { isEarnings, saidAfterPress, waitingFoldLabel, waitingFolds } from "@/lib/earnings-rules";
+import { CollectButtons } from "@/hosting/collect-buttons";
 import { useWatch } from "@/lib/here";
 import { useWords } from "@/lib/language";
 import { useSigns } from "@/ui/signs";
@@ -33,8 +34,6 @@ export default function HostEarningsScreen() {
   const [page, setPage] = useState<AppEarnings | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
-  // "Collect earnings" was pressed once and the app is asking once more: a touch by mistake must not move money.
-  const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState(false);
   // A long list under "Not ready yet" is folded until she opens it (plans/63-three-small-decisions.md).
   const [listOpen, setListOpen] = useState(false);
@@ -56,8 +55,6 @@ export default function HostEarningsScreen() {
     }
     const answer = await ask<AppEarnings>("/api/app/hosting/earnings");
     if (mine !== newest.current) return;
-    // The question is about the amounts that were on the screen: with a new reading it is asked anew.
-    setAsking(false);
     if (answer.ok && isEarnings(answer.data)) {
       setPage(answer.data);
       setProblem(null);
@@ -132,21 +129,11 @@ export default function HostEarningsScreen() {
               <Sentence parts={box.ready} />
               {box.why ? <Sentence parts={box.why} soft /> : null}
               {box.collect ? (
-                asking ? (
-                  // Asked once more, in the page, with the same sentence and its amounts.
-                  <Card>
-                    <Words>{box.collect.words}</Words>
-                    {/* The question and its "yes" are the server's. A server from before sends neither: the button's own name then stands under the sentence. */}
-                    {box.collect.sure ? <Words>{box.collect.sure}</Words> : null}
-                    <Button label={box.collect.yes ?? box.collect.button} busy={sending} onPress={() => void collect(box.collect!.id, box.collect!.notKnown, box.collect!.seen)} />
-                    <Button label={box.collect.no} kind="plain" disabled={sending} onPress={() => setAsking(false)} />
-                  </Card>
-                ) : (
-                  <>
-                    <Words>{box.collect.words}</Words>
-                    <Button label={box.collect.button} onPress={() => setAsking(true)} />
-                  </>
-                )
+                <>
+                  <Words>{box.collect.words}</Words>
+                  {/* A press asks once more, under the same sentence with its amounts, as in the box on her home screen (plans/186). */}
+                  <CollectButtons collect={box.collect} sending={sending} onCollect={(one) => void collect(one.id, one.notKnown, one.seen)} />
+                </>
               ) : null}
             </>
           ) : null}

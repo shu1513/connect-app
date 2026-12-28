@@ -19,12 +19,13 @@ import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { formatMoney } from "@/lib/payments/access";
 import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, seenOf, unsentEarnings } from "@/lib/payments/collect";
-import { previewOfCollection } from "@/lib/payments/collect-preview";
+import { getsExactly, previewOfCollection } from "@/lib/payments/collect-preview";
 import { EARNINGS_BOX_WORDS } from "@/lib/payments/earnings-box-words";
 import { moneysShown } from "@/lib/payments/earnings-lines";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { ownMoneyText, sharesText } from "@/lib/payments/own-money";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
+import { readyLinked } from "@/lib/payments/ready-link";
 import { asPriceCurrency } from "@/lib/payments/pricing";
 import { payoutsReadyNow } from "@/lib/payments/hosts";
 import { MoneyError } from "@/lib/payments/operations";
@@ -32,7 +33,7 @@ import { stripeConfigured } from "@/lib/payments/stripe";
 import { HOME_COUNTRY } from "@/lib/profiles/countries";
 import { words } from "@/words/areas";
 import { disputeLinksFor, disputeListFor } from "./disputes";
-import { disputedShown, refusalForApp, sharesShown, type DisputeOfShare, type WhenWriter } from "./earnings-shown";
+import { disputedShown, readyShown, refusalForApp, sharesShown, type DisputeOfShare, type WhenWriter } from "./earnings-shown";
 import { owedListFor } from "./owed";
 import type { AppEarnings, AppPart } from "./types";
 
@@ -137,6 +138,9 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
       rules: profile && linkedReady ? [...said.rules(feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency))), ...(secondRule ? [secondRule] : linkedAbroad || linkedOwnAccount ? [] : [terms.afterHome])] : [],
       rulesFold: paid.feesFold,
       ready: said.ready(sharesText(ready, priceMoney), shown.from),
+      readyFrom: readyLinked(said.ready, sharesText(ready, priceMoney), shown.from),
+      // What is ready, line by line, for the screen her home screen's box leads to (plans/186).
+      readyLines: readyShown(ready, when, said),
       why,
       collect:
         would && payoutsReady && !waitForStripe
@@ -153,12 +157,10 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
                     ? said.collectOwnAccount({ ready: sharesText(taken), charge: formatMoney(would.feeCents, would.currency), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
                     : said.collect({ charge: formatMoney(would.feeCents, would.currency), sent: formatMoney(would.sendCents, would.currency), abroad })) + (onePlace ? ` ${onePlace}` : ""),
               button: terms.collectButton,
-              // The app's own small word, as on its other screens.
-              no: words(language, "app").notNow,
               notKnown: terms.notConfirmedApp,
-              // The press is asked once more: the question and its "yes" are the server's to say (the area "earnings-terms").
-              sure: terms.sure,
-              yes: terms.yes,
+              // The press is asked once more, with the website's question (plans/186): "Collect $29.11?", "Yes, collect",
+              // "Cancel". Where what she gets is only known as "about": "Are you sure?", with the app's own small "Not now".
+              ...(getsExactly(would) ? { sure: say(terms.ask, { amount: getsExactly(would)! }, language), yes: terms.askYes, no: terms.askCancel } : { sure: terms.sure, yes: terms.yes, no: words(language, "app").notNow }),
             }
           : null,
       waiting:
@@ -204,11 +206,16 @@ export type Collected = { said: string } | { refused: string | null };
  * English text (plans/171, part 3, rule 2). Anything else may have happened after acceptance, so
  * it never says that nothing was sent. Every sentence is in the asker's `language`.
  */
-export async function collectFor(userId: string, collectionId: unknown, language: Language = ENGLISH, seen: unknown = null): Promise<Collected> {
+export async function collectFor(userId: string, collectionId: unknown, language: Language = ENGLISH, seen: unknown = null, /** The press was made in the box on her home screen (plans/186), which shows no "My last collection": an accepted press is then answered with what the collection did. */ home = false): Promise<Collected> {
   const said = earningsSaidIn(language);
   try {
     // (`seen`: the figures the app was given with its button, sent back with the press; an app from before sends none.)
     await collectEarnings({ collectionId: typeof collectionId === "string" ? collectionId : "", hostId: userId, startedBy: userId, seen: typeof seen === "string" && seen !== "" ? seen : null });
+    if (home) {
+      // Hers and this very one: read by its host, and said only when it is the collection of this press.
+      const made = await lastCollectionOf(userId);
+      if (made && made.last.id === collectionId) return { said: said.last(made.last, (cents) => formatMoney(cents, made.last.currency)) };
+    }
     return { said: said.terms.acceptedApp };
   } catch (error) {
     if (error instanceof MoneyError) return { refused: isRefusal(error, NOT_VALID) ? null : said.refused(refusalForApp(error, language)) };

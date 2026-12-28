@@ -20,7 +20,7 @@ import { EARNINGS_IN_ENGLISH, withSlots, type EarningsSaid } from "@/lib/payment
 import { sharesText, shareText } from "@/lib/payments/own-money";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
-import type { AppDisputeLink, AppEarningsLine, AppPart } from "./types";
+import type { AppDisputeLink, AppEarningsLine, AppPart, AppReadyLine } from "./types";
 
 /** The kinds of payment the app names, and what each is shown as. The database ties a payment's kind to what it belongs to. */
 const NAMED = { card: "call", member_call: "call", member_expired: "expired", member_month: "month" } as const;
@@ -155,6 +155,30 @@ export function sharesShown(earnings: readonly Earning[], disputes: ReadonlyMap<
   // (Each amount in the money of its payments, with nothing in brackets: this line never said an amount twice.)
   if (waitingOther.length > 0) shown.lines.push({ words: [said.line.plain(names.other, sharesText(waitingOther.map((one) => ({ ...one, own: null }))), reasons.notYet)], callId: null, dispute: null });
   return shown;
+}
+
+/**
+ * What is ready to collect, line by line, for the screen the home screen's box leads to (plans/186-collect-on-home.md):
+ * each call's share and each member's month by name, with the amount and the way to the call. Everything else is
+ * one line at the end, "Other earnings", with its amount alone: the apps' rule above. No person is named.
+ */
+export function readyShown(earnings: readonly Earning[], when: WhenWriter, said: EarningsSaid = EARNINGS_IN_ENGLISH): AppReadyLine[] {
+  const { names, written } = said.line;
+  const lines: AppReadyLine[] = [];
+  const other: Earning[] = [];
+  for (const one of earnings) {
+    if (one.heldBack !== null) continue;
+    const kind = kindOfShare(one.payment.kind);
+    const share = shareText(one.shareCents, one.payment.currency, one.own);
+    if (kind === "call" && one.call) lines.push({ what: timed(one.addedTime ? names.callAdded : names.call, one.call.startsAt, when, written), share, callId: one.call.id });
+    else if (kind === "expired" || kind === "month") {
+      const ends = one.month?.endsAt ?? null;
+      lines.push({ what: ends ? timed(kind === "month" ? names.monthTo : names.expiredTo, ends, when, written) : [kind === "month" ? names.month : names.expired], share, callId: null });
+    } else other.push(one);
+  }
+  // (Each amount in the money of its payments, with nothing in brackets, as on the line of what is not ready.)
+  if (other.length > 0) lines.push({ what: [names.other], share: sharesText(other.map((one) => ({ ...one, own: null }))), callId: null });
+  return lines;
 }
 
 /** The refusals of a collection that are said to the app as they are: by their sentences, never by their English text (plans/171, part 3, rule 2). */

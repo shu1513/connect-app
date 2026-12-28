@@ -75,7 +75,7 @@ export async function Earnings({ hostId, currency, earnings, ...linked }: { host
       {would && !payoutsReady && <p className="mt-1 opacity-80">{terms.payoutNotReady}</p>}
       {waitForStripe && <p className="mt-1 opacity-80">{words(language, "earnings-refusals").disputeWaiting}</p>}
       {would && payoutsReady && !waitForStripe && (
-        <CollectForm hostId={hostId} would={would} taken={taken} abroad={abroad} onePlace={onePlace} said={said} web={words(language, "earnings-web")} language={language} />
+        <CollectForm hostId={hostId} would={would} taken={taken} abroad={abroad} onePlace={onePlace} said={said} language={language} />
       )}
 
       {waiting.length > 0 && (

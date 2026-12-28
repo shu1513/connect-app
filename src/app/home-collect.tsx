@@ -93,7 +93,6 @@ export async function HomeCollect({ hostId, now, collectedId, language }: { host
             abroad={abroad}
             onePlace={onePlace}
             said={said}
-            web={web}
             language={language}
             home
             lead={

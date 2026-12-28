@@ -12,11 +12,13 @@ import { Calendar } from "@/home/calendar";
 import { CheckInRows } from "@/home/check-ins";
 import { NotLately } from "@/home/not-lately";
 import { NextCall } from "@/home/next-call";
+import { HomeCollect } from "@/home/collect";
 import { HomeNumbers } from "@/home/numbers";
 import { UpcomingCalls, YourRequests } from "@/home/own-requests";
 import { GreetingWithNow } from "@/home/now-row";
 import { HostsYouFollow, MemberTime, RequestsForYou, SuggestedHosts } from "@/home/sections";
 import { useHome } from "@/home/use-home";
+import { useHomeCollect } from "@/home/use-collect";
 import { useHomeNumbers } from "@/home/use-numbers";
 import { CallsPauseBox } from "@/hosting/calls-pause-box";
 import { HoldBox } from "@/hosting/hold-box";
@@ -127,8 +129,10 @@ export default function HomePlace() {
   // A host's numbers are their own question, asked when this screen comes into view and not every minute
   // (plans/161-post-results.md, part 5): for everyone with a host profile, and for nobody else.
   const numbers = useHomeNumbers(me?.host ? me.id : null, refused, !home && problem !== null);
+  // So is "Collect earnings" (plans/186-collect-on-home.md): the box right after her calendar, only while there is money she can collect.
+  const collecting = useHomeCollect(me?.host ? me.id : null, refused, !home && problem !== null);
   if (!home) {
-    if (problem) return <Problem words={problem} onRetry={() => (void reload(), void numbers.read())} />;
+    if (problem) return <Problem words={problem} onRetry={() => (void reload(), void numbers.read(), void collecting.read())} />;
     if (!kept) return <Loading />;
     return (
       <Page title={greetingFor(homeSaid, kept.firstName, pausedLanguage)}>
@@ -153,7 +157,7 @@ export default function HomePlace() {
   // Nor to a host who is not taking calls after missed calls: her box stands in its place, as on the website (plans/99).
   const slide = Boolean(start?.switches.availableNow && me?.host?.status === "approved" && !me.paused && !home.hosting?.callsPause && !home.hosting?.hold);
   return (
-    <Page title={slide ? undefined : greeting} said={sentWords} refreshing={pulling} onRefresh={() => (void askOpening(), void pull(), void numbers.read(), slide ? void lookNow() : undefined)}>
+    <Page title={slide ? undefined : greeting} said={sentWords} refreshing={pulling} onRefresh={() => (void askOpening(), void pull(), void numbers.read(), void collecting.read(), slide ? void lookNow() : undefined)}>
       {slide ? <GreetingWithNow greeting={greeting} /> : null}
       {/* What is on the screen is the last answer that came. If a newer one did not come, that is said. */}
       {problem ? <Notice>{problem}</Notice> : null}
@@ -243,6 +247,8 @@ export default function HomePlace() {
       ) : answerSaid ? (
         <Notice>{answerSaid}</Notice>
       ) : null}
+      {/* "Collect earnings", right after her calendar as on the website (plans/186): only while a press would be taken. An older server sends no box. */}
+      {me?.host ? <HomeCollect offer={collecting.offer} said={collecting.said} sending={collecting.sending} off={collecting.off} collect={collecting.collect} /> : null}
 
       {/* "Haven't called lately" (plans/158-check-in.md, part 4): up to three past customers, directly under the calendar as on the website (the founder, 21 December 2026). An older server sends none. */}
       {/* "Follow up" (plans/168-follow-up.md): up to three people after their first call with her, directly over "Haven't called lately". An older server sends none. */}

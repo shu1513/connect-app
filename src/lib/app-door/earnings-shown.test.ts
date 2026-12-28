@@ -8,7 +8,7 @@ import { earningsLines } from "@/lib/payments/earnings-lines";
 import { COLLECT_REFUSALS } from "@/lib/payments/earnings-words";
 import { FEE_TERMS } from "@/lib/payments/fee-terms";
 import { LIST_WORDS } from "@/lib/home/list-words";
-import { disputedShown, kindOfShare, NAMED_KINDS, refusalForApp, sharesShown, totalsOf, type DisputeOfShare } from "./earnings-shown";
+import { disputedShown, kindOfShare, NAMED_KINDS, readyShown, refusalForApp, sharesShown, totalsOf, type DisputeOfShare } from "./earnings-shown";
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const at = (iso: string) => new Date(iso);
@@ -224,5 +224,24 @@ describe("what of a host's earnings the app is shown", () => {
     // (The words a list is joined with are not translated here, so what the ready amount is made of stays English, whole.)
     expect(hers.from).toEqual(["1 call", "other earnings"]);
     expect([1, 2].map((lines) => say(all.box.showAll, { lines }, "de"))).toEqual(["ALLE 1 ZEILE", "ALLE 2 ZEILEN"]);
+  });
+});
+
+describe("what is ready to collect, line by line, for the app (plans/186)", () => {
+  it("each ready call and member's month by name with its amount; what is not ready is left out", () => {
+    const lines = readyShown([share({ cents: 1238, callId: "one" }), share({ cents: 600, callId: "one", added: true }), share({ kind: "member_expired", cents: 900 }), share({ cents: 1558, heldBack: "not_yet" })], when);
+    expect(lines).toEqual([
+      { what: ["Call on ", "<2026-11-29T18:00:00.000Z>"], share: "$12.38", callId: "one" },
+      { what: ["Call on ", "<2026-11-29T18:00:00.000Z>", " (added time)"], share: "$6.00", callId: "one" },
+      { what: [expect.any(String), "<2026-11-30T00:00:00.000Z>"], share: "$9.00", callId: null },
+    ]);
+    expect(readyShown([], when)).toEqual([]);
+  });
+
+  it("a tip and a contribution are one line together, with the amount alone: nothing else of them reaches the app", () => {
+    const lines = readyShown([share({ cents: 1238 }), share({ kind: "contribution", cents: 500, project: "A cookbook", tip: { callId: "call-9", callStartsAt: at("2026-11-20T10:00:00.000Z") } as never }), share({ kind: "contribution", cents: 700, project: "A cookbook" })], when);
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toEqual({ what: ["Other earnings"], share: "$12.00", callId: null });
+    expect(text(lines)).not.toMatch(/cookbook|call-9|2026-11-20|tip/i);
   });
 });
