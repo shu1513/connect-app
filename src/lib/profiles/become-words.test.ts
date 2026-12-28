@@ -48,7 +48,7 @@ describe("the words", () => {
     const answers = becomeAnswers(BECOME, "en");
     expect(answers[0].a).toContain("fee for hosting is 2% of each payment");
     expect(answers[0].a).toContain("a payment processing fee of 2.9% plus 30 cents");
-    expect(answers[0].a).toContain("a 25-cent fee each time you collect your money");
+    expect(answers[0].a).toContain("In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.");
     // No total (the founder, 26 December 2026): the two fees say it.
     expect(answers[0].a).not.toContain("4.9%");
     expect(answers[4].a).toBe("Yes, from $1.00 for 15 minutes, in US dollars.");
@@ -144,7 +144,7 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
     expect(becomeAnswers(BECOME, "en")).toEqual([
       {
         q: "What does it cost?",
-        a: "Joining is free and there is no monthly fee. Creator Blvd's fee for hosting is 2% of each payment. Stripe, the card payment company, has a payment processing fee of 2.9% plus 30 cents for a host and a card in the United States, and a 25-cent fee each time you collect your money. Other countries have other rates; you see yours on the sign-up form, before you apply.",
+        a: "Joining is free and there is no monthly fee. Creator Blvd's fee for hosting is 2% of each payment. Stripe, the card payment company, has a payment processing fee of 2.9% plus 30 cents for a host and a card in the United States. In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
       },
       {
         q: "When do I get the money?",
