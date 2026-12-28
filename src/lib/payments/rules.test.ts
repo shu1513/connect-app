@@ -14,7 +14,6 @@ import {
   holdExpiry,
   moneyTiming,
   paymentBlocksJoin,
-  canCollectAgainAt,
   heldBack,
   payWindow,
   readyToCollectAt,
@@ -350,10 +349,6 @@ describe("when a share can be collected", () => {
     // Every other reason still comes first.
     expect(heldBack({ ...share, now: after, availableAtStripe: null, refundOnItsWay: true })).toBe("refund");
     expect(heldBack({ ...share, now: after, availableAtStripe: null, actionUnfinished: true })).toBe("being_sent");
-  });
-  it("a host can collect again exactly 24 hours after the last time", () => {
-    expect(canCollectAgainAt(null)).toBeNull();
-    expect(canCollectAgainAt(at("2027-01-15T15:10:00Z"))).toEqual(at("2027-01-16T15:10:00Z"));
   });
 });
 

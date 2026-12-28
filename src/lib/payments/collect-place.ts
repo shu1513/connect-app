@@ -10,7 +10,7 @@
  * One collection takes the ready shares of ONE place, so that it stays what it always was: one account, one money,
  * one payment to one bank. Her places are looked at with the oldest money first, and the first one that can be
  * paid now is taken. A place that cannot be paid now (a rest below the bank's smallest payment, say) is passed
- * over, so it never stands in the way of the other one. What is in the other place can be collected 24 hours later.
+ * over, so it never stands in the way of the other one. What is in the other place is collected separately, with a press of its own.
  *
  * The Earnings page, the look at Stripe before a press, and the press itself all choose with the functions here.
  *

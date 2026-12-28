@@ -923,15 +923,23 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
     expect(flat("host-agreement")).toContain("For you that fee is no more than Stripe's price in your country for a card from another country, as listed in section 21.3, in place of the 2.9% plus 30 cents.");
   });
 
+  it("section 7.1: a host collects whenever more than 25 cents is ready, with no 24 hours between two collections (the founder, 28 December 2026)", () => {
+    expect(flat("host-agreement")).toContain("You can collect whenever more than 25 cents is ready. Each collection carries the payout fee (section 6.4).");
+    expect(flat("host-agreement")).not.toContain("once in any 24 hours");
+    expect(flat("host-agreement", BEFORE["host-agreement"])).toContain("You can collect once in any 24 hours, when more than 25 cents is ready.");
+    expect(versionsOf("host-agreement").at(-1)!.summary).toContain("Section 7.1: you can collect whenever more than 25 cents is ready");
+  });
+
   it("nothing else changed: each differs from the version before in the lines of this change only", () => {
     const changed = (name: keyof typeof BEFORE) => {
       const [old, now] = [textOf(name, BEFORE[name])!.split("\n"), textOf(name, "2026-12-28")!.split("\n")];
       return [old.filter((line) => !now.includes(line)).length, now.filter((line) => !old.includes(line)).length];
     };
     expect(changed("payment-terms")).toEqual([11, 49]);
-    // (Eight lines of each more than the change itself: seven where "collection charge" became "payout fee", and one
-    // in section 21.9, which now names section 21.8b beside section 6.4 for the payout fee after a change of country.)
-    expect(changed("host-agreement")).toEqual([23, 105]);
+    // (More lines each way than the change of plan 182, all corrected in place the same day: two for section 7.1; seven
+    // where "collection charge" became "payout fee"; and one in section 21.9, which now names section 21.8b beside
+    // section 6.4 for the payout fee after a change of country.)
+    expect(changed("host-agreement")).toEqual([25, 107]);
     expect(flat("host-agreement")).toContain("and the payout fee of section 6.4, or of section 21.8b for earnings in your own currency, is taken for each collection.");
     // No clause number stands twice.
     for (const name of ["payment-terms", "host-agreement"] as const) {

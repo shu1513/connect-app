@@ -572,8 +572,8 @@ takes effect.
 
 7.1 **You collect.** Your share is not sent by itself, except as section 7.7 says. When money
 is ready, you press "Collect" on your earnings page, and it is sent to your Stripe payout
-account; Stripe then pays your bank. You can collect once in any 24 hours, when more than 25
-cents is ready.
+account; Stripe then pays your bank. You can collect whenever more than 25 cents is ready.
+Each collection carries the payout fee (section 6.4).
 
 7.2 **When money is ready.** Your earnings page shows, for each payment, when it will be ready
 and why it is not ready yet. Today:

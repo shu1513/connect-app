@@ -8914,8 +8914,31 @@ Questions:
 3. If the new version changes a money rule (a fee, a cancelling rule), which one applies to a call that began
    before midnight and ends after it?
 
+## 135. A host collects as often as something is ready, with the charge on every collection (new, plan 185, 28 December 2026; the founder's decision; built on the website and in the phone apps)
 
-## 135. The 25 cents of a collection is called the "payout fee" (new, 28 December 2026; the founder's decision; built on the website and in the phone apps)
+How it is built: until now a host could press "Collect earnings" once in any 24 hours. That limit is gone (the
+founder: "remove the 24 hours and keep 25 cents every collection"). She can collect whenever more than the
+collection charge is ready, and each collection carries the charge: 25 cents in US dollars, Stripe's own price
+for a host who is paid in her own money. The Host Agreement's section 7.1 says so in the draft of 28 December
+2026, which had never been online and was corrected in place. The older points in this file that say "once
+every 24 hours" (sections 20, 100, 112 and 130 among them) describe the rule as it was.
+
+Questions:
+
+1. For a host in the United States, Stripe pays her bank once a day on its own schedule. Two collections on one
+   day can reach her bank as one payment: she then paid 25 cents twice, and Stripe charged for one bank payment.
+   Section 6.4 says the 25 cents "covers what sending the money costs", and her screen says "Each collection costs
+   25 cents, which is Stripe's charge." Are those two sentences still fair, or should they call it our charge for
+   a collection? (Stripe also takes 0.25% of each bank payment and $2 for each month a host is paid, which the
+   app pays itself.)
+2. There is no limit on how many times a day she can collect. Does any rule (consumer or platform-to-business
+   law, in the United States, the United Kingdom or the European Union) ask for one, or for a notice that
+   collecting often costs more?
+3. The draft of the Host Agreement was changed in place, without a new version, because it had never been
+   online. Is that sound, also for the few test accounts that accepted it on a developer's computer?
+
+
+## 136. The 25 cents of a collection is called the "payout fee" (new, 28 December 2026; the founder's decision; built on the website and in the phone apps)
 
 Until now the app called the 25 cents it keeps each time a host collects her earnings the "collection
 charge". The founder: that "sounds... not so good", like collecting a debt. He first thought of "payment

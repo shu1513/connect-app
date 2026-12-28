@@ -45,7 +45,7 @@ describe("what the host is told", () => {
     // No address is asked for, anywhere.
     expect(told.text).not.toMatch(/address/i);
     expect(told.text).toContain("Stripe pays what it received to your bank account.");
-    expect(told.text).toContain('once in 24 hours, with "Collect earnings" on your Hosting page');
+    expect(told.text).toContain('You can collect your earnings yourself with "Collect earnings" on your Hosting page');
     expect(told.text).not.toContain("exchange rate");
     expect(told.text).not.toContain("Not sent");
     expect(told.text).not.toContain("Still being checked");
@@ -129,7 +129,7 @@ describe("what the host is told", () => {
         "Paid to your bank from your own Stripe account: A$84.93.",
         "The payout fee that was taken: US$0.25. The amount above is what was sent after it.",
         "",
-        'You can collect your earnings yourself, once in 24 hours, with "Collect earnings" on your Hosting page.',
+        'You can collect your earnings yourself with "Collect earnings" on your Hosting page.',
       ].join("\n"),
     );
   });

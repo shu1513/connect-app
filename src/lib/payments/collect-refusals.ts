@@ -12,7 +12,6 @@
 export const EARNINGS_REFUSALS = {
   // The cases a host can wait out or do something about.
   payout: "The payout account at Stripe is not ready yet, so nothing can be collected.",
-  tooSoon: "Earnings were already collected in the last 24 hours.",
   nothing: "Nothing is ready to collect right now.",
   tooLittle: "What is ready is not more than the 25-cent payout fee, so there is nothing to collect yet.",
   /** The same for earnings in a host's own money (plans/182, decision 9), where the charge grows with the amount: it names no amount. */
@@ -28,7 +27,7 @@ export const EARNINGS_REFUSALS = {
   /**
    * For a press that cannot be taken at this moment, whatever the reason inside: it never says what the reason is
    * about. Thrown when her earnings kept changing under the press; and the one sentence the apps are told in place
-   * of every refusal that is not one of the ten above.
+   * of every refusal that is not one of the nine above.
    */
   notNow: "Collecting is not possible right now. Please try again in a few minutes.",
   /** A message from Stripe about a bank dispute waits to be read. It can be about anyone's payment, so the apps are told the sentence above. */
@@ -42,12 +41,11 @@ export const EARNINGS_REFUSALS = {
 } as const;
 
 /**
- * The ten refusals a host can wait out or do something about. The collection itself refuses with these; the
+ * The nine refusals a host can wait out or do something about. The collection itself refuses with these; the
  * website shows every refusal as it is, and these are the only ones the apps are told as they are.
  */
 export const COLLECT_REFUSALS = {
   payout: EARNINGS_REFUSALS.payout,
-  tooSoon: EARNINGS_REFUSALS.tooSoon,
   nothing: EARNINGS_REFUSALS.nothing,
   tooLittle: EARNINGS_REFUSALS.tooLittle,
   tooLittleForCharge: EARNINGS_REFUSALS.tooLittleForCharge,

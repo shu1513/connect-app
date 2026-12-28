@@ -254,8 +254,6 @@ export function takeDecision(input: {
 export const COLLECT_AFTER_MS = DAY_MS;
 /** With a refund request on the call, the wait stays longer (and the host must have answered first). */
 export const COLLECT_AFTER_REQUEST_MS = 2 * DAY_MS;
-/** A host can collect once in this long, counted from their last collection. */
-export const COLLECT_EVERY_MS = DAY_MS;
 
 /**
  * When the host's share of a charge can be collected: 24 hours after the call
@@ -273,11 +271,6 @@ export function readyToCollectAt(input: {
 }): Date {
   const wait = input.refundAsked ? COLLECT_AFTER_REQUEST_MS : COLLECT_AFTER_MS;
   return new Date(Math.max(input.callEndsAt.getTime() + wait, input.chargedAt.getTime()));
-}
-
-/** The earliest moment a host can collect again, or null if they never have. */
-export function canCollectAgainAt(lastCollectedAt: Date | null): Date | null {
-  return lastCollectedAt ? new Date(lastCollectedAt.getTime() + COLLECT_EVERY_MS) : null;
 }
 
 export type HeldBack = "dispute" | "refund" | "founder" | "request" | "answer_applying" | "being_sent" | "not_yet" | "at_stripe";

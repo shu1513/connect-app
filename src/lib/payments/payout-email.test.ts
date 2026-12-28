@@ -59,7 +59,7 @@ const GERMAN: PayoutEmailSaid = payoutEmailIn(
       tryAgainDeleted: [PAYOUT_EMAIL_TERMS.tryAgainDeleted, "Du musst nichts tun. Wir versuchen es von selbst wieder."],
       tryAgainSilent: [PAYOUT_EMAIL_TERMS.tryAgainSilent, "In etwa 30 Tagen versuchen wir es wieder, wenn du dein Konto bis dahin nicht benutzt hast."],
       stripePays: [PAYOUT_EMAIL_TERMS.stripePays, "Stripe zahlt das Erhaltene auf dein Bankkonto."],
-      collectYourself: [PAYOUT_EMAIL_TERMS.collectYourself, "Auf deiner Hosting-Seite kannst du mit „{button}“ einmal in 24 Stunden selbst abholen."],
+      collectYourself: [PAYOUT_EMAIL_TERMS.collectYourself, "Auf deiner Hosting-Seite kannst du mit „{button}“ selbst abholen."],
       couldNotSend: [PAYOUT_EMAIL_TERMS.couldNotSend, "Bei {app} warten {amount} auf dich. Es konnte nicht gesendet werden, und nichts wurde abgezogen."],
       staysYours: [PAYOUT_EMAIL_TERMS.staysYours, "Das Geld bleibt deins."],
       afterNinetyDays: [PAYOUT_EMAIL_TERMS.afterNinetyDays, "Nach 90 Tagen ohne Anmeldung senden wir selbst, abzüglich 25 Cent."],
@@ -146,7 +146,7 @@ describe("an English receiver's email is to the letter what it was", () => {
         "",
         "Stripe pays what it received to your bank account. If your bank account is not in US dollars, Stripe turns the dollars into your own money when it pays your bank, at its exchange rate of that moment.",
         "",
-        'You can collect your earnings yourself, once in 24 hours, with "Collect earnings" on your Hosting page.',
+        'You can collect your earnings yourself with "Collect earnings" on your Hosting page.',
       ].join("\n"),
     });
   });
@@ -181,7 +181,7 @@ describe("an English receiver's email is to the letter what it was", () => {
         "We try again by ourselves, about once a day.",
         '"My earnings" on your Hosting page shows what is yours to collect now.',
         "",
-        'You can collect your earnings yourself, once in 24 hours, with "Collect earnings" on your Hosting page.',
+        'You can collect your earnings yourself with "Collect earnings" on your Hosting page.',
       ].join("\n"),
     );
   });
@@ -277,7 +277,7 @@ describe("the same emails for a German receiver (made-up translations, sentences
         "",
         "Stripe zahlt das Erhaltene auf dein Bankkonto.",
         "",
-        "Auf deiner Hosting-Seite kannst du mit „Einnahmen abholen“ einmal in 24 Stunden selbst abholen.",
+        "Auf deiner Hosting-Seite kannst du mit „Einnahmen abholen“ selbst abholen.",
       ].join("\n"),
     );
   });
@@ -292,7 +292,7 @@ describe("the same emails for a German receiver (made-up translations, sentences
         "Wird noch geprüft: A$5.00. Wenn es geklappt hat, ist es auf dem Weg zu deiner Bank.",
         "Was du jetzt abholen kannst, zeigt „Meine Einnahmen“ auf deiner Hosting-Seite.",
         "",
-        "Auf deiner Hosting-Seite kannst du mit „Einnahmen abholen“ einmal in 24 Stunden selbst abholen.",
+        "Auf deiner Hosting-Seite kannst du mit „Einnahmen abholen“ selbst abholen.",
       ].join("\n"),
     });
     expect(uncollectedWords(nothing, GERMAN).text).toContain("\n\nNichts wurde gesendet und keine Gebühr abgezogen.\n\n");

@@ -49,7 +49,7 @@ import {
 } from "./operations";
 import { inOwnMoney, ownMoneySum, ownMoneyText, type OwnMoney } from "./own-money";
 import { asPriceCurrency, collectionAmounts, type PriceCurrency } from "./pricing";
-import { canCollectAgainAt, heldBack, type HeldBack } from "./rules";
+import { heldBack, type HeldBack } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -330,9 +330,11 @@ async function countPairsOf(hostId: string, now: Date): Promise<Set<string>> {
  * The locked step. With the host's row locked, so that two presses at once
  * make one collection:
  *   1. this same press, sent again, gets the collection it already made;
- *   2. the 24 hours since the host's last collection are checked;
- *   3. every share that is ready is locked, checked once more, and its
+ *   2. every share that is ready is locked, checked once more, and its
  *      transfer written down as "started", with the exact amounts.
+ * A host can collect as often as something is ready (the founder, 28 December 2026: the 24 hours between two
+ * collections are gone, each collection still carries its charge). A share whose transfer has no answer yet is
+ * held back by itself ("being sent"), so a later collection never takes it a second time.
  * From then on the app's standing rule applies to each of those payments: one
  * money action at a time. Nothing has been asked of Stripe yet.
  */
@@ -360,8 +362,7 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // collects for herself.
     if (!person?.closedAt && input.startedBy !== null && input.startedBy !== input.hostId) throw new MoneyError(HOST_COLLECTS);
     const [host] = await tx.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, input.hostId)).for("update");
-    // The moment of acceptance is read here, with the host's row locked, not when the press arrived:
-    // the 24 hours until the next collection are counted from it.
+    // The moment of acceptance is read here, with the host's row locked, not when the press arrived.
     const now = input.now ?? new Date();
 
     const [same] = await tx.select().from(schema.collections).where(eq(schema.collections.id, input.collectionId));
@@ -381,15 +382,6 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     if (elsewhere ? !chosen.ready : !host?.stripeAccountId || !host.payoutsReady) {
       throw new MoneyError(COLLECT_REFUSALS.payout);
     }
-
-    const [last] = await tx
-      .select({ acceptedAt: schema.collections.acceptedAt })
-      .from(schema.collections)
-      .where(eq(schema.collections.hostId, input.hostId))
-      .orderBy(desc(schema.collections.acceptedAt))
-      .limit(1);
-    const again = canCollectAgainAt(last?.acceptedAt ?? null);
-    if (again && now < again) throw new MoneyError(COLLECT_REFUSALS.tooSoon);
 
     if (await disputeMessageWaiting(tx)) throw new MoneyError(DISPUTE_MESSAGE_WAITING);
 
@@ -494,6 +486,9 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // From the host's own Stripe account, one collection at a time: while an earlier one has a share without an
     // answer, its payment to the bank may already have left the account without the books saying so, and this one
     // would read that money as missing (own-account-collect.ts) and keep it back.
+    // (Not asked for money Connect holds: there the share without its answer is held back by itself, and her other
+    // earnings must not wait for it. That was so before the 24 hours between two collections went, on 28 December
+    // 2026, and is so now.)
     if (mine.some((share) => share.payment.sellerCountry !== null) && (await unansweredCollectionsOf(tx, input.hostId)).length > 0) throw new MoneyError(COLLECT_REFUSALS.earlierUnfinished);
 
     // What only this starter asks for, now that it is known that something would be sent: the helper asks here
@@ -597,7 +592,7 @@ export async function sendCollection(started: StartedTransfer[], collectionId?: 
  * than the smallest amount Stripe pays to a bank in that country. When no place can be paid, the first one is
  * chosen, and the host is told why that one cannot.
  *
- * `refusal` is said at once, before anything is accepted, so that it costs her nothing and no 24 hours: only what
+ * `refusal` is said at once, before anything is accepted, so that it costs her nothing: only what
  * Stripe's balance says about an own account. Every other reason is the press's own to give, as it always was.
  * Nothing is chosen when nothing is ready.
  */
@@ -658,8 +653,7 @@ async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here
 
 /**
  * One press of "Collect earnings". Throws MoneyError, with words for the
- * person, when there is no collection: then nothing was charged and the 24
- * hours were not used up.
+ * person, when there is no collection: then nothing was charged.
  */
 export async function collectEarnings(given: CollectionInput): Promise<void> {
   if (!UUID.test(given.collectionId)) throw new MoneyError(NOT_VALID);
@@ -674,7 +668,7 @@ export async function collectEarnings(given: CollectionInput): Promise<void> {
   if (!known) await refreshPayoutsReady(input.hostId);
   // Which of her places this collection takes (a host who never moved has one), and, for money in an own Stripe
   // account (plans/78, piece 2d), whether Stripe has made it available there. Asked before anything is accepted,
-  // so a "not yet" costs her nothing and no 24 hours. The place is handed to the press, which takes only that
+  // so a "not yet" costs her nothing. The place is handed to the press, which takes only that
   // place's shares; if it finds another place first once the shares are locked, the look is taken again.
   for (let look = 1; ; look++) {
     let place: ChosenPlace | null = null;
@@ -916,8 +910,8 @@ export async function viewOfCollection(collection: Pick<Collection, "id" | "acce
   return view;
 }
 
-/** The host's latest collection, as it stands now, and when they can collect again. */
-export async function lastCollectionOf(hostId: string): Promise<{ last: CollectionView; againAt: Date } | null> {
+/** The host's latest collection, as it stands now. */
+export async function lastCollectionOf(hostId: string): Promise<{ last: CollectionView } | null> {
   const [last] = await db
     .select()
     .from(schema.collections)
@@ -925,7 +919,7 @@ export async function lastCollectionOf(hostId: string): Promise<{ last: Collecti
     .orderBy(desc(schema.collections.acceptedAt))
     .limit(1);
   if (!last) return null;
-  return { last: await viewOfCollection(last), againAt: canCollectAgainAt(last.acceptedAt)! };
+  return { last: await viewOfCollection(last) };
 }
 
 // ---------------------------------------------------------------------------
@@ -1072,7 +1066,7 @@ export async function unansweredCollectionsOf(reader: Reader, hostId: string): P
   return rows.map((row) => row.acceptedAt);
 }
 
-/** When this host's latest collection of any kind was accepted: her 24 hours count from it. */
+/** When this host's latest collection of any kind was accepted. */
 export async function lastAcceptedAt(reader: Reader, hostId: string): Promise<Date | null> {
   const [row] = await reader.select({ acceptedAt: schema.collections.acceptedAt }).from(schema.collections).where(eq(schema.collections.hostId, hostId)).orderBy(desc(schema.collections.acceptedAt)).limit(1);
   return row?.acceptedAt ?? null;
