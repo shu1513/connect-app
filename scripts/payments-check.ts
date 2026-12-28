@@ -728,9 +728,6 @@ async function main() {
           check("the host is shown what really happened: one sent, one being checked, one could not be sent", during.sentCents === 1238 && during.checkingCents === 1238 && during.refusedCents === 1238, `${during.sentCents} ${during.checkingCents} ${during.refusedCents}`);
           check("the refused share stays ready for a later collection", (await sent(call(carrier.paymentId))).status === "not_due" && (await sent(call(carrier.paymentId))).transfers.length === 0);
 
-          // One collection at a time: the refused share is ready again, but a share of this collection has no answer yet.
-          const waits = await press(h, new Date(T.getTime() + HOUR));
-          check("while a share of her last collection has no answer, the next press is refused, and nothing is written down", waits instanceof MoneyError && /still being finished/.test(waits.message) && (await collectionsOf(h)).length === 1, waits?.message);
           await reconcileOperations(soon());
           await reconcileOperations(soon());
           const pl = await sent(call(lost.paymentId));

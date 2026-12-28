@@ -22,7 +22,6 @@ export const EARNINGS_REFUSALS = {
   notAvailable: "Stripe has not made all of this money available yet. Please try again in a few hours.",
   belowBankMinimum: "What is ready is less than the smallest amount Stripe pays to a bank in your country, so there is nothing to collect yet.",
   notSettled: "A payment or a refund is still being written down. Please try again in a few minutes.",
-  /** For every host: a collection of hers has no answer from Stripe yet, so the next one waits (collect.ts, "one collection at a time"). */
   earlierUnfinished: "Your last collection is still being finished. Please try again later.",
 
   /**

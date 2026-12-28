@@ -593,17 +593,20 @@ async function main() {
       await db.update(schema.payments).set({ transferDueAt: earlier }).where(eq(schema.payments.id, readyCall.paymentId));
       const rightAfter = await read(maya);
       check("with money ready minutes after a collection: the button is offered again, with no reason (no 24 hours between two collections)", rightAfter.box?.collect != null && rightAfter.box.why === null && flat(rightAfter.box.ready) === "Ready to collect: $12.38 (from 1 call)", rightAfter.box);
-      // One collection at a time: while a share of her last collection has no answer from Stripe, the next press waits.
-      // (A transfer written down for it that nothing can move, as in part 5; taken away again at once.)
-      const [waiting] = await db.insert(schema.moneyOperations).values({ paymentId: realPayment.id, kind: "transfer", label: `transfer:${realPayment.id}:appearn-wait-${RUN}`, params: JSON.stringify({ amountCents: 1, payoutFeeCents: 0, destination: "acct_appearn_not_real", group: realCall.id }), status: "started" }).returning({ id: schema.moneyOperations.id });
-      await db.insert(schema.collectionItems).values({ collectionId: number, paymentId: realPayment.id, operationId: waiting.id, amountCents: 1, payoutFeeCents: 0 });
-      const whileUnanswered = await press(maya, randomUUID());
-      await db.delete(schema.collectionItems).where(eq(schema.collectionItems.operationId, waiting.id));
-      await db.delete(schema.moneyOperations).where(eq(schema.moneyOperations.id, waiting.id));
-      check("a press while her last collection has a share without its answer is refused in the website's words, and nothing was sent", said(whileUnanswered) === `refused: ${COLLECT_REFUSALS.earlierUnfinished}${W.nothingSent}` && (await collectionsOf(maya)).length === 1, said(whileUnanswered));
+      // A share of her first collection that has no answer from Stripe yet (pretended, as in part 5: a transfer written
+      // down that nothing can move) does not keep her other earnings waiting: it is held back by itself.
+      const unanswered = await callShare(maya, sam, { readyAt: soon });
+      hidden.push(unanswered.paymentId);
+      const [waiting] = await db.insert(schema.moneyOperations).values({ paymentId: unanswered.paymentId, kind: "transfer", label: `transfer:${unanswered.paymentId}:appearn-wait-${RUN}`, params: JSON.stringify({ amountCents: 1213, payoutFeeCents: 0, destination: "acct_appearn_not_real", group: unanswered.call.id }), status: "started" }).returning({ id: schema.moneyOperations.id });
+      await db.insert(schema.collectionItems).values({ collectionId: number, paymentId: unanswered.paymentId, operationId: waiting.id, amountCents: 1213, payoutFeeCents: 0 });
       const second = await press(maya, rightAfter.box?.collect?.id ?? "");
       const mayas = await collectionsOf(maya);
-      check("with every answer in, a second collection minutes after the first is accepted, under its own number", said(second) === W.acceptedApp && mayas.length === 2 && mayas.some((one) => one.id === rightAfter.box?.collect?.id), said(second));
+      const secondItems = await db.select().from(schema.collectionItems).where(eq(schema.collectionItems.collectionId, rightAfter.box?.collect?.id ?? ""));
+      check("a second collection minutes after the first is accepted, under its own number, also while a share of the first has no answer", said(second) === W.acceptedApp && mayas.length === 2 && mayas.some((one) => one.id === rightAfter.box?.collect?.id), said(second));
+      check("it takes the share that is ready and leaves the unanswered one alone", secondItems.length === 1 && secondItems[0].paymentId === readyCall.paymentId && (await db.select().from(schema.moneyOperations).where(eq(schema.moneyOperations.id, waiting.id)))[0]?.status === "started", secondItems.map((one) => one.paymentId));
+      // Taken away again at once, so that nothing of it is left for the helper.
+      await db.delete(schema.collectionItems).where(eq(schema.collectionItems.operationId, waiting.id));
+      await db.delete(schema.moneyOperations).where(eq(schema.moneyOperations.id, waiting.id));
       // (Its one share is the pretended one: Stripe refuses the transfer, so nothing is sent and no charge is taken.)
       const secondSaid = flat((await read(maya)).box?.last);
       check("Stripe refused its pretended share: nothing was sent and no second charge was taken", secondSaid.includes("Nothing was sent, and no collection charge was taken. $12.38 was not sent in this collection."), secondSaid);

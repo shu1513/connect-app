@@ -60,7 +60,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
 
   it("what a press answers on the website, to the letter", () => {
     expect(TERMS.accepted).toBe('Your collection was accepted. What was sent is shown under "Getting paid".');
-    expect(EARNINGS_IN_ENGLISH.refused(COLLECT_REFUSALS.earlierUnfinished)).toBe("Your last collection is still being finished. Please try again later. Nothing was sent and no charge was taken.");
+    expect(EARNINGS_IN_ENGLISH.refused(COLLECT_REFUSALS.nothing)).toBe("Nothing is ready to collect right now. Nothing was sent and no charge was taken.");
     // No 24 hours between two collections (the founder, 28 December 2026): no sentence refuses a press for coming too soon.
     expect(JSON.stringify([COLLECT_REFUSALS, TERMS])).not.toMatch(/24 hours later|once every 24|in the last 24 hours|collect again/i);
     expect(TERMS.notConfirmed).toBe('We could not confirm what happened. Look under "Getting paid": if a collection is shown there, it was made and you do not need to press again.');
@@ -238,9 +238,9 @@ describe("a host's earnings, as the website and the app both say them", () => {
 
   it("the one sentence for a host who changed her country and has earnings ready in two places (plan 83, part 3, piece 3b)", () => {
     // Tom moved from London to Sydney: his London earnings are with Connect, and this collection sends those.
-    expect(onePlaceWords(null)).toBe(`Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that ${APP_NAME} holds for you. You can collect the rest right afterwards.`);
+    expect(onePlaceWords(null)).toBe(`Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that ${APP_NAME} holds for you. You can collect the rest separately.`);
     // Mia moved from Sydney to London: her Sydney earnings are in her Australian Stripe account, and this collection pays those out.
-    expect(onePlaceWords("Australia")).toBe("Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in Australia. You can collect the rest right afterwards.");
+    expect(onePlaceWords("Australia")).toBe("Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in Australia. You can collect the rest separately.");
   });
 
   it("the files of sentences the app's door reads hold nothing about a project, a contribution, a diary or a tip: no sentence, no piece, no note", () => {

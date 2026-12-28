@@ -333,8 +333,8 @@ async function countPairsOf(hostId: string, now: Date): Promise<Set<string>> {
  *   2. every share that is ready is locked, checked once more, and its
  *      transfer written down as "started", with the exact amounts.
  * A host can collect as often as something is ready (the founder, 28 December 2026: the 24 hours between two
- * collections are gone, each collection still carries its charge). Only a collection of hers that has no answer
- * from Stripe yet makes the next one wait.
+ * collections are gone, each collection still carries its charge). A share whose transfer has no answer yet is
+ * held back by itself ("being sent"), so a later collection never takes it a second time.
  * From then on the app's standing rule applies to each of those payments: one
  * money action at a time. Nothing has been asked of Stripe yet.
  */
@@ -483,13 +483,13 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // that are sent now. One that is stuck (held back for a refund request, say) does not start a collection of her
     // other earnings, day after day, each with its charge.
     if (input.onlyWithWaited && !mine.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now))) throw new MoneyError(NO_WAITED_SHARE);
-    // One collection at a time, for every host: while an earlier one has a share without an answer, the next one
-    // waits. From her own Stripe account that earlier payment to the bank may already have left the account without
-    // the books saying so, and this one would read that money as missing (own-account-collect.ts) and keep it back.
-    // For money Connect holds it keeps her screen true: it shows her latest collection, and one that is still being
-    // checked stays in sight until it has its answer. (Until 28 December 2026 the 24 hours between two collections
-    // did this for her; an answer usually comes within minutes, and within a day at the latest: jobs.ts.)
-    if ((await unansweredCollectionsOf(tx, input.hostId)).length > 0) throw new MoneyError(COLLECT_REFUSALS.earlierUnfinished);
+    // From the host's own Stripe account, one collection at a time: while an earlier one has a share without an
+    // answer, its payment to the bank may already have left the account without the books saying so, and this one
+    // would read that money as missing (own-account-collect.ts) and keep it back.
+    // (Not asked for money Connect holds: there the share without its answer is held back by itself, and her other
+    // earnings must not wait for it. That was so before the 24 hours between two collections went, on 28 December
+    // 2026, and is so now.)
+    if (mine.some((share) => share.payment.sellerCountry !== null) && (await unansweredCollectionsOf(tx, input.hostId)).length > 0) throw new MoneyError(COLLECT_REFUSALS.earlierUnfinished);
 
     // What only this starter asks for, now that it is known that something would be sent: the helper asks here
     // that its try is still open and that she is still a host it sends to (silent for 90 days, or deleted).
@@ -653,8 +653,7 @@ async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here
 
 /**
  * One press of "Collect earnings". Throws MoneyError, with words for the
- * person, when there is no collection: then nothing was charged and the 24
- * hours were not used up.
+ * person, when there is no collection: then nothing was charged.
  */
 export async function collectEarnings(given: CollectionInput): Promise<void> {
   if (!UUID.test(given.collectionId)) throw new MoneyError(NOT_VALID);

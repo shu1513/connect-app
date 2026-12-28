@@ -175,9 +175,9 @@ describe("\"My earnings\", said for one reader (plans/171, piece 3i)", () => {
     expect(whole.from.calls(1)).toBe("1 RUF");
     expect(drawn(whole.ready("$5.00", [whole.from.calls(2), whole.from.other]))).toBe("(AUS ANDERES UND 2 RUFE) [$5.00 BEREIT]");
     // The country in a sentence is written in the sentence's own language: English while the sentence waits.
-    expect(onePlaceSaid(EARNINGS_TERMS, { code: "AU", name: "Australia" }, "de")).toBe("Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in Australia. You can collect the rest right afterwards.");
+    expect(onePlaceSaid(EARNINGS_TERMS, { code: "AU", name: "Australia" }, "de")).toBe("Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in Australia. You can collect the rest separately.");
     expect(onePlaceSaid(terms, { code: "AU", name: "Australia" }, "de")).toBe("NUR AUS Australien.");
-    expect(onePlaceSaid(EARNINGS_TERMS, null, "de")).toBe(`Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that ${APP_NAME} holds for you. You can collect the rest right afterwards.`);
+    expect(onePlaceSaid(EARNINGS_TERMS, null, "de")).toBe(`Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that ${APP_NAME} holds for you. You can collect the rest separately.`);
   });
 
   it("a sentence with places for other sentences is filled where the language puts them", () => {

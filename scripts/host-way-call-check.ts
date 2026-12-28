@@ -1093,7 +1093,7 @@ async function main() {
         check(`${country}, moved to London: the call paid Connect's way was not touched`, (await sentTo(c1)).status !== "sent" && (await reload(c1)).stripeTransferId === null);
         await collectEarnings({ collectionId: press1, hostId: host.id, startedBy: host.id, now: t1 });
         check(`${country}, moved to London: the same press arriving twice pays once`, (await payoutsOf(press1)).length === 1 && (await itemsOf(press1)).length === items1.length && (await reload(c1)).transferStatus !== "sent");
-        // (No 24 hours between two collections: the founder, 28 December 2026. The other place is collected right afterwards.)
+        // (No 24 hours between two collections: the founder, 28 December 2026. The other place is collected with a press of its own, a minute later here.)
         const press2 = randomUUID();
         const answer2 = await refused(collectEarnings({ collectionId: press2, hostId: host.id, startedBy: host.id, now: new Date(t1.getTime() + MIN) }));
         const sent2 = await sentTo(c1);

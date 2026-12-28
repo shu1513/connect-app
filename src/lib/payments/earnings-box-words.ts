@@ -141,9 +141,9 @@ export const EARNINGS_TERMS = {
    * For a host who changed her country and has earnings ready in more than one place (plan 83, part 3, piece 3b):
    * one more sentence beside the button. This collection pays from her own Stripe account in `{country}`.
    */
-  onePlaceOwnAccount: "Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in {country}. You can collect the rest right afterwards.",
+  onePlaceOwnAccount: "Since you changed your country, your earnings are in more than one place. This collection takes only the earnings in your own Stripe account in {country}. You can collect the rest separately.",
   /** The same when this collection sends what the site holds for her. */
-  onePlaceHeld: "Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that {app} holds for you. You can collect the rest right afterwards.",
+  onePlaceHeld: "Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that {app} holds for you. You can collect the rest separately.",
   collectButton: "Collect earnings",
   /** In the apps the press is asked once more, under the same sentence with its amounts. */
   sure: "Are you sure?",

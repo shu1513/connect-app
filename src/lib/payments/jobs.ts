@@ -413,8 +413,8 @@ export async function reconcileOperations(now: Date, only?: OnlyThese): Promise<
             // through, and another sender's request may still be on its way. So the one rule of every search holds
             // here too: a transfer that is on Stripe's list is recorded; "not there" lets the share go only when the
             // search began 24 hours after the action was written down. Until then the action stays open. That costs
-            // the host only this: her next collection waits until this one has its answer (collect.ts, "one collection
-            // at a time").
+            // the host only this share's wait: it stays "being sent" and is left out of her next collections until then
+            // (she can collect her other earnings meanwhile: no 24 hours between two collections since 28 December 2026).
             const settled = Date.now() - operation.createdAt.getTime() >= SETTLED_AFTER_MS;
             const made = await transferMadeFor(paymentId, params).catch(() => null);
             if (made === null) {
