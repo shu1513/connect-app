@@ -145,7 +145,7 @@ export const EARNINGS_TERMS = {
   /** The same when this collection sends what the site holds for her. */
   onePlaceHeld: "Since you changed your country, your earnings are in more than one place. This collection takes only the earnings that {app} holds for you. You can collect the rest separately.",
   collectButton: "Collect earnings",
-  /** In the apps the press is asked once more, under the same sentence with its amounts. */
+  /** In the apps the press is asked once more, under the same sentence with its amounts. The website asks "Collect $29.11?" (the area "earnings-web") and says this only where the amount is not known to the cent (plans/186). */
   sure: "Are you sure?",
   yes: "Yes: Collect earnings",
 
