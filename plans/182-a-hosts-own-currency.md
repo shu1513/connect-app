@@ -932,6 +932,25 @@ Not taken, and why:
 - *A take-back of a part, with unequal amounts in the books and the account, run against Stripe* (the rest of
   point 8): the unit tests hold the exact-cents rule against the old rule of three with such amounts.
 
+*CodeRabbit on part 10 (three comments, all taken).*
+
+- *A notice for more than is left in the host's own account was refused on every pass, and nobody was told.*
+  The stop now sits where "no room on the transfer" is judged (`takeOne`): for a payment in the host's own
+  money the room is never more than is left of it in his Stripe account. The founders get the "no room" email
+  that exists, once, and settle it on the take-back's page. (The same stop inside the taking stays as a
+  second guard.)
+- *The row of a dispute in another currency could be cleared* when a refund of the same payment failed later
+  (`freeSetAside` clears rows that say "nothing is owed"), and the dispute would be found again. That row is
+  now kept.
+- *The real check left an email behind* in a database that has a founder: the take-back's emails are now
+  removed with the take-back.
+
+CodeRabbit's two notes that change no code: a dispute in another currency is recorded as "nothing is owed"
+and not as work waiting for a person (true: the founders' email is the only reminder; a list of such disputes
+is not built, since none is expected); and a lost dispute taken at once, interrupted between Stripe's answer
+and the books, then followed by a refund that fails late, could write down another amount than Stripe took
+(three rare things at once, only with payments in a host's own money; noted for part 14's day of opening).
+
 **Part 11. Tom moves from Sydney to London** (plan 83; `profiles/move.ts`, `country-change.ts`). London has
 only US dollars today. Before the switch he types his US dollar price. A booked Australian-dollar call finishes
 in Australian dollars through his old account, and so does a request that is still waiting. Mia keeps the month

@@ -704,7 +704,9 @@ async function freeSetAside(tx: Tx, paymentId: string, disputeId: string | null 
   // there: a share that is being worked out at this moment finishes first, and a "nothing" it writes is cleared here.
   if (disputeId) await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`takeback-dispute:${disputeId}`}))`);
   // On this share; and, for a dispute's take-back, on the other shares of the same dispute too: they share what the bank took.
-  await tx.delete(debts).where(and(eq(debts.status, "nothing"), disputeId ? or(eq(debts.paymentId, paymentId), eq(debts.disputeId, disputeId)) : eq(debts.paymentId, paymentId)));
+  // (Never the row of a dispute whose figure is in another money, which a person settles: cleared, the helper would
+  // find that dispute again and the host's collections would wait for it. leaveOtherMoneyToAPerson.)
+  await tx.delete(debts).where(and(eq(debts.status, "nothing"), sql`${debts.basis} not like '%"bankInOtherMoney"%'`, disputeId ? or(eq(debts.paymentId, paymentId), eq(debts.disputeId, disputeId)) : eq(debts.paymentId, paymentId)));
   // A refund on this share that was looked at and got nothing is looked at again too.
   await tx
     .update(schema.refunds)
@@ -1421,7 +1423,13 @@ async function takeOne(debt: HostDebt, now: Date): Promise<void> {
     await lockPayment(tx, debt.paymentId);
     const [fresh] = await tx.select().from(debts).where(eq(debts.id, debt.id)).for("update");
     if (!fresh || !TAKEABLE.includes(fresh.status)) return false;
-    const room = await roomToTake(tx, fresh);
+    const share = await tx.select({ currency: schema.payments.currency, hostCurrency: schema.payments.hostCurrency, sellerCountry: schema.payments.sellerCountry, hostNetAmount: schema.payments.hostNetAmount }).from(schema.payments).where(eq(schema.payments.id, fresh.paymentId));
+    // For a payment in the host's own money the room is also never more than is left of it in the host's own Stripe
+    // account (plans/182, part 10): the same cents on both sides, so a take-back is not written down as taken in
+    // full when less can be asked of Stripe. (A refund that failed after it had gone through restores the books
+    // and not the account.) Told and left to the founder like every other "no room".
+    const inAccount = share[0]?.sellerCountry && inHostsMoney(share[0]) ? (share[0].hostNetAmount ?? 0) : Infinity;
+    const room = Math.min(await roomToTake(tx, fresh), inAccount);
     if (fresh.amountCents <= room) return true;
     const cause = await causeOf(tx, fresh);
     if (cause) await tellFounders(tx, fresh, cause, "noroom", (facts) => noRoomWordsForFounder(facts, formatMoney(room, fresh.currency)), true);

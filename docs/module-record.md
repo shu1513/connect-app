@@ -26697,4 +26697,7 @@ Nothing changes for anyone yet: every host's price is in US dollars while the fo
   real check (the 14 days from delivery, the refund's own email, exact amounts in the books). Not taken, with
   the reasons in the plan: older take-backs from a figure in another currency (there are none), the total on
   the page about a customer (part 12), the host's sentences for such a dispute (part 14).
+- **CodeRabbit's review** (three comments, all taken): a take-back for more than is left in the host's own
+  account is judged where "no room" is judged, so the founders are told once (`takeOne`); the row of a dispute
+  in another currency is not cleared by `freeSetAside`; the real check removes the take-back's emails.
 

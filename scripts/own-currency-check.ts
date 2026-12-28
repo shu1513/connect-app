@@ -756,7 +756,11 @@ async function main() {
           const calls = (await tx.select({ id: schema.calls.id }).from(schema.calls).where(inArray(schema.calls.hostId, ids))).map((one) => one.id);
           const pays = calls.length > 0 ? (await tx.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, calls))).map((one) => one.id) : [];
           if (pays.length > 0) {
-            // (Section 12: a take-back and the refunds of two calls.)
+            // (Section 12: a take-back and the refunds of two calls. Its emails go first, to whomever they went: a
+            // founder of this database gets one too, and it would link to a take-back that is gone.)
+            for (const debt of await tx.select({ id: schema.hostDebts.id }).from(schema.hostDebts).where(inArray(schema.hostDebts.paymentId, pays))) {
+              await tx.delete(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `takeback:${debt.id}:%`));
+            }
             await tx.delete(schema.hostDebts).where(inArray(schema.hostDebts.paymentId, pays));
             await tx.delete(schema.refunds).where(inArray(schema.refunds.paymentId, pays));
             await tx.delete(schema.collectionItems).where(inArray(schema.collectionItems.paymentId, pays));
