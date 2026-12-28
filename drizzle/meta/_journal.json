@@ -1177,6 +1177,13 @@
       "when": 1798429097662,
       "tag": "0167_move_price",
       "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1798436461203,
+      "tag": "0168_exchange_rates",
+      "breakpoints": true
     }
   ]
 }

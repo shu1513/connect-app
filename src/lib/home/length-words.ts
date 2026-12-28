@@ -14,7 +14,17 @@ export const LENGTH_WORDS = {
   both: "{hours} {minutes}",
   /** A notice of whole days: "1 day", "2 days". */
   days: "{days, plural, one {# day} other {# days}}",
+  /**
+   * A price with a rough figure in the reader's own money behind it (plans/182, part 13): "A$80.00 for 30 minutes
+   * (about US$52)". `price` is the price as the place writes it; `figure` is a whole amount with its money's mark.
+   */
+  about: "{price} (about {figure})",
 } as const;
+
+/** A price as a place writes it, with the rough figure behind it when there is one (plans/182, part 13). */
+export function aboutSaid(words: typeof LENGTH_WORDS, price: string, figure: string | null | undefined, language: string): string {
+  return figure ? say(words.about, { price, figure }, language) : price;
+}
 
 export function lengthSaid(words: typeof LENGTH_WORDS, minutes: number, language: string): string {
   const hours = Math.floor(minutes / 60);

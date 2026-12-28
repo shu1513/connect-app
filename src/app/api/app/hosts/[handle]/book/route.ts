@@ -1,5 +1,6 @@
 import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { bookSummaryFor } from "@/lib/app-door/booking";
+import { roughFigureFor } from "@/lib/rates/reader";
 import { mayInApp } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppBookSent } from "@/lib/app-door/types";
@@ -39,7 +40,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/hosts/[h
   // With member time (plans/169): only where the apps may book from a paid month, the one rule the address for a
   // member's own booking asks too (rules.ts, mayInApp).
   if (query.get("part") !== null && !mayInApp(switchesForApps(asked.switches).memberships, "book_paid")) return refuse("switched_off", undefined, undefined, asked.language);
-  const summary = await bookSummaryFor(asked.person!, handle, { start: query.get("start"), length: query.get("length"), kept: query.get("kept"), proposal: query.get("proposal"), part: query.get("part") }, new Date(), asked.language);
+  const summary = await bookSummaryFor(asked.person!, handle, { start: query.get("start"), length: query.get("length"), kept: query.get("kept"), proposal: query.get("proposal"), part: query.get("part") }, new Date(), asked.language, await roughFigureFor({ timeZone: asked.person!.timeZone ?? null, headers: request.headers }));
   return summary ? answer(summary) : refuse("not_found", undefined, undefined, asked.language);
 }
 

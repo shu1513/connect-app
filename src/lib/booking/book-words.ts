@@ -19,7 +19,7 @@ import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { CARD_TERMS_WORDS } from "@/lib/home/card-terms-words";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
-import { LENGTH_WORDS, lengthSaid, noticeSaid } from "@/lib/home/length-words";
+import { aboutSaid, LENGTH_WORDS, lengthSaid, noticeSaid } from "@/lib/home/length-words";
 import { WAY_WORDS } from "@/lib/home/on-the-way";
 import { say, type Values } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
@@ -63,8 +63,9 @@ export function tooSoonKeptWhySaid(said: BookSaid): string {
 }
 
 /** The price of the booked length, and nothing else (the founder, 13 December 2026): "$50.00 for 30 minutes". That less is charged when the host is late or leaves early is said in the points. */
-export function priceSaid(said: BookSaid, totalCents: number, minutes: number, currency?: string): string {
-  return totalCents > 0 ? say(said.book.price, { price: formatMoney(totalCents, currency), length: lengthSaid(said.lengths, minutes, said.language) }, said.language) : said.book.priceNone;
+// (`figure`: the rough figure in the reader's own money, plans/182, part 13: "A$80.00 for 30 minutes (about US$52)".)
+export function priceSaid(said: BookSaid, totalCents: number, minutes: number, currency?: string, figure?: string | null): string {
+  return totalCents > 0 ? aboutSaid(said.lengths, say(said.book.price, { price: formatMoney(totalCents, currency), length: lengthSaid(said.lengths, minutes, said.language) }, said.language), figure, said.language) : said.book.priceNone;
 }
 
 /** In place of the promise and the button, when the person is already taken at the kept time by something of their own. */
