@@ -467,7 +467,7 @@ async function main() {
     for (const [old, now] of [["/become-a-host", "/creators"], ["/become-a-host/preview", "/creators/preview"], ["/become-a-host/week.png", "/creators/week.png"]]) {
       const answer = await fetch(`${BASE}${old}`, { redirect: "manual" });
       const to = answer.headers.get("location");
-      check(`the old address ${old} leads on to ${now}, for good`, answer.status === 308 && to !== null && new URL(to, BASE).pathname === now, { status: answer.status, to });
+      check(`the old address ${old} leads on to ${now}, for good`, answer.status === 308 && to !== null && new URL(to, BASE).origin === new URL(BASE).origin && new URL(to, BASE).pathname === now, { status: answer.status, to });
       check(`${now} answers`, (await send(now)).status === 200);
     }
     check("it names Maya and Nora, by their pages' main addresses", list.addresses.includes(`${PUBLIC}/h/${maya.handle}`) && list.addresses.includes(norasAddress), ours(list.addresses));

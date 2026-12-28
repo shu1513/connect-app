@@ -927,3 +927,11 @@ the maximum good rating instead of 'New'".
 - What is read aloud for the picture names the rating.
 
 Mine, not asked for: eight ratings and not five ("5.0 from 5" reads oddly).
+
+### The checks of this change (28 December 2026)
+
+Astra (gpt-6.3-astra, effort medium) read the commit and found no fault. CodeRabbit raised three
+points. Taken: the check of the old address also looks at where it leads, not only at the path;
+plans 180 and 181 name this plan's section by its heading. Not taken: "a new copy of the phone
+apps cannot reach the page on a website from before this change". True, and the same for every
+address the apps open: the website goes online first, and the apps' next version after it.

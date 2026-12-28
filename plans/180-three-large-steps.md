@@ -150,8 +150,8 @@ and it is planned here before it is built.
 
 - **Another address for "Become a host".** The founder: "probably we should not use 'become-a-host' for the url
   since I will no longer use the word host at some point". It waits for his new word; the old address will then
-  lead on to the new one. (Done on 28 December 2026: `/creators`, see plans/108-become-a-host-page.md, its last
-  section.)
+  lead on to the new one. (Done on 28 December 2026: `/creators`, see plans/108-become-a-host-page.md, "The page's
+  address is /creators".)
 - **"Later" on step 3.** Drawn, and dropped by the founder as confusing. Astra had pointed out that three equal
   steps suggest all three are needed before anything works, while her page goes live after step 2 and step 3 may
   wait until her first request. The founder saw that picture and chose the plain steps.
