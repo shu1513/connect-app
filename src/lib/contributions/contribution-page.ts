@@ -120,9 +120,14 @@ export function linkedParts(sentence: string, values: Values, language: string):
   });
 }
 
-/** The amount in strong letters over the summary before paying: "$25.00, once", "$10.00 every month". A tip is paid once. */
-export function strongAmount(input: { kind: "once" | "monthly"; amountCents: number }, said: ContributionSaid = ENGLISH_CONTRIBUTION): string {
-  return say(input.kind === "monthly" ? said.terms.monthly : said.terms.once, { amount: money(input.amountCents) }, said.language);
+/**
+ * The amount in strong letters over the summary before paying: "$25.00, once", "$10.00 every month". A tip is paid once.
+ *
+ * `currency`, here and below: the money of the amounts. A tip is in the money of its call (plans/182, part 8):
+ * "A$25.00, once". Left out, US dollars, as every contribution to a project is.
+ */
+export function strongAmount(input: { kind: "once" | "monthly"; amountCents: number; currency?: string }, said: ContributionSaid = ENGLISH_CONTRIBUTION): string {
+  return say(input.kind === "monthly" ? said.terms.monthly : said.terms.once, { amount: money(input.amountCents, input.currency) }, said.language);
 }
 
 /**
@@ -153,12 +158,13 @@ export function headingWords(input: { tip: boolean; hostName: NameIn; projectNam
  * whatever became of it: what was taken, cancelled or paid back is said further down.
  * `tipCents`: what of a tip reaches the host.
  */
-export function leadParts(input: { kind: string; amountCents: number; tipCents: number; hostName: NameIn }, said: ContributionSaid = ENGLISH_CONTRIBUTION): LinkedPart[] {
+export function leadParts(input: { kind: string; amountCents: number; /** Null while it is not known: a tip whose fee follows the card, before its card step (plans/182, decision 12). */ tipCents: number | null; hostName: NameIn; /** The money of the amounts. Left out, US dollars. */ currency?: string }, said: ContributionSaid = ENGLISH_CONTRIBUTION): LinkedPart[] {
   const { terms, language } = said;
+  const money = (cents: number) => moneyText(cents, input.currency ?? "usd");
   const amount = money(input.amountCents);
-  const lead = input.kind === "tip" ? "tipLead" : input.kind === "monthly" ? "leadMonthly" : "leadOnce";
+  const lead = input.kind === "tip" ? (input.tipCents === null ? "tipLeadNoCard" : "tipLead") : input.kind === "monthly" ? "leadMonthly" : "leadOnce";
   const host = nameIn(input.hostName, terms[lead], CONTRIBUTION_TERMS[lead], language);
-  if (lead === "tipLead") return linkedParts(terms.tipLead, { amount, host, reaches: money(input.tipCents), fee: money(input.amountCents - input.tipCents) }, language);
+  if (lead === "tipLead") return linkedParts(terms.tipLead, { amount, host, reaches: money(input.tipCents!), fee: money(input.amountCents - input.tipCents!) }, language);
   return linkedParts(terms[lead], { amount, host }, language);
 }
 
@@ -222,9 +228,9 @@ export function waitingTitle(waiting: { number: number; needsAction: boolean; fi
 }
 
 /** Over the card form: that the amount is first only held, and for a monthly contribution that the card is kept. */
-export function cardStepParts(input: { amountCents: number; monthly: boolean }, said: ContributionSaid = ENGLISH_CONTRIBUTION): SentencePart[] {
+export function cardStepParts(input: { amountCents: number; monthly: boolean; currency?: string }, said: ContributionSaid = ENGLISH_CONTRIBUTION): SentencePart[] {
   const { terms, language } = said;
-  const held = sentenceParts(terms.heldFirst, { amount: money(input.amountCents) }, {}, language);
+  const held = sentenceParts(terms.heldFirst, { amount: money(input.amountCents, input.currency) }, {}, language);
   return input.monthly ? [...held, gapIn(said.shared.row), terms.cardKept] : held;
 }
 
@@ -238,8 +244,9 @@ export function payUntilParts(input: { after: "undone" | "stopped"; tip: boolean
 }
 
 /** The first line of one payment in the list: its amount, and for a monthly contribution which month it is. */
-export function paymentTitle(input: { amountCents: number; number: number; monthly: boolean }, said: ContributionSaid = ENGLISH_CONTRIBUTION): string {
-  return input.monthly ? say(said.own.monthLine, { amount: money(input.amountCents), number: input.number }, said.language) : money(input.amountCents);
+export function paymentTitle(input: { amountCents: number; number: number; monthly: boolean; currency?: string }, said: ContributionSaid = ENGLISH_CONTRIBUTION): string {
+  const amount = money(input.amountCents, input.currency);
+  return input.monthly ? say(said.own.monthLine, { amount, number: input.number }, said.language) : amount;
 }
 
 /** What is known of one payment, for its line. Moments are ISO texts: the reader's browser writes them. */
@@ -257,6 +264,8 @@ export type PaymentLineFacts = {
   disputed: boolean;
   /** Her name, or a function for a host without one (`NameIn`). */
   hostName: NameIn;
+  /** The money of the payment. Left out, US dollars. */
+  currency?: string;
 };
 
 /**
@@ -267,6 +276,7 @@ export function paymentLineWords(facts: PaymentLineFacts, said: ContributionSaid
   const { own, shared, language } = said;
   const parts = (sentence: string, values: Values = {}, moments: Record<string, string> = {}) => sentenceParts(sentence, values, moments, language);
   const { state } = facts;
+  const money = (cents: number) => moneyText(cents, facts.currency);
   const paragraphs: SentencePart[][] = [];
   let decision: string | null = null;
   if (state === "held" && facts.takeAt) paragraphs.push(parts(own.held, {}, { when: facts.takeAt }));
@@ -285,16 +295,16 @@ export function paymentLineWords(facts: PaymentLineFacts, said: ContributionSaid
   return { paragraphs, decision };
 }
 
-/** The card form's button: "Hold $25.00". */
-export function holdButton(amountCents: number, said: ContributionSaid = ENGLISH_CONTRIBUTION): string {
-  return say(said.own.hold, { amount: money(amountCents) }, said.language);
+/** The card form's button: "Hold $25.00", and for a tip in another money "Hold A$25.00". */
+export function holdButton(amountCents: number, said: ContributionSaid = ENGLISH_CONTRIBUTION, currency: string = "usd"): string {
+  return say(said.own.hold, { amount: money(amountCents, currency) }, said.language);
 }
 
 /** What the card form says by itself, in the reader's language: handed to it by the page, because it runs in the browser. */
-export type CardFormSaid = { bankNotApproved: string; cardNotUsed: string; notConfirmed: string; bankWants: string; toBank: string; oneMoment: string };
+export type CardFormSaid = { bankNotApproved: string; cardNotUsed: string; notConfirmed: string; bankWants: string; toBank: string; oneMoment: string; /** Only read at the card step of a tip whose fee follows the card: the button before the fee is known, and what is said when Stripe cannot be asked. */ seeFee: string; feeNotKnown: string };
 export function cardFormSaid(said: ContributionSaid = ENGLISH_CONTRIBUTION): CardFormSaid {
   const { shared } = said;
-  return { bankNotApproved: shared.bankNotApproved, cardNotUsed: shared.cardNotUsed, notConfirmed: shared.notConfirmed, bankWants: shared.bankWants, toBank: shared.toBank, oneMoment: shared.oneMoment };
+  return { bankNotApproved: shared.bankNotApproved, cardNotUsed: shared.cardNotUsed, notConfirmed: shared.notConfirmed, bankWants: shared.bankWants, toBank: shared.toBank, oneMoment: shared.oneMoment, seeFee: said.tipPage.seeFee, feeNotKnown: said.tipPage.feeNotKnown };
 }
 
 /** The same for the small button that asks once more what became of a payment. */

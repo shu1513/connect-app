@@ -73,6 +73,15 @@ export function priceCurrenciesOf(hostCountry: string | null | undefined): Price
 }
 
 /**
+ * Whether a payment in this money can be made for a host in this country: US dollars everywhere, another money
+ * only where it is the country's own. Asked before the fee of such a payment is looked up, which refuses the pair
+ * (Tom's call was in Australian dollars and he has moved to London since: plans/182, part 11 settles that).
+ */
+export function canBePaidIn(hostCountry: string | null | undefined, currency: string): boolean {
+  return currency === "usd" || ownCurrencyOf(hostCountry) === currency;
+}
+
+/**
  * Stripe's part for a payment in a host's name, by her country and the money of the payment: the list above for
  * her own money, the list with the exchange in it for US dollars. Null for a country of Connect's way in US
  * dollars. A pair that has no fee list (Australian dollars for a host in London) is refused: a payment is never

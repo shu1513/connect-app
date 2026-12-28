@@ -14,13 +14,14 @@ import { stoppedSentence } from "@/lib/disputes/stopped-words";
 import { db, schema } from "@/db";
 import { lockPeople } from "@/lib/membership/join";
 import { CARD_STEP_MS } from "@/lib/membership/rules";
+import { asPriceCurrency } from "@/lib/payments/pricing";
 import { isId } from "@/lib/projects/projects";
 import { writeDownPayment } from "./charge";
 import { CONTRIBUTION_REFUSALS as NO } from "./contribution-refusals";
 import { lockPair, lockSwitchForWriting } from "./locks";
 import { ContributionError } from "./rules";
-import { NO_TIP, reachesHost, readTip, refusal, TIP_WORDING_VERSION, whyNoTip } from "./tip-rules";
-import { tipFacts, tipTermsOfHost } from "./tips";
+import { NO_TIP, reachesHost, readTip, refusal, tipWordingVersion, whyNoTip } from "./tip-rules";
+import { termsFollowCard, tipFacts, tipTermsOfHost } from "./tips";
 
 // What the start of a tip is refused with, beside what the tip's rules refuse with (./tip-refusals.ts), is written
 // in ./contribution-refusals.ts (plans/171, part 4, piece 4k): each refusal knows its sentence, so the page that
@@ -54,7 +55,8 @@ export async function startTip(input: { customerId: string; callId: string; amou
   const requestKey = input.requestKey.toLowerCase();
   // Looked up first, without a lock. The two people come from the call and the login, never from the form;
   // someone else's call and one that does not exist look the same.
-  const [seen] = await db.select({ hostId: schema.calls.hostId, customerId: schema.calls.customerId }).from(schema.calls).where(eq(schema.calls.id, callId));
+  // (A call's money never changes, so it is read here: a tip is in the money of its call, plans/182, part 8.)
+  const [seen] = await db.select({ hostId: schema.calls.hostId, customerId: schema.calls.customerId, currency: schema.calls.currency }).from(schema.calls).where(eq(schema.calls.id, callId));
   if (!seen || seen.customerId !== customerId) throw new ContributionError(NO_TIP);
   try {
     return await db.transaction(async (tx) => {
@@ -67,9 +69,14 @@ export async function startTip(input: { customerId: string; callId: string; amou
       // The card cost of the host's country, whether the card is charged in the host's own name (plans/78, part 4),
       // and the account it is charged for. Read here, with her page's line held: a host can move to another country
       // (plan 83), and the move waits for this line, so the tip is written for the place she is in at this moment.
-      const { terms, sellerCountry, sellerAccountId } = await tipTermsOfHost(tx, seen.hostId);
-      // What the customer pays is the tip as typed; what reaches the host is that less the payment fee.
-      const amountCents = readTip(input.amount);
+      // (A host who has moved to a country where the call's money cannot be charged in her name: no tip, said as
+      // every tip that cannot be given. Her fee's look-up says so itself, by the one look it takes at where she is.)
+      const own = await tipTermsOfHost(tx, seen.hostId, asPriceCurrency(seen.currency));
+      if (!own) throw new ContributionError(NO_TIP);
+      const { terms, nearCardBps, sellerCountry, sellerAccountId, currency } = own;
+      // What the customer pays is the tip as typed; what reaches the host is that less the payment fee. (Where the
+      // fee follows the card, this is what reaches her with a card from her own country, until the card is known.)
+      const amountCents = readTip(input.amount, currency);
       const tipCents = reachesHost(amountCents, terms);
 
       // The same press, sent twice: the first tip, but only if it is this customer's tip for this very call.
@@ -81,10 +88,14 @@ export async function startTip(input: { customerId: string; callId: string; amou
         return { contributionId: before.id, paymentId: first.id };
       }
 
-      if (input.wordingVersion !== TIP_WORDING_VERSION) throw new ContributionError(STALE_WORDING);
+      // Where the fee follows the card (plans/182, decision 12) the page said no amount for the host: that is said
+      // at the card step. Its wording has a version of its own, so a page drawn before a change is still refused.
+      const byCard = termsFollowCard({ terms, nearCardBps });
+      const wording = tipWordingVersion(byCard);
+      if (input.wordingVersion !== wording) throw new ContributionError(STALE_WORDING);
       // The website's form always sends what its page said (a form without it is refused: Astra's check of the code);
       // only a check script that starts a tip without a page leaves it out.
-      if (input.reaches !== undefined && input.reaches !== String(tipCents)) throw new ContributionError(STALE_SHARE);
+      if (!byCard && input.reaches !== undefined && input.reaches !== String(tipCents)) throw new ContributionError(STALE_SHARE);
       // The pair: a block that is being saved at this very moment holds this lock while it ends what is between
       // the two, so it is either seen below or it sees this tip. Two tips for one call started at the same moment
       // also come through here one after the other.
@@ -102,9 +113,9 @@ export async function startTip(input: { customerId: string; callId: string; amou
         throw known ? new ContributionError(known.sentence, known.values) : new ContributionError(stopped);
       }
 
-      const [tip] = await tx.insert(schema.contributions).values({ callId, hostId: call.hostId, contributorId: customerId, kind: "tip", amountCents, tipCents, requestKey }).returning();
-      await tx.insert(schema.contributionAgreements).values({ contributionId: tip.id, version: TIP_WORDING_VERSION, kind: "tip", amountCents, agreedAt: now });
-      const payment = await writeDownPayment(tx, tip, { number: 1, originKey: `first:${tip.id}`, cardStepExpiresAt: new Date(now.getTime() + CARD_STEP_MS), terms, sellerCountry, sellerAccountId }, now);
+      const [tip] = await tx.insert(schema.contributions).values({ callId, hostId: call.hostId, contributorId: customerId, kind: "tip", amountCents, currency, tipCents, requestKey }).returning();
+      await tx.insert(schema.contributionAgreements).values({ contributionId: tip.id, version: wording, kind: "tip", amountCents, currency, agreedAt: now });
+      const payment = await writeDownPayment(tx, tip, { number: 1, originKey: `first:${tip.id}`, cardStepExpiresAt: new Date(now.getTime() + CARD_STEP_MS), terms, nearCardBps, sellerCountry, sellerAccountId }, now);
       return { contributionId: tip.id, paymentId: payment.id };
     });
   } catch (error) {

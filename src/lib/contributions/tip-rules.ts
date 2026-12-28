@@ -12,6 +12,7 @@
  * step) and ./tip-refusals.ts (what a tip is refused with). A function that says one takes the reader's words
  * (`said`); without them it says English. The tip's own pages hand theirs in too (part 4 of that plan, piece 4k).
  */
+import { hostWayFeeCents } from "@/lib/payments/pay-way";
 import { splitCharge, type FeeTerms } from "@/lib/payments/pricing";
 import type { RateState } from "@/lib/ratings/rules";
 import { ContributionError, readSum } from "./rules";
@@ -129,8 +130,11 @@ export function cardPaidCents(receipts: Array<{ payment: { kind: string; status:
   return cents;
 }
 
-/** A sum of money with its cents and with commas: "$1,250.00". */
-export const withCommas = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
+/** A sum of money with its cents and with commas: "$1,250.00", and in another money "A$1,250.00". */
+export const withCommas = (cents: number, currency: string = "usd") => moneyText(cents, currency);
+
+/** A limit in whole units, as money is written: "$2", "$500", and in another money "A$2". */
+export const wholeMoney = (cents: number, currency: string = "usd") => moneyText(cents, currency).replace(/\.00$/, "");
 
 /**
  * What the box says before the card step of a tip of $100.00 or more (plans/118, decision 8), or null for a smaller
@@ -140,21 +144,47 @@ export const withCommas = (cents: number) => `$${(cents / 100).toLocaleString("e
  * `hostName`: her name, or, for a host who cannot be named, a function that gives "your host" in the language it
  * is asked for (`NameIn`, src/lib/home/person-words.ts): it is said in this sentence's own language.
  */
-export const sureWords = (tipCents: number, hostName: NameIn, said: Pick<TipSaid, "tip" | "language"> = ENGLISH_TIP): string | null =>
-  tipCents >= TIP.sureFromCents ? say(said.tip.sure, { host: nameIn(hostName, said.tip.sure, TIP_WORDS.sure, said.language), amount: withCommas(tipCents) }, said.language) : null;
+export const sureWords = (tipCents: number, hostName: NameIn, said: Pick<TipSaid, "tip" | "language"> = ENGLISH_TIP, currency: string = "usd"): string | null =>
+  tipCents >= TIP.sureFromCents ? say(said.tip.sure, { host: nameIn(hostName, said.tip.sure, TIP_WORDS.sure, said.language), amount: withCommas(tipCents, currency) }, said.language) : null;
 
 /**
  * Reads a tip typed in dollars and cents ("5", "7.50") and gives it back in cents, or refuses it in
  * words for the person. Its own reader: the smallest contribution stays $5, the smallest tip is $2, and the
  * largest tip is $500. The refusals say "amount", not "tip", as the box that invites does (23 December 2026).
+ *
+ * The same numbers in the money of the tip, which is the money of its call (plans/182, part 8): A$2 and A$500.
  */
-export function readTip(typed: string): number {
+export function readTip(typed: string, currency: string = "usd"): number {
   // Each refusal knows its sentence (./tip-refusals.ts), so that a page can say it in the reader's language.
-  const tooLarge = () => new ContributionError(TIP_REFUSALS.largest, { amount: `$${MAX_TIP_CENTS / 100}` });
+  const tooLarge = () => new ContributionError(TIP_REFUSALS.largest, { amount: wholeMoney(MAX_TIP_CENTS, currency) });
   const tip = readSum(typed, tooLarge);
-  if (tip < TIP.minCents) throw new ContributionError(TIP_REFUSALS.smallest, { amount: `$${TIP.minCents / 100}` });
+  if (tip < TIP.minCents) throw new ContributionError(TIP_REFUSALS.smallest, { amount: wholeMoney(TIP.minCents, currency) });
   if (tip > MAX_TIP_CENTS) throw tooLarge();
   return tip;
+}
+
+/**
+ * Whether what reaches the host of a tip is written down for good. Always, for a tip with one rate. For a tip whose
+ * fee follows the card (plans/182, decision 12; `feeFollowsCard` in charge.ts says which): once a hold was ACCEPTED,
+ * which is when the card's fee is written. A hold that was refused (it came too late, say) writes nothing, so a
+ * page must not show the amount from before the card was known.
+ */
+export function tipShareKnown(payment: { holdExpiresAt: Date | null }, followsCard: boolean): boolean {
+  return !followsCard || payment.holdExpiresAt !== null;
+}
+
+/**
+ * What reaches the host of a tip, or null while that is not known. For a tip whose fee follows the card it is read
+ * from the tip's payment ALONE (its amount, its terms and the card's country, by the rule the money is split with
+ * when it is taken), never from the tip's own line beside it: a page reads the two one after the other, and a hold
+ * that is accepted in between would pair the amount from before the card with the hold. For every other tip it is
+ * what was written when the tip started.
+ */
+export function tipReachesHost(tip: { tipCents: number | null; amountCents: number }, payment: Parameters<typeof hostWayFeeCents>[0] & { amountCents: number; holdExpiresAt: Date | null }): number | null {
+  const followsCard = payment.feeForeignCardBps > 0 || (payment.feeNearCardBps ?? 0) > 0;
+  if (!followsCard) return tip.tipCents ?? tip.amountCents;
+  if (!tipShareKnown(payment, true)) return null;
+  return payment.amountCents - hostWayFeeCents(payment, payment.amountCents);
 }
 
 /** Everything that decides whether the customer of a call may give a tip for it right now (decision 1). */
@@ -248,6 +278,25 @@ export function callDay(person: { timeZone: string | null }, startsAt: Date, lan
 export const TIP_WORDING_VERSION = "2026-12-11";
 
 /**
+ * The wording of a tip whose payment processing fee follows the card that pays it (plans/182, decision 12): the
+ * sentences `feeByCard` and `takesNoFee` in place of the two about the fee, and `onCard` at the card step.
+ */
+export const TIP_WORDING_BY_CARD = "2026-12-27";
+
+/** The version a person agrees to: by whether the fee of their tip follows the card. */
+export const tipWordingVersion = (byCard: boolean): string => (byCard ? TIP_WORDING_BY_CARD : TIP_WORDING_VERSION);
+
+/**
+ * The line of the card step once the card is known (plans/182, decision 12): "Maya receives $9.41. Creator Blvd
+ * takes no fee: the $0.59 is the payment processing fee." `feeCents` is the fee of the very card, as the money is
+ * split when it is taken.
+ */
+export function onCardWords(input: { paidCents: number; feeCents: number; currency: string; hostName: NameIn }, said: TipTermsSaid = ENGLISH_TIP_TERMS): string {
+  const { terms: words, language } = said;
+  return say(words.onCard, { host: nameIn(input.hostName, words.onCard, TIP_TERMS_WORDS.onCard, language), reaches: moneyText(input.paidCents - input.feeCents, input.currency), app: APP_NAME, fee: moneyText(input.feeCents, input.currency) }, language);
+}
+
+/**
  * Whether a tip's terms are the usual ones. The other kind is a host in one of the six countries who is paid in her
  * own name (plans/78, part 4): there the fee is Stripe's price in her country for a card from another country,
  * whatever the card, and with a card from her own country Connect keeps the few cents Stripe charges less. So the
@@ -259,8 +308,6 @@ export const usualTerms = (terms: FeeTerms | undefined): boolean => terms === un
 export const feeWords = (terms: FeeTerms | undefined, said: TipTermsSaid = ENGLISH_TIP_TERMS): string =>
   usualTerms(terms) ? say(said.terms.keepsNothing, { app: APP_NAME }, said.language) : said.terms.stripePrice;
 
-const money = moneyText;
-
 /**
  * `said`: the reader's words, as the summary page hands them in. Without them English.
  *
@@ -268,18 +315,21 @@ const money = moneyText;
  * (`hostName` as a function, `NameIn`) are said in English while the sentence they stand in still waits for its
  * translation, so nobody reads "A payment fee of 45 Cent comes out of it".
  */
-export function tipSentences(input: { tipCents: number; hostName: NameIn; callOn: string; terms?: FeeTerms }, said: TipTermsSaid = ENGLISH_TIP_TERMS): string[] {
+export function tipSentences(input: { tipCents: number; hostName: NameIn; callOn: string; terms?: FeeTerms; /** The fee follows the card (plans/182, decision 12): what the host receives is said at the card step. */ byCard?: boolean; /** The money of the tip. Left out, US dollars. */ currency?: string }, said: TipTermsSaid = ENGLISH_TIP_TERMS): string[] {
   // `tipCents` is the tip as the customer gives it: what they pay.
   const { tipCents, hostName, callOn, terms } = input;
   const { terms: words, language } = said;
+  const money = (cents: number) => moneyText(cents, input.currency ?? "usd");
   // A fee under a dollar is written in cents: "45 cents". It stands inside the sentence about the fee.
   const feeIn = sentenceLanguage(words.feeOut, TIP_TERMS_WORDS.feeOut, language);
   const cents = (amount: number) => (amount >= 100 ? money(amount) : feeIn === language ? say(words.cents, { cents: amount }, language) : say(TIP_TERMS_WORDS.cents, { cents: amount }, ENGLISH));
-  const host = (sentence: "pay" | "feeOut" | "givingBack") => nameIn(hostName, words[sentence], TIP_TERMS_WORDS[sentence], language);
+  const host = (sentence: "pay" | "feeOut" | "feeByCard" | "givingBack") => nameIn(hostName, words[sentence], TIP_TERMS_WORDS[sentence], language);
   return [
     say(words.pay, { amount: money(tipCents), host: host("pay"), day: callOn }, language),
     // Two sentences of one paragraph: the fee and what the host receives, then what the fee is.
-    say(words.row, { before: say(words.feeOut, { fee: cents(feeFor(tipCents, terms)), host: host("feeOut"), reaches: money(reachesHost(tipCents, terms)) }, language), next: feeWords(terms, said) }, language),
+    input.byCard
+      ? say(words.row, { before: say(words.feeByCard, { host: host("feeByCard") }, language), next: say(words.takesNoFee, { app: APP_NAME }, language) }, language)
+      : say(words.row, { before: say(words.feeOut, { fee: cents(feeFor(tipCents, terms)), host: host("feeOut"), reaches: money(reachesHost(tipCents, terms)) }, language), next: feeWords(terms, said) }, language),
     words.held,
     words.bank,
     words.whatItIs,

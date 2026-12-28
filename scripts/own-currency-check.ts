@@ -374,12 +374,109 @@ async function main() {
         // (A check renews nothing: the hold is let go again, and once more in the clean-up, whatever happened here.)
         if (next) await C.abandonMonth(next.id, "ending", new Date(endOfMonth.getTime() + 2 * MIN));
       }
+
+      console.log("\n10. A tip after a call in Tom's money: the fee of the very card (part 8; Stripe's test mode)");
+      if (sams && mias) {
+        const T = await import("../src/lib/contributions/tip-start");
+        const S = await import("../src/lib/contributions/start");
+        const CH = await import("../src/lib/contributions/charge");
+        const { tipFeeOnCard } = await import("../src/lib/contributions/tip-card");
+        const { onCardWords, TIP_WORDING_BY_CARD, TIP_WORDING_VERSION } = await import("../src/lib/contributions/tip-rules");
+        const { tipTermsOfHost, termsFollowCard } = await import("../src/lib/contributions/tips");
+        const tipPays = schema.contributionPayments;
+        const tipPay = async (id: string) => (await db.select().from(tipPays).where(eq(tipPays.id, id)))[0];
+        const refused = (promise: Promise<unknown>) => promise.then(() => "not refused", (error: unknown) => String((error as Error).message));
+        // A tip is for a call that has taken place: both calls of section 8 stand two days back, with both people there.
+        for (const [callId, customerId] of [[sams.callId, sam], [mias.callId, mia]] as const) {
+          const startsAt = new Date(Date.now() - 2 * DAY);
+          await db.update(schema.calls).set({ startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), closedAt: new Date(startsAt.getTime() + 31 * MIN) }).where(eq(schema.calls.id, callId));
+          await db.delete(schema.attendanceEvents).where(eq(schema.attendanceEvents.callId, callId));
+          for (const person of [tom, customerId]) {
+            const event = (type: string, seconds: number) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId, type, roomSessionId: "RM_owncurrency", participantIdentity: person, participantSessionId: `PA_${person.slice(-6)}_${callId.slice(0, 6)}`, providerTime: new Date(startsAt.getTime() + seconds * 1000), payload: "{}" });
+            await db.insert(schema.attendanceEvents).values([event("participant_joined", 0), event("participant_left", 1800)]);
+          }
+        }
+        const tipTerms = (await tipTermsOfHost(db, tom, "aud"))!;
+        check(
+          "a tip for Tom in Australian dollars goes by the card: Stripe's 1.65% and 30 cents, 1.85% more for a card from elsewhere, and nothing of Connect's",
+          termsFollowCard(tipTerms) && tipTerms.terms.percentBps === 165 && tipTerms.terms.fixedCents === 30 && tipTerms.terms.foreignCardBps === 185 && tipTerms.sellerCountry === "AU" && tipTerms.sellerAccountId === account.id && tipTerms.currency === "aud",
+          tipTerms,
+        );
+        check("a tip in US dollars keeps its one rate while the founder's switch for it is closed", !(await switches()).tipCardFee && !termsFollowCard((await tipTermsOfHost(db, tom, "usd"))!));
+        check("a page with the older wording cannot start such a tip", /wording of this page has changed/.test(await refused(T.startTip({ customerId: sam, callId: sams.callId, amount: "10", requestKey: randomUUID(), wordingVersion: TIP_WORDING_VERSION, now: new Date() }))));
+        check("a tip under A$2 is refused, and the refusal names the limit in Tom's money", /A\$2/.test(await refused(T.startTip({ customerId: sam, callId: sams.callId, amount: "1", requestKey: randomUUID(), wordingVersion: TIP_WORDING_BY_CARD, now: new Date() }))));
+
+        /** One tip of A$10.00 from its start to the taking of its money, paid with one of Stripe's test cards. */
+        const tip = async (who: string, customerId: string, callId: string, card: string, from: string, wanted: { fee: number }) => {
+          const started = await T.startTip({ customerId, callId, amount: "10", requestKey: randomUUID(), wordingVersion: TIP_WORDING_BY_CARD, now: new Date() });
+          const [written] = await db.select().from(schema.contributions).where(eq(schema.contributions.id, started.contributionId));
+          const [agreed] = await db.select().from(schema.contributionAgreements).where(eq(schema.contributionAgreements.contributionId, started.contributionId));
+          const waiting = await tipPay(started.paymentId);
+          check(`${who}: the tip, what was agreed and its payment are A$10.00 in Australian dollars, with the wording that goes by the card`, written.currency === "aud" && written.amountCents === 1000 && agreed.currency === "aud" && agreed.version === TIP_WORDING_BY_CARD && waiting.currency === "aud" && waiting.amountCents === 1000, { tip: written.currency, agreed: agreed.currency, version: agreed.version, payment: waiting.currency });
+          check(`${who}: the payment is in Tom's name, with Stripe's own price list and nothing of Connect's`, waiting.sellerCountry === "AU" && waiting.sellerAccountId === account.id && waiting.feePercentBps === 165 && waiting.feeFixedCents === 30 && waiting.feeForeignCardBps === 185 && waiting.feeNearCardBps === null, { seller: waiting.sellerCountry, percent: waiting.feePercentBps, fixed: waiting.feeFixedCents, foreign: waiting.feeForeignCardBps });
+          await S.payNow({ paymentId: started.paymentId, contributorId: customerId });
+          const intentId = (await tipPay(started.paymentId)).stripePaymentIntentId!;
+          const asked = await stripe().paymentIntents.retrieve(intentId);
+          const seller = typeof asked.on_behalf_of === "string" ? asked.on_behalf_of : asked.on_behalf_of?.id;
+          check(`${who}: Stripe is asked for A$10.00 in Australian dollars, with Tom's account as the seller`, asked.currency === "aud" && asked.amount === 1000 && asked.capture_method === "manual" && seller === account.id, { currency: asked.currency, amount: asked.amount, seller });
+          // The card step: the card is typed and read before anything is confirmed (a "confirmation token", as the
+          // card form makes one), and the page says what Tom receives with that very card.
+          const token = await stripe().testHelpers.confirmationTokens.create({ payment_method: card, return_url: "https://example.com/return" });
+          const onCard = await tipFeeOnCard(await tipPay(started.paymentId), token.id);
+          const line = onCardWords({ paidCents: 1000, feeCents: onCard.feeCents, currency: "aud", hostName: "Tom" });
+          const fee = `A$${(wanted.fee / 100).toFixed(2)}`;
+          const reaches = `A$${((1000 - wanted.fee) / 100).toFixed(2)}`;
+          check(`${who}: before the last press the card is known to be from ${from}, and the card step says "${`Tom receives ${reaches}.`}" and that the ${fee} is the payment processing fee`, onCard.cardCountry === from && onCard.feeCents === wanted.fee && line === `Tom receives ${reaches}. Creator Blvd takes no fee: the ${fee} is the payment processing fee.`, { country: onCard.cardCountry, fee: onCard.feeCents, line });
+          // The last press: the very card that was read, on the payment the app made.
+          await stripe().paymentIntents.confirm(intentId, { confirmation_token: token.id });
+          const held = await CH.syncPayment(started.paymentId, new Date());
+          const [known] = await db.select().from(schema.contributions).where(eq(schema.contributions.id, started.contributionId));
+          check(`${who}: the tip is held, the card's country is written down, and what Tom receives is now written to the cent: ${reaches}`, held.status === "held" && held.cardCountry === from && known.tipCents === 1000 - wanted.fee, { status: held.status, country: held.cardCountry, reaches: known.tipCents });
+          // The two emails of the hold say that same amount, in Tom's money (the one to Tom, and the one to the customer).
+          const mails = await db.select({ to: schema.emailOutbox.to, text: schema.emailOutbox.body }).from(schema.emailOutbox).where(like(schema.emailOutbox.dedupeKey, `%${started.paymentId}%`));
+          const toTom = (await db.select({ text: schema.emailOutbox.body }).from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, `${tom}@example.test`), like(schema.emailOutbox.dedupeKey, `tip-new:%${callId}%`))))[0];
+          check(`${who}: Tom's email says the fee of ${fee} and that ${reaches} is his, and the customer's email says the same two amounts`, Boolean(toTom?.text.includes(fee) && toTom.text.includes(reaches) && !/(^|[^A])\$\d/.test(toTom.text)) && mails.some((mail) => mail.to === `${customerId}@example.test` && mail.text.includes(fee) && mail.text.includes(reaches) && !/(^|[^A])\$\d/.test(mail.text)), { tom: toTom?.text.slice(0, 260), others: mails.map((mail) => mail.text.slice(0, 200)) });
+          const taken = await CH.takePayment(started.paymentId, held.takeAt!);
+          const [share] = await db.select().from(schema.payments).where(eq(schema.payments.contributionPaymentId, started.paymentId));
+          check(`${who}: the money is taken; of the A$10.00 the fee is ${fee} and Tom's share ${reaches}, written in Australian dollars`, taken.status === "taken" && taken.takenCents === 1000 && share?.currency === "aud" && share.chargedCents === 1000 && share.originalFeeCents === wanted.fee && share.originalHostShareCents === 1000 - wanted.fee && share.sellerAccountId === account.id, { status: taken.status, taken: taken.takenCents, currency: share?.currency, fee: share?.originalFeeCents, share: share?.originalHostShareCents });
+          const lines = share ? await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.paymentId, share.id)) : [];
+          check(`${who}: Tom's share stands in the books in Australian dollars`, lines.length > 0 && lines.every((one) => one.currency === "aud") && lines.find((one) => one.kind === "host_share")?.amountCents === 1000 - wanted.fee, lines);
+          const paidLines = await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.contributionPaymentId, started.paymentId));
+          check(`${who}: what the customer paid stands in the books as A$10.00, in Australian dollars`, paidLines.some((one) => one.kind === "customer_charge" && one.amountCents === 1000 && one.currency === "aud") && paidLines.every((one) => one.currency === "aud"), paidLines);
+          const charge = await stripe().charges.retrieve(taken.stripeChargeId!, { expand: ["application_fee", "balance_transaction", "transfer"] });
+          const given = charge.application_fee && typeof charge.application_fee === "object" ? charge.application_fee : null;
+          const atConnect = charge.balance_transaction && typeof charge.balance_transaction === "object" ? charge.balance_transaction : null;
+          const transfer = charge.transfer && typeof charge.transfer === "object" ? charge.transfer : null;
+          const goesTo = typeof transfer?.destination === "string" ? transfer.destination : transfer?.destination?.id;
+          check(`${who}: Stripe took A$10.00 in Australian dollars into Tom's own account and gave Connect exactly ${fee}`, charge.currency === "aud" && charge.amount_captured === 1000 && given?.amount === wanted.fee && given.currency === "aud" && goesTo === account.id, { currency: charge.currency, captured: charge.amount_captured, fee: given?.amount, goesTo });
+          // Stripe's own part is the whole fee, with no exchange: nothing of the tip stays with Connect, and Connect pays nothing towards it.
+          check(`${who}: Stripe's own part is that same ${fee}, with no exchange: Connect keeps nothing of the tip and pays nothing for it`, atConnect?.currency === "aud" && atConnect.exchange_rate === null && atConnect.fee === wanted.fee, { currency: atConnect?.currency, rate: atConnect?.exchange_rate, stripes: atConnect?.fee, given: given?.amount });
+        };
+        // Sam's card is from Australia: 1.65% of A$10.00 and 30 cents, A$0.47. Mia's is from the United States: 3.5% and 30 cents, A$0.65.
+        await tip("Sam, a card from Australia", sam, sams.callId, "pm_card_au", "AU", { fee: 47 });
+        await tip("Mia, a card from the United States", mia, mias.callId, "pm_card_visa", "US", { fee: 65 });
+      }
     } finally {
       await setSwitches({ ownCurrency: before.ownCurrency, ownCurrencyHosts: before.ownCurrencyHosts, memberships: before.memberships, membershipsHosts: before.membershipsHosts }).catch((error) => console.error("could not put the switch back", error));
       const after = await switches();
       check("afterwards the founder's switches are as they were", after.ownCurrency === before.ownCurrency && after.ownCurrencyHosts.join(",") === before.ownCurrencyHosts.join(",") && after.memberships === before.memberships && after.membershipsHosts.join(",") === before.membershipsHosts.join(","));
-      // Nothing stays held on a test card: every month of this run that is still to pay or held is let go at Stripe.
+      // Nothing stays held on a test card: every month and every tip of this run that is still to pay or held is let go at Stripe.
       if (ids.length > 0) {
+        const openTips = await db
+          .select({ id: schema.contributionPayments.id, intent: schema.contributionPayments.stripePaymentIntentId })
+          .from(schema.contributionPayments)
+          .innerJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
+          .where(inArray(schema.contributions.hostId, ids));
+        for (const one of openTips) {
+          if (!one.intent) continue;
+          // (One payment Stripe cannot be asked about must not stop the clean-up of the others.)
+          const left = await (async () => {
+            const at = await stripe().paymentIntents.retrieve(one.intent!);
+            if (at.status !== "succeeded" && at.status !== "canceled") await stripe().paymentIntents.cancel(one.intent!).catch(() => undefined);
+            return (await stripe().paymentIntents.retrieve(one.intent!)).status;
+          })().catch((error) => `not known: ${error instanceof Error ? error.message.slice(0, 120) : "an error"}`);
+          check(`clean-up: nothing stays held for tip payment ${one.id.slice(0, 8)}`, left === "canceled" || left === "succeeded", left);
+        }
         const open = await db
           .select({ id: schema.membershipMonths.id, intent: schema.membershipMonths.stripePaymentIntentId, status: schema.membershipMonths.status })
           .from(schema.membershipMonths)
@@ -414,6 +511,27 @@ async function main() {
             await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.monthId, monthIds));
             await tx.delete(schema.membershipRefunds).where(inArray(schema.membershipRefunds.monthId, monthIds));
             if (ofMonths.length > 0) await tx.delete(schema.payments).where(inArray(schema.payments.id, ofMonths));
+          }
+          // The tips of this run: the host's share under each payment and its lines, then the payments, what was agreed, and the tips.
+          const tips = (await tx.select({ id: schema.contributions.id }).from(schema.contributions).where(inArray(schema.contributions.hostId, ids))).map((one) => one.id);
+          const tipPayments = tips.length > 0 ? (await tx.select({ id: schema.contributionPayments.id }).from(schema.contributionPayments).where(inArray(schema.contributionPayments.contributionId, tips))).map((one) => one.id) : [];
+          if (tipPayments.length > 0) {
+            const shares = (await tx.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.contributionPaymentId, tipPayments))).map((one) => one.id);
+            if (shares.length > 0) {
+              await tx.delete(schema.collectionItems).where(inArray(schema.collectionItems.paymentId, shares));
+              await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.paymentId, shares));
+              await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.paymentId, shares));
+              await tx.delete(schema.payments).where(inArray(schema.payments.id, shares));
+            }
+            await tx.delete(schema.ledgerEntries).where(inArray(schema.ledgerEntries.contributionPaymentId, tipPayments));
+            await tx.delete(schema.moneyOperations).where(inArray(schema.moneyOperations.contributionPaymentId, tipPayments));
+            await tx.delete(schema.contributionRefunds).where(inArray(schema.contributionRefunds.contributionPaymentId, tipPayments));
+            await tx.delete(schema.contributionPayments).where(inArray(schema.contributionPayments.id, tipPayments));
+          }
+          if (tips.length > 0) {
+            await tx.delete(schema.contributionCards).where(inArray(schema.contributionCards.contributionId, tips));
+            await tx.delete(schema.contributionAgreements).where(inArray(schema.contributionAgreements.contributionId, tips));
+            await tx.delete(schema.contributions).where(inArray(schema.contributions.id, tips));
           }
           const calls = (await tx.select({ id: schema.calls.id }).from(schema.calls).where(inArray(schema.calls.hostId, ids))).map((one) => one.id);
           const pays = calls.length > 0 ? (await tx.select({ id: schema.payments.id }).from(schema.payments).where(inArray(schema.payments.callId, calls))).map((one) => one.id) : [];

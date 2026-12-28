@@ -291,7 +291,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           fewer, `whyNoTip`). Somebody who has not rated gets a small link in its place, which opens the same box.
           Never beside the project's box (plans/44, decision 3): asked of the box this page really drew, should the
           project end between the two reads. */}
-      {tips.ask && !ask && (rating?.mine != null || query.tip === "1") && <TipAsk callId={call.id} hostName={otherName} callCents={cardPaidCents(receipts)} said={tipWords} />}
+      {tips.ask && !ask && (rating?.mine != null || query.tip === "1") && <TipAsk callId={call.id} hostName={otherName} callCents={cardPaidCents(receipts)} currency={call.currency} byCard={tips.byCard} said={tipWords} />}
       {tips.ask && !ask && rating?.mine == null && query.tip !== "1" && (
         <p className="mt-2 text-sm" data-tip-link>
           <Link href={`/calls/${call.id}/results?tip=1`} scroll={false} className="inline-flex min-h-11 items-center underline underline-offset-2 opacity-70">

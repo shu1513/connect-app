@@ -7,6 +7,7 @@ import { LocalTime } from "@/components/local-time";
 import { AdminFrame } from "../admin-frame";
 import { readNotice } from "@/lib/notice";
 import type { ProjectPicture } from "@/db/schema";
+import { tipReachesHost } from "@/lib/contributions/tip-rules";
 import { ATTENTION, forFounder, projectPaymentsForFounder, stateOf, tipPaymentsForFounder, type FounderRow } from "@/lib/contributions/views";
 import { formatMoney } from "@/lib/payments/access";
 import { currentSplit } from "@/lib/payments/actions";
@@ -502,22 +503,29 @@ function ContributionRow({ row, master }: { row: FounderRow; master: boolean }) 
   const { payment, contribution, share } = row;
   const state = stateOf(payment);
   const sent = share?.transferStatus === "sent";
+  // Every amount of this row is in the payment's own money: a tip's is the money of its call (plans/182, part 8); a contribution to a project is in US dollars.
+  const money = (cents: number) => formatMoney(cents, payment.currency);
+  // What reaches the host of a tip: read from the payment alone, and not known before a hold was accepted where the fee follows the card.
+  const reaches = contribution.kind === "tip" ? tipReachesHost(contribution, payment) : null;
+  // The line of the 30-day rule is 1,000 of each money by itself (plans/182, part 8).
+  const overLine = payment.currency === "usd" ? "$1,000" : "1,000";
   // What her share would lose if everything that can still be refunded were, and never more than was sent to her
   // (the collection charge came off it): the most she can come to owe for it.
   const wasSent = share?.transferCents ?? 0;
   const owesAtMost =
     share && share.chargedCents !== null && share.originalHostShareCents !== null
-      ? formatMoney(Math.min(wasSent, Math.max(0, currentSplit(share).hostShareCents - splitAfterRefunds({ chargeCents: share.chargedCents, refundedCents: Math.min(share.chargedCents, share.refundedCents + row.refundableCents), originalHostShareCents: share.originalHostShareCents }).hostShareCents)))
-      : formatMoney(0);
+      ? money(Math.min(wasSent, Math.max(0, currentSplit(share).hostShareCents - splitAfterRefunds({ chargeCents: share.chargedCents, refundedCents: Math.min(share.chargedCents, share.refundedCents + row.refundableCents), originalHostShareCents: share.originalHostShareCents }).hostShareCents)))
+      : money(0);
   // The most this member of staff gives back of it: for support nothing once her share was sent, and up to $100 of one payment (levels.ts).
   const mine = master ? row.refundableCents : sent ? 0 : Math.min(row.refundableCents, supportRefundLeftCents(payment.refundedCents + row.refundUnderWayCents));
   return (
     <li className="rounded border border-neutral-400 p-3" data-payment={state}>
       <p>
-        <strong>{formatMoney(payment.amountCents)}</strong> from {row.contributorName} to {row.hostName},{" "}
+        <strong>{money(payment.amountCents)}</strong> from {row.contributorName} to {row.hostName},{" "}
         {contribution.kind === "tip" ? (
           <>
-            a tip ({formatMoney(contribution.tipCents ?? payment.amountCents)} of it for the host) for{" "}
+            {/* What is the host's of a tip whose fee follows the card is not known before its card is (plans/182, decision 12). */}
+            a tip{reaches === null ? "" : ` (${money(reaches)} of it for the host)`} for{" "}
             {contribution.callId ? (
               <Link href={`/calls/${contribution.callId}/results`} className="underline underline-offset-2">
                 a call
@@ -557,7 +565,7 @@ function ContributionRow({ row, master }: { row: FounderRow; master: boolean }) 
         )}
       </p>
       {payment.problem && <p className="mt-1 text-red-700">Problem: {payment.problem}</p>}
-      {payment.thirtyDayMark && <p className="mt-1">{payment.founderHold === "released" ? "It was counted over the $1,000 line; staff released it." : "Counted over the $1,000 line: its share waits 30 days from its taking."}</p>}
+      {payment.thirtyDayMark && <p className="mt-1">{payment.founderHold === "released" ? `It was counted over the ${overLine} line; staff released it.` : `Counted over the ${overLine} line: its share waits 30 days from its taking.`}</p>}
       {(payment.dispute === "open" || payment.dispute === "lost") && <p className="mt-1">The contributor&apos;s bank has disputed this charge ({payment.dispute}). Nothing can be collected or refunded from it.</p>}
       {payment.founderHold !== "none" && (
         <p className="mt-1">
@@ -565,8 +573,8 @@ function ContributionRow({ row, master }: { row: FounderRow; master: boolean }) 
           {payment.founderNote ? `: "${payment.founderNote}"` : ""}.
         </p>
       )}
-      {payment.refundedCents > 0 && <p className="mt-1">{formatMoney(payment.refundedCents)} was paid back.</p>}
-      {row.refundUnderWayCents > 0 && <p className="mt-1">{formatMoney(row.refundUnderWayCents)} is on its way back.</p>}
+      {payment.refundedCents > 0 && <p className="mt-1">{money(payment.refundedCents)} was paid back.</p>}
+      {row.refundUnderWayCents > 0 && <p className="mt-1">{money(row.refundUnderWayCents)} is on its way back.</p>}
 
       {state === "held" && (
         <form action={letGoAsFounderAction} className="mt-2 flex flex-wrap items-end gap-2">

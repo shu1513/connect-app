@@ -87,7 +87,8 @@ export async function recoverContributionOperation(operation: typeof schema.mone
       const payment = mayStill ? await paymentById(paymentId) : undefined;
       if (payment && mayTake(payment, freshNow(now))) {
         asked = true;
-        const outcome = await captureAtStripe(params.intentId, params.amountCents, operation.label);
+        // (With the fee it was written down with, where it has one: the same request under the same label.)
+        const outcome = await captureAtStripe(params.intentId, params.amountCents, operation.label, Number.isInteger(params.applicationFeeCents) ? params.applicationFeeCents : undefined);
         await finishOwnedOperation(operation.id, owner, outcome.stripeId, (locked, tx) => applyTaken(tx, locked, { cents: outcome.result.amountReceived, chargeId: outcome.result.chargeId }, freshNow(now)));
       } else {
         const intent = await stripe().paymentIntents.retrieve(params.intentId);

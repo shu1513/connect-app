@@ -32,10 +32,14 @@ const drawn = (parts: SentencePart[]) => parts.map((part, at) => (typeof part ==
  *
  * `said`: the box's words in the reader's language (plans/171, piece 2p; the area "tip", which only the website
  * reads). The page it leads to is still English (part 4 of that plan).
+ *
+ * `currency`: the money of the call, which is the money of its tip (plans/182, part 8): the same numbers in it.
+ * `byCard`: the fee of the tip follows the card that pays it (decision 12 of that plan): the words beside the
+ * button then name the card step.
  */
-export function TipAsk({ callId, hostName, callCents, said }: { callId: string; hostName: string; callCents: number; said: TipSaid }) {
+export function TipAsk({ callId, hostName, callCents, currency, byCard, said }: { callId: string; hostName: string; callCents: number; currency: string; byCard: boolean; said: TipSaid }) {
   const choices = tipChoices(callCents);
-  const words = askWords(said, hostName);
+  const words = askWords(said, hostName, { currency, byCard });
   return (
     <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-tip-ask>
       <h2 className="text-base font-semibold">{words.title}</h2>
@@ -47,7 +51,7 @@ export function TipAsk({ callId, hostName, callCents, said }: { callId: string; 
             <li key={choice.cents}>
               <label className="inline-flex min-h-9 items-center gap-2">
                 <input type="radio" name="amount" value={(choice.cents / 100).toFixed(2)} defaultChecked={index === Math.min(1, choices.length - 1)} />
-                {choiceWords(said, choice)}
+                {choiceWords(said, choice, currency)}
               </label>
             </li>
           ))}
@@ -86,6 +90,7 @@ export function TipLine({ view, role, otherName, said }: { view: TipView; role: 
     state,
     paidCents: payment.amountCents,
     tipCents,
+    currency: tip.currency,
     takeAt: payment.takeAt ? payment.takeAt.toISOString() : null,
     takenAt: payment.takenAt ? payment.takenAt.toISOString() : null,
     takenCents: payment.takenCents,
@@ -98,7 +103,7 @@ export function TipLine({ view, role, otherName, said }: { view: TipView; role: 
       ? { cents: currentSplit(share).hostShareCents, sent, transferCents: share.transferCents ?? 0, ownAccount: Boolean(share.sellerCountry), payoutFeeCents: share.payoutFeeCents ?? 0, dueAt: share.transferDueAt ? share.transferDueAt.toISOString() : null }
       : null,
   });
-  const steps = hostStepWords(said, { takenCents: payment.takenCents, paidCents: payment.amountCents });
+  const steps = hostStepWords(said, { takenCents: payment.takenCents, paidCents: payment.amountCents, currency: tip.currency });
   return (
     <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-tip={state}>
       <h2 className="text-base font-semibold">{line.title}</h2>

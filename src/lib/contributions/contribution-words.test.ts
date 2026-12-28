@@ -142,6 +142,7 @@ const PINNED_TERMS = {
   leadOnce: "{amount}, once, to <project>{host}'s project</project>. It supports the project; it does not buy a call or any promised reward.",
   leadMonthly: "{amount} every month, to <project>{host}'s project</project>. It supports the project; it does not buy a call or any promised reward.",
   tipLead: "{amount}, once: a tip for <call>your call with {host}</call>. Of it, {reaches} is for {host} and {fee} is the payment fee. It is a thank-you; it does not buy a call or any promised reward.",
+  tipLeadNoCard: "{amount}, once: a tip for <call>your call with {host}</call>. It is a thank-you; it does not buy a call or any promised reward.",
   accountPaused: "This monthly contribution is paused, because one of the two accounts was paused. No new payment is started while it is paused. When that pause is over it carries on by itself, and the months in between are never charged; we write to you when that happens. You can stop it at any time.",
   heldFirst: "<b>{amount}</b> is first only held on your card, and taken three days later (sooner if your bank makes the hold shorter; this page then shows the exact moment). Until it is taken you can cancel it and pay nothing.",
   cardKept: "The card you use here is kept for the monthly payment.",
@@ -195,6 +196,8 @@ const PINNED_TIP_PAGE = {
   title: "A thank-you for {host}",
   chooseOnCall: "{problem} <page>Choose an amount on the call's page.</page>",
   confirm: "Confirm",
+  seeFee: "Continue",
+  feeNotKnown: "We could not read your card just now. Please try again.",
   heading: "My tip for {host}",
   complete: "This tip is complete.",
   ended: "This tip has ended.",
@@ -347,7 +350,8 @@ describe("contributions, the tip's own pages and the diary's news: five areas, t
     expect(AREAS["contribution-refusals"]).toBe(CONTRIBUTION_REFUSALS);
     expect(AREAS["tip-page"]).toBe(TIP_PAGE_WORDS);
     expect(AREAS["diary-news"]).toBe(DIARY_NEWS_WORDS);
-    expect([CONTRIBUTION_WORDS, CONTRIBUTION_TERMS, CONTRIBUTION_REFUSALS, TIP_PAGE_WORDS, DIARY_NEWS_WORDS].map((area) => sentencesOf(area).length)).toEqual([53, 26, 33, 9, 3]);
+    // (Plans/182, decision 12, added three: a tip's lead before its card is known, and the two of its card step.)
+    expect([CONTRIBUTION_WORDS, CONTRIBUTION_TERMS, CONTRIBUTION_REFUSALS, TIP_PAGE_WORDS, DIARY_NEWS_WORDS].map((area) => sentencesOf(area).length)).toEqual([53, 27, 33, 11, 3]);
   });
 
   it("the recorded version of the wording is as it was", () => {
@@ -374,7 +378,9 @@ describe("contributions, the tip's own pages and the diary's news: five areas, t
     // A contribution's terms and a tip's are two agreed wordings, each recorded by its own version: three of their
     // sentences read alike today, and each wording keeps its own.
     // And "Contribute" is two things, the name of a page and a button on the project's diary, which a language may
-    // say differently. Everything else stands once: a membership's card step and card form, a host's list of
+    // say differently. And "Continue" is two buttons: the one under the card of a tip whose fee follows the card
+    // (plans/182, decision 12), which shows the fee and holds nothing, and the one of the sign-in pages.
+    // Everything else stands once: a membership's card step and card form, a host's list of
     // contributions and the link to her diary each said a sentence of these pages first, and it is read from there.
     // A REFUSAL never stands twice (it is looked up by its words).
     expect(found.sort()).toEqual([
@@ -382,6 +388,7 @@ describe("contributions, the tip's own pages and the diary's news: five areas, t
       "contribution-terms.givingBack = tip-terms.givingBack",
       "contribution-terms.heldOnce = tip-terms.held",
       "contribution.newTitle = project-diary.contribute",
+      "tip-page.seeFee = sign-in.goOn",
     ]);
     for (const pair of found) expect(pair).not.toMatch(/-refusals\./);
   });
@@ -509,8 +516,43 @@ describe("the page of a contribution and of a tip (the areas \"contribution\", \
       bankWants: "Your bank wants you to approve this payment.",
       toBank: "Continue to my bank",
       oneMoment: "One moment…",
+      // The two of the card step of a tip whose fee follows the card (plans/182, decision 12).
+      seeFee: "Continue",
+      feeNotKnown: "We could not read your card just now. Please try again.",
     });
     expect(paymentCheckSaid()).toEqual({ checking: "Checking…", checkAgain: "Check again" });
+  });
+
+  it("a tip whose fee follows the card says no amount for the host before its card is known (plans/182, decision 12)", () => {
+    expect(leadParts({ kind: "tip", amountCents: 1000, tipCents: null, hostName: "Maya" })).toEqual(["$10.00, once: a tip for ", { to: "call", text: "your call with Maya" }, ". It is a thank-you; it does not buy a call or any promised reward."]);
+    expect(leadParts({ kind: "tip", amountCents: 1000, tipCents: null, hostName: "Tom", currency: "aud" })).toEqual(["A$10.00, once: a tip for ", { to: "call", text: "your call with Tom" }, ". It is a thank-you; it does not buy a call or any promised reward."]);
+    // Once the hold is placed, what reaches her is known to the cent, and the usual lead says it.
+    expect(readLinked(leadParts({ kind: "tip", amountCents: 1000, tipCents: 953, hostName: "Tom", currency: "aud" }), {})).toBe("A$10.00, once: a tip for your call with Tom. Of it, A$9.53 is for Tom and A$0.47 is the payment fee. It is a thank-you; it does not buy a call or any promised reward.");
+    // A host who cannot be named is called in the language of the sentence, here too.
+    expect(readLinked(leadParts({ kind: "tip", amountCents: 1000, tipCents: null, hostName: () => "the host" }), { call: true })).toBe("$10.00, once: a tip for [your call with the host]. It is a thank-you; it does not buy a call or any promised reward.");
+    // A contribution to a project has no such lead: without an amount for the host it reads as it always did.
+    expect(readLinked(leadParts({ kind: "once", amountCents: 2500, tipCents: null, hostName: "Hana" }), {})).toBe(leadBefore({ kind: "once", amountCents: 2500, tipCents: 2500, hostName: "Hana", linked: false }));
+  });
+
+  it("a tip in Australian dollars reads \"A$\" in every amount of its pages (plans/182, part 8)", () => {
+    expect(strongAmount({ kind: "once", amountCents: 1000, currency: "aud" })).toBe("A$10.00, once");
+    expect(read(cardStepParts({ amountCents: 1000, monthly: false, currency: "aud" }))).toBe(cardStepBefore(1000, false).replace("*$10.00*", "*A$10.00*"));
+    expect(cardStepParts({ amountCents: 1000, monthly: false, currency: "aud" })[0]).toEqual({ bold: "A$10.00" });
+    expect(holdButton(1000, ENGLISH_CONTRIBUTION, "aud")).toBe("Hold A$10.00");
+    expect(paymentTitle({ amountCents: 1000, number: 1, monthly: false, currency: "aud" })).toBe("A$10.00");
+    const facts: PaymentLineFacts = { state: "taken", amountCents: 1000, takeAt: null, takenAt: TAKEN_AT, takenCents: null, everHeld: true, refundedCents: 250, refundUnderWayCents: 100, disputed: false, hostName: "Tom", currency: "aud" };
+    expect(paymentLineWords(facts).paragraphs.map(read)).toEqual([`A$10.00 was taken on ${time(TAKEN_AT)}.`, "A$2.50 of it was paid back to your card.", "A$1.00 is on its way back to your card."]);
+    expect(paymentLineWords({ ...facts, takenCents: 900 }).paragraphs.map(read)[0]).toBe(`A$9.00 was taken on ${time(TAKEN_AT)}.`);
+    // Named as US dollars, every one of them reads as it does for whoever names no money.
+    expect(strongAmount({ kind: "once", amountCents: 1000, currency: "usd" })).toBe("$10.00, once");
+    expect(read(cardStepParts({ amountCents: 1000, monthly: true, currency: "usd" }))).toBe(cardStepBefore(1000, true));
+    expect(holdButton(1000, ENGLISH_CONTRIBUTION, "usd")).toBe(holdButton(1000));
+    for (const monthly of [false, true]) expect(paymentTitle({ amountCents: 1000, number: 2, monthly, currency: "usd" })).toBe(paymentTitleBefore(1000, 2, monthly));
+    for (const one of everyLine()) expect(paymentLineWords({ ...one, currency: "usd" }), JSON.stringify(one)).toEqual(paymentLineWords(one));
+    for (const kind of ["once", "monthly", "tip"]) expect(leadParts({ kind, amountCents: 2500, tipCents: 2382, hostName: "Hana", currency: "usd" }), kind).toEqual(leadParts({ kind, amountCents: 2500, tipCents: 2382, hostName: "Hana" }));
+    // The page of a tip hands each of them the money of the tip's own payment.
+    const page = source("src/app/contributions/[id]/page.tsx");
+    for (const used of ["cardStepParts({ amountCents: waiting.amountCents, monthly, currency: waiting.currency }, said)", "holdButton(waiting.amountCents, said, waiting.currency)", "currency: payment.currency,\n", "monthly, currency: payment.currency }, said)", "hostName, currency: contribution.currency }, said)"]) expect(page, used).toContain(used);
   });
 
   it("one payment's line reads in English as the page before the move wrote it, in every reading", () => {
@@ -783,8 +825,10 @@ describe("these words are the website's alone: the phone stores allow no contrib
     for (const used of ["summarySentences({ kind, amountCents, hostName, projectName: project.name }, terms)", "agreementBoxSaid(amountCents, terms)", "refusedSaid(cannot, language)", "refusalSaid(error, language)"]) expect(before, used).toContain(used);
     for (const english of ["Contribute to", "A project by", "Please pick or type", "Choose an amount", "Continue to the card step", "every month", "The next step asks"]) expect(before, english).not.toContain(english);
     const tip = source("src/app/tips/new/page.tsx");
-    for (const used of ["sureWords(tipCents, hostName, tipSaid(language))", "refusedSaid(refusal(why), language)", "refusalSaid(error, language)", "}, terms).map((sentence) => ("]) expect(tip, used).toContain(used);
+    for (const used of ["sureWords(tipCents, hostName, tipSaid(language), currency)", "refusedSaid(refusal(why), language)", "refusalSaid(error, language)", "}, terms).map((sentence) => ("]) expect(tip, used).toContain(used);
     for (const english of ["A thank-you for", "My call with", "your host", "Please pick or type", "Choose an amount", "The next step asks", ", once"]) expect(tip, english).not.toContain(english);
+    // A tip is in the money of its call, and a tip whose fee follows the card is agreed to in its own wording, with no amount for the host (plans/182, part 8).
+    for (const used of ["const currency = asPriceCurrency(call.currency);", "tipTermsOfHost(db, call.hostId, currency)", "const byCard = tipTerms ? termsFollowCard(tipTerms) : false;", "readTip(typed, currency)", 'strongAmount({ kind: "once", amountCents: tipCents, currency }, said)', "terms: feeTerms, byCard, currency }, terms)", 'name="wording" value={tipWordingVersion(byCard)}', '{!byCard && <input type="hidden" name="reaches" value={reachesHost(tipCents, feeTerms)} />}']) expect(tip, used).toContain(used);
     const sure = source("src/app/tips/new/sure.tsx");
     for (const english of ["Continue to the card step", "Confirm\n", "Cancel\n"]) expect(sure, english).not.toContain(english);
     for (const file of ["src/app/contributions/actions.ts", "src/app/tips/actions.ts"]) {

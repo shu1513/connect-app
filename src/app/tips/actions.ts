@@ -69,16 +69,16 @@ export async function startTipAction(formData: FormData) {
  * checks once more. A tip that never had a hold is not shown to its host (plans/44, decision 2),
  * so it is not found here either: it looks the same as one that does not exist.
  */
-async function hostsTip(hostId: string, formData: FormData): Promise<{ paymentId: string; callId: string } | null> {
+async function hostsTip(hostId: string, formData: FormData): Promise<{ paymentId: string; callId: string; /** The money of the tip (plans/182, part 8). */ currency: string } | null> {
   const paymentId = idOf(formData.get("payment"));
   if (!paymentId) return null;
   const pays = schema.contributionPayments;
   const [found] = await db
-    .select({ callId: schema.contributions.callId })
+    .select({ callId: schema.contributions.callId, currency: schema.contributions.currency })
     .from(pays)
     .innerJoin(schema.contributions, eq(schema.contributions.id, pays.contributionId))
     .where(and(eq(pays.id, paymentId), eq(schema.contributions.kind, "tip"), eq(schema.contributions.hostId, hostId), or(isNotNull(pays.authorisedAt), inArray(pays.status, ["held", "taken"]))));
-  return found?.callId ? { paymentId, callId: found.callId } : null;
+  return found?.callId ? { paymentId, callId: found.callId, currency: found.currency } : null;
 }
 
 /** "Let it go" on a call's results: a tip that is only held, at no cost to anyone. */
@@ -109,7 +109,7 @@ export async function refundTipAsHostAction(formData: FormData) {
     const amountCents = readSum(String(formData.get("amount") ?? ""));
     const refund = await refundContribution({ paymentId: tip.paymentId, amountCents, by: "host", deciderId: user.id, reason: String(formData.get("reason") ?? "").replace(/\s+/g, " ").trim().slice(0, 300), requestKey: request });
     // The amount that is really owed: a form sent a second time gets the refund its first sending made.
-    notice = say(words(language, "tip-page").refundOnWay, { amount: formatMoney(refund.amountCents) }, language);
+    notice = say(words(language, "tip-page").refundOnWay, { amount: formatMoney(refund.amountCents, tip.currency) }, language);
   } catch (error) {
     notice = problem(error, language);
   }

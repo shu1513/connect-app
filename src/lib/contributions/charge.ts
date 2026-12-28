@@ -30,6 +30,8 @@ import { stripeCustomerFor } from "@/lib/payments/hold";
 import { hostWayHold } from "@/lib/payments/host-side";
 import { canBePaidNow } from "@/lib/payments/hosts";
 import { addLedgerEntry, MoneyError, NotSentError, OutcomeUnknownError, runOwnedOperation, type Tx } from "@/lib/payments/operations";
+import { moneyText } from "@/lib/home/money";
+import { feeTermsOnCard, hostWayFeeCents } from "@/lib/payments/pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge, type FeeTerms } from "@/lib/payments/pricing";
 import { stripe } from "@/lib/payments/stripe";
 import { takingOnFor } from "@/lib/safety/switches";
@@ -66,6 +68,12 @@ export async function paymentById(paymentId: string): Promise<ContributionPaymen
   return payment;
 }
 
+/**
+ * Whether the fee of this payment depends on the card that pays it (a tip of plans/182, decision 12). Then what the
+ * host receives is only known once the card is: it is said at the card step, and written down at the hold.
+ */
+export const feeFollowsCard = (payment: Pick<ContributionPayment, "feeForeignCardBps" | "feeNearCardBps">): boolean => payment.feeForeignCardBps > 0 || (payment.feeNearCardBps ?? 0) > 0;
+
 /** Still open: to be paid or held, not given up, and not set aside for the founder. */
 const open = (payment: ContributionPayment): boolean => (payment.status === "to_pay" || payment.status === "held") && !payment.endedHow && !payment.problem;
 
@@ -81,7 +89,7 @@ const open = (payment: ContributionPayment): boolean => (payment.status === "to_
 export async function writeDownPayment(
   tx: Tx,
   contribution: Contribution,
-  input: { number: number; originKey: string; cardStepExpiresAt?: Date | null; tryNow?: boolean; terms?: FeeTerms; sellerCountry?: string | null; sellerAccountId?: string | null },
+  input: { number: number; originKey: string; cardStepExpiresAt?: Date | null; tryNow?: boolean; terms?: FeeTerms; /** The extra of a card from the European Economic Area, where a tip's fee follows the card (Gibraltar). */ nearCardBps?: number | null; sellerCountry?: string | null; sellerAccountId?: string | null },
   now: Date,
 ): Promise<ContributionPayment> {
   const [existing] = await tx.select().from(pays).where(eq(pays.originKey, input.originKey));
@@ -95,9 +103,12 @@ export async function writeDownPayment(
       number: input.number,
       originKey: input.originKey,
       amountCents: contribution.amountCents,
+      // (In the money of what was agreed: plans/182, part 8.)
+      currency: contribution.currency,
       feePercentBps: terms.percentBps,
       feeFixedCents: terms.fixedCents,
       feeForeignCardBps: terms.foreignCardBps,
+      feeNearCardBps: input.nearCardBps ?? null,
       // Made in the host's own name (plans/78, part 4: a tip for a host in one of the six countries). Written once,
       // here, so every later step knows.
       sellerCountry: input.sellerCountry ?? null,
@@ -179,7 +190,7 @@ export async function intentFor(paymentId: string, now: Date = new Date()): Prom
     const wanted: IntentRequest = {
       ...inHostsName,
       amount: seen.amountCents,
-      currency: "usd",
+      currency: seen.currency,
       customer,
       // Held first, taken later.
       capture_method: "manual",
@@ -311,6 +322,7 @@ export async function countPair(tx: Tx, contributorId: string, hostId: string, n
     takenAt: payment.takenAt,
     sent: shareStatus === "sent",
     released: payment.founderHold === "released",
+    currency: payment.currency,
   }));
   const result = waitFor(seen, now);
   // The founder is told when the pair crosses the line (plans/25, choice 8). The count only ever goes up when a
@@ -318,8 +330,8 @@ export async function countPair(tx: Tx, contributorId: string, hostId: string, n
   // the one moment a crossing can happen: over the line with this payment, and not over it without. Every crossing
   // is told, once, whatever marks earlier payments carry.
   const entered = entering ? seen.find((payment) => payment.id === entering) : undefined;
-  if (result.over && entered && result.countedCents - entered.amountCents <= CONTRIBUTION.lineCents) {
-    await tellFounderOfLargeTotal(tx, { contributorId, hostId, countedCents: result.countedCents, paymentId: entered.id });
+  if (result.over && entered && !waitFor(seen.filter((payment) => payment.id !== entered.id), now).over) {
+    await tellFounderOfLargeTotal(tx, { contributorId, hostId, counted: result.counted, paymentId: entered.id });
   }
   if (result.markHeld.length > 0) await tx.update(pays).set({ thirtyDayMark: true, updatedAt: now }).where(and(inArray(pays.id, result.markHeld), eq(pays.thirtyDayMark, false)));
   // A payment that was taken before the line was crossed, and whose share now waits 30 days, carries the mark too:
@@ -388,7 +400,7 @@ export async function applyTaken(tx: Tx, locked: LockedPayment, taken: { cents: 
       takenCents: taken.cents,
       stripeChargeId: chargeId,
       nextTryAt: null,
-      ...(taken.cents !== payment.amountCents ? { problem: `Stripe took $${(taken.cents / 100).toFixed(2)} for this payment, not $${(payment.amountCents / 100).toFixed(2)}. Nothing was written for the host. Please settle it by hand.` } : {}),
+      ...(taken.cents !== payment.amountCents ? { problem: `Stripe took ${moneyText(taken.cents, payment.currency)} for this payment, not ${moneyText(payment.amountCents, payment.currency)}. Nothing was written for the host. Please settle it by hand.` } : {}),
       updatedAt: at,
     })
     .where(eq(pays.id, payment.id));
@@ -422,8 +434,10 @@ export async function applyTaken(tx: Tx, locked: LockedPayment, taken: { cents: 
     }
 
     // The host's share, as one line among her earnings, under this payment (plans/25, "What the share's line holds").
-    const terms = { percentBps: payment.feePercentBps, fixedCents: payment.feeFixedCents, foreignCardBps: payment.feeForeignCardBps };
-    const split = splitCharge(taken.cents, terms, payment.cardCountry !== null && payment.cardCountry !== "US");
+    // By the card that paid (pay-way.ts, `feeTermsOnCard`, the one rule every payment's fee goes by). For a payment
+    // whose terms name no extra for a card from elsewhere, which is every tip at one rate, the card changes nothing.
+    const { terms, foreignCard } = feeTermsOnCard(payment);
+    const split = splitCharge(taken.cents, terms, foreignCard);
     const [share] = await tx
       .insert(schema.payments)
       .values({
@@ -434,9 +448,12 @@ export async function applyTaken(tx: Tx, locked: LockedPayment, taken: { cents: 
         coversUntil: at,
         pricePer15Cents: 0,
         bookedCents: taken.cents,
-        feePercentBps: terms.percentBps,
-        feeFixedCents: terms.fixedCents,
-        feeForeignCardBps: terms.foreignCardBps,
+        currency: payment.currency,
+        // The payment's own terms, as written (the share is counted again from them after a refund).
+        feePercentBps: payment.feePercentBps,
+        feeFixedCents: payment.feeFixedCents,
+        feeForeignCardBps: payment.feeForeignCardBps,
+        feeNearCardBps: payment.feeNearCardBps,
         // Made in the host's own name (plans/78, part 4): the share is already in the host's own Stripe account.
         sellerCountry: payment.sellerCountry,
         sellerAccountId: payment.sellerAccountId,
@@ -689,6 +706,11 @@ export async function recordIntent(seen: ContributionPayment, intent: Stripe.Pay
       }
       const holdExpiresAt = read.holdEndsAt!;
       const timing = holdTiming({ authorisedAt, holdExpiresAt });
+      const cardCountry = charge?.payment_method_details?.card?.country ?? null;
+      // A tip whose fee follows the card (plans/182, decision 12): what reaches the host is known from here on, to
+      // the cent, by the very rule the money is split with when it is taken (`applyTaken`). Every other tip keeps
+      // what was written when it started.
+      const exactTip = contribution.kind === "tip" && feeFollowsCard(payment) ? { tipCents: payment.amountCents - hostWayFeeCents({ ...payment, cardCountry }, payment.amountCents) } : {};
       await tx
         .update(pays)
         .set({
@@ -698,7 +720,7 @@ export async function recordIntent(seen: ContributionPayment, intent: Stripe.Pay
           takeAt: timing.takeAt,
           takeBy: lastMomentToTake(holdExpiresAt),
           cardId,
-          cardCountry: charge?.payment_method_details?.card?.country ?? null,
+          cardCountry,
           stripeChargeId: charge?.id ?? null,
           nextTryAt: null,
           giveUpAt: null,
@@ -709,17 +731,19 @@ export async function recordIntent(seen: ContributionPayment, intent: Stripe.Pay
       await tx
         .update(schema.contributions)
         // The day the first hold succeeded is a monthly contribution's day of the month, for good.
-        .set({ status: "running", ...(contribution.kind === "monthly" && !contribution.firstHoldAt ? { firstHoldAt: authorisedAt } : {}), updatedAt: now })
+        .set({ status: "running", ...(contribution.kind === "monthly" && !contribution.firstHoldAt ? { firstHoldAt: authorisedAt } : {}), ...exactTip, updatedAt: now })
         .where(eq(schema.contributions.id, contribution.id));
       // The first of the rule's three moments: a hold is accepted. Counted at this moment, not at the one this look
       // began: a taking that has left the 30 days meanwhile no longer counts.
       await countPair(tx, contribution.contributorId, contribution.hostId, freshNow(now), payment.id);
       // The one email for this payment: the amount, the moment the money is taken, and how to cancel before then.
-      await queueHoldEmail(tx, contribution, { id: payment.id, amountCents: payment.amountCents, takeAt: timing.takeAt });
+      // (The emails say what the host receives as it is known from this moment on: with the card that was held.)
+      const known = { ...contribution, ...exactTip };
+      await queueHoldEmail(tx, known, { id: payment.id, amountCents: payment.amountCents, takeAt: timing.takeAt });
       if (payment.number === 1) {
         // With its first hold a contribution has begun: the host is told once, and a monthly contributor gets what they agreed to.
-        await queueNewContributorEmail(tx, contribution);
-        await queueAgreementEmail(tx, contribution);
+        await queueNewContributorEmail(tx, known);
+        await queueAgreementEmail(tx, known);
       }
       return;
     }
@@ -895,14 +919,15 @@ export async function takePayment(paymentId: string, now?: Date, test?: { before
   if (seen.status !== "held" || !open(seen)) return seen;
   if (seen.takeBy && clock() > seen.takeBy) return giveUp(paymentId, "not_taken_in_time", clock());
   try {
-    await runOwnedOperation<LockedPayment, { intentId: string; amountCents: number; takeByMs: number }, { chargeId: string | null; amountReceived: number }>({
+    await runOwnedOperation<LockedPayment, { intentId: string; amountCents: number; takeByMs: number; applicationFeeCents?: number }, { chargeId: string | null; amountReceived: number }>({
       owner: paymentOwner(paymentId),
       kind: "capture",
       labelBase: `contributioncapture:${paymentId}`,
       prepare: async ({ contribution, payment }, tx) => {
         if (!payment.stripePaymentIntentId || !payment.takeBy || !mayTake(payment, clock())) throw new MoneyError("This payment's money may not be taken now.");
         if (!(await takingOnFor(contribution, tx))) throw new MoneyError(contribution.kind === "tip" ? "Tips are switched off, so nothing is taken." : "Contributions to this host are switched off, so nothing is taken.");
-        return { intentId: payment.stripePaymentIntentId, amountCents: payment.amountCents, takeByMs: payment.takeBy.getTime() };
+        // In the host's name Stripe is told the fee at the taking, when the card that paid is known (as for a call).
+        return { intentId: payment.stripePaymentIntentId, amountCents: payment.amountCents, takeByMs: payment.takeBy.getTime(), ...(payment.sellerCountry ? { applicationFeeCents: hostWayFeeCents(payment, payment.amountCents) } : {}) };
       },
       execute: async (params, label) => {
         // (Only the check script passes this, to let the last moment go by between the decision and the request.)
@@ -914,7 +939,7 @@ export async function takePayment(paymentId: string, now?: Date, test?: { before
         // The last look at the clock, with everything else done: writing the action down and saving it take time
         // too. The very next thing that happens is the request to Stripe.
         if (clock().getTime() > params.takeByMs) throw new NotSentError("The last moment to take this payment's money has passed, so Stripe was not asked.");
-        return captureAtStripe(params.intentId, params.amountCents, label);
+        return captureAtStripe(params.intentId, params.amountCents, label, params.applicationFeeCents);
       },
       // The clock is read here, after Stripe has answered.
       apply: (locked, _params, outcome, tx) => applyTaken(tx, locked, { cents: outcome.result.amountReceived, chargeId: outcome.result.chargeId }, clock()),

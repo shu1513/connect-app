@@ -26579,3 +26579,48 @@ Nothing changes for anyone yet: every host's price is in US dollars while the fo
 - Checked: unit tests; `scripts/own-currency-check.ts` section 9 in Stripe's test mode (A$80.00 a month held
   and charged in Australian dollars in the host's name, fee A$3.22, Connect keeps A$1.60, a member's call from
   it, and the next month held on the kept card); the host's and the member's pages in the browser.
+
+## A tip in the host's money, its fee by the card (plan 182, part 8; 27 December 2026)
+
+Nothing changes for anyone yet: every host's price is in US dollars while the founder's switch is closed, and a
+tip in US dollars keeps its one rate.
+
+- **A tip is in the money of its call**, written once and copied down: the tip, what was agreed, its payment,
+  the host's share under it and the books (`src/lib/contributions/tip-start.ts`, `charge.ts`). The same limits
+  and suggested amounts in that money.
+- **The fee goes by the card** (the founder's decision 12) for a tip in a host's own money. For a tip in US
+  dollars a new switch, `site_switches.tip_card_fee`, is born off and has no settings screen: it is opened with
+  the agreements (part 14). My choice, to tell the founder: his "one rule for every tip" is built, and waits
+  for the changed Payment Terms before it applies to US dollars.
+- **The card step takes two presses** (my choice): "Continue" reads the card and shows "Tom receives A$9.53.
+  Creator Blvd takes no fee: the A$0.47 is the payment processing fee." (his words), and "Hold A$10.00" holds
+  the money. Every press reads the card afresh; money is only held by a press that follows the line for that
+  very card (`src/app/contributions/[id]/card-form.tsx`, `/api/contributions/[id]/card-fee`,
+  `src/lib/contributions/tip-card.ts`). The summary before it names no amount for the host and has a wording
+  version of its own (`TIP_WORDING_BY_CARD`).
+- **What the host receives is written to the cent when the hold is placed**, and the fee Stripe is told at the
+  taking is the fee of the card that paid.
+- **The 1,000 line counts each money by itself**; money in two moneys inside the 30 days counts as crossed.
+- Database step 0166: `contribution_payments.fee_near_card_bps`, `site_switches.tip_card_fee`.
+- **The browser try found three faults**, all corrected (the card form never appeared; the last press was
+  refused; a changed card could keep the old line). They are in the plan, "Part 8 as built".
+- **Left for later parts**: giving a tip back and its refusals (part 10); a tip on the host's earnings (part
+  9); opening `tip_card_fee` (part 14).
+- Checked: unit tests; `scripts/own-currency-check.ts` section 10 in Stripe's test mode (A$10.00 with an
+  Australian card: A$0.47 and A$9.53; with a card from the United States: A$0.65 and A$9.35; Stripe's own part
+  is the whole fee, with no exchange); `scripts/tip-check.ts` through the real pages for US dollars; the
+  customer's pages in the browser with Stripe's test cards. Not tried: a card whose bank asks for an approval
+  step at this card step, and a real card.
+- **Astra's check** (gpt-6.3-astra, effort high; ready with changes). Taken: no fee line after the card step's
+  time has run out; what reaches the host is shown as known only once a hold was accepted (`tipShareKnown`); no
+  tip is offered, and the results page no longer stops, for a call in a money the host's country cannot be paid
+  in after a move (`canBePaidIn`); the founder's email subject, the staff list and one staff note name the right
+  money; the check script reads the customer's charge in the books. Not taken, with the reasons in the plan:
+  keeping the shown fee and refusing a hold with another one; one reading of a page in the moment of a hold; the
+  fee that is first put on the payment; the two presses in the check script. Unit tests, the real check and the
+  tips' own check were run again after these changes and pass.
+- **CodeRabbit** (pull request 737): three comments, all taken. The fee's address asks again after Stripe's
+  answer whether the payment can still be paid; what reaches the host is read from the payment alone
+  (`tipReachesHost`), on the tip's page, the call's page and the staff list; one look at where the host is decides
+  both whether a tip can be given and its fee. For the opening (part 14): the helper runs the new code before the
+  switch is opened.

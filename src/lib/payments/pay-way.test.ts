@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HOST_COUNTRIES, SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { feeExampleWords, feeParts, feeRuleWords } from "./fee-parts";
-import { accountOf, feeTermsOnCard, madeForHerPlaceNow, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, signUpFeeNotes, smallestPayoutOf, waitedLongEnough } from "./pay-way";
+import { accountOf, canBePaidIn, feeTermsOnCard, madeForHerPlaceNow, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, signUpFeeNotes, smallestPayoutOf, waitedLongEnough } from "./pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -221,5 +221,19 @@ describe("a payment keeps the account it was made for (plan 83, part 3)", () => 
 
   it("a payment made Connect's way has no account of its own", () => {
     expect(accountOf(connectWay, { country: "GB", accountId: "acct_london" })).toBeNull();
+  });
+});
+
+describe("which money a payment for a host can be in (plans/182, part 8)", () => {
+  it("US dollars everywhere, and another money only where it is the country's own", () => {
+    expect(canBePaidIn("US", "usd")).toBe(true);
+    expect(canBePaidIn("GB", "usd")).toBe(true);
+    expect(canBePaidIn("AU", "usd")).toBe(true);
+    expect(canBePaidIn("AU", "aud")).toBe(true);
+    // Tom's call was in Australian dollars and he has moved to London since: no payment in that money for him there.
+    expect(canBePaidIn("GB", "aud")).toBe(false);
+    expect(canBePaidIn("US", "aud")).toBe(false);
+    expect(canBePaidIn(null, "aud")).toBe(false);
+    expect(canBePaidIn(null, "usd")).toBe(true);
   });
 });

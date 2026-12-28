@@ -135,7 +135,7 @@ export type CallRow = Other & {
 /** `payAfter`: a call with no fixed length, paid by the minute after it. Its `totalCents` is only its first stretch, so its price is its rate. */
 export type RequestRow = Other & { id: string; startsAt: Date; totalCents: number; payAfter: boolean; pricePer15Cents: number; /** The money the request was made in (plans/182). */ currency: string; stage: string };
 export type MembershipRow = Other & { id: string; status: string };
-export type SupportRow = Other & { id: string; kind: string; amountCents: number; status: string; createdAt: Date };
+export type SupportRow = Other & { id: string; kind: string; amountCents: number; /** The money of the amount: a tip's is the money of its call (plans/182, part 8). */ currency: string; status: string; createdAt: Date };
 export type ReportRow = { reference: number; side: "about" | "by"; reason: string; status: string; createdAt: Date };
 /** `bounced`: the sending service took the email and reported later that it did not arrive. */
 export type EmailRow = { id: string; subject: string; createdAt: Date; status: string; bounced: boolean; lastError: string | null };
@@ -271,7 +271,7 @@ export async function personLists(person: { id: string; email: string; joinedAt:
       rows: rows.map((one) => {
         const role = one.hostId === id ? "host" : "customer";
         const otherId = role === "host" ? one.contributorId : one.hostId;
-        return { id: one.id, kind: one.kind, amountCents: one.amountCents, status: one.status, createdAt: one.createdAt, role, otherId, otherName: names.get(otherId) ?? "?" };
+        return { id: one.id, kind: one.kind, amountCents: one.amountCents, currency: one.currency, status: one.status, createdAt: one.createdAt, role, otherId, otherName: names.get(otherId) ?? "?" };
       }),
     };
   };

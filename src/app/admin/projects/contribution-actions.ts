@@ -107,10 +107,10 @@ export async function refundAsFounderAction(formData: FormData) {
     await recordContributionRefund({ adminId: admin.id, refundId: refund.id }).catch((error) => console.error("[admin] a contribution's refund by staff was not written into the record of staff actions", error));
     notice =
       refund.status === "failed"
-        ? `That refund of ${formatMoney(refund.amountCents)} failed at Stripe. Nothing is on its way, and it is not tried again: it is on the list "Owed by hand".`
+        ? `That refund of ${formatMoney(refund.amountCents, people.currency)} failed at Stripe. Nothing is on its way, and it is not tried again: it is on the list "Owed by hand".`
         : refund.status === "done"
-          ? `The refund of ${formatMoney(refund.amountCents)} was paid back to the contributor's card.`
-          : `The refund of ${formatMoney(refund.amountCents)} is on its way to the contributor's card.`;
+          ? `The refund of ${formatMoney(refund.amountCents, people.currency)} was paid back to the contributor's card.`
+          : `The refund of ${formatMoney(refund.amountCents, people.currency)} is on its way to the contributor's card.`;
   } catch (error) {
     notice = problem(error);
   }

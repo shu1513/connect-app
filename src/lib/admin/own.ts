@@ -28,10 +28,10 @@ export async function isOwnMembership(adminId: string, membershipId: string): Pr
 }
 
 /** A payment of a contribution or tip, with its two people and what was given back of it so far. Null when there is none. */
-export async function contributionPaymentPeople(paymentId: string): Promise<{ hostId: string; contributorId: string; refundedCents: number } | null> {
+export async function contributionPaymentPeople(paymentId: string): Promise<{ hostId: string; contributorId: string; refundedCents: number; /** The money of the payment: a tip's is the money of its call (plans/182, part 8). */ currency: string } | null> {
   if (!UUID.test(paymentId)) return null;
   const [row] = await db
-    .select({ hostId: schema.contributions.hostId, contributorId: schema.contributions.contributorId, refundedCents: schema.contributionPayments.refundedCents })
+    .select({ hostId: schema.contributions.hostId, contributorId: schema.contributions.contributorId, refundedCents: schema.contributionPayments.refundedCents, currency: schema.contributionPayments.currency })
     .from(schema.contributionPayments)
     .innerJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
     .where(eq(schema.contributionPayments.id, paymentId));

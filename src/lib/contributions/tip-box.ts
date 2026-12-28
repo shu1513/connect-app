@@ -12,28 +12,33 @@ import { ENGLISH } from "@/lib/home/languages";
 import { gapIn } from "@/lib/home/row-gap";
 import { say, type Values } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
-import { MAX_TIP_CENTS, TIP, type TipChoice, type TipSaid } from "./tip-rules";
+import { MAX_TIP_CENTS, TIP, wholeMoney, type TipChoice, type TipSaid } from "./tip-rules";
 import { TIP_WORDS } from "./tip-words";
 import type { PaymentState } from "./views";
 
-const money = moneyText;
-
-/** The box that asks: its heading, the sentence under it, the label of the field for another amount, its button and the words beside it. */
-export function askWords(said: TipSaid, hostName: string): { title: string; youPay: string; other: string; goOn: string; nextPage: string } {
+/**
+ * The box that asks: its heading, the sentence under it, the label of the field for another amount, its button and the words beside it.
+ *
+ * `currency`: the money of the call, which is the money of its tip (plans/182, part 8); left out, US dollars.
+ * `byCard`: the fee of the tip follows the card that pays it (decision 12 of that plan), so the fee and what the
+ * host receives are shown at the card step, not on the next page.
+ */
+export function askWords(said: TipSaid, hostName: string, more: { currency?: string; byCard?: boolean } = {}): { title: string; youPay: string; other: string; goOn: string; nextPage: string } {
   const { tip, language } = said;
   return {
     title: say(tip.askTitle, { host: hostName }, language),
     youPay: tip.youPay,
     // The smallest and the largest tip, in whole dollars: "$2", "$500".
-    other: say(tip.other, { smallest: `$${TIP.minCents / 100}`, largest: `$${MAX_TIP_CENTS / 100}` }, language),
+    other: say(tip.other, { smallest: wholeMoney(TIP.minCents, more.currency), largest: wholeMoney(MAX_TIP_CENTS, more.currency) }, language),
     goOn: said.goOn,
-    nextPage: say(tip.nextPage, { host: hostName }, language),
+    nextPage: say(more.byCard ? tip.nextPageByCard : tip.nextPage, { host: hostName }, language),
   };
 }
 
-/** One amount the box offers, as its label reads: "$10.00", or with its share of the call's price, "10% ($12.00)". */
-export function choiceWords(said: TipSaid, choice: TipChoice): string {
-  return choice.percent === null ? money(choice.cents) : say(said.tip.percentChoice, { percent: choice.percent, amount: money(choice.cents) }, said.language);
+/** One amount the box offers, as its label reads: "$10.00", or with its share of the call's price, "10% ($12.00)". In the money of the call: "A$10.00". */
+export function choiceWords(said: TipSaid, choice: TipChoice, currency: string = "usd"): string {
+  const amount = moneyText(choice.cents, currency);
+  return choice.percent === null ? amount : say(said.tip.percentChoice, { percent: choice.percent, amount }, said.language);
 }
 
 /**
@@ -61,6 +66,8 @@ export type TipLineFacts = {
   paidCents: number;
   /** What of it reaches the host, once the payment fee has come out. */
   tipCents: number;
+  /** The money of the tip, which is the money of its call (plans/182, part 8). Left out, US dollars. */
+  currency?: string;
   /** When held money is taken, and when it was. */
   takeAt: string | null;
   takenAt: string | null;
@@ -86,6 +93,7 @@ export function tipLineWords(said: TipSaid, facts: TipLineFacts): { title: strin
   const words: Readonly<Record<keyof typeof TIP_WORDS, string>> = role === "admin" ? { ...TIP_WORDS, ...TIP_FOUNDER_WORDS } : said.tip;
   const parts = (sentence: string, values: Values = {}, moments: Record<string, string> = {}) => sentenceParts(sentence, values, moments, language);
   const gap = gapIn(words.row);
+  const money = (cents: number) => moneyText(cents, facts.currency);
   /** Sentences that follow one another in one paragraph. */
   const inRow = (sentences: SentencePart[][]) => sentences.flatMap((sentence, place) => (place === 0 ? sentence : [gap, ...sentence]));
   const paid = money(facts.paidCents);
@@ -140,14 +148,14 @@ export function tipLineWords(said: TipSaid, facts: TipLineFacts): { title: strin
 }
 
 /** What stands beside the host's two steps on a tip: letting a held one go, and giving back a taken one. */
-export function hostStepWords(said: TipSaid, facts: { takenCents: number | null; paidCents: number }): { letGo: string; letGoNote: string; giveBack: string; refund: string; refundNote: string; collectedOnly: string } {
+export function hostStepWords(said: TipSaid, facts: { takenCents: number | null; paidCents: number; /** The money of the tip. Left out, US dollars. */ currency?: string }): { letGo: string; letGoNote: string; giveBack: string; refund: string; refundNote: string; collectedOnly: string } {
   const { tip, language } = said;
   return {
     letGo: tip.letGo,
     letGoNote: tip.letGoNote,
     giveBack: tip.giveBack,
     refund: tip.refund,
-    refundNote: say(tip.refundNote, { amount: money(facts.takenCents ?? facts.paidCents) }, language),
+    refundNote: say(tip.refundNote, { amount: moneyText(facts.takenCents ?? facts.paidCents, facts.currency) }, language),
     collectedOnly: say(tip.collectedOnly, { app: APP_NAME }, language),
   };
 }

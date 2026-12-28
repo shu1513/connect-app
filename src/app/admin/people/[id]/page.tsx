@@ -495,7 +495,7 @@ function Rows({ list, lists }: { list: PersonList; lists: PersonLists }) {
         <LocalTime iso={one.createdAt.toISOString()} dateOnly year />
         {dot}
         <span>
-          {SUPPORT_KIND_WORDS[one.kind] ?? one.kind} of {formatMoney(one.amountCents)} {one.role === "host" ? "from " : "to "}
+          {SUPPORT_KIND_WORDS[one.kind] ?? one.kind} of {formatMoney(one.amountCents, one.currency)} {one.role === "host" ? "from " : "to "}
           <Other id={one.otherId} name={one.otherName} />
         </span>
         {dot}

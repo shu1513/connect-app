@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { splitCharge } from "@/lib/payments/pricing";
 import { CONTRIBUTION, ContributionError } from "./rules";
 import { HOST_WAY_COUNTRIES, hostWayTipTerms } from "@/lib/payments/pay-way";
-import { cardPaidCents, feeFor, feeWords, MAX_TIP_CENTS, sureWords, mayTip, reachesHost, readTip, TIP, TIP_FEE_TERMS, tipChoices, tipSentences, whyNoTip, type TipFacts } from "./tip-rules";
+import { cardPaidCents, ENGLISH_TIP, feeFor, feeWords, MAX_TIP_CENTS, onCardWords, sureWords, mayTip, reachesHost, readTip, TIP, TIP_FEE_TERMS, TIP_WORDING_BY_CARD, TIP_WORDING_VERSION, tipChoices, tipReachesHost, tipShareKnown, tipSentences, tipWordingVersion, wholeMoney, whyNoTip, withCommas, type TipFacts } from "./tip-rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
 describe("what reaches the host of a tip (plans/117: the payment fee comes out of the tip)", () => {
@@ -198,5 +198,110 @@ describe("a tip for a host in one of the six countries (plans/78, part 4)", () =
     expect(feeWords(terms("AU"))).not.toContain("keeps nothing");
     expect(feeWords(TIP_FEE_TERMS)).toBe(`${APP_NAME} keeps nothing of your tip.`);
     expect(feeWords(undefined)).toBe(feeWords(TIP_FEE_TERMS));
+  });
+});
+
+describe("a tip in the money of its call (plans/182, part 8)", () => {
+  it("writes an amount with its money, and a limit in whole units", () => {
+    expect([withCommas(125_000), withCommas(125_000, "usd"), withCommas(125_000, "aud")]).toEqual(["$1,250.00", "$1,250.00", "A$1,250.00"]);
+    expect([wholeMoney(TIP.minCents), wholeMoney(MAX_TIP_CENTS), wholeMoney(100_000)]).toEqual(["$2", "$500", "$1,000"]);
+    expect([wholeMoney(TIP.minCents, "aud"), wholeMoney(MAX_TIP_CENTS, "aud"), wholeMoney(100_000, "aud")]).toEqual(["A$2", "A$500", "A$1,000"]);
+    // Only whole units lose their cents.
+    expect(wholeMoney(250, "aud")).toBe("A$2.50");
+  });
+  it("reads a typed tip by the same numbers in every money: from 2 to 500", () => {
+    expect([readTip("2", "aud"), readTip(" 7.5 ", "aud"), readTip("500.00", "aud")]).toEqual([200, 750, MAX_TIP_CENTS]);
+    expect(() => readTip("1", "aud")).toThrow(/^The smallest amount is A\$2\.$/);
+    expect(() => readTip("1.99", "aud")).toThrow(/A\$2/);
+    expect(() => readTip("500.01", "aud")).toThrow(/^The largest amount is A\$500\.$/);
+    expect(() => readTip("99999999999", "aud")).toThrow(/^The largest amount is A\$500\.$/);
+    // In US dollars, named or not, as it always was.
+    expect(() => readTip("1", "usd")).toThrow(/^The smallest amount is \$2\.$/);
+    expect(() => readTip("1")).toThrow(/^The smallest amount is \$2\.$/);
+  });
+  it("asks once more before a large one, with the amount in its money", () => {
+    expect(sureWords(10_000, "Tom", ENGLISH_TIP, "aud")).toBe("You are sending Tom a thank-you of A$100.00.");
+    expect(sureWords(10_000, "Tom", ENGLISH_TIP, "usd")).toBe(sureWords(10_000, "Tom"));
+    expect(sureWords(9999, "Tom", ENGLISH_TIP, "aud")).toBeNull();
+  });
+  it("says the sentences before paying in that money", () => {
+    const [first, second] = tipSentences({ tipCents: 500, hostName: "Tom", callOn: "3 November", currency: "aud" });
+    expect(first).toBe("You pay A$5.00, once: a tip for your call with Tom on 3 November.");
+    expect(second).toBe(`A payment fee of 45 cents comes out of it, and Tom receives A$4.55. ${APP_NAME} keeps nothing of your tip.`);
+    expect(tipSentences({ tipCents: 500, hostName: "Tom", callOn: "3 November", currency: "usd" })).toEqual(tipSentences({ tipCents: 500, hostName: "Tom", callOn: "3 November" }));
+  });
+});
+
+describe("a tip whose payment processing fee follows the card (plans/182, decision 12)", () => {
+  it("is agreed to in a wording of its own", () => {
+    expect([tipWordingVersion(false), tipWordingVersion(true)]).toEqual([TIP_WORDING_VERSION, TIP_WORDING_BY_CARD]);
+    expect([TIP_WORDING_VERSION, TIP_WORDING_BY_CARD]).toEqual(["2026-12-11", "2026-12-27"]);
+  });
+  it("says before the card step that the card step shows the fee, and no amount for the host", () => {
+    const usual = tipSentences({ tipCents: 1000, hostName: "Maya", callOn: "3 November" });
+    const byCard = tipSentences({ tipCents: 1000, hostName: "Maya", callOn: "3 November", byCard: true });
+    expect(byCard).toHaveLength(usual.length);
+    expect(byCard[1]).toBe(`The payment processing fee of your card comes out of it. The card step shows the fee and what Maya receives before you confirm. ${APP_NAME} takes no fee.`);
+    // Every other sentence is the usual one.
+    expect(byCard.filter((_, place) => place !== 1)).toEqual(usual.filter((_, place) => place !== 1));
+    // What she receives with a card from her own country ($9.41) and the fee (59 cents) are not said: only what is paid.
+    const all = byCard.join(" ");
+    expect(all).not.toMatch(/9\.41|59 cents|\$0\.59|keeps nothing/);
+    expect(all.match(/\$\d[\d,.]*\d/g)).toEqual(["$10.00"]);
+    // The same for a host in one of the six countries, and in her own money.
+    const own = tipSentences({ tipCents: 1000, hostName: "Tom", callOn: "3 November", terms: hostWayTipTerms("AU")!, byCard: true, currency: "aud" });
+    expect(own[0]).toBe("You pay A$10.00, once: a tip for your call with Tom on 3 November.");
+    expect(own[1]).toBe(`The payment processing fee of your card comes out of it. The card step shows the fee and what Tom receives before you confirm. ${APP_NAME} takes no fee.`);
+    expect(own.join(" ")).not.toMatch(/Stripe's price|receives A?\$/);
+  });
+  it("says at the card step what the host receives of it, and that the whole difference is the card's fee (the plan's four examples)", () => {
+    expect(onCardWords({ paidCents: 1000, feeCents: 59, currency: "usd", hostName: "Maya" })).toBe(`Maya receives $9.41. ${APP_NAME} takes no fee: the $0.59 is the payment processing fee.`);
+    expect(onCardWords({ paidCents: 1000, feeCents: 74, currency: "usd", hostName: "Maya" })).toBe(`Maya receives $9.26. ${APP_NAME} takes no fee: the $0.74 is the payment processing fee.`);
+    expect(onCardWords({ paidCents: 1000, feeCents: 47, currency: "aud", hostName: "Tom" })).toBe(`Tom receives A$9.53. ${APP_NAME} takes no fee: the A$0.47 is the payment processing fee.`);
+    expect(onCardWords({ paidCents: 1000, feeCents: 65, currency: "aud", hostName: "Tom" })).toBe(`Tom receives A$9.35. ${APP_NAME} takes no fee: the A$0.65 is the payment processing fee.`);
+    // With an American card for a host in the United States, it is what the usual terms leave, to the cent.
+    expect(1000 - 59).toBe(reachesHost(1000));
+    // What she receives and the fee are always the whole tip together.
+    for (const [paidCents, feeCents] of [[200, 36], [50_000, 1480], [1234, 66]]) {
+      const [reaches, fee] = onCardWords({ paidCents, feeCents, currency: "usd", hostName: "Maya" }).match(/\$[\d,]+\.\d\d/g)!.map((amount) => Math.round(Number(amount.replace(/[$,]/g, "")) * 100));
+      expect(reaches + fee).toBe(paidCents);
+    }
+  });
+});
+
+describe("when a page may say what reaches the host (plans/182, decision 12)", () => {
+  const at = new Date("2026-12-27T10:00:00Z");
+
+  it("a tip with one rate: always, as it was written when the tip started", () => {
+    expect(tipShareKnown({ holdExpiresAt: null }, false)).toBe(true);
+    expect(tipShareKnown({ holdExpiresAt: at }, false)).toBe(true);
+  });
+
+  it("a tip whose fee follows the card: only once a hold was accepted, which is when the card's fee is written", () => {
+    expect(tipShareKnown({ holdExpiresAt: null }, true)).toBe(false);
+    expect(tipShareKnown({ holdExpiresAt: at }, true)).toBe(true);
+  });
+});
+
+describe("what reaches the host is read from the payment alone (plans/182, decision 12)", () => {
+  const at = new Date("2026-12-27T10:00:00Z");
+  // A$10.00 for Tom in Sydney: Stripe's 1.65% and 30 cents with a card from Australia, 1.85% more with one from elsewhere.
+  const byCard = { sellerCountry: "AU", feePercentBps: 165, feeFixedCents: 30, feeForeignCardBps: 185, feeNearCardBps: null, currency: "aud", amountCents: 1000 };
+
+  it("a tip whose fee follows the card: nothing before a hold was accepted, then the card's own fee, whatever the tip's own line still says", () => {
+    // The tip's own line holds the amount from before the card was known: A$9.53, as for a card from Australia.
+    const tip = { tipCents: 953, amountCents: 1000 };
+    expect(tipReachesHost(tip, { ...byCard, cardCountry: null, holdExpiresAt: null })).toBeNull();
+    // A hold that was refused wrote the card's country and no end of a hold: still nothing.
+    expect(tipReachesHost(tip, { ...byCard, cardCountry: "US", holdExpiresAt: null })).toBeNull();
+    // A hold accepted with a card from the United States: A$9.35, also while the tip's own line was read before it.
+    expect(tipReachesHost(tip, { ...byCard, cardCountry: "US", holdExpiresAt: at })).toBe(935);
+    expect(tipReachesHost(tip, { ...byCard, cardCountry: "AU", holdExpiresAt: at })).toBe(953);
+  });
+
+  it("a tip with one rate: what was written when it started", () => {
+    const oneRate = { sellerCountry: null, feePercentBps: 290, feeFixedCents: 30, feeForeignCardBps: 0, feeNearCardBps: null, currency: "usd", amountCents: 1000, cardCountry: null };
+    expect(tipReachesHost({ tipCents: 941, amountCents: 1000 }, { ...oneRate, holdExpiresAt: null })).toBe(941);
+    expect(tipReachesHost({ tipCents: null, amountCents: 1000 }, { ...oneRate, holdExpiresAt: at })).toBe(1000);
   });
 });
