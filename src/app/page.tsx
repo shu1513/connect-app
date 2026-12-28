@@ -82,6 +82,7 @@ import { Marked } from "@/components/marked";
 import { Sentence } from "@/components/sentence";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { saidAgain } from "@/lib/home/said-again";
+import { HomeCollect } from "./home-collect";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { SUGGESTED_WORDS } from "@/lib/home/suggested-words";
@@ -790,6 +791,17 @@ export default async function HomePage(props: PageProps<"/">) {
             <CallsCalendar said={homeCalendarSaid(language, words(language, "home-calendar"), said, search)} host={hostCalendarSaid(words(language, "host-calendar"), words(language, "cards"))} calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} reminders={reminders} remind={ownProfile ? { hostId: user.id } : null} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} {...allTimeHanded(earnedAllTime)} {...(ownProfile && ownProfile.priceCurrency !== "usd" ? { currency: ownProfile.priceCurrency } : {})} findHost={!(ownProfile && ownPageOpen)} />
           </div>
         </section>
+      )}
+
+      {/*
+        "Collect earnings", right after her calendar (plans/186-collect-on-home.md; the founder, 28 December 2026): a
+        box that is there only while a press would be accepted, and right after a press made here says what it did.
+        The page does not wait for it (it reads her earnings, and for some hosts asks Stripe).
+      */}
+      {hosts && ownProfile && (
+        <Suspense fallback={null}>
+          <HomeCollect hostId={user.id} collectedId={typeof query.collected === "string" ? query.collected : null} language={language} />
+        </Suspense>
       )}
 
       {/*

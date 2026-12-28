@@ -26959,3 +26959,30 @@ asked for its own view, recommended the same. Only the name changed.
   for word the same, so the mark keeps the old name. Nobody reads it on a screen. Not taken: the yearly
   statement file's column is headed "Payout fees" now, so a file downloaded again differs from an older
   one in that heading. It is a word a host reads, and no host has a file yet.
+
+## "Collect earnings" on a host's Home page (plan 186, the website; 28 December 2026)
+
+**The founder (28 December 2026):** "a direct button right there to collect … maybe after 'calendar'", a box
+that is only there when there is money to collect, "(from 2 calls)" with "2 calls" as a link and no list inside
+the box, a confirmation "like Uber and Lyft", and a sign afterwards that the money is on its way. He saw
+pictures of each step first and said "Build it". Plan: `plans/186-collect-on-home.md`, with the builder's own
+choices listed.
+
+- **The box.** `src/app/home-collect.tsx`, drawn by `src/app/page.tsx` right after her calendar, inside a
+  `Suspense` so that Home does not wait for it. Only while a press would be accepted. It reads `host_settings`
+  and never writes it.
+- **One form for both boxes.** `src/app/host/collect-form.tsx` and `collect-button.tsx`: the sentence, the
+  button, the question "Collect $94.25?" with "Yes, collect" and "Cancel". The earnings box on the Hosting page
+  draws the same form, so the website now asks before collecting there too.
+- **After the press.** `collectEarningsAction` sends an accepted press from Home back to `/?collected=<number>`;
+  Home reads her last collection and shows it only if it is that one. Green for a collection sent whole;
+  the earnings box's own sentences otherwise.
+- **The page of what is ready.** `/host/ready` (`src/app/host/ready/page.tsx`), headed "Ready to collect: …",
+  with "My share" and "All my calls". `earning-what.tsx` and `ready-from.ts` were moved out of the earnings
+  box for it; `src/lib/payments/ready-link.ts` makes "2 calls" a link inside the box's own sentence.
+- **Words.** Website only, the area "earnings-web". English until he says "translate".
+- **The real check.** `scripts/home-collect-check.ts --payouts`, on a private database against Stripe's test
+  area: 18 checks, among them a real collection made with the two presses, after which Home says
+  "$18.47 sent to your Stripe payout account" and the books hold one collection whose transfer Stripe accepted.
+- **Not built, with the reasons in the plan**: the phone apps (the next change), refusing a press when the
+  amount changed, translations.

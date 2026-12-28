@@ -172,10 +172,15 @@ export async function collectEarningsAction(formData: FormData) {
   const language = await viewerLanguage();
   const said = earningsSaidIn(language);
   let notice: string;
+  // A press on her Home page (plans/186): once accepted, that page says what the collection did. A press that was
+  // refused, or whose outcome is not known, leads to the earnings box as always: the whole explanation is there.
+  let home: string | null = null;
   try {
     const seen = formData.get("seen");
-    await collectEarnings({ collectionId: String(formData.get("collectionId") ?? ""), hostId: user.id, startedBy: user.id, seen: typeof seen === "string" && seen !== "" ? seen : null });
+    const collectionId = String(formData.get("collectionId") ?? "");
+    await collectEarnings({ collectionId, hostId: user.id, startedBy: user.id, seen: typeof seen === "string" && seen !== "" ? seen : null });
     notice = said.terms.accepted;
+    if (formData.get("from") === "home") home = `/?collected=${encodeURIComponent(collectionId)}`;
   } catch (error) {
     // A MoneyError is a refusal before anything was accepted. Anything else may have happened after
     // acceptance (even a lost answer from the database), so it must not claim that nothing was sent.
@@ -185,7 +190,7 @@ export async function collectEarningsAction(formData: FormData) {
       notice = said.terms.notConfirmed;
     }
   }
-  redirect(hostPartAddress("paid", notice));
+  redirect(home ?? hostPartAddress("paid", notice));
 }
 
 /** The host chooses how long before the start cancelling is free. Applies to calls created from now on. */

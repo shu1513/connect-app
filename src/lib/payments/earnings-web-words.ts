@@ -25,5 +25,18 @@ export const EARNINGS_WEB_WORDS = {
   contributionTaken: "Contribution, taken <when></when>",
   contributionTo: "Contribution to “{project}”",
   contributionToTaken: "Contribution to “{project}”, taken <when></when>",
+
+  // The press is asked once more, in the box itself (plans/186-collect-on-home.md). `{amount}`: what she gets.
+  ask: "Collect {amount}?",
+  askYes: "Yes, collect",
+  askCancel: "Cancel",
+  // On her Home page, right after a collection that was sent whole to the account linked to her.
+  doneSent: "{sent} sent to your Stripe payout account",
+  doneAfter: "After the {charge} payout fee. Stripe then pays your bank.",
+  /** Under any other outcome on her Home page: the way to the box that says all of it. */
+  toEarnings: "My earnings",
+  // The page of what is ready (/host/ready): the column of her share, and the way to the list of all her calls.
+  myShare: "My share",
+  allCalls: "All my calls",
 } as const;
 export type EarningsWebWords = typeof EARNINGS_WEB_WORDS;
