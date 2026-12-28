@@ -18,7 +18,7 @@ import { isRefusal } from "@/lib/home/refusal";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { formatMoney } from "@/lib/payments/access";
-import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, unsentEarnings } from "@/lib/payments/collect";
+import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, seenOf, unsentEarnings } from "@/lib/payments/collect";
 import { previewOfCollection } from "@/lib/payments/collect-preview";
 import { EARNINGS_BOX_WORDS, EARNINGS_TERMS } from "@/lib/payments/earnings-box-words";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
@@ -143,11 +143,12 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
           ? {
               // Made for this reading, as the website makes one when it draws its button: the same number sent twice is one collection.
               id: randomUUID(),
+              seen: seenOf(would),
               // (A host who changed her country and has earnings ready in two places reads one more sentence: which place this collection takes.)
               words:
                 // (Her payments in her own money, plans/182, decision 9: the exact charge and what her bank is paid, each written once.)
                 (would.own?.exact
-                  ? said.collectOwnMoney({ ready: sharesText(taken), charge: ownMoneyText(would.own.fee), paid: ownMoneyText(would.own.paid) })
+                  ? said.collectOwnMoney({ ready: sharesText(taken), charge: ownMoneyText(would.own.fee), paid: ownMoneyText(would.own.paid), kept: would.own.kept ? ownMoneyText(would.own.kept) : null })
                   : would.own
                     ? said.collectOwnAccount({ ready: sharesText(taken), charge: formatMoney(would.feeCents, would.currency), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
                     : said.collect({ charge: formatMoney(would.feeCents, would.currency), sent: formatMoney(would.sendCents, would.currency), abroad })) + (onePlace ? ` ${onePlace}` : ""),
@@ -203,10 +204,11 @@ export type Collected = { said: string } | { refused: string | null };
  * English text (plans/171, part 3, rule 2). Anything else may have happened after acceptance, so
  * it never says that nothing was sent. Every sentence is in the asker's `language`.
  */
-export async function collectFor(userId: string, collectionId: unknown, language: Language = ENGLISH): Promise<Collected> {
+export async function collectFor(userId: string, collectionId: unknown, language: Language = ENGLISH, seen: unknown = null): Promise<Collected> {
   const said = earningsSaidIn(language);
   try {
-    await collectEarnings({ collectionId: typeof collectionId === "string" ? collectionId : "", hostId: userId, startedBy: userId });
+    // (`seen`: the figures the app was given with its button, sent back with the press; an app from before sends none.)
+    await collectEarnings({ collectionId: typeof collectionId === "string" ? collectionId : "", hostId: userId, startedBy: userId, seen: typeof seen === "string" && seen !== "" ? seen : null });
     return { said: said.terms.acceptedApp };
   } catch (error) {
     if (error instanceof MoneyError) return { refused: isRefusal(error, NOT_VALID) ? null : said.refused(refusalForApp(error, language)) };

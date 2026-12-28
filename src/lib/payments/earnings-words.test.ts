@@ -68,6 +68,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
       nothing: "Nothing is ready to collect right now.",
       tooLittle: "What is ready is not more than the 25-cent collection charge, so there is nothing to collect yet.",
       tooLittleForCharge: "What is ready is not more than the collection charge, so there is nothing to collect yet.",
+      changed: "What is ready has changed since this page was opened. Please look at the new amounts and press again.",
       notAvailable: "Stripe has not made all of this money available yet. Please try again in a few hours.",
       belowBankMinimum: "What is ready is less than the smallest amount Stripe pays to a bank in your country, so there is nothing to collect yet.",
       notSettled: "A payment or a refund is still being written down. Please try again in a few minutes.",
@@ -78,6 +79,11 @@ describe("a host's earnings, as the website and the app both say them", () => {
   it("a host whose payments are in her own money reads each amount once, and the exact charge (plans/182, part 9)", () => {
     // Beside the button: nothing is "about", and no amount stands a second time in another money.
     expect(EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: "A$76.78", charge: "A$0.45", paid: "A$76.33" })).toBe("A$76.78, less the A$0.45 collection charge: A$76.33 will be paid to your bank from your own Stripe account.");
+    // Money is missing in her Stripe account after a take-back: what her bank is paid is less by it, and that is said.
+    expect(EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: "A$100.00", charge: "A$0.50", paid: "A$79.50", kept: "A$20.00" })).toBe(
+      "A$100.00, less the A$0.50 collection charge: A$79.50 will be paid to your bank from your own Stripe account. A further A$20.00 of these earnings covers money that was taken back from your Stripe account.",
+    );
+    expect(EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: "A$76.78", charge: "A$0.45", paid: "A$76.33", kept: null })).toBe(EARNINGS_IN_ENGLISH.collectOwnMoney({ ready: "A$76.78", charge: "A$0.45", paid: "A$76.33" }));
     // Too little to collect: the 25 cents are named for US dollars only, since her charge grows with the amount.
     expect(EARNINGS_IN_ENGLISH.tooLittle("usd")).toBe("That is not more than the 25-cent collection charge, so there is nothing to collect yet.");
     expect(EARNINGS_IN_ENGLISH.tooLittle("aud")).toBe("That is not more than the collection charge, so there is nothing to collect yet.");

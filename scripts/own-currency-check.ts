@@ -459,7 +459,7 @@ async function main() {
 
       console.log("\n11. Tom collects what he earned, in his own money (part 9; Stripe's test mode)");
       {
-        const { collectEarnings, lastCollectionOf, unsentEarnings, wouldCollect } = await import("../src/lib/payments/collect");
+        const { collectEarnings, lastCollectionOf, seenOf, unsentEarnings, wouldCollect } = await import("../src/lib/payments/collect");
         const { noteHostSide } = await import("../src/lib/payments/host-side");
         const { collectionChargeOf } = await import("../src/lib/payments/pricing");
         const { sharesText, ownMoneyText } = await import("../src/lib/payments/own-money");
@@ -509,9 +509,16 @@ async function main() {
           );
           check("and the paragraph about his money says nothing of an exchange", (screen.box?.rules ?? []).includes(EARNINGS_IN_ENGLISH.terms.rulesOwnMoney) && !(screen.box?.rules ?? []).includes(EARNINGS_IN_ENGLISH.terms.rulesOwnAccount), screen.box?.rules);
 
-          // He presses.
+          // A press that carries other figures than the ones that are ready now (his page was drawn before the second call was ready) takes nothing.
+          const { COLLECT_REFUSALS } = await import("../src/lib/payments/collect-refusals");
+          const stale = await collectEarnings({ collectionId: randomUUID(), hostId: tom, startedBy: tom, now: clock, seen: seenOf({ sendCents: 13_142, feeCents: 58 }) }).then(
+            () => null,
+            (error: unknown) => String((error as Error).message),
+          );
+          check("a press with the figures of an older page is refused, and nothing is collected: he reads the new amounts first", stale === COLLECT_REFUSALS.changed && (await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.hostId, tom))).length === 0 && screen.box?.collect?.seen === seenOf(would!), stale);
+          // He presses, with the figures he read.
           const collectionId = randomUUID();
-          const pressed = await collectEarnings({ collectionId, hostId: tom, startedBy: tom, now: clock }).then(
+          const pressed = await collectEarnings({ collectionId, hostId: tom, startedBy: tom, now: clock, seen: seenOf(would!) }).then(
             () => null,
             (error: unknown) => String((error as Error).message),
           );

@@ -26651,7 +26651,14 @@ Nothing changes for anyone yet: every host's price is in US dollars while the fo
   collection is finished as a refusal (`refusedBefore`); a share in the host's own money that cannot carry its
   part of the charge refuses the collection (`tooShort`); a collection's number in capital letters is the same
   collection; the sentence afterwards says the charge that was really taken. Two of these gaps were older than
-  part 9. Not taken, with the reasons in the plan: asking the host to look again when more became ready before
-  his press (a point for the founder); the button's sentence when money is missing after a take-back (part 10);
-  a move with a price in the old money (part 11); the page before an account is deleted (part 12). Unit tests
-  and the real checks were run again after these changes.
+  part 9. Not taken, with the reasons in the plan: a move with a price in the old money (part 11); the page
+  before an account is deleted (part 12). Unit tests and the real checks were run again after these changes.
+- **CodeRabbit's review** (two comments, both taken; Astra had raised the same two and they were first left).
+  A press for payments in another money than US dollars carries the figures the page showed (`seenOf`,
+  `CollectionInput.seen`): if other figures are ready once the shares are locked, nothing is collected and the
+  host reads "What is ready has changed since this page was opened. Please look at the new amounts and press
+  again." (refusal `changed`, the tenth the apps are told as it is). US dollars, older phone apps, the helper
+  and the founder's final collection are as before. And the earnings page looks at the host's own Stripe
+  account as a press does (`collect-preview.ts`, `lookAtOwnAccount`): money missing there after a take-back
+  is taken off what the page says the bank is paid, with one more sentence (`collectOwnMoneyKept`). Both
+  sentences are my wording. For part 14: the helper must run this code before the switch is opened.

@@ -3053,7 +3053,8 @@ export type AppEarnings = {
      * the server says them, in the asker's language). A server from before sends neither: the app then asks
      * with the button's own name alone.
      */
-    collect: { id: string; words: string; button: string; no: string; notKnown: string; sure?: string; yes?: string } | null;
+    /** `seen`: the figures of the sentence, which the app sends back with its press (plans/182, part 9). A server from before sends none, and an app from before sends none back. */
+    collect: { id: string; words: string; button: string; no: string; notKnown: string; sure?: string; yes?: string; seen?: string } | null;
     /** `fold`: the name of the button a long list is folded behind, shut and open. A server from before sends none: the list then stands open. */
     waiting: { words: AppPart[]; lines: AppEarningsLine[]; fold?: { show: string; hide: string } } | null;
     last: AppPart[] | null;

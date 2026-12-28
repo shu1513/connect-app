@@ -137,6 +137,8 @@ export const EARNINGS_TERMS = {
    * so she reads the exact amounts before she confirms. `{ready}`: "A$76.78"; `{charge}`: "A$0.45"; `{paid}`: "A$76.33".
    */
   collectOwnMoney: "{ready}, less the {charge} collection charge: {paid} will be paid to your bank from your own Stripe account.",
+  /** After it, when money is missing in her Stripe account after a take-back: `{paid}` above is then less by `{kept}`, as the press pays it. */
+  collectOwnMoneyKept: "A further {kept} of these earnings covers money that was taken back from your Stripe account.",
   /**
    * For a host who changed her country and has earnings ready in more than one place (plan 83, part 3, piece 3b):
    * one more sentence beside the button. This collection pays from her own Stripe account in `{country}`.

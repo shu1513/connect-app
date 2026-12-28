@@ -173,7 +173,8 @@ export async function collectEarningsAction(formData: FormData) {
   const said = earningsSaidIn(language);
   let notice: string;
   try {
-    await collectEarnings({ collectionId: String(formData.get("collectionId") ?? ""), hostId: user.id, startedBy: user.id });
+    const seen = formData.get("seen");
+    await collectEarnings({ collectionId: String(formData.get("collectionId") ?? ""), hostId: user.id, startedBy: user.id, seen: typeof seen === "string" && seen !== "" ? seen : null });
     notice = said.terms.accepted;
   } catch (error) {
     // A MoneyError is a refusal before anything was accepted. Anything else may have happened after

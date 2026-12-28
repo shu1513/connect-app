@@ -11,7 +11,7 @@ import { debtsOfHost } from "@/lib/disputes/takeback";
 import { say } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { viewerLanguage } from "@/lib/language";
-import { disputeMessageWaiting, lastCollectionOf, unsentEarnings } from "@/lib/payments/collect";
+import { disputeMessageWaiting, lastCollectionOf, seenOf, unsentEarnings } from "@/lib/payments/collect";
 import { previewOfCollection } from "@/lib/payments/collect-preview";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { EARNINGS_WEB_WORDS } from "@/lib/payments/earnings-web-words";
@@ -94,10 +94,12 @@ export async function Earnings({ hostId, now, currency, ...linked }: { hostId: s
       {would && payoutsReady && !tooSoon && !waitForStripe && (
         <form action={collectEarningsAction} className="mt-2">
           <input type="hidden" name="collectionId" value={randomUUID()} />
+          {/* The figures she reads here go back with the press: for payments in her own money they are exact, and a press takes these or none (collect.ts, `seen`). */}
+          <input type="hidden" name="seen" value={seenOf(would)} />
           <p>
             {/* Her payments in her own money (plans/182, decision 9): the exact charge and what her bank is paid, each written once. */}
             {would.own?.exact
-              ? said.collectOwnMoney({ ready: sharesText(taken), charge: ownMoneyText(would.own.fee), paid: ownMoneyText(would.own.paid) })
+              ? said.collectOwnMoney({ ready: sharesText(taken), charge: ownMoneyText(would.own.fee), paid: ownMoneyText(would.own.paid), kept: would.own.kept ? ownMoneyText(would.own.kept) : null })
               : would.own
                 ? said.collectOwnAccount({ ready: sharesText(taken), charge: formatMoney(would.feeCents, would.currency), chargeOwn: ownMoneyText(would.own.fee), paidOwn: ownMoneyText(would.own.paid) })
                 : said.collect({ charge: formatMoney(would.feeCents, would.currency), sent: formatMoney(would.sendCents, would.currency), abroad })}

@@ -794,18 +794,46 @@ Not built in part 9, and why:
 
 Not taken, and why:
 
-- *The amounts can change between the page and the press* (Tom reads "A$100.00, less A$0.50", a second A$100.00
-  becomes ready, he is paid A$199.25 after A$0.75). A US-dollar collection has always taken what is ready at
-  the press, the charge is the published rate on what is really collected, and the sentence afterwards says
-  exactly what was taken. Asking him to look again would add a refusal for a case in which he loses nothing.
-  One point for the founder, since he asked for "the exact amount before he confirms".
-- *Money missing in the account after a take-back* makes the payment to the bank smaller than the sentence
-  beside the button says. A take-back from a payment in the host's own money is part 10; that part says what
-  the button's sentence promises then.
+- *The amounts can change between the page and the press*, and *money missing in the account after a
+  take-back*: not taken at first, taken after CodeRabbit raised both too (below).
 - *A move to another country with a price in the old money* stops the earnings page (no fee list for the
   pair). Part 11 makes him type a US-dollar price before the move; until then no host has another money.
 - *The page before an account is deleted* writes "$" and "25 cents" for a host with Australian dollars, also
   with one money alone: part 12 (the list above now says so).
+
+*CodeRabbit on part 9 (two comments, both taken; Astra had raised the same two).*
+
+- *The figures he confirmed are the figures that are taken.* Tom reads "A$100.00, less the A$0.50 collection
+  charge". A second A$100.00 becomes ready before he presses. His press now takes nothing and says "What is
+  ready has changed since this page was opened. Please look at the new amounts and press again." The button
+  carries the two figures it showed (`seenOf`, a hidden field on the website, `collect.seen` for the phone
+  apps), and the press compares them with the locked shares (`CollectionInput.seen`, refusal `changed`). Only
+  for another money than US dollars: there the charge is the same 25 cents whatever is ready, and a press
+  takes what is ready, as always. A phone app from before sends no figures and is taken as before. The
+  helper's send and the founder's final collection send none either. The founder asked for "the exact amount
+  before he confirms a collection" (decision 9); the sentence of the refusal is mine.
+- *Money missing in his Stripe account after a take-back.* The press fills it first out of the earnings, so
+  his bank is paid less than "ready less the charge". The earnings page now looks at his account as the press
+  does (`lookAtOwnAccount`, in `collect-preview.ts`), takes the missing amount off what it says his bank is
+  paid, and adds: "A further A$20.00 of these earnings covers money that was taken back from your Stripe
+  account." Only for payments in his own money, where the page says exact amounts. If Stripe cannot be
+  asked, the page says the sentence without it, and the sentence afterwards still says what was really paid.
+  The wording is mine.
+
+Checked: a unit test for the two sentences; the real check presses once with the figures of an older page
+(refused, nothing collected) and then with the figures shown (paid). The missing-money sentence has no real
+check of its own: making money go missing in a test account needs a take-back, which part 10's check does.
+
+CodeRabbit's notes that change no code here:
+
+- A collection whose charge is carried by several shares, picked up by a helper that still runs the code
+  from before part 9, would take only one share's part of the charge. **Before the switch is opened (part
+  14), the helper must run the new code.** (The same holds for part 8's tips.)
+- A take-back that empties a share between two of a collection's reversals stops that collection, and a
+  person must look (`own-account-collect.ts` throws there on purpose). It cannot happen while the switch is
+  off.
+- The founder's final collection for a closed host takes one money at a time, so a closed host with two
+  moneys needs two presses: parts 11 and 12 look at that page.
 
 **Part 10. Refunds, bank disputes, money owed.** `refunds/`, `payments/actions.ts`, `disputes/record.ts`,
 `takeback.ts`, `owed-by-hand.ts`: every amount in the currency of its payment, also in the founder's and the

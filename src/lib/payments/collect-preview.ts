@@ -7,7 +7,9 @@
  * between the 33 countries and the six has money in two places for a while: the page then shows the amounts of the
  * place a press would take, says whether THAT place's account is ready, and adds one sentence.
  *
- * It only reads. The place is chosen from the books; a press also asks Stripe (collect.ts).
+ * It only reads. The place is chosen from the books; a press also asks Stripe (collect.ts). One thing is asked of
+ * Stripe here too: for payments in her own money the page says exact amounts (plans/182, decision 9), so it looks
+ * whether money is missing in her account after a take-back, which a press fills first.
  */
 import { db } from "@/db";
 import { ENGLISH, type Language } from "@/lib/home/languages";
@@ -17,6 +19,7 @@ import { placeToCollect, wouldCollect, type Earning } from "./collect";
 import { AT_CONNECT } from "./collect-place";
 import { onePlaceSaid } from "./earnings-lines";
 import { placeAccountReady } from "./hosts";
+import { lookAtOwnAccount } from "./own-account-collect";
 import { accountOfPlace } from "./place";
 
 export type CollectPreview = {
@@ -65,6 +68,18 @@ export async function previewOfCollection(hostId: string, ready: Earning[], link
       abroad: account ? account.country !== HOME_COUNTRY : linked.abroad,
       onePlace: choice.places > 1 ? onePlaceSaid(words(language, "earnings-terms"), ownAccount && account ? { code: account.country, name: hostCountryName(account.country) } : null, language) : null,
     };
+    // Her payments in her own money: what her bank is paid is said exactly. Money that is missing in her Stripe
+    // account after a take-back is filled first out of these earnings (own-account-collect.ts), so it is taken
+    // off here as the press takes it off, and said. (When Stripe cannot be asked, the sentence is as before.)
+    const own = preview.would?.own;
+    if (own?.exact && ownAccount && account && payoutsReady) {
+      const seen = await lookAtOwnAccount({ hostId, account: account.accountId, currency: own.paid.currency, country: account.country, own: own.paid.amount + own.fee.amount, charge: own.fee.amount }).catch((error) => {
+        console.error("[payments] could not look at a host's own Stripe account for the earnings page", error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "something that is not an error");
+        return null;
+      });
+      const kept = Math.min(seen?.missing ?? 0, own.paid.amount);
+      if (kept > 0) preview.would = { ...preview.would!, own: { ...own, paid: { amount: own.paid.amount - kept, currency: own.paid.currency }, kept: { amount: kept, currency: own.paid.currency } } };
+    }
     if (payoutsReady || choice.places === 1) return preview;
     shown ??= preview;
     notReady.push(choice.key);

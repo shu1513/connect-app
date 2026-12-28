@@ -176,7 +176,8 @@ export function earningsLines(words: EarningsWords, language: Language) {
     /** The same for a host who is paid in the host's own name: "$56.16 (A$84.93)", "$0.25", "A$0.38", "A$84.55". */
     collectOwnAccount: (facts: { ready: string; charge: string; chargeOwn: string; paidOwn: string }): string => say(terms.collectOwnAccount, facts, language),
     /** The same for a host whose payments are in her own money: every amount exact, and written once ("A$76.78", "A$0.45", "A$76.33"). */
-    collectOwnMoney: (facts: { ready: string; charge: string; paid: string }): string => say(terms.collectOwnMoney, facts, language),
+    collectOwnMoney: (facts: { ready: string; charge: string; paid: string; kept?: string | null }): string =>
+      [say(terms.collectOwnMoney, { ready: facts.ready, charge: facts.charge, paid: facts.paid }, language), ...(facts.kept ? [say(terms.collectOwnMoneyKept, { kept: facts.kept }, language)] : [])].join(" "),
     /** Why nothing can be collected from so little: the 25 cents are named for US dollars only. */
     tooLittle: (currency: string): string => (currency === "usd" ? terms.tooLittle : terms.tooLittleForCharge),
     /** `ownAccountIn`: the country of her own Stripe account this collection pays from, or null when it sends what the site holds for her. */

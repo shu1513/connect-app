@@ -192,6 +192,9 @@ export async function disputeMessageWaiting(reader: Reader = db): Promise<boolea
 
 type StartedTransfer = StartedOperation<TransferParams> & { paymentId: string };
 
+/** The figures beside the button, as a press carries them back: what is sent and the charge, in the cents of the books. */
+export const seenOf = (figures: { sendCents: number; feeCents: number }): string => `${figures.sendCents}:${figures.feeCents}`;
+
 /** What starts a collection. */
 export type CollectionInput = {
   /** Made when the button was shown (for the helper: when its try was written down). */
@@ -199,6 +202,14 @@ export type CollectionInput = {
   hostId: string;
   /** Who pressed: the host, or the founder for a host who can no longer log in. Nobody (null) when the helper starts it. */
   startedBy: string | null;
+  /**
+   * What her page showed beside its button (`seenOf`), for payments in another money than US dollars. There the
+   * charge grows with the amount and she confirms exact figures (plans/182, decision 9): if the figures are others
+   * once her shares are locked (a second call became ready meanwhile), nothing is accepted and she reads the new
+   * ones first. In US dollars the charge is the same 25 cents whatever is ready, and a press takes what is ready,
+   * as it always did. A phone app from before sends none: its press is taken as before.
+   */
+  seen?: string | null;
   /**
    * Asked last, with every lock held and every share judged, before anything is accepted: the shares that would
    * be sent, as they stand now. Words of refusal, or null to go on. What it writes is saved with the collection
@@ -456,6 +467,11 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     if (!amounts) {
       // (Only the US-dollar charge is the same 25 cents every time: for another money the sentence names no amount.)
       throw new MoneyError(mine.length === 0 ? COLLECT_REFUSALS.nothing : moneyOfShares(mine) === "usd" ? COLLECT_REFUSALS.tooLittle : COLLECT_REFUSALS.tooLittleForCharge);
+    }
+    // The figures she confirmed are the figures that are taken (see `seen` above).
+    if (input.seen != null && moneyOfShares(mine) !== "usd") {
+      const now_ = { sendCents: amounts.reduce((sum, one) => sum + one.amountCents, 0), feeCents: amounts.reduce((sum, one) => sum + one.payoutFeeCents, 0) };
+      if (input.seen !== seenOf(now_)) throw new MoneyError(COLLECT_REFUSALS.changed);
     }
 
     // Where this place's money goes. What Connect holds goes to the account linked to her while she is in one of
@@ -771,7 +787,7 @@ function moneyOfShares(shares: readonly { payment: { currency: string } }[]): Pr
  * What pressing the button now would send, after the collection charge. Null when there would be no collection.
  * `ready`: the shares of one place, so all in one money (`currency`), in which `sendCents` and `feeCents` are counted.
  */
-export function wouldCollect(ready: Earning[]): { sendCents: number; feeCents: number; /** The money these shares, and so both amounts, are counted in. */ currency: PriceCurrency; /** For a host who is paid in the host's own name: what the charge comes to in her own money, and what her bank is paid ("about" both, while her price is in US dollars: `exact` says which). */ own: { fee: OwnMoney; paid: OwnMoney; /** Her payments are in her own money (plans/182): the charge is counted in it, so nothing here is "about". */ exact: boolean } | null } | null {
+export function wouldCollect(ready: Earning[]): { sendCents: number; feeCents: number; /** The money these shares, and so both amounts, are counted in. */ currency: PriceCurrency; /** For a host who is paid in the host's own name: what the charge comes to in her own money, and what her bank is paid ("about" both, while her price is in US dollars: `exact` says which). */ own: { fee: OwnMoney; paid: OwnMoney; /** Her payments are in her own money (plans/182): the charge is counted in it, so nothing here is "about". */ exact: boolean; /** Only the Earnings page fills this in (collect-preview.ts): what of these earnings stays in her Stripe account for money that was taken back from it. `paid` is then less by it. */ kept?: OwnMoney } | null } | null {
   const currency = moneyOfShares(ready);
   // (Shares in two moneys are never one collection. Nobody hands such a list: each caller hands one place's shares.)
   if (ready.some((e) => e.payment.currency !== currency)) return null;
