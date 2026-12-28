@@ -398,7 +398,7 @@ describe("the emails of a membership in another money (plans/182-a-hosts-own-cur
 describe("\"you can resume\", to a member whose price is in another money than the host's membership of today (plans/182-a-hosts-own-currency.md, part 14)", () => {
   type Sent = { emails: Array<{ subject: string; body: string; key: string }>; notices: Array<Record<string, unknown>> };
   const HOW = "Your membership is still paused, and no new month starts until you resume it yourself. When you resume, a new month starts, with the time you had, at the price you had (or at Maya Lopez's member price of that day, if that is lower). If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.";
-  const ANEW = "When you resume, you get Maya Lopez's membership as it is then.";
+  const ANEW = "Your membership is still paused, and no new month starts until you resume it yourself. When you resume, you get Maya Lopez's membership as it is then. If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.";
   const agreed = { agreementId: "ag_1" };
   const BOTH: Array<[name: string, write: (more?: Row) => Promise<unknown>]> = [
     ["can resume", (more) => E.queueCanResumeEmail(tx, membership(more), AT)],

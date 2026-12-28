@@ -151,10 +151,10 @@ export default async function AdminSettingsPage(props: PageProps<"/admin/setting
         </button>
       </form>
 
-      <h2 className={title}>Tip fee by the card</h2>
+      <h2 className={title}>US-dollar tip fee by the card</h2>
       <form action={tipCardFeeSwitchAction} className={form} data-setting="tip-card-fee">
         <label className="block">
-          Tip fee by the card is
+          US-dollar tip fee by the card is
           <select name="tipCardFee" defaultValue={current.tipCardFee ? "on" : "off"} className={`${field} ml-2`}>
             <option value="on">on</option>
             <option value="off">off</option>

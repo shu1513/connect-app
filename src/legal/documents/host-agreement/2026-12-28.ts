@@ -951,8 +951,9 @@ currency they were shown when they joined. Your prices can later be in another c
 (section 21.8b); that can only happen when you move to a country where you can be paid only in
 US dollars. No membership is then renewed in the earlier currency, and no member's price is
 turned into the new one. Your membership is switched off by the change itself: invitations
-that are still open are taken back, each member keeps the month they have paid for and can
-book with its time, and no next month is charged. To offer a membership again you set a member
+that are still open are taken back, each member keeps the month they have paid for and can book calls that its
+time covers in full (its time is not put together with a card payment in another currency),
+and no next month is charged. To offer a membership again you set a member
 price in the new currency, and a member carries on only by joining your membership as it is
 then, at that price, after agreeing to it. What sections 10.5, 10.6, 10.7 and 10.7a say about
 a member's price that can only go down, and about resuming "at the price they had", does not
@@ -1674,7 +1675,7 @@ A$75.30 costs 44 Australian cents). It is taken out of your Stripe account in th
 with no exchange rate, each time you collect and each time your earnings are sent for you
 (section 21.7). Nothing is collected or sent while what is ready is not more than the charge;
 in a closed account such an amount is sent whole. Your earnings page shows the charge and what
-your bank is paid before you confirm a collection. Earnings in two currencies are collected
+your bank is expected to be paid before you confirm a collection. Earnings in two currencies are collected
 separately, one currency with each press of "Collect", and the charge of each currency is
 taken for its collection.
 

@@ -695,7 +695,8 @@ in the currency you were shown when you joined. A host's prices can later be in 
 currency (section 1.3a); that can only happen when a host moves to a country where the host
 can be paid only in US dollars. Your membership is then not renewed in the earlier currency,
 and its price is not turned into the new one: the host's membership is switched off with the
-change, you keep the month you have paid for and can book with its time, and you are not
+change, you keep the month you have paid for and can book calls that its time covers in full
+(its time is not put together with a card payment in another currency), and you are not
 charged for a next month. To carry on, you join the host's membership as it is then, with its
 time and at its price in the new currency, after the page has shown you both and you have
 agreed to them. What sections 10.8, 10.11, 10.11a and 10.12 say about a price that only goes

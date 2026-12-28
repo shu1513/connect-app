@@ -434,5 +434,5 @@ export async function tipCardFeeSwitchAction(formData: FormData) {
   const on = formData.get("tipCardFee") === "on";
   await setSwitches({ tipCardFee: on });
   await recordAdminAction({ adminId: admin.id, action: "tip card fee switch set", detail: on ? "on" : "off" });
-  backToSettings(`Tip fee by the card is ${on ? "on" : "off"}.`);
+  backToSettings(`US-dollar tip fee by the card is ${on ? "on" : "off"}.`);
 }

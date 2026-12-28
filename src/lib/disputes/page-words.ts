@@ -156,7 +156,7 @@ export const DISPUTE_TERMS = {
      * In its place for a payment that is not in US dollars (plans/182, part 14): such a dispute is left alone
      * whatever its size (rules.ts, `planFor`), so the reason is the money, as the founder's own note says.
      */
-    networkOtherMoney: "This is a dispute about the card network's own rules. {app} fights one by itself only when the payment is in US dollars.",
+    networkOtherMoney: "This is a dispute about the card network's own rules. {app} fights one by itself only when it is in US dollars.",
     open: "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the customer about it.",
     /** One word leads to her earnings: the website makes it a link to her Hosting page, the app opens her earnings screen. */
     free: "This dispute no longer holds the money for this payment back. Your <earnings>earnings</earnings> show when it can be collected.",

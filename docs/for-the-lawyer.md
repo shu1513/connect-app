@@ -8662,6 +8662,47 @@ Nothing changes until the plan is built, and the agreements stay as they are unt
     only "about". Is that enough, in each country we show it? (c) The reader's country is taken from
     the time zone he saved, then from the country his connection comes from. Nothing is stored about
     it, and no location permission is asked.
+19. The two agreements, new versions of 28 December 2026 (plan 182, part 14, as built; drafts like
+    every version, written by an AI and not read by a lawyer). They go online with this change, while
+    the feature itself stays switched off, and everybody is asked once to accept them. Each changed
+    sentence was written to be true both today and after the opening. Payment Terms: new sections
+    1.3a ("A price in the host's own currency") and 10.13 ("If the host's prices are later in another
+    currency"), and changes in 1.3, 4.3, 4a.5, 10.8 and 11.5. Host Agreement: new sections 21.8b
+    ("Where your prices are in your own currency") and 10.8 ("If your prices are later in another
+    currency"), and one pointer or sentence each in the short version, 6.1, 6.3, 7.2, 7.5, 10.5, 21.2
+    to 21.5, 21.8a and 21.9. Please read all of it. The points we know are open:
+    (a) The tip fee now reads "2.9% plus 30 cents, and no more than 1.5% of the tip on top of that
+    when your card was issued outside the United States". Nothing is added today; the founder decided
+    it will be, once he opens a switch. Is "no more than" enough, or must the agreement change again
+    on that day? (b) The texts keep "apart from that fee we keep nothing of a tip". For a fee that
+    goes by the card we did not write "the whole fee goes to Stripe": Connect receives the fee and
+    pays Stripe's bill, and we could not show that the two are equal to the cent. (c) Section 21.8b
+    says the collection charge "is set at what Stripe charges for paying your bank" (0.25% plus 25
+    Australian cents) and gives 3.5% for a card from abroad. Both are from Stripe's price list;
+    Stripe's written answer is still asked for, and Stripe announced a new price for cards from
+    abroad from 1 April 2027. (d) Section 21.8b says a dispute's fee is "the amount Stripe charges us
+    for it, in the currency and at the rate Stripe uses". The app does not read or book that fee
+    today in any currency: the sentence is a right, not a description. (e) A dispute whose amount the
+    bank gives in another currency than the payment's is settled by a person, not by the app. The
+    agreement says nothing about it, and section 21.8 still describes the app's usual way. Does it
+    need a sentence? (f) Section 21.1 limits section 21 to a host who is now in one of the six
+    countries. After a move out of Australia, 21.8b still has to cover her earlier Australian-dollar
+    payments; we lean on 21.9 and on the new pointer in 7.5. Is that enough? (g) Sections 10.13 and
+    10.8 say a host's prices can be in another currency later "only when" the host moves. True of
+    the app today; a later change would need a new version. (h) Section 7.2 now reads "more than US
+    $1,000 in 30 days, or more than the same number in another currency, or money in two
+    currencies". The app also counts money that is only held, and a wait once set is not shortened;
+    the older wording "has given you" does not say so. (i) Sections 6.4, 7.1, 7.7 and 21.7 still
+    name the 25 cents; 21.8b says "not the 25 cents of section 6.4" for earnings in her own
+    currency. Should each of them point to 21.8b? (j) Section 2.2 says a move needs a new payout
+    account first; a host who never set up payouts can move at once, and a request waiting for her
+    then ends (21.8b says the second half). (k) The Payment Terms, section 4a.5, now say that a call
+    charged in another currency does not make a card known; a call that staff decided after a review
+    does not count either, which no version says. (l) The European Central Bank is not named as the
+    source of the rough figure (point 18). (m) Nothing in the agreements says what happens to a host
+    with a price in Australian dollars when the founder closes the choice again: she keeps it, and
+    only new choices end. (n) A host is told by the agreement, not by the screen, that a move
+    switches her membership off.
 
 ## 131. "Business or private" is one short line now, and what a check of the law found (new, 27 December 2026; the founder's decision; built on the website and in the phone apps)
 

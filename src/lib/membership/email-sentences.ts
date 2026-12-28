@@ -180,6 +180,11 @@ export const MEMBERSHIP_EMAIL_TERMS = {
   canResumeHow:
     "Your membership is still paused, and no new month starts until you resume it yourself. When you resume, a new month starts, with the time you had, at the price you had (or at {host}'s member price of that day, if that is lower). If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.",
 
+  // For a member whose price is in another money than the host's membership of today (plans/182, part 14): they
+  // come back only as someone who joins. The same paragraph, without "the time you had, at the price you had".
+  canResumeHowAnew:
+    "Your membership is still paused, and no new month starts until you resume it yourself. When you resume, you get {host}'s membership as it is then. If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.",
+
   // ---- Ended.
   endedNoCharge: "You will not be charged for it again. Member calls that were still to come are cancelled.",
   /** After it, unless the note of "Cancel within 14 days" has said what goes back. */

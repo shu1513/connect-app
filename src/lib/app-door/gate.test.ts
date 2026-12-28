@@ -175,9 +175,9 @@ describe("a copy of the app from before a host's own money (plans/182, part 14)"
     expect(everPaid).not.toHaveBeenCalled();
   });
 
-  it("asks the old copy of a host with a price in Australian dollars to update, while the switch is \"named\" or \"everyone\"", async () => {
+  it("asks the old copy of a host with a price in Australian dollars to update, whatever the switch says: closing it again takes no price away", async () => {
     australian();
-    for (const position of ["named", "everyone"] as const) {
+    for (const position of ["named", "everyone", "off"] as const) {
       open(position);
       const refused = await appRequest(copy("1.1.0"), "member");
       expect(refused instanceof Response && refused.status, position).toBe(426);
@@ -193,15 +193,6 @@ describe("a copy of the app from before a host's own money (plans/182, part 14)"
     hostPages.mockResolvedValue([{ priceCurrency: "usd" }]);
     everPaid.mockResolvedValue(true);
     expect(await outcome(await appRequest(copy("1.1.0"), "member"))).toBe("update_needed");
-  });
-
-  it("lets her pass while the switch is \"off\", and reads nothing more for it", async () => {
-    australian();
-    everPaid.mockResolvedValue(true);
-    open("off");
-    expect(await outcome(await appRequest(copy("1.1.0"), "member"))).toBe("let in, updateNeeded false");
-    expect(hostPages).not.toHaveBeenCalled();
-    expect(everPaid).not.toHaveBeenCalled();
   });
 
   it("always lets a copy that knows moneys pass, and reads nothing more for it", async () => {

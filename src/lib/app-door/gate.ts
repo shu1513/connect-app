@@ -91,7 +91,8 @@ export type AppRequest = {
 /**
  * Whether a host has another money than US dollars (plans/182-a-hosts-own-currency.md, part 14): her price is in
  * one, or she was ever paid in one. Someone with no host's page is a customer, and has none. The gate asks this only
- * for a copy of the app from before a host's own money, and only while the founder's switch is not "off".
+ * for a copy of the app from before a host's own money. The founder's switch is not asked: closing it again ends new
+ * choices of a money, and a host who has Australian dollars by then keeps them.
  */
 async function hasOtherMoney(userId: string): Promise<boolean> {
   const [profile] = await db.select({ priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));
@@ -118,8 +119,8 @@ async function hasOtherMoney(userId: string): Promise<boolean> {
  * refused there, since that address is the one that must still answer it, to say "please update".
  *
  * A copy from before a host's own money (plans/182, part 14) is asked to update in the same way, at the same
- * addresses, but only where it would show wrong amounts: the founder's switch for a host's own money is not "off",
- * and the person signed in is a host whose price is in another money than US dollars, or who was ever paid in one.
+ * addresses, but only where it would show wrong amounts: the person signed in is a host whose price is in another
+ * money than US dollars, or who was ever paid in one, whatever the founder's switch says today.
  * Those amounts stand on a host's own screens, so a customer and a host with US dollars alone are never asked.
  *
  * It reads the login without extending it (only the phone's own request to the login tool does
@@ -159,9 +160,9 @@ export async function appRequest(request: Request, who: Who, options: { opening?
   // The language to answer in, a refusal too: the asker's own choice, else their phone's (plans/171).
   const language = await languageOf(person);
   // A copy from before a host's own money, in the hands of a host who has another money (plans/182, part 14). Her
-  // page and her payments are read only for such a copy, and only while the switch is not "off": every other
-  // request costs what it did. Never at a safety address, as for a copy that is too old.
-  const moneysNeeded = !updateNeeded && !options.safety && person !== null && all.ownCurrency !== "off" && !knowsMoneys(client) && (await hasOtherMoney(person.id));
+  // page and her payments are read only for such a copy: a copy that knows moneys costs what it did. Never at a
+  // safety address, as for a copy that is too old.
+  const moneysNeeded = !updateNeeded && !options.safety && person !== null && !knowsMoneys(client) && (await hasOtherMoney(person.id));
   if (moneysNeeded && !options.opening) return refuse("update_needed", undefined, undefined, language);
   // A safety address is for someone who is in a call or was a moment ago: ending it, the screen after it, reporting
   // and blocking. A new version of the terms can take effect in the middle of a call, so none of these is refused

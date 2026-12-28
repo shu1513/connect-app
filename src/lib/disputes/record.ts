@@ -223,6 +223,7 @@ export async function tellAll(tx: Tx, about: About, dispute: Dispute, event: Eve
       plan: planFor(dispute),
       compliance: dispute.compliance,
       otherMoney: dispute.currency.toLowerCase() !== "usd",
+      bankOtherMoney: bankInOtherMoney(dispute, about),
       askUntil: dispute.askUntil ? whenFor(founder, dispute.askUntil) : null,
       stopStays: stopsPaying(dispute) === "lost",
       what: about.what("founder", founder, names),

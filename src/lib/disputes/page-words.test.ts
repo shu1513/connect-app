@@ -235,7 +235,7 @@ describe("a bank dispute's page, as the website and the app both say it", () => 
   it("what is true for another money (plans/182, part 14): why a dispute about the network's rules is left alone, and a loss a person settles", () => {
     const OPEN = { kind: "open", sentence: "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the customer about it." };
     // Tom's payment was in Australian dollars: such a dispute is left alone whatever its size, so the reason he reads is the money.
-    expect(said.means(dispute({ currency: "aud" }), "leave", "A$40.00")).toEqual([{ kind: "network", sentence: `This is a dispute about the card network's own rules. ${APP_NAME} fights one by itself only when the payment is in US dollars.` }, OPEN]);
+    expect(said.means(dispute({ currency: "aud" }), "leave", "A$40.00")).toEqual([{ kind: "network", sentence: `This is a dispute about the card network's own rules. ${APP_NAME} fights one by itself only when it is in US dollars.` }, OPEN]);
     expect(said.means(dispute({ currency: "AUD" }), "leave", "A$40.00")).toEqual(said.means(dispute({ currency: "aud" }), "leave", "A$40.00"));
     expect(said.means(dispute({ currency: "aud" }), "leave", "A$40.00")[0].sentence).not.toMatch(/of this size/);
     // Lost, and the bank's figure is in another money than the payment: a person settles it, so no message and no 14 days are promised.

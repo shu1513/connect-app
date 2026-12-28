@@ -825,7 +825,7 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
     expect(terms).toContain("**A rough figure in another currency is an estimate only.**");
     expect(terms).toContain("It is not the price, it is not what you are charged, and it promises nothing about the rate or the charges of your card company.");
     expect(terms).toContain("10.13 **If the host's prices are later in another currency.** Your monthly amount is charged in the currency you were shown when you joined.");
-    expect(terms).toContain("you keep the month you have paid for and can book with its time, and you are not charged for a next month.");
+    expect(terms).toContain("you keep the month you have paid for and can book calls that its time covers in full (its time is not put together with a card payment in another currency), and you are not charged for a next month.");
     expect(terms).toContain('What sections 10.8, 10.11, 10.11a and 10.12 say about a price that only goes down, and about resuming "at the price you had", does not apply between two currencies');
     expect(terms).toContain("Section 10.13 says what applies if the host's prices are later in another currency.");
     expect(terms).toContain("does not count, nor does a call that was charged in another currency than this one;");
@@ -923,8 +923,8 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
       const [old, now] = [textOf(name, BEFORE[name])!.split("\n"), textOf(name, "2026-12-28")!.split("\n")];
       return [old.filter((line) => !now.includes(line)).length, now.filter((line) => !old.includes(line)).length];
     };
-    expect(changed("payment-terms")).toEqual([11, 48]);
-    expect(changed("host-agreement")).toEqual([15, 96]);
+    expect(changed("payment-terms")).toEqual([11, 49]);
+    expect(changed("host-agreement")).toEqual([15, 97]);
     // No clause number stands twice.
     for (const name of ["payment-terms", "host-agreement"] as const) {
       const numbers = [...textOf(name, "2026-12-28")!.matchAll(/^(?:\*\*)?(\d+a?\.\d+[a-z]?) \*\*/gm)].map((found) => found[1]);

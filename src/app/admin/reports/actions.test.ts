@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // themselves, with everything they ask stood in for: who is logged in, the hosts' handles, the switches, the record.
 vi.mock("server-only", () => ({}));
 const requireMaster = vi.fn();
-vi.mock("@/lib/session", () => ({ requireMaster: () => requireMaster(), requireAdmin: () => requireMaster() }));
+// (`requireAdmin` lets a support member in: were a step to ask it in place of `requireMaster`, the first test below fails.)
+vi.mock("@/lib/session", () => ({ requireMaster: () => requireMaster(), requireAdmin: async () => ({ id: "support-1" }) }));
 const setSwitches = vi.fn();
 vi.mock("@/lib/safety/switches", () => ({ setSwitches: (values: unknown) => setSwitches(values), setPageVisits: vi.fn() }));
 const recordAdminAction = vi.fn();
@@ -110,10 +111,10 @@ describe("the switch for a host's own currency (plans/182, part 14)", () => {
 
 describe("the switch for the tip fee by the card (plans/182, part 14)", () => {
   it("saves on and off, and writes each into the record", async () => {
-    expect(await said(tipCardFeeSwitchAction(form({ tipCardFee: "on" })))).toBe("/admin/settings | Tip fee by the card is on.");
+    expect(await said(tipCardFeeSwitchAction(form({ tipCardFee: "on" })))).toBe("/admin/settings | US-dollar tip fee by the card is on.");
     expect(setSwitches).toHaveBeenLastCalledWith({ tipCardFee: true });
     expect(recordAdminAction).toHaveBeenLastCalledWith({ adminId: "a1", action: "tip card fee switch set", detail: "on" });
-    expect(await said(tipCardFeeSwitchAction(form({ tipCardFee: "off" })))).toBe("/admin/settings | Tip fee by the card is off.");
+    expect(await said(tipCardFeeSwitchAction(form({ tipCardFee: "off" })))).toBe("/admin/settings | US-dollar tip fee by the card is off.");
     expect(setSwitches).toHaveBeenLastCalledWith({ tipCardFee: false });
     expect(recordAdminAction).toHaveBeenLastCalledWith({ adminId: "a1", action: "tip card fee switch set", detail: "off" });
   });

@@ -1,7 +1,7 @@
 # Plan 182: a host's own currency
 
-**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 13 are built (nothing
-visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
+**Status:** written on 27 December 2026 from the code on `main` after pull request 717. All 14 parts are built (nothing
+visible changes but one corrected forint amount, "Part 1 as built" below, and new versions of two agreements, "Part 14 as built"); the choice of a currency is closed until the founder opens its switch on his settings page. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
 
@@ -1268,6 +1268,119 @@ away a copy too old to know currencies. Then one named Australian host; her firs
 collection are compared with Stripe's records before a second host. If something is wrong, new Australian-dollar
 offers are closed, and every promise already made is still served in Australian dollars.
 
+*Part 14 as built (28 December 2026).* The plan is finished: all 14 parts are built, and both of its
+switches are closed. Two things change for people on the day this goes online: everybody is asked once to
+accept the new Payment Terms (a host also the new Host Agreement), and the founder's settings page has two
+more switches.
+
+- **The last words.** Each is a sentence that was untrue for another money, replaced by one that is true and
+  no longer. Somebody with US dollars alone reads what he read, to the letter.
+  - Sam owes money after a call now with Tom: the two emails say "You owe A$2.50 for it." They wrote
+    "$2.50".
+  - Mia agreed to her month in Australian dollars, and Tom's membership is in US dollars now. The two
+    emails "You can resume your membership with Tom" say "When you resume, you get Tom's membership as it
+    is then." in place of "a new month starts, with the time you had, at the price you had". The two
+    sentences around it stay: no new month starts until she resumes herself, and the page tells her why if
+    resuming is not possible. Her page reads "Tom switched the membership off during this month, so it does
+    not renew." and no longer promises "Keep my membership", which never comes back at her old price.
+  - Tom has a dispute about the card network's own rules that is not in US dollars. He reads "Creator Blvd
+    fights one by itself only when it is in US dollars." He read "does not fight one of this size by
+    itself", which is the wrong reason.
+  - Tom lost a dispute, and the bank's figure is in another currency than the payment. A person settles
+    that (part 10). His page, the app and his email stop before "you get a message with the amount first,
+    and nothing is taken for 14 days"; so does the founder's own email.
+  - Tom has earnings in both moneys after a move. Neither "Your earnings are counted in US dollars" nor
+    "The amounts here are in US dollars, as we send them." stands above them any more. A sentence that
+    names one money is shown only while every amount under it is in that money.
+  - Five new English sentences, each an existing one cut short or with one half exchanged:
+    `offerSwitchedOffAnew` (member's page), `canResumeHowAnew` (the emails), and for disputes
+    `means.networkOtherMoney`, `means.lostBankOtherMoney`, `giveBackWordsBankOtherMoney` and
+    `host.lostShareBankOtherMoney`.
+- **The two switches on the founder's settings page.** "A host's own currency": off, on for the hosts named
+  below, on for everyone, with the field of handles, exactly as the memberships switch. "US-dollar tip fee
+  by the card": on or off. Only a master can save them; each save is written to the staff record. Until now
+  only a script could set them.
+- **Older copies of the phone app.** The apps are version 1.2.0. A copy from before it writes a host's own
+  amounts with a plain "$". Such a copy is asked to update, with the screen the app already has, only in
+  the hands of a host whose price is in another money or who was ever paid in one. A customer, and a host
+  with US dollars alone, are never asked. "End call now" and the screens after it always work.
+- **The agreements.** New versions of 28 December 2026; the older ones stay for those who agreed to them.
+  - Payment Terms: a new section 1.3a "A price in the host's own currency" (charged in the currency shown;
+    the amounts in Australian dollars; the rough figure is an estimate only), a new section 10.13 "If the
+    host's prices are later in another currency" (a membership is not renewed across two currencies), and
+    small changes in 1.3, 4.3, 4a.5, 10.8 and 11.5 (the tip fee).
+  - Host Agreement: a new section 21.8b "Where your prices are in your own currency" (the choice, no
+    exchange, the fee, tips, collecting, the amounts, a change of country), a new section 10.8 "If your
+    prices are later in another currency", and one pointer or one sentence each in the short version, 6.1,
+    6.3, 7.2, 7.5, 10.5, 21.2 to 21.5, 21.8a and 21.9.
+  - Every changed sentence is true with the switches closed and with them open. A unit test works every
+    Australian-dollar figure of the texts out from the code.
+
+*Fable's own choices in part 14 (to tell the founder; none is his decision).*
+
+- **The agreements go online with this change, before the switch is opened.** So everybody is asked once
+  now. Holding the texts back until the day of opening would have left the plan unfinished, and the texts
+  say nothing that is untrue today.
+- **The tip sentence covers both states:** "2.9% plus 30 cents, and no more than 1.5% of the tip on top of
+  that when your card was issued outside the United States". A host in the United States reads this from
+  the day it is online, though nothing is added until the founder opens "US-dollar tip fee by the card".
+- **The app's gate does not ask the switch.** Closing the switch again ends new choices of a currency; a
+  host who has Australian dollars by then keeps them, and an older copy would still show them wrongly.
+- **Fewer words where no sentence is true:** nothing above earnings in two moneys; the member's sentence
+  cut short; the dispute sentence without "500 dollars".
+- **Only a master** can change the two switches, as with memberships.
+
+*Not built in part 14, and why.*
+
+- **"Yes, from $1.00 for 15 minutes, in US dollars."** on the Become a host page. True for everyone until
+  the switch is "on for everyone"; it is changed with that step.
+- **Translations** of these sentences, and of every sentence of this plan, wait for the founder's
+  "translate".
+- **Telling Tom, before a move, that it switches his membership off** (part 11's open point). The Host
+  Agreement says it now (sections 10.8 and 21.8b); the screen does not. One line in the "are you sure"
+  words would do it: the founder's call.
+- **Tom's own list of members** still says of a member in another money "it does not renew unless they
+  choose to keep it once it is on again". The member's own page is right; the host's list does not know
+  each member's money.
+- **The folded fee rules** name the collection charge of her price today ("Each collection costs 25
+  cents") also while older Australian earnings wait; the press itself shows the real charge. A take-back
+  line in another money does not hide the sentence above the earnings.
+- **A person who is in a call at the moment new agreement versions go online** can be taken out of it by
+  the question to accept them (website: the call's screen can no longer read the call; app: coming back
+  to the front opens the question). That is how every new version has been asked since plan 91, not
+  something this plan added, and it needs a change of its own. Until then: put new versions online at a
+  quiet hour.
+- **The switch and its line in the staff record are two database steps,** as for every other switch.
+
+*The day of opening (the founder's steps, in order).* Stripe's written answers ("What to ask Stripe"). The
+lawyer on the two new versions. The phone apps 1.2.0 in both stores. The website and the helper on this
+code. Then Settings, "A host's own currency", "on for the hosts named below", one Australian host. Her first
+charge, fee, refund and collection are compared with Stripe's records before a second host. If something is
+wrong: "off". That ends new choices; what was promised in Australian dollars is still served in them.
+
+*Astra's check of part 14 (gpt-6.3-astra, high; 28 December 2026): "not ready, 21 findings". Eight taken,
+thirteen not.*
+
+- *Taken.* The gate no longer asks the switch (point 3; found before Astra answered). The Host Agreement
+  says the earnings page shows what the bank "is expected to be paid", since a take-back can change it
+  between the page and the press (point 4). The founder's own email about a lost dispute leaves out the 14
+  days where a person settles it (part of point 7). Both agreements say that member time of the earlier
+  currency covers whole calls only, never together with a card payment in another currency (point 12).
+  The "you can resume" emails keep the two sentences around the exchanged one (point 16). The dispute
+  sentence says "when it is in US dollars", because the rule asks the money of the dispute, not of the
+  payment (point 17). The tip switch is called "US-dollar tip fee by the card", since a tip in a host's own
+  money always goes by the card (part of point 19). The permission test would now fail if a support member
+  could save a switch (part of point 21).
+- *Not taken.* A person in a call when new versions go online (points 1, 2 and 6): above. A host whose only
+  Australian payment was never charged is still asked to update (point 5): updating ends it, and the apps
+  are released first. The folded fee rules and take-back lines (points 8 and 9), and the 75-day sentence
+  that goes with the others above two moneys (point 10): above; each share still shows its own day. Older
+  sentences of the agreements that this part did not change (points 11, 13 and 14: what counts towards the
+  1,000 of section 7.2, the general rules of a move, the known card after a review): for the lawyer. Tom's
+  list of members (point 15): above. One database step for a switch and its record (point 18), a fault
+  while reading for the gate (point 20), an explaining line beside the switches (the rest of point 19):
+  as every other switch and every other reading at the gate; no explaining text on screens.
+
 ## For the lawyer
 
 Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old ones stay for those who agreed.
@@ -1286,13 +1399,10 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **Part 14.** Parts 1 to 13 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
-  currency, no price or payment is in Australian dollars, and no page changed. A call and its payment would now
-  be made in the money of the host's price (part 6), and so would a membership (part 7) and a tip (part 8), and the host would collect them in that money (part 9); refunds and disputes are in the payment's money (part 10), and a
-  move to another country keeps her price in a money that country can be paid in (part 11), and every total is
-  added up in each money by itself (part 12), and a reader abroad would see the rough figure (part 13). The
-  last words, and turning older app copies away, are not built. Opening also waits for Stripe's
-  written answers above.
+- **The opening itself.** All 14 parts are built (the founder, 27 December 2026: "build part by part and
+  finish it"). The switch is off: no host can choose a currency, and no price or payment is in Australian
+  dollars. Opening is the founder's, on his settings page, after the steps under "The day of opening" above
+  (Stripe's written answers, the lawyer, the apps 1.2.0 in the stores).
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does
   not work with a card that is held first and charged later, nor with our card form (Stripe's page, read 27
   December 2026). Doing the exchange ourselves would leave Connect with the risk of the rate. Stripe's newer

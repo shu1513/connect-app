@@ -211,7 +211,7 @@ describe("the other events", () => {
     expect(String(messageTo("host")?.body)).toContain(usual);
     written.length = 0;
     await tellAll(tx, { ...about, currency: "aud" }, dispute({ compliance: true, askUntil: null, currency: "aud", amountCents: 900000 }), { began: true });
-    expect(String(messageTo("host")?.body)).toContain(`This is a dispute about the card network's own rules. ${APP_NAME} fights one by itself only when the payment is in US dollars.`);
+    expect(String(messageTo("host")?.body)).toContain(`This is a dispute about the card network's own rules. ${APP_NAME} fights one by itself only when it is in US dollars.`);
     expect(String(messageTo("host")?.body)).not.toContain(usual);
   });
 

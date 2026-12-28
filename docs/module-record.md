@@ -26818,3 +26818,40 @@ money (`own_currency` no longer "off").
 - **Astra's check**: 14 points, eight taken (the plan says which and why).
 - **Not built, with the reasons in the plan**: the figure on cards, in search, in the call-now box, in the
   proposal box, beside a member price or a tip; naming the bank on a screen; translations of the new sentence.
+
+## The last words, the switches and the agreements (plan 182, part 14; 28 December 2026)
+
+The plan's last part. Both switches stay closed; what people notice is the question to accept the new
+agreement versions, once.
+
+- **Words.** `queueOwedEmails` (`src/lib/booking/emails.ts`) writes its amount in the booking's money.
+  `canResume` (`src/lib/membership/email-words.ts`) takes `anew` and says `canResumeHowAnew`
+  (`email-sentences.ts`); `queueCanResumeEmail` and `queueHostTakesCallsAgainEmail` (`emails.ts`) work
+  `anew` out with `agreedInOtherMoney`. A member's page: `offerSwitchedOffAnew` in `member-sentences.ts`,
+  chosen in `member-words.ts`, on `src/app/memberships/[id]/page.tsx` and in `app-door/membership.ts`.
+  Disputes: `means.networkOtherMoney`, `means.lostBankOtherMoney`, `giveBackWordsBankOtherMoney`
+  (`disputes/page-words.ts`, chosen in `page-lines.ts`), `host.lostShareBankOtherMoney`
+  (`email-words.ts`, `email-lines.ts`, `email-said.ts`); `About.currency` and `bankOtherMoney` in
+  `record.ts`; the founder's own email in `words.ts`. Earnings: `rulesAbroad(..., shown)`, `after(...,
+  shown)` and `moneysShown(earnings, last)` in `src/lib/payments/earnings-lines.ts`, asked by
+  `src/app/host/page.tsx`, `src/app/host/earnings.tsx` and `app-door/earnings.ts`.
+- **The switches.** `src/app/admin/settings/page.tsx` (forms `data-setting="own-currency"` and
+  `"tip-card-fee"`), `ownCurrencySwitchAction` and `tipCardFeeSwitchAction` in
+  `src/app/admin/reports/actions.ts` (`requireMaster`; recorded as "own currency switch set" and "tip card
+  fee switch set"). Opening `own_currency` also shows the rough figure (`src/lib/rates/switch.ts`).
+- **The apps.** Version 1.2.0 (`mobile/app.json`, `mobile/package.json`). `MONEYS_FROM` and
+  `knowsMoneys(client)` in `src/lib/app-door/rules.ts`. In `src/lib/app-door/gate.ts`, `hasOtherMoney`
+  (her price's money, then `everPaidInOtherMoney`) is read only for a copy below 1.2.0; such a host gets
+  `update_needed` (426), the opening address `updateNeeded: true`, a safety address passes. The switch is
+  not asked.
+- **The agreements.** `src/legal/documents/payment-terms/2026-12-28.ts` and
+  `src/legal/documents/host-agreement/2026-12-28.ts`; `OWN_CURRENCY_PAYMENT_TERMS` and
+  `OWN_CURRENCY_HOST_AGREEMENT` in `src/legal/versions.ts`; `registry.ts`. Tests in `registry.test.ts`
+  work each Australian-dollar figure out from the code and pin how many lines differ from the version
+  before.
+- **The real check**: sections 15 and 16 of `scripts/own-currency-check.ts`; `scripts/admin-menu-check.ts`
+  knows the two new forms.
+- **Astra's check**: 21 points, eight taken (the plan says which and why).
+- **Not built, with the reasons in the plan**: the Become a host page's "in US dollars", translations,
+  telling a host before a move that her membership is switched off, the host's own list of members, and
+  a person in a call when new versions go online.

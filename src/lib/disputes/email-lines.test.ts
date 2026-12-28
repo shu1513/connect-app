@@ -180,7 +180,7 @@ describe("what a host is written when the money is another one (plans/182, part 
     const aud = english.began("host", { ...left, amount: "A$13.33", otherMoney: true });
     expect(aud.subject).toBe(usd.subject);
     // The same message, with the one sentence exchanged and the amount in its money.
-    expect(aud.text).toBe(usd.text.replace("$13.33", "A$13.33").replace(NETWORK, `This is a dispute about the card network's own rules. ${APP_NAME} fights one by itself only when the payment is in US dollars.`));
+    expect(aud.text).toBe(usd.text.replace("$13.33", "A$13.33").replace(NETWORK, `This is a dispute about the card network's own rules. ${APP_NAME} fights one by itself only when it is in US dollars.`));
     expect(aud.text).not.toMatch(/of this size/);
     // Only that sentence follows the money: a host who is asked reads what she always read.
     expect(english.began("host", { ...person, otherMoney: true })).toEqual(english.began("host", person));
