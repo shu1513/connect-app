@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moneyText, placesOf } from "./money";
+import { moneysText, moneyText, placesOf, sumByMoney } from "./money";
 
 describe("an amount as it is written (plans/61; plans/182, part 1)", () => {
   it("in US dollars it is written exactly as it always was, and that is what an amount without a money is", () => {
@@ -75,5 +75,28 @@ describe("an amount as it is written (plans/61; plans/182, part 1)", () => {
     expect(placesOf("isk")).toBe(2);
     expect(placesOf("ugx")).toBe(2);
     expect(placesOf("krw")).toBe(0);
+  });
+});
+
+describe("amounts added up by their money (plans/182, rule 4; part 12)", () => {
+  it("one money is one sum, written as one amount always was", () => {
+    const sums = sumByMoney([{ cents: 5000 }, { cents: 7000, currency: "usd" }, { cents: 0, currency: null }]);
+    expect(sums).toEqual([{ currency: "usd", cents: 12000 }]);
+    expect(moneysText(sums)).toBe("$120.00");
+  });
+
+  it("two moneys are never added: each has its sum, the host's money of today first", () => {
+    const calls = [{ cents: 2936, currency: "usd" }, { cents: 5000, currency: "AUD" }, { cents: 2678, currency: "aud" }];
+    expect(sumByMoney(calls)).toEqual([{ currency: "aud", cents: 7678 }, { currency: "usd", cents: 2936 }]);
+    expect(moneysText(sumByMoney(calls, "usd"))).toBe("$29.36 + A$76.78");
+    expect(moneysText(sumByMoney(calls, "aud"))).toBe("A$76.78 + $29.36");
+    // The same order whatever came first.
+    expect(sumByMoney([...calls].reverse(), "usd")).toEqual(sumByMoney(calls, "usd"));
+  });
+
+  it("a money that comes to nothing is left out, and nothing at all is written in the money that is named", () => {
+    expect(sumByMoney([{ cents: 500, currency: "aud" }, { cents: -500, currency: "aud" }, { cents: 100 }])).toEqual([{ currency: "usd", cents: 100 }]);
+    expect(moneysText([])).toBe("$0.00");
+    expect(moneysText(sumByMoney([]), "aud")).toBe("A$0.00");
   });
 });
