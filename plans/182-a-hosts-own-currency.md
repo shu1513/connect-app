@@ -1,6 +1,6 @@
 # Plan 182: a host's own currency
 
-**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 7 are built (nothing
+**Status:** written on 27 December 2026 from the code on `main` after pull request 717. Parts 1 to 8 are built (nothing
 visible changes but one corrected forint amount; "Part 1 as built" below); the other parts are not, and the choice of a currency is closed. Two plans were written separately, one by Fable and one by Astra (GPT-6.3 Astra); this file is the best of
 both (the last section says what came from where). Tom is a host in Australia. Mia is his fan in Australia. Sam is
 a customer in the United States.
@@ -614,6 +614,65 @@ money in two currencies inside the same 30 days (only possible after a move), th
 Cents of two currencies are never added, and no rate is needed. Projects stay as they are: they are
 closed to hosts in the six countries today (`contributions/start.ts`), so no project is in another currency.
 
+*Part 8 as built (27 December 2026).* A tip is in the money of its call, written once and copied down: the
+call's money is read when the tip starts (`contributions/tip-start.ts`), and the tip, what the customer agreed
+to, its payment, the host's share under it and every line of the books carry it (`charge.ts`, `writeDownPayment`
+and `applyTaken`). Stripe is asked in that money. The suggested amounts and the limits are the same numbers in
+it (A$2 to A$500, the box before A$100.00).
+
+The fee goes by the card (decision 12) for every tip in a host's own money, from the start. A tip in US dollars
+keeps its one rate for every card until a new switch of the founder's is opened (`site_switches.tip_card_fee`,
+born off, no settings screen): it belongs to the opening (part 14), together with the changed Payment Terms and
+Host Agreement, because it changes what a US host receives of a tip paid with a card from abroad. One function
+decides which it is (`tips.ts`, `tipTermsOfHost`), and whether a payment's fee follows the card is read from
+the terms written on it (`termsFollowCard`, `feeFollowsCard`): they name an extra for a card from elsewhere.
+The extra of a card from the European Economic Area (Gibraltar) has its own column now
+(`contribution_payments.fee_near_card_bps`, database step 0166).
+
+What the customer sees. In the box on the call's page the words beside the button say "The card step shows the
+payment processing fee and what Tom receives, before anything is paid." The summary page says "The payment
+processing fee of your card comes out of it. The card step shows the fee and what Tom receives before you
+confirm. Creator Blvd takes no fee." and names no amount for Tom; this wording has a version of its own
+(`TIP_WORDING_BY_CARD`), so a page drawn with the other wording starts nothing. The card step takes two
+presses. "Continue" has Stripe read the card as it was typed (a confirmation token: nothing is confirmed and
+nothing is held) and asks the app what comes out for that very card
+(`/api/contributions/[id]/card-fee`, `tip-card.ts`); the page then says, in the founder's words, "Tom receives
+A$9.53. Creator Blvd takes no fee: the A$0.47 is the payment processing fee." and the button becomes "Hold
+A$10.00". Every press reads the card afresh, and money is only held by a press that follows the line for that
+very card: a card that was changed in between gets its own line first. When the hold is placed, what Tom
+receives is written down to the cent (`recordIntent`), and from then on the tip's page, the call's page and
+the two emails say that amount. When the money is taken, Stripe is told the fee of the card that paid
+(`takePayment`), and the share is split by the same rule (`feeTermsOnCard`).
+
+The 1,000 line (`rules.ts`, `waitFor`, and `countPair`) counts each money by itself with the same number, and
+money in two moneys inside the 30 days counts as crossed; cents of two moneys are never added. The founder's
+email names each sum in its money. The founder's and the support staff's pages, a person's list of tips, and
+what a host reads after giving a tip back write a tip's amounts in its money.
+
+The phone apps show nothing about a tip (a tip is given on the website), so nothing changed there.
+
+Tried in a browser, as a customer of a test host with a price in Australian dollars: the box, the summary, the
+card step with Stripe's Australian test card ("Tom receives A$9.53 … the A$0.47 …") and with its United States
+test card (A$9.35 and A$0.65), the hold, the tip's page, the call's page, the list on the Account page, and
+cancelling. That try found three faults the tests could not, all corrected: the card form never appeared
+(Stripe's browser library no longer takes `paymentMethodTypes`; it is `allowedPaymentMethodTypes`); the last
+press was refused, because a form that is drawn before the payment is confirmed must name the host's account
+as the seller, as the payment does (`secretToPay` now hands it over); and after the card was changed the old
+line could stay, since Stripe's form does not always say that something changed.
+
+Checked for real (`scripts/own-currency-check.ts`, section 10, Stripe's test mode): after a call in Australian
+dollars Sam gives A$10.00 with an Australian card: Stripe says the card is from Australia before the last
+press, the line reads A$9.53 and A$0.47, the hold, the taking, Tom's share and the books are in Australian
+dollars in Tom's name, and Stripe's own part is that same A$0.47 with no exchange, so nothing of the tip stays
+with Connect and Connect pays nothing towards it. Mia does the same with a card from the United States: A$9.35
+and A$0.65 (3.5% and 30 cents). A tip in US dollars keeps one rate while the switch is closed, a page with the
+other wording starts nothing, and a tip under A$2 is refused in Tom's money. The tips' own check through the
+real pages (`scripts/tip-check.ts`, US dollars) passes unchanged.
+
+Still to come, named here so that none is missed: giving a tip back, the refusal "only … is left", and the
+staff note of a refund that failed write no money yet (`contributions/refund.ts`, `recover.ts`: part 10); what
+Tom reads on his earnings about a tip (part 9); and the opening of `tip_card_fee` with the agreements (part 14).
+
 **Part 9. What arrived, and what Tom collects.** `payments/host-side.ts` already records what arrived also
 when there was no exchange (the rate is then empty). `own-money.ts`, `collect-place.ts`, `collect-preview.ts`,
 `collect.ts`, `own-account-collect.ts`: the collection charge of decision 9 taken directly, one currency for one
@@ -673,9 +732,9 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 8 to 14.** Parts 1 to 7 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
+- **Parts 9 to 14.** Parts 1 to 8 are built (the founder, 27 December 2026: "build part by part"). No host can choose a
   currency, no price or payment is in Australian dollars, and no page changed. A call and its payment would now
-  be made in the money of the host's price (part 6), and so would a membership (part 7); a tip, collecting, refunds, a move to another
+  be made in the money of the host's price (part 6), and so would a membership (part 7) and a tip (part 8); collecting, refunds, a move to another
   country, the totals and the rough figure are not ready for another money. Opening also waits for Stripe's
   written answers above.
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does

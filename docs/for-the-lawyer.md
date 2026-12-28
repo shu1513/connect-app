@@ -8586,6 +8586,16 @@ Nothing changes until the plan is built, and the agreements stay as they are unt
     to, and never in another: if the host's membership is in another currency when a month ends, nothing is
     charged, the membership is paused, and the member can join the membership as it then is. Is a pause with a
     fresh joining the right way to "ask again", and must the Payment Terms (section 10) say so?
+13. Tips as built (plan 182, part 8; see point 9). For a tip in a host's own currency the summary page names no
+    amount for the host. It says: "The payment processing fee of your card comes out of it. The card step shows
+    the fee and what Tom receives before you confirm. Creator Blvd takes no fee." At the card step a first press
+    ("Continue") reads the card and holds nothing; the page then says "Tom receives A$9.53. Creator Blvd takes
+    no fee: the A$0.47 is the payment processing fee.", and a second press ("Hold A$10.00") holds the money.
+    What the customer agreed to is recorded with the wording of the summary page; the amount for the host is
+    not part of that record, and is written down when the hold is placed. Is the second press, after that
+    line, a good moment of agreement, and should the record of what was agreed also keep the line that was
+    shown? For a tip in US dollars nothing has changed yet: the same rule is built behind a switch that stays
+    closed until the Payment Terms (section 11) and the Host Agreement (21.4) say it.
 
 ## 131. "Business or private" is one short line now, and what a check of the law found (new, 27 December 2026; the founder's decision; built on the website and in the phone apps)
 
