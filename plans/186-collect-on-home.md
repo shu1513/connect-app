@@ -92,8 +92,9 @@ places behave alike. Until now the website collected on the first press; only th
   what was really sent. For payments in her own money the exact figures already go back with the press
   and it takes those or none (`seen`).
 - **Asking Stripe on every look at Home whether her payout account is ready** (Astra's point). Home
-  goes by what was last written down, as the phone apps do; her Hosting page asks Stripe and writes it
-  down. A press asks Stripe in any case, and a refused press leads to the earnings box, which says why.
+  goes by what was last written down: her Hosting page asks Stripe and writes it down, and Home reads
+  itself again every few seconds, which would be a question to Stripe each time. A press that is
+  refused leads to the earnings box, which says why.
 - **A fix for the exact amount of a host paid in her own money when Stripe cannot be asked** (Astra's
   point). The question repeats the figure of the sentence above it, which the earnings box already said;
   the line afterwards says what was really paid.
