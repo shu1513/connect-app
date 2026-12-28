@@ -70,7 +70,11 @@ export function shareText(cents: number, currency: string, own: OwnMoney | null)
 export function sharesText(shares: readonly { shareCents: number; payment: { currency: string }; own: OwnMoney | null }[], emptyIn: string = "usd"): string {
   if (shares.length === 0) return moneyText(0, emptyIn);
   const byMoney = new Map<string, Array<{ shareCents: number; own: OwnMoney | null }>>();
-  for (const share of shares) byMoney.set(share.payment.currency, [...(byMoney.get(share.payment.currency) ?? []), share]);
+  for (const share of shares) {
+    const its = byMoney.get(share.payment.currency);
+    if (its) its.push(share);
+    else byMoney.set(share.payment.currency, [share]);
+  }
   return [...byMoney].map(([currency, its]) => shareText(its.reduce((sum, one) => sum + one.shareCents, 0), currency, ownMoneySum(its))).join(" + ");
 }
 

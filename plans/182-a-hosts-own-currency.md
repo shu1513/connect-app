@@ -757,8 +757,8 @@ account write their amounts in the collection's money.
 Checked: unit tests; the real check (`scripts/own-currency-check.ts`, section 11) in Stripe's test mode: two
 calls paid in Australian dollars, what arrived written down with no rate, the preview, the press, A$0.91 taken
 from Tom's account, one payment of A$263.09 to his bank, the books in Australian dollars, the sentence
-afterwards, and the same press twice pays once. The older checks that collect were run again
-(`host-way-call-check.ts`, `host-way-member-check.ts`, `abroad-check.ts`, `payments-check.ts`,
+afterwards, and the same press twice (the second time with its number in capitals) pays once. The older checks
+that collect were run again (`host-way-call-check.ts`, `host-way-member-check.ts`, `abroad-check.ts`,
 `app-earnings-check.ts`). The earnings box was read in a browser with pretended earnings of the test host.
 
 Not built in part 9, and why:
@@ -766,12 +766,46 @@ Not built in part 9, and why:
 - Earnings in two moneys in ONE account (Tom changed his price's money, or moved: part 11) are shown as two
   amounts and collected with two presses, but the sentence above them is still the one for a host who changed
   her country. Nobody can get there before part 11, which writes that sentence.
-- The total a person is shown before her account is deleted still adds cents of different moneys
-  (`earnings-shown.ts`, `totalsOf`): part 12.
+- The page and the email before an account is deleted still add cents of different moneys
+  (`earnings-shown.ts`, `totalsOf`), and write "$" and "25 cents" for Australian dollars too
+  (`profiles/delete-words.ts`, `delete-lines.ts`): part 12.
 - The reminder emails about uncollected earnings and the send to a silent host read only what Connect holds,
   which is always US dollars; the wording of every email is part 14.
 - A collection charge for a US-dollar price of a host of the six stays 25 US cents (decision 9's point for the
   founder is unchanged).
+
+*Astra's check of part 9 (gpt-6.3-astra, effort high; "not ready", eight points).* Taken:
+
+- A collection whose refusal was interrupted (the last look said no, one share was marked, the helper died) is
+  now refused to its end with the same words (`own-account-collect.ts`, `refusedBefore`). Before, the shares that
+  were not yet marked would have been paid later without the charge a marked share carried. This gap was older
+  than part 9; with a charge spread over several shares it got wider.
+- A share in the host's own money with less left in her Stripe account than its part of the charge (the books
+  can be ahead of the account after a refund that was given and then failed): the collection is refused before
+  anything moves (`tooShort`, the reason "short_share"), because Connect pays none of this charge (decision 9).
+  A US-dollar share keeps its old way exactly, also where nothing is left of it: the run stops there, as it did
+  when Stripe refused a charge of zero.
+- A collection's number sent in capital letters is the same collection: it is made small at the door
+  (`collect.ts`, `collectEarnings`). Before, a helper that picked such a collection up again would not have
+  found the charge it had taken at Stripe, and would have taken it twice. Older than part 9.
+- In one money the sentence after a collection says the charge that was really taken, as written on the
+  collection, also while a share still waits to be marked (`viewOfCollection`).
+- `sharesText` no longer copies its lists.
+
+Not taken, and why:
+
+- *The amounts can change between the page and the press* (Tom reads "A$100.00, less A$0.50", a second A$100.00
+  becomes ready, he is paid A$199.25 after A$0.75). A US-dollar collection has always taken what is ready at
+  the press, the charge is the published rate on what is really collected, and the sentence afterwards says
+  exactly what was taken. Asking him to look again would add a refusal for a case in which he loses nothing.
+  One point for the founder, since he asked for "the exact amount before he confirms".
+- *Money missing in the account after a take-back* makes the payment to the bank smaller than the sentence
+  beside the button says. A take-back from a payment in the host's own money is part 10; that part says what
+  the button's sentence promises then.
+- *A move to another country with a price in the old money* stops the earnings page (no fee list for the
+  pair). Part 11 makes him type a US-dollar price before the move; until then no host has another money.
+- *The page before an account is deleted* writes "$" and "25 cents" for a host with Australian dollars, also
+  with one money alone: part 12 (the list above now says so).
 
 **Part 10. Refunds, bank disputes, money owed.** `refunds/`, `payments/actions.ts`, `disputes/record.ts`,
 `takeback.ts`, `owed-by-hand.ts`: every amount in the currency of its payment, also in the founder's and the

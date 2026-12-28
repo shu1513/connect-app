@@ -529,8 +529,9 @@ async function main() {
           const last = (await lastCollectionOf(tom))?.last;
           const lastSaid = last ? EARNINGS_IN_ENGLISH.last(last, (cents) => written(cents, last.currency)) : "";
           check(`his last collection reads: "${lastSaid}"`, last?.currency === "aud" && last.oneMoney === true && lastSaid === "A$263.09 paid to your bank from your own Stripe account, after the A$0.91 collection charge.", { currency: last?.currency, oneMoney: last?.oneMoney, lastSaid });
-          await collectEarnings({ collectionId, hostId: tom, startedBy: tom, now: clock });
-          check("the same press arriving twice pays nothing a second time", (await payoutsOf()).length === 1);
+          // (Its number in capital letters is the same collection: Stripe is asked by the spelling the database keeps.)
+          await collectEarnings({ collectionId: collectionId.toUpperCase(), hostId: tom, startedBy: tom, now: clock });
+          check("the same press arriving twice, its number in capitals the second time, pays nothing a second time", (await payoutsOf()).length === 1 && (await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.hostId, tom))).length === 1);
         }
       }
     } finally {

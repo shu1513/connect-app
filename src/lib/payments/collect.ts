@@ -641,8 +641,11 @@ async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here
  * person, when there is no collection: then nothing was charged and the 24
  * hours were not used up.
  */
-export async function collectEarnings(input: CollectionInput): Promise<void> {
-  if (!UUID.test(input.collectionId)) throw new MoneyError(NOT_VALID);
+export async function collectEarnings(given: CollectionInput): Promise<void> {
+  if (!UUID.test(given.collectionId)) throw new MoneyError(NOT_VALID);
+  // (The database keeps a collection's number in small letters, and Stripe is asked by exactly its spelling, for the
+  // charge that was taken and for the payment to the bank: a number sent in capitals is the same collection.)
+  const input = { ...given, collectionId: given.collectionId.toLowerCase() };
   // Her own press is a sign of life, whether or not anything can be collected (plans/79-silent-host-is-sent-her-earnings.md).
   // A collection the founder or the helper starts is not.
   if (input.startedBy === input.hostId) await noteHostActiveQuietly(input.hostId, input.now);
@@ -842,7 +845,7 @@ export type CollectionView = {
 };
 
 /** One collection as it stands now: what was sent, what is being checked, what Stripe refused. */
-export async function viewOfCollection(collection: Pick<Collection, "id" | "acceptedAt" | "startedAs"> & Partial<Pick<Collection, "ownAmount" | "ownCurrency" | "ownKeptAmount" | "ownCameBackAt">>, reader: Reader = db): Promise<CollectionView> {
+export async function viewOfCollection(collection: Pick<Collection, "id" | "acceptedAt" | "startedAs"> & Partial<Pick<Collection, "ownAmount" | "ownCurrency" | "ownKeptAmount" | "ownCameBackAt" | "ownFeeAmount">>, reader: Reader = db): Promise<CollectionView> {
   const items = await reader
     .select({ amountCents: schema.collectionItems.amountCents, payoutFeeCents: schema.collectionItems.payoutFeeCents, status: schema.moneyOperations.status, params: schema.moneyOperations.params, currency: schema.payments.currency })
     .from(schema.collectionItems)
@@ -864,6 +867,12 @@ export async function viewOfCollection(collection: Pick<Collection, "id" | "acce
       view.checkingFeeCents += item.payoutFeeCents;
       view.unanswered += 1;
     } else view.refusedCents += item.amountCents + item.payoutFeeCents;
+  }
+  // In one money the charge that was really taken is written on the collection, in that money: said as it is, also
+  // while a share of it still waits to be marked.
+  if (view.oneMoney && collection.ownFeeAmount != null) {
+    view.feeCents = collection.ownFeeAmount;
+    view.checkingFeeCents = 0;
   }
   return view;
 }

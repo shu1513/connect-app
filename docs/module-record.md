@@ -26647,3 +26647,11 @@ Nothing changes for anyone yet: every host's price is in US dollars while the fo
   browser.
 - **Not built**, with the reasons in the plan ("Part 9 as built"): the sentence for two moneys in one account
   (part 11), the total before an account is deleted (part 12), email wording (part 14).
+- **Astra's check** (gpt-6.3-astra, effort high; "not ready", eight points). Taken: an interrupted refusal of a
+  collection is finished as a refusal (`refusedBefore`); a share in the host's own money that cannot carry its
+  part of the charge refuses the collection (`tooShort`); a collection's number in capital letters is the same
+  collection; the sentence afterwards says the charge that was really taken. Two of these gaps were older than
+  part 9. Not taken, with the reasons in the plan: asking the host to look again when more became ready before
+  his press (a point for the founder); the button's sentence when money is missing after a take-back (part 10);
+  a move with a price in the old money (part 11); the page before an account is deleted (part 12). Unit tests
+  and the real checks were run again after these changes.

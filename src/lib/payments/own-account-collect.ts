@@ -165,6 +165,7 @@ const REFUSED = {
   not_available: "Stripe had not made all of this money available.",
   below_minimum: "What was ready was less than the smallest amount Stripe pays to a bank in the host's country.",
   not_settled: "A payment or a refund in the host's Stripe account was not written down yet.",
+  short_share: "A share had less left in the host's Stripe account than its part of the collection charge.",
 } as const;
 
 /**
@@ -232,6 +233,28 @@ function chargeInOwnMoney(share: Share): number {
   return Math.min(amount, payment.hostNetAmount!);
 }
 
+/**
+ * A share in the host's own money (plans/182) that has less left in her Stripe account than its part of the
+ * collection charge: the books can be ahead of the account after a refund that was given and then failed. The
+ * charge is Stripe's own price and Connect pays none of it (decision 9), so such a collection is not made.
+ * (A payment in US dollars keeps its old way: the charge is taken as far as the share reaches.)
+ */
+const tooShort = (share: Share): boolean => share.payment.currency === share.payment.hostCurrency && share.params.payoutFeeCents > share.payment.hostNetAmount!;
+
+/**
+ * The words an earlier run refused this collection with, when it marked a share as not done and stopped before
+ * it had marked them all. Null when no share of it is marked so.
+ */
+async function refusedBefore(collectionId: string): Promise<string | null> {
+  const rows = await db
+    .select({ error: schema.moneyOperations.error, params: schema.moneyOperations.params })
+    .from(schema.collectionItems)
+    .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
+    .where(and(eq(schema.collectionItems.collectionId, collectionId), eq(schema.moneyOperations.status, "failed")));
+  const refused = rows.find((row) => (JSON.parse(row.params) as TransferParams).fromOwnAccount === true);
+  return refused ? (refused.error ?? "An earlier run refused this collection. Nothing was paid and no charge was taken.") : null;
+}
+
 async function payFromOwnAccount(collectionId: string, inTime: () => Promise<void>, stillMine: SQL): Promise<void> {
   const shares = await openShares(collectionId);
   if (shares.length === 0) return;
@@ -297,7 +320,23 @@ async function payFromOwnAccount(collectionId: string, inTime: () => Promise<voi
       seen.push({ share, at, taken });
     }
     if (seen.every((one) => one.taken === null)) {
-      // Nothing of this collection has moved yet. A last look, before the charge is taken: can Stripe pay this?
+      // Nothing of this collection has moved yet.
+      // An earlier run began to refuse it and stopped before every share was marked: the refusal is finished, with
+      // its own words. (The shares it had not reached would otherwise be paid without the charge, or without the
+      // part of it, that a refused share carried.)
+      const before = await refusedBefore(collectionId);
+      if (before !== null) {
+        for (const share of shares) {
+          await inTime();
+          await failOperation(share.operationId, share.payment.id, before);
+        }
+        return;
+      }
+      if (seen.some((one) => tooShort(one.share))) {
+        await refuse("short_share", "Nothing was paid and no charge was taken.");
+        return;
+      }
+      // A last look, before the charge is taken: can Stripe pay this?
       // (The same look for a collection without the charge, for a closed account.)
       const seenNow = await look(seen.reduce((sum, one) => sum + chargeInOwnMoney(one.share), 0));
       await inTime();
@@ -311,12 +350,15 @@ async function payFromOwnAccount(collectionId: string, inTime: () => Promise<voi
     for (const one of seen) {
       if (one.taken === null) {
         const amount = chargeInOwnMoney(one.share);
-        if (amount > 0) {
+        // (Nothing is left of the carrying share in her account, or, in her own money, less than its part: Stripe
+        // takes no charge of zero, and the run stops here as it always did. A person looks.)
+        if (amount <= 0 || tooShort(one.share)) throw new Error(`Collection ${collectionId}: the share ${one.share.payment.id} that carries the collection charge has too little left in the host's Stripe account. Nothing more was moved; a person must look.`);
+        {
           await inTime();
           // (One carrying share: the label a collection always had. Several: one label for each, so each part is taken once.)
           const reversal = await stripe().transfers.createReversal(one.at.transferId, { amount, metadata: { collectionId, paymentId: one.share.payment.id, what: "collection charge" } }, { idempotencyKey: seen.length === 1 ? `collectfee:${collectionId}` : `collectfee:${collectionId}:${one.share.payment.id}`, ...HELD });
           one.taken = reversal.amount;
-        } else one.taken = 0;
+        }
       }
       feeAmount += one.taken;
       // What is the host's of the carrying share now, after the charge: Stripe's own number, written down anew.
