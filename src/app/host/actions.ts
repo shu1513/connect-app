@@ -213,18 +213,21 @@ function tickedLanguages(formData: FormData): string[] {
 
 /**
  * A host changes the country on her profile herself, while nobody has asked her for a call or paid her
- * (plans/83-a-host-changes-her-country.md, part 1).
+ * (plans/83-a-host-changes-her-country.md, part 1). The form's one more field, her price in US dollars, is there
+ * only for a country that cannot be paid in the money of her price (plans/182, part 11).
  */
 export async function changeCountry(formData: FormData) {
   const user = await requireActiveUser();
   const mine = await countrySaid();
   // The country she picked, by its two letters: a step that goes through has found it on the list.
   const to = String(formData.get("newCountry") ?? "");
+  // Her price in US dollars, where the form drew the field; the shared step decides whether it is needed.
+  const price = formData.get("price");
   let notice: string;
   let stripePage: string | null = null;
   try {
     // At once for a host nobody has asked or paid yet; a move for every other host (profiles/move.ts).
-    const changed = await changeCountryFor(user.id, to);
+    const changed = await changeCountryFor(user.id, to, price === null ? undefined : priceCents(price));
     if (changed.is === "changed") notice = mine.changed(to, changed.hadAccount);
     else {
       // The move is under way from here on. If Stripe's form cannot be opened now, the page offers it again.

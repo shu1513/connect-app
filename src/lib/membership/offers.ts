@@ -25,10 +25,10 @@ import { membershipsOnFor } from "@/lib/safety/switches";
 import { giveUpInStep, letHoldGo } from "./charge";
 import { queueLowerPriceEmail, queueOfferOffEmail } from "./emails";
 import { endInvitation } from "./join";
-import { lockCalendar, lockMembership, lockMonth } from "./locks";
+import { agreedMoney, lockCalendar, lockMembership, lockMonth } from "./locks";
 import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 import { hostMinutes } from "./room";
-import { lengthFor, MembershipError, monthTotalCents, NO_MORE_OFFER, offerWhy, refusalOf, why, whyText, type Why } from "./rules";
+import { lengthFor, loweredMembers, MembershipError, monthTotalCents, NO_MORE_OFFER, offerWhy, refusalOf, why, whyText, type Why } from "./rules";
 
 const NO = MEMBERSHIP_REFUSALS;
 
@@ -74,9 +74,11 @@ async function workOut(reader: Reader, hostId: string, input: OfferInput): Promi
   const [profile] = await reader.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents, priceCurrency: schema.hostProfiles.priceCurrency, status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   const [settings] = await reader.select({ payoutsReady: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
   const members = await reader
-    .select({ id: schema.memberships.id, status: schema.memberships.status, own: schema.memberships.ownPricePer15Cents, minutes: schema.memberships.ownMinutes, inviteId: schema.memberships.inviteId, offerId: schema.memberships.offerId, stopped: schema.memberships.offerStoppedAt, monthId: schema.memberships.currentMonthId, monthStatus: schema.membershipMonths.status })
+    .select({ id: schema.memberships.id, status: schema.memberships.status, own: schema.memberships.ownPricePer15Cents, minutes: schema.memberships.ownMinutes, inviteId: schema.memberships.inviteId, offerId: schema.memberships.offerId, stopped: schema.memberships.offerStoppedAt, monthId: schema.memberships.currentMonthId, monthStatus: schema.membershipMonths.status, agreedIn: schema.membershipAgreements.currency })
     .from(schema.memberships)
     .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.memberships.currentMonthId))
+    // (What each member agreed to last says the money of their own price: locks.ts, `agreedMoney`.)
+    .leftJoin(schema.membershipAgreements, eq(schema.membershipAgreements.id, schema.memberships.agreementId))
     .where(and(eq(schema.memberships.hostId, hostId), inArray(schema.memberships.status, ["invited", "joining", "active", "unpaid"])))
     .orderBy(schema.memberships.id);
   const hours = await hostMinutes(reader, hostId);
@@ -121,7 +123,10 @@ async function workOut(reader: Reader, hostId: string, input: OfferInput): Promi
   }
 
   const paying = members.filter((member) => member.status === "active" || member.status === "unpaid");
-  const lowered = input.on && !otherMoney ? paying.filter((member) => member.own !== null && member.own > price).map((member) => ({ membershipId: member.id, fromPricePer15Cents: member.own!, toPricePer15Cents: price, minutes: member.minutes ?? 0 })) : [];
+  // Each member by the money THEY agreed to, not by the money of her old offer (plans/182, part 11): after a move
+  // her offer is in her new money from her first save on, while a member from before still has a price in the old
+  // one. Mia's A$20.00 is never "above" a member price of US$15.00, on the first save or on any later one.
+  const lowered = input.on && !otherMoney ? loweredMembers(paying, price, money) : [];
   const mark = createHash("sha256")
     // (The money is part of what she confirms: plans/182, part 7. Named only when it is not US dollars, so every mark of today stays what it is.)
     .update(JSON.stringify({ ...(money === "usd" ? {} : { money }), confirms: [input.on, price, minutes], current: current ? [current.on, current.pricePer15Cents, current.includedMinutes, current.version] : null, regular: profile?.pricePer15Cents ?? null, hours, open, members: members.map((member) => [member.id, member.status, member.own, member.minutes, member.inviteId, member.offerId, member.stopped?.getTime() ?? null, member.monthId, member.monthStatus]) }))
@@ -179,45 +184,7 @@ export async function saveOffer(hostId: string, input: OfferInput, mark: string,
       // (Switching off keeps the price as it is, and so its money.)
       .onConflictDoUpdate({ target: schema.membershipOffers.hostId, set: { on: input.on, pricePer15Cents: price, ...(input.on ? { currency: money } : {}), includedMinutes: minutes, version, updatedAt: now } });
 
-    // Every membership this touches is locked first, in one order; their months only after.
-    const touched = await tx
-      .select({ id: schema.memberships.id })
-      .from(schema.memberships)
-      .where(and(eq(schema.memberships.hostId, hostId), inArray(schema.memberships.status, ["invited", "joining", "active", "unpaid"])))
-      .orderBy(schema.memberships.id);
-    const locked = [];
-    for (const { id } of touched) locked.push(await lockMembership(tx, id));
-
-    const letGo: string[] = [];
-    for (const membership of locked) {
-      if (change.termsChanged || change.switchingOff) {
-        if (membership.status === "joining" && membership.currentMonthId) {
-          // Still at the card step under the old terms: undone, and its payment cancelled after this step.
-          const month = await lockMonth(tx, membership.currentMonthId);
-          if (await giveUpInStep(tx, { membership, month }, "card_step", now)) letGo.push(month.id);
-          const after = await lockMembership(tx, membership.id);
-          if (after.status === "invited") await endInvitation(tx, after, "taken_back", now);
-        } else if (membership.status === "invited") {
-          await endInvitation(tx, membership, "taken_back", now);
-        }
-      }
-      if (change.switchingOff && (membership.status === "active" || membership.status === "unpaid") && membership.currentMonthId) {
-        const month = await lockMonth(tx, membership.currentMonthId);
-        if (month.status === "to_pay") {
-          // A payment that is still open: cancelled, and the member paused at once.
-          if (await giveUpInStep(tx, { membership, month }, "given_up", now, "offer_off")) letGo.push(month.id);
-        } else {
-          // A month that has started goes on to its end. Its renewal is stopped, with a mark of its own that only
-          // the member can take back ("Keep my membership", once the membership is on again): switching it
-          // on again charges nobody by itself. An open offer of less time is closed, and so is one of more time.
-          await tx
-            .update(schema.memberships)
-            .set({ offerStoppedAt: now, offerId: null, offerMonthId: null, offeredMinutes: null, offeredAt: null, ...NO_MORE_OFFER, updatedAt: now })
-            .where(eq(schema.memberships.id, membership.id));
-          if (month.endsAt) await queueOfferOffEmail(tx, membership, month.endsAt, now);
-        }
-      }
-    }
+    const letGo = await applyToMembers(tx, hostId, change, now);
     await lowerPrices(tx, change.lowered, version, money, now);
     return { change, letGo };
   });
@@ -227,9 +194,88 @@ export async function saveOffer(hostId: string, input: OfferInput, mark: string,
   return saved.change;
 }
 
+/**
+ * What a change of her membership means for the people in it, in the step that saves the change: the part that
+ * `saveOffer` and a switching off with a move (`switchOffForMoneyChange`) have in common, so that there is one
+ * copy of it. The caller holds the host's calendar lock. Gives back the months whose open payment is cancelled
+ * at Stripe once the step is saved.
+ */
+async function applyToMembers(tx: Tx, hostId: string, what: { termsChanged: boolean; switchingOff: boolean; /** Switched off because the money of her price changes: a member is not told that they can keep theirs. */ moneyChanges?: boolean }, now: Date): Promise<string[]> {
+  // Every membership this touches is locked first, in one order; their months only after.
+  const touched = await tx
+    .select({ id: schema.memberships.id })
+    .from(schema.memberships)
+    .where(and(eq(schema.memberships.hostId, hostId), inArray(schema.memberships.status, ["invited", "joining", "active", "unpaid"])))
+    .orderBy(schema.memberships.id);
+  const locked = [];
+  for (const { id } of touched) locked.push(await lockMembership(tx, id));
+
+  const letGo: string[] = [];
+  for (const membership of locked) {
+    if (what.termsChanged || what.switchingOff) {
+      if (membership.status === "joining" && membership.currentMonthId) {
+        // Still at the card step under the old terms: undone, and its payment cancelled after this step.
+        const month = await lockMonth(tx, membership.currentMonthId);
+        if (await giveUpInStep(tx, { membership, month }, "card_step", now)) letGo.push(month.id);
+        const after = await lockMembership(tx, membership.id);
+        if (after.status === "invited") await endInvitation(tx, after, "taken_back", now);
+      } else if (membership.status === "invited") {
+        await endInvitation(tx, membership, "taken_back", now);
+      }
+    }
+    if (what.switchingOff && (membership.status === "active" || membership.status === "unpaid") && membership.currentMonthId) {
+      const month = await lockMonth(tx, membership.currentMonthId);
+      if (month.status === "to_pay") {
+        // A payment that is still open: cancelled, and the member paused at once.
+        if (await giveUpInStep(tx, { membership, month }, "given_up", now, "offer_off")) letGo.push(month.id);
+      } else {
+        // A month that has started goes on to its end. Its renewal is stopped, with a mark of its own that only
+        // the member can take back ("Keep my membership", once the membership is on again): switching it
+        // on again charges nobody by itself. An open offer of less time is closed, and so is one of more time.
+        await tx
+          .update(schema.memberships)
+          .set({ offerStoppedAt: now, offerId: null, offerMonthId: null, offeredMinutes: null, offeredAt: null, ...NO_MORE_OFFER, updatedAt: now })
+          .where(eq(schema.memberships.id, membership.id));
+        if (month.endsAt) await queueOfferOffEmail(tx, membership, month.endsAt, now, what.moneyChanges === true);
+      }
+    }
+  }
+  return letGo;
+}
+
+/**
+ * Her membership is switched off because the money of her price changes (plans/182-a-hosts-own-currency.md, part
+ * 11): Tom moves from Sydney to London, where only US dollars can be paid, and his membership is in Australian
+ * dollars. Called inside the step that makes the move, which holds his calendar lock. It does exactly what his
+ * own "switch off" does (`saveOffer`): open invitations are taken back, a joining at its card step is undone, a
+ * member whose payment is still open is paused at once, and a member whose month has started keeps it to its end
+ * with the renewal stopped and is told by the email that exists (without its sentence about keeping the
+ * membership: that member cannot keep one in another money). Nobody's price is touched and nothing is turned
+ * into another money: he saves a member price in his new money himself, and each member agrees to it afresh.
+ *
+ * Called AFTER the step has written the new money of his price: a member who is paused at once is told by email
+ * what resuming gives, and that is read from the money of his price as it stands in this step (locks.ts,
+ * `agreedInOtherMoney`).
+ *
+ * Nothing happens when he has no membership that is on. A payment that was still open is cancelled at Stripe by
+ * the helper within minutes (jobs.ts): this step cannot ask Stripe before it is saved.
+ */
+export async function switchOffForMoneyChange(tx: Tx, hostId: string, now: Date): Promise<void> {
+  // (Held by the caller already; taken again costs nothing, and nothing here is done without it.)
+  await lockCalendar(tx, hostId);
+  const current = await offerOfHost(tx, hostId);
+  if (!current?.on) return;
+  // Only the switch moves: the price, its money, the time and the version stay as they are, as when she switches it off herself.
+  await tx.update(schema.membershipOffers).set({ on: false, updatedAt: now }).where(eq(schema.membershipOffers.hostId, hostId));
+  await applyToMembers(tx, hostId, { termsChanged: false, switchingOff: true, moneyChanges: true }, now);
+}
+
 /** A lower member price: each member's own price goes down for good, with a line of its own on record and an email. */
 async function lowerPrices(tx: Tx, lowered: OfferChange["lowered"], offerVersion: number, currency: string, now: Date): Promise<void> {
   for (const change of lowered) {
+    // Never from one money into another (plans/182, part 11): asked again here, in the step that writes it.
+    const [before] = await tx.select({ agreementId: schema.memberships.agreementId }).from(schema.memberships).where(eq(schema.memberships.id, change.membershipId));
+    if (!before || (await agreedMoney(tx, before)) !== currency) continue;
     const [member] = await tx
       .update(schema.memberships)
       .set({ ownPricePer15Cents: change.toPricePer15Cents, updatedAt: now })

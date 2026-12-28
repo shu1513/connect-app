@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership } from "@/db/schema";
-import { hostMinutesInFourWeeks, minutesHeld, moreTimeOpen, placesKept } from "./rules";
+import { hostMinutesInFourWeeks, minutesHeld, moreTimeOpen, placesKept, priceFloorOf } from "./rules";
 
 type Reader = Pick<typeof db, "select">;
 
@@ -128,16 +128,21 @@ export async function minutesMembersNeed(reader: Reader, hostId: string): Promis
  * member price of a membership that is switched on, and the price of every month that is running,
  * held or still being paid for. Zero when nothing stands in the way. The caller holds the host's
  * calendar lock.
+ *
+ * `money` is the money of the price being judged (plans/182-a-hosts-own-currency.md, part 11): then only a member
+ * price and months in that money count. Tom moved from Sydney to London and types a price in US dollars: Mia's
+ * running month at A$20.00 says nothing about how low it may be. Left out: every month counts, as it always did.
  */
-export async function memberPriceFloor(reader: Reader, hostId: string): Promise<number> {
+export async function memberPriceFloor(reader: Reader, hostId: string, money?: string): Promise<number> {
   const [offer] = await reader.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, hostId));
   const open = await reader
-    .select({ price: schema.membershipMonths.pricePer15Cents })
+    .select({ price: schema.membershipMonths.pricePer15Cents, currency: schema.membershipMonths.currency })
     .from(schema.membershipMonths)
     .innerJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
     .where(and(eq(schema.memberships.hostId, hostId), inArray(schema.membershipMonths.status, ["to_pay", "held", "running"]), isNull(schema.membershipMonths.endedHow)));
-  return Math.max(offer?.on ? offer.pricePer15Cents : 0, ...open.map((month) => month.price));
+  return priceFloorOf(offer, open, money);
 }
+
 
 /**
  * How much time this member's next month could have at the most, in minutes, as the host's hours and her other

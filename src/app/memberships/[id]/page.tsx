@@ -175,7 +175,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
             <p>
               <Parts parts={said.paused(membership.pausedReason, hostName, Boolean(host?.canBook))} />
             </p>
-            <p className="mt-2 opacity-80">{said.pausedResuming(membership.pausedReason, hostName)}</p>
+            <p className="mt-2 opacity-80">{said.pausedResuming(membership.pausedReason, hostName, page.otherMoney)}</p>
             {host ? (
               <p className="mt-2">
                 <Link href={`/h/${host.handle}/membership`} className="inline-flex min-h-11 items-center rounded bg-blue-600 px-4 py-2 font-medium text-white">

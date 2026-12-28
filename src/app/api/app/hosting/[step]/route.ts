@@ -104,8 +104,10 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       const countrySaid = countrySaidIn(asked.language);
       // The country she picked, by its two letters: a step that goes through has found it on the list.
       const to = typeof sent.country === "string" ? sent.country : "";
-      // The shared step checks everything itself: the list, her profile, and which of the two ways is hers.
-      const changed = await changeCountryFor(me.id, to);
+      // The shared step checks everything itself: the list, her profile, and which of the two ways is hers. Her price
+      // in US dollars comes with a country that cannot be paid in the money of her price (plans/182, part 11); an
+      // installed copy from before it sends none, and is refused where one is needed.
+      const changed = await changeCountryFor(me.id, to, sent.price === undefined ? undefined : priceCents(sent.price));
       if (changed.is === "changed") return done(countrySaid.changed(to, changed.hadAccount, "app"));
       // The move is under way from here on, whether or not Stripe's form can be opened in the same step.
       const url = await stripePage().catch(() => undefined);

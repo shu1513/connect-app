@@ -24,6 +24,7 @@ import { queueEmail } from "@/lib/email";
 import { receiverLanguages } from "@/lib/receiver-language";
 import { membershipEmailsIn } from "./email-said";
 import type { MembershipEmails } from "./email-words";
+import { agreedInOtherMoney } from "./locks";
 import { ACCOUNT_PAUSE, ENDED_BY_DISPUTE, HOST_CALLS_PAUSE } from "./rules";
 
 type Writer = Pick<typeof db, "insert" | "select">;
@@ -111,7 +112,9 @@ export async function queuePausedEmail(tx: Writer, membership: Membership, reaso
   const key = `membership-paused:${membership.id}:${membership.period}`;
   // Why, as one whole sentence for each reason, to each of the two in their own words ("you cancelled it", "they
   // cancelled it"): the email's own sentences, which a test holds against the sentence the member's page says.
-  await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).pausedMember(member, { host: hostName, reason, page: memberPage(membership) }) });
+  // (What resuming gives is said as it will be: a member from before the money of her price changed comes back only
+  // as someone who joins, plans/182, part 11.)
+  await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).pausedMember(member, { host: hostName, reason, page: memberPage(membership), anew: await agreedInOtherMoney(tx, membership) }) });
   // The host is paused for missed calls (plans/99-host-misses-calls.md), and this member's month had ended or was
   // only held. Only the member is written to: the host has her own email about her pause. Never why she is paused.
   if (reason === HOST_CALLS_PAUSE) return;
@@ -350,9 +353,10 @@ export async function queueMoreTimeOutcomeEmail(tx: Writer, membership: Membersh
 }
 
 /** The host switched her membership off: this member keeps the month they paid for, and is paused when it ends unless it is on again and they keep it. */
-export async function queueOfferOffEmail(tx: Writer, membership: Membership, endsAt: Date, at: Date): Promise<void> {
+/** `noKeep`: switched off with a move that changed the money of her price (plans/182, part 11), so the sentence about keeping it is left out. */
+export async function queueOfferOffEmail(tx: Writer, membership: Membership, endsAt: Date, at: Date, noKeep = false): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
-  await queueEmail(tx, { to: member.email, key: `membership-offer-off:${membership.id}:${at.getTime()}`, ...(await found.toMember()).offerOff(member, { host: hostName, endsAt, page: memberPage(membership) }) });
+  await queueEmail(tx, { to: member.email, key: `membership-offer-off:${membership.id}:${at.getTime()}`, ...(await found.toMember()).offerOff(member, { host: hostName, endsAt, page: memberPage(membership), noKeep }) });
 }

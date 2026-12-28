@@ -14,8 +14,8 @@ import { CallMovedError, lockPayment, MayNotActError, MoneyError, OutcomeUnknown
 import { CALL_REFUSALS } from "./refusal-words";
 import { hostWayHold } from "./host-side";
 import { cardPayment } from "./own";
-import type { MadeFor, PaymentTerms } from "./pay-way";
-import { paymentTermsOfHost } from "./place";
+import { canBePaidIn, paymentTermsFor, type MadeFor, type PaymentTerms } from "./pay-way";
+import { earlierAccountsOf, paymentTermsOfHost, placeOf } from "./place";
 import { asPriceCurrency, bookedTotalCents, type PriceCurrency } from "./pricing";
 import { APPROVE_NOTE, cardShown, holdExpiry, onlyApprovalMissing, payWindow } from "./rules";
 import { stripe } from "./stripe";
@@ -29,13 +29,43 @@ import { stripe } from "./stripe";
  * And the money of the payment: the one the call was agreed in (plans/182-a-hosts-own-currency.md, part 6), never
  * the one her price is in today. The fee terms are those of her country for that money (rule 6): Australian
  * dollars for a host in Australia have Stripe's price without the exchange.
+ *
+ * One exception (plans/182, part 11): the host has moved since the call's money was agreed, to a country that
+ * cannot be paid in it. Tom's request was sent in Australian dollars while he lived in Sydney; he says yes to it
+ * from London, where only US dollars can be paid. The payment is then written for the place the money was agreed
+ * for (`oldPlaceFor`), exactly as it would have been written before he moved. Only here, for a call that was
+ * promised before the move: `paymentTermsOfHost` itself never looks back, so nothing new is quietly written for
+ * an account she has left.
  */
 export async function paymentTermsOfCall(tx: Tx, callId: string): Promise<PaymentTerms & MadeFor & { currency: PriceCurrency }> {
   const [call] = await tx.select({ hostId: schema.calls.hostId, currency: schema.calls.currency }).from(schema.calls).where(eq(schema.calls.id, callId));
   // (A call that is not there says nothing about its money: no payment is written for it.)
   if (!call) throw new Error(`There is no call ${callId} to write a payment for.`);
   const currency = asPriceCurrency(call.currency);
-  return { ...(await paymentTermsOfHost(tx, call.hostId, currency)), currency };
+  if (canBePaidIn((await placeOf(tx, call.hostId)).country, currency)) return { ...(await paymentTermsOfHost(tx, call.hostId, currency)), currency };
+  const old = oldPlaceFor(await earlierAccountsOf(call.hostId, tx), currency);
+  // No account of hers can take this money (she never had one where it was agreed): nothing is written, and whoever
+  // asked is told so in a sentence. Never the terms of another place, and never another money.
+  if (!old) throw new NoPlaceForMoneyError(CALL_REFUSALS.noLongerPaid);
+  // The country, the account and the fee terms of ONE place, read from one line of her moves: the terms are that
+  // country's for this money, and the account is the one she had there.
+  return { ...paymentTermsFor(old.country, currency), sellerAccountId: old.accountId, currency };
+}
+
+/**
+ * A call's money can be paid in no place of the host's (plans/182, part 11): her country of today cannot be paid in
+ * it, and she kept no account where it was agreed. A refusal of its own, so that her yes to such a request ends the
+ * request (booking/bookings.ts, `accept`) where every other caller only says "no".
+ */
+export class NoPlaceForMoneyError extends MoneyError {}
+
+/**
+ * The place a payment in this money is written for when the host's country of today cannot be paid in it
+ * (plans/182, part 11): the newest of the accounts she kept when she moved (`earlierAccountsOf`, the newest first)
+ * whose country can be paid in that money. Null when she has none.
+ */
+export function oldPlaceFor<Place extends { country: string; accountId: string }>(earlier: Place[], currency: PriceCurrency): Place | null {
+  return earlier.find((one) => canBePaidIn(one.country, currency)) ?? null;
 }
 
 /** Creates the payment record for a paid call (the call's own payment, for the whole booked time), fixing its terms and its way at this moment. */

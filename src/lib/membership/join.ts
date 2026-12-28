@@ -15,13 +15,14 @@ import { and, eq, gt, inArray, isNull, lte, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipOffer } from "@/db/schema";
 import type { Tx } from "@/lib/payments/operations";
+import { canBePaidIn } from "@/lib/payments/pay-way";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { writeDownMonth } from "./charge";
 import { ACCOUNT_PAUSE, queueInvitationOverEmail, queueInvitedEmail } from "./emails";
-import { lockCalendar, lockMembership } from "./locks";
+import { agreedMoney, lockCalendar, lockMembership } from "./locks";
 import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 import { roomLeft } from "./room";
 import { afterTheWait, CARD_STEP_MS, INVITATION_MS, INVITATIONS_PER_PERSON, INVITATIONS_WINDOW_MS, lengthFor, MembershipError, resumeTerms } from "./rules";
@@ -85,7 +86,7 @@ export async function mustBeOpen(tx: Tx, hostId: string, customerId: string, opt
     throw new MembershipError(opts.forTheHost ? NO.cannotBecomeMember : NOT_AVAILABLE);
   }
   if (!(await membershipsOnFor(hostId, tx))) throw new MembershipError(NO.notOpenNow);
-  const [profile] = await tx.select({ status: schema.hostProfiles.status, pricePer15Cents: schema.hostProfiles.pricePer15Cents, callsPausedAt: schema.hostProfiles.callsPausedAt, onHoldAt: schema.hostProfiles.onHoldAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
+  const [profile] = await tx.select({ status: schema.hostProfiles.status, pricePer15Cents: schema.hostProfiles.pricePer15Cents, callsPausedAt: schema.hostProfiles.callsPausedAt, onHoldAt: schema.hostProfiles.onHoldAt, country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   const [settings] = await tx.select({ payoutsReady: schema.hostSettings.payoutsReady, verifiedOnly: schema.hostSettings.verifiedOnly }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
   if (!profile || profile.status !== "approved" || profile.pricePer15Cents <= 0 || !settings?.payoutsReady || !stripeConfigured()) {
     throw new MembershipError(opts.forTheHost ? NO.hostNotReady : NOT_AVAILABLE);
@@ -97,6 +98,10 @@ export async function mustBeOpen(tx: Tx, hostId: string, customerId: string, opt
   if (profile.callsPausedAt || (opts.begins && (await holdCounts(tx, profile.onHoldAt)))) throw new MembershipError(opts.forTheHost ? NO.youNotTakingCalls : NO.hostNotTakingCalls);
   const [offer] = await tx.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, hostId));
   if (!offer || !offer.on) throw new MembershipError(opts.forTheHost ? NO.switchOnFirst : NO.hostNotOffering);
+  // A membership in a money her country of today cannot be paid in is not one she offers (plans/182, part 11). A
+  // move switches such a membership off in its own step, so this is never reached; if it ever is, nothing new is
+  // promised in it, and no month is tried that could not be written.
+  if (!canBePaidIn(profile.country, offer.currency)) throw new MembershipError(opts.forTheHost ? NO.switchOnFirst : NO.hostNotOffering);
   if (settings.verifiedOnly && !(await identityState(customerId, tx)).passed) {
     throw new MembershipError(opts.forTheHost ? NO.personIdNeeded : NO.idNeeded);
   }
@@ -336,7 +341,8 @@ export async function resume(input: {
     if (offer.version !== input.offerVersion) throw new MembershipError(NO.hostChangedIt);
     // The price and the time they come back with: the host's membership as it is now, or, after a pause with an
     // account, their own (plans/55). The page showed the same, from the same rule.
-    const terms = resumeTerms(membership, offer);
+    // (Never their own price across two moneys, plans/182, part 11: then it is her membership as it is now.)
+    const terms = resumeTerms(membership, offer, (await agreedMoney(tx, membership)) === offer.currency);
     // What the person agrees to is what the page showed them. A page left open from before (another pause, another
     // price of their own) may show other terms than they would get now, though the host changed nothing.
     if (input.shown && (input.shown.pricePer15Cents !== terms.pricePer15Cents || input.shown.includedMinutes !== terms.includedMinutes)) {

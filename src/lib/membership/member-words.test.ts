@@ -95,6 +95,12 @@ describe("the sentences of a member's own membership, word for word as the websi
     expect(MEMBER_WORDS.pausedResuming("member", "Maya")).toBe(MEMBER_WORDS.pausedResuming("payment", "Maya"));
     expect(MEMBER_WORDS.pausedResuming("offer", "Maya")).toBe("When you resume you get Maya's membership time of that day, at the price you had (or at Maya's member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.");
     expect(MEMBER_WORDS.resumeOwnPrice("Maya")).toBe("You come back with Maya's membership time of today, at the price you had (or at Maya's member price of today, if that is lower). A new month starts today.");
+    // A member from before the money of the host's price changed (plans/182, part 11) keeps nothing, whatever paused them: the line that says so.
+    for (const reason of ["offer_off", "offer", "host", "no_room", "switch", "account", "host_calls", "payment", null]) {
+      expect(MEMBER_WORDS.pausedResuming(reason, "Tom", true), String(reason)).toBe("Resuming is like joining again: you get Tom's membership as it is then, tick the box, enter a card, and a new month starts.");
+    }
+    expect(MEMBER_WORDS.pausedResuming("offer_off", "Tom", true)).not.toMatch(/price you had/);
+    expect(MEMBER_WORDS.pausedResuming("offer_off", "Tom", false)).toBe(MEMBER_WORDS.pausedResuming("offer_off", "Tom"));
     expect(MEMBER_WORDS.resumeKept("Maya")).toBe("Your membership was paused because one of the two accounts was paused, so you come back as you were: with the time you had, at the price you had (or at Maya's member price of today, if that is lower). A new month starts today.");
     // Why it is paused with an account, as the email says it to either of the two: never which of the two.
     expect(MEMBERSHIP_EMAIL.pausedMember.account.split("because ")[1]).not.toMatch(/your|the host's|member's/);

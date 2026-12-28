@@ -10,6 +10,7 @@ import { and, eq, inArray, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership } from "@/db/schema";
 import type { Tx } from "@/lib/payments/operations";
+import { canBePaidIn } from "@/lib/payments/pay-way";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { tryHold, writeDownMonth } from "./charge";
 import { owedAfterEnding } from "./ending";
@@ -31,7 +32,7 @@ async function whyNoRenewal(tx: Tx, membership: Membership): Promise<{ pause: st
   // The host is paused for missed calls (plans/99-host-misses-calls.md): no new month is charged while she is. After
   // the reasons above: a member who stopped, or who did not take an offer of less time, does not come back with the
   // time they had because of this.
-  const [hostPage] = await tx.select({ callsPausedAt: schema.hostProfiles.callsPausedAt, status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
+  const [hostPage] = await tx.select({ callsPausedAt: schema.hostProfiles.callsPausedAt, status: schema.hostProfiles.status, country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
   if (hostPage?.callsPausedAt) return { pause: HOST_CALLS_PAUSE };
   // Nor while her page is not approved (staff took her last confirmed account off it, say): a member cannot book her
   // then (access.ts, `canBook`), so no month is charged for time that cannot be used. Said to the member in the same
@@ -43,6 +44,10 @@ async function whyNoRenewal(tx: Tx, membership: Membership): Promise<{ pause: st
   // A month is never charged in another money than the member agreed to (plans/182, part 7): the membership as the
   // member knows it is no longer offered, and they agree afresh to the one that is.
   if ((await agreedMoney(tx, membership)) !== offer.currency) return { pause: "offer_off" };
+  // Nor in a money her country of today cannot be paid in (plans/182, part 11). A move switches such a membership
+  // off in its own step, so this is never reached; if it ever is, the member is paused the same way. A month that
+  // cannot be written would otherwise undo this whole step, and the month that ended would never be closed.
+  if (!canBePaidIn(hostPage?.country, offer.currency)) return { pause: "offer_off" };
   if (!(await keepsPlace(tx, membership))) return { pause: "no_room" };
   // The time the member agreed to, at the lower of two prices: their own, and the membership's member price now.
   return { pricePer15Cents: Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents), includedMinutes: membership.ownMinutes, agreementId: membership.agreementId };

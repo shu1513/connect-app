@@ -20,9 +20,10 @@ import { membershipsOnFor } from "@/lib/safety/switches";
 import { hostForMember, membershipFor, type HostForMember } from "./access";
 import { memberBookingView, memberCallCents, memberOpenTimes, type MemberBookingView } from "./book";
 import { ownFourteenDays, type OwnFourteenDays } from "./fourteen-days";
+import { agreedInOtherMoney } from "./locks";
 import { MEMBERSHIP_WORDS } from "./member-sentences";
 import { offerOfHost } from "./offers";
-import { holdTiming, isFrozen, minutesCovered, monthTotalCents, resumeTerms, moreTimeOpen } from "./rules";
+import { holdTiming, isFrozen, minutesCovered, monthTotalCents, offerMoneyOf, resumeTerms, moreTimeOpen } from "./rules";
 
 /** The one moment a held month's page and receipt name: until then "Cancel now" is offered, and the money is taken right after it. */
 export const lastFreeMoment = (month: Pick<MembershipMonth, "authorisedAt" | "holdExpiresAt" | "takeAt">): Date | null =>
@@ -119,9 +120,19 @@ export type MembershipPage = {
    * are written in it. (A month's receipt is written in that month's own money.)
    */
   currency: string;
-  /** Memberships are on for this host (the founder's switch), and her own offer is switched on. */
+  /**
+   * Memberships are on for this host (the founder's switch), and her own offer is switched on. `offerOn` is false
+   * too for a member from before the money of her price changed (`otherMoney`): the membership they agreed to is
+   * not the one she offers, so there is nothing of theirs to keep.
+   */
   open: boolean;
   offerOn: boolean;
+  /**
+   * What this member agreed to is in another money than her membership is offered in today (plans/182, part 11;
+   * rules.ts, `offerMoneyOf`). Their own price is then never set beside her member price: they are not renewed, and
+   * they come back only by joining again, which is what the page must say (`pausedResuming`).
+   */
+  otherMoney: boolean;
   /** The time of her membership as it is now, while it is switched on: what a member who resumes comes back with. */
   regularMinutes: number | null;
   payBacks: MembershipRefund[];
@@ -151,7 +162,7 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
   // The host as this member may see her (also when her page is hidden). An ended membership still names her.
   const [host, [profile], open, [hostOffer], payBacks, [agreed]] = await Promise.all([
     hostForMember(viewerId, membership.hostId, now),
-    db.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId)),
+    db.select({ displayName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle, priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId)),
     membershipsOnFor(membership.hostId),
     db.select({ on: schema.membershipOffers.on, includedMinutes: schema.membershipOffers.includedMinutes, currency: schema.membershipOffers.currency }).from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, membership.hostId)),
     months.length > 0 ? db.select().from(schema.membershipRefunds).where(inArray(schema.membershipRefunds.monthId, months.map((month) => month.id))) : Promise.resolve([] as MembershipRefund[]),
@@ -162,7 +173,9 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
   const started = current && (current.status === "running" || current.status === "held") && current.endsAt && current.endsAt > now ? current : null;
   const ownPricePer15Cents = membership.ownPricePer15Cents ?? 0;
   const ownMinutes = membership.ownMinutes ?? 0;
-  const offerOn = Boolean(hostOffer?.on);
+  // (The same question as locks.ts, `agreedInOtherMoney`, from what this page has read already.)
+  const otherMoney = agreed !== undefined && agreed.currency !== offerMoneyOf(hostOffer, profile?.priceCurrency);
+  const offerOn = Boolean(hostOffer?.on) && !otherMoney;
   const running = membership.status === "active" && started ? runningFacts({ membership, month: started, hostCanBook: host?.canBook ?? false, hostHandle: host?.handle ?? null, hostNotTakingCalls: host?.notTakingCalls ?? false, open, offerOn, now }) : null;
   const named = host?.displayName ?? profile?.displayName ?? null;
   const hostName = named ?? MEMBERSHIP_WORDS.yourHost;
@@ -177,6 +190,7 @@ export async function gatherMembership(viewerId: string, membershipId: string, n
     currency: current?.currency ?? agreed?.currency ?? hostOffer?.currency ?? "usd",
     open,
     offerOn,
+    otherMoney,
     regularMinutes: hostOffer?.on ? hostOffer.includedMinutes : null,
     // Each line keeps its reason as the database has it: the page looks it up in the reader's language, and a
     // pay-back because she cancelled a booking names her there, as the member knows her today (plans/130).
@@ -209,7 +223,8 @@ export async function resumeView(host: HostForMember, membership: Membership): P
   // Nor with one whose page is not approved (membership/close.ts pauses a renewal for that): `canBook` is both.
   const open = Boolean(offer?.on) && host.canBook && (await membershipsOnFor(host.userId));
   // What they come back with: the same rule the resuming itself uses (plans/55).
-  const terms = offer ? resumeTerms(membership, offer) : { pricePer15Cents: 0, includedMinutes: 0, kept: false };
+  // (Across two moneys it is her membership as it is now, never the member's own price: plans/182, part 11.)
+  const terms = offer ? resumeTerms(membership, offer, !(await agreedInOtherMoney(db, membership))) : { pricePer15Cents: 0, includedMinutes: 0, kept: false };
   return { offer, open, terms };
 }
 

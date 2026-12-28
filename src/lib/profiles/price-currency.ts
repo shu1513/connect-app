@@ -9,9 +9,11 @@
  */
 import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { priceCurrenciesOf } from "@/lib/payments/pay-way";
-import { asPriceCurrency, priceLimitsOf, topPriceOf, type PriceCurrency } from "@/lib/payments/pricing";
+import { Refusal } from "@/lib/home/refusal";
+import { canBePaidIn, priceCurrenciesOf } from "@/lib/payments/pay-way";
+import { asPriceCurrency, hostPriceProblem, priceLimitsOf, topPriceOf, type PriceCurrency } from "@/lib/payments/pricing";
 import { ownCurrencyOnFor } from "@/lib/safety/switches";
+import { COUNTRY_REFUSALS } from "./country-refusals";
 
 type Reader = Pick<typeof db, "select">;
 
@@ -99,5 +101,50 @@ export async function newPriceField(countries: readonly { code: string }[], read
   return {
     byCountry: Object.fromEntries(Object.entries(byCountry).map(([code, choices]) => [code, choices.map((one) => ({ value: one, label: CURRENCY_MARK[one] }))])),
     limits: Object.fromEntries(moneys.map((one) => [one, { min: priceLimitsOf(one).minPricePer15Cents / 100, max: priceLimitsOf(one).maxPricePer15Cents / 100 }])),
+  };
+}
+
+/**
+ * The money of a host's price once she is based in `country` (plans/182, part 11). The rule: the money of her price
+ * is always one her country can be paid in. So it stays the money it is while that country can be paid in it, and is
+ * US dollars otherwise: Tom's price is in Australian dollars and he moves to London, where only US dollars can be
+ * paid. Never the new country's own money: a host with a US-dollar price who moves INTO Australia keeps US
+ * dollars, because everything she has promised is in them (decision 7).
+ */
+export function moneyAfter(country: string, priceCurrency: string): PriceCurrency {
+  const now = asPriceCurrency(priceCurrency);
+  return canBePaidIn(country, now) ? now : "usd";
+}
+
+/** What a change of country writes over her price, in the step that writes the country: the price she typed, its money, and no top price of her own. */
+export type PriceAfterMove = { pricePer15Cents: number; priceCurrency: PriceCurrency; topPricePer15Cents: null };
+
+/**
+ * What a change of country into `toCountry` does to her price (plans/182, part 11): nothing (`set: null`) while that
+ * country can be paid in the money of her price, and what she typed is not looked at then. Otherwise the price she
+ * typed, in the new money. It is judged by that money's limits for everyone: the founder's own top price for her was
+ * an amount in the old money and goes, as when she changes the money herself (profiles.ts, `updateHostProfile`).
+ * Not by the prices of her members' months, which are in the old money. With no price, or one outside the limits:
+ * the refusal she reads.
+ */
+export function priceAfterMove(toCountry: string, priceCurrency: string, typedPer15Cents: number | null | undefined): { set: PriceAfterMove | null } | { problem: Refusal } {
+  const money = moneyAfter(toCountry, priceCurrency);
+  if (money === priceCurrency) return { set: null };
+  if (typedPer15Cents === undefined || typedPer15Cents === null) return { problem: new Refusal(COUNTRY_REFUSALS.priceNeeded) };
+  const problem = hostPriceProblem(typedPer15Cents, undefined, money);
+  return problem ? { problem } : { set: { pricePer15Cents: typedPer15Cents, priceCurrency: money, topPricePer15Cents: null } };
+}
+
+/**
+ * For the two small forms where a host changes her country or starts a move, and the phone apps' card (plans/182,
+ * part 11): the countries of the list that cannot be paid in the money of her price. Picking one of them shows one
+ * field, her price in US dollars, with the limits everyone has. Empty for a price in US dollars: nothing is asked.
+ */
+export function movePriceField(countries: readonly { code: string }[], priceCurrency: string): { countries: string[]; currency: PriceCurrency; limits: Record<string, { min: number; max: number }> } {
+  const limits = priceLimitsOf("usd");
+  return {
+    countries: countries.filter(({ code }) => moneyAfter(code, priceCurrency) !== priceCurrency).map(({ code }) => code),
+    currency: "usd",
+    limits: { usd: { min: limits.minPricePer15Cents / 100, max: limits.maxPricePer15Cents / 100 } },
   };
 }

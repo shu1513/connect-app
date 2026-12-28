@@ -398,6 +398,8 @@ export async function askForMoreTime(
         const way = wayFor(member, call, input.minutes);
         // The host must still be payable where this request's money is: minutes by card are a new payment for where
         // she is now; minutes from the membership are part of a month that was paid for the place written on it.
+        // (After a move that changed her money, minutes by card are written for the place the call was agreed for,
+        // plans/182, part 11. They are still asked of her account of today here: the stricter of the two.)
         const hereNow = way.paidFrom === "card" || madeForHerPlaceNow(member.locked.month, host!);
         if (hereNow && !host!.payoutsReady) throw new ExtendError(NO_LONGER);
         if (!asShown(way, input.shown) || (way.paidFrom === "card") !== (cardId !== null)) throw new WayChanged(way, call.currency);
@@ -446,8 +448,12 @@ export async function askForMoreTime(
             pricePer15Cents: call.pricePer15Cents,
             bookedCents: way.priceCents,
             // The terms and the way of the host's country, as a call's own card payment has them (plans/78, piece 2a),
-            // and the call's money (plans/182, part 6).
-            ...(await paymentTermsOfCall(tx, call.id)),
+            // and the call's money (plans/182, part 6). For a host who has moved since to a country that cannot be paid
+            // in that money, they are the ones of the place the call was agreed for (plans/182, part 11); where she
+            // has no account there, the request is refused in the sentence every other reason here has.
+            ...(await paymentTermsOfCall(tx, call.id).catch((error: unknown) => {
+              throw error instanceof MoneyError ? new ExtendError(NO_LONGER) : error;
+            })),
           })
           .returning();
         return { extension, payment, call };

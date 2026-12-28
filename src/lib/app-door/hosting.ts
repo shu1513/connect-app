@@ -20,7 +20,7 @@ import { feeSaidIn } from "@/lib/payments/fee-said";
 import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { countrySaidIn } from "@/lib/profiles/country-said";
 import { asPriceCurrency, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
-import { newPriceField, priceFieldOf } from "@/lib/profiles/price-currency";
+import { movePriceField, newPriceField, priceFieldOf } from "@/lib/profiles/price-currency";
 import { moneyText } from "@/lib/home/money";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
@@ -121,6 +121,10 @@ export async function hostingFor(
   // The country inside the app's question "Your new country: Germany." follows that sentence: English while it waits.
   const questionIn = sentenceLanguage(countrySaid.said.sureCountry, COUNTRY_CHANGE_WORDS.sureCountry, language);
   const namedInQuestion = (countries: readonly { code: string }[]) => Object.fromEntries(countries.map((country) => [country.code, countryNameIn(country.code, questionIn)]));
+  // A country that cannot be paid in the money of her price asks for her price in US dollars, in the card where she
+  // changes her country (plans/182, part 11): which countries, and the field's label. Nothing for a price in US dollars.
+  const needPrice = profile ? movePriceField(hostCountries(sixOpen), profile.priceCurrency).countries : [];
+  const movePrice = needPrice.length > 0 ? { price: { countries: needPrice, label: mine.priceLabels.usd } } : {};
   const holdsAgreement = profile ? await holdsHostAgreement(person.id, now) : true;
   // What is accepted with a tick: by someone who applies, the Host Agreement; in a host's box, also the Identity
   // Check Notice in effect if she passed the check under an earlier one (plans/62-stand-in-hosts.md, decision 19).
@@ -218,9 +222,9 @@ export async function hostingFor(
           countryChange:
             countryWay.is === "at_once"
               ? // (One sentence opens the form and is its button: the apps tell a change at once from a move by that. Two whole sentences, one after the other, where the website has two paragraphs.)
-                { open: countrySaid.said.change, hint: sixOpen && !countryWay.anyWay ? `${countrySaid.changeHint} ${countrySaid.payoutsFirst}` : countrySaid.changeHint, choose: mine.said.countryChoose, button: countrySaid.said.change, sure: countrySaid.terms.changeSure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)), notes: fees.countryNotes(sixOpen && countryWay.anyWay), named: namedInQuestion(hostCountries(sixOpen && countryWay.anyWay)) }
+                { open: countrySaid.said.change, hint: sixOpen && !countryWay.anyWay ? `${countrySaid.changeHint} ${countrySaid.payoutsFirst}` : countrySaid.changeHint, choose: mine.said.countryChoose, button: countrySaid.said.change, sure: countrySaid.terms.changeSure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)), notes: fees.countryNotes(sixOpen && countryWay.anyWay), named: namedInQuestion(hostCountries(sixOpen && countryWay.anyWay)), ...movePrice }
               : countryWay.is === "move"
-                ? { open: countrySaid.said.moveOpen, hint: countrySaid.terms.moveHint, choose: mine.said.countryChoose, button: countrySaid.said.moveButton, sure: countrySaid.terms.moveSure, countries: toChoices(moveCountries(profile.country, sixOpen)), notes: fees.countryNotes(sixOpen), named: namedInQuestion(moveCountries(profile.country, sixOpen)) }
+                ? { open: countrySaid.said.moveOpen, hint: countrySaid.terms.moveHint, choose: mine.said.countryChoose, button: countrySaid.said.moveButton, sure: countrySaid.terms.moveSure, countries: toChoices(moveCountries(profile.country, sixOpen)), notes: fees.countryNotes(sixOpen), named: namedInQuestion(moveCountries(profile.country, sixOpen)), ...movePrice }
                 : null,
           // (Refused: the one reason there is, profiles/move.ts: she owes money back, or a bank dispute is open.)
           countryFixed: countryWay.is === "moving" ? countrySaid.underWay(profile.country, countryWay.toCountry) : countryWay.is === "refused" ? countrySaid.refusals.owes : countrySaid.said.fixed,
