@@ -27278,5 +27278,8 @@ default", then "yes" to making it so in the code and on the live site.
   values; it now accepts only the taking back it asked for. Astra found the database change, the snapshot, the
   schema and the reading of a missing row in agreement, and nothing broken for a US host or for a host in
   Australia with a US-dollar price.
+- **CodeRabbit was at its review limit** (pull request 763), so the builder read the whole change line by line
+  instead: the column's start, the database change with its one UPDATE, the journal, the snapshot (it differs from
+  the one before in this one default only), the reading of a missing row, and the comments. Nothing found.
 - **Found on the way, not from this change:** `scripts/six-countries-sign-up-check.ts` no longer starts
   ("createContext is not a function": something it imports now needs the browser's side of React).
