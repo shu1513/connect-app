@@ -33,6 +33,8 @@ import { requireLocalDatabase } from "./local-only";
 import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
+/** Whether a page shows a handle as a bare "@handle", the way a social media account is written. Her page's own address, "/@handle" (since 28 December 2026), does not count. */
+const bareAt = (html: string, handle: string) => new RegExp(`(?<!/)@${handle}`).test(html);
 const RUN = randomUUID().slice(0, 8);
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -407,7 +409,7 @@ async function main() {
       const belowOf = (handle: string) => cardOf(handle).match(/data-host-account[^>]*>([^<]*)</)?.[1] ?? null;
       check("the search finds both hosts who typed the same name, and each card's big line is that name, which leads to her Connect page", headingOf(online.handle) === online.displayName && headingOf(twin.handle) === online.displayName && cardOf(online.handle).includes(`href="/@${online.handle}"`), `${headingOf(online.handle)} | ${headingOf(twin.handle)}`);
       check("they are told apart by the line below it, each her own confirmed account; the account proven later is listed, not put there", belowOf(online.handle) === `YouTube @hcolga${RUN}` && belowOf(twin.handle) === `Instagram @hctwin${RUN}` && words(cardOf(twin.handle)).includes(`TikTok: @hctwinlater${RUN}`), `${belowOf(online.handle)} | ${belowOf(twin.handle)}`);
-      check("no card shows a Connect handle as \"@handle\"", !found.html.includes(`@${online.handle}`) && !found.html.includes(`@${twin.handle}`));
+      check("no card shows a Connect handle as \"@handle\"", !bareAt(found.html, online.handle) && !bareAt(found.html, twin.handle));
       // The list under the search box while someone types (the founder, 15 December 2026): what the typed words found leads.
       type Line = { handle: string; name: string; main: string; below: string | null; photoId: string | null };
       const listed = async (typed: string) => ((await (await fetch(`${BASE}/api/search?q=${encodeURIComponent(typed)}`)).json()) as { hosts: Line[] }).hosts;
@@ -426,7 +428,7 @@ async function main() {
       check("a host with no confirmed account keeps the name she typed as the big line, with nothing below it", annaCard.match(/data-host-heading[^>]*>([^<]*)</)?.[1] === anna.displayName && !annaCard.includes("data-host-account"));
       // Her own page: her name is the heading, and the account stands right below it, as a link to the account itself.
       const own = await page(`/@${online.handle}`);
-      check("on her own page her name is the heading, the account right below it leads to the account itself, and the page's title names her with her account too (after \"Talk with\" when her page invites to book, plans/165)", new RegExp(`data-host-heading[^>]*>${online.displayName}<`).test(own.html) && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*href="https://example.test/youtube/hcolga${RUN}"[^>]*>YouTube @hcolga${RUN}</a>`).test(own.html) && new RegExp(`<title>(?:Talk with )?${online.displayName} \\(YouTube @hcolga${RUN}\\)`).test(own.html) && !own.html.includes(`@${online.handle}`));
+      check("on her own page her name is the heading, the account right below it leads to the account itself, and the page's title names her with her account too (after \"Talk with\" when her page invites to book, plans/165)", new RegExp(`data-host-heading[^>]*>${online.displayName}<`).test(own.html) && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*href="https://example.test/youtube/hcolga${RUN}"[^>]*>YouTube @hcolga${RUN}</a>`).test(own.html) && new RegExp(`<title>(?:Talk with )?${online.displayName} \\(YouTube @hcolga${RUN}\\)`).test(own.html) && !bareAt(own.html, online.handle));
       // The lists of hosts a person already follows keep the typed name (the plan's open point 2a).
       const followedNow = (await page("/", cust.jar)).html.match(/<section[^>]*data-followed-hosts[\s\S]*?<\/section>/)?.[0] ?? "";
       check("the list of hosts a person already follows keeps the typed name", followedNow.includes(online.displayName) && !followedNow.includes(`hcolga${RUN}`));
