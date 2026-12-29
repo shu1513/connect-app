@@ -317,6 +317,10 @@ have no Messages; reports still go through, and the website is untouched.
 **Languages.** A ticked language is open to everybody. "Look at the site in a language" shows a language that is not
 open yet to the person who presses it.
 
+**A host's own currency.** On for everyone is where it starts: someone who applies from Australia has her prices in
+Australian dollars, by itself, and a reader abroad sees a rough "about" figure beside a price. Off: every new host's
+price is in US dollars. A host who already has a price in Australian dollars keeps it either way.
+
 **Deleting an account.** On: a person can delete their own account, for good, on the website (at /account/delete) and
 in the apps. Off: nobody sees "Delete my account", and the server refuses a press. Keep this off until settling money
 and the wiping are built too (plan 45, parts 19b and 19c). "Close account" by staff is not touched by it.

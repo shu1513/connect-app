@@ -1184,6 +1184,13 @@
       "when": 1798436461203,
       "tag": "0168_exchange_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1798518754230,
+      "tag": "0169_own_currency_on_by_default",
+      "breakpoints": true
     }
   ]
 }

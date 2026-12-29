@@ -9037,7 +9037,7 @@ Questions:
    sentence of the agreement still read as if "fee" there meant only our fee for hosting and payment
    processing (section 6.1), for example "No other fees" in section 6.6?
 
-## 137. A host is not asked which currency: it is her country's (new, 28 December 2026; the founder's decision; built on the website and in the phone apps; the switch is off)
+## 137. A host is not asked which currency: it is her country's (new, 28 December 2026; the founder's decision; built on the website and in the phone apps; the switch was off until section 138)
 
 Plan 182 (section 130) let a host in Australia choose between Australian dollars and US dollars, with a small
 "A$ | US$" bar at her price, until her first request. The founder took the choice away: "do native currency
@@ -9075,3 +9075,24 @@ signed up yet: the app is still in development.
    typed her number. The other way round is refused: a number is never read in a currency the form did not
    show. On the website a form whose currency is not her country's makes no profile: she is back on the form
    in her country's currency and types her price again. Is that the right side to err on?
+
+## 138. A host's own currency is on from the start (new, 28 December 2026; the founder's decision; built)
+
+Until this day the switch for a host's own currency (sections 130 and 137) was off, and the plan was to open it
+only after three things: Stripe's written answers, a lawyer's reading of the new Payment Terms and Host
+Agreement, and the phone apps that know about it in the stores. The founder decided otherwise: "it shouldn't be
+off, it should be on by default". There is no real host and no real customer yet; the app is in development.
+
+What is true now: Tom signs up as a host and picks "Australia". His price is in Australian dollars, and Sam, who
+books him, is charged in Australian dollars by Sam's own bank's exchange. Everyone else's price is in US
+dollars. A reader abroad sees a rough "about" figure in their own currency beside a price.
+
+1. The Payment Terms (version of 28 December 2026, section 1.3a) and the Host Agreement (version of 29 December
+   2026, section 21.8b) that describe this are drafts no lawyer has read, and they are what a person accepts
+   today. Must a lawyer read them before the first real host or customer, and is anything in them unsafe to
+   show even to test accounts on a public address?
+2. Stripe's written answers (plans/182-a-hosts-own-currency.md, "What to ask Stripe") are not in: among them
+   whether Connect may charge in Australian dollars from a US account for a host in Australia the way the app
+   does, and who carries an exchange. Is there a legal risk in a first real payment before those answers?
+3. The rough "about" figure: it is marked as rough and the charge is always in the host's currency. Is that
+   marking enough where a consumer law asks for the price a person will pay (the EU, the UK, Australia)?

@@ -27257,3 +27257,20 @@ have the choice only while…". The founder: "Reword it now".
 - **Tests**: `src/legal/registry.test.ts` (the new version is the newest; its words; nothing else differs from
   the version before; no clause number twice). `scripts/own-currency-check.ts`, part g, reads the page of the
   version of 29 December and the earlier one under its own address.
+
+## A host's own currency is on from the start (28 December 2026)
+
+The founder: ""own currency" setting is the newest change we made right? it shouldn't be off, it should be on by
+default", then "yes" to making it so in the code and on the live site.
+
+- **Where it starts.** `site_switches.own_currency` is born "everyone" (`src/db/schema.ts`; database change 0169
+  sets the column's start and opens a row that was saved before, because such a row held "off" only as the
+  column's start: nobody had closed it on purpose). `switches()` reads no row as open
+  (`src/lib/safety/switches.ts`). "Off" on the founder's settings page still closes it, for new hosts only.
+- **What that brings.** Someone who applies from Australia has her price in Australian dollars, by itself. The
+  rough "about" figure (part 13) is shown, since it hangs on the same switch. The phone apps needed no change:
+  they are told the currency by the server.
+- **Not waited for** (the founder's decision; noted for before launch in plan 182 and in docs/for-the-lawyer.md,
+  section 138): Stripe's written answers, the lawyer, the apps 1.2.0 in the stores.
+- **Checks.** `scripts/own-currency-check.ts`, new part 2b: with no row the switch reads open and Australia gives
+  Australian dollars; a row just born holds "everyone".

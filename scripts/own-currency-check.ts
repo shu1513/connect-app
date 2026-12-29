@@ -85,6 +85,25 @@ async function main() {
     const save = (id: string, pricePer15Cents: number, priceCurrency?: string) => updateHostProfile(id, { displayName: "Tom of the check", about: "", pricePer15Cents, languages: ["en"], ...(priceCurrency ? { priceCurrency } : {}) });
     const cannot = HOST_PROFILE_REFUSALS.priceCurrency;
     try {
+      console.log("\n2b. Where the switch starts: open (the founder, 28 December 2026: \"it should be on by default\")");
+      // Looked at inside a step that is taken back, so the switches of this database stay as they are: first with no
+      // row at all (nobody has saved a switch yet, as on the live site that day), then with a row that is just born.
+      const born: { noRow?: string; noRowMoney?: string; row?: string; rowReads?: string } = {};
+      await db
+        .transaction(async (tx) => {
+          await tx.delete(schema.siteSwitches);
+          born.noRow = (await switches(tx)).ownCurrency;
+          born.noRowMoney = JSON.stringify(await newHostCurrencies([{ code: "AU" }, { code: "US" }], tx));
+          born.row = (await tx.insert(schema.siteSwitches).values({ id: 1, updatedAt: new Date() }).returning({ stored: schema.siteSwitches.ownCurrency }))[0]?.stored;
+          born.rowReads = (await switches(tx)).ownCurrency;
+          tx.rollback();
+        })
+        .catch((error) => {
+          if (born.rowReads === undefined) throw error;
+        });
+      check("before anyone has saved a switch it is open: someone who applies from Australia gets Australian dollars", born.noRow === "everyone" && born.noRowMoney === JSON.stringify({ AU: "aud" }), born);
+      check("a row of switches that is just born holds \"everyone\", and reads as open", born.row === "everyone" && born.rowReads === "everyone", born);
+
       console.log("\n3. The founder's switch is closed: every price is in US dollars (part 4)");
       await setSwitches({ ownCurrency: "off", ownCurrencyHosts: [] });
       const ned = await person("ned");
