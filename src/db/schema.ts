@@ -514,7 +514,9 @@ export const hostProfiles = pgTable("host_profiles", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 },
   // The same two numbers as MAX_PRICE_PER_15_CENTS and HIGHEST_TOP_PRICE_PER_15_CENTS in payments/pricing.ts (a test holds them together).
-  (t) => [check("host_profiles_top_price_range", sql`${t.topPricePer15Cents} is null or (${t.topPricePer15Cents} > 100000 and ${t.topPricePer15Cents} <= 250000)`)],
+  // (Up to the highest any money allows, 40,000.00 Czech koruna: plans/188. Which amount a host's own money allows is
+  // the app's rule, `priceLimitsOf`; this only keeps out a number no money could mean.)
+  (t) => [check("host_profiles_top_price_range", sql`${t.topPricePer15Cents} is null or (${t.topPricePer15Cents} > 100000 and ${t.topPricePer15Cents} <= 4000000)`)],
 );
 
 /**

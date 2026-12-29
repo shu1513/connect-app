@@ -101,11 +101,11 @@ describe("the box before the card step of a large tip (plans/118, decision 8: fr
   });
 });
 
-// plans/188: a krona or a forint is worth far less than a dollar, so the same numbers would be a tip of 20 cents.
+// plans/188: a krona or a koruna is worth far less than a dollar, so the same numbers would be a tip of 20 cents.
 describe("a tip in a money whose unit is worth far less than a dollar (plans/188)", () => {
-  it("offers 50, 100 and 200 kronor after a short call, and 2,000, 4,000 and 8,000 forints", () => {
+  it("offers 50, 100 and 200 kronor after a short call, and 125, 250 and 500 koruna", () => {
     expect(tipChoices(0, "sek").map((choice) => choice.cents)).toEqual([5000, 10_000, 20_000]);
-    expect(tipChoices(0, "huf").map((choice) => choice.cents)).toEqual([200_000, 400_000, 800_000]);
+    expect(tipChoices(0, "czk").map((choice) => choice.cents)).toEqual([12_500, 25_000, 50_000]);
     // In euros and pounds the numbers are the dollar ones.
     expect(tipChoices(0, "eur")).toEqual(tipChoices(0));
     expect(tipChoices(0, "gbp")).toEqual(tipChoices(0, "usd"));

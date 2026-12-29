@@ -34,7 +34,7 @@ export const FEE_TERMS = {
     fixedAnyCard:
       "The fee is {percent}% plus {cents, plural, one {# cent} other {# cents}} per paid call, whatever card the customer pays with: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}% plus {cents, plural, one {# cent} other {# cents}}.",
     /**
-     * The same where the fixed amount is not counted in cents (plans/188: pence, kronor, forints …): `{amount}` is it
+     * The same where the fixed amount is not counted in cents (plans/188: pence, kronor, koruna …): `{amount}` is it
      * as written, "€0.25", "SEK 1.80".
      */
     fixedAmount:

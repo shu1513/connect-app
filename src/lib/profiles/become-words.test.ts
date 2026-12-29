@@ -6,7 +6,6 @@ import { faultsOfEnglish } from "@/lib/home/translation-rules";
 import { AREAS } from "@/words/areas";
 import { afterSaid, BECOME, BECOME_CARD, BECOME_SIGN_UP, BECOME_STORY, becomeAnswers, becomeAnswersByCountry, becomeButton, becomeCountryAnswers, countriesLine, networkNames, whoCreator, type NetworksOn } from "./become-words";
 import { feeWordsViewFor, ownCurrencyOf } from "@/lib/payments/pay-way";
-import { DEFAULT_FEE_TERMS, splitCharge } from "@/lib/payments/pricing";
 import { hostCountries } from "./countries";
 
 const button = (viewer: Parameters<typeof becomeButton>[0]) => becomeButton(viewer, BECOME);
@@ -113,7 +112,7 @@ describe("the answers that follow the reader's country (plans/187)", () => {
     expect(there("CH").cost).toContain("2.9% plus CHF 0.30 for a host and a card in Switzerland.");
     expect(there("AU").cost).toContain("1.65% plus A$0.30 for a host and a card in Australia. In addition, a payout fee of 0.25% plus A$0.25 is taken");
     // The rate the page names is the one a payment there is written with, less our own 2%.
-    for (const country of hostCountries(true).filter((one) => one.code !== "US" && one.code !== "JP")) {
+    for (const country of hostCountries(true).filter((one) => one.code !== "US" && one.code !== "JP" && one.code !== "HU")) {
       const view = feeWordsViewFor(country.code, ownCurrencyOf(country.code)!)!;
       expect(there(country.code).cost, country.code).toContain(`a payment processing fee of ${(view.terms.percentBps - 200) / 100}% plus `);
     }
@@ -131,6 +130,10 @@ describe("the answers that follow the reader's country (plans/187)", () => {
     expect(there("JP").cost).toContain("a payment processing fee of 5.6% for a host and a card in Japan.");
     expect(there("JP").cost).not.toMatch(/plus \d+ cents?/);
     expect(usd("AU").money).toBe(there("AU").money);
+    // Hungary is still paid through the site's own account, in US dollars (plans/188, "What is not built"): every
+    // card from outside the United States costs the extra 1.5%, and Stripe exchanges her earnings.
+    expect(there("HU").cost).toContain("a payment processing fee of 4.4% plus 30 cents for a host and a card in Hungary.");
+    expect(there("HU").money).toContain("for a host in Hungary it first turns your earnings from US dollars into your own money.");
   });
 
   it("every country says the same of our own fee and of the payout fee, and never a total", () => {

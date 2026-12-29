@@ -38,7 +38,7 @@ export function supportRefundRefusal(input: { role: AdminRole; collected: boolea
   const dollars = (cents: number) => moneyText(cents, input.currency);
   if (input.role === "master") return null;
   if (input.collected) return "The host has collected this money, so only a master can refund it. Nothing was given back.";
-  // (As many times as much in a money whose unit is worth far less than a dollar: 1,000 kronor, 40,000 forints. plans/188.)
+  // (As many times as much in a money whose unit is worth far less than a dollar: 1,000 kronor, 2,500 koruna. plans/188.)
   const limit = supportRefundLimitCents(input.currency);
   const left = Math.max(0, limit - Math.max(0, input.alreadyRefundedCents));
   if (input.amountCents > left) {

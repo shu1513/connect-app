@@ -35,7 +35,7 @@ This box is a summary to help you. It is not the agreement; the numbered section
 - **If you are away.** If you do not open Connect for 14 days and requests from three
   different people run out without your answer, your hosting is stopped until you start it
   again yourself. Your booked calls stay booked: section 17.2b.
-- **If you are based outside the United States,** the
+- **If you are based outside the United States and Hungary,** the
   customer's card is charged in your own name, your fee is not the one above but Stripe's price
   in your country plus our 2%, and your earnings wait in your own Stripe account, for 75 days
   at most: section 21. Where your prices are in your own country's currency, section 21.8b
@@ -290,8 +290,8 @@ least number of hours, calls or accepted requests, and you may decline any reque
 17.2b says what happens to a page that is left open while its requests go unanswered.
 
 3.8 **Your price is not a wage.** Your customers pay for your calls. Sections 5 to 9 say what
-you are paid from each payment and when, and section 21 says so for hosts outside the United
-States. We do not pay you for your time. Being open for requests brings no payment by itself;
+you are paid from each payment and when, and section 21 says so for the hosts it is
+for. We do not pay you for your time. Being open for requests brings no payment by itself;
 what you are paid when a customer is late for a booked call or does not join it is in section
 8.1. The lowest and the highest price the Service allows (section 6.1) are limits of the
 Service. The lowest is there because every paid call has costs of its own (the card payment
@@ -1535,7 +1535,7 @@ it.
 ## 21. Hosts outside the United States
 
 21.1 **Who this section is for.** This section applies to you while the country on your profile
-is any country other than the United States. For you a customer's payment is made in your own
+is any country other than the United States and Hungary. For you a customer's payment is made in your own
 name, which is what lets it be made in your own currency, so payment works differently from
 what sections 5 to 7 describe. Where
 this section says something different from another section, this section applies. Everything
@@ -1547,7 +1547,7 @@ a short form of the name on your page (in Latin letters; the word "CALL" if your
 none) stands after a short form of the Service's name (today "CONNECT*"), and Stripe may show the customer your name and other details
 of your Stripe account, as its rules for your country require. Those details can include the
 address and the phone number of your Stripe account. You accept this by taking paid calls from
-a country outside the United States. You authorise us to make these
+such a country. You authorise us to make these
 charges for you, to refund them and to answer a bank about them, as this agreement says. Your
 share is in your own Stripe account from the moment the money is taken, in your own country's
 money, at the exchange rate Stripe used at that moment (for a payment in your own currency
@@ -1576,11 +1576,12 @@ currency. Today the payment processing fee for a price in US dollars is:
 - **Switzerland:** 4.9% and 35 cents with a Swiss card; 5.25% and 35 cents with any other.
 - **The United Kingdom:** 3.5% and 26 cents with a UK card; 4.5% and 26 cents with a card from
   the European Economic Area; 5.15% and 26 cents with any other.
-- **Every other country of the European Economic Area where a host can be based:** 3.5% with a
+- **Every other country of the European Economic Area where a host can be based, except
+  Hungary:** 3.5% with a
   card from the European Economic Area; 4.5% with a UK card; 5.15% with any other (5.25% for a
   host in Poland). The fixed amount is 27 cents in the countries of the euro, 29 cents in
-  Czechia, 26 cents in Denmark, 25 cents in Hungary, 35 cents in Liechtenstein, 24 cents in
-  Poland, 20 cents in Romania and 18 cents in Sweden.
+  Czechia, 26 cents in Denmark, 35 cents in Liechtenstein, 24 cents in Poland, 20 cents in
+  Romania and 18 cents in Sweden.
 
 The European Economic Area is the European Union together with Iceland, Liechtenstein and
 Norway.
@@ -1602,7 +1603,7 @@ payments. Section 21.8b gives the fee of a tip in your own currency. You cannot 
 account to your bank. On top of what section 7.2 says, money is ready only once Stripe has made
 it available in your Stripe account, which takes Stripe some days after the payment; your
 earnings page shows the day. Stripe pays a bank no less than its smallest amount for your
-country (today for example 1 euro, 1 pound, 5 Swiss francs, 20 kronor or 360 forints). The payout fee
+country (today for example 1 euro, 1 pound, 5 Swiss francs or 20 kronor). The payout fee
 of section 6.4 is taken out of your Stripe account, in your money, at the exchange rate of the
 payment it is taken from. Section 21.8b gives the payout fee for earnings in your own
 currency.
@@ -1648,7 +1649,8 @@ section.
 21.8b **Where your prices are in your own currency.** Your prices are in US dollars, unless
 they are in the currency of your own country. They are in the currency of your own country
 where we had opened that currency for your country when you made your host profile. Today we
-have opened it for every country of this section except Japan; we are not obliged to keep it
+have opened it for every country of this section except Japan (a host in Hungary, for whom
+this section is not, has prices in US dollars too); we are not obliged to keep it
 open, and we may close it again for hosts who start later. You do not choose the currency
 of your prices, and you cannot change it: it stays as it is, unless you change your country
 (below). The form shows you the currency before you set your first price. Everything you sell
@@ -1688,12 +1690,12 @@ because none takes place. Today it is:
   with any other.
 - **The United Kingdom** (British pounds): 1.5% and 20 pence with a UK card; 2.5% and 20 pence
   with a card from the European Economic Area; 3.15% and 20 pence with any other.
-- **Every other country of the European Economic Area where a host can be based** (euros,
-  Czech koruna, Danish kroner, forints, Swiss francs in Liechtenstein, zloty, lei, Swedish
-  kronor): 1.5% with a card from the European Economic Area; 2.5% with a UK card; 3.15% with
+- **Every other country of the European Economic Area where a host can be based, except
+  Hungary** (euros, Czech koruna, Danish kroner, Swiss francs in Liechtenstein, zloty, lei,
+  Swedish kronor): 1.5% with a card from the European Economic Area; 2.5% with a UK card; 3.15% with
   any other (3.25% for a host in Poland). The fixed amount is 0.25 euros in the countries of
-  the euro, 6.50 koruna in Czechia, 1.80 kroner in Denmark, 85 forints in Hungary, 0.30 francs
-  in Liechtenstein, 1.00 zloty in Poland, 1.00 leu in Romania and 1.80 kronor in Sweden.
+  the euro, 6.50 koruna in Czechia, 1.80 kroner in Denmark, 0.30 francs in Liechtenstein, 1.00
+  zloty in Poland, 1.00 leu in Romania and 1.80 kronor in Sweden.
 
 A card whose country Stripe does not tell us counts as any other card. Stripe charges us more
 for some cards than the price written here (in Europe and the United Kingdom, a card Stripe
@@ -1715,9 +1717,8 @@ receive A$9.53 with an Australian card and A$9.35 with any other.
 section 6.4. It is set at what Stripe charges for paying your bank: 0.25% of what you
 collect, rounded up to the smallest unit of your currency, plus a fixed amount. The fixed
 amount is A$0.25, CA$0.25, NZ$0.25, S$0.50, HK$5.00, 0.10 euros, 10 pence, 0.55 Swiss francs,
-8 Czech koruna, 5 Danish, Norwegian or Swedish kronor, 100 forints, 1.35 zloty or 1.50 lei
-(collecting A$75.30 costs 44 Australian cents). Forints are paid to a bank only in whole
-forints: a part of a forint stays in your Stripe account and goes with your next collection.
+8 Czech koruna, 5 Danish, Norwegian or Swedish kronor, 1.35 zloty or 1.50 lei
+(collecting A$75.30 costs 44 Australian cents).
 It is taken out of your Stripe account in that currency,
 with no exchange rate, each time you collect and each time your earnings are sent for you
 (section 21.7). Nothing is collected or sent while what is ready is not more than the payout fee;
@@ -1732,10 +1733,10 @@ higher top price of section 6.1, the US $1,000 of section 7.2, the smallest char
 section 7.2 are the same number in Australian, Canadian, New Zealand and Singapore dollars,
 euros, pounds and Swiss francs (A$2,500.00 and A$1,000); 5 times that number in zloty and lei;
 and 10 times that number in Danish, Norwegian and Swedish kronor and in Hong Kong dollars. In
-Czech koruna they are 40,000 and 25,000 koruna, and in forints 400,000 forints each. The
+Czech koruna they are 40,000 and 25,000 koruna. The
 smallest charge is the smallest amount Stripe charges a card in your currency: A$0.50, CA$0.50,
 NZ$0.50, S$0.50, 0.50 euros, 0.50 Swiss francs, 30 pence, HK$4.00, 2.00 zloty, 2.00 lei, 2.50
-Danish kroner, 3.00 Norwegian or Swedish kronor, 15 Czech koruna and 175 forints. These are
+Danish kroner, 3.00 Norwegian or Swedish kronor and 15 Czech koruna. These are
 round numbers we chose, not an exchange rate. A higher top price we allowed you ends when the
 currency of your prices changes.
 
@@ -1762,7 +1763,7 @@ before you start. Starting the move is your agreement to this. While you have mo
 places, each press of "Collect" collects from one of them, and the payout fee of
 section 6.4, or of section 21.8b for earnings in your own currency, is taken for each collection. Money we hold for you from before the move can be
 paid only to a payout account in the country you were in then, so set that account up before
-you move. While you are based outside the United States your project takes no
+you move. While this section applies to you your project takes no
 contributions (section 21.4). Where the Service does not let you make such a move, write to
 our support. Section 21.8b says what else a change of country does where your prices are in
 your own currency.

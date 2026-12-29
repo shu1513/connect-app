@@ -1,22 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { HOST_COUNTRIES, SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { feeExampleWords, feeParts, feeRuleWords } from "./fee-parts";
-import { accountOf, canBePaidIn, cardFrom, homeCardsName, feeTermsOnCard, madeForHerPlaceNow, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, signUpFeeNotes, smallestPayoutOf, waitedLongEnough } from "./pay-way";
+import { accountOf, canBePaidIn, cardFrom, homeCardsName, feeTermsOnCard, madeForHerPlaceNow, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, ownCurrencyOf, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, signUpFeeNotes, smallestPayoutIn, smallestPayoutOf, waitedLongEnough } from "./pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
 
 describe("which way a host is paid", () => {
-  it("every country outside the United States is paid the host's way (plans/188), and the United States Connect's way", () => {
-    const abroad = [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].map((country) => country.code).filter((code) => code !== "US");
+  it("every country outside the United States and Hungary is paid the host's way (plans/188), and those two Connect's way", () => {
+    const abroad = [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].map((country) => country.code).filter((code) => code !== "US" && code !== "HU");
     expect([...HOST_WAY_COUNTRIES].sort()).toEqual([...abroad].sort());
-    expect(abroad).toHaveLength(38);
+    expect(abroad).toHaveLength(37);
+    expect(payWayOf("HU")).toBe("connect");
     for (const country of HOST_WAY_COUNTRIES) expect(payWayOf(country)).toBe("host");
     expect(payWayOf("US")).toBe("connect");
     expect(payWayOf("XX")).toBe("connect");
   });
 
   it("every country that is paid the host's way stands under the name the sign-up list has for it", () => {
-    for (const { code, name } of [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].filter((country) => country.code !== "US")) expect(homeCardCountryName({ sellerCountry: code }).replace(/^the /, ""), code).toBe(name.replace(/^the /, ""));
+    for (const { code, name } of [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].filter((country) => country.code !== "US" && country.code !== "HU")) expect(homeCardCountryName({ sellerCountry: code }).replace(/^the /, ""), code).toBe(name.replace(/^the /, ""));
   });
 
   it("where a card is from, as Stripe's price list of the host's country sees it (plans/188)", () => {
@@ -44,7 +45,7 @@ describe("which way a host is paid", () => {
   });
 
   it("the fee on the card that paid, in the host's own money (plans/188): Stripe's price there, seen in its test mode on 28 December 2026", () => {
-    const paid = (country: string, currency: "eur" | "gbp" | "chf" | "nok" | "pln" | "sek" | "cad" | "huf", cardCountry: string, cents: number) => {
+    const paid = (country: string, currency: "eur" | "gbp" | "chf" | "nok" | "pln" | "sek" | "cad", cardCountry: string, cents: number) => {
       const terms = paymentTermsFor(country, currency);
       const onCard = feeTermsOnCard({ ...terms, cardCountry, currency });
       // Stripe's part alone: the whole fee less Connect's 2%.
@@ -67,11 +68,10 @@ describe("which way a host is paid", () => {
     expect(paid("NO", "nok", "DE", 20_000)).toBe(680);
     expect(paid("NO", "nok", "GB", 20_000)).toBe(850);
     expect(paid("NO", "nok", "US", 20_000)).toBe(850);
-    // Warsaw, 100 zł: 2.50, 3.50 (UK), 4.25. Stockholm, 200 kr: 4.80, 6.80, 8.10. Toronto, C$20: 88 and 104. Budapest, 8,000 Ft: 205, 285, 337.
+    // Warsaw, 100 zł: 2.50, 3.50 (UK), 4.25. Stockholm, 200 kr: 4.80, 6.80, 8.10. Toronto, C$20: 88 and 104.
     expect([paid("PL", "pln", "PL", 10_000), paid("PL", "pln", "GB", 10_000), paid("PL", "pln", "US", 10_000)]).toEqual([250, 350, 425]);
     expect([paid("SE", "sek", "SE", 20_000), paid("SE", "sek", "GB", 20_000), paid("SE", "sek", "US", 20_000)]).toEqual([480, 680, 810]);
     expect([paid("CA", "cad", "CA", 2000), paid("CA", "cad", "US", 2000)]).toEqual([88, 104]);
-    expect([paid("HU", "huf", "HU", 800_000), paid("HU", "huf", "GB", 800_000), paid("HU", "huf", "US", 800_000)]).toEqual([20_500, 28_500, 33_700]);
   });
 
   it("the sign-up form tells someone who picks one of the six her own country's fee, with an example in cents, before she applies", () => {
@@ -231,7 +231,11 @@ describe("the fee Stripe is told to give Connect at a taking in the host's name"
     expect(smallestPayoutOf("GI")).toBe(100);
     expect(smallestPayoutOf("SG")).toBe(100);
     // Every other country, from Stripe's list of 28 December 2026 (plans/188).
-    expect([smallestPayoutOf("BE"), smallestPayoutOf("GB"), smallestPayoutOf("CH"), smallestPayoutOf("PL"), smallestPayoutOf("SE"), smallestPayoutOf("CZ"), smallestPayoutOf("HU"), smallestPayoutOf("CA")]).toEqual([100, 100, 500, 500, 2000, 3000, 36_000, 1]);
+    expect([smallestPayoutOf("BE"), smallestPayoutOf("GB"), smallestPayoutOf("CH"), smallestPayoutOf("PL"), smallestPayoutOf("SE"), smallestPayoutOf("CZ"), smallestPayoutOf("CA")]).toEqual([100, 100, 500, 500, 2000, 3000, 1]);
+    // The same by the money a bank is paid in, for every country whose hosts have a money of their own.
+    for (const country of HOST_WAY_COUNTRIES) if (ownCurrencyOf(country)) expect(smallestPayoutIn(ownCurrencyOf(country)!), country).toBe(smallestPayoutOf(country));
+    // Hungary is still paid Connect's way, in US dollars (plans/188, "What is not built").
+    expect([payWayOf("HU"), ownCurrencyOf("HU")]).toEqual(["connect", null]);
     for (const country of ["AU", "NZ", "JP", "HK"]) expect(smallestPayoutOf(country)).toBe(1);
   });
 

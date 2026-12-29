@@ -93,7 +93,7 @@ export const PAYOUT_FEE_CENTS = 25;
  * dollars, and Australian dollars for the first country of that plan. Until the parts of the plan that let a
  * host choose are built, every price is in US dollars, and whoever names no money here gets US dollars.
  */
-export const PRICE_CURRENCIES = ["usd", "aud", "eur", "gbp", "cad", "chf", "czk", "dkk", "huf", "nok", "pln", "ron", "sek", "hkd", "nzd", "sgd"] as const;
+export const PRICE_CURRENCIES = ["usd", "aud", "eur", "gbp", "cad", "chf", "czk", "dkk", "nok", "pln", "ron", "sek", "hkd", "nzd", "sgd"] as const;
 export type PriceCurrency = (typeof PRICE_CURRENCIES)[number];
 
 /** Whether these letters name a money a price can be in. */
@@ -170,12 +170,9 @@ const LIMITS: Readonly<Record<PriceCurrency, PriceLimits>> = Object.freeze({
   cad: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25, payoutFeeBps: 25 }),
   chf: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 55, payoutFeeBps: 25 }),
   // (The most the founder may allow one host: 2,500 times that money's round worth, but never more than Stripe can
-  // charge for the longest call, 24 quarter hours: 40,000 Czech koruna, and in forints no more than everyone's highest.)
+  // charge for the longest call, 24 quarter hours: 40,000 Czech koruna.)
   czk: Object.freeze({ minChargeCents: 1_500, minPricePer15Cents: 2_500, maxPricePer15Cents: 2_500_000, highestTopPricePer15Cents: 4_000_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 800, payoutFeeBps: 25 }),
   dkk: Object.freeze({ minChargeCents: 250, minPricePer15Cents: 1_000, maxPricePer15Cents: 1_000_000, highestTopPricePer15Cents: 2_500_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 500, payoutFeeBps: 25 }),
-  // The forint is counted in hundredths, and a call at the highest price is more than eight digits of them: nine,
-  // the fewest any card allows (American Express; the same page).
-  huf: Object.freeze({ minChargeCents: 17_500, minPricePer15Cents: 40_000, maxPricePer15Cents: 40_000_000, highestTopPricePer15Cents: 40_000_000, stripeMaxChargeCents: 999_999_999, payoutFeeCents: 10_000, payoutFeeBps: 25 }),
   nok: Object.freeze({ minChargeCents: 300, minPricePer15Cents: 1_000, maxPricePer15Cents: 1_000_000, highestTopPricePer15Cents: 2_500_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 500, payoutFeeBps: 25 }),
   pln: Object.freeze({ minChargeCents: 200, minPricePer15Cents: 500, maxPricePer15Cents: 500_000, highestTopPricePer15Cents: 1_250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 135, payoutFeeBps: 25 }),
   ron: Object.freeze({ minChargeCents: 200, minPricePer15Cents: 500, maxPricePer15Cents: 500_000, highestTopPricePer15Cents: 1_250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 150, payoutFeeBps: 25 }),
@@ -198,6 +195,15 @@ const QUARTER_HOUR_SECONDS = 900;
 /** Divide two non-negative whole numbers, rounding halves up. */
 function roundDiv(numerator: number, denominator: number): number {
   return Math.floor((2 * numerator + denominator) / (2 * denominator));
+}
+
+/**
+ * `a` times `b`, divided by `by`, rounding halves up, for non-negative whole numbers whose product may be larger than
+ * JavaScript counts exactly (plans/188: a six-hour call at 40,000 Czech koruna per quarter hour is 96,000,000
+ * hundredths, and two such numbers multiplied are past 2^53).
+ */
+function mulDivRound(a: number, b: number, by: number): number {
+  return Number((BigInt(2) * BigInt(a) * BigInt(b) + BigInt(by)) / (BigInt(2) * BigInt(by)));
 }
 
 function assertWholeNonNegative(name: string, value: number) {
@@ -284,7 +290,7 @@ export function splitAfterRefunds(input: {
   if (originalHostShareCents > chargeCents) throw new Error("The host's share cannot be more than the charge.");
   const paidCents = chargeCents - refundedCents;
   if (paidCents === 0) return { feeCents: 0, hostShareCents: 0 };
-  const hostShareCents = roundDiv(originalHostShareCents * paidCents, chargeCents);
+  const hostShareCents = mulDivRound(originalHostShareCents, paidCents, chargeCents);
   return { feeCents: paidCents - hostShareCents, hostShareCents };
 }
 
@@ -385,16 +391,6 @@ export function collectionAmounts(
 }
 
 /**
- * What of an amount Stripe can pay to a bank (plans/188). Forints are paid only whole: Stripe refuses a payout whose
- * amount is not divisible by 100 (docs.stripe.com/currencies, "Special cases", read on 28 December 2026), though a
- * card can be charged a part of a forint. What is left over, less than one forint, stays in the host's Stripe account
- * and goes with her next collection. Every other money: all of it.
- */
-export function bankAmountOf(amount: number, currency: string): number {
-  return currency.toLowerCase() === "huf" ? amount - (amount % 100) : amount;
-}
-
-/**
  * The smallest amount a card can be charged in the money of a payment (plans/188): 50 US cents, 30 pence, 175
  * forints. Every step that lets a small amount go, or refuses to ask a card for it, reads it by the money of that
  * payment. With no money said: US dollars. A money a price cannot be in is refused, never judged by another's number.
@@ -407,11 +403,11 @@ export function minChargeOf(currency?: string | null): number {
  * About how many of a money are worth one US dollar, as a round number (plans/188). The amounts the app sets in US
  * dollars for everyone (a tip is from $2 to $500, a price is at least $1, an example price is $20) are these many
  * times as much in a money whose unit is worth far less than a dollar: a tip in Swedish kronor is from 20 to 5,000
- * kronor, in forints from 800 to 200,000. One for the moneys whose unit is worth about a dollar (the euro, the
+ * kronor. One for the moneys whose unit is worth about a dollar (the euro, the
  * pound, the franc, every dollar): there the number stays what it is, as plans/182 decided for Australian dollars.
  * Round numbers chosen on 28 December 2026, not an exchange rate: nothing is ever converted with them.
  */
-const ROUND_WORTH: Record<PriceCurrency, number> = { usd: 1, aud: 1, eur: 1, gbp: 1, cad: 1, chf: 1, nzd: 1, sgd: 1, pln: 5, ron: 5, dkk: 10, nok: 10, sek: 10, hkd: 10, czk: 25, huf: 400 };
+const ROUND_WORTH: Record<PriceCurrency, number> = { usd: 1, aud: 1, eur: 1, gbp: 1, cad: 1, chf: 1, nzd: 1, sgd: 1, pln: 5, ron: 5, dkk: 10, nok: 10, sek: 10, hkd: 10, czk: 25 };
 
 /** An amount the app sets in US cents for everyone, as the same rule's amount in this money (see `ROUND_WORTH`). US dollars when no money is said. */
 export function worthIn(usdCents: number, currency?: string | null): number {

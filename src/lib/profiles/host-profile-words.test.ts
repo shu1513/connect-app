@@ -109,7 +109,7 @@ describe("the words of a host's profile, in English as before", () => {
     expect(english.priceLabels.eur).toBe("Price per 15 minutes, in euros (at least €1)");
     expect(english.priceLabels.gbp).toBe("Price per 15 minutes, in British pounds (at least £1)");
     expect(english.priceLabels.sek).toBe("Price per 15 minutes, in Swedish kronor (at least SEK 10)");
-    expect(english.priceLabels.huf).toBe("Price per 15 minutes, in Hungarian forint (at least HUF 400)");
+    expect(english.priceLabels.czk).toBe("Price per 15 minutes, in Czech koruna (at least CZK 25)");
     expect(Object.keys(english.priceLabels)).toEqual([...PRICE_CURRENCIES]);
     expect(english.priceLabelIn("usd")).toBe(english.priceLabel);
     expect(english.topPrice("$40.00")).toBe("Your price can be up to $40.00 per 15 minutes.");

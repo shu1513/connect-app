@@ -14,10 +14,10 @@ describe("the money a host may price in (plans/182, decision 3)", () => {
   it("a host in Australia: US dollars or Australian dollars; every country abroad has its own money (plans/188) but Japan; the United States: US dollars only", () => {
     expect(ownCurrencyOf("AU")).toBe("aud");
     expect(priceCurrenciesOf("AU")).toEqual(["usd", "aud"]);
-    const own: Record<string, string> = { CA: "cad", CZ: "czk", DK: "dkk", HU: "huf", LI: "chf", NO: "nok", PL: "pln", RO: "ron", SE: "sek", CH: "chf", GB: "gbp", AU: "aud", GI: "gbp", HK: "hkd", NZ: "nzd", SG: "sgd" };
+    const own: Record<string, string> = { CA: "cad", CZ: "czk", DK: "dkk", LI: "chf", NO: "nok", PL: "pln", RO: "ron", SE: "sek", CH: "chf", GB: "gbp", AU: "aud", GI: "gbp", HK: "hkd", NZ: "nzd", SG: "sgd" };
     for (const { code } of [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES]) {
-      // (The yen is counted whole and waits for its own part: the plan, "What is not built".)
-      const money = code === "US" || code === "JP" ? null : (own[code] ?? "eur");
+      // (The yen is counted whole and waits for its own part, and Hungary stays in US dollars: the plan, "What is not built".)
+      const money = code === "US" || code === "JP" || code === "HU" ? null : (own[code] ?? "eur");
       expect(ownCurrencyOf(code), code).toBe(money);
       expect(priceCurrenciesOf(code), code).toEqual(money ? ["usd", money] : ["usd"]);
     }
@@ -179,8 +179,8 @@ describe("what a host is told ahead of time about a collection (the founder, 27 
 
   it("under her country when she starts, once she chose its own money: her fee in that money, and the payout fee", () => {
     const notes = signUpOwnMoneyNotesSaid(FEE_TERMS);
-    // Every country with a money of its own (plans/188): all abroad but Japan.
-    expect(Object.keys(notes).sort()).toEqual([...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].map((country) => country.code).filter((code) => code !== "US" && code !== "JP").sort());
+    // Every country with a money of its own (plans/188): all abroad but Japan and Hungary.
+    expect(Object.keys(notes).sort()).toEqual([...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].map((country) => country.code).filter((code) => code !== "US" && code !== "JP" && code !== "HU").sort());
     // Marie in Belgium: €20.00, every card of the Area alike, the fixed amounts written out, and no cents sign.
     expect(notes.BE).toContain("For example, of a 15-minute call at €20.00, paid with a card from the European Economic Area, you get €19.05 (95.3%).");
     expect(notes.BE).toContain("a payment processing fee of €0.55 (1.5% plus €0.25): 4.8% in total.");
@@ -188,8 +188,10 @@ describe("what a host is told ahead of time about a collection (the founder, 27 
     expect(notes.BE).toContain("With a card from anywhere else, Stripe's fee is €0.88 (another 1.65% of the payment)");
     expect(notes.BE).toContain("In addition, a payout fee of 0.25% plus €0.10 is taken each time you collect to cover Stripe's charges to send money to your bank.");
     expect(notes.BE).not.toMatch(/¢|cents|convert/);
-    // Budapest: the example is 8,000 forints, not 20. London: pounds, the Area's cards near.
-    expect(notes.HU).toContain("of a 15-minute call at HUF 8,000.00,");
+    // Stockholm: the example is 200 kronor, not 20. London: pounds, the Area's cards near. Hungary has no note: it is
+    // still paid Connect's way and in US dollars (the plan, "What is not built").
+    expect(notes.SE).toContain("of a 15-minute call at SEK 200.00,");
+    expect(notes.HU).toBeUndefined();
     expect(notes.GB).toContain("of a 15-minute call at £20.00, paid with a card from the United Kingdom, you get £19.10");
     expect(notes.GB).toContain("With a card from the European Economic Area, Stripe's fee is £0.70");
     expect(notes.CH).toContain("With a card from outside Switzerland, Stripe's fee is CHF 0.95");

@@ -228,7 +228,7 @@ export const EXAMPLE_PRICE_PER_15_CENTS = 2000;
 /**
  * The same in a money of a host's country (plans/188): about the same worth, in a round number of that money. 20 for
  * the euro, the pound, the franc and every dollar; 200 kronor or Hong Kong dollars; 100 zloty or lei; 500 Czech
- * koruna; 8,000 forints.
+ * koruna.
  */
-const EXAMPLE_PRICES: Partial<Record<PriceCurrency, number>> = { czk: 50_000, dkk: 20_000, huf: 800_000, nok: 20_000, pln: 10_000, ron: 10_000, sek: 20_000, hkd: 20_000 };
+const EXAMPLE_PRICES: Partial<Record<PriceCurrency, number>> = { czk: 50_000, dkk: 20_000, nok: 20_000, pln: 10_000, ron: 10_000, sek: 20_000, hkd: 20_000 };
 export const examplePriceOf = (currency: PriceCurrency = "usd"): number => EXAMPLE_PRICES[currency] ?? EXAMPLE_PRICE_PER_15_CENTS;

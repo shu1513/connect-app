@@ -229,7 +229,7 @@ export function waitFor(payments: PairPayment[], now: Date): { countedCents: num
   }
   const counted = [...sums].map(([currency, cents]) => ({ currency, cents }));
   const countedCents = Math.max(0, ...counted.map((sum) => sum.cents));
-  // (The line in each money: $1,000, A$1,000, 10,000 kronor, 400,000 forints. plans/188, `worthIn`.)
+  // (The line in each money: $1,000, A$1,000, 10,000 kronor, 25,000 koruna. plans/188, `worthIn`.)
   const over = counted.some((sum) => sum.cents > worthIn(CONTRIBUTION.lineCents, sum.currency)) || counted.length > 1;
   if (!over) return { countedCents, counted, over, markHeld: [], thirtyDays: [] };
   return {

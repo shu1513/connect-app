@@ -14,7 +14,6 @@ import { db, schema } from "@/db";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, type Shown } from "@/legal/accept";
 import { agreementsToAccept } from "@/legal/versions";
 import { hasHours } from "@/lib/booking/calendar";
-import { formatMoney } from "@/lib/payments/access";
 import { EXAMPLE_PRICE_PER_15_CENTS, examplePriceOf } from "@/lib/payments/fee-parts";
 import { feeSaidIn } from "@/lib/payments/fee-said";
 import { feeWordsViewFor } from "@/lib/payments/pay-way";
@@ -276,7 +275,7 @@ export async function hostingFor(
         money: { currency: priceField?.currency ?? "usd", choices: [], byCountry: {}, own: freshField?.byCountry ?? {}, labels: mine.priceLabels, countryFees: fees.countryNotesOwnMoney(), signs: Object.fromEntries(PRICE_CURRENCIES.map((one) => [one, moneyMark(one)])) },
         label: priceField ? mine.priceLabelIn(priceField.currency) : mine.priceLabel,
         // A new form starts at $20, or about as much in a round number of the money of the country it starts with
-        // (200 kronor, 8,000 forints: plans/188); a host from before free calls were taken away is shown the lowest price.
+        // (200 kronor, 500 koruna: plans/188); a host from before free calls were taken away is shown the lowest price.
         start: profile ? (Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2) : (examplePriceOf(asPriceCurrency(freshField?.byCountry[guessed ?? ""] ?? "usd")) / 100).toFixed(2),
         // The fee in its two parts comes first (plans/78, part 1), for the price the field starts with: her saved price, or an example.
         notes: profile

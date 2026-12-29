@@ -7,8 +7,9 @@ you think? the logical simple thing to do is when I change "country" here, the c
 country selection." Then: "many of these host countries have the same currency", and "build it for all the
 countries."
 
-Plan 182 built a host's own currency for one country, Australia. This plan does it for the other 31 host
-countries outside the United States. The switch of plan 182 is on from the start (pull request 763).
+Plan 182 built a host's own currency for one country, Australia. This plan does it for the other host countries
+outside the United States: all of them but Japan and Hungary, whose currencies need a part of their own ("What is
+not built", below). The switch of plan 182 is on from the start (pull request 763).
 
 ## In one example
 
@@ -31,6 +32,7 @@ have the same currency"):
   Singapore dollar
 
 A currency's limits are set once. Stripe's card fees are per country, so each country has its own fee line.
+Fourteen of the 16 are built: not the yen and not the forint (below).
 
 ## What was tried at Stripe (test mode, 28 December 2026)
 
@@ -108,7 +110,8 @@ that got a payout in a month. Nothing in the app passes that on today, in any co
 ## The design
 
 1. **Every host outside the United States is paid in her own name** (the "host's way" of plan 78), in every
-   currency. `payWayOf(country)` is "host" for the 32, "connect" for the United States. Today that is so for six
+   currency. `payWayOf(country)` is "host" for them, "connect" for the United States. (As built: Hungary stays
+   "connect" too, with prices in US dollars, exactly as before this plan. See "What is not built".) Today that is so for six
    countries; the other 26 (the UK, Europe, Canada, Switzerland) were paid Connect's way: Connect charged the card
    and sent the host her share. Reason: only a charge in the host's name settles in her currency (tried, above).
    One way for all of them keeps every rule that asks "which way" (earnings, collecting, a move, tips,
@@ -149,22 +152,23 @@ Stripe's smallest charge is in brackets.
 | Polish zloty (2.00), Romanian leu (2.00) | 5 | 5,000 | 12,500 |
 | Czech koruna (15.00) | 25 | 25,000 | 40,000 |
 | Hong Kong dollar (4.00) | 10 | 10,000 | 25,000 |
-| Hungarian forint (175) | 400 | 400,000 | 400,000 |
+| Hungarian forint (175), not built | 400 | 400,000 | 400,000 |
 | Japanese yen (50), whole yen (not built) | 150 | 150,000 | 400,000 |
 
-The koruna's and the forint's last column is lower than "2,500 times the round worth": the longest call (six
-hours, 24 quarter hours) at that price must still be an amount Stripe can charge (999,999.99 koruna; 9,999,999.99
-forints).
+The koruna's last column is lower than "2,500 times the round worth": the longest call (six hours, 24 quarter
+hours) at that price must still be an amount Stripe can charge (999,999.99 koruna). The database's own limit on a
+host's top price was "up to 2,500.00" and is now "up to 40,000.00" (migration 0170); which amount her currency
+allows is the app's rule.
 
 ### Other amounts, in each currency (the builder's numbers)
 
 Every amount the app has as a fixed number of US dollars is the same number in Australian, Canadian, New Zealand
 and Singapore dollars, euros, pounds and Swiss francs, 5 times as large in zloty and lei, 10 times in Danish,
-Norwegian and Swedish kronor and Hong Kong dollars, 25 times in Czech koruna and 400 times in forints
+Norwegian and Swedish kronor and Hong Kong dollars, and 25 times in Czech koruna
 (`worthIn` in `payments/pricing.ts`). These are round numbers, not an exchange rate. They are: a tip (2 to 500,
 asked once more from 100, the three suggestions 5, 10, 20, percentages from a call of 50), the lowest member
 price (1), what support staff may refund of one payment (100), the line of the 30-day rule for tips (1,000),
-and the price a new form starts with (20; 500 koruna and 8,000 forints, as rounder numbers).
+and the price a new form starts with (20; 500 koruna, as a rounder number).
 The smallest card charge is Stripe's own for each currency (`minChargeOf`).
 
 ## The work, in order
@@ -191,15 +195,15 @@ The smallest card charge is Stripe's own for each currency (`minChargeOf`).
 
 Branch `feat/every-countrys-currency` (from main after pull request 763). **Built, 28 December 2026:**
 
-- **Which way and which currency.** Every country outside the United States is the host's way (`payWayOf`), with
-  its US-dollar fee list (`HOST_WAY`) and, for every country but Japan, its own currency and fee list
-  (`OWN_MONEY`). `cardFrom(host, card)` says whether a card is from home, near or elsewhere: for a host in the
+- **Which way and which currency.** Every country outside the United States and Hungary is the host's way
+  (`payWayOf`), with its US-dollar fee list (`HOST_WAY`) and, for every country but Japan, its own currency and
+  fee list (`OWN_MONEY`). Hungary is as it was: Connect's way, prices in US dollars. `cardFrom(host, card)` says whether a card is from home, near or elsewhere: for a host in the
   European Economic Area every card of the Area is from home and a UK card is near; for a host in the UK or
   Gibraltar a card of the Area is near; everywhere else only her own country is home. The fees per card are
   pinned in tests to what Stripe charged in the trial.
 - **Limits** per currency (`LIMITS`), the smallest card charge per currency (`minChargeOf`), the round amounts
-  (`worthIn`, above), whole forints to a bank (`bankAmountOf`), and Stripe's smallest payout for every country
-  (`smallestPayoutOf`, read from Stripe's page again on 28 December 2026).
+  (`worthIn`, above), and Stripe's smallest payout for every country (`smallestPayoutOf`, and by currency
+  `smallestPayoutIn`, read from Stripe's page again on 28 December 2026).
 - **Words.** The label and the mark of each currency, the names of the currencies ("in euros", "in Swedish
   kronor"), the fee sentences with a written amount ("1.5% plus €0.25") and with the Area as home, the payout fee
   sentence ("0.25% plus €0.10"), the "Become a host" page by country, the receipt's card label ("a card from the
@@ -214,13 +218,34 @@ Branch `feat/every-countrys-currency` (from main after pull request 763). **Buil
 - **The phone apps.** The server tells them the currency, the mark and the label for each country
   (`money.own`, `countryChange.price.byCountry`); the new form's starting price follows the guessed country.
 - **Agreements.** New drafts of 30 December 2026 of the Host Agreement (section 21 for every host outside the
-  United States; fee lists for every country in US dollars and in her own currency; payout fees; amounts per
+  United States and Hungary; fee lists for every country in US dollars and in her own currency; payout fees; amounts per
   currency; a move) and the Payment Terms (1.1a, 1.3a, 11.5). Lawyer file section 139.
 - **Checks.** Website and phone-app type checks, unit tests, phone-app tests; the check scripts on a private
-  check database (see the module record for what was run).
+  check database (see the module record for what was run). `scripts/every-currency-check.ts` is new: real
+  test-mode calls and a real "Collect earnings" in euros, pounds, kronor and francs.
+- **The review (GPT-6.3 Astra, 28 December 2026): 11 points, all taken.** Four came from the forint alone (sums
+  past what the database's whole numbers hold; the database's limit on a tip; parts of a forint left behind after
+  a collection; products past what JavaScript counts exactly), and were answered by leaving Hungary as it was.
+  The other seven were fixed: the smallest card charge of the payment's own currency when the time in a call is
+  worked out (`owedFor`), on the staff's payments page and in a member's charge by staff; the database's limit on
+  a top price (migration 0170); monthly contributions of a host in any host-way country stay stopped, not only in
+  the six (`contributions/switch.ts`); a new host cannot name US dollars in a country whose form shows another
+  currency (`createHostProfile`); a payout that came back is not tried again below Stripe's smallest payout; the
+  phone apps clear a typed price when she picks another country; and a share after a refund is worked out with
+  exact whole numbers however large (`mulDivRound`).
 
 ## What is not built, and why (kept up to date)
 
+- **The forint (Hungary).** Built first, then taken out again after the review. The forint is counted in
+  hundredths of a unit worth about a quarter of a US cent, so ordinary amounts are very large numbers: the
+  database's whole numbers overflow when a host's earnings are added up, its limit on a tip is too low, and a
+  bank is paid only whole forints, so a part of a forint would stay behind after every collection and the
+  page's "you will get" figure would be a little too high. Each of these can be solved, but together they are a
+  part of their own with their own checks, like the yen. Until then a host in Hungary is exactly as before this
+  plan: paid Connect's way, her price in US dollars, with the line "You'll be paid in your own currency, the
+  Hungarian forint. Stripe converts it at the rate on the day you collect." Its numbers are ready: 400 to
+  400,000 forints, smallest charge 175, 1.5% / 2.5% / 3.15% plus 85 forints, a payout 0.25% and 100 forints,
+  smallest payout 360.
 - **The yen (Japan).** It has no cents, and many places work an amount out as "typed number times 100" (the price
   field, a member price, a tip, a refund typed by the host, the founder's top price). One missed place would
   charge a hundred times too much, so the yen gets its own part with its own checks. Until then a host in Japan

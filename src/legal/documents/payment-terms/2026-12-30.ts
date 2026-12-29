@@ -19,7 +19,7 @@ the amount depends on how long you talk: section 4a.)
 (Terms of Service, section 5). Once you have paid Connect, you owe the host nothing more for
 that payment.
 
-1.1a **What your card statement shows.** For a host in the United States the payment is made in Connect's name,
+1.1a **What your card statement shows.** For a host in the United States or Hungary the payment is made in Connect's name,
 and your card statement shows Connect, under the name the Service is shown by (Terms of
 Service, section 1.1). For a host in any other country the payment is made in the host's own name, through the
 host's own account with Stripe: your card statement then shows a short form of the Service's
@@ -44,7 +44,7 @@ less of your own money than left your account. That difference is not ours to ma
 
 1.3a **A price in the host's own currency.** We may let a host set their prices in the currency
 of the host's own country in place of US dollars. Today that can be the currency of every
-country where a host can be based, except the Japanese yen, and only where we have switched
+country where a host can be based, except the Japanese yen and the Hungarian forint, and only where we have switched
 this on for that host; we are not obliged to offer it. Everything you can pay such a host for on Connect is then
 priced in that currency: a call booked for a later time, a call now, time added during a call,
 a membership and a tip. The page shows each price with its currency before you ask, join or
@@ -57,12 +57,11 @@ and may charge you for it.
 The amounts this document gives in US dollars then apply in the host's currency. The smallest
 charge (section 4.3) is the smallest amount Stripe charges a card in that currency: A$0.50,
 CA$0.50, NZ$0.50, S$0.50, 0.50 euros, 0.50 Swiss francs, 30 pence, HK$4.00, 2.00 zloty, 2.00
-lei, 2.50 Danish kroner, 3.00 Norwegian or Swedish kronor, 15 Czech koruna and 175 forints. A
+lei, 2.50 Danish kroner, 3.00 Norwegian or Swedish kronor and 15 Czech koruna. A
 tip (section 11.5) is from 2 to 500, and is confirmed once more from 100, in Australian,
 Canadian, New Zealand and Singapore dollars, euros, pounds and Swiss francs. Those three
 numbers are 5 times as large in zloty and lei, 10 times as large in Danish, Norwegian and
-Swedish kronor and in Hong Kong dollars, 25 times as large in Czech koruna and 400 times as
-large in forints. They are round numbers we chose, not an exchange rate, and the page shows
+Swedish kronor and in Hong Kong dollars, and 25 times as large in Czech koruna. They are round numbers we chose, not an exchange rate, and the page shows
 them before you give.
 
 **A rough figure in another currency is an estimate only.** Beside a price the Service may show
@@ -751,7 +750,7 @@ that, and you can type another amount or give nothing. Nothing is paid until you
 the page that shows the amount and what the host receives, and a tip of US $100 or more is
 confirmed once more before that. **You pay the tip you
 choose, and nothing is added on top. A payment fee comes out of the tip, and the host receives
-the rest.** For a host in the United States the fee is 2.9% plus 30 cents, and no more than 1.5% of the tip on
+the rest.** For a host in the United States or Hungary the fee is 2.9% plus 30 cents, and no more than 1.5% of the tip on
 top of that when your card was issued outside the United States. It is a set rate for what the card
 payment costs: the real cost of one payment can be a little more or less, and that difference
 is Connect's. Apart from the fee, Connect keeps nothing of the tip. For a host whose payments

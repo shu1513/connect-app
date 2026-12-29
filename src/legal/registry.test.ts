@@ -877,6 +877,8 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
     expect(ownCurrencyOf("AU")).toBe("aud");
     // (That was the whole list then. Since plans/188 every country but Japan has its own: the drafts of 30 December.)
     expect(HOST_WAY_COUNTRIES.filter((country) => ownCurrencyOf(country) === null)).toEqual(["JP"]);
+    // (Hungary is not among them at all: it is still paid Connect's way and in US dollars.)
+    expect(HOST_WAY_COUNTRIES).not.toContain("HU");
   });
 
   it("every Australian-dollar figure in them is the code's own", () => {
@@ -1004,21 +1006,21 @@ describe("the versions of 30 December 2026: every host country's own currency (p
     for (const name of ["payment-terms", "host-agreement"] as const) {
       expect(versionsOf(name).at(-1), name).toMatchObject({ version: "2026-12-30", effectiveFrom: "2026-12-30", addedOn: "2026-12-30", draft: true });
     }
-    expect(versionsOf("host-agreement").at(-1)!.summary).toContain("Section 21 is now for every host outside the United States, not for six countries only");
-    expect(versionsOf("payment-terms").at(-1)!.summary).toContain("except the Japanese yen");
+    expect(versionsOf("host-agreement").at(-1)!.summary).toContain("Section 21 is now for every host outside the United States and Hungary, not for six countries only");
+    expect(versionsOf("payment-terms").at(-1)!.summary).toContain("except the Japanese yen and the Hungarian forint");
   });
 
   it("section 21 is for every host outside the United States, and no passage names the six countries any more", () => {
     const now = flat("host-agreement");
     expect(now).toContain("## 21. Hosts outside the United States");
-    expect(now).toContain("This section applies to you while the country on your profile is any country other than the United States.");
-    expect(now).toContain("- **If you are based outside the United States,** the customer's card is charged in your own name,");
-    expect(now).toContain("Today we have opened it for every country of this section except Japan; we are not obliged to keep it open, and we may close it again for hosts who start later.");
+    expect(now).toContain("This section applies to you while the country on your profile is any country other than the United States and Hungary.");
+    expect(now).toContain("- **If you are based outside the United States and Hungary,** the customer's card is charged in your own name,");
+    expect(now).toContain("Today we have opened it for every country of this section except Japan (a host in Hungary, for whom this section is not, has prices in US dollars too); we are not obliged to keep it open, and we may close it again for hosts who start later.");
     for (const gone of ["six countries", "Australia, Gibraltar, Hong Kong, Japan, New Zealand or Singapore", "can only be the Australian dollar", "also into Australia"]) expect(now, gone).not.toContain(gone);
     const terms = flat("payment-terms");
-    expect(terms).toContain("1.1a **What your card statement shows.** For a host in the United States the payment is made in Connect's name,");
+    expect(terms).toContain("1.1a **What your card statement shows.** For a host in the United States or Hungary the payment is made in Connect's name,");
     expect(terms).toContain("For a host in any other country the payment is made in the host's own name,");
-    expect(terms).toContain("Today that can be the currency of every country where a host can be based, except the Japanese yen, and only where we have switched this on for that host; we are not obliged to offer it.");
+    expect(terms).toContain("Today that can be the currency of every country where a host can be based, except the Japanese yen and the Hungarian forint, and only where we have switched this on for that host; we are not obliged to offer it.");
     for (const gone of ["For most hosts", "can only be the Australian dollar", "today Australia, Gibraltar"]) expect(terms, gone).not.toContain(gone);
     // The drafts before keep their words: a shown version is never edited.
     expect(flat("host-agreement", "2026-12-29")).toContain("## 21. Hosts in Australia, Gibraltar, Hong Kong, Japan, New Zealand and Singapore");
@@ -1042,29 +1044,28 @@ describe("the versions of 30 December 2026: every host country's own currency (p
       if (terms.feeNearCardBps != null) expect(list, country).toContain(`${percent(terms.feePercentBps - 200 + terms.feeNearCardBps)} `);
     }
     // The payout fee's fixed amount, the smallest charge, and the round amounts of each currency.
-    const fixed: Record<string, number> = { aud: 25, cad: 25, nzd: 25, sgd: 50, hkd: 500, eur: 10, gbp: 10, chf: 55, czk: 800, dkk: 500, nok: 500, sek: 500, huf: 10_000, pln: 135, ron: 150 };
-    const smallest: Record<string, number> = { aud: 50, cad: 50, nzd: 50, sgd: 50, eur: 50, chf: 50, gbp: 30, hkd: 400, pln: 200, ron: 200, dkk: 250, nok: 300, sek: 300, czk: 1500, huf: 17_500 };
+    const fixed: Record<string, number> = { aud: 25, cad: 25, nzd: 25, sgd: 50, hkd: 500, eur: 10, gbp: 10, chf: 55, czk: 800, dkk: 500, nok: 500, sek: 500, pln: 135, ron: 150 };
+    const smallest: Record<string, number> = { aud: 50, cad: 50, nzd: 50, sgd: 50, eur: 50, chf: 50, gbp: 30, hkd: 400, pln: 200, ron: 200, dkk: 250, nok: 300, sek: 300, czk: 1500 };
     const moneys = [...new Set(OWN.map((country) => ownCurrencyOf(country)!))].sort();
     expect(moneys).toEqual(Object.keys(fixed).sort());
     for (const money of moneys) {
       expect(priceLimitsOf(money).payoutFeeCents, money).toBe(fixed[money]);
       expect(priceLimitsOf(money).minChargeCents, money).toBe(smallest[money]);
     }
-    expect(now).toContain("The fixed amount is A$0.25, CA$0.25, NZ$0.25, S$0.50, HK$5.00, 0.10 euros, 10 pence, 0.55 Swiss francs, 8 Czech koruna, 5 Danish, Norwegian or Swedish kronor, 100 forints, 1.35 zloty or 1.50 lei");
-    expect(now).toContain("A$0.50, CA$0.50, NZ$0.50, S$0.50, 0.50 euros, 0.50 Swiss francs, 30 pence, HK$4.00, 2.00 zloty, 2.00 lei, 2.50 Danish kroner, 3.00 Norwegian or Swedish kronor, 15 Czech koruna and 175 forints.");
-    // "5 times that number in zloty and lei; 10 times in kronor and Hong Kong dollars; 40,000 and 25,000 koruna; 400,000 forints each."
+    expect(now).toContain("The fixed amount is A$0.25, CA$0.25, NZ$0.25, S$0.50, HK$5.00, 0.10 euros, 10 pence, 0.55 Swiss francs, 8 Czech koruna, 5 Danish, Norwegian or Swedish kronor, 1.35 zloty or 1.50 lei");
+    expect(now).toContain("A$0.50, CA$0.50, NZ$0.50, S$0.50, 0.50 euros, 0.50 Swiss francs, 30 pence, HK$4.00, 2.00 zloty, 2.00 lei, 2.50 Danish kroner, 3.00 Norwegian or Swedish kronor and 15 Czech koruna.");
+    // "5 times that number in zloty and lei; 10 times in kronor and Hong Kong dollars; 40,000 and 25,000 koruna."
     for (const money of ["aud", "cad", "nzd", "sgd", "eur", "gbp", "chf"] as const) expect([priceLimitsOf(money).highestTopPricePer15Cents, worthIn(100_000, money)], money).toEqual([250_000, 100_000]);
     for (const money of ["pln", "ron"] as const) expect([priceLimitsOf(money).highestTopPricePer15Cents, worthIn(100_000, money)], money).toEqual([1_250_000, 500_000]);
     for (const money of ["dkk", "nok", "sek", "hkd"] as const) expect([priceLimitsOf(money).highestTopPricePer15Cents, worthIn(100_000, money)], money).toEqual([2_500_000, 1_000_000]);
     expect([priceLimitsOf("czk").highestTopPricePer15Cents, worthIn(100_000, "czk")]).toEqual([4_000_000, 2_500_000]);
-    expect([priceLimitsOf("huf").highestTopPricePer15Cents, worthIn(100_000, "huf")]).toEqual([40_000_000, 40_000_000]);
   });
 
   it("the Payment Terms give a tip's amounts for every currency as the code has them", () => {
     const terms = flat("payment-terms");
     expect(terms).toContain("A tip (section 11.5) is from 2 to 500, and is confirmed once more from 100, in Australian, Canadian, New Zealand and Singapore dollars, euros, pounds and Swiss francs.");
-    expect(terms).toContain("5 times as large in zloty and lei, 10 times as large in Danish, Norwegian and Swedish kronor and in Hong Kong dollars, 25 times as large in Czech koruna and 400 times as large in forints.");
-    expect([worthIn(200, "eur"), worthIn(200, "pln"), worthIn(200, "sek"), worthIn(200, "hkd"), worthIn(200, "czk"), worthIn(200, "huf")]).toEqual([200, 1000, 2000, 2000, 5000, 80_000]);
+    expect(terms).toContain("5 times as large in zloty and lei, 10 times as large in Danish, Norwegian and Swedish kronor and in Hong Kong dollars, and 25 times as large in Czech koruna.");
+    expect([worthIn(200, "eur"), worthIn(200, "pln"), worthIn(200, "sek"), worthIn(200, "hkd"), worthIn(200, "czk")]).toEqual([200, 1000, 2000, 2000, 5000]);
   });
 
   it("no clause number stands twice in either", () => {

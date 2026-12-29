@@ -19,7 +19,7 @@ import { and, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { recordAdminAction } from "@/lib/safety/audit";
 import { setSwitches, switches, type Switches } from "@/lib/safety/switches";
-import { SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
+import { HOST_WAY_COUNTRIES } from "@/lib/payments/pay-way";
 import { giveUpInStep, letGo } from "./charge";
 import type { Contribution } from "@/db/schema";
 import type { Tx } from "@/lib/payments/operations";
@@ -118,11 +118,12 @@ export async function saveProjectsSwitch(input: { adminId: string; values: Pick<
     await setSwitches(input.values, tx);
     await recordAdminAction({ adminId: input.adminId, action: "projects switch set", detail: input.detail }, tx);
     const current = await switches(tx);
-    // A host based in one of the six countries is not covered, whatever the switch says (projectsOnFor): her
+    // A host based in a country where she is paid in her own name (since plans/188: every country but the United
+    // States and Hungary; before, the six) is not covered, whatever the switch says (projectsOnFor): her
     // contributions were marked when she moved there (stopFor), and stay marked until she moves back (startAgainFor).
     // (A move between the two kinds of country waits for this step's lock, so nobody changes sides meanwhile.)
     const inTheSix = new Set(
-      (await tx.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.country, SIX_HOST_COUNTRIES.map((one) => one.code as string)))).map((row) => row.userId),
+      (await tx.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.country, [...HOST_WAY_COUNTRIES]))).map((row) => row.userId),
     );
     const covered = (hostId: string) => coveredBy(current, hostId) && !inTheSix.has(hostId);
 

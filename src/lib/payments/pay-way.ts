@@ -63,7 +63,9 @@ const HOST_WAY: Record<string, { name: string; homeBps: number; otherBps: number
   ),
   CZ: { name: "Czechia", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 29 },
   DK: { name: "Denmark", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 26 },
-  HU: { name: "Hungary", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 25 },
+  // (Hungary is not here: it stays paid Connect's way and in US dollars, as before plans/188. The forint is counted in
+  // hundredths of a unit worth a quarter of a US cent, so its amounts outgrow the whole numbers the database and
+  // Stripe's payouts take: see that plan, "What is not built".)
   RO: { name: "Romania", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 20 },
   SE: { name: "Sweden", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 18 },
   LI: { name: "Liechtenstein", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 35 },
@@ -99,7 +101,6 @@ const OWN_MONEY: Record<string, { currency: PriceCurrency; homeBps: number; othe
   ),
   CZ: { currency: "czk", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 650 },
   DK: { currency: "dkk", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 180 },
-  HU: { currency: "huf", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 8_500 },
   RO: { currency: "ron", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 100 },
   SE: { currency: "sek", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 180 },
   LI: { currency: "chf", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 30 },
@@ -151,7 +152,7 @@ function ratesOf(hostCountry: string, currency: PriceCurrency): { homeBps: numbe
  * The smallest amount Stripe pays to a bank in a host-way country, in the smallest unit of that country's money
  * (Stripe's page "Minimum payout amounts per country", docs.stripe.com/payouts, read again on 28 December 2026 for
  * plans/188): 1 euro in every country of the euro, 1 pound in the United Kingdom and Gibraltar, 5 francs in
- * Switzerland and Liechtenstein, 30 Czech koruna, 20 Danish, Norwegian or Swedish kronor, 360 forints, 5 zloty,
+ * Switzerland and Liechtenstein, 30 Czech koruna, 20 Danish, Norwegian or Swedish kronor, 5 zloty,
  * 5 lei, 1 Singapore dollar, and one unit (a cent, a yen) in Australia, Canada, Hong Kong, Japan and New Zealand.
  */
 const SMALLEST_PAYOUT: Record<string, number> = {
@@ -167,8 +168,13 @@ const SMALLEST_PAYOUT: Record<string, number> = {
   NO: 2_000,
   SE: 2_000,
   CZ: 3_000,
-  HU: 36_000,
 };
+
+/** The same by the money a bank is paid in, for a step that knows the payout's money and not its country. */
+const SMALLEST_PAYOUT_IN: Record<string, number> = { eur: 100, gbp: 100, sgd: 100, chf: 500, pln: 500, ron: 500, dkk: 2_000, nok: 2_000, sek: 2_000, czk: 3_000 };
+export function smallestPayoutIn(currency: string): number {
+  return SMALLEST_PAYOUT_IN[currency.toLowerCase()] ?? 1;
+}
 
 /** The smallest amount Stripe pays to a bank for a host in this country, in the smallest unit of the host's money. */
 export function smallestPayoutOf(hostCountry: string): number {

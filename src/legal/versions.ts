@@ -815,8 +815,8 @@ const NO_CURRENCY_CHOICE_HOST_AGREEMENT: DocumentVersion = {
 /**
  * The drafts of 30 December 2026 of the Host Agreement and the Payment Terms: every host country's own currency
  * (the founder, 28 December 2026: "build it for all the countries"; plans/188-every-host-countrys-own-currency.md).
- * Every host outside the United States is now paid in her own name, which is what lets a payment be in her own
- * currency, so section 21 of the Host Agreement is for every country but the United States and names every
+ * Every host outside the United States and Hungary is now paid in her own name, which is what lets a payment be in
+ * her own currency, so section 21 of the Host Agreement is for every country but those two and names every
  * country's fee, and the amounts of both documents are given for every currency. Both drafts before were online,
  * so these are new files, named for the first day that was not taken. A draft follows a draft: nothing was in
  * force, and nobody is emailed.
@@ -827,7 +827,7 @@ const EVERY_CURRENCY_PAYMENT_TERMS: DocumentVersion = {
   addedOn: "2026-12-30",
   draft: true,
   summary:
-    "Section 1.1a: only for a host in the United States is the payment made in Connect's name; for a host in any other country it is made in the host's own name. Section 1.3a: a host's prices can be in the currency of any country where a host can be based, except the Japanese yen, and the smallest charge and the amounts of a tip are given for each currency. Section 11.5: the fee of a tip in euros is given as an example beside the Australian one.",
+    "Section 1.1a: only for a host in the United States or Hungary is the payment made in Connect's name; for a host in any other country it is made in the host's own name. Section 1.3a: a host's prices can be in the currency of any country where a host can be based, except the Japanese yen and the Hungarian forint, and the smallest charge and the amounts of a tip are given for each currency. Section 11.5: the fee of a tip in euros is given as an example beside the Australian one.",
 };
 const EVERY_CURRENCY_HOST_AGREEMENT: DocumentVersion = {
   version: "2026-12-30",
@@ -835,7 +835,7 @@ const EVERY_CURRENCY_HOST_AGREEMENT: DocumentVersion = {
   addedOn: "2026-12-30",
   draft: true,
   summary:
-    "Section 21 is now for every host outside the United States, not for six countries only: the customer's card is charged in your own name, and your earnings wait in your own Stripe account. Section 21.3 lists the fee for a price in US dollars for every country. Section 21.8b: your prices are in the currency of your own country in every country but Japan; it lists each country's payment processing fee and payout fee in that currency, and the amounts of this agreement in each currency; if you change your country, you set your new price in the currency of the new country, and between two countries with the same currency your prices stay. Sections 3.8, 10.8, 21.5 and 21.9 follow.",
+    "Section 21 is now for every host outside the United States and Hungary, not for six countries only: the customer's card is charged in your own name, and your earnings wait in your own Stripe account. Section 21.3 lists the fee for a price in US dollars for every country. Section 21.8b: your prices are in the currency of your own country in every country of section 21 but Japan; it lists each country's payment processing fee and payout fee in that currency, and the amounts of this agreement in each currency; if you change your country, you set your new price in the currency of the new country, and between two countries with the same currency your prices stay. Sections 3.8, 10.8, 21.5 and 21.9 follow.",
 };
 /**
  * The second legal review, of 23 December 2026 (docs/legal/lawyer-review-2026-12-23/): every point of

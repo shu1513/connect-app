@@ -125,8 +125,8 @@ async function main() {
 
       console.log("\n4. Open for everyone: someone who applies gets the money of her country, by itself (part 4)");
       await setSwitches({ ownCurrency: "everyone", ownCurrencyHosts: [] });
-      const fresh = await newHostCurrencies([{ code: "AU" }, { code: "US" }, { code: "GB" }, { code: "JP" }]);
-      check("only Australia has a money of its own: Australian dollars; every other country is US dollars", JSON.stringify(fresh) === JSON.stringify({ AU: "aud" }), fresh);
+      const fresh = await newHostCurrencies([{ code: "AU" }, { code: "US" }, { code: "GB" }, { code: "BE" }, { code: "JP" }, { code: "HU" }]);
+      check("every country has its own money (plans/188): Australian dollars, pounds, euros; the United States, Japan and Hungary are US dollars", JSON.stringify(fresh) === JSON.stringify({ AU: "aud", GB: "gbp", BE: "eur" }), fresh);
       const freshField = await newPriceField([{ code: "AU" }, { code: "US" }]);
       check("the form of someone who applies knows the limits of both moneys: $1 to $1,000 and A$1 to A$1,000", JSON.stringify(freshField.byCountry) === JSON.stringify({ AU: "aud" }) && freshField.limits.usd?.min === 1 && freshField.limits.usd.max === 1000 && freshField.limits.aud?.min === 1 && freshField.limits.aud.max === 1000, freshField);
       const tom = await person("tom");
@@ -1332,7 +1332,7 @@ async function main() {
         check("what these journeys made is taken away again: Tom's calls, earnings and members are as they were for the sections that follow", left.length === 0 && (madeMembership === null || (await db.select({ id: schema.memberships.id }).from(schema.memberships).where(eq(schema.memberships.id, madeMembership))).length === 0), { calls: left.length });
       }
 
-      console.log("\n13. Tom moves from Sydney to London (part 11; Stripe's test mode)");
+      console.log("\n13. Tom moves from Sydney to Budapest (part 11; Stripe's test mode)");
       if (sams && mias) {
         const { changeCountryFor, finishMove } = await import("../src/lib/profiles/move");
         const { accountReadyFor } = await import("../src/lib/payments/hosts");
@@ -1398,12 +1398,12 @@ async function main() {
           return B.finishCardStep({ bookingId: asked.id, customerId, now });
         };
 
-        // Tom's second payout account, for the United Kingdom, as scripts/host-way-call-check.ts makes one for its move:
+        // Tom's second payout account, for Hungary, as scripts/host-way-call-check.ts makes one for its move:
         // opened without a dashboard and filled in with Stripe's own test values. Opened first, so that Stripe checks it
         // while the rest goes on. Pretended: Stripe's form for the move's own account; this prepared one stands in for it.
-        const uk = (await stripe().v2.core.accounts.create({ ...payoutAccountRequest(tomAtStripe, "GB", "https://accessible.stripe.com").params, dashboard: "none" } as never)) as unknown as { id: string };
-        atStripe.push(uk.id);
-        await stripe().accounts.update(uk.id, hostsTyping("GB", tomAtStripe.email) as never);
+        const budapest = (await stripe().v2.core.accounts.create({ ...payoutAccountRequest(tomAtStripe, "HU", "https://accessible.stripe.com").params, dashboard: "none" } as never)) as unknown as { id: string };
+        atStripe.push(budapest.id);
+        await stripe().accounts.update(budapest.id, hostsTyping("HU", tomAtStripe.email) as never);
 
         // Sam becomes Tom's member the way Mia did in section 9 (her renewal was let go there, so no month of hers runs):
         // A$20.00 per 15 minutes and one hour a month, paid with Stripe's Australian test card.
@@ -1424,19 +1424,19 @@ async function main() {
         // A top price of his own from the founder, in the money he has: A$1,500.00 (as in section 4).
         await db.update(schema.hostProfiles).set({ topPricePer15Cents: 150_000 }).where(eq(schema.hostProfiles.userId, tom));
 
-        // 1. A change to the United Kingdom, where only US dollars can be paid, needs his price in US dollars.
-        const priceAsked = movePriceField([{ code: "AU" }, { code: "GB" }, { code: "US" }], "aud");
+        // 1. A change to Hungary, the one country abroad where only US dollars can be paid (plans/188), needs his price in US dollars.
+        const priceAsked = movePriceField([{ code: "AU" }, { code: "HU" }, { code: "US" }], "aud");
         const cardInSydney = (await hostingFor(inApp(tom, "tom"))).profile?.countryChange;
         check(
-          "the two country forms ask a host with a price in Australian dollars for one price in US dollars, for every country but Australia, and so does the phone apps' card",
-          priceAsked.countries.join() === "GB,US" && priceAsked.currency === "usd" && priceAsked.limits.usd.min === 1 && priceAsked.limits.usd.max === 1000 && cardInSydney?.price?.countries.includes("GB") === true && !cardInSydney.price.countries.includes("AU") && cardInSydney.price.label === "Price per 15 minutes, in US dollars (at least $1)",
+          "the two country forms ask a host with a price in Australian dollars for one price in US dollars, for Hungary and the United States, and so does the phone apps' card",
+          priceAsked.countries.join() === "GB,US" && priceAsked.currency === "usd" && priceAsked.limits.usd.min === 1 && priceAsked.limits.usd.max === 1000 && cardInSydney?.price?.countries.includes("HU") === true && !cardInSydney.price.countries.includes("AU") && cardInSydney.price.label === "Price per 15 minutes, in US dollars (at least $1)",
           { asked: priceAsked, card: cardInSydney?.price ?? "no price field" },
         );
-        const noPrice = await said(() => changeCountryFor(tom, "GB"));
-        check(`with no price the change is refused: "${COUNTRY_REFUSALS.priceNeeded}"`, noPrice === "Enter your price in US dollars." && noPrice === COUNTRY_REFUSALS.priceNeeded, noPrice);
-        const tooLow = await said(() => changeCountryFor(tom, "GB", 50));
+        const noPrice = await said(() => changeCountryFor(tom, "HU"));
+        check(`with no price the change is refused: "${COUNTRY_REFUSALS.priceNeeded}"`, noPrice === "Enter your price in your new country's currency." && noPrice === COUNTRY_REFUSALS.priceNeeded, noPrice);
+        const tooLow = await said(() => changeCountryFor(tom, "HU", 50));
         check("with US$0.50 it is refused in the profile form's own sentence", tooLow === "Your price must be at least $1.00 per 15 minutes.", tooLow);
-        const tooHigh = await said(() => changeCountryFor(tom, "GB", 120_000));
+        const tooHigh = await said(() => changeCountryFor(tom, "HU", 120_000));
         check("with US$1,200.00 too: his top price of A$1,500.00 was an amount in the old money and does not carry over", tooHigh === "Your price can be up to $1,000.00 per 15 minutes.", tooHigh);
         const inSydney = await profileOf(tom);
         check(
@@ -1447,13 +1447,13 @@ async function main() {
 
         // 2. With US$60.00 the move starts. The price waits on the move's row; nothing about him changes yet.
         const priceLinesBefore = await priceLinesOf(tom);
-        const started = await changeCountryFor(tom, "GB", 6000);
+        const started = await changeCountryFor(tom, "HU", 6000);
         const [underWay] = await movesOf(tom);
         const notYet = await finishMove(tom);
         const during = await profileOf(tom);
         check(
           "with US$60.00 the move starts, and the price is kept on the move's row",
-          started.is === "moving" && started.country === "United Kingdom" && underWay?.fromCountry === "AU" && underWay.toCountry === "GB" && underWay.pricePer15Cents === 6000 && underWay.endedAt === null,
+          started.is === "moving" && started.country === "Hungary" && underWay?.fromCountry === "AU" && underWay.toCountry === "HU" && underWay.pricePer15Cents === 6000 && underWay.endedAt === null,
           { started, row: underWay ? [underWay.fromCountry, underWay.toCountry, underWay.pricePer15Cents] : "no row" },
         );
         check(
@@ -1474,27 +1474,27 @@ async function main() {
         );
 
         // 4. Stripe says the new account is ready, and the app switches him in one step.
-        let ukReady = false;
-        for (let i = 0; i < 60 && !ukReady; i++) {
+        let budapestReady = false;
+        for (let i = 0; i < 60 && !budapestReady; i++) {
           if (i > 0) await new Promise((resolve) => setTimeout(resolve, 4000));
-          ukReady = await accountReadyFor(uk.id, "GB");
+          budapestReady = await accountReadyFor(budapest.id, "HU");
         }
-        check("Stripe made Tom's second test account, for the United Kingdom, ready", ukReady);
-        await db.update(schema.hostMoves).set({ accountId: uk.id }).where(and(eq(schema.hostMoves.userId, tom), isNull(schema.hostMoves.endedAt)));
+        check("Stripe made Tom's second test account, for Hungary, ready", budapestReady);
+        await db.update(schema.hostMoves).set({ accountId: budapest.id }).where(and(eq(schema.hostMoves.userId, tom), isNull(schema.hostMoves.endedAt)));
         const outcome = await finishMove(tom);
-        const inLondon = await profileOf(tom);
+        const inBudapest = await profileOf(tom);
         const linked = await settingsOf(tom);
         const [finished] = await movesOf(tom);
         const [keptRow] = await changesOf(tom);
         check(
-          "the switch, in one step: the United Kingdom, US$60.00 per 15 minutes, in US dollars, and no top price of his own",
-          outcome === "switched" && inLondon.country === "GB" && inLondon.pricePer15Cents === 6000 && inLondon.priceCurrency === "usd" && inLondon.topPricePer15Cents === null,
-          { outcome, country: inLondon.country, price: inLondon.pricePer15Cents, money: inLondon.priceCurrency, top: inLondon.topPricePer15Cents },
+          "the switch, in one step: Hungary, US$60.00 per 15 minutes, in US dollars, and no top price of his own",
+          outcome === "switched" && inBudapest.country === "HU" && inBudapest.pricePer15Cents === 6000 && inBudapest.priceCurrency === "usd" && inBudapest.topPricePer15Cents === null,
+          { outcome, country: inBudapest.country, price: inBudapest.pricePer15Cents, money: inBudapest.priceCurrency, top: inBudapest.topPricePer15Cents },
         );
         check(
           "his earnings go to the new account from now on, the Australian one is kept open, and the new price is no line of his price graph",
-          linked.stripeAccountId === uk.id && linked.payoutsReady === true && finished?.outcome === "switched" && finished.endedAt !== null && keptRow?.fromCountry === "AU" && keptRow.toCountry === "GB" && keptRow.fromAccountId === account.id && keptRow.fromAccountKept === true && (await priceLinesOf(tom)) === priceLinesBefore,
-          { linked: linked.stripeAccountId === uk.id, ready: linked.payoutsReady, move: finished?.outcome, kept: keptRow ? [keptRow.fromCountry, keptRow.toCountry, keptRow.fromAccountId === account.id, keptRow.fromAccountKept] : "no row", priceLines: [priceLinesBefore, await priceLinesOf(tom)] },
+          linked.stripeAccountId === budapest.id && linked.payoutsReady === true && finished?.outcome === "switched" && finished.endedAt !== null && keptRow?.fromCountry === "AU" && keptRow.toCountry === "HU" && keptRow.fromAccountId === account.id && keptRow.fromAccountKept === true && (await priceLinesOf(tom)) === priceLinesBefore,
+          { linked: linked.stripeAccountId === budapest.id, ready: linked.payoutsReady, move: finished?.outcome, kept: keptRow ? [keptRow.fromCountry, keptRow.toCountry, keptRow.fromAccountId === account.id, keptRow.fromAccountKept] : "no row", priceLines: [priceLinesBefore, await priceLinesOf(tom)] },
         );
         const told = finished ? await db.select({ id: schema.messages.id }).from(schema.messages).where(and(eq(schema.messages.userId, tom), eq(schema.messages.key, `host-moved:${finished.id}`))) : [];
         check("he is told in writing, once", told.length === 1, told.length);
@@ -1531,15 +1531,15 @@ async function main() {
         const stillZoes = zoes ? await requestOf(zoes.id) : undefined;
         const stillYans = yans ? await requestOf(yans.id) : undefined;
         check(
-          "the two requests still wait, in Australian dollars: Tom can answer them from London",
+          "the two requests still wait, in Australian dollars: Tom can answer them from Budapest",
           stillZoes?.stage === "waiting" && stillZoes.currency === "aud" && stillZoes.endedAt === null && stillYans?.stage === "waiting" && stillYans.currency === "aud" && stillYans.endedAt === null,
           { zoe: [stillZoes?.stage, stillZoes?.endedReason], yan: [stillYans?.stage, stillYans?.endedReason] },
         );
-        const offerInLondon = await B.offerOf(tom);
-        check("and whoever asks from now on is shown US$60.00 per 15 minutes", offerInLondon?.currency === "usd" && offerInLondon.pricePer15Cents === 6000, `${offerInLondon?.currency} ${offerInLondon?.pricePer15Cents}`);
+        const offerInBudapest = await B.offerOf(tom);
+        check("and whoever asks from now on is shown US$60.00 per 15 minutes", offerInBudapest?.currency === "usd" && offerInBudapest.pricePer15Cents === 6000, `${offerInBudapest?.currency} ${offerInBudapest?.pricePer15Cents}`);
 
         if (outcome === "switched" && zoes && yans && keptRow) {
-          // 5. Tom's yes from London to Zoe's request: the payment is written for the place the money was agreed for.
+          // 5. Tom's yes from Budapest to Zoe's request: the payment is written for the place the money was agreed for.
           const { callId } = await B.accept({ bookingId: zoes.id, hostId: tom, now });
           const [call] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
           const [payment] = await db.select().from(schema.payments).where(eq(schema.payments.callId, callId));
@@ -1548,8 +1548,8 @@ async function main() {
           const [earlier] = await db.select().from(schema.payments).where(eq(schema.payments.id, sams.paymentId));
           const placeOn = (one: typeof payment) => ({ sellerCountry: one.sellerCountry, sellerAccountId: one.sellerAccountId, currency: one.currency, feePercentBps: one.feePercentBps, feeFixedCents: one.feeFixedCents, feeForeignCardBps: one.feeForeignCardBps, feeNearCardBps: one.feeNearCardBps });
           check(
-            "Tom's yes from London to Zoe's request: the call is in Australian dollars, and its payment of A$140.00 is written for Australia and his Australian account, not the new one",
-            call.currency === "aud" && call.pricePer15Cents === 7000 && payment.currency === "aud" && payment.bookedCents === 14_000 && payment.sellerCountry === "AU" && payment.sellerAccountId === account.id && payment.sellerAccountId !== uk.id,
+            "Tom's yes from Budapest to Zoe's request: the call is in Australian dollars, and its payment of A$140.00 is written for Australia and his Australian account, not the new one",
+            call.currency === "aud" && call.pricePer15Cents === 7000 && payment.currency === "aud" && payment.bookedCents === 14_000 && payment.sellerCountry === "AU" && payment.sellerAccountId === account.id && payment.sellerAccountId !== budapest.id,
             { call: call.currency, payment: payment.currency, booked: payment.bookedCents, seller: payment.sellerCountry, australian: payment.sellerAccountId === account.id },
           );
           check(
@@ -1628,10 +1628,10 @@ async function main() {
               return { fault: String((error as Error).message) };
             }
           };
-          const wordsNow = feeWords(inLondon.country, inLondon.priceCurrency);
-          check("the fee words of his Hosting page are read without a fault for the United Kingdom and US dollars (Connect's way: nothing of his own to say)", !("fault" in wordsNow) && wordsNow.view === undefined, wordsNow);
-          const wordsBefore = feeWords("GB", "aud");
-          check("(the pair he would have had without part 11, the United Kingdom with Australian dollars, has no fee list, and is refused as it always was)", "fault" in wordsBefore && wordsBefore.fault === 'There is no fee list for a payment in "aud" for a host in "GB".', wordsBefore);
+          const wordsNow = feeWords(inBudapest.country, inBudapest.priceCurrency);
+          check("the fee words of his Hosting page are read without a fault for Hungary and US dollars (Connect's way: nothing of his own to say)", !("fault" in wordsNow) && wordsNow.view === undefined, wordsNow);
+          const wordsBefore = feeWords("HU", "aud");
+          check("(the pair he would have had without part 11, Hungary with Australian dollars, has no fee list, and is refused as it always was)", "fault" in wordsBefore && wordsBefore.fault === 'There is no fee list for a payment in "aud" for a host in "HU".', wordsBefore);
           const hostingScreen = await hostingFor(inApp(tom, "tom")).catch((error: unknown) => String((error as Error).message));
           check(
             "the phone apps' Hosting screen opens for him, and its country card asks for no price any more",
@@ -1651,7 +1651,7 @@ async function main() {
           // Tom saves a member price in his new money: US$16.00 per 15 minutes and an hour and a half a month, then US$15.00.
           const firstOffer = { on: true, pricePer15Cents: 1600, includedMinutes: 90 };
           const first = await O.previewOfferChange(tom, firstOffer);
-          check("Tom can switch a membership on again from London", first.problem === null, first.problem ?? "");
+          check("Tom can switch a membership on again from Budapest", first.problem === null, first.problem ?? "");
           const firstSaved = await O.saveOffer(tom, firstOffer, first.mark, new Date());
           const lowerOffer = { on: true, pricePer15Cents: 1500, includedMinutes: 90 };
           const second = await O.previewOfferChange(tom, lowerOffer);
@@ -1772,18 +1772,18 @@ async function main() {
           { stage: zeds?.stage, currency: zeds?.currency, total: zeds?.totalCents, reason: zeds?.endedReason, times: anasTimes.length },
         );
         if (zeds) {
-          const anaNoPrice = await said(() => changeCountryFor(ana, "GB"));
+          const anaNoPrice = await said(() => changeCountryFor(ana, "HU"));
           check(
-            "her change to the United Kingdom is refused without a price too, and nothing is touched: the request still waits",
+            "her change to Hungary is refused without a price too, and nothing is touched: the request still waits",
             anaNoPrice === COUNTRY_REFUSALS.priceNeeded && (await profileOf(ana)).country === "AU" && (await profileOf(ana)).priceCurrency === "aud" && (await requestOf(zeds.id)).stage === "waiting" && (await changesOf(ana)).length === 0,
             anaNoPrice,
           );
-          const anaChanged = await changeCountryFor(ana, "GB", 5500);
+          const anaChanged = await changeCountryFor(ana, "HU", 5500);
           const anaNow = await profileOf(ana);
           const [anasChange] = await changesOf(ana);
           check(
-            "with US$55.00 she is changed at once: the United Kingdom, US$55.00 per 15 minutes, in US dollars, no top price of her own, and no move",
-            anaChanged.is === "changed" && anaChanged.country === "United Kingdom" && anaChanged.hadAccount === false && anaNow.country === "GB" && anaNow.pricePer15Cents === 5500 && anaNow.priceCurrency === "usd" && anaNow.topPricePer15Cents === null && (await movesOf(ana)).length === 0 && anasChange?.fromCountry === "AU" && anasChange.toCountry === "GB" && anasChange.fromAccountId === null && anasChange.fromAccountKept === false,
+            "with US$55.00 she is changed at once: Hungary, US$55.00 per 15 minutes, in US dollars, no top price of her own, and no move",
+            anaChanged.is === "changed" && anaChanged.country === "Hungary" && anaChanged.hadAccount === false && anaNow.country === "HU" && anaNow.pricePer15Cents === 5500 && anaNow.priceCurrency === "usd" && anaNow.topPricePer15Cents === null && (await movesOf(ana)).length === 0 && anasChange?.fromCountry === "AU" && anasChange.toCountry === "HU" && anasChange.fromAccountId === null && anasChange.fromAccountKept === false,
             { anaChanged, country: anaNow.country, price: anaNow.pricePer15Cents, money: anaNow.priceCurrency, top: anaNow.topPricePer15Cents },
           );
           const endedZeds = await requestOf(zeds.id);
@@ -1798,29 +1798,29 @@ async function main() {
         // Eve, for whom nothing has happened with money (the other step that writes a country, at once).
         const eve = await person("eve");
         await apply(eve, "AU", "aud");
-        const eveNoPrice = await said(() => changeCountryFor(eve, "GB"));
-        const eveChanged = await changeCountryFor(eve, "GB", 6000);
+        const eveNoPrice = await said(() => changeCountryFor(eve, "HU"));
+        const eveChanged = await changeCountryFor(eve, "HU", 6000);
         const eveNow = await profileOf(eve);
         check(
           "Eve, with a price in Australian dollars and nobody who ever asked her: refused without a price, and with US$60.00 changed at once, her price written in US dollars",
-          eveNoPrice === COUNTRY_REFUSALS.priceNeeded && eveChanged.is === "changed" && eveNow.country === "GB" && eveNow.pricePer15Cents === 6000 && eveNow.priceCurrency === "usd" && eveNow.topPricePer15Cents === null,
+          eveNoPrice === COUNTRY_REFUSALS.priceNeeded && eveChanged.is === "changed" && eveNow.country === "HU" && eveNow.pricePer15Cents === 6000 && eveNow.priceCurrency === "usd" && eveNow.topPricePer15Cents === null,
           { eveNoPrice, eveChanged, country: eveNow.country, price: eveNow.pricePer15Cents, money: eveNow.priceCurrency },
         );
 
         // 9. A host whose price is in US dollars changes her country exactly as before: nothing is asked, nothing about her price is touched.
         const nedsCard = (await hostingFor(inApp(ned, "ned"))).profile?.countryChange;
-        check("a host with a price in US dollars is asked for no price, in the forms or in the phone apps' card", movePriceField([{ code: "AU" }, { code: "GB" }, { code: "US" }], "usd").countries.length === 0 && nedsCard != null && nedsCard.countries.some((one) => one.value === "GB") && nedsCard.price === undefined, nedsCard?.price ?? "no price field");
-        const nedChanged = await changeCountryFor(ned, "GB");
+        check("a host with a price in US dollars is asked for no price, in the forms or in the phone apps' card", movePriceField([{ code: "AU" }, { code: "HU" }, { code: "US" }], "usd").countries.length === 0 && nedsCard != null && nedsCard.countries.some((one) => one.value === "HU") && nedsCard.price === undefined, nedsCard?.price ?? "no price field");
+        const nedChanged = await changeCountryFor(ned, "HU");
         const nedNow = await profileOf(ned);
-        check("Ned, in Australia with US$40.00 per 15 minutes, changes to the United Kingdom with no price typed: US$40.00, still in US dollars", nedChanged.is === "changed" && nedNow.country === "GB" && nedNow.pricePer15Cents === 4000 && nedNow.priceCurrency === "usd", { nedChanged, country: nedNow.country, price: nedNow.pricePer15Cents, money: nedNow.priceCurrency });
+        check("Ned, in Australia with US$40.00 per 15 minutes, changes to Hungary with no price typed: US$40.00, still in US dollars", nedChanged.is === "changed" && nedNow.country === "HU" && nedNow.pricePer15Cents === 4000 && nedNow.priceCurrency === "usd", { nedChanged, country: nedNow.country, price: nedNow.pricePer15Cents, money: nedNow.priceCurrency });
         // Ben has no payout account, and Mia's request of section 7 stands at its card step: the step of a host with something of money.
         const bensBefore = await db.select({ id: schema.bookings.id, stage: schema.bookings.stage, endedAt: schema.bookings.endedAt }).from(schema.bookings).where(eq(schema.bookings.hostId, ben));
-        const benChanged = await changeCountryFor(ben, "GB");
+        const benChanged = await changeCountryFor(ben, "HU");
         const benNow = await profileOf(ben);
         const bensAfter = await db.select({ id: schema.bookings.id, stage: schema.bookings.stage, endedAt: schema.bookings.endedAt }).from(schema.bookings).where(eq(schema.bookings.hostId, ben));
         check(
           "Ben, in the United States, too: US$40.00 as it was, and the request to him is left alone",
-          benChanged.is === "changed" && benNow.country === "GB" && benNow.pricePer15Cents === 4000 && benNow.priceCurrency === "usd" && bensBefore.length === 1 && JSON.stringify(bensAfter) === JSON.stringify(bensBefore),
+          benChanged.is === "changed" && benNow.country === "HU" && benNow.pricePer15Cents === 4000 && benNow.priceCurrency === "usd" && bensBefore.length === 1 && JSON.stringify(bensAfter) === JSON.stringify(bensBefore),
           { benChanged, country: benNow.country, price: benNow.pricePer15Cents, money: benNow.priceCurrency, requests: bensAfter.map((one) => one.stage) },
         );
         const mayaChanged = await changeCountryFor(maya, "AU");
@@ -1884,18 +1884,18 @@ async function main() {
           };
           const sumIn = (rows: Array<{ currency: string; shareCents: number }>, currency: string) => rows.filter((row) => row.currency === currency).reduce((sum, row) => sum + row.shareCents, 0);
 
-          // What this part starts from: Tom in London, his price in US dollars, and everything he earned so far in Australian
+          // What this part starts from: Tom in Budapest, his price in US dollars, and everything he earned so far in Australian
           // dollars: before his move, and Zoe's call after it.
           const start = await profileOf(tom);
           const [zoesFirst] = await db.select().from(schema.calls).where(and(eq(schema.calls.hostId, tom), eq(schema.calls.customerId, zoe), eq(schema.calls.currency, "aud")));
           const atStart = await chargedOf(tom);
           const [zoesFirstPayment] = zoesFirst ? atStart.filter((row) => row.payment.callId === zoesFirst.id) : [];
           check(
-            "this part starts from Tom in London with a price in US dollars: everything he has earned is in Australian dollars, Zoe's call from after his move too (his share of it A$134.59)",
-            start.country === "GB" && start.priceCurrency === "usd" && atStart.length > 0 && atStart.every((row) => row.currency === "aud") && zoesFirstPayment?.shareCents === 13_459,
+            "this part starts from Tom in Budapest with a price in US dollars: everything he has earned is in Australian dollars, Zoe's call from after his move too (his share of it A$134.59)",
+            start.country === "HU" && start.priceCurrency === "usd" && atStart.length > 0 && atStart.every((row) => row.currency === "aud") && zoesFirstPayment?.shareCents === 13_459,
             { country: start.country, money: start.priceCurrency, payments: atStart.length, moneys: [...new Set(atStart.map((row) => row.currency))], zoes: zoesFirstPayment?.shareCents },
           );
-          if (start.country === "GB" && start.priceCurrency === "usd" && zoesFirst && zoesFirstPayment) {
+          if (start.country === "HU" && start.priceCurrency === "usd" && zoesFirst && zoesFirstPayment) {
             // 1. Tom lowers his price to US$20.00 per 15 minutes, and Zoe books 30 minutes with him in US dollars: $40.00,
             // paid with Stripe's test card from the United States. Connect's own fee is 4.9% and 30 cents: $1.96 and
             // 30 cents are $2.26, and Tom's share is $37.74.
@@ -2111,7 +2111,7 @@ async function main() {
                 membersSaid(results),
               );
               check(
-                "under his graph the last two changes of his price are each written in the money they were in: A$130.00 → A$140.00 for 30 minutes from Sydney, $120.00 → $40.00 for 30 minutes from London",
+                "under his graph the last two changes of his price are each written in the money they were in: A$130.00 → A$140.00 for 30 minutes from Sydney, $120.00 → $40.00 for 30 minutes from Budapest",
                 results.prices.length === 2 && results.prices[0].line.endsWith(" · A$130.00 → A$140.00 for 30 minutes") && results.prices[1].line.endsWith(" · $120.00 → $40.00 for 30 minutes"),
                 results.prices.map((one) => one.line),
               );
@@ -2367,7 +2367,7 @@ async function main() {
           // d. Tom's earnings are in both moneys now: nothing over them names one money. Ben, with US dollars alone,
           // reads what he always read, to the letter.
           const waitingMoneys = [...new Set((await unsentEarnings(new Date(), tom)).map((share) => share.payment.currency))].sort();
-          const tomsScreen = await earningsFor({ id: tom, timeZone: "Europe/London" }, undefined, new Date());
+          const tomsScreen = await earningsFor({ id: tom, timeZone: "Europe/Budapest" }, undefined, new Date());
           const tomsSaid = [...(tomsScreen.box?.rules ?? []), tomsScreen.box?.after ?? ""];
           check(
             "d. Tom's earnings that are not collected yet are in Australian dollars and in US dollars, and the app's earnings screen has no sentence over them that names one money",
@@ -2378,7 +2378,7 @@ async function main() {
           const bensRules = "Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.";
           const bensAfter = "The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank on its own schedule; your Stripe dashboard shows what arrived and when it is paid.";
           check(
-            "Ben, in the United Kingdom with US dollars alone, reads the sentences he always read, to the letter: that his earnings are counted in US dollars, and that the amounts are in US dollars as we send them",
+            "Ben, in Hungary with US dollars alone, reads the sentences he always read, to the letter: that his earnings are counted in US dollars, and that the amounts are in US dollars as we send them",
             bensRules === EARNINGS_TERMS.rulesAbroad && bensAfter === EARNINGS_TERMS.afterAbroad && (bensScreen.box?.rules ?? []).includes(bensRules) && bensScreen.box?.after === bensAfter,
             { rules: bensScreen.box?.rules, after: bensScreen.box?.after ?? null },
           );
@@ -2466,7 +2466,7 @@ async function main() {
             const dispute = await disputeNow(id);
             const amount = written(dispute.amountCents, dispute.currency);
             const means = disputeSaidIn("en").means(dispute, planFor(dispute), amount, bankInOtherMoney(dispute, payment)).map((line) => line.sentence);
-            const door = await disputeFor({ id: tom, timeZone: "Europe/London" }, id, "en", new Date());
+            const door = await disputeFor({ id: tom, timeZone: "Europe/Budapest" }, id, "en", new Date());
             const about = await aboutOwner(db, ownerOf(dispute));
             if (event && about) await db.transaction((tx) => tellAll(tx, about, dispute, event));
             const mail = event ? await emailOf(`dispute:${id}:${"began" in event ? `${dispute.stage}:began` : "ended:lost"}:host:${tom}`) : undefined;

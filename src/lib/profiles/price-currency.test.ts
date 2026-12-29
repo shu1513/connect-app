@@ -65,9 +65,11 @@ describe("the price a change of country writes", () => {
   it("to London: the typed price in pounds, judged by the limits of pounds (plans/188)", () => {
     expect(priceAfterMove("GB", "aud", 3000)).toEqual({ set: { pricePer15Cents: 3000, priceCurrency: "gbp", topPricePer15Cents: null } });
     expect(problemOf(priceAfterMove("GB", "aud", 99))?.sentence).toBe(HOST_PROFILE_REFUSALS.priceAtLeast);
-    // To Budapest: forints, whose lowest price is 400 Ft.
-    expect(priceAfterMove("HU", "aud", 800_000)).toEqual({ set: { pricePer15Cents: 800_000, priceCurrency: "huf", topPricePer15Cents: null } });
-    expect(problemOf(priceAfterMove("HU", "aud", 3000))?.sentence).toBe(HOST_PROFILE_REFUSALS.priceAtLeast);
+    // To Stockholm: kronor, whose lowest price is 10 kronor.
+    expect(priceAfterMove("SE", "aud", 20_000)).toEqual({ set: { pricePer15Cents: 20_000, priceCurrency: "sek", topPricePer15Cents: null } });
+    expect(problemOf(priceAfterMove("SE", "aud", 900))?.sentence).toBe(HOST_PROFILE_REFUSALS.priceAtLeast);
+    // To Budapest, which has no money of its own here: US dollars, as to any such country.
+    expect(priceAfterMove("HU", "aud", 3000)).toEqual({ set: { pricePer15Cents: 3000, priceCurrency: "usd", topPricePer15Cents: null } });
   });
   it("out of Australia with no price: refused with the one short sentence", () => {
     for (const none of [undefined, null]) {
@@ -105,7 +107,7 @@ describe("which countries ask for a price in the two country forms", () => {
     expect(field.byCountry.JP).toBe("usd");
     expect(field.limits.usd).toEqual({ min: 1, max: 1000 });
     expect(field.limits.gbp).toEqual({ min: 1, max: 1000 });
-    expect(field.limits.huf).toEqual({ min: 400, max: 400_000 });
+    expect(field.limits.sek).toEqual({ min: 10, max: 10_000 });
   });
 });
 
@@ -124,7 +126,7 @@ describe("the money of a new host's price is her country's, with no choice", () 
     ownCurrencyOn.mockResolvedValue(true);
     expect(await newHostCurrencies(countries)).toEqual({ AU: "aud", GB: "gbp" });
     expect(await newHostCurrencies([{ code: "US" }, { code: "JP" }, { code: "constructor" }])).toEqual({});
-    expect(await newHostCurrencies([{ code: "BE" }, { code: "DE" }, { code: "HU" }, { code: "CH" }, { code: "LI" }, { code: "GI" }])).toEqual({ BE: "eur", DE: "eur", HU: "huf", CH: "chf", LI: "chf", GI: "gbp" });
+    expect(await newHostCurrencies([{ code: "BE" }, { code: "DE" }, { code: "HU" }, { code: "CH" }, { code: "LI" }, { code: "GI" }])).toEqual({ BE: "eur", DE: "eur", CH: "chf", LI: "chf", GI: "gbp" });
     expect(await newPriceField(countries)).toEqual({ byCountry: { AU: "aud", GB: "gbp" }, limits: { usd: { min: 1, max: 1000 }, aud: { min: 1, max: 1000 }, gbp: { min: 1, max: 1000 } } });
   });
   it("a host there is: the one money her price is in, with her own top price from the founder", () => {

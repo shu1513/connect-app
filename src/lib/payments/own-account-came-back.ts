@@ -33,7 +33,7 @@ import { emailOnlyText } from "./payout-email-in";
 import { payoutEmailSaid } from "./payout-email-said";
 import { stripe } from "./stripe";
 import { receiverLanguages } from "@/lib/receiver-language";
-import { bankAmountOf } from "./pricing";
+import { smallestPayoutIn } from "./pay-way";
 
 const collections = schema.collections;
 
@@ -140,7 +140,7 @@ async function lookAtOne(collectionId: string, now: Date, inTime: () => Promise<
     if ((await unansweredCollectionsOf(db, collection.hostId)).length > 0) return;
     const gone = await goneOfReturned({ hostId: collection.hostId, account, currency: collection.ownCurrency, returned: collection.ownAmount });
     if (gone === null) return;
-    const amount = bankAmountOf(collection.ownAmount - gone, collection.ownCurrency);
+    const amount = collection.ownAmount - gone;
     await inTime();
     if (amount <= 0) {
       // Nothing of it is left: all of it covered money that had been taken back. Nothing goes to the bank.
@@ -148,6 +148,12 @@ async function lookAtOne(collectionId: string, now: Date, inTime: () => Promise<
         .update(collections)
         .set({ stripePayoutId: "nothing-to-pay", ownAmount: 0, ownKeptAmount: (collection.ownKeptAmount ?? 0) + collection.ownAmount, ownCameBackAt: null, ownCameBackWhy: null, ownLookedAt: now })
         .where(mine);
+      return;
+    }
+    // Less than Stripe pays a bank in that money (1 euro, 5 francs, 20 kronor): Stripe would refuse it today and every
+    // day after. Nothing is asked; the money stays in her Stripe account, and this is looked at again.
+    if (amount < smallestPayoutIn(collection.ownCurrency)) {
+      await db.update(collections).set({ ownLookedAt: now }).where(mine);
       return;
     }
     const tryNumber = collection.ownTries + 1;

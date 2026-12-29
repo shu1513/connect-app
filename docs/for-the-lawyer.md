@@ -9107,15 +9107,18 @@ What is true now: Marie signs up as a host and picks "Belgium". Her price is in 
 is charged in euros, **in Marie's own name**: on his statement the short name of her page stands after the app's
 name, the money is in Marie's own Stripe account from the moment it is taken, and it waits there until she
 collects. This is how the six countries of sections 78 onward already worked; it now holds for **every country
-but the United States** (the United Kingdom, the countries of the European Economic Area, Switzerland, Canada and
-the six). It was chosen because only a charge in the host's name can be in her currency at Stripe. Japan is the
-one country whose hosts still have US-dollar prices (the yen is not built).
+but the United States and Hungary** (the United Kingdom, the other countries of the European Economic Area,
+Switzerland, Canada and the six). It was chosen because only a charge in the host's name can be in her currency at
+Stripe. Two countries' hosts still have US-dollar prices: Japan (paid in her own name; the yen is not built) and
+Hungary (the forint is not built, so a host there stays exactly as before: Connect charges the card in its own
+name, in US dollars, and sends her share, which Stripe exchanges into forints).
 
 Before this day a host in the United Kingdom, Europe, Switzerland or Canada was paid "Connect's way": Connect
 charged the card in its own name and sent her share. There has been no real host, so nobody is moved from one
 way to the other.
 
-The new drafts are the Host Agreement of 30 December 2026 (section 21, now "Hosts outside the United States";
+The new drafts are the Host Agreement of 30 December 2026 (section 21, now "Hosts outside the United States",
+which says in its first sentence that it is for every country other than the United States and Hungary;
 21.3, 21.5, 21.8b, 21.9; 3.8 and 10.8 follow) and the Payment Terms of 30 December 2026 (1.1a, 1.3a, 11.5).
 
 1. **Who the seller is, in Europe and the United Kingdom.** The host is now the named seller on the card
@@ -9148,11 +9151,15 @@ The new drafts are the Host Agreement of 30 December 2026 (section 21, now "Host
    21.8b says so. May Connect later change to charging the host the real cost, and what notice would that need?
 7. **Amounts "in round numbers".** The limits (the lowest and highest price, a tip from 2 to 500, the 1,000 of
    the 30-day rule, the smallest charge) are not exchanged from US dollars: they are the same number in euros,
-   pounds and francs, 5 times as large in zloty and lei, 10 times in kronor and Hong Kong dollars, 25 times in
-   koruna and 400 times in forints. Both drafts say "round numbers we chose, not an exchange rate". Is it a
+   pounds and francs, 5 times as large in zloty and lei, 10 times in kronor and Hong Kong dollars and 25 times in
+   koruna. Both drafts say "round numbers we chose, not an exchange rate". Is it a
    problem that hosts in different countries have limits of different real worth?
-8. **Whole forints.** A bank is paid only whole forints, so a part of a forint stays in her Stripe account until
-   her next collection (21.8b). Fine as written?
+8. **One country left out.** A host in Hungary is the only one in the European Economic Area who is still paid
+   Connect's way and in US dollars, with the exchange into forints at Stripe's rate, while her neighbours are paid
+   in their own name and currency. The reason is technical (the forint's very small unit). Is treating hosts of
+   one member state differently for that reason a problem under the EU's rules against discrimination by place
+   of residence (the Geo-blocking Regulation, the Services Directive), and does the Host Agreement need to say
+   more than that section 21 is not for Hungary?
 9. **A move changes her currency.** Marie moves from Belgium to Sweden: she types a new price in kronor, her
    membership is switched off, and calls booked before keep their euros (21.8b, "If you change your country";
    10.8). A host with a US-dollar price keeps US dollars wherever she moves. Is ending a membership because of
