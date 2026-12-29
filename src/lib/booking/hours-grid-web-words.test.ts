@@ -64,9 +64,8 @@ describe("what the website's calendar of hours is handed to say (plans/171, part
     const elsewhere = new Map<string, string>();
     for (const area of Object.keys(AREAS) as Area[]) if (!mine.includes(area) && !area.endsWith("-refusals")) for (const one of sentencesOf(AREAS[area])) elsewhere.set(one.english, area);
     const twice = mine.flatMap((area) => sentencesOf(AREAS[area]).filter((one) => elsewhere.has(one.english)).map((one) => `${area}.${one.name} = ${elsewhere.get(one.english)}: ${one.english}`));
-    // Apart on purpose: two times of day ("9:00 AM to 12:00 PM") and the two dated moments of a time off (the area
-    // "hours") read the same in English, and a language may join them with different words.
-    expect(twice).toEqual(["hours-grid.span = hours: {from} to {to}"]);
+    // (Until plans/190 one stood twice on purpose: the two dated moments of a time off, in the area "hours", read as two times of day do.)
+    expect(twice).toEqual([]);
     // No area is left for what only the website says: its two sentences stand in "hours-terms" and "fewer-hours".
     expect(Object.keys(AREAS)).not.toContain("hours-grid-web");
   });

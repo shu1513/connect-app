@@ -30,7 +30,7 @@ export async function addTimeThenInvite(input: { hostId: string; customerId: str
 /** What the website's calendar of hours is drawn from, as her page "Available hours" hands it over: for the box "Invite Sam". */
 export async function hoursGridOf(user: { id: string; timeZone: string | null }, now: Date) {
   const calendar = await calendarOf(user.id, user.timeZone);
-  const [{ hours, off }, ownDays, forMembers] = await Promise.all([hoursAndTimeOff(user.id, now), ownDaysOf(db, user.id), mayKeepMemberHours(user.id)]);
+  const [{ hours }, ownDays, forMembers] = await Promise.all([hoursAndTimeOff(user.id, now), ownDaysOf(db, user.id), mayKeepMemberHours(user.id)]);
   const today = todayIn(calendar.timeZone, now);
   return {
     owner: user.id,
@@ -39,7 +39,6 @@ export async function hoursGridOf(user: { id: string; timeZone: string | null },
     weekly: hours.map((h) => ({ id: h.id, weekday: h.weekday, startMinute: h.startMinute, endMinute: h.endMinute, membersOnly: h.membersOnly })),
     // The days of this week that have passed are drawn too, as on her hours page.
     dates: ownDays.filter((date) => date.day >= addDays(today, -7)),
-    off: off.map((t) => ({ startsAt: t.startsAt.toISOString(), endsAt: t.endsAt.toISOString() })),
     forMembers,
   };
 }

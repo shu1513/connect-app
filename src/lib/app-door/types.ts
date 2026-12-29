@@ -3575,7 +3575,7 @@ export type AppZoneChoice = { zone: string; name: string };
 /** One choice of a list whose values are numbers (minutes, hours, weeks). */
 export type AppNumberChoice = { value: number; words: string };
 
-/** A host's calendar: weekly hours, time off, and her choices. Every list of choices, and every sentence, is the server's. */
+/** A host's calendar: her hours and her choices. (Time off is taken on the calendar itself since plans/190: no part and no list of it is sent.) Every list of choices, and every sentence, is the server's. */
 export type AppCalendar = {
   /** Said to a paused account, which can read all of this and change none of it. */
   paused: string | null;
@@ -3612,7 +3612,7 @@ export type AppCalendar = {
   };
   /**
    * Her hours for the calendar she paints on (plans/94-available-hours-calendar.md, part 3): her usual week in minutes
-   * of the day, the dates that have their own hours (an empty list: closed on that date), and her time off as moments.
+   * of the day, the dates that have their own hours (an empty list: closed on that date).
    * Days and minutes are in the calendar's own time zone (`timeZone`), and `today` is the date there. The step `set`
    * saves what she painted, all of it or nothing. An app that was installed before this draws the list above and
    * does not read this.
@@ -3622,7 +3622,6 @@ export type AppCalendar = {
     today: string;
     weekly: Array<{ id: string; weekday: number; startMinute: number; endMinute: number; membersOnly: boolean }>;
     dates: Array<{ day: string; hours: Array<{ startMinute: number; endMinute: number; membersOnly: boolean }> }>;
-    off: Array<{ startsAt: string; endsAt: string }>;
     /** Why hours for members only cannot be changed in the app as things stand, or null when they can. */
     membersLocked: string | null;
     /** How many people wait for a time in each hour of her week, by the hour's mark (plans/149, part 3; src/lib/home/wait-hours.ts). Only hours somebody marked; a server from before sends none. */
@@ -3636,7 +3635,6 @@ export type AppCalendar = {
   };
   /** Her own bookings as a customer that take her time. */
   own: { title: string; words: string; list: Array<{ bookingId: string; words: string }> } | null;
-  off: { title: string; words: string; list: Array<{ id: string; words: string }>; labels: { from: string; to: string; add: string; remove: string } };
   /**
    * A time kept for one person (plans/45-phone-apps/15b-a-time-kept-for-one-person.md): the people she can keep
    * one for, each as a choice the server made (`key` goes back as it came; it is no account id; `name` is the name

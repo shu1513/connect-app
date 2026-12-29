@@ -27629,3 +27629,41 @@ it for all the countries." The plan is `plans/189-every-host-countrys-own-curren
   server's answers, not on a phone.
   CodeRabbit read the pull request on 29 December 2026 (07:31 UTC), after its limit had reset; the founder chose
   to wait for it. Its points are in the pull request.
+
+## A host takes time off on her calendar (plan 190, 29 December 2026)
+
+The founder: 'instead of "Add time off" which is tucked away somewhere and kind of hard to get to … how about he
+simply clicks those green part on Jan 1st'; then "we just take the green off"; then, on pictures of today's box of
+a block: 'I think the default should be "Only Friday January 1" instead of "Every Friday" … we just add "For
+{number} weeks" to the first picture.' The plan is `plans/190-time-off-on-the-calendar.md`. Built in two pull
+requests; this is the first (the website and the phone apps together).
+
+- **What a host sees.** Maya is open Monday, Wednesday and Friday, 3:00 PM to 5:00 PM. She presses the green block
+  on Friday, January 1. The box "Change these hours" opens with "Only Friday, January 1" chosen; under it "For 3
+  weeks" (the number can be changed) and "Every Friday". "Remove" takes the green off that Friday only; with "For
+  3 weeks" off January 1, 8 and 15. A date she is closed on is an empty column: no grey, no "Closed". The part
+  "Time off" (its list, its two fields, "Add time off") and the grey band it drew are gone, on the website and in
+  the apps.
+- **The rule** is one function shared by both, `applyChange` in `src/lib/home/hours-draft.ts`, which takes `weeks`:
+  to the server "For 3 weeks" is three dates with their own hours in one Save, so nothing behind it changed.
+- **The builder's own choices** (listed in the plan under "Mine, open to change"): the number starts at 3 and goes
+  from 2 to what fits in a year; the pressed date counts as the first week; the box of new hours is unchanged; a
+  block not saved yet and the screen "Invite Sam" still start with "Every …"; on a later date a removal takes off
+  whatever of the same kind lies in the pressed time; a change of times for several weeks is all or nothing.
+- **Astra** (GPT-6.3 Astra, high) read the plan (six points: two pull requests instead of three, the removal on
+  later dates by overlap, and the apps' check of the server's answer named) and then the code (five points; taken:
+  walking through the number field with the Tab key no longer chooses "For … weeks", the field starts at a number
+  that fits and is plain digits so it cannot hold "Done" back, the apps' field takes three digits, and the check of
+  a paused host covers the step "set").
+- **Not built, said in the plan:** cutting a piece out of a block by dragging across it; the members rule (a month
+  that renews although no time can be booked), which the founder set aside ("don't worry about the members
+  problems yet"); "Every Friday" still does not reach a date that already has its own hours (plan 94's rule).
+- **Before launch:** a phone app built before this change expects the "Time off" part in the server's answer and
+  shows its "try again" screen on "Available hours". Nobody but us has the apps yet; a new build goes with it.
+- **Checked:** type checks and all unit tests of the website (5,129) and the apps (740); the apps' bundle; on a
+  private check database against the running website `hosting-browser-check` (with new points for the box, "Remove"
+  on one date, "For 2 weeks" and putting a date back), `invite-hours-browser-check`, `app-calendar-check` and
+  `time-waits-check`: no point failed in the last run of each (one run of `hosting-browser-check` failed while the
+  phone simulator was loading the Mac, and passed when run again alone). Looked at in a real browser (pictures sent
+  to the founder) and on the iPhone simulator: the box with its three choices, the number field with the keyboard
+  up, "Remove", and the empty column afterwards. Not looked at on the Android test phone.

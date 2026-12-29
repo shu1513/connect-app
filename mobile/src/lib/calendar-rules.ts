@@ -26,12 +26,11 @@ const isBlock = (value: unknown): boolean => isThing(value) && Number.isInteger(
 /** A stretch of time with a start and an end that are moments, the end not before the start: the calendar draws it. */
 const isStretch = (value: unknown): boolean => isThing(value) && isText(value.startsAt) && isText(value.endsAt) && Number.isFinite(Date.parse(value.startsAt)) && Date.parse(value.endsAt) >= Date.parse(value.startsAt);
 
-/** Her hours for the calendar she paints on (plans/94): her usual week, the dates with their own hours, her time off. */
+/** Her hours for the calendar she paints on (plans/94): her usual week and the dates with their own hours. (Time off is taken on that calendar since plans/190: none is sent.) */
 function isGrid(value: unknown): value is AppCalendar["grid"] {
-  if (!hasTexts(value, ["timeZone", "today"]) || !isTextOrNull(value.membersLocked) || !Array.isArray(value.weekly) || !Array.isArray(value.dates) || !Array.isArray(value.off)) return false;
+  if (!hasTexts(value, ["timeZone", "today"]) || !isTextOrNull(value.membersLocked) || !Array.isArray(value.weekly) || !Array.isArray(value.dates)) return false;
   if (!value.weekly.every((one) => isBlock(one) && isText(one.id) && Number.isInteger(one.weekday))) return false;
   if (!value.dates.every((one) => isThing(one) && isText(one.day) && Array.isArray(one.hours) && one.hours.every(isBlock))) return false;
-  if (!value.off.every(isStretch)) return false;
   // The people who wait (plans/149, part 3; plans/162, part 2), when the server sends them: a number of people for an hour of the week, and what the numbers that stand out are worked out with.
   if (value.waiting !== undefined && !(isThing(value.waiting) && Object.entries(value.waiting).every(([mark, people]) => /^(0|[1-9]\d{0,2})$/.test(mark) && Number(mark) < 168 && Number.isInteger(people) && (people as number) > 0))) return false;
   const booking = value.booking;
@@ -103,7 +102,7 @@ export const hoursStamp = (grid: AppCalendar["grid"] | undefined): string => (gr
 /** Whether the server's answer about the calendar is whole. */
 export function isCalendar(value: unknown): value is AppCalendar {
   if (!isThing(value) || !isTextOrNull(value.paused) || !isText(value.title) || !isText(value.intro)) return false;
-  const { hours, own, off, choices, kept } = value;
+  const { hours, own, choices, kept } = value;
   if (!hasTexts(kept, ["title", "words", "listTitle"]) || !isTextOrNull(kept.none) || !hasTexts(kept.labels, ["person", "start", "length", "keep", "remove"]) || !isChoices(kept.lengths) || !(kept.lengthStart === null || isNumber(kept.lengthStart))) return false;
   if (!Array.isArray(kept.people) || !kept.people.every((one) => hasTexts(one, ["key", "name"])) || !Array.isArray(kept.list) || !kept.list.every((one) => hasTexts(one, ["id", "words"]))) return false;
   // (An older server sends no week: the screen then shows the fields alone.)
@@ -116,7 +115,6 @@ export function isCalendar(value: unknown): value is AppCalendar {
   if (value.grid.booking !== undefined && kept.week === undefined) return false;
   if (!hours.list.every((one) => hasTexts(one, ["id", "words", "from", "to"]) && isNumber(one.weekday) && typeof one.membersOnly === "boolean" && isTextOrNull(one.tag) && isTextOrNull(one.locked))) return false;
   if (own !== null && !(hasTexts(own, ["title", "words"]) && Array.isArray(own.list) && own.list.every((one) => hasTexts(one, ["bookingId", "words"])))) return false;
-  if (!hasTexts(off, ["title", "words"]) || !Array.isArray(off.list) || !off.list.every((one) => hasTexts(one, ["id", "words"])) || !hasTexts(off.labels, ["from", "to", "add", "remove"])) return false;
   if (!hasTexts(choices, ["title", "save"])) return false;
   const { zone, lengths, notice, horizon } = choices;
   const rest = choices.break;

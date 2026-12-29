@@ -19,7 +19,7 @@ export type DayPart = { day: string; from: number; to: number };
 /** One hour on one date. */
 export type WaitSpot = { day: string; hour: number };
 /** What already stands in an hour: why its number is not one to press. */
-export type Stands = "taken" | "off" | "open" | null;
+export type Stands = "taken" | "open" | null;
 
 // (The words of the numbers, "Waiting" and "Busy" in the calendar's key and what a number says aloud, are in the
 // area "hours-grid": ./hours-grid-words.ts, plans/171, part 3, piece 3m.)
@@ -49,10 +49,9 @@ export function earliestStart(now: Date | number, noticeMinutes: number, timeZon
 
 const overlaps = (hour: number, from: number, to: number) => from < (hour + 1) * 60 && hour * 60 < to;
 
-/** What stands in an hour of a day already. What she is taken for comes first, then time off, then her own open hours. */
-export function standsIn(hour: number, on: { blocks: ReadonlyArray<{ startMinute: number; endMinute: number }>; taken: ReadonlyArray<{ from: number; to: number }>; off: ReadonlyArray<{ from: number; to: number }> }): Stands {
+/** What stands in an hour of a day already. What she is taken for comes first, then her own open hours. (A date she took off is a date with no hours on it, plans/190: nothing stands there.) */
+export function standsIn(hour: number, on: { blocks: ReadonlyArray<{ startMinute: number; endMinute: number }>; taken: ReadonlyArray<{ from: number; to: number }> }): Stands {
   if (on.taken.some((part) => overlaps(hour, part.from, part.to))) return "taken";
-  if (on.off.some((part) => overlaps(hour, part.from, part.to))) return "off";
   if (on.blocks.some((block) => overlaps(hour, block.startMinute, block.endMinute))) return "open";
   return null;
 }
@@ -62,7 +61,7 @@ export function standsIn(hour: number, on: { blocks: ReadonlyArray<{ startMinute
  *
  * Looked at: every hour somebody marked, on each of `days` (the dates people can book her on). An hour can be
  * opened when all of it is free: none of her hours as painted on that date lies in it (her own hours of a date count,
- * and a date she closed is free), no time off, nothing she is taken for; the date has room for one more block; and
+ * and a date she closed is free), nothing she is taken for; the date has room for one more block; and
  * the hour starts no sooner than her notice allows. Stretches that only meet at an edge do not lie in each other.
  *
  * Of those, every hour with the highest number is filled; the earliest of them is where she lands. None: nothing is
@@ -77,7 +76,6 @@ export function waitSpots(input: {
   /** Her hours on a date as she has them painted (`blocksOn`). */
   blocksOn: (day: string) => ReadonlyArray<{ startMinute: number; endMinute: number }>;
   taken: readonly DayPart[];
-  off: readonly DayPart[];
 }): { filled: Set<string>; first: WaitSpot | null } {
   const numbers = input.waiting as Readonly<Record<number, number>>;
   const partsOf = (parts: readonly DayPart[]) => {
@@ -86,7 +84,6 @@ export function waitSpots(input: {
     return byDay;
   };
   const taken = partsOf(input.taken);
-  const off = partsOf(input.off);
   const could: Array<WaitSpot & { people: number }> = [];
   for (const day of input.days) {
     if (day < input.earliest.day) continue;
@@ -98,7 +95,7 @@ export function waitSpots(input: {
       if (day === input.earliest.day && hour * 60 < input.earliest.minute) continue;
       blocks ??= input.blocksOn(day);
       if (blocks.length >= HOURS_GRID.mostADay) break;
-      if (standsIn(hour, { blocks, taken: taken.get(day) ?? [], off: off.get(day) ?? [] }) !== null) continue;
+      if (standsIn(hour, { blocks, taken: taken.get(day) ?? [] }) !== null) continue;
       could.push({ day, hour, people });
     }
   }

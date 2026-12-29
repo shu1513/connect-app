@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { hoursLine as hoursLineByHand } from "@/lib/booking/calendar-words";
 import { HOURS_TERMS } from "@/lib/booking/hours-terms";
 import { AREAS } from "@/words/areas";
-import { HOURS_WORDS, hoursAddedSaid, hoursLineSaid, offLineSaid, ownLineParts, ownLineSaid, zoneLineSaid } from "./hours-words";
+import { HOURS_WORDS, hoursAddedSaid, hoursLineSaid, ownLineParts, ownLineSaid, zoneLineSaid } from "./hours-words";
 import { LIST_WORDS } from "./list-words";
 import { say } from "./say";
 import { TIME_WORDS } from "./time-words";
@@ -33,7 +33,6 @@ describe('"Available hours" in English, word for word (plans/171, part 3, piece 
     expect([hoursAddedSaid(HOURS_WORDS, LIST_WORDS, [3], false, "en"), hoursAddedSaid(HOURS_WORDS, LIST_WORDS, [], true, "en")]).toEqual(["Those hours were added.", "Those hours were added, for your members only."]);
     expect(ownLineSaid(HOURS_WORDS, own(true), "en", written)).toBe("A/en to B/en: your request to Maya, waiting for an answer. You can be booked again from C/en.");
     expect(ownLineSaid(HOURS_WORDS, own(false), "en", written)).toBe("A/en to B/en: your call with Maya. You can be booked again from C/en.");
-    expect(offLineSaid(HOURS_WORDS, { startsAt: a, endsAt: b }, "en", written)).toBe("A/en to B/en");
   });
 
   it("the website draws the stretch a booking runs as the link, and the rest as words", () => {
@@ -46,17 +45,17 @@ describe('"Available hours" in English, word for word (plans/171, part 3, piece 
     const { app } = HOURS_WORDS;
     expect(app.notKnown).toBe("We could not tell whether that was done. Look at what the screen shows now before you try again.");
     expect(say(app.chosen, { label: "Break after each call", value: "5 minutes" }, "en")).toBe("Break after each call: 5 minutes");
-    expect([app.change, say(app.changeNamed, { what: "calendar time zone" }, "en"), say(app.removeNamed, { what: "A to B" }, "en"), app.notSaved, app.stay, app.leave]).toEqual(["Change", "Change (calendar time zone)", "Remove (A to B)", "Not saved yet.", "Stay", "Leave"]);
+    expect([app.change, say(app.changeNamed, { what: "calendar time zone" }, "en"), app.notSaved, app.stay, app.leave]).toEqual(["Change", "Change (calendar time zone)", "Not saved yet.", "Stay", "Leave"]);
     // The screen says them from the area, and writes none of them itself.
     const screen = read("mobile/src/app/hosting/calendar.tsx");
-    for (const said of ["mine.app.notKnown", "mine.chosen", "changeNamed(mine.changeNamed, label, language)", "changeNamed(mine.app.changeNamed, choices.zone.label, language)", "mine.app.removeNamed", "mine.app.notSaved", "mine.app.stay", "mine.app.leave", "<Title>{mine.title}</Title>", "lengthSaid(lengthsSaid, minutes, language)"]) expect(screen, said).toContain(said);
+    for (const said of ["mine.app.notKnown", "mine.chosen", "changeNamed(mine.changeNamed, label, language)", "changeNamed(mine.app.changeNamed, choices.zone.label, language)", "mine.app.notSaved", "mine.app.stay", "mine.app.leave", "<Title>{mine.title}</Title>", "lengthSaid(lengthsSaid, minutes, language)"]) expect(screen, said).toContain(said);
     for (const gone of ["We could not tell whether", ': "Change"}', "Not saved yet.", 'text: "Stay"', 'text: "Leave"', "<Title>Available hours</Title>", "lengthInWords"]) expect(screen, gone).not.toContain(gone);
   });
 
   it("the three areas are listed, hold sentences only, and what a save means for booked calls stands apart", () => {
     expect(AREAS.hours).toBe(HOURS_WORDS);
     expect(AREAS["hours-terms"]).toBe(HOURS_TERMS);
-    expect(Object.keys(HOURS_TERMS).sort()).toEqual(["choicesSaved", "cutSaved", "hoursChanged", "hoursRemoved", "hoursSaved", "membersHint", "offAdded"]);
+    expect(Object.keys(HOURS_TERMS).sort()).toEqual(["choicesSaved", "cutSaved", "hoursChanged", "hoursRemoved", "hoursSaved", "membersHint"]);
     // Nothing a phone store forbids, and never the word "free" for a call.
     const all = [...Object.values(HOURS_WORDS).flatMap((one) => (typeof one === "string" ? [one] : Object.values(one))), ...Object.values(HOURS_TERMS)].join(" ").toLowerCase();
     for (const word of ["project", "contribut", "diary", " tip", "donat", "free"]) expect(all).not.toContain(word);
@@ -71,7 +70,6 @@ describe('"Available hours" in another language', () => {
     zoneLine: "Die Zeiten gelten in der Zeitzone deines Kalenders ({zone}).",
     hoursAddedOn: "Am {days} kamen diese Zeiten dazu.",
     ownRequest: "Deine Anfrage an {host} wartet (<when>{from} bis {to}</when>). Ab {again} bist du wieder buchbar.",
-    offLine: "{from} bis {to}",
   } as unknown as typeof HOURS_WORDS;
   const lists = { two: "{first} und {second}", start: "{first}, {rest}", middle: "{first}, {rest}", end: "{first} und {last}" } as unknown as typeof LIST_WORDS;
   const time = { ...TIME_WORDS, midnight: "Mitternacht" } as unknown as typeof TIME_WORDS;
@@ -81,7 +79,6 @@ describe('"Available hours" in another language', () => {
     expect(hoursAddedSaid(made, lists, [1, 3, 5], false, "de")).toBe("Am Montag, Mittwoch und Freitag kamen diese Zeiten dazu.");
     expect(ownLineSaid(made, own(true), "de", written)).toBe("Deine Anfrage an Maya wartet (A/de bis B/de). Ab C/de bist du wieder buchbar.");
     expect(ownLineParts(made, own(true), "de", written)).toEqual(["Deine Anfrage an Maya wartet (", { link: "A/de bis B/de" }, "). Ab C/de bist du wieder buchbar."]);
-    expect(offLineSaid(made, { startsAt: a, endsAt: b }, "de", written)).toBe("A/de bis B/de");
   });
 
   it("a reader of another language is shown the zone's plain name, never its key", () => {
@@ -95,6 +92,5 @@ describe('"Available hours" in another language', () => {
     expect(hoursLineSaid(waiting, time, { weekday: 1, startMinute: 1110, endMinute: 1440 }, "de")).toBe("Monday, 6:30 PM to midnight");
     expect(hoursAddedSaid(waiting, lists, [1, 3, 5], false, "de")).toBe("Those hours were added on Monday, Wednesday and Friday.");
     expect(ownLineSaid(waiting, own(false), "de", written)).toBe("A/en to B/en: your call with Maya. You can be booked again from C/en.");
-    expect(offLineSaid(waiting, { startsAt: a, endsAt: b }, "de", written)).toBe("A/en to B/en");
   });
 });

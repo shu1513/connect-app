@@ -92,12 +92,10 @@ describe("the calendar a host paints her hours on, in words (plans/171, part 3, 
     expect(spotSaid("2026-12-29", 14, 3, "add")).toBe("Tuesday, December 29, 2 PM to 3 PM. 3 people waiting. Add hours.");
     expect(spotSaid("2026-12-29", 23, 1, "open")).toBe("Tuesday, December 29, 11 PM to 12 AM. 1 person waiting. Open.");
     expect(spotSaid("2026-12-29", 14, 2, "taken")).toBe("Tuesday, December 29, 2 PM to 3 PM. 2 people waiting. Busy.");
-    expect(spotSaid("2026-12-29", 14, 2, "off")).toBe("Tuesday, December 29, 2 PM to 3 PM. 2 people waiting. Time off.");
     expect(spotSaid("2026-12-29", 14, 2, null)).toBe("Tuesday, December 29, 2 PM to 3 PM. 2 people waiting.");
-    // Each of the five ends with the words that stand alone elsewhere on the calendar.
+    // Each of the three ends with the words that stand alone elsewhere on the calendar.
     expect(HOURS_GRID_WORDS.spotAdd.endsWith(` ${HOURS_WORDS.addHours}.`)).toBe(true);
     expect(HOURS_GRID_WORDS.spotBusy.endsWith(` ${HOURS_GRID_WORDS.busy}.`)).toBe(true);
-    expect(HOURS_GRID_WORDS.spotOff.endsWith(` ${HOURS_WORDS.offTitle}.`)).toBe(true);
   });
 
   it("the row on her home page: the count in bold, and the two English forms other screens still ask for", () => {
@@ -183,8 +181,8 @@ describe("the calendar a host paints her hours on, in words (plans/171, part 3, 
     const here: string[] = Object.values(HOURS_GRID_WORDS);
     for (const elsewhere of [NOTIFY_WORDS.wholeDay, NOTIFY_WORDS.fewerHours, NOTIFY_WORDS.cancel, SIGN_IN_WORDS.saving, "Remove", "Today", "Close", "The week before", "The week after", "The three days before", "The three days after"]) expect(here, elsewhere).not.toContain(elsewhere);
     // What the page "Available hours" says too is that page's (the area "hours"): the calendar reads it from there.
-    for (const elsewhere of [HOURS_WORDS.addHours, HOURS_WORDS.change, HOURS_WORDS.day, HOURS_WORDS.from, HOURS_WORDS.to, HOURS_WORDS.midnight, HOURS_WORDS.membersOnly, HOURS_WORDS.offTitle, HOURS_WORDS.hoursLine]) expect(here, elsewhere).not.toContain(elsewhere);
-    expect([HOURS_WORDS.addHours, HOURS_WORDS.change, HOURS_WORDS.day, HOURS_WORDS.from, HOURS_WORDS.to, HOURS_WORDS.midnight, HOURS_WORDS.membersOnly, HOURS_WORDS.offTitle]).toEqual(["Add hours", "Change these hours", "Day", "From", "To", 'To end at midnight, enter 00:00 as the "to" time.', "Members only", "Time off"]);
+    for (const elsewhere of [HOURS_WORDS.addHours, HOURS_WORDS.change, HOURS_WORDS.day, HOURS_WORDS.from, HOURS_WORDS.to, HOURS_WORDS.midnight, HOURS_WORDS.membersOnly, HOURS_WORDS.hoursLine]) expect(here, elsewhere).not.toContain(elsewhere);
+    expect([HOURS_WORDS.addHours, HOURS_WORDS.change, HOURS_WORDS.day, HOURS_WORDS.from, HOURS_WORDS.to, HOURS_WORDS.midnight, HOURS_WORDS.membersOnly]).toEqual(["Add hours", "Change these hours", "Day", "From", "To", 'To end at midnight, enter 00:00 as the "to" time.', "Members only"]);
     expect(new Set(here).size).toBe(here.length);
     // ("Show the whole day" and "Show fewer hours" are read from the area "notify" by every screen now.)
     // "Saving…" is read from the area "sign-in" by the calendar and by the box and the screen "Invite Sam": the old name for it is gone.
