@@ -74,6 +74,7 @@ export default function HostingScreen() {
       setAgreed(false);
       setMinutes(null);
       setVerified(null);
+      setPicked(null);
       return true;
     }
     setProblem(answer.ok ? unreachable() : answer.message);
@@ -88,9 +89,9 @@ export default function HostingScreen() {
     }, [read]),
   );
 
-  /** Sends one step, says the server's sentence about it, and reads everything again. */
-  async function step(name: string, body: Record<string, unknown>) {
-    if (busy) return;
+  /** Sends one step, says the server's sentence about it, and reads everything again. Gives back whether the server did it: not when another step is still under way (nothing is sent then), and not when it refused or never answered. */
+  async function step(name: string, body: Record<string, unknown>): Promise<boolean> {
+    if (busy) return false;
     setBusy(name);
     setSaid(null);
     const answer = await ask<AppHostingDone>(`/api/app/hosting/${name}`, { body });
@@ -107,6 +108,7 @@ export default function HostingScreen() {
     // A profile's state decides what the rest of the app offers (a page goes live by itself, or is taken down).
     void askOpening();
     setBusy(null);
+    return answer.ok;
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -240,9 +242,9 @@ export default function HostingScreen() {
                           label={profile.visibility.save}
                           busy={busy === "visibility"}
                           onPress={() =>
-                            void step("visibility", { to: picked }).then(() => {
-                              setPicked(null);
-                              setChoosing(false);
+                            // The three fold away only once the server has done it: a press that sent nothing (another step was under way) leaves her pick as it is.
+                            void step("visibility", { to: picked }).then((done) => {
+                              if (done) setChoosing(false);
                             })
                           }
                         />

@@ -27410,6 +27410,20 @@ url can see the host? the host is not searchable via the search", then "yes they
   people I invite can open my page."; the test that the apps' words name no membership refused it, and it reads
   "Nobody can find my page. Calls already booked still happen." "Available now" for a hidden page says "choose
   "Public"" where it said "press". Astra's view was asked before building: the same design.
+- **Astra's check of the design** (GPT-6.3 Astra, effort medium; CodeRabbit had reached its review limit, so the
+  builder reviewed the change itself as well): five points, three taken. In the apps a press on "Save" while
+  another step was under way sent nothing and still folded the choices away with her pick gone: `step` now gives
+  back whether the server did it, and the choices fold only then. A pick she had not saved outlived a fresh
+  reading of the screen (her page changed on another device, the old pick still stood ready to save): a reading
+  clears it, as it clears the other unsaved choices. `scripts/stand-in-check.ts` still expected the box's sentence
+  about the ID picture for a host who owes the agreement and the notice: brought up to the box (read against the
+  code, not run: it needs a prepared staff account that the private check database has not). Not taken: an app
+  from this branch would refuse a server that sends the choices without the new words (no such server was ever
+  online); and no script proves "nothing changes until Save" (it was pressed for real on the website and in the
+  app).
+- **Tried for real after that**: on the website in a hidden Chrome at computer and phone width, "Change", a pick,
+  the saved one picked again ("Save" goes), "Save"; in the phone app on the iPhone simulator, "Change", "Public",
+  "Save": "Your page is now public.", and the choices folded back to "My page: Public".
 - **Found on the way and corrected**: `look-around-check` still expected a host who charges and has no payouts
   yet to be left out of "Hosts to explore"; since plans/176, part 2, she fits. A test site that had run since
   before the change kept giving the old list for search engines until it was started again (the app's own code
@@ -27429,4 +27443,7 @@ url can see the host? the host is not searchable via the search", then "yes they
 - **Who sees it**: only a host who passed the identity check under an earlier notice. There is none yet.
 - **Lawyer**: docs/for-the-lawyer.md, section 140 (the screen no longer says in a sentence that staff may look at
   her ID picture).
-- **Checked**: the two word tests, to the letter; the whole unit run.
+- **Checked**: the two word tests, to the letter; the whole unit run; the box looked at for real on the website
+  (computer and phone width) and in the phone app on the iPhone simulator, as a test host who owes all three:
+  "Three things we need from you", the question, the line by the button, no sentence. `scripts/stand-in-check.ts`
+  was brought up to it by reading (see the entry above).
