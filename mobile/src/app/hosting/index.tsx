@@ -150,6 +150,8 @@ export default function HostingScreen() {
       {/* Where her page stands, at the top and not inside a row that may be closed. A page anyone can open: its address, and "Share my link" into the phone's own share sheet ("Copy", Instagram, Messages and the rest). */}
       {profile?.shareUrl ? (
         <>
+          {/* An unlisted page says so before its address, as on the website; a public one shows the address alone. */}
+          {profile.visibility?.chosen === "unlisted" ? <Words>{profile.words}</Words> : null}
           <Words>{profile.shareUrl.replace(/^https?:\/\//, "")}</Words>
           <Button label={shareLabel} kind="plain" onPress={share} />
         </>

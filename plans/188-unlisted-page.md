@@ -91,4 +91,6 @@ visitor who is not signed in, with its card and "do not list"; the search, the e
 search engines leave her out and keep her public twin; anyone can follow her; no link to her page on another
 host's list of followers; hidden, her address is "not found" again. `scripts/app-hosting-check.ts` (the bar and
 its step), `scripts/look-around-check.ts` and `scripts/suggestions-check.ts` (an unlisted host is never in
-either). The real word pressed on the Hosting page in a hidden Chrome, at computer and phone width.
+either; the suggestions script stops at once while suggested hosts are switched off, so it was run once with the
+switch on for that run only). The real word pressed on the Hosting page in a hidden Chrome, at computer and phone
+width, and in the phone app on the iPhone simulator. Not tried: an Android phone.

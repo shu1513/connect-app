@@ -133,6 +133,8 @@ describe("the server's answer for the Hosting screens", () => {
     expect(isHosting({ ...hosting(), profile: { ...profile, visibility } })).toBe(true);
     expect(isHosting({ ...hosting(), profile: { ...profile, visibility: { ...visibility, choices: [{ value: "public" }] } } })).toBe(false);
     expect(isHosting({ ...hosting(), profile: { ...profile, visibility: { ...visibility, chosen: 2 } } })).toBe(false);
+    // The chosen one is one of the words on the bar, or the bar would show nothing as chosen.
+    expect(isHosting({ ...hosting(), profile: { ...profile, visibility: { ...visibility, chosen: "private" } } })).toBe(false);
     expect(isHosting({ ...hosting(), start: { ...hosting().start, steps: [{ key: "x", done: false, words: "…", note: null, where: "elsewhere" }] } })).toBe(false);
     expect(isHosting({ ...hosting(), rules: { cancel: hosting().rules.cancel } })).toBe(false);
     expect(isHosting({ ...hosting(), form: { ...hosting().form, price: { label: "Price" } } })).toBe(false);

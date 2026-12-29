@@ -49,6 +49,7 @@ async function main() {
   const { searchHosts, hostsWhoFit, findableHandles } = await import("../src/lib/profiles/search");
   const F = await import("../src/lib/follows/follows");
   const { followersOf } = await import("../src/lib/follows/followers");
+  const { stripeConfigured } = await import("../src/lib/payments/stripe");
   if ((await fetch(`${BASE}/login`).then((reply) => reply.status).catch(() => 0)) !== 200) throw new Error(`The app is not running at ${BASE}. Start it first.`);
   const now = new Date();
   const made: string[] = [];
@@ -111,7 +112,8 @@ async function main() {
     const [byName, byHandle, twin] = [await found(quiet.name), await found(quiet.handle), await found(open.name)];
     check("the search does not find her by her name or by her whole address; her public twin is found", !byName.includes(quiet.handle) && !byHandle.includes(quiet.handle) && twin.includes(open.handle), `${byName.join()} / ${byHandle.join()} / ${twin.join()}`);
     const fit = new Set(await hostsWhoFit(null));
-    check('"Hosts to explore" can draw her twin and never her', fit.has(open.id) && !fit.has(quiet.id));
+    // (Both charge: with no Stripe key set, a host who charges fits nowhere, as scripts/look-around-check.ts says.)
+    check(stripeConfigured() ? '"Hosts to explore" can draw her twin and never her' : '"Hosts to explore" never draws her (with no Stripe key set, not her twin either, who charges)', fit.has(open.id) === stripeConfigured() && !fit.has(quiet.id));
     const listed = new Set(await findableHandles());
     const sitemap = await fetch(`${BASE}/sitemap.xml`).then((reply) => reply.text());
     check("the list for search engines names her twin and not her", listed.has(open.handle) && !listed.has(quiet.handle) && sitemap.includes(`/@${open.handle}<`) && !sitemap.includes(quiet.handle), `${listed.has(open.handle)} ${listed.has(quiet.handle)} ${sitemap.includes(`/@${open.handle}<`)} ${sitemap.includes(quiet.handle)}`);
@@ -127,8 +129,8 @@ async function main() {
     await F.follow({ followerId: third.id, handle: open.handle, now });
     const cards = (await followersOf(open.id, 1, now)).cards;
     // (A card carries no account id: the two are told apart by their account's name.)
-    const linkOf = (name: string) => cards.find((one) => one.name === `${name} Person`)?.hostPage?.handle ?? null;
-    check("where she follows a host, that host's list of followers has no link to her page; a public host's is linked", cards.length === 2 && linkOf("Quiet") === null && linkOf("Third") === third.handle, JSON.stringify(cards.map((one) => [one.name, one.hostPage?.handle ?? null])));
+    const cardOf = (name: string) => cards.find((one) => one.name === `${name} Person`);
+    check("where she follows a host, that host's list of followers has no link to her page; a public host's is linked", cards.length === 2 && cardOf("Quiet") !== undefined && cardOf("Quiet")?.hostPage === null && cardOf("Third")?.hostPage?.handle === third.handle, JSON.stringify(cards.map((one) => [one.name, one.hostPage?.handle ?? null])));
 
     // ----------------------------------------------------------------------
     console.log("\n5. Hidden again");

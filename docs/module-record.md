@@ -27338,8 +27338,20 @@ url can see the host? the host is not searchable via the search", then "yes they
 - **Checked**: `scripts/unlisted-page-check.ts` (new), `scripts/app-hosting-check.ts`,
   `scripts/look-around-check.ts`, `scripts/suggestions-check.ts`, each on a private database; the real word
   pressed on the Hosting page in a hidden Chrome at computer and phone width (the page then read "Your page is
-  unlisted:", a visitor who was not signed in opened her page, and the search did not find her). Not tried: the
-  phone apps on a phone.
+  unlisted:", a visitor who was not signed in opened her page, and the search did not find her). The phone app
+  on the iPhone simulator: the bar under "My host profile", a press on "Public" and one on "Unlisted", each with
+  its sentence, and "Your page is unlisted:" above her address. Not tried: an Android phone.
+- **Astra's check** (GPT-6.3 Astra, effort medium): no way found to come across an unlisted host. Eight smaller
+  points, seven taken. Closing an account wrote `hidden` without clearing `unlisted` (both set, on a closed
+  account): it clears it now. The phone app's top line showed an unlisted page's address with nothing before it,
+  like a public one: it says "Your page is unlisted:" first, as the website does. The apps' rule check took a
+  chosen word that is not on the bar: refused now. `scripts/photo-check.ts` looked for a line of
+  `host-page.ts` word for word, which this change had altered: brought up to it. Two of the new checks could
+  mislead (the explore check without a Stripe key; the follower check when her card is missing): tightened. And
+  `scripts/suggestions-check.ts` stops at once while suggested hosts are switched off, so its new line proved
+  nothing: it was run once with `SUGGESTIONS_ON` true for that run only ("never a host whose page is unlisted":
+  ok), and the switch put back. Not taken: the website's step answers "done" to an account with no profile that
+  forges the form; nothing is written, and such an account's Hosting page leads to "Start" anyway.
 - **Found on the way and corrected**: `look-around-check` still expected a host who charges and has no payouts
   yet to be left out of "Hosts to explore"; since plans/176, part 2, she fits. A test site that had run since
   before the change kept giving the old list for search engines until it was started again (the app's own code

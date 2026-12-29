@@ -572,7 +572,7 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
     await tx.update(s.hostSettings).set({ freeCancelMinutes: 0, verifiedOnly: false, updatedAt: now }).where(eq(s.hostSettings.userId, me));
     await tx
       .update(s.hostProfiles)
-      .set({ about: "", pricePer15Cents: 0, topPricePer15Cents: null, hidden: true, languages: [], sellerKind: null, decidedReason: null, updatedAt: now })
+      .set({ about: "", pricePer15Cents: 0, topPricePer15Cents: null, hidden: true, unlisted: false, languages: [], sellerKind: null, decidedReason: null, updatedAt: now })
       .where(eq(s.hostProfiles.userId, me));
   }
   if (handle && linkWaiting === 0) {
