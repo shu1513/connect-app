@@ -698,7 +698,7 @@ sections 10.11 and 10.11a say. One that the host ended needs a new invitation.
 10.13 **If the host's prices are later in another currency.** Your monthly amount is charged
 in the currency you were shown when you joined. A host's prices can later be in another
 currency (section 1.3a); that can only happen when a host moves to a country where the host
-can be paid only in US dollars. Your membership is then not renewed in the earlier currency,
+cannot be paid in the currency of the host's prices. Your membership is then not renewed in the earlier currency,
 and its price is not turned into the new one: the host's membership is switched off with the
 change, you keep the month you have paid for and can book calls that its time covers in full
 (its time is not put together with a card payment in another currency), and you are not

@@ -40,7 +40,7 @@ describe("changing a country and moving, in English as before", () => {
     expect(english.changed("NL", true)).toBe('Your country is now the Netherlands. Your payout setup starts again for it: press "Set up payouts" below.');
     expect(english.changed("GB", true, "app")).toBe('Your country is now the United Kingdom. Your payout setup starts again for it, under "Getting started".');
     expect(english.payoutsFirst).toBe(
-      `${APP_NAME} holds earnings for you, or a payment to you is on its way. Before you can change to a country outside the United States, set up payouts for the country you are in now.`,
+      `${APP_NAME} holds earnings for you, or a payment to you is on its way. Before you can change to a country other than the United States or Hungary, set up payouts for the country you are in now.`,
     );
     // The apps' own two sentences, as they were glued there.
     expect(say(COUNTRY_CHANGE_WORDS.sureCountry, { country: "Canada" }, "en")).toBe("Your new country: Canada.");

@@ -1,12 +1,10 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
-import { askWords, choiceWords, hostStepWords, tipLineWords } from "@/lib/contributions/tip-box";
+import { askWords, choiceWords, giveBackOwnWords, hostStepWords, tipLineWords } from "@/lib/contributions/tip-box";
 import { tipChoices, type TipSaid } from "@/lib/contributions/tip-rules";
 import type { TipView } from "@/lib/contributions/tips";
 import { stateOf } from "@/lib/contributions/views";
-import { moneyNameIn } from "@/lib/home/money";
-import { say } from "@/lib/home/say";
 import type { SentencePart } from "@/lib/home/sentence-parts";
 import { currentSplit } from "@/lib/payments/actions";
 import { letTipGoAsHostAction, refundTipAsHostAction } from "@/app/tips/actions";
@@ -140,7 +138,7 @@ export function TipLine({ view, role, otherName, said }: { view: TipView; role: 
           <label>
             {/* The gap stands on the words: the field is from the left in every language, so its own "start" is always its left. */}
             {/* The label names the money of the tip (plans/182, part 10; plans/189): US dollars as the words always were, and every other money by its name. */}
-            <span className="me-2">{tip.currency === "aud" ? said.tip.giveBackAud : tip.currency === "usd" ? steps.giveBack : say(said.tip.giveBackOwn, { money: moneyNameIn(tip.currency, said.language) }, said.language)}</span>
+            <span className="me-2">{tip.currency === "aud" ? said.tip.giveBackAud : tip.currency === "usd" ? steps.giveBack : giveBackOwnWords(said, tip.currency)}</span>
             <input dir="ltr" name="amount" type="text" inputMode="decimal" maxLength={12} defaultValue={(row.refundableCents / 100).toFixed(2)} className="w-28 rounded border border-neutral-400 bg-transparent px-2 py-1" />
           </label>
           <button type="submit" className={smallButton}>

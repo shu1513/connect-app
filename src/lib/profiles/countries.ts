@@ -64,8 +64,8 @@ export const SIX_HOST_COUNTRIES = [
 /** The six by name, as they stand at the end of a sentence: "Australia, Gibraltar, Hong Kong, Japan, New Zealand or Singapore". */
 export const SIX_NAMES_OR = `${SIX_HOST_COUNTRIES.slice(0, -1).map((country) => country.name).join(", ")} or ${SIX_HOST_COUNTRIES[SIX_HOST_COUNTRIES.length - 1].name}`;
 
-/** Every country where a host is paid in her own name, as a sentence names them since plans/189: "Before you can change to a country outside the United States, …". */
-export const ABROAD_SAID = "a country outside the United States";
+/** Every country where a host is paid in her own name, as a sentence names them since plans/189: "Before you can change to a country other than the United States or Hungary, …". (Hungary is still paid Connect's way: a move there needs no payout account first.) */
+export const ABROAD_SAID = "a country other than the United States or Hungary";
 
 export type HostCountry = { readonly code: string; readonly name: string };
 

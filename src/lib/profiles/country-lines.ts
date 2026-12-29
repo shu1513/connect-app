@@ -80,7 +80,7 @@ export function countryLines(said: CountryChangeWords, terms: typeof COUNTRY_TER
       return say(said[key], { country: running(country, sentenceLanguage(said[key], COUNTRY_CHANGE_WORDS[key], language)) }, language);
     },
     /** For a host with no payout account for whom we hold earnings: the six only after payout setup where she is. */
-    // (As the refusal above: whole in English, with "a country outside the United States", until it is translated anew.)
+    // (As the refusal above: whole in English, with "a country other than the United States or Hungary", until it is translated anew.)
     payoutsFirst: say(COUNTRY_CHANGE_WORDS.payoutsFirst, { app: APP_NAME, countries: ABROAD_SAID }, ENGLISH),
     /** While a move is under way. */
     underWay: (from: string, to: string): string => {

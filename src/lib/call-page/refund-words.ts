@@ -22,6 +22,7 @@ import type { Payment } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
 import { formatDuration } from "@/lib/format";
 import { aloneSaid, insideSaid, sentenceLanguage, type Inside } from "@/lib/home/day-names";
+import type { Language } from "@/lib/home/languages";
 import { moneyNameIn } from "@/lib/home/money";
 import { say, type BlanksOf, type Values } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
@@ -120,12 +121,18 @@ const typedIn = (refund: RefundSaid["refund"], currency: string | undefined, lan
   if (currency === "aud") return { partialField: refund.partialFieldAud, dollars: refund.dollarsAud, giveBackLabel: upTo(refund.giveBackLabelAud), refundLabel: upTo(refund.refundLabelAud) };
   if (!currency || currency === "usd") return { partialField: refund.partialField, dollars: refund.dollars, giveBackLabel: upTo(refund.giveBackLabel), refundLabel: upTo(refund.refundLabel) };
   // Any other money of a host's country (plans/189) is named inside the sentence: "Partial refund, in euros".
-  const money = moneyNameIn(currency, language);
+  // In the language of the sentence it stands in: English while that sentence still waits in English, so that none is
+  // half one language and half another ("Partial refund, in couronnes suédoises"). The name that stands alone is the reader's.
+  const inside = (key: "partialFieldOwn" | "giveBackLabelOwn" | "refundLabelOwn", amount?: string) => {
+    const spoken = sentenceLanguage(refund[key], ENGLISH_REFUND.refund[key], language as Language);
+    return say(refund[key], { money: moneyNameIn(currency, spoken), ...(amount === undefined ? {} : { amount }) } as never, spoken);
+  };
+  const alone = moneyNameIn(currency, language);
   return {
-    partialField: say(refund.partialFieldOwn, { money }, language),
-    dollars: money.charAt(0).toUpperCase() + money.slice(1),
-    giveBackLabel: (amount: string) => say(refund.giveBackLabelOwn, { money, amount }, language),
-    refundLabel: (amount: string) => say(refund.refundLabelOwn, { money, amount }, language),
+    partialField: inside("partialFieldOwn"),
+    dollars: alone.charAt(0).toUpperCase() + alone.slice(1),
+    giveBackLabel: (amount: string) => inside("giveBackLabelOwn", amount),
+    refundLabel: (amount: string) => inside("refundLabelOwn", amount),
   };
 };
 

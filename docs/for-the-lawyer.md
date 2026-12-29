@@ -9194,9 +9194,11 @@ which says in its first sentence that it is for every country other than the Uni
    cannot know that before it charges. The host's fee stays the written one and Connect carries the difference;
    21.8b says so. May Connect later change to charging the host the real cost, and what notice would that need?
 7. **Amounts "in round numbers".** The limits (the lowest and highest price, a tip from 2 to 500, the 1,000 of
-   the 30-day rule, the smallest charge) are not exchanged from US dollars: they are the same number in euros,
+   the 30-day rule) are not exchanged from US dollars: they are the same number in euros,
    pounds and francs, 5 times as large in zloty and lei, 10 times in kronor and Hong Kong dollars and 25 times in
-   koruna. Both drafts say "round numbers we chose, not an exchange rate". Is it a
+   koruna. Both drafts say "round numbers we chose, not an exchange rate". (The smallest amount a card is
+   charged, and the fixed part of a payout's fee, are not under that rule: each is Stripe's own figure for the
+   currency, for example 30 pence, 15 koruna, 55 centimes.) Is it a
    problem that hosts in different countries have limits of different real worth?
 8. **One country left out.** A host in Hungary is the only one in the European Economic Area who is still paid
    Connect's way and in US dollars, with the exchange into forints at Stripe's rate, while her neighbours are paid
@@ -9208,8 +9210,9 @@ which says in its first sentence that it is for every country other than the Uni
    membership is switched off, and calls booked before keep their euros (21.8b, "If you change your country";
    10.8). A host with a US-dollar price keeps US dollars wherever she moves. Is ending a membership because of
    the host's move fair to the member as worded (10.8), in the EU and the UK?
-10. **Projects closed abroad.** A host outside the United States cannot run a project or take contributions
-    (21.4, 21.9), because those are built for Connect charging in its own name. Is "for now" in the agreement
+10. **Projects closed abroad.** A host who is paid in her own name (every country but the United States and
+    Hungary) cannot run a project or take contributions (21.4, 21.9), because those are built for Connect
+    charging in its own name. A host in Hungary is still paid Connect's way, so she can. Is "for now" in the agreement
     enough, and is treating hosts differently by country a point under the EU's rules against unjustified
     geo-blocking or the Platform-to-Business Regulation?
 11. **Japan.** A host in Japan still has a US-dollar price and is charged in her own name with an exchange.

@@ -76,7 +76,7 @@ describe("the price a change of country writes", () => {
       const problem = problemOf(priceAfterMove("US", "aud", none));
       expect(problem).toBeInstanceOf(Refusal);
       expect(problem?.sentence).toBe(COUNTRY_REFUSALS.priceNeeded);
-      expect(problem?.message).toBe("Enter your price in your new country's currency.");
+      expect(problem?.message).toBe("Enter your price for your new country.");
     }
   });
   it("out of Australia with a price outside the limits: refused with the profile form's sentences", () => {

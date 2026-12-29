@@ -11,7 +11,7 @@ import type { FeeTerms } from "@/lib/payments/pricing";
 import { AREAS, type Area } from "@/words/areas";
 import { refusalAreas, refusalSaid, saidIn } from "@/words/said";
 import { ContributionError } from "./rules";
-import { askWords, choiceWords, hostStepWords, TIP_FOUNDER_WORDS, tipLineWords, type TipLineFacts } from "./tip-box";
+import { askWords, choiceWords, hostStepWords, TIP_FOUNDER_WORDS, tipLineWords, type TipLineFacts, giveBackOwnWords } from "./tip-box";
 import { TIP_REFUSALS } from "./tip-refusals";
 import { ENGLISH_TIP, ENGLISH_TIP_TERMS, feeFor, feeWords, MAX_TIP_CENTS, NO_TIP, onCardWords, reachesHost, readTip, refusal, sureWords, TIP, TIP_THERE, TIP_WORDING_BY_CARD, TIP_WORDING_VERSION, tipChoices, TIPS_OFF, tipSentences, tipWordingVersion, usualTerms, withCommas, type TipSaid, type TipTermsSaid } from "./tip-rules";
 import { TIP_TERMS_WORDS } from "./tip-terms-words";
@@ -37,6 +37,7 @@ const PINNED = {
   youPay: "You pay exactly the amount you pick.",
   percentChoice: "{percent}% ({amount})",
   other: "Or another amount, in dollars (from {smallest} to {largest})",
+  otherIn: "Or another amount, in {money} (from {smallest} to {largest})",
   nextPage: "The next page shows the payment fee and what {host} receives, before anything is paid.",
   nextPageByCard: "The card step shows the payment processing fee and what {host} receives, before anything is paid.",
   link: "Send a thank-you",
@@ -408,6 +409,12 @@ describe("the tip box and the box before a large one (the area \"tip\")", () => 
   it("after a call in Australian dollars the box offers the same numbers in that money, and its limits read \"from A$2 to A$500\" (plans/182, part 8)", () => {
     const words = askWords(ENGLISH_TIP, "Tom", { currency: "aud" });
     expect(words.other).toBe("Or another amount, in dollars (from A$2 to A$500)");
+    // A money that is no dollar is named (plans/189): Marie's customer after a call in euros, Elsa's in kronor.
+    expect(askWords(ENGLISH_TIP, "Marie", { currency: "eur" }).other).toBe("Or another amount, in euros (from €2 to €500)");
+    expect(askWords(ENGLISH_TIP, "Elsa", { currency: "sek" }).other).toBe("Or another amount, in Swedish kronor (from SEK 20 to SEK 5,000)");
+    // A reader in French whose sentence still waits in English reads the money's name in English too.
+    expect(askWords({ ...ENGLISH_TIP, language: "fr" }, "Elsa", { currency: "sek" }).other).toBe("Or another amount, in Swedish kronor (from SEK 20 to SEK 5,000)");
+    expect(giveBackOwnWords({ ...ENGLISH_TIP, language: "fr" }, "sek")).toBe("Give back, in Swedish kronor");
     expect({ ...words, other: "" }).toEqual({ ...askWords(ENGLISH_TIP, "Tom"), other: "" });
     expect(tipChoices(12_000).map((choice) => choiceWords(ENGLISH_TIP, choice, "aud"))).toEqual(["10% (A$12.00)", "20% (A$24.00)", "30% (A$36.00)"]);
     expect(tipChoices(3000).map((choice) => choiceWords(ENGLISH_TIP, choice, "aud"))).toEqual(["A$5.00", "A$10.00", "A$20.00"]);
@@ -652,7 +659,7 @@ describe("the tip's words are the website's alone: the phone stores allow no tip
     expect(page).toContain("currency={call.currency} byCard={tips.byCard} said={tipWords} />}");
     expect(box.split("currency: tip.currency").length).toBe(3);
     // The field a host types what she gives back into is named after the tip's money (plans/182, part 10): the old words for US dollars.
-    expect(box).toContain('{tip.currency === "aud" ? said.tip.giveBackAud : tip.currency === "usd" ? steps.giveBack : say(said.tip.giveBackOwn, { money: moneyNameIn(tip.currency, said.language) }, said.language)}');
+    expect(box).toContain('{tip.currency === "aud" ? said.tip.giveBackAud : tip.currency === "usd" ? steps.giveBack : giveBackOwnWords(said, tip.currency)}');
     for (const english of ["You pay exactly", "My tip for", "A tip of", "is held on", "was taken on", "Let it go", "Give back, in dollars", "paid back", "Continue\n", "See my tip"]) expect(box, english).not.toContain(english);
     expect(source("src/lib/contributions/tip-said.ts")).toContain('{ tip: words(language, "tip"), feeOut: words(language, "tip-terms").feeOut, goOn: words(language, "sign-in").goOn, language }');
   });

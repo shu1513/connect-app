@@ -271,8 +271,9 @@ Branch `feat/every-countrys-currency` (from main after pull request 763). **Buil
   for where a Connect-held share goes (`connectWayAccountOf`, `payments/place.ts`) finds no account for it. Sending
   it to her new account would leave it there with no bank payout (the automatic security check's second point), so
   it is left as it is. Only test hosts have such a share: the live site has had no host. Before a real host could
-  have one, nothing needs doing; if one of the test hosts matters, pay it by hand (the founder's button of plan
-  127).
+  have one, nothing needs doing. There is no button in the app that settles such a share (plan 127's button
+  closes an "Owed by hand" line, not a host's earnings): if one of the test hosts ever matters, it would be paid
+  outside the app and written down by hand.
 - **Premium cards at their real price.** In Europe and the UK a "premium" card costs Stripe 2.8% instead of 1.5%.
   The app cannot know that before it charges. The host is charged the standard rate and Connect carries the
   difference (26 cents of €20.00, out of its own 40). The agreement says so (21.8b). Taking the exact fee after
@@ -284,8 +285,15 @@ Branch `feat/every-countrys-currency` (from main after pull request 763). **Buil
 - **An older build of the phone apps** shows the US-dollar label on the price field of a move. No such build is
   in anyone's hands (the apps are not in the stores).
 - **Projects and contributions for hosts abroad.** They are built for Connect's way only, so they are closed for
-  every host outside the United States (before: for the six). Opening them needs contributions in the host's own
+  every host who is paid in her own name: every country but the United States and Hungary (before: for the six).
+  A host in Hungary is still paid Connect's way and keeps them. Opening them needs contributions in the host's own
   name, a part of its own.
+- **A move that is under way when the rule for the currency changes.** A move stores the new price as a bare
+  number, and the currency is worked out again when the move finishes. So a move started under one rule and
+  finished under another would read the number in the wrong currency (CodeRabbit's point 13). Today nobody is in
+  that state: there are no real hosts, and the rule changed once, with this plan. It must be built before the
+  rule changes again, above all before the yen: a move to Japan typed as 30 US dollars would finish as 30 yen.
+  The fix is to store the currency beside the price of a move.
 - **A rough figure for the reader** ("about $21.50") is shown beside a price in another currency as plan 182
   built it; nothing was changed there, and the exchange rates it uses already cover these currencies (the
   European Central Bank's list).

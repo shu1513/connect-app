@@ -133,7 +133,8 @@ async function main() {
     }
 
     for (const [what, card, from] of [
-      ["a card from her own country", test.homeCard!, country],
+      // (Stripe has no test card from Gibraltar: there only the second call is made, as in host-way-call-check.ts.)
+      ...(test.homeCard ? ([["a card from her own country", test.homeCard, country]] as const) : []),
       ["a card from the United States", "pm_card_visa", "US"],
     ] as const) {
       const { held, intent, charged } = await takenCall(card);
@@ -202,8 +203,10 @@ async function main() {
       try {
         await stripe().accounts.del(id);
         atStripe.delete(id);
-      } catch {
-        // (An account with a balance cannot be deleted at Stripe; it stays there as test history, named below.)
+      } catch (error) {
+        // (An account with a balance cannot be deleted at Stripe; it stays there as test history, named below.
+        // Why Stripe kept this one is printed, so another reason is never taken for that one.)
+        console.log(`  (kept at Stripe: ${id}: ${error instanceof Error ? error.message : String(error)})`);
       }
     }
     const ids = people.map((one) => one.id);

@@ -44,11 +44,12 @@ export const PROJECT_TERMS = {
   moveNote:
     "Projects are not offered for hosts based in {countries}. While you are based in one of them, your project is not shown and its monthly contributions are not charged. Nothing is deleted: if you move back, your project is shown again and the monthly contributions go on.",
   /**
-   * The same since every host outside the United States is paid in her own name (plans/189): for a host in the
-   * United States with a project, before she changes her country or starts a move.
+   * The same since every host outside the United States and Hungary is paid in her own name (plans/189): for a
+   * host in one of those two with a project, before she changes her country or starts a move. (Hungary is still
+   * paid Connect's way, so a project goes on there.)
    */
   moveNoteAbroad:
-    "Projects are offered only for hosts based in the United States. While you are based elsewhere, your project is not shown and its monthly contributions are not charged. Nothing is deleted: if you move back, your project is shown again and the monthly contributions go on.",
+    "Projects are offered only for hosts based in the United States or Hungary. While you are based elsewhere, your project is not shown and its monthly contributions are not charged. Nothing is deleted: if you move back, your project is shown again and the monthly contributions go on.",
   /** On the diary's page, under "Contribute": what a visitor is told before they choose an amount. `{host}`: the host's name. */
   contribute:
     "A contribution supports {host}'s project. It does not buy a call or any promised reward, and it is not a donation to a charity. The amount is first only held on your card and normally taken three days later; until then you can cancel and pay nothing.",

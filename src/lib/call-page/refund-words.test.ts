@@ -214,6 +214,16 @@ describe("a call paid in another money (plans/182, part 10): each amount in the 
     ]);
   });
 
+  it("a money of a host's country is named inside the sentence, in the sentence's own language (plans/189)", () => {
+    const sek = { ...audCharge, currency: "sek" };
+    expect(requestWords(input({ charges: [sek] })).answer?.charges[0]).toMatchObject({ lessField: "Partial refund, in Swedish kronor", lessHint: "Swedish kronor" });
+    // A reader in French whose sentences still wait in English: the name inside the sentence is English too, so
+    // nothing reads "Partial refund, in couronnes suédoises". The name that stands alone is the reader's.
+    const french = requestWords(input({ charges: [sek], said: { ...ENGLISH_REFUND, language: "fr" } })).answer?.charges[0];
+    expect(french?.lessField).toBe("Partial refund, in Swedish kronor");
+    expect(french?.lessHint).not.toBe("Swedish kronor");
+  });
+
   it("AFTER the money was taken: the same, for a charge by card and for member time", () => {
     const taken = { charges: [], answerBy: null, afterCharges: [{ paymentId: "p1", label: "The call itself", paidCents: 5000, member: false, currency: "aud" }, { paymentId: "p2", label: "The 15 minutes added during the call", paidCents: 1500, member: true, currency: "aud" }] };
     const { after } = requestWords(input(taken));

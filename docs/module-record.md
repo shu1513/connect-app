@@ -27522,9 +27522,11 @@ it for all the countries." The plan is `plans/189-every-host-countrys-own-curren
   elsewhere; for a host in the European Economic Area every card of the Area is home and a UK card is near). A
   payout costs her Stripe's price in her currency (0.25% plus a fixed amount). All pinned in tests to what Stripe
   charged in the trial.
-- **Amounts** (the builder's numbers): the limits and every fixed amount are round numbers per currency, not
-  exchanged (`LIMITS`, `worthIn`): the same number in euros, pounds, francs and every dollar; 5 times in zloty and
-  lei; 10 times in kronor and Hong Kong dollars; 25 times in Czech koruna.
+- **Amounts** (the builder's numbers): the limits the app sets for everyone (the lowest and highest price, a
+  tip's range, the 30-day line) are round numbers per currency, not exchanged (`worthIn`): the same number in
+  euros, pounds, francs and every dollar; 5 times in zloty and lei; 10 times in kronor and Hong Kong dollars; 25
+  times in Czech koruna. Not under that rule, each written per currency in `LIMITS`: the smallest card charge
+  (Stripe's own: 30 pence, 15 koruna) and the fixed part of a payout's fee (55 centimes, for example).
 - **A move.** A host who moves gets her new country's currency and types her new price in it (`moneyAfter`); a
   host with a US-dollar price keeps US dollars. Between two euro countries nothing changes.
 - **Agreements.** New drafts of 30 December 2026: the Host Agreement (section 21, "Hosts outside the United
@@ -27586,13 +27588,26 @@ it for all the countries." The plan is `plans/189-every-host-countrys-own-curren
   every country and many prices. Found while looking, and fixed: a field drawn anew for another money kept the
   line of the number typed before. The phone app's bundle was proven (`expo export`). Lawyer file, section 141,
   point 13.
-- **Checks.** Website and phone-app type checks; 5,119 unit tests on the website and 740 in the phone apps; lint on
+- **CodeRabbit's read of the pull request** (29 December 2026): 14 points. Taken, 11: a host with a project is
+  warned before a move that stops it whether or not the six-country switch is open (its one major point: since
+  this plan Germany or France stop a project too); the project sentence and the payout-setup sentence name
+  Hungary beside the United States (Hungary is still paid Connect's way); the refusal for a missing price names
+  no currency ("Enter your price for your new country.": a move to Japan or Hungary asks for US dollars); the tip
+  box says "in euros", "in Swedish kronor" and no longer "in dollars" over kronor; a currency named inside a
+  sentence is in that sentence's language; Payment Terms 10.13 covers a move between two local currencies; a
+  host's own "Become a host" answers follow the currency of her saved price (a host who moved from the United
+  States to Germany keeps US dollars); `every-currency-check` skips the home-card call where Stripe has no test
+  card (Gibraltar) and prints why Stripe kept an account; and three passages of the documents (the smallest
+  charge is not a "round number" amount; plan 127's button does not settle earnings; projects and Hungary). One
+  was already gone (a sentence of the record about what that script compares). Not taken, 1: storing the currency
+  with the price of a move under way (in the plan, "What is not built", with what it must be built before).
+- **Checks.** Website and phone-app type checks; 5,120 unit tests on the website and 740 in the phone apps; lint on
   the changed files. Real runs on a private check database with Stripe's test keys: `every-currency-check` (Belgium,
-  the United Kingdom, Sweden, Switzerland) 69 points; `own-currency-check` 312; `host-way-call-check` 256;
+  the United Kingdom, Sweden, Switzerland) 69 points; `own-currency-check` 340; `host-way-call-check` 256;
   `host-way-member-check` 81; `host-way-account-check` 70; `country-change-check` 69; `abroad-check` 58;
   `payouts-ready-check` 23; `payout-came-back-check` 15; and against the running website `app-hosting-check` 142
   (run again after the fee became one line under her price), `two-steps-check` 79, `rough-figure-check` 70, `app-earnings-check`
-  47, `creators-by-country-check` 19: no point failed. Not run: `payments-check` (it needs the seeded test host)
+  47, `creators-by-country-check` 20: no point failed (all run again after CodeRabbit's points). Not run: `payments-check` (it needs the seeded test host)
   and `six-countries-sign-up-check` (broken before this change; its points about the note were rewritten for the
   line under her price without a run). Looked at in a real browser on a test site: a new host's "My price" (the mark, the
   label, the limits; the line appearing as 20 is typed, following 20.5, and gone when another country brings

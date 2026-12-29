@@ -226,8 +226,9 @@ export default async function HostPage(props: PageProps<"/host">) {
   // A country that cannot be paid in the money of her price asks for her price in US dollars, in the two country
   // forms (plans/182, part 11). None for a price in US dollars.
   const movePrice = profile ? { ...movePriceField(hostCountries(sixOpen), profile.priceCurrency), labels: mine.priceLabels } : null;
-  // A host with a project who could move into one of the six reads what that does to her project (website only).
-  const projectNote = profile && sixOpen && (countryWay.is === "move" || (countryWay.is === "at_once" && countryWay.anyWay)) ? await projectNoteFor(user.id, profile.country) : false;
+  // A host with a project who could move to a country where she is paid in her own name reads what that does to
+  // her project (website only). Not tied to the six-country switch: since plans/189 Germany or France stop a project too.
+  const projectNote = profile && (countryWay.is === "move" || (countryWay.is === "at_once" && countryWay.anyWay)) ? await projectNoteFor(user.id, profile.country) : false;
   // One of her project's sentences (the area "project-terms", plans/171, piece 4k), with the six countries named in its own language.
   const moveProjectNote = projectNote ? moveNoteSaid(words(language, "project-terms")) : null;
   // The payout accounts she had before a move: they stay open, and she can still put their bank details right.
@@ -460,7 +461,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                       </p>
                     )}
                     {/* Without a payout account, while Connect holds money for her: the six are not on her list, and she reads why. */}
-                    {sixOpen && countryWay.is === "at_once" && !countryWay.anyWay && (
+                    {countryWay.is === "at_once" && !countryWay.anyWay && (
                       <p className="opacity-70" data-payouts-first>
                         {countrySaid.payoutsFirst}
                       </p>

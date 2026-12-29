@@ -207,7 +207,7 @@ describe("the sentences of a host's project pages", () => {
     );
     // Since plans/189 projects stop for every country abroad: the note names the United States, not the six.
     expect(moveNoteSaid(T)).toBe(
-      "Projects are offered only for hosts based in the United States. While you are based elsewhere, your project is not shown and its monthly contributions are not charged. Nothing is deleted: if you move back, your project is shown again and the monthly contributions go on.",
+      "Projects are offered only for hosts based in the United States or Hungary. While you are based elsewhere, your project is not shown and its monthly contributions are not charged. Nothing is deleted: if you move back, your project is shown again and the monthly contributions go on.",
     );
     expect(moveNoteSaid(translated(T, {}))).toBe(moveNoteSaid(T));
   });

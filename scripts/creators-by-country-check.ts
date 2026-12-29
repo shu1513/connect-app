@@ -117,17 +117,22 @@ async function main() {
     check("Chicago: the United States", lea.marks.join() === ",," && lea.row.startsWith("United States, ") && lea.cost.includes("2.9% plus 30 cents for a host and a card in the United States."), lea);
 
     console.log("\nA host: by the country of her profile, wherever she is");
-    await db.insert(schema.hostProfiles).values({ userId: id, handle: `lea${RUN}`, handleKey: `lea${RUN}`, displayName: "Lea", about: "Made up for a check.", pricePer15Cents: 2000, status: "approved", sellerKind: "private", languages: ["en"], country: "DE", usConfirmedAt: now });
+    await db.insert(schema.hostProfiles).values({ userId: id, handle: `lea${RUN}`, handleKey: `lea${RUN}`, displayName: "Lea", about: "Made up for a check.", pricePer15Cents: 2000, priceCurrency: "eur", status: "approved", sellerKind: "private", languages: ["en"], country: "DE", usConfirmedAt: now });
     const html = (await send(BECOME_PATH, { jar })).text;
     lea = placesOf(html);
     check("a host in Germany whose device says Chicago reads Germany's rate", lea.cost.includes("a payment processing fee of 1.5% plus €0.25 for a host and a card in Germany."), lea.cost);
     check("and Germany first among the countries", lea.row.startsWith("Germany, United States, "), lea.row.slice(0, 60));
     check("the browser is handed no other country to change it to", lea.marks.join() === ",," && !html.includes("for a host and a card in France") && !html.includes("for a host and a card in the United States"), lea.marks);
-    await db.update(schema.hostProfiles).set({ country: "AU" }).where(eq(schema.hostProfiles.userId, id));
+    // A host who moved to Germany from the United States keeps her US-dollar price (profiles/price-currency.ts), and
+    // reads her fee in US dollars, not in euros (CodeRabbit, 29 December 2026).
+    await db.update(schema.hostProfiles).set({ priceCurrency: "usd" }).where(eq(schema.hostProfiles.userId, id));
+    lea = await page();
+    check("a host in Germany whose price is in US dollars reads Germany's US-dollar rate", lea.cost.includes("a payment processing fee of 3.5% plus 27 cents for a host and a card in Germany.") && !lea.cost.includes("€"), lea.cost);
+    await db.update(schema.hostProfiles).set({ country: "AU", priceCurrency: "aud" }).where(eq(schema.hostProfiles.userId, id));
     lea = await page();
     check("a host in Australia reads Australia's own rate, in Australian dollars", lea.cost.includes("a payment processing fee of 1.65% plus A$0.30 for a host and a card in Australia."), lea.cost);
     check("and that Stripe makes new money wait there", lea.money.includes("For a host in Australia, Stripe itself makes new money available only after some days."), lea.money);
-    await db.update(schema.hostProfiles).set({ country: "JP" }).where(eq(schema.hostProfiles.userId, id));
+    await db.update(schema.hostProfiles).set({ country: "JP", priceCurrency: "usd" }).where(eq(schema.hostProfiles.userId, id));
     lea = await page();
     check("a host in Japan reads a rate with no fixed amount", lea.cost.includes("a payment processing fee of 5.6% for a host and a card in Japan."), lea.cost);
     // A country that was taken off our lists since: she reads the United States, and the browser is given nothing to guess with.

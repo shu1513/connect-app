@@ -1435,7 +1435,7 @@ async function main() {
           { asked: priceAsked, card: cardInSydney?.price ?? "no price field" },
         );
         const noPrice = await said(() => changeCountryFor(tom, "HU"));
-        check(`with no price the change is refused: "${COUNTRY_REFUSALS.priceNeeded}"`, noPrice === "Enter your price in your new country's currency." && noPrice === COUNTRY_REFUSALS.priceNeeded, noPrice);
+        check(`with no price the change is refused: "${COUNTRY_REFUSALS.priceNeeded}"`, noPrice === "Enter your price for your new country." && noPrice === COUNTRY_REFUSALS.priceNeeded, noPrice);
         const tooLow = await said(() => changeCountryFor(tom, "HU", 50));
         check("with US$0.50 it is refused in the profile form's own sentence", tooLow === "Your price must be at least $1.00 per 15 minutes.", tooLow);
         const tooHigh = await said(() => changeCountryFor(tom, "HU", 120_000));

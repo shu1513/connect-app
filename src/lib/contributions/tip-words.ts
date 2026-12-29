@@ -27,6 +27,8 @@ export const TIP_WORDS = {
   percentChoice: "{percent}% ({amount})",
   /** Over the field for an amount of one's own. `smallest`, `largest`: "$2", "$500". */
   other: "Or another amount, in dollars (from {smallest} to {largest})",
+  /** The same after a call in a money that is no dollar (plans/189). `money`: "euros", "Swedish kronor". */
+  otherIn: "Or another amount, in {money} (from {smallest} to {largest})",
   /** Beside the box's button (which reads "Continue", the sign-in area's word). */
   nextPage: "The next page shows the payment fee and what {host} receives, before anything is paid.",
   /** The same for a tip whose payment processing fee follows the card (plans/182, decision 12). */
