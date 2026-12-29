@@ -18,7 +18,7 @@
 import { and, eq, gt, inArray, isNull, lte, max, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { AppPhone, PhoneNotice } from "@/db/schema";
-import { keptTimeToBook, offerOf } from "@/lib/booking/bookings";
+import { keptTimeToBook, offerFor, offerOf } from "@/lib/booking/bookings";
 import { movesInKey } from "@/lib/booking/rules";
 import { NAMED_KINDS } from "@/lib/app-door/earnings-shown";
 import { isAvailableNow } from "@/lib/booking/now-rules";
@@ -298,8 +298,10 @@ async function stillSo(row: Pick<PhoneNotice, "kind" | "userId" | "aboutId" | "v
         // "No longer kept": for one she removed, while the two may still act with each other.
         if (row.variant === "kept_removed") return kept.endedHow === "removed" && (await mayStillAct(kept.hostId, kept.customerId));
         // "Kept": only while it can be booked right now, by the one rule her page and the booking itself use. That
-        // rule also says no once she has hidden her page or no longer offers that length.
-        const offer = await offerOf(kept.hostId);
+        // rule also says no once she no longer offers that length, or has hidden her page from someone it no longer opens for.
+        // (A notice opens the app: with the apps' memberships switched off a hidden page opens for nobody there.)
+        const all = await switches();
+        const offer = all.memberships === "off" || all.appMemberships === "off" ? await offerOf(kept.hostId) : await offerFor(row.userId, kept.hostId);
         return offer !== null && (await keptTimeToBook(db, { keptTimeId: kept.id, customerId: row.userId, offer, now })) !== null;
       }
       if (row.variant === "proposed") {

@@ -32,6 +32,7 @@ import { momentInSentence } from "@/lib/moment-written";
 import { words } from "@/words/areas";
 import { CARD_CONSENT_VERSION, cardStepOpen, LIMITS, newRequestKey } from "@/lib/booking/rules";
 import { hostRequestsSaid } from "@/lib/booking/host-requests-said";
+import { hostForMemberByHandle } from "@/lib/membership/access";
 import { memberBookSaidIn } from "@/lib/membership/book-said";
 import { memberTimeSaid } from "@/lib/membership/time-said";
 import { NOTE_MAX, openAndUnblocked } from "@/lib/people/contacts";
@@ -58,14 +59,23 @@ const CARD_REFRESH_SECONDS = 30;
 const NOW_WAITING_REFRESH_SECONDS = 2;
 
 /**
+ * Her page as this person may open it in the app to ask her for a call: open to everyone, or hidden from the public
+ * and he is her member or a person she has invited (the website's rule: profiles/host-page.ts, `hostProfileFor`).
+ * With memberships switched off for the apps nobody is a member here, and a hidden page opens for nobody.
+ */
+export async function hostToAsk(person: { id: string }, handle: string, memberships: AppSwitches["memberships"]) {
+  return (await publicProfile(handle)) ?? (memberships === "off" ? null : await hostForMemberByHandle(person.id, handle));
+}
+
+/**
  * What a customer reads before asking this host for this time, or null when there is no such page
  * for anyone to open. The same four outcomes as the website's page, by the same function.
  *
  * `language`: the asker's (plans/171, piece 2g). The box's own sentences and the card terms are said in it; what
  * other parts of the plan own is named where it stands, and is English until they move.
  */
-export async function bookSummaryFor(person: { id: string }, handle: string, asked: { start: string | null; length: string | null; /** The id of a time the host keeps for this person: the start and the length are then the kept time's own. */ kept?: string | null; /** A proposal of other times the start was chosen out of (plans/131): the length is then the proposal's own. */ proposal?: string | null; /** "1": her shortest call with the member's time left and the rest by card (plans/169); the length is then that call's own. */ part?: string | null }, now: Date, language: Language = ENGLISH, /** The rough figure for this reader (plans/182, part 13). */ rough?: Rough): Promise<AppBookSummary | null> {
-  const profile = await publicProfile(handle);
+export async function bookSummaryFor(person: { id: string }, handle: string, asked: { start: string | null; length: string | null; /** The id of a time the host keeps for this person: the start and the length are then the kept time's own. */ kept?: string | null; /** A proposal of other times the start was chosen out of (plans/131): the length is then the proposal's own. */ proposal?: string | null; /** "1": her shortest call with the member's time left and the rest by card (plans/169); the length is then that call's own. */ part?: string | null }, now: Date, language: Language = ENGLISH, /** The rough figure for this reader (plans/182, part 13). */ rough?: Rough, /** The apps' own switch for memberships: with it off nobody is a member here, so a page hidden from the public opens for nobody (as on the app's host page, host-page.ts). */ memberships: AppSwitches["memberships"] = "off"): Promise<AppBookSummary | null> {
+  const profile = await hostToAsk(person, handle, memberships);
   if (!profile) return null;
   const said = bookSaid(language);
   const { book } = said;
@@ -100,7 +110,8 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
     kind: "ok",
     kept: page.keptTimeId,
     ...(proposed ? { proposal: page.proposalId } : {}),
-    heading: hostHeading(name, profile.socials[0]),
+    // (A page hidden from the public, opened by her member, shows none of her accounts.)
+    heading: hostHeading(name, "socials" in profile ? profile.socials[0] : null),
     title,
     startsAt: page.startsAt.toISOString(),
     minutes: page.minutes,

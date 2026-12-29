@@ -202,6 +202,19 @@ button. A host who does not want someone to come back ends that membership.
 can still open the page and book. While a host's page is waiting to be approved again (after a
 change of name, for example), members cannot make new bookings until it is approved.
 
+Since 28 December 2026 (the founder: "Let members pay") a member can also pay for more time than
+his member time while her page is hidden: an ordinary request at her regular price, her shortest
+call with his member time and the rest by card, and a time she set aside for him. The rule is one
+function, `offerFor` in `src/lib/booking/bookings.ts`: whoever her hidden page opens for (her
+member, or a person she has invited, for the invitation's 24 hours) is offered what a public page
+would offer. A stranger is still told the page does not exist. "Call now" stays closed: a host
+whose page is hidden cannot say she is available now.
+
+What is not built, and why: she cannot keep a time for someone or propose another time while her
+page is hidden (the refusal tells her to show her page first), and a booked call with a hidden
+host cannot be moved unless it was booked with member time. These were so before this change and
+the founder asked only about paying; they are noted here so they are not lost.
+
 ## How it works for a member
 
 **Joining.** The invitation page shows: the host, the monthly amount, the time included, the
