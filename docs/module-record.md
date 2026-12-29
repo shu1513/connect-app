@@ -27145,3 +27145,5 @@ network's sign-in switched on). The check was out of date; the Hosting page is r
   all taken: two wordings in this record, and `two-steps-check` now also looks for the button to verify on the
   Hosting page of a host with hours whose account is missing where none can be connected (before, only that
   "Set up my profile" is not there).
+- **CodeRabbit** (PR 756) was at its review limit, so the review of the pull request is mine: the whole change
+  read line by line, nothing more to fix.
