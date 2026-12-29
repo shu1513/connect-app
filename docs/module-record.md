@@ -27475,3 +27475,20 @@ and then". He asked what Astra and I think, and said "Yes, build them" to what w
 - **CodeRabbit** (pull request 766), one small point, taken: the steps check worked her expected address out from
   `PUBLIC_APP_URL` or the address it was run against, while the app falls back on `BETTER_AUTH_URL` and then on
   port 3000. The check follows the app's own rule now.
+
+## "Add my intro video" on her own page (28 December 2026)
+
+- **What**: a host who has no intro video sees the link "Add my intro video" on her own page, in the place where
+  the video will stand (under her name and accounts). Only she sees it. The founder's idea ("You can add an
+  introduction video here", as a link after the name); the place and the words are Astra's and Fable's, which he
+  took. `plans/136-host-intro-video.md`, last section.
+- **Rule**: `introToAdd` (`src/lib/intro/rules.ts`), asked by `canAddIntroVideo` (`src/lib/intro/intro.ts`) from
+  the page's gathering (`src/lib/profiles/host-page.ts`: her own page, open to everyone, no video shown). Not
+  drawn where the Hosting row could only say "Not open yet."
+- **Website**: `src/app/h/[handle]/page.tsx`, a link to `/host?at=intro#intro`, which opens the row.
+- **Apps**: the server sends the words as `addIntro` (`src/lib/app-door/host-page.ts`, `types.ts`); the page
+  (`mobile/src/app/h/[handle].tsx`) draws a text link in the video's place that opens `/hosting/accounts`.
+- **Checks**: `rules.test.ts` (the rule, the words, where the link stands), `intro-video-check` (the rule
+  against a real database with the switches on and off).
+- **Live site**: nothing shows until the YouTube sign-in and Connect's YouTube key are switched on.
+

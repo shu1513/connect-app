@@ -14,9 +14,10 @@ import { YOUTUBE_CHANNEL, YOUTUBE_VIDEO } from "@/lib/posts/rules";
 import { askNetwork } from "@/lib/profiles/bio-check";
 import { handleShapeProblem, tidyHandle } from "@/lib/profiles/handles";
 import { lockedProfile } from "@/lib/profiles/profiles";
+import { youtubeSignInOn } from "@/lib/profiles/youtube";
 import { youtubeKey } from "@/lib/profiles/youtube-photo";
 import { recordAdminAction } from "@/lib/safety/audit";
-import { INTRO, readVideoAnswer, videoKeyFromLink, YOUTUBE_INTRO, type VideoAnswer } from "./rules";
+import { INTRO, introToAdd, readVideoAnswer, videoKeyFromLink, YOUTUBE_INTRO, type VideoAnswer } from "./rules";
 import type { SaveOutcome } from "./words";
 
 const profiles = schema.hostProfiles;
@@ -197,6 +198,13 @@ export async function introVideoForHosting(userId: string): Promise<{ channel: {
   const [row] = await db.select({ videoKey: profiles.introVideoKey, channelId: profiles.introVideoChannel }).from(profiles).where(eq(profiles.userId, userId));
   const hers = Boolean(row?.videoKey && channel?.channelId && row.channelId === channel.channelId && !(await takenDown(db, row.videoKey)));
   return { channel: channel ? { nameKey: channel.nameKey, hasNumber: channel.channelId !== null } : null, videoKey: hers ? row.videoKey : null };
+}
+
+/** Whether her own page offers her "Add my intro video": the rule is `introToAdd` (./rules.ts). */
+export async function canAddIntroVideo(userId: string): Promise<boolean> {
+  // (Asked first, so that nothing is read while intro videos are switched off.)
+  if (!introVideoOpen()) return false;
+  return introToAdd({ open: true, ...(await introVideoForHosting(userId)), youtubeOn: youtubeSignInOn() });
 }
 
 /** For the founder's page: the intro videos that could be shown, the newest first. */

@@ -182,7 +182,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // The time the person chose on her calendar stands in the address, as an exact moment; anything else there is no time at all.
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
-  const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, part, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo, together } = await gatherHostPage(viewer, profile, query, { project: true, kept: true, known: await loadOffer(profile.userId) });
+  const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, part, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo, addIntro, together } = await gatherHostPage(viewer, profile, query, { project: true, kept: true, known: await loadOffer(profile.userId) });
   // The facts for machines (plans/165, rule 11), only on a page that is open to everyone. The lengths are in them
   // exactly when the title invites to book.
   const askedOf = profile.openToAll ? await loadAsked(profile.userId) : null;
@@ -315,6 +315,15 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           everything else (the founder, 15 December 2026). It starts by itself, without sound. The picture's address
           carries the video's number only so that a browser does not show the picture of a video she has replaced. */}
       {introVideo && <IntroVideo key={introVideo} videoKey={introVideo} pictureSrc={`/h/${profile.handle}/intro-picture?v=${introVideo}`} name={profile.displayName} own={viewer?.id === profile.userId} said={{ words: { ownCannotPlay: introWords.ownCannotPlay, frameTitle: introWords.frameTitle, play: introWords.play }, hosting: words(language, "frame").hosting, language }} />}
+      {/* While she has none: "Add my intro video", for her alone, in the video's place, so the spot itself shows her
+          where it will stand (the founder, 28 December 2026). It opens the part "My intro video" on her Hosting page. */}
+      {addIntro && (
+        <p className="mt-2">
+          <Link href="/host?at=intro#intro" className="inline-flex min-h-11 items-center underline decoration-[#c2410c] underline-offset-4" data-add-intro>
+            {introWords.addMine}
+          </Link>
+        </p>
+      )}
 
       {notice && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3">

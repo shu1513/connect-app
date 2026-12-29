@@ -45,6 +45,8 @@ export const INTRO_VIDEO_WORDS = {
   removed: "Removed. Your page shows no intro video.",
 
   // On her public page.
+  /** A link in the video's place, for her alone, while she has no intro video (the founder, 28 December 2026). */
+  addMine: "Add my intro video",
   play: "Play {name}'s intro video",
   frameTitle: "{name}'s intro video",
   /** Only she reads this, on her own page, when YouTube's player says the video cannot be played. The link "Hosting" follows it. */

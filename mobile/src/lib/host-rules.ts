@@ -64,6 +64,7 @@ export function isHostPage(data: unknown): data is AppHostPage {
   if (data.posts && data.own !== true && (data.posts as { own?: unknown }).own === true) return false;
   // Her introduction video (plans/136, part 3): a server from before it sends none; none is also "she has none".
   if (data.intro !== undefined && data.intro !== null && !isIntro(data.intro, data.handle)) return false;
+  if (data.addIntro !== undefined && !isTextOrNull(data.addIntro)) return false;
   if (data.now !== null && !(isThing(data.now) && isLengths(data.now.lengths) && typeof data.now.answerMinutes === "number" && typeof data.now.paid === "boolean" && typeof data.now.freshSeconds === "number")) return false;
   const ask = data.ask;
   if (!isThing(ask) || !isText(ask.title) || !isText(ask.titleNotNow) || !isTextOrNull(ask.closed) || !isTextOrNull(ask.words) || !isLengths(ask.lengths) || !isNumberOrNull(ask.chosen) || !isTextOrNull(ask.noTimes)) return false;
