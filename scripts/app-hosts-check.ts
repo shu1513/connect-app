@@ -360,6 +360,12 @@ async function main() {
       await db.insert(schema.memberships).values({ hostId: hidden.id, customerId: member.id, status: "active", since: now });
       const forMember = await page(hidden.handle, member.jar);
       check("her member can still open it", forMember.reply.status === 200 && forMember.body?.name === hidden.displayName, `${forMember.reply.status}`);
+      // The ordinary way too, at her regular price (the founder, 28 December 2026: a member may pay for more time than
+      // his member time while her page is hidden). "Available now" stays closed: a hidden host cannot say she is.
+      const hiddenAsk = forMember.body?.ask;
+      const hiddenSummary = (jar: Jar) => asApp(`/api/app/hosts/${hidden.handle}/book?length=${hiddenAsk?.chosen ?? 30}&start=${encodeURIComponent(hiddenAsk?.starts[0] ?? now.toISOString())}`, { jar });
+      check("and is offered the ordinary way there: her open times, nothing says she takes no calls, and no call now", hiddenAsk?.closed === null && (hiddenAsk.starts.length ?? 0) > 0 && forMember.body?.now === null, JSON.stringify(hiddenAsk).slice(0, 160));
+      check("the summary of such a request opens for her member, and is 'not found' for a stranger", (await hiddenSummary(member.jar)).status === 200 && refusal(await hiddenSummary(cust.jar)) === "not_found");
       check("without her photo and her social accounts, and it cannot be shared", forMember.body?.photoId === null && forMember.body.socials.length === 0 && forMember.body.shareUrl === null && !forMember.reply.text.includes(hiddenPhoto));
       check("its heading is the name she typed alone, with no account and no link, and her account's name is nowhere in the answer", forMember.body?.heading.main === hidden.displayName && forMember.body.heading.below === null && forMember.body.heading.url === null && !forMember.reply.text.includes(`hidden${RUN}/`) && !forMember.reply.text.includes(`@hidden${RUN}`), JSON.stringify(forMember.body?.heading));
       check("and with no new following offered on a page that is not open to everyone", forMember.body?.follow === null);
@@ -378,6 +384,7 @@ async function main() {
       await db.update(schema.hostProfiles).set({ status: "approved", hidden: true }).where(eq(schema.hostProfiles.userId, hidden.id));
       await setSwitches({ appMemberships: "off" });
       check("with memberships switched off for the apps, her member cannot open the hidden page there either", refusal((await page(hidden.handle, member.jar)).reply) === "not_found");
+      check("nor the summary of a request to her", refusal(await hiddenSummary(member.jar)) === "not_found");
       await setSwitches({ appMemberships: "use_only" });
       const useOnly = await page(hidden.handle, member.jar);
       check("with 'use only', her member can open it again", useOnly.reply.status === 200);

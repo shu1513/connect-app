@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { askForCall, BookingError, requestWithKey } from "@/lib/booking/bookings";
+import { hostForMemberByHandle } from "@/lib/membership/access";
 import { bookAsMember } from "@/lib/membership/book";
 import { hostToBookAsMember } from "@/lib/membership/member-steps";
 import { memberBookSaidIn } from "@/lib/membership/book-said";
@@ -62,7 +63,9 @@ export async function makeRequest(asked: RequestAsked): Promise<RequestAnswer> {
   const text = (value: unknown) => (typeof value === "string" ? value : "");
   const language = await viewerLanguage();
   const said = words(language, "booking");
-  const profile = await publicProfile(text(asked?.handle));
+  // Her page as this person may open it: open to everyone, or hidden and he is her member or invited. (What she
+  // offers him is asked again where the request is made: booking/bookings.ts, `offerFor`.)
+  const profile = (await publicProfile(text(asked?.handle))) ?? (await hostForMemberByHandle(user.id, text(asked?.handle)));
   if (!profile) return { ok: false, message: said.pageGone, unsure: false };
 
   const requestKey = text(asked.requestKey);

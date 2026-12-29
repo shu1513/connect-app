@@ -23,7 +23,7 @@ import "server-only";
 import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { ListedCall } from "@/components/call-row";
 import { db, schema } from "@/db";
-import { offerOf, requestsOfCustomer, waitingForHost } from "@/lib/booking/bookings";
+import { offerFor, requestsOfCustomer, waitingForHost } from "@/lib/booking/bookings";
 import { otherPartWaiting, partOfferFor } from "@/lib/membership/part-call";
 import { gotANo } from "@/lib/booking/rules";
 import { keptTimeOver, keptTimesOfHost } from "@/lib/booking/kept-times";
@@ -105,7 +105,7 @@ async function memberTimeOf(userId: string, now: Date) {
     // Time that covers none of her lengths still gives a line when her shortest call can be asked for with it and
     // the rest by card (plans/169, rule 15), and no such request of his is waiting.
     if (view.lengths.length === 0) {
-      const offer = await offerOf(membership.hostId);
+      const offer = await offerFor(userId, membership.hostId);
       const part = offer?.canTakePaid ? await partOfferFor(db, { customerId: userId, hostId: membership.hostId, offer, now }) : null;
       if (!part || (await otherPartWaiting(db, part.monthId))) continue;
     }

@@ -13,7 +13,7 @@
 import "server-only";
 import { db } from "@/db";
 import { introVideoOf } from "@/lib/intro/intro";
-import { instantOffer, offerOf, openTimes } from "@/lib/booking/bookings";
+import { instantOffer, offerFor, openTimes } from "@/lib/booking/bookings";
 import { keptTimesFor } from "@/lib/booking/kept-times";
 import { firstLength } from "@/lib/booking/rules";
 import { followingOf, hasBlocked } from "@/lib/follows/follows";
@@ -69,7 +69,8 @@ export type HostProfileShown = NonNullable<Awaited<ReturnType<typeof hostProfile
  */
 export async function ordinaryOffer(viewer: { id: string } | null, hostId: string) {
   const blocked = viewer ? await isBlockedEitherWay(viewer.id, hostId) : false;
-  return { blocked, offer: blocked ? null : await offerOf(hostId) };
+  // (As this viewer may ask her: a page she has hidden from the public still takes a request from her member.)
+  return { blocked, offer: blocked ? null : await offerFor(viewer?.id ?? null, hostId) };
 }
 
 export async function gatherHostPage(

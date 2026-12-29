@@ -27238,3 +27238,43 @@ part 4 of plans/182-a-hosts-own-currency.md and the switch of its part 14.
   the hosts named below": it says "on for everyone" now, and names the new words for section 21.8b first.
   Tried for real after these: the three on the real screen in a hidden Chrome, with the switch on.
 - For the lawyer: docs/for-the-lawyer.md, section 137.
+
+## A member can pay for more time while her page is hidden (28 December 2026)
+
+The founder asked how a hidden page works for a host who has members. What was so: her member could still open
+her page and book with member time, but could pay for nothing: an ordinary request, and her shortest call with
+his member time and the rest by card, were refused with "This page is no longer available." Her page drew no
+paid choice for him, so there was no button that failed, but two sentences were wrong for him: "You can still
+ask for one the ordinary way below, at the regular price" (nothing stood below), and "Jordan is not taking calls
+at the moment" (while he could book her with member time just above). Asked which way to go, the founder chose
+"Let members pay".
+
+- **The rule**: whoever her hidden page opens for (her member, or a person she has invited, for the
+  invitation's 24 hours: `hostForMember`) is offered what a public page would offer the ordinary way. A stranger
+  is still told the page does not exist. "Call now" stays closed: a hidden host cannot say she is available now.
+  That it is everyone the page opens for, and not only a member whose month is paid, is my choice: one rule,
+  the one that already decides who may open the page.
+- **Server**: `offerFor(personId, hostId)` in `src/lib/booking/bookings.ts` (her offer as anyone gets it, else
+  as her member gets it). Asked where a request is made (`askForCall`), where its card step ends
+  (`finishCardStep`), by her page (`ordinaryOffer`), by the page of a time set aside for him (`gatherBookPage`)
+  and by the Home line "your 10 member minutes" (`memberTimeOf`). The website's request step
+  (`src/app/h/[handle]/book/actions.ts`) opens her page as the page itself does.
+- **Phone apps**: the same two steps at the apps' door (`hostToAsk` in `src/lib/app-door/booking.ts`: the
+  summary and the sending). With memberships switched off for the apps a hidden page opens for nobody there,
+  as before. The apps' own code did not change: they draw what they are sent.
+- **The two sentences** needed no change: with the ordinary way open for him, both are true again.
+- **Not changed** (plans/19-memberships.md, "A hidden host page", says so): she cannot keep a time or propose
+  another time while her page is hidden, and a booked call with a hidden host is moved only when it was booked
+  with member time.
+- **Checked**: `scripts/member-calls-check.ts`, journey 1 (her member is offered the ordinary way while her
+  page is hidden, a stranger and a visitor are not; a stranger's request is refused; her member's request is
+  made, and with its card saved at Stripe's test mode it reaches her) and `scripts/app-hosts-check.ts` (the
+  apps are sent her open times, the summary opens for her member and not for a stranger, nor with memberships
+  off for the apps), on a private database. Tried on the real page in the browser as her member, page hidden:
+  "Or ask the ordinary way, at the regular price" with her calendar, a time chosen, Stripe's test card typed,
+  "Request to book", and Home says "Your request was sent" with the request "Pending"; a visitor gets "not
+  found" for the same address. With 4 member minutes left the page offers "15 minutes: your 4 member minutes +
+  $14.67" and the ordinary way below it. Not tried: the phone apps on a phone.
+- **Found on the way and corrected**: `member-calls-check` needs `--conditions=react-server` since plan 182,
+  part 12 (its header says so now), and its `--demo` was refused by "you can invite people you have already had
+  a call with", because it wrote a call without the request it came from.
