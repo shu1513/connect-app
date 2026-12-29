@@ -37,7 +37,9 @@ Maya sees the same three steps from the moment she presses "Start" until she is 
    way to is the Hosting page. On a computer the steps stand large at the left of the form; on a phone they are a
    row above it. Step 1 is the one she is on.
 2. **"Check your email"**, on the same way: the same steps, step 1 still the one she is on (her account is not
-   usable until she has pressed the link in the email).
+   usable until she has pressed the link in the email). (Since 28 December 2026 the tab she left open here goes
+   on by itself once she has pressed the link: see "The tab left open on 'Check your email'" in
+   `docs/module-record.md`.)
 3. **The welcome step**, on the same way. Someone who presses "Continue with Google" or "Continue with Facebook"
    never fills in the form: she lands here for the "I am 18 or older" tick and the agreements. The same steps,
    step 1 still the one she is on.

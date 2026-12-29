@@ -202,6 +202,9 @@ async function main() {
       const formPage = await page("/signup?next=%2Fstart");
       check("\"Create my account\" on the way to hosting shows the three large steps, the first the one she is on", three(formPage.text) && /data-start-step="account"[^>]*data-state="now"/.test(formPage.text), `${formPage.status}`);
       check("so does \"Check your email\" on that way, and the welcome step", three((await page("/check-email?next=%2Fstart")).text) && three((await page("/welcome?next=%2Fstart", host.jar)).text));
+      // The tab she left open on "Check your email": once her address is confirmed, the page sends her where the link led.
+      const [leftOpen, leftOpenPlain] = [await send("/check-email?next=%2Fstart", { jar: host.jar }), await send("/check-email", { jar: host.jar })];
+      check("\"Check your email\", loaded again by someone whose address is confirmed, sends her where the link led", pathOf(leftOpen.location) === "/welcome?next=%2Fstart" && pathOf(leftOpenPlain.location) === "/welcome", `${leftOpen.status} ${leftOpen.location}; ${leftOpenPlain.status} ${leftOpenPlain.location}`);
       check("a link from before plans/181, which names the Hosting page, still shows them", three((await page("/signup?next=%2Fhost")).text) && three((await page("/welcome?next=%2Fhost", host.jar)).text));
       check("and none of the three shows them to someone who is not on the way to hosting", ![(await page("/signup")).text, (await page("/check-email")).text, (await page("/welcome", host.jar)).text].some((html) => html.includes("data-start-steps")));
     }

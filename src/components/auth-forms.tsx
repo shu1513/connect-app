@@ -9,6 +9,7 @@ import { authClient } from "@/lib/auth-client";
 import { FACEBOOK } from "@/lib/facebook-sign-in";
 import { SIGN_IN_WORDS, type SignInWords } from "@/lib/home/sign-in-words";
 import { googleNote, type InAppBrowser } from "@/lib/in-app-browser";
+import { afterWelcome } from "@/lib/safe-next";
 import { AgreementSentence, SeePrivacy, type AgreementShown } from "./agreement-sentence";
 import { Marked } from "./marked";
 import { OwnTimeZone } from "./own-time-zone";
@@ -87,8 +88,6 @@ function Problem({ text }: { text: string | null }) {
   );
 }
 
-/** The welcome step, carrying the page the person was heading for. Someone already welcomed is passed straight on. */
-const afterWelcome = (next: string) => (next === "/" ? "/welcome" : `/welcome?next=${encodeURIComponent(next)}`);
 /** A sign-up page's own address, carrying the page the person was heading for. */
 const carrying = (path: string, next: string) => (next === "/" ? path : `${path}?next=${encodeURIComponent(next)}`);
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { returnPath, safeNext } from "./safe-next";
+import { afterWelcome, returnPath, safeNext } from "./safe-next";
 
 describe("safeNext", () => {
   it("keeps a path on this site", () => {
@@ -37,5 +37,13 @@ describe("returnPath", () => {
   it("drops a path too long to carry in an address", () => {
     expect(returnPath(`/h/${"a".repeat(496)}`)).toBe(`/h/${"a".repeat(496)}`);
     expect(returnPath(`/h/${"a".repeat(498)}`)).toBeNull();
+  });
+});
+
+describe("afterWelcome", () => {
+  it("leads to the welcome step and carries the page the person was heading for", () => {
+    expect(afterWelcome("/")).toBe("/welcome");
+    expect(afterWelcome("/start")).toBe("/welcome?next=%2Fstart");
+    expect(afterWelcome("/h/maya?length=15&start=2027-01-05T15:00:00.000Z")).toBe("/welcome?next=%2Fh%2Fmaya%3Flength%3D15%26start%3D2027-01-05T15%3A00%3A00.000Z");
   });
 });

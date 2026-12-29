@@ -27066,3 +27066,26 @@ payment company" in every sentence a host reads on a screen.
   draft. The draft of 28 December is online, so a change there needs a new version. Nothing about the fee
   changed, only the three words for Stripe on screens.
 - **Checked**: type check, eslint, all tests. A few lines of text: no Astra, no CodeRabbit.
+
+## The tab left open on "Check your email" goes on by itself (28 December 2026)
+
+The founder signed up as a host on the live site, pressed the link in the email, and was taken to step 2 in a new
+tab, as meant. The first tab still said "Check your email", and loading it again drew the same page once more
+(without the three steps). He asked for both: loaded again it goes on, and it goes on by itself when he comes
+back to it.
+
+- **Why it happened**: the page never looked whether the person is already signed in with a confirmed address.
+  "Create my account" and the log-in page do; this page was left out.
+- **Loaded again** (`src/app/check-email/page.tsx`): someone signed in with a confirmed address (and an account
+  that is not closed) is sent where the link in the email leads, the welcome step with the page she was heading
+  for. The welcome step passes on someone already welcomed, so a new host lands on step 2.
+- **By itself** (`src/app/check-email/confirmed-watch.tsx`): when she comes back to the tab (it comes into sight,
+  or its window is clicked), it asks once whether she is signed in with a confirmed address, and goes on if so.
+  Nothing is asked while the tab is out of sight, and nothing on a timer.
+- **Not built**: the first tab does not move while she is still looking at the other tab; it moves when she comes
+  back. A link pressed on another device (her phone) signs in that device, not this browser, so the first tab
+  stays, and "Back to sign in" is her way on. The phone apps are not touched: their "Check your email" has its
+  own button, "I confirmed, sign in".
+- **Checked**: type check, eslint, all tests; `journey-check` has a new line for the page loaded again; tried in a
+  real browser with a new account (both ways). In the built-in browser a tab in the background still counts as
+  "in sight", so the "she came back" signal was sent by hand there.
