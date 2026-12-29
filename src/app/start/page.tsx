@@ -254,8 +254,8 @@ export default async function StartPage(props: PageProps<"/start">) {
                 <button type="submit" className={`${warm.startChoice} w-full`} data-connect={button.network}>
                   {accountsMine.connect(NETWORKS[button.network].label)}
                 </button>
-                {/* Meta's rule, in the one short line "Become a host" has for it: a personal account cannot sign in. */}
-                {button.network === "instagram" && <p className="mt-1 text-sm opacity-70">{words(language, "become").instagramKind}</p>}
+                {/* Nothing stands under a button (the founder, 28 December 2026: the line about Instagram's Creator or Business
+                    accounts "seems oddly placed" here). A sign-in Meta shared no account in comes back here and says so. */}
               </form>
             ))}
         </div>

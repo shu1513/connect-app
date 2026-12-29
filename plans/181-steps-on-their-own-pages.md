@@ -276,9 +276,10 @@ Built as written above, with these differences and choices of mine (Fable's), fo
   the opening sentence ("Fill this in to become a host. …"), the line under the address ("3 to 30 letters …
   only support can change it later", which was not true), the fee example under the price, the two lines under
   the country ("We guessed your country …" and the paragraph about payout countries and US dollars), the line
-  under "business or private person", the explanations under the buttons that connect an account (only "Instagram
-  needs a Creator or Business account. Switching is free." stays, because without it a personal account simply
-  fails), and the calendar's sentence that names her time zone (it stands right above, to choose). A country with
+  under "business or private person", the explanations under the buttons that connect an account (at first "Instagram
+  needs a Creator or Business account. Switching is free." stayed, because without it a personal account simply
+  fails; the founder took it out on 28 December 2026 as "oddly placed": a try with a personal account comes back
+  to the screen and says so), and the calendar's sentence that names her time zone (it stands right above, to choose). A country with
   a fee of its own still shows that fee when it is picked. All of this is in `docs/for-the-lawyer.md`, point 128.
 - **After her profile is made, the two profile screens show neither her address nor her country.** Both stand
   on her Hosting page.

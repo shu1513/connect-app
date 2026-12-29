@@ -8455,6 +8455,13 @@ are **not** on the new screens:
   proven one Instagram, TikTok or YouTube account. …";
 - under the buttons that connect an account: the sentences about what connecting does.
 
+**Since 28 December 2026 (the founder, who found it "oddly placed"):** the one line that had stayed
+under the Instagram button, "Instagram needs a Creator or Business account. Switching is free.",
+is not on this screen either. She still reads it on "Become a host", which she comes from, and at
+more length beside her accounts on the Hosting page; the Host Agreement names it; and a sign-in in
+which Meta shared no account brings her back to this screen with "Meta did not share an Instagram
+account with us. Nothing was changed. It must be a Creator or Business account."
+
 **The phone apps follow since 27 December 2026 (asked for by the founder, who saw the old long
 form in the app):** the app's form for a new host no longer shows the top paragraph, the line
 under her handle ("3 to 30 letters, numbers and underscores. Choose carefully: only support can
