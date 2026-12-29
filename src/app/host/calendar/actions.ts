@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AppCalendarCut } from "@/lib/app-door/types";
-import { addTimeOff, CalendarError, CHANGED_MEANWHILE, calendarOf, LOOK_AGAIN, momentIn, removeTimeOff, saveCalendarChoices, saveHours, type HoursSet, type MemberChoice } from "@/lib/booking/calendar";
+import { CalendarError, CHANGED_MEANWHILE, calendarOf, LOOK_AGAIN, momentIn, saveCalendarChoices, saveHours, type HoursSet, type MemberChoice } from "@/lib/booking/calendar";
 import { cutAnswerForSet } from "@/lib/booking/cut-answer";
 import { refusedFor } from "@/lib/booking/hours-refused";
 import { keepCardFor, keepTime, removeKeptTime, type KeepCard } from "@/lib/booking/kept-times";
@@ -55,32 +55,6 @@ export async function saveChoices(formData: FormData) {
   back(notice);
 }
 
-export async function addOff(formData: FormData) {
-  const user = await requireActiveUser();
-  const language = await viewerLanguage();
-  let notice: string;
-  try {
-    const calendar = await calendarOf(user.id, user.timeZone);
-    await addTimeOff(user.id, calendar.timeZone, { from: String(formData.get("from") ?? ""), to: String(formData.get("to") ?? "") }, new Date());
-    notice = words(language, "hours-terms").offAdded;
-  } catch (error) {
-    notice = problem(error, language);
-  }
-  back(notice);
-}
-
-export async function removeOff(formData: FormData) {
-  const user = await requireActiveUser();
-  const language = await viewerLanguage();
-  let notice: string = words(language, "hours").offRemoved;
-  try {
-    await removeTimeOff(user.id, String(formData.get("id") ?? ""));
-  } catch (error) {
-    notice = problem(error, language);
-  }
-  back(notice);
-}
-
 // ---------------------------------------------------------------------------
 // A time kept for one person (plans/56-a-time-for-one-person.md)
 //
@@ -89,7 +63,7 @@ export async function removeOff(formData: FormData) {
 // number in it cannot be said again from its finished English.
 // ---------------------------------------------------------------------------
 
-/** The host keeps a time for one person. The typed day and time are read in her calendar's time zone, as time off is. */
+/** The host keeps a time for one person. The typed day and time are read in her calendar's time zone. */
 export async function keepTimeAction(formData: FormData) {
   const user = await requireActiveUser();
   const language = await viewerLanguage();

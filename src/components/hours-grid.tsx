@@ -29,6 +29,7 @@ import {
   startDraft,
   tappedBlock,
   weekdayOfDay,
+  weeksThatFit,
 } from "@/lib/home/hours-draft";
 import { weekdaySaid } from "@/lib/home/day-names";
 import { blockSaid, busySaid, dateLineWords, dayHeadSaid, everyWords, type GridSaid, listedWords, onlyWords, rangeWords } from "@/lib/home/hours-grid-words";
@@ -37,6 +38,7 @@ import { missingInWeek } from "@/lib/home/invite-hours";
 import { type InviteHoursSaid, inviteLineSaid, inviteSendSaid } from "@/lib/home/invite-words";
 import { dateLocaleOf } from "@/lib/home/languages";
 import { dayOf } from "@/lib/home/rules";
+import { partsOf } from "@/lib/home/say";
 import { markOf } from "@/lib/home/wait-hours";
 import { bookableDays, type DayPart, dayToShowFor, earliestStart, spotKey, spotWords, standsIn, stillTaken, waitSpots } from "@/lib/home/wait-spots";
 import { weekInfoOf, weekStartFor } from "@/lib/home/week-start";
@@ -56,7 +58,6 @@ const HEIGHT = 24 * HOUR;
 /** How tall the window of hours may be: as tall as the screen has room for, and never less than eight hours. */
 const WINDOW_AT_MOST = `max(${8 * HOUR}px, calc(100dvh - 18rem))`;
 const hourLines = { backgroundImage: "linear-gradient(to bottom, #e7e5e4 1px, transparent 1px)", backgroundSize: `100% ${HOUR}px` };
-const stripes = { backgroundImage: "repeating-linear-gradient(135deg, rgba(87,83,78,0.28) 0 4px, rgba(231,229,228,0.55) 4px 9px)" };
 /** Noon of a calendar day, read as a plain date: its name never slips to a neighbour. */
 const plainDay = (day: string) => new Date(`${day}T12:00:00Z`);
 const plainButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
@@ -78,23 +79,27 @@ type Choices = { mark: string; members: Array<{ membershipId: string; choice: "k
  * "Only this date" (the founder agreed, 7 December 2026). "Add hours" under the calendar opens the same box without
  * any dragging, for a keyboard and a screen reader.
  *
+ * Time off is taken here too (plans/190-time-off-on-the-calendar.md; the founder, 29 December 2026): the box of a
+ * block that is there starts with "Only <that date>", has "For 3 weeks" between the two choices, and its "Remove"
+ * takes those hours off. There is no list of time off any more.
+ *
  * A date either follows her usual week or has its own hours for the whole day. Blocks of a date's own hours are
- * drawn with a dashed edge and say "Only this date". A press on a day's name opens that day: close the date, or put
- * it back to her usual week.
+ * drawn with a dashed edge and say "Only this date". A date she is closed on is an empty column like any other
+ * (no grey: the founder). A press on a day's name opens that day: close the date, or put it back to her usual week.
  *
  * Nothing counts until she presses Save: then everything she painted is sent as one set and saved together or not
  * at all. If her usual week became shorter and her members no longer fit (or an invitation would be taken back),
  * nothing is saved and the step for her members is shown here in place of the calendar, with what she painted still
  * there behind it.
  *
- * Everything is in her calendar's time zone, never the browser's: the days, "today", and where time off lies. What a
+ * Everything is in her calendar's time zone, never the browser's: the days and "today". What a
  * day shows and what a change does is decided in `@/lib/home/hours-draft`, which the phone app uses too; the server
  * checks the whole set again when it saves.
  *
  * `said`: everything the calendar says, in the language of the page that draws it (plans/171, part 3, piece 3m):
  * the page asks `hoursGridSaid` (src/lib/hours-grid-said.ts) and hands the answer on, because the browser holds no
  * translations. Its days, hours and months are written in that language too. What the page "Available hours" says
- * as well ("Add hours", "Members only", "Time off", the labels of a block's box) is read from that page's area
+ * as well ("Add hours", "Members only", the labels of a block's box) is read from that page's area
  * (`said.hours`), so that each stands once.
  */
 export function HoursGrid({
@@ -102,7 +107,6 @@ export function HoursGrid({
   today,
   weekly,
   dates,
-  off,
   forMembers,
   startMembers = false,
   owner,
@@ -148,7 +152,6 @@ export function HoursGrid({
   weekly: SavedBlock[];
   /** The dates that have their own hours (an empty list: closed on that date). */
   dates: Array<{ day: string; hours: Block[] }>;
-  off: Array<{ startsAt: string; endsAt: string }>;
   /** Whether the "Members only" tick is offered: the rule is the server's (`mayKeepMemberHours`). */
   forMembers: boolean;
   /**
@@ -236,7 +239,7 @@ export function HoursGrid({
       {/* Kept while the step for her members is shown, so what she painted is still there when she comes back. Drawn anew (the `key`) only when the server holds other hours: after a save. */}
       {/* While a save is on its way nothing here answers: a block painted then was not sent, and would be gone when the saved hours are drawn. */}
       <div hidden={asked !== null} inert={pending}>
-        <Painter key={stamp} sentences={sentences} invite={invite} waiting={waiting} taken={taken} land={land} landedRef={landed} booking={booking} saved={saved} timeZone={timeZone} today={today} off={off} forMembers={forMembers} startMembers={openForMembers} shown={shown} onShow={setShown} scrolledRef={scrolledTo} pending={pending} said={asked ? null : said} onTouched={() => setSaid(null)} onSave={(set) => send(set)} />
+        <Painter key={stamp} sentences={sentences} invite={invite} waiting={waiting} taken={taken} land={land} landedRef={landed} booking={booking} saved={saved} timeZone={timeZone} today={today} forMembers={forMembers} startMembers={openForMembers} shown={shown} onShow={setShown} scrolledRef={scrolledTo} pending={pending} said={asked ? null : said} onTouched={() => setSaid(null)} onSave={(set) => send(set)} />
       </div>
     </div>
   );
@@ -266,7 +269,10 @@ function SaidLine({ said }: { said: Said | null }) {
 }
 
 /** The box of one block, while it is open: what its fields hold. `ref` null is a block that does not exist yet. */
-type BoxState = { day: string; ref: BlockRef | null; from: string; to: string; membersOnly: boolean; scope: "usual" | "date"; weekdays: number[]; pickDay: boolean; problem: string | null };
+/** (`scope` "weeks": the date and the same weekday of the weeks after it, `weeks` dates in all, as she typed the number.) */
+type BoxState = { day: string; ref: BlockRef | null; from: string; to: string; membersOnly: boolean; scope: "usual" | "date" | "weeks"; weeks: string; weekdays: number[]; pickDay: boolean; problem: string | null };
+/** What "For … weeks" starts with (plans/190). */
+const WEEKS_AT_FIRST = 3;
 /** What is being dragged: a new block painted on empty time, or an edge of a block, or the block itself. */
 /** (`pointer`: the finger or mouse that began the drag. Only it moves and ends it.) */
 type Paint = { kind: "paint"; pointer: number; day: string; anchor: number; at: number; fromY: number; moved: boolean };
@@ -289,7 +295,6 @@ function Painter({
   saved,
   timeZone,
   today,
-  off,
   forMembers,
   startMembers,
   shown,
@@ -311,7 +316,6 @@ function Painter({
   saved: SavedHours;
   timeZone: string;
   today: string;
-  off: Array<{ startsAt: string; endsAt: string }>;
   forMembers: boolean;
   startMembers: boolean;
   shown: string;
@@ -385,8 +389,6 @@ function Painter({
       earliest: earliestStart(at, booking.noticeMinutes, timeZone),
       blocksOn: (day) => blocksOn(saved, painted, day).blocks,
       taken: segmentsOf(stillTaken(moments(taken), at), lookDays, timeZone).map(partOf),
-      // (Time off the same way: an end with seconds in it is in the way of the minute it ends in.)
-      off: segmentsOf(stillTaken(moments(off), at), lookDays, timeZone).map(partOf),
     });
   };
   const spots = spotsAt(draft, clock);
@@ -460,7 +462,6 @@ function Painter({
   const days = daysInView(first, columns, weekStartFor(sentences.language, navigator.language, weekInfoOf(navigator.language)));
   const last = lastOwnDay(today);
   const canChange = (day: string) => day >= today;
-  const offParts = segmentsOf(moments(off), days, timeZone);
   // What she is taken for, on the days in view: only what is not over yet is known here, so a call earlier this week has no block.
   const takenParts = segmentsOf(stillTaken(moments(taken), clock), days, timeZone);
   const acrossDays = { gridTemplateColumns: `2.75rem repeat(${columns}, minmax(0, 1fr))` };
@@ -470,13 +471,27 @@ function Painter({
 
   /** Whether a change on this day can only be for the date ("date"), only for every week ("usual"), or is hers to choose (null). */
   const fixedScope = (day: string, ref: BlockRef | null): "usual" | "date" | null => (ref?.kind === "date" || ownOn(saved, draft, day) !== null ? "date" : day > last ? "usual" : null);
-  /** (`wanted`: what the box starts with where the choice is hers. A pressed number starts with "only this date".) */
-  const openBox = (day: string, ref: BlockRef | null, block: Block, pickDay = false, wanted: "usual" | "date" = "usual") => {
+  /**
+   * What the box starts with where the choice is hers. New hours are for every week (a pressed number, `wanted`,
+   * starts with "only this date"). A block that is there starts with only that date, so that "Remove" takes one
+   * date off (plans/190; the founder, 29 December 2026). Two blocks still start with every week: one she painted
+   * and has not saved yet, which she is still setting, and any block in the box "Invite Sam", where only her usual
+   * week counts.
+   */
+  const startScope = (ref: BlockRef | null, wanted?: "usual" | "date"): "usual" | "date" => {
+    if (wanted) return wanted;
+    if (!ref || invite) return "usual";
+    return ref.kind === "usual" && draft.weekly.find((one) => one.key === ref.key)?.id === null ? "usual" : "date";
+  };
+  const openBox = (day: string, ref: BlockRef | null, block: Block, pickDay = false, wanted?: "usual" | "date") => {
     onTouched();
     setDayBox(null);
     fromSpot.current = false;
-    setBox({ day, ref, from: clockField(block.startMinute), to: clockField(block.endMinute), membersOnly: block.membersOnly, scope: fixedScope(day, ref) ?? wanted, weekdays: [weekdayOfDay(day)], pickDay, problem: null });
+    setBox({ day, ref, from: clockField(block.startMinute), to: clockField(block.endMinute), membersOnly: block.membersOnly, scope: fixedScope(day, ref) ?? startScope(ref, wanted), weeks: String(WEEKS_AT_FIRST), weekdays: [weekdayOfDay(day)], pickDay, problem: null });
   };
+  /** How many weeks "For … weeks" can be on the box's date, and the number she typed brought inside that. */
+  const weeksFit = box ? weeksThatFit(box.day, last) : 0;
+  const weeksOf = (typed: string) => Math.min(weeksFit, Math.max(2, Math.round(Number(typed)) || 2));
   const closeBoxes = () => {
     fromSpot.current = false;
     setBox(null);
@@ -501,7 +516,7 @@ function Painter({
   })();
   const change = (block: Block | null) => {
     if (!box) return;
-    const result = applyChange(saved, draft, { day: box.day, ref: box.ref, block, scope: box.scope, ...(box.ref === null && box.scope === "usual" ? { weekdays: box.weekdays } : {}) }, inWords);
+    const result = applyChange(saved, draft, { day: box.day, ref: box.ref, block, scope: box.scope === "weeks" ? "date" : box.scope, ...(box.scope === "weeks" ? { weeks: weeksOf(box.weeks) } : {}), ...(box.ref === null && box.scope === "usual" ? { weekdays: box.weekdays } : {}) }, inWords);
     if ("problem" in result) return setBox({ ...box, problem: result.problem });
     const made = fromSpot.current && block ? `[data-hours-column="${box.day}"] [data-hours-block="${block.startMinute}-${block.endMinute}"] button` : null;
     setDraft(result.draft);
@@ -609,6 +624,13 @@ function Painter({
   const boxDay = box?.day ?? "";
   const boxFixed = box ? fixedScope(box.day, box.ref) : null;
   const dayShown = dayBox ? blocksOn(saved, draft, dayBox) : null;
+  /** "Only Friday, January 1": the first choice of a block that is there, the last of new hours. */
+  const onlyChoice = box && (
+    <label className="flex min-h-11 items-center gap-2">
+      <input type="radio" name="scope" value="date" checked={box.scope === "date"} onChange={() => setBox({ ...box, scope: "date", problem: null })} />
+      {onlyWords(box.day, inWords)}
+    </label>
+  );
 
   return (
     <div data-hours-days={days.join(",")} data-hours-columns={columns}>
@@ -659,8 +681,8 @@ function Painter({
             const head = (
               <>
                 <span className="block">{dayName(one)}</span>
-                {/* A date with its own hours says so under its name, always in sight. */}
-                <span className="block h-3.5 text-[10px] leading-[14px] font-normal text-[#57534e]">{own ? (blocks.length === 0 ? sentences.words.closedShort : sentences.words.ownShort) : ""}</span>
+                {/* A date with its own hours says so under its name, always in sight. A date she is closed on says nothing: its column is empty (plans/190). */}
+                <span className="block h-3.5 text-[10px] leading-[14px] font-normal text-[#57534e]">{own && blocks.length > 0 ? sentences.words.ownShort : ""}</span>
               </>
             );
             const look = `border-b border-[#d6d3d1] px-0.5 pb-1 text-center ${one === today ? "font-bold text-[#9a3412]" : "text-[#57534e]"}`;
@@ -705,16 +727,11 @@ function Painter({
                 <div
                   key={one}
                   className={`relative border-s border-[#e7e5e4] ${mine ? "cursor-crosshair" : "opacity-50"}`}
-                  style={{ height: HEIGHT, ...hourLines, ...(own && blocks.length === 0 ? { backgroundColor: "#f5f5f4" } : {}) }}
+                  style={{ height: HEIGHT, ...hourLines }}
                   data-hours-column={one}
                   data-hours-own={own ? (blocks.length === 0 ? "closed" : "own") : undefined}
                   {...(mine ? paint(one) : {})}
                 >
-                  {own && blocks.length === 0 && (
-                    <p className="pointer-events-none absolute inset-x-0 px-1 text-center text-[11px] text-[#57534e]" style={{ top: HOURS_GRID.opensAtHour * HOUR + 8 }}>
-                      {sentences.words.closed}
-                    </p>
-                  )}
                   {blocks.map((block) => {
                     const key = refKey(block.ref);
                     const pulled = drag && drag.kind !== "paint" && drag.day === one && refKey(drag.ref) === key ? drag : null;
@@ -805,7 +822,7 @@ function Painter({
                               one,
                               hour,
                               people,
-                              standsIn(hour, { blocks, taken: takenParts.filter((part) => part.day === one), off: offParts.filter((part) => part.day === one) }),
+                              standsIn(hour, { blocks, taken: takenParts.filter((part) => part.day === one) }),
                               inWords,
                             )}
                           </span>
@@ -818,14 +835,6 @@ function Painter({
                       {rangeWords(painting, inWords)}
                     </div>
                   )}
-                  {/* Time off: a grey striped band over whatever hours lie under it, so she sees why a day is closed. It is changed under the calendar. */}
-                  {offParts
-                    .filter((part) => part.day === one)
-                    .map((part, index) => (
-                      <div key={index} className="pointer-events-none absolute inset-x-0 overflow-hidden px-1 text-[10px] leading-[13px] text-[#44403c]" style={{ ...place({ startMinute: part.from, endMinute: part.to }), ...stripes }} data-hours-off={`${part.from}-${part.to}`}>
-                        <span className="rounded-sm bg-white/80 px-0.5">{sentences.hours.offTitle}</span>
-                      </div>
-                    ))}
                 </div>
               );
             })}
@@ -837,7 +846,6 @@ function Painter({
         <Key look={`rounded-sm ${LOOK.open.usual}`} words={sentences.words.keyUsual} />
         <Key look={`rounded-sm ${LOOK.open.own}`} words={sentences.words.onlyMark} />
         {forMembers && <Key look={`rounded-sm ${LOOK.members.usual}`} words={sentences.hours.membersOnly} />}
-        {offParts.length > 0 && <Key look="rounded-sm" style={stripes} words={sentences.hours.offTitle} />}
         {taken.length > 0 && <Key look="rounded-sm bg-[#a8a29e]" words={sentences.words.busy} />}
         {Object.keys(waiting).length > 0 && <Key look="rounded-full bg-[#1c1917]" words={sentences.words.keyWaiting} />}
       </p>
@@ -914,6 +922,34 @@ function Painter({
             {boxFixed === null ? (
               <fieldset className="mt-3">
                 <legend className="font-semibold">{sentences.words.repeat}</legend>
+                {/* A block that is there: only this date stands first and is chosen first, then some weeks, then every week (plans/190). */}
+                {box.ref && onlyChoice}
+                {box.ref && weeksFit >= 2 && (
+                  <label className="flex min-h-11 flex-wrap items-center gap-2" data-hours-weeks>
+                    <input type="radio" name="scope" value="weeks" checked={box.scope === "weeks"} onChange={() => setBox({ ...box, scope: "weeks", problem: null })} />
+                    {/* "For [3] weeks": the sentence is cut where its number stands, so another language can put the number elsewhere. */}
+                    {partsOf(sentences.words.forWeeks).map((part, index) =>
+                      typeof part === "string" ? (
+                        <span key={index}>{part.trim()}</span>
+                      ) : (
+                        <input
+                          key={index}
+                          type="number"
+                          name="weeks"
+                          inputMode="numeric"
+                          min={2}
+                          max={weeksFit}
+                          aria-label={sentences.words.weeksNumber}
+                          value={box.weeks}
+                          className="w-18 rounded border border-neutral-400 bg-transparent px-3 py-2"
+                          onFocus={() => box.scope !== "weeks" && setBox({ ...box, scope: "weeks", problem: null })}
+                          onChange={(event) => setBox({ ...box, scope: "weeks", weeks: event.target.value, problem: null })}
+                          onBlur={() => setBox((was) => was && { ...was, weeks: String(weeksOf(was.weeks)) })}
+                        />
+                      ),
+                    )}
+                  </label>
+                )}
                 <label className="flex min-h-11 items-center gap-2">
                   <input type="radio" name="scope" value="usual" checked={box.scope === "usual"} onChange={() => setBox({ ...box, scope: "usual", problem: null })} />
                   {box.ref ? everyWords(weekdayOfDay(box.day), inWords) : sentences.words.everyWeek}
@@ -937,10 +973,7 @@ function Painter({
                     ))}
                   </fieldset>
                 )}
-                <label className="flex min-h-11 items-center gap-2">
-                  <input type="radio" name="scope" value="date" checked={box.scope === "date"} onChange={() => setBox({ ...box, scope: "date", problem: null })} />
-                  {onlyWords(box.day, inWords)}
-                </label>
+                {!box.ref && onlyChoice}
               </fieldset>
             ) : (
               <p className="mt-3 opacity-80">{boxFixed === "date" ? sentences.words.ownNote : sentences.words.farNote}</p>

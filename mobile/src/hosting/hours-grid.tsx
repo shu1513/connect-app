@@ -20,9 +20,10 @@ import {
   startDraft,
   tappedBlock,
   weekdayOfDay,
+  weeksThatFit,
 } from "../../../src/lib/home/hours-draft";
 import { weekdaySaid } from "../../../src/lib/home/day-names";
-import { blockSaid, busySaid, dayHeadSaid, everyWords, type GridSaid, gridZoneWords, listedWords, lockedSaid, onlyWords, rangeWords } from "../../../src/lib/home/hours-grid-words";
+import { blockSaid, busySaid, dayHeadSaid, everyWords, forWeeksSaid, type GridSaid, gridZoneWords, listedWords, lockedSaid, onlyWords, rangeWords } from "../../../src/lib/home/hours-grid-words";
 import { dayOf } from "../../../src/lib/home/rules";
 import { markOf } from "../../../src/lib/home/wait-hours";
 import { bookableDays, type DayPart, dayToShowFor, earliestStart, spotKey, spotWords, standsIn, stillTaken, waitSpots } from "../../../src/lib/home/wait-spots";
@@ -30,7 +31,7 @@ import { CalendarBox } from "@/home/calendar-box";
 import { ownTagNow } from "@/lib/date-locale";
 import { useDateLocale, useDirection, useLanguage, useWords } from "@/lib/language";
 import { arrowSigns, slopFrom } from "@/lib/turn-rules";
-import { Button, Notice, TextLink, Tick, Words } from "@/ui/pieces";
+import { Button, Field, Notice, TextLink, Tick, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { WhenField } from "@/ui/when";
 
@@ -40,8 +41,7 @@ const USUAL = { fill: "#bbf7d0", ink: "#14532d" } as const;
 const OWN = { fill: "#dcfce7", ink: "#14532d", line: "#166534" } as const;
 /** Hours for members only are blue (the founder, 14 December 2026), as on the website; a date's own hours keep the dashed edge. */
 const MEMBERS = { fill: "#bfdbfe", ownFill: "#dbeafe", ink: "#1e3a8a", line: "#1e40af" } as const;
-const OFF = { fill: "rgba(120,113,108,0.35)", ink: "#292524" } as const;
-/** What she is taken for (plans/162, part 2): a darker grey than time off, with no words on it, that lets what is under it show through. */
+/** What she is taken for (plans/162, part 2): a grey with no words on it, that lets what is under it show through. */
 const TAKEN = "rgba(68,64,60,0.5)";
 /** About what the landing loses of the screen's height, in points: the bar on top, the day names and the row of tabs. The hours that fit under that stay in sight with the day names. */
 const LAND_AROUND = 220;
@@ -64,7 +64,10 @@ const dayName = (day: string, locale: string | undefined) => plainDay(day).toLoc
 const monthsOf = (days: string[], locale: string | undefined) => [...new Set([days[0], days[days.length - 1]].map((one) => plainDay(one).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" })))].join(" – ");
 
 /** The box of one block, while it is open: what its fields hold. `ref` null is a block that does not exist yet. */
-type BoxState = { day: string; ref: BlockRef | null; from: string; to: string; membersOnly: boolean; scope: "usual" | "date"; weekdays: number[]; pickDay: boolean; problem: string | null; locked: boolean };
+/** (`scope` "weeks": the date and the same weekday of the weeks after it, `weeks` dates in all, as she typed the number; plans/190.) */
+type BoxState = { day: string; ref: BlockRef | null; from: string; to: string; membersOnly: boolean; scope: "usual" | "date" | "weeks"; weeks: string; weekdays: number[]; pickDay: boolean; problem: string | null; locked: boolean };
+/** What "For … weeks" starts with. */
+const WEEKS_AT_FIRST = 3;
 
 /**
  * One edge of a block, for a finger: a strip to drag up and down. While it is dragged the page does not scroll. It
@@ -220,9 +223,6 @@ export function HoursGrid({
   const height = (toHour - fromHour) * HOUR;
   const place = (block: { startMinute: number; endMinute: number }) => ({ top: ((block.startMinute - fromHour * 60) / 60) * HOUR, height: Math.max(((block.endMinute - block.startMinute) / 60) * HOUR - 1, 6) });
   const inSight = (part: DayPart): DayPart => ({ day: part.day, from: Math.max(part.from, fromHour * 60), to: Math.min(part.to, toHour * 60) });
-  const offParts = segmentsOf(moments(grid.off), days, timeZone)
-    .map(inSight)
-    .filter((part) => part.to > part.from);
 
   // ---- The people who wait (plans/162, part 2): which numbers stand out. By the server's clock, carried on by the
   // phone's (a phone whose own clock is wrong still shows the right hours), and read again every minute.
@@ -242,8 +242,6 @@ export function HoursGrid({
       earliest: earliestStart(at, booking.noticeMinutes, timeZone),
       blocksOn: (day) => blocksOn(saved, painted, day).blocks,
       taken: segmentsOf(stillTaken(moments(taken), at), lookDays, timeZone).map(partOf),
-      // (Time off the same way: an end with seconds in it is in the way of the minute it ends in.)
-      off: segmentsOf(stillTaken(moments(grid.off), at), lookDays, timeZone).map(partOf),
     });
   };
   const spots = spotsAt(draft, clock + ahead);
@@ -266,11 +264,25 @@ export function HoursGrid({
 
   /** Whether a change on this day can only be for the date ("date"), only for every week ("usual"), or is hers to choose (null). */
   const fixedScope = (day: string, ref: BlockRef | null): "usual" | "date" | null => (ref?.kind === "date" || ownOn(saved, draft, day) !== null ? "date" : day > last ? "usual" : null);
-  const openBox = (day: string, ref: BlockRef | null, block: Block, pickDay = false, wanted: "usual" | "date" = "usual") => {
+  /**
+   * What the box starts with where the choice is hers, as on the website (plans/190; the founder, 29 December 2026).
+   * New hours are for every week (a pressed number, `wanted`, starts with "only this date"). A block that is there
+   * starts with only that date, so that "Remove" takes one date off. Two blocks still start with every week: one she
+   * added and has not saved yet, and any block on the screen "Invite Sam", where only her usual week counts.
+   */
+  const startScope = (ref: BlockRef | null, wanted?: "usual" | "date"): "usual" | "date" => {
+    if (wanted) return wanted;
+    if (!ref || invite) return "usual";
+    return ref.kind === "usual" && draft.weekly.find((one) => one.key === ref.key)?.id === null ? "usual" : "date";
+  };
+  const openBox = (day: string, ref: BlockRef | null, block: Block, pickDay = false, wanted?: "usual" | "date") => {
     if (disabled) return;
     setDayBox(null);
-    setBox({ day, ref, from: clockField(block.startMinute), to: clockField(block.endMinute), membersOnly: block.membersOnly, scope: fixedScope(day, ref) ?? wanted, weekdays: [weekdayOfDay(day)], pickDay, problem: null, locked: ref !== null && lockedFor(block) });
+    setBox({ day, ref, from: clockField(block.startMinute), to: clockField(block.endMinute), membersOnly: block.membersOnly, scope: fixedScope(day, ref) ?? startScope(ref, wanted), weeks: String(WEEKS_AT_FIRST), weekdays: [weekdayOfDay(day)], pickDay, problem: null, locked: ref !== null && lockedFor(block) });
   };
+  /** How many weeks "For … weeks" can be on the box's date, and the number she typed brought inside that. */
+  const weeksFit = box ? weeksThatFit(box.day, last) : 0;
+  const weeksOf = (typed: string) => Math.min(weeksFit, Math.max(2, Math.round(Number(typed)) || 2));
   const closeBoxes = () => {
     setBox(null);
     setDayBox(null);
@@ -294,7 +306,7 @@ export function HoursGrid({
   })();
   const change = (block: Block | null) => {
     if (!box || disabled) return;
-    const result = applyChange(saved, draft, { day: box.day, ref: box.ref, block, scope: box.scope, ...(box.ref === null && box.scope === "usual" ? { weekdays: box.weekdays } : {}) }, said);
+    const result = applyChange(saved, draft, { day: box.day, ref: box.ref, block, scope: box.scope === "weeks" ? "date" : box.scope, ...(box.scope === "weeks" ? { weeks: weeksOf(box.weeks) } : {}), ...(box.ref === null && box.scope === "usual" ? { weekdays: box.weekdays } : {}) }, said);
     if ("problem" in result) return inBox({ problem: result.problem });
     onDraft(result.draft);
     closeBoxes();
@@ -368,7 +380,7 @@ export function HoursGrid({
       </View>
 
       <View onLayout={(event) => landAt(event.nativeEvent.layout.y)}>
-        {/* The day names: a tap on one opens that day (close the date, or back to her usual week). A date with its own hours says so under its name. */}
+        {/* The day names: a tap on one opens that day (close the date, or back to her usual week). A date with its own hours says so under its name; a date she is closed on says nothing, and its column is empty (plans/190). */}
         <View style={styles.heads}>
           <View style={styles.gutter} />
           {days.map((one) => {
@@ -389,7 +401,7 @@ export function HoursGrid({
                   {dayName(one, locale)}
                 </Text>
                 <Text numberOfLines={1} maxFontSizeMultiplier={GRID_TEXT} style={[styles.headMark, { color: colors.soft }]}>
-                  {own ? (blocks.length === 0 ? words.closedShort : words.ownShort) : " "}
+                  {own && blocks.length > 0 ? words.ownShort : " "}
                 </Text>
               </Pressable>
             );
@@ -409,7 +421,7 @@ export function HoursGrid({
             const { own, blocks } = blocksOn(saved, draft, one);
             const ghost = box && box.ref === null && box.day === one ? boxTimes : null;
             return (
-              <View key={one} style={[styles.column, { height, borderStartColor: colors.line }, own && blocks.length === 0 ? { backgroundColor: colors.notice } : null]}>
+              <View key={one} style={[styles.column, { height, borderStartColor: colors.line }]}>
                 {/* The empty time of the day: a tap makes one hour where it landed. (For a screen reader, "Add hours" under the calendar does the same.) */}
                 <Pressable
                   accessible={false}
@@ -421,11 +433,6 @@ export function HoursGrid({
                 {Array.from({ length: toHour - fromHour }, (_, index) => (
                   <View key={index} pointerEvents="none" style={[styles.hourLine, { top: index * HOUR, backgroundColor: colors.line }]} />
                 ))}
-                {own && blocks.length === 0 ? (
-                  <Text pointerEvents="none" maxFontSizeMultiplier={GRID_TEXT} style={[styles.closed, { color: colors.soft }]}>
-                    {words.closed}
-                  </Text>
-                ) : null}
                 {blocks.map((block) => {
                   const key = refKey(block.ref);
                   const pulled = pull && pull.key === `${one}:${key}` ? pull : null;
@@ -502,7 +509,7 @@ export function HoursGrid({
                         key={`waiting-${hour}`}
                         pointerEvents="none"
                         accessible
-                        accessibilityLabel={spotWords(one, hour, people, standsIn(hour, { blocks, taken: takenParts.filter((part) => part.day === one), off: offParts.filter((part) => part.day === one) }), said)}
+                        accessibilityLabel={spotWords(one, hour, people, standsIn(hour, { blocks, taken: takenParts.filter((part) => part.day === one) }), said)}
                         style={[styles.waiting, { top: (hour - fromHour + 1) * HOUR - 19, borderColor: colors.text, backgroundColor: colors.page }]}
                       >
                         <Text allowFontScaling={false} style={[styles.waitingWords, { color: colors.text }]}>
@@ -511,16 +518,6 @@ export function HoursGrid({
                       </View>
                     ),
                   )}
-                {/* Time off: a grey band over whatever hours lie under it, so she sees why a day is closed. It is changed further down the screen. */}
-                {offParts
-                  .filter((part) => part.day === one)
-                  .map((part, index) => (
-                    <View key={index} pointerEvents="none" style={[styles.off, place({ startMinute: part.from, endMinute: part.to }), { backgroundColor: OFF.fill }]}>
-                      <Text allowFontScaling={false} numberOfLines={1} style={[styles.blockWords, { color: OFF.ink }]}>
-                        {hours.offTitle}
-                      </Text>
-                    </View>
-                  ))}
               </View>
             );
           })}
@@ -532,7 +529,6 @@ export function HoursGrid({
         <Key fill={USUAL.fill} words={words.keyUsual} />
         <Key fill={OWN.fill} line={OWN.line} words={words.onlyMark} />
         {tick || every.some((block) => block.membersOnly) ? <Key fill={MEMBERS.fill} words={hours.membersOnly} /> : null}
-        {offParts.length > 0 ? <Key fill={OFF.fill} words={hours.offTitle} /> : null}
         {taken.length > 0 ? <Key fill={TAKEN} words={words.busy} /> : null}
         {Object.keys(grid.waiting ?? {}).length > 0 ? <Key fill={colors.text} words={words.keyWaiting} round /> : null}
       </View>
@@ -587,6 +583,14 @@ export function HoursGrid({
             {boxFixed === null ? (
               <>
                 <Words>{words.repeat}</Words>
+                {/* A block that is there: only this date stands first and is chosen first, then some weeks, then every week (plans/190). */}
+                {box.ref ? <Tick radio label={onlyWords(box.day, said)} checked={box.scope === "date"} onChange={() => inBox({ scope: "date" })} /> : null}
+                {box.ref && weeksFit >= 2 ? <Tick radio label={forWeeksSaid(weeksOf(box.weeks), said)} checked={box.scope === "weeks"} onChange={() => inBox({ scope: "weeks" })} /> : null}
+                {box.ref && weeksFit >= 2 && box.scope === "weeks" ? (
+                  <View style={styles.weekdays}>
+                    <Field label={words.weeksNumber} keyboardType="number-pad" maxLength={2} value={box.weeks} onChangeText={(weeks) => inBox({ weeks: weeks.replace(/\D/g, "") })} onBlur={() => inBox({ weeks: String(weeksOf(box.weeks)) })} />
+                  </View>
+                ) : null}
                 <Tick radio label={box.ref ? everyWords(weekdayOfDay(box.day), said) : words.everyWeek} checked={box.scope === "usual"} onChange={() => inBox({ scope: "usual" })} />
                 {/* A new block for every week: the same hours on several days in one go, a tick for each day (plans/75-easier-to-use.md, Part 5a). */}
                 {box.ref === null && box.scope === "usual" ? (
@@ -596,7 +600,7 @@ export function HoursGrid({
                     ))}
                   </View>
                 ) : null}
-                <Tick radio label={onlyWords(box.day, said)} checked={box.scope === "date"} onChange={() => inBox({ scope: "date" })} />
+                {box.ref ? null : <Tick radio label={onlyWords(box.day, said)} checked={box.scope === "date"} onChange={() => inBox({ scope: "date" })} />}
               </>
             ) : (
               <Words soft>{boxFixed === "date" ? words.ownNote : words.farNote}</Words>
@@ -680,7 +684,6 @@ const styles = StyleSheet.create({
   hour: { position: "absolute", end: 6, fontSize: 11 },
   column: { flex: 1, borderStartWidth: 1 },
   hourLine: { position: "absolute", start: 0, end: 0, height: 1 },
-  closed: { position: "absolute", start: 2, end: 2, top: 12, textAlign: "center", fontSize: 11 },
   block: { position: "absolute", start: 1, end: 1, borderRadius: 6, paddingHorizontal: 3, overflow: "hidden" },
   lifted: { opacity: 0.7 },
   membersNow: { borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 },
@@ -688,7 +691,6 @@ const styles = StyleSheet.create({
   blockWords: { fontSize: 11, lineHeight: 13 },
   edge: { position: "absolute", start: 0, end: 0, height: EDGE, alignItems: "center", justifyContent: "center" },
   grip: { width: 20, height: 3, borderRadius: 2, backgroundColor: "rgba(22,101,52,0.45)" },
-  off: { position: "absolute", start: 0, end: 0, paddingHorizontal: 3, overflow: "hidden" },
   taken: { position: "absolute", start: 10, end: 1, borderRadius: 4, backgroundColor: TAKEN },
   waiting: { position: "absolute", end: 2, minWidth: 16, height: 16, borderRadius: 8, borderWidth: 1, paddingHorizontal: 3, alignItems: "center", justifyContent: "center" },
   spot: { position: "absolute", end: 2, minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },

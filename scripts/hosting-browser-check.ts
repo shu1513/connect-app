@@ -11,7 +11,7 @@
  *     the host's calendar time zone, and the long lines fit a phone's screen.
  *   - the calendar she sets her hours on (plans/94-available-hours-calendar.md), with a real mouse: "Add hours" without
  *     dragging; a block painted by pressing and dragging, for one date only; a block's edge dragged, for every week;
- *     her time off drawn at her calendar's hours while the browser is in another time zone; a date closed from its
+ *     a block that is there pressed and removed, which takes that date off, or some weeks (plans/190); a date closed from its
  *     name; a link that leads away asking first; the step for her members shown on the same page, refused and then
  *     saved; and on a phone three days and a tap that makes one hour.
  *     (HOURS_PICTURES=/a/folder also writes pictures of the page there, for a look by eye.)
@@ -291,9 +291,6 @@ async function main() {
       await press("[data-hours-save]");
       return there('[data-hours-said="saved"]');
     };
-    // Time off in two weeks, 3 to 5 PM by her calendar's clock: the band must lie there, not where the browser's clock would put it.
-    await db.insert(schema.timeOff).values({ hostId: maria.id, startsAt: momentIn(ZONE, `${inTwoWeeks}T15:00`)!, endsAt: momentIn(ZONE, `${inTwoWeeks}T17:00`)! });
-
     await open(1280, "/host/calendar", "[data-hours-window]");
     const first = await inPage<{ columns: string; days: string; todayBold: boolean; words: string; oldForm: boolean }>(
       `({ columns: document.querySelector("[data-hours-days]").dataset.hoursColumns, days: document.querySelector("[data-hours-days]").dataset.hoursDays, todayBold: document.querySelector('[data-hours-day="${today}"]')?.className.includes("font-bold") ?? false, words: document.body.innerText, oldForm: document.querySelector('form input[name="from"][type="time"]:not(dialog *)') !== null || [...document.querySelectorAll("h2")].some((heading) => ["My weekly hours", "Add hours"].includes(heading.textContent.trim())) })`,
@@ -343,14 +340,14 @@ async function main() {
     check('saved with "Only this date", that date has its own hours: the usual block copied as it is, and the painted one', (await saveAndWait()) && (await ownOf(inAWeek)) === "540-720,840-975" && (await week()) === `${weekday}:540-720`, `${await ownOf(inAWeek)} / ${await week()}`);
     check('the date is marked: "Own hours" under its name, and its blocks say "Only this date"', (await wordsOf(`[data-hours-day="${inAWeek}"]`)).includes(GRID_WORDS.ownShort) && (await wordsOf(`[data-hours-column="${inAWeek}"] [data-hours-block="840-975"]`)).includes(GRID_WORDS.onlyMark) && (await inPage<number>(`document.querySelectorAll('[data-hours-column="${inAWeek}"] [data-hours-kind="date"]').length`)) === 2);
 
-    // Two weeks on: she drags the lower edge of her usual block from noon to 1 PM, for every week. And her time off is drawn where her calendar's clock puts it.
+    // Two weeks on: she drags the lower edge of her usual block from noon to 1 PM. The box of a block that is there starts with only that date (plans/190); she chooses every week.
     await press("[data-hours-after]");
     await there(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-720"]`);
-    check("time off is a band at its hours by her calendar's clock, 3 to 5 PM", await there(`[data-hours-column="${inTwoWeeks}"] [data-hours-off="900-1020"]`), await inPage<string>(`[...document.querySelectorAll("[data-hours-off]")].map((band) => band.parentElement.dataset.hoursColumn + " " + band.dataset.hoursOff).join()`));
     const edge = await boxOf(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-720"] [data-hours-handle="end"]`);
     await dragMouse(edge.left + edge.width / 2, edge.top + edge.height / 2, edge.top + edge.height / 2 + HOUR);
     await there('[data-hours-box="change"]');
-    check("dragging a block's lower edge down an hour opens its box with the new end, for every week", (await valueOf('[data-hours-box] input[name="from"]')) === "09:00" && (await valueOf('[data-hours-box] input[name="to"]')) === "13:00" && (await inPage<boolean>(`document.querySelector('[data-hours-box] input[name="scope"][value="usual"]').checked`)) && (await wordsOf("[data-hours-box]")).includes(`Every ${weekdayName(weekday)}`), `${await valueOf('[data-hours-box] input[name="from"]')} to ${await valueOf('[data-hours-box] input[name="to"]')}`);
+    check("dragging a block's lower edge down an hour opens its box with the new end, for that date only unless she chooses every week", (await valueOf('[data-hours-box] input[name="from"]')) === "09:00" && (await valueOf('[data-hours-box] input[name="to"]')) === "13:00" && (await inPage<boolean>(`document.querySelector('[data-hours-box] input[name="scope"][value="date"]').checked`)) && (await wordsOf("[data-hours-box]")).includes(`Every ${weekdayName(weekday)}`), `${await valueOf('[data-hours-box] input[name="from"]')} to ${await valueOf('[data-hours-box] input[name="to"]')}`);
+    await press('[data-hours-box] input[name="scope"][value="usual"]');
     await press("[data-hours-done]");
     await there("[data-hours-unsaved]");
     check("saved, every week is 9 to 1; the date with its own hours is not reached by it", (await saveAndWait()) && (await week()) === `${weekday}:540-780` && (await ownOf(inAWeek)) === "540-720,840-975", `${await week()} / ${await ownOf(inAWeek)}`);
@@ -359,7 +356,7 @@ async function main() {
     await press(`[data-hours-day="${inTwoWeeks}"]`);
     await there("[data-hours-day-box]");
     await press("[data-hours-close-date]");
-    check('"Close this date" on a day\'s name closes that date, not saved yet', (await there(`[data-hours-column="${inTwoWeeks}"][data-hours-own="closed"]`)) && (await wordsOf(`[data-hours-column="${inTwoWeeks}"]`)).includes(GRID_WORDS.closed) && (await ownOf(inTwoWeeks)) === null);
+    check('"Close this date" on a day\'s name closes that date, not saved yet', (await there(`[data-hours-column="${inTwoWeeks}"][data-hours-own="closed"]`)) && !/closed/i.test(await wordsOf(`[data-hours-column="${inTwoWeeks}"]`)) && (await ownOf(inTwoWeeks)) === null);
     asked.length = 0;
     await press('a[href="/host"]');
     await pause(400);
@@ -371,10 +368,45 @@ async function main() {
     await press("[data-hours-undo]");
     check('"Cancel" puts everything back as it is saved', (await gone("[data-hours-unsaved]")) && (await there(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-780"]`)));
 
+    // Time off is taken on the calendar (plans/190-time-off-on-the-calendar.md): a block that is there opens its box with "Only <date>" chosen, and "Remove" takes the hours off that date alone.
+    const inThreeWeeks = addDays(today, 21);
+    const inFourWeeks = addDays(today, 28);
+    const inFiveWeeks = addDays(today, 35);
+    await press(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-780"] button`);
+    await there('[data-hours-box="change"]');
+    const choices = await inPage<string>(`[...document.querySelectorAll('[data-hours-box] input[name="scope"]')].map((one) => one.value + (one.checked ? "*" : "")).join()`);
+    check('a pressed block opens its box with "Only" that date chosen first, then "For 3 weeks", then every week', choices === "date*,weeks,usual" && (await valueOf('[data-hours-box] input[name="weeks"]')) === "3" && (await wordsOf("[data-hours-weeks]")).replace(/\s/g, "") === "Forweeks", `${choices} / ${await valueOf('[data-hours-box] input[name="weeks"]')} / ${await wordsOf("[data-hours-weeks]")}`);
+    await press("[data-hours-remove]");
+    await there("[data-hours-unsaved]");
+    const offDay = await inPage<{ own: string | null; words: string; blocks: number; plain: boolean; head: string }>(
+      `(() => { const column = document.querySelector('[data-hours-column="${inTwoWeeks}"]'); const beside = document.querySelector('[data-hours-column="${addDays(inTwoWeeks, 1)}"]') ?? document.querySelector('[data-hours-column="${addDays(inTwoWeeks, -1)}"]'); return { own: column.dataset.hoursOwn ?? null, words: column.textContent.trim(), blocks: column.querySelectorAll("[data-hours-block]").length, plain: getComputedStyle(column).backgroundColor === getComputedStyle(beside).backgroundColor, head: document.querySelector('[data-hours-day="${inTwoWeeks}"]').textContent.trim() }; })()`,
+    );
+    check("Remove takes the hours off that date alone: its column is empty like any other, with no grey, no word on it and nothing under its name", offDay.own === "closed" && offDay.blocks === 0 && offDay.plain && !/closed|own hours/i.test(`${offDay.words} ${offDay.head}`), JSON.stringify(offDay));
+    check("saved, that date has its own hours, which are none, and her usual week is as it was", (await saveAndWait()) && (await ownOf(inTwoWeeks)) === "" && (await week()) === `${weekday}:540-780`, `${await ownOf(inTwoWeeks)} / ${await week()}`);
+    // "For 2 weeks", a week further on: that date and the same day a week later, and no further.
+    await press("[data-hours-after]");
+    await there(`[data-hours-column="${inThreeWeeks}"] [data-hours-block="540-780"]`);
+    await press(`[data-hours-column="${inThreeWeeks}"] [data-hours-block="540-780"] button`);
+    await there('[data-hours-box="change"]');
+    await press('[data-hours-box] input[name="scope"][value="weeks"]');
+    await fill('[data-hours-box] input[name="weeks"]', "2");
+    await press("[data-hours-remove]");
+    await there("[data-hours-unsaved]");
+    check('"For 2 weeks" and Remove take the hours off that date and the same day a week later, and no further', (await saveAndWait()) && (await ownOf(inThreeWeeks)) === "" && (await ownOf(inFourWeeks)) === "" && (await ownOf(inFiveWeeks)) === null && (await week()) === `${weekday}:540-780`, `${await ownOf(inThreeWeeks)} / ${await ownOf(inFourWeeks)} / ${await ownOf(inFiveWeeks)} / ${await week()}`);
+    // The first date is put back to her usual week from its name, as before.
+    await press("[data-hours-before]");
+    await there(`[data-hours-day="${inTwoWeeks}"]`);
+    await press(`[data-hours-day="${inTwoWeeks}"]`);
+    await there("[data-hours-day-box]");
+    await press("[data-hours-usual]");
+    await there("[data-hours-unsaved]");
+    check("a date taken off is put back to her usual week from its name", (await saveAndWait()) && (await ownOf(inTwoWeeks)) === null && (await there(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-780"]`)), `${await ownOf(inTwoWeeks)}`);
+
     // A member with 2 hours a month. Removing her only hours would leave him no room: the step is shown, and nothing is saved before she chooses.
     const [member] = await db.insert(schema.memberships).values({ hostId: maria.id, customerId: newer.id, status: "active", ownMinutes: 120, since: new Date() }).returning();
     await press(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-780"] button`);
     await there('[data-hours-box="change"]');
+    await press('[data-hours-box] input[name="scope"][value="usual"]');
     await press("[data-hours-remove]");
     await there("[data-hours-unsaved]");
     await press("[data-hours-save]");

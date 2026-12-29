@@ -8,7 +8,7 @@
  * stand in place of the usual week on that date.
  */
 // (From this folder, which the phone app's bundler reads: never from a file outside it. See mobile/metro.config.js.)
-import { weekdayOf } from "./calendar";
+import { addDays, weekdayOf } from "./calendar";
 import { plainDaySaid, weekdaySaid } from "./day-names";
 import { GRID_ENGLISH, type GridSaid, overlapWords, tooManyWords } from "./hours-grid-words";
 import { ENGLISH, type Language } from "./languages";
@@ -99,6 +99,18 @@ export function lastOwnDay(today: string): string {
   return next.endsWith("-02-29") ? `${next.slice(0, 4)}-02-28` : next;
 }
 
+/**
+ * How many weeks "For … weeks" can be on a date (plans/190-time-off-on-the-calendar.md): the date itself is the
+ * first, and each later one is the same weekday a week on, up to the last date that can have its own hours.
+ */
+export function weeksThatFit(day: string, last: string): number {
+  let weeks = 0;
+  for (let on = day; on <= last && weeks < MOST_WEEKS; on = addDays(on, 7)) weeks++;
+  return weeks;
+}
+/** A year of weeks, and the one more a year can begin. */
+const MOST_WEEKS = 53;
+
 const plain = (block: Block): Block => ({ startMinute: block.startMinute, endMinute: block.endMinute, membersOnly: block.membersOnly });
 const inOrder = <B extends Block>(blocks: B[]): B[] => [...blocks].sort((a, b) => a.startMinute - b.startMinute || a.endMinute - b.endMinute);
 const same = (a: Block, b: Block) => a.startMinute === b.startMinute && a.endMinute === b.endMinute && a.membersOnly === b.membersOnly;
@@ -161,11 +173,18 @@ function withDate(saved: SavedHours, draft: Draft, day: string, list: Block[] | 
  * usual blocks are copied exactly as they are), and the change is made in that list. A block of a date's own list is
  * always changed in that list.
  *
+ * `weeks` (plans/190-time-off-on-the-calendar.md): with `scope` "date", a block that is there is changed or removed
+ * on `day` and on the same weekday of the weeks after it, that many dates in all ("For 3 weeks"). Each date gets its
+ * own hours, as one date does. On a later date, a change is made to the block with the same hours as the one she
+ * pressed, and a removal takes off whatever hours of the same kind (for everyone, or for members) lie in the pressed
+ * block's time; a later date with no such hours is left as it is. If the change is wrong on any of the dates, none
+ * is changed.
+ *
  * Answers with the new draft, or with what is wrong in words; then the draft is as it was. `said`: the calendar's
  * sentences as the reader gets them (./hours-grid-words.ts), so that what is wrong is said in her language; English
  * when none is handed in.
  */
-export function applyChange(saved: SavedHours, draft: Draft, change: { day: string; ref: BlockRef | null; block: Block | null; scope: "usual" | "date"; weekdays?: number[] }, said: GridSaid = GRID_ENGLISH): { draft: Draft } | { problem: string } {
+export function applyChange(saved: SavedHours, draft: Draft, change: { day: string; ref: BlockRef | null; block: Block | null; scope: "usual" | "date"; weekdays?: number[]; weeks?: number }, said: GridSaid = GRID_ENGLISH): { draft: Draft } | { problem: string } {
   const { day, ref, block } = change;
   if (block && block.endMinute <= block.startMinute) return { problem: said.words.endAfterStart };
   if (change.scope === "usual" && ref?.kind !== "date") {
@@ -190,18 +209,37 @@ export function applyChange(saved: SavedHours, draft: Draft, change: { day: stri
     return { draft: { ...draft, weekly, made } };
   }
   // The date's own list: from what the day shows now.
-  const shown = blocksOn(saved, draft, day).blocks;
-  const at = ref ? shown.findIndex((one) => (ref.kind === "usual" ? one.ref.kind === "usual" && one.ref.key === ref.key : one.ref.kind === "date" && one.ref.index === ref.index)) : -1;
-  if (ref && at < 0) return { draft };
-  const list = shown.map(plain);
-  if (!ref) {
-    if (!block) return { draft };
-    list.push(plain(block));
-  } else if (block) list[at] = plain(block);
-  else list.splice(at, 1);
-  const problem = problemOf(list, { day }, said);
-  if (problem) return { problem };
-  return { draft: withDate(saved, draft, day, inOrder(list)) };
+  const first = blocksOn(saved, draft, day).blocks;
+  const at = ref ? first.findIndex((one) => (ref.kind === "usual" ? one.ref.kind === "usual" && one.ref.key === ref.key : one.ref.kind === "date" && one.ref.index === ref.index)) : -1;
+  if (ref ? at < 0 : !block) return { draft };
+  // The block she pressed, as it was: on the dates after the first, the block with these hours is the one meant.
+  const pressed = at < 0 ? null : plain(first[at]);
+  const weeks = pressed && Number.isInteger(change.weeks) ? Math.min(MOST_WEEKS, Math.max(1, change.weeks ?? 1)) : 1;
+  let next = draft;
+  for (let week = 0, on = day; week < weeks; week++, on = addDays(on, 7)) {
+    const shown = week === 0 ? first : blocksOn(saved, next, on).blocks;
+    const list = shown.map(plain);
+    if (week === 0 || !pressed) {
+      if (at < 0) list.push(plain(block!));
+      else if (block) list[at] = plain(block);
+      else list.splice(at, 1);
+    } else if (block) {
+      // Changed: the block with exactly the pressed block's hours. A later date without it is left as it is.
+      const index = list.findIndex((one) => same(one, pressed));
+      if (index < 0) continue;
+      list[index] = plain(block);
+    } else {
+      // Taken off: whatever hours of the same kind lie in the pressed block's time. (A date with its own hours of
+      // 3 to 6 PM is not left open when she takes 3 to 5 PM off for some weeks.)
+      const left = list.filter((one) => one.membersOnly !== pressed.membersOnly || one.endMinute <= pressed.startMinute || one.startMinute >= pressed.endMinute);
+      if (left.length === list.length) continue;
+      list.splice(0, list.length, ...left);
+    }
+    const problem = problemOf(list, { day: on }, said);
+    if (problem) return { problem };
+    next = withDate(saved, next, on, inOrder(list));
+  }
+  return { draft: next };
 }
 
 /** A date closed: its own hours are none. (On a day she is usually closed anyway, that is her usual week.) */

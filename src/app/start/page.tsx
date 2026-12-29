@@ -291,7 +291,7 @@ export default async function StartPage(props: PageProps<"/start">) {
   } else if (screen === "hours") {
     const calendar = await calendarOf(user.id, user.timeZone);
     const now = new Date();
-    const { hours, off } = await hoursAndTimeOff(user.id, now);
+    const { hours } = await hoursAndTimeOff(user.id, now);
     const today = todayIn(calendar.timeZone, now);
     const ownDays = await ownDaysOf(db, user.id);
     const keepWeek = await keepWeekFor(user.id, now);
@@ -311,7 +311,6 @@ export default async function StartPage(props: PageProps<"/start">) {
           today={today}
           weekly={hours.map((h) => ({ id: h.id, weekday: h.weekday, startMinute: h.startMinute, endMinute: h.endMinute, membersOnly: h.membersOnly }))}
           dates={ownDays.filter((date) => date.day >= addDays(today, -7))}
-          off={off.map((t) => ({ startsAt: t.startsAt.toISOString(), endsAt: t.endsAt.toISOString() }))}
           // As on the hours page: a host who comes back here later may have hours for members, and people waiting for an opening.
           forMembers={await mayKeepMemberHours(user.id)}
           startMembers={false}

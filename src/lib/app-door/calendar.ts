@@ -23,7 +23,6 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ownBookingsTakingTime } from "@/lib/booking/bookings";
 import {
-  addTimeOff,
   addWeeklyHoursOnDays,
   CalendarError,
   calendarOf,
@@ -33,7 +32,6 @@ import {
   inZone,
   mayKeepMemberHours,
   previewWeeklyHoursChange,
-  removeTimeOff,
   saveCalendarChoices,
   saveHours,
   type HoursChange,
@@ -55,7 +53,7 @@ import { isCalendarZone, todayIn } from "@/lib/booking/slots";
 import { weekdaySaid } from "@/lib/home/day-names";
 import { notesWithSaid } from "@/lib/home/person-words";
 import { weekdayOfDay } from "@/lib/home/hours-draft";
-import { hoursAddedSaid, hoursLineSaid, offLineSaid, ownLineSaid, zoneLineSaid } from "@/lib/home/hours-words";
+import { hoursAddedSaid, hoursLineSaid, ownLineSaid, zoneLineSaid } from "@/lib/home/hours-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { lengthSaid, noticeSaid } from "@/lib/home/length-words";
 import { weeksSaid } from "@/lib/home/time-words";
@@ -121,7 +119,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
   const [saved] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, person.id));
   const calendar = saved ?? { timeZone: person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York", lengths: DEFAULT_LENGTHS.join(","), noticeMinutes: SHORTEST_NOTICE_MINUTES, horizonWeeks: 4, breakMinutes: 5 };
   // (Her own bookings are read with the break shown here, also when she has no calendar row yet.)
-  const [{ hours, off }, own, keepsMemberHours, keepFor, keptTimes, anyHours, ownDays, keepWeek] = await Promise.all([hoursAndTimeOff(person.id, now), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id), peopleToKeepFor(person.id, now), keptTimesOfHost(person.id, now), hasHours(person.id, now), ownDaysOf(db, person.id), keepWeekFor(person.id, now)]);
+  const [{ hours }, own, keepsMemberHours, keepFor, keptTimes, anyHours, ownDays, keepWeek] = await Promise.all([hoursAndTimeOff(person.id, now), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id), peopleToKeepFor(person.id, now), keptTimesOfHost(person.id, now), hasHours(person.id, now), ownDaysOf(db, person.id), keepWeekFor(person.id, now)]);
   const full = mayTouchMembers(position);
   const readLengthsSaved = readLengths(calendar.lengths);
   const lengths = readLengthsSaved.length > 0 ? readLengthsSaved : DEFAULT_LENGTHS;
@@ -168,7 +166,6 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
       today,
       weekly: hours.map((one) => ({ id: one.id, weekday: one.weekday, startMinute: one.startMinute, endMinute: one.endMinute, membersOnly: one.membersOnly })),
       dates: ownDays.filter((date) => date.day >= today).map((date) => ({ day: date.day, hours: date.hours.map((block) => ({ startMinute: block.startMinute, endMinute: block.endMinute, membersOnly: block.membersOnly === true })) })),
-      off: off.map((one) => ({ startsAt: one.startsAt.toISOString(), endsAt: one.endsAt.toISOString() })),
       membersLocked: full ? null : touchesMembers,
       waiting,
       // For the numbers that stand out (plans/162, part 2): the same clock, notice and weeks ahead the website's page works with.
@@ -183,12 +180,6 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
             list: own.map((one) => ({ bookingId: one.bookingId, words: ownLineSaid(said, one, language, written) })),
           }
         : null,
-    off: {
-      title: said.offTitle,
-      words: "",
-      list: off.map((one) => ({ id: one.id, words: offLineSaid(said, one, language, written) })),
-      labels: { from: said.from, to: said.to, add: said.addOff, remove: said.remove },
-    },
     kept: {
       title: keptSaid.title,
       // (No sentence under the heading since 25 December 2026, the founder. An installed app still expects the part, so it is sent empty; the new app shows nothing for an empty one.)
@@ -269,20 +260,6 @@ export async function saveChoicesFor(person: Host, sent: Record<string, unknown>
   }
   await saveCalendarChoices(person.id, { timeZone, lengths, noticeMinutes, horizonWeeks, breakMinutes });
   return words(language, "hours-terms").choicesSaved;
-}
-
-/** Time off, from and to as "2026-12-24T09:00", read in her calendar's time zone as the website's form is. */
-export async function addOffFor(person: Host, sent: Record<string, unknown>, now: Date, language: Language = ENGLISH): Promise<string> {
-  if (!text(sent.from) || !text(sent.to)) throw new CalendarError(NO.needsAll);
-  const calendar = await calendarOf(person.id, person.timeZone);
-  await addTimeOff(person.id, calendar.timeZone, { from: sent.from, to: sent.to }, now);
-  return words(language, "hours-terms").offAdded;
-}
-
-export async function removeOffFor(person: Host, sent: Record<string, unknown>, language: Language = ENGLISH): Promise<string> {
-  if (!text(sent.id)) throw new CalendarError(NO.needsAll);
-  await removeTimeOff(person.id, sent.id);
-  return words(language, "hours").offRemoved;
 }
 
 /**

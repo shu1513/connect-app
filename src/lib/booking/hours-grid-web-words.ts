@@ -21,7 +21,7 @@ import { ZONE_WORDS } from "@/lib/home/zone-list";
 import { HOURS_TERMS } from "./hours-terms";
 
 /** The labels the calendar says from the area "hours", where the page "Available hours" says them too. */
-export type HoursGridLabels = Pick<HoursWords, "membersOnly" | "change" | "day" | "from" | "to" | "addHours" | "midnight" | "offTitle" | "hoursLine">;
+export type HoursGridLabels = Pick<HoursWords, "membersOnly" | "change" | "day" | "from" | "to" | "addHours" | "midnight" | "hoursLine">;
 
 /**
  * What the website's calendar is handed by the page that draws it: the calendar runs in the browser, which holds

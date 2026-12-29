@@ -24,7 +24,7 @@ import { ZoneList } from "@/ui/zone-list";
 import { shape, type, useColors } from "@/ui/theme";
 
 // What this screen says by itself is the area "hours" in the phone's language (plans/171, part 3, piece 3l); every
-// other sentence of her hours, time off and choices is the server's, which answers in that language.
+// other sentence of her hours and choices is the server's, which answers in that language.
 
 /**
  * The name a screen reader says for the link that changes a choice, with the choice's label in brackets. English has
@@ -120,7 +120,7 @@ const lengthStyles = StyleSheet.create({
 });
 
 /**
- * A host's calendar (plans/45-phone-apps/15-a-hosts-hours.md): her hours, time off, and her
+ * A host's calendar (plans/45-phone-apps/15-a-hosts-hours.md): her hours and her
  * choices, as on the website's page "Available hours", on the same functions.
  *
  * Her hours are set on a calendar she paints on (plans/94-available-hours-calendar.md, part 3;
@@ -165,7 +165,6 @@ export default function HostCalendarScreen() {
   const [pulling, setPulling] = useState(false);
   /** What she painted on the calendar of hours and has not saved, with the name of the saved hours it was painted on: once the server holds other hours, it is gone. */
   const [held, setHeld] = useState<{ stamp: string; draft: Draft; changed: boolean } | null>(null);
-  const [off, setOff] = useState({ from: "", to: "" });
   /** What the part "A time for one person" says by itself, around what the server sends (plans/171, part 3, piece 3n): the area "kept-time", and two small words of the app's own (`app`). */
   const keptSaid = useWords("kept-time");
   /** A time kept for one person: who (the server's choice, as it came), when, and how long (null: the length the server starts with). */
@@ -522,20 +521,6 @@ export default function HostCalendarScreen() {
           ))}
         </Card>
       ) : null}
-
-      <Card>
-        <Heading>{page.off.title}</Heading>
-        {page.off.words ? <Words soft>{page.off.words}</Words> : null}
-        {page.off.list.map((one) => (
-          <Card key={one.id}>
-            <Words>{one.words}</Words>
-            {off_ ? null : <TextLink label={say(mine.app.removeNamed, { what: one.words }, language)} onPress={() => void step(`off:${one.id}`, "off-remove", { id: one.id })} />}
-          </Card>
-        ))}
-        <WhenField label={page.off.labels.from} kind="moment" value={off.from} onChange={(from) => setOff({ ...off, from })} disabled={off_} />
-        <WhenField label={page.off.labels.to} kind="moment" value={off.to} onChange={(to) => setOff({ ...off, to })} disabled={off_} />
-        <Button label={page.off.labels.add} busy={busy === "off"} disabled={off_} onPress={() => void step("off", "off", off, () => setOff({ from: "", to: "" }))} />
-      </Card>
 
       <Card>
         <Heading>{page.kept.title}</Heading>

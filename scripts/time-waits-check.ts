@@ -325,7 +325,7 @@ async function main() {
     const soonest = earliestStart(at(0), 10, LA);
     // Every Thursday she can still be booked on, at 4 PM, and nothing else.
     const thursdays = lookDays.filter((day) => weekdayOfDay(day) === 4 && (day > soonest.day || (day === soonest.day && soonest.minute <= 16 * 60))).map((day) => `${day}:16`);
-    const spots = waitSpots({ waiting: await numbers(), days: lookDays, earliest: soonest, blocksOn: (day) => raeHours.filter((one) => one.weekday === weekdayOfDay(day)), taken: [], off: [] });
+    const spots = waitSpots({ waiting: await numbers(), days: lookDays, earliest: soonest, blocksOn: (day) => raeHours.filter((one) => one.weekday === weekdayOfDay(day)), taken: [] });
     check("of those, the number that stands out is on an hour she can still open: Thursday 4 PM, not the Wednesday hour she offers already", raeHours.length === 1 && thursdays.length > 0 && JSON.stringify([...spots.filled].sort()) === JSON.stringify([...thursdays].sort()) && spots.first !== null && `${spots.first.day}:${spots.first.hour}` === thursdays[0], JSON.stringify([...spots.filled]));
     await db.insert(schema.blocks).values({ blockerId: rae.id, blockedId: uma.id });
     check("someone she blocks is still counted, so the numbers do not tell her whose hours were whose", (await N.waitingCountOf(rae.id)) === 3 && (await numbers())[WED_2] === 3);

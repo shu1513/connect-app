@@ -56,12 +56,6 @@ export const HOURS_WORDS = {
   ownRequest: "<when>{from} to {to}</when>: your request to {host}, waiting for an answer. You can be booked again from {again}.",
   ownCall: "<when>{from} to {to}</when>: your call with {host}. You can be booked again from {again}.",
 
-  /** The heading of the part, and the words on the grey band of a time off on the calendar she paints on, with its look in the key. */
-  offTitle: "Time off",
-  /** One time off in the list: when it starts and when it ends, two dated moments. */
-  offLine: "{from} to {to}",
-  addOff: "Add time off",
-
   choicesTitle: "My choices",
   zoneLabel: "Calendar time zone",
   /**
@@ -87,7 +81,6 @@ export const HOURS_WORDS = {
   /** The same for several days at once (plans/75-easier-to-use.md, Part 5a). `{days}`: "Monday, Wednesday and Friday". */
   hoursAddedOn: "Those hours were added on {days}.",
   hoursAddedOnMembers: "Those hours were added on {days}, for your members only.",
-  offRemoved: "That time off was removed.",
 
   /** Said at the top of the apps' screen to a host whose account is paused: she can read her hours and change none. */
   paused: "Your account is paused, so your calendar cannot be changed at the moment.",
@@ -101,8 +94,6 @@ export const HOURS_WORDS = {
     change: "Change",
     /** What a screen reader says for "Change": it names what is changed. `{what}` is the choice's label. */
     changeNamed: "Change ({what})",
-    /** The link under one time off. `{what}`: its two moments. */
-    removeNamed: "Remove ({what})",
     notSaved: "Not saved yet.",
     // The two answers to the question asked when she leaves with hours that are not saved.
     stay: "Stay",
@@ -164,10 +155,4 @@ export function ownLineParts(words: Pick<HoursWords, "ownRequest" | "ownCall">, 
 /** The same line as plain words, as the phone apps are sent it. */
 export function ownLineSaid(words: Pick<HoursWords, "ownRequest" | "ownCall">, own: OwnBooking, language: Language, written: (moment: Date, language: Language) => string): string {
   return ownLineParts(words, own, language, written).map((part) => (typeof part === "string" ? part : part.link)).join("");
-}
-
-/** One time off: "Sat, Dec 12, 2026, 9:00 AM to Sun, Dec 13, 2026, 9:00 AM". `written`: as for `ownLineParts`. */
-export function offLineSaid(words: Pick<HoursWords, "offLine">, off: { startsAt: Date; endsAt: Date }, language: Language, written: (moment: Date, language: Language) => string): string {
-  const into = sentenceLanguage(words.offLine, HOURS_WORDS.offLine, language);
-  return say(words.offLine, { from: written(off.startsAt, into), to: written(off.endsAt, into) }, language);
 }

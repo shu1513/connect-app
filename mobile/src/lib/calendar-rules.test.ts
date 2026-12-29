@@ -22,11 +22,9 @@ const calendar: AppCalendar = {
     today: "2026-12-07",
     weekly: [{ id: "h1", weekday: 1, startMinute: 1080, endMinute: 1260, membersOnly: false }],
     dates: [{ day: "2026-12-14", hours: [] }],
-    off: [{ startsAt: "2026-12-24T08:00:00.000Z", endsAt: "2026-12-26T08:00:00.000Z" }],
     membersLocked: null,
   },
   own: null,
-  off: { title: "Time off", words: "A holiday.", list: [], labels: { from: "From", to: "To", add: "Add time off", remove: "Remove" } },
   kept: {
     title: "A time set aside for one person",
     words: "",
@@ -76,7 +74,7 @@ describe("her call lengths, typed (plans/146-three-typed-call-lengths.md)", () =
       expect([key, isCalendar({ ...typed, choices: { ...typed.choices, lengths: { ...typed.choices.lengths, [key]: value } } })]).toEqual([key, false]);
     }
     // The grey sentences under the headings are sent empty since 18 December 2026: the answer is still taken.
-    expect(isCalendar({ ...typed, own: null, off: { ...typed.off, words: "" }, choices: { ...typed.choices, zone: { ...typed.choices.zone, hint: "" }, notice: { ...typed.choices.notice, hint: "" }, break: { ...typed.choices.break, hint: "" } } })).toBe(true);
+    expect(isCalendar({ ...typed, own: null, choices: { ...typed.choices, zone: { ...typed.choices.zone, hint: "" }, notice: { ...typed.choices.notice, hint: "" }, break: { ...typed.choices.break, hint: "" } } })).toBe(true);
     // A server from before sends none of them: the two lists are shown.
     expect(isCalendar(calendar)).toBe(true);
     expect(lengthRowsOf(calendar as never)).toBeNull();
@@ -143,9 +141,8 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
     expect(isCalendar(withWeek({ waiting: { "38": 3, "0": 1, "167": 2 }, booking: { now: "2026-12-22T20:00:00.000Z", noticeMinutes: 10, horizonWeeks: 4 } }))).toBe(true);
     // An older server with numbers and nothing to work them out with: taken, and the app lets no number stand out.
     expect(isCalendar(withGrid({ waiting: { "38": 3 } }))).toBe(true);
-    // A stretch the calendar could not draw (no moment, or an end before its start) is not taken, in her time off or in what she is taken for.
+    // A stretch the calendar could not draw (no moment, or an end before its start) is not taken, in what she is taken for.
     for (const stretch of [{ startsAt: "soon", endsAt: "later" }, { startsAt: "2026-12-10T14:00:00.000Z", endsAt: "2026-12-10T13:00:00.000Z" }]) {
-      expect(isCalendar(withGrid({ off: [stretch] }))).toBe(false);
       expect(isCalendar({ ...calendar, kept: { ...calendar.kept, week: { ...week, taken: [stretch] } } })).toBe(false);
     }
     // The numbers that stand out need what she is taken for: the one without the other is not taken.
@@ -163,13 +160,11 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
       { ...calendar, hours: { ...calendar.hours, days: ["Monday"] } },
       { ...calendar, hours: { ...calendar.hours, list: [{ ...calendar.hours.list[0], weekday: "1" }] } },
       { ...calendar, hours: { ...calendar.hours, labels: { ...calendar.hours.labels, remove: undefined } } },
-      { ...calendar, off: { ...calendar.off, list: [{ id: 1, words: "x" }] } },
       { ...calendar, own: { title: "x" } },
       { ...calendar, grid: undefined },
       { ...calendar, grid: { ...calendar.grid, today: 7 } },
       { ...calendar, grid: { ...calendar.grid, weekly: [{ ...calendar.grid.weekly[0], startMinute: "1080" }] } },
       { ...calendar, grid: { ...calendar.grid, dates: [{ day: "2026-12-14", hours: null }] } },
-      { ...calendar, grid: { ...calendar.grid, off: [{ startsAt: "2026-12-24T08:00:00.000Z" }] } },
       { ...calendar, kept: undefined },
       { ...calendar, kept: { ...calendar.kept, people: [{ key: 1, name: "Ben" }] } },
       { ...calendar, kept: { ...calendar.kept, list: [{ id: "t1" }] } },
@@ -236,8 +231,10 @@ describe("the calendar's answer, as the app checks it before it shows it", () =>
 
   it("her hours are read as the calendar's rules read them, and named so that a save is noticed", () => {
     expect(savedHoursOf(calendar.grid)).toEqual({ weekly: calendar.grid.weekly, dates: { "2026-12-14": [] } });
-    // The same hours sent again are the same thing; other hours are not; time off is no part of it.
-    expect(hoursStamp({ ...calendar.grid, off: [] })).toBe(hoursStamp(calendar.grid));
+    // The same hours sent again are the same thing; other hours are not; what is locked is no part of it.
+    expect(hoursStamp({ ...calendar.grid, membersLocked: "x" })).toBe(hoursStamp(calendar.grid));
+    // (A server from before plans/190 still sends her time off: the answer is taken, and the part is not read.)
+    expect(isCalendar({ ...calendar, grid: { ...calendar.grid, off: [] }, off: { title: "Time off", words: "", list: [], labels: { from: "From", to: "To", add: "Add time off", remove: "Remove" } } })).toBe(true);
     expect(hoursStamp({ ...calendar.grid, dates: [] })).not.toBe(hoursStamp(calendar.grid));
     expect(hoursStamp(undefined)).toBe("");
   });

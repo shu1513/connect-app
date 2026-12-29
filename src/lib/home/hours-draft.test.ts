@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyChange, backToUsual, edgeDragged, blocksOn, clockField, clockWords, dayLong, type Draft, isChanged, lastOwnDay, minutesOfField, ownOn, type SavedHours, setOf, snapped, startDraft, tappedBlock, weekdayOfDay } from "./hours-draft";
+import { applyChange, backToUsual, edgeDragged, blocksOn, clockField, clockWords, dayLong, type Draft, isChanged, lastOwnDay, minutesOfField, ownOn, type SavedHours, setOf, snapped, startDraft, tappedBlock, weekdayOfDay, weeksThatFit } from "./hours-draft";
 import { blockWords, everyWords, onlyWords } from "./hours-grid-words";
 
 // Anna: 9 to noon every Monday, and 2 to 5 PM every Wednesday. Monday, December 21, 2026 is a Monday.
@@ -176,5 +176,98 @@ describe("the calendar a host paints her hours on (plans/94)", () => {
     const removed = changed(anna, start, { day: "2026-12-21", ref: { kind: "usual", key: MONDAY }, block: null, scope: "usual" });
     const moved = changed(anna, removed, { day: "2026-12-22", ref: null, block: block(540, 720), scope: "usual" });
     expect(setOf(anna, moved)).toEqual({ remove: [MONDAY], add: [{ weekday: 2, ...block(540, 720) }], dates: [] });
+  });
+});
+
+describe("time off taken on the calendar (plans/190)", () => {
+  // Maya: 3 to 5 PM and 7 to 9 PM every Friday. January 1, 2027 is a Friday.
+  const AFTERNOON = "00000000-0000-4000-8000-000000000051";
+  const EVENING = "00000000-0000-4000-8000-000000000052";
+  const weekly = [
+    { id: AFTERNOON, weekday: 5, startMinute: 900, endMinute: 1020, membersOnly: false },
+    { id: EVENING, weekday: 5, startMinute: 1140, endMinute: 1260, membersOnly: false },
+  ];
+  const maya: SavedHours = { weekly, dates: {} };
+  const pressed = { kind: "usual", key: AFTERNOON } as const;
+
+  it('"Remove" for only that date takes the block off on that date and on no other', () => {
+    const draft = changed(maya, startDraft(maya), { day: "2027-01-01", ref: pressed, block: null, scope: "date" });
+    expect(times(maya, draft, "2027-01-01")).toEqual(["1140-1260"]);
+    expect(times(maya, draft, "2027-01-08")).toEqual(["900-1020", "1140-1260"]);
+    expect(setOf(maya, draft)).toEqual({ remove: [], add: [], dates: [{ day: "2027-01-01", hours: [block(1140, 1260)] }] });
+  });
+
+  it('"For 3 weeks" takes it off on that date and the two Fridays after, and her usual week stays', () => {
+    const draft = changed(maya, startDraft(maya), { day: "2027-01-01", ref: pressed, block: null, scope: "date", weeks: 3 });
+    for (const day of ["2027-01-01", "2027-01-08", "2027-01-15"]) expect(times(maya, draft, day)).toEqual(["1140-1260"]);
+    expect(times(maya, draft, "2026-12-25")).toEqual(["900-1020", "1140-1260"]);
+    expect(times(maya, draft, "2027-01-22")).toEqual(["900-1020", "1140-1260"]);
+    const set = setOf(maya, draft);
+    expect(set.remove).toEqual([]);
+    expect(set.add).toEqual([]);
+    expect(set.dates.map((date) => date.day)).toEqual(["2027-01-01", "2027-01-08", "2027-01-15"]);
+  });
+
+  it('"Done" for 3 weeks changes the block on the three dates', () => {
+    const draft = changed(maya, startDraft(maya), { day: "2027-01-01", ref: pressed, block: block(900, 1080), scope: "date", weeks: 3 });
+    for (const day of ["2027-01-01", "2027-01-08", "2027-01-15"]) expect(times(maya, draft, day)).toEqual(["900-1080", "1140-1260"]);
+    expect(times(maya, draft, "2027-01-22")).toEqual(["900-1020", "1140-1260"]);
+  });
+
+  it("her only block taken off for two weeks: both dates have their own hours, and they are none", () => {
+    const one: SavedHours = { weekly: [weekly[0]], dates: {} };
+    const draft = changed(one, startDraft(one), { day: "2027-01-01", ref: pressed, block: null, scope: "date", weeks: 2 });
+    expect(blocksOn(one, draft, "2027-01-01")).toEqual({ own: true, blocks: [] });
+    expect(blocksOn(one, draft, "2027-01-08")).toEqual({ own: true, blocks: [] });
+    expect(blocksOn(one, draft, "2027-01-15").own).toBe(false);
+  });
+
+  it("a later date with its own hours: what lies in the pressed block's time is taken off, a date with nothing there is left", () => {
+    // January 8 is open 3 to 6 PM on its own, January 15 only 10 to 11 AM.
+    const saved: SavedHours = { weekly, dates: { "2027-01-08": [block(900, 1080)], "2027-01-15": [block(600, 660)] } };
+    const draft = changed(saved, startDraft(saved), { day: "2027-01-01", ref: pressed, block: null, scope: "date", weeks: 3 });
+    expect(times(saved, draft, "2027-01-01")).toEqual(["1140-1260"]);
+    expect(blocksOn(saved, draft, "2027-01-08")).toEqual({ own: true, blocks: [] });
+    expect(times(saved, draft, "2027-01-15")).toEqual(["600-660"]);
+    expect("2027-01-15" in draft.dates).toBe(false);
+  });
+
+  it("hours for members on a later date are not taken off with hours for everyone", () => {
+    const saved: SavedHours = { weekly, dates: { "2027-01-08": [block(900, 1020, true)] } };
+    const draft = changed(saved, startDraft(saved), { day: "2027-01-01", ref: pressed, block: null, scope: "date", weeks: 2 });
+    expect("2027-01-08" in draft.dates).toBe(false);
+  });
+
+  it("a change reaches a later date only where the very same hours stand", () => {
+    const saved: SavedHours = { weekly, dates: { "2027-01-08": [block(900, 1080)] } };
+    const draft = changed(saved, startDraft(saved), { day: "2027-01-01", ref: pressed, block: block(840, 1020), scope: "date", weeks: 3 });
+    expect(times(saved, draft, "2027-01-01")).toEqual(["840-1020", "1140-1260"]);
+    expect(times(saved, draft, "2027-01-08")).toEqual(["900-1080"]);
+    expect(times(saved, draft, "2027-01-15")).toEqual(["840-1020", "1140-1260"]);
+  });
+
+  it("wrong on one of the dates: said with that date, and nothing is changed", () => {
+    // January 8 has the afternoon and, right after it, 5 to 6 PM.
+    const saved: SavedHours = { weekly, dates: { "2027-01-08": [block(900, 1020), block(1020, 1080)] } };
+    const start = startDraft(saved);
+    expect(applyChange(saved, start, { day: "2027-01-01", ref: pressed, block: block(900, 1050), scope: "date", weeks: 2 })).toEqual({ problem: "Those hours overlap hours you already have on Friday, January 8." });
+    expect(isChanged(saved, start)).toBe(false);
+  });
+
+  it("new hours, and hours of every week, take no number of weeks", () => {
+    const added = changed(maya, startDraft(maya), { day: "2027-01-01", ref: null, block: block(600, 660), scope: "date", weeks: 3 });
+    expect(times(maya, added, "2027-01-08")).toEqual(["900-1020", "1140-1260"]);
+    const usual = changed(maya, startDraft(maya), { day: "2027-01-01", ref: pressed, block: null, scope: "usual", weeks: 3 });
+    expect(setOf(maya, usual)).toEqual({ remove: [AFTERNOON], add: [], dates: [] });
+  });
+
+  it("how many weeks fit before the last date that can have its own hours", () => {
+    const last = lastOwnDay("2026-12-29");
+    expect(last).toBe("2027-12-29");
+    expect(weeksThatFit("2027-01-01", last)).toBe(52);
+    expect(weeksThatFit("2026-12-29", last)).toBe(53);
+    expect(weeksThatFit("2027-12-22", last)).toBe(2);
+    expect(weeksThatFit("2027-12-25", last)).toBe(1);
+    expect(weeksThatFit("2027-12-30", last)).toBe(0);
   });
 });

@@ -18,7 +18,8 @@ we just add "For {number} weeks" to the first picture. then that is it right? �
 for grey out things.' And on the two pictures of exactly that: "I like the design for this so far. don't worry
 about the members problems yet, do the plan flow just for this."
 
-Astra (GPT-6.3 Astra, high) was asked about the idea before any picture and said yes to it.
+Astra (GPT-6.3 Astra, high) was asked about the idea before any picture and said yes to it. It then read this plan
+before the build; what changed after its six points is marked "(after Astra)" below.
 
 ## What it is
 
@@ -66,9 +67,19 @@ Mine, open to change:
 - **The box of NEW hours is unchanged.** Hours she paints on empty time are still for every week unless she
   chooses "Only this date" (the founder agreed to that on 7 December 2026, plan 94), and that box gets no "For
   … weeks".
-- **A later date that already has its own hours.** "For 3 weeks" changes, on each of the dates, the hours that are
-  the same as the block she pressed. Say January 8 already has its own hours: if 3:00 PM to 5:00 PM stands among
-  them, it is removed (or changed) there too; if not, January 8 is left as it is.
+- **A later date that already has its own hours (after Astra).** Say Maya presses 3:00 PM to 5:00 PM on January 1,
+  chooses "For 3 weeks", and January 8 already has its own hours, 3:00 PM to 6:00 PM. With **"Remove"**, everything
+  of the same kind that lies in the pressed time is taken off on January 8 too: the 3:00 PM to 6:00 PM block goes.
+  (Otherwise she would believe she is off for three Fridays and still be bookable on one of them.) Hours for
+  members only are never taken off by removing hours for everyone, and the other way round. With **"Done"** (a
+  change of the times) only a block with exactly the pressed hours is changed on a later date; a date without one
+  is left as it is.
+- **Two boxes still start with "Every Friday".** A block she painted and has not saved yet (she is setting her week
+  up, and "Remove" must take the painted block away again), and every block on the screen "Invite Sam", where only
+  her usual week counts for a member's place.
+- **A dragged edge opens the same box**, so it starts with "Only Friday, January 1" too.
+- **A block on a date that already has its own hours** has no choices under "Repeat", as before: it is for that
+  date. So it has no "For … weeks" either.
 - **"Done" for several weeks is all or nothing.** If the new times overlap other hours on one of the dates, nothing
   is changed and the box says which date ("Those hours overlap hours you already have on Friday, January 8.").
 - **A date whose own hours are not empty keeps its look**: its blocks have the dashed edge and say "Only this
@@ -77,8 +88,13 @@ Mine, open to change:
   calendar has always shown a date that differs from her usual week.
 - **A screen reader still says "closed on this date"** on the name of such a date: someone who cannot see the
   empty column is still told. Nothing of it is in sight.
-- **Time off that is saved today is deleted** (part 3). Nobody but us uses the app yet. It is not turned into
-  dates with their own hours.
+- **Time off that is saved today is deleted** (the second pull request). Nobody but us uses the app yet. It is not
+  turned into dates with their own hours.
+
+Known, and not changed here (after Astra): **"Every Friday" does not reach a date that already has its own hours.**
+That is plan 94's rule: such a date stands apart from her usual week. Maya takes January 1 off, and a month later
+moves every Friday to 4:00 PM: January 1 stays off, which is what she wants; but a Friday she once gave other
+hours also keeps those. The calendar shows such a date with "Own hours" under its name.
 
 ## What does not change
 
@@ -94,8 +110,9 @@ Mine, open to change:
 
 `applyChange` (src/lib/home/hours-draft.ts, shared by the website and the apps) takes one more thing, `weeks`. With
 `scope: "date"` and `weeks: 3` it makes the same change on the date and on the same weekday of the next two weeks:
-on the first date to the block she pressed, on each later date to the block with the same hours and the same "who
-can book" as the pressed block had, and a later date without such a block is passed over. Each date gets its own
+on the first date to the block she pressed; on each later date a change goes to the block with the same hours and
+the same "who can book" as the pressed block had, a removal takes off every block of that kind that lies in the
+pressed time, and a later date with nothing of it is passed over. Each date gets its own
 hours exactly as one date does today (`withDate`), so everything behind it (Save, the server's checks, what
 customers are offered) is unchanged: to the server, "For 3 weeks" is three dates with their own hours in one set,
 and one set may carry a year of dates already (`SET_AT_MOST.dates`, 367).
@@ -105,21 +122,24 @@ calendars.
 
 ## The parts
 
-**Part 1: the website.** The rule above with its tests. The box (src/components/hours-grid.tsx): what is chosen
-first, the new choice with its number field, the order. No grey column and no "Closed" words. The part "Time off"
-leaves the page "Available hours" with its two steps (`addOff`, `removeOff`), and the calendar no longer draws
-time off or lists it in its key. The older check scripts that read this page are brought along
-(`hosting-browser-check` and whatever else names these marks).
+Two pull requests (after Astra: three would have left a time off that still closes her hours while no screen shows
+it or can remove it for longer than needed, and the website and the apps share the server's answer).
 
-**Part 2: the phone apps.** The same box, the same look of a closed date, and the part "Time off" gone from the
-screen "Available hours". The server no longer sends that part to the apps and no longer takes its two steps
-("off", "off-remove").
+**Pull request 1: the website and the phone apps together.** The rule above with its tests. The box on both
+(src/components/hours-grid.tsx, mobile/src/hosting/hours-grid.tsx): what is chosen first, the new choice with its
+number, the order. No grey column and no "Closed" words. The part "Time off" leaves the page and the screen
+"Available hours": the website's two steps (`addOff`, `removeOff`), the apps' two steps ("off", "off-remove") with
+their functions, the part in the server's answer to the apps (`AppCalendar.off`, `grid.off`) and in the apps' check
+of that answer (mobile/src/lib/calendar-rules.ts), the band on both calendars and its line in the key, its place
+in the people who wait (src/lib/home/wait-spots.ts), and the sentences only these screens said. The older check
+scripts that read these screens are brought along (`hosting-browser-check`, `app-calendar-check`,
+`time-waits-check`).
 
-**Part 3: time off leaves the code.** After parts 1 and 2 nothing can make a time off any more, so what still reads
-it is dead: the table `time_off` (dropped by a migration, which also deletes what is saved in it), the two
-functions that add and remove one, its place in what a host can be booked for (src/lib/booking/slots.ts,
-bookings.ts, proposals.ts), in the people who wait (src/lib/home/wait-spots.ts), in wiping an account, its
-sentences, and the check scripts that set one up.
+**Pull request 2: time off leaves the code.** After the first nothing can make a time off any more, so what still
+reads it is dead: the table `time_off` (dropped by a migration, which also deletes what is saved in it),
+`addTimeOff`, `removeTimeOff` and the time-off half of `hoursAndTimeOff` (src/lib/booking/calendar.ts), its place
+in what a host can be booked for (src/lib/booking/slots.ts, bookings.ts, proposals.ts), in wiping an account, the
+five refusals of a time off, and the check scripts that set one up.
 
 ## Words
 
@@ -128,8 +148,9 @@ what a screen reader calls that field, **"Number of weeks"**. New or changed Eng
 language until the founder's next "translate" round, as always.
 
 No longer shown: "Closed on this date", "Closed" (under a day's name), "Time off", "Add time off", "That time off
-was removed.", "Your time off was added. …", the five refusals of a time off, and "… Time off." in what a screen
-reader says of a waiting number. Their sentences leave the word lists in part 3.
+was removed.", "Your time off was added. …", "Remove (…)" under one time off in the apps, and "… Time off." in
+what a screen reader says of a waiting number: all gone from the word lists with the first pull request. The five
+refusals of a time off leave with the second.
 
 No lawyer point: nothing a person agrees to changes, and no rule about money or bookings does.
 
@@ -139,7 +160,8 @@ No lawyer point: nothing a person agrees to changes, and no rule about money or 
   refusal on a later date, the edge of the year.
 - The website for real, on a private check database: `hosting-browser-check` and the other scripts that read the
   page, and pictures of the box and of the calendar after "Remove" for the founder.
-- The apps: their tests, the bundle (`expo export`), and a look on the iPhone simulator.
+- The apps: their tests, the bundle (`expo export`), `app-calendar-check` for what the server sends them, and a
+  look on a phone.
 
 ## What is not built, and why (kept up to date)
 
@@ -148,3 +170,4 @@ No lawyer point: nothing a person agrees to changes, and no rule about money or 
   which opens the same box with "Only Friday, January 1" chosen. Painting over green to cut a piece out would be a
   second way of dragging on the same calendar, and the founder then chose today's box as the way.
 - **The members rule.** See "What does not change".
+- **"Every Friday" reaching dates with their own hours.** See "Known, and not changed here".
