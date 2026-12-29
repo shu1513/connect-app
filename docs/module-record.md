@@ -27274,3 +27274,9 @@ default", then "yes" to making it so in the code and on the live site.
   section 138): Stripe's written answers, the lawyer, the apps 1.2.0 in the stores.
 - **Checks.** `scripts/own-currency-check.ts`, new part 2b: with no row the switch reads open and Australia gives
   Australian dollars; a row just born holds "everyone".
+- **Astra's check (gpt-6.3-astra, medium): one point, taken.** Part 2b accepted any error once it had read its
+  values; it now accepts only the taking back it asked for. Astra found the database change, the snapshot, the
+  schema and the reading of a missing row in agreement, and nothing broken for a US host or for a host in
+  Australia with a US-dollar price.
+- **Found on the way, not from this change:** `scripts/six-countries-sign-up-check.ts` no longer starts
+  ("createContext is not a function": something it imports now needs the browser's side of React).
