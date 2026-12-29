@@ -27495,4 +27495,7 @@ and then". He asked what Astra and I think, and said "Yes, build them" to what w
   is paused got the link although she can save nothing: she gets none now (`canAddIntroVideo`). And two lines of
   `app-intro-video-check` accepted either answer for her: each expects one exact answer now, worked out from
   what her accounts screen says (the box for a link, and whether YouTube can be connected).
+- **CodeRabbit** was at its limit ("Review limit reached", next review half an hour later), so by the founder's
+  rule Fable read the whole change line by line instead. One thing added: the app takes the link's words only on
+  her own page (`isHostPage`), with a test.
 

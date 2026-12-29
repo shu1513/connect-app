@@ -57,6 +57,11 @@ describe("the server's answers for search and a host's page", () => {
     expect(isHostPage({ ...page, together: null })).toBe(true);
     for (const broken of [{}, { ...together, times: 0 }, { ...together, times: 1.5 }, { ...together, lastAt: "lately" }, { ...together, firstAt: null }, { ...together, ownPhotoId: 3 }]) expect(isHostPage({ ...page, together: broken })).toBe(false);
     expect(isHostPage({ ...page, own: true, together })).toBe(false);
+    // "Add my intro video": a server from before it sends none; its words go to her own page alone.
+    expect(isHostPage({ ...page, addIntro: null })).toBe(true);
+    expect(isHostPage({ ...page, own: true, addIntro: "Add my intro video" })).toBe(true);
+    expect(isHostPage({ ...page, addIntro: "Add my intro video" })).toBe(false);
+    expect(isHostPage({ ...page, own: true, addIntro: 1 })).toBe(false);
     // A proposed time says until when it is kept (plans/69, decision 4); an ordinary kept time has no such sentence.
     const until = ["Kept for you until ", { time: "2026-12-23T09:00:00.000Z" }, "."];
     expect(isHostPage({ ...page, kept: { ...keptBox, list: [{ ...keptBox.list[0], until }] } })).toBe(true);
