@@ -23,7 +23,7 @@ import {
   weeksThatFit,
 } from "../../../src/lib/home/hours-draft";
 import { weekdaySaid } from "../../../src/lib/home/day-names";
-import { blockSaid, busySaid, dayHeadSaid, everyWords, forWeeksSaid, type GridSaid, gridZoneWords, listedWords, lockedSaid, onlyWords, rangeWords } from "../../../src/lib/home/hours-grid-words";
+import { blockSaid, busySaid, dayHeadSaid, everyWords, forWeeksParts, forWeeksSaid, type GridSaid, gridZoneWords, listedWords, lockedSaid, onlyWords, rangeWords } from "../../../src/lib/home/hours-grid-words";
 import { dayOf } from "../../../src/lib/home/rules";
 import { markOf } from "../../../src/lib/home/wait-hours";
 import { bookableDays, type DayPart, dayToShowFor, earliestStart, spotKey, spotWords, standsIn, stillTaken, waitSpots } from "../../../src/lib/home/wait-spots";
@@ -31,7 +31,7 @@ import { CalendarBox } from "@/home/calendar-box";
 import { ownTagNow } from "@/lib/date-locale";
 import { useDateLocale, useDirection, useLanguage, useWords } from "@/lib/language";
 import { arrowSigns, slopFrom } from "@/lib/turn-rules";
-import { Button, Field, Notice, TextLink, Tick, Words } from "@/ui/pieces";
+import { Button, Notice, TextLink, Tick, TickNumber, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 import { WhenField } from "@/ui/when";
 
@@ -585,11 +585,19 @@ export function HoursGrid({
                 <Words>{words.repeat}</Words>
                 {/* A block that is there: only this date stands first and is chosen first, then some weeks, then every week (plans/190). */}
                 {box.ref ? <Tick radio label={onlyWords(box.day, said)} checked={box.scope === "date"} onChange={() => inBox({ scope: "date" })} /> : null}
-                {box.ref && weeksFit >= 2 ? <Tick radio label={forWeeksSaid(weeksOf(box.weeks), said)} checked={box.scope === "weeks"} onChange={() => inBox({ scope: "weeks" })} /> : null}
-                {box.ref && weeksFit >= 2 && box.scope === "weeks" ? (
-                  <View style={styles.weekdays}>
-                    <Field label={words.weeksNumber} keyboardType="number-pad" maxLength={3} value={box.weeks} onChangeText={(weeks) => inBox({ weeks: weeks.replace(/\D/g, "") })} onBlur={() => inBox({ weeks: String(weeksOf(box.weeks)) })} />
-                  </View>
+                {box.ref && weeksFit >= 2 ? (
+                  // "For [3] weeks": the number stands inside the sentence (the founder, 29 December 2026). A press in it or a digit typed chooses it.
+                  <TickNumber
+                    {...forWeeksParts(said)}
+                    said={forWeeksSaid(weeksOf(box.weeks), said)}
+                    numberLabel={words.weeksNumber}
+                    checked={box.scope === "weeks"}
+                    onChoose={() => box.scope !== "weeks" && inBox({ scope: "weeks" })}
+                    value={box.weeks}
+                    maxLength={3}
+                    onChangeText={(weeks) => inBox({ scope: "weeks", weeks: weeks.replace(/\D/g, "") })}
+                    onBlur={() => inBox({ weeks: String(weeksOf(box.weeks)) })}
+                  />
                 ) : null}
                 <Tick radio label={box.ref ? everyWords(weekdayOfDay(box.day), said) : words.everyWeek} checked={box.scope === "usual"} onChange={() => inBox({ scope: "usual" })} />
                 {/* A new block for every week: the same hours on several days in one go, a tick for each day (plans/75-easier-to-use.md, Part 5a). */}

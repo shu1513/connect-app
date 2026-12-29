@@ -316,6 +316,31 @@ export function Field({ label, problem, end, start, ...input }: { label: string;
   );
 }
 
+/**
+ * One choice of several whose sentence holds a number she can change: "For [3] weeks" (the founder, 29 December
+ * 2026: the number stands inside the sentence, with no field and label of its own under it). The round mark and
+ * the words on both sides choose it, and so does a press in the number or a digit typed there. A screen reader
+ * hears the whole sentence as the choice, and the field by its own name.
+ */
+export function TickNumber({ before, after, said, numberLabel, checked, onChoose, value, onChangeText, onBlur, maxLength }: { /** The words before the number and after it; either may be empty. */ before: string; after: string; /** The whole sentence with the number in it, for a screen reader. */ said: string; /** The field's name for a screen reader. */ numberLabel: string; checked: boolean; onChoose: () => void; value: string; onChangeText: (typed: string) => void; onBlur: () => void; maxLength: number }) {
+  const colors = useColors();
+  return (
+    <View style={styles.tickNumber}>
+      <Pressable accessibilityRole="radio" accessibilityLabel={said} accessibilityState={{ checked }} onPress={onChoose} style={styles.tickNumberLead}>
+        <View style={[styles.tickBox, styles.radioBox, styles.tickNumberBox, { borderColor: checked ? colors.accent : colors.edge, backgroundColor: colors.surface }]}>{checked ? <View style={[styles.radioDot, { backgroundColor: colors.accent }]} /> : null}</View>
+        {before.trim() ? <Text style={[styles.words, { color: colors.text }]}>{before.trim()}</Text> : null}
+      </Pressable>
+      <TextInput accessibilityLabel={numberLabel} keyboardType="number-pad" maxLength={maxLength} selectTextOnFocus value={value} onPressIn={onChoose} onChangeText={onChangeText} onBlur={onBlur} style={[styles.input, styles.tickNumberInput, { backgroundColor: colors.surface, borderColor: colors.edge, color: colors.text }]} />
+      {after.trim() ? (
+        // (Not said again: the round mark's name is the whole sentence.)
+        <Pressable accessible={false} importantForAccessibility="no" onPress={onChoose} style={styles.tickNumberTail}>
+          <Text style={[styles.words, { color: colors.text }]}>{after.trim()}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 /** A box to tick, with its words beside it. The whole row can be touched. */
 export function Tick({ label, checked, onChange, children, radio = false }: { label: string; checked: boolean; onChange: (checked: boolean) => void; children?: ReactNode; /** One choice of several, of which exactly one is chosen: drawn round with a dot, and said as a radio button. Pressing the chosen one leaves it chosen. */ radio?: boolean }) {
   const colors = useColors();
@@ -523,6 +548,12 @@ const styles = StyleSheet.create({
   radioBox: { borderRadius: 14 },
   radioDot: { width: 14, height: 14, borderRadius: 7 },
   tickWords: { flex: 1 },
+  // "For [3] weeks": one row, in the middle of its height; at the phone's largest text the words after the number go to the next line.
+  tickNumber: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, minHeight: shape.touch, paddingVertical: 6 },
+  tickNumberLead: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: shape.touch },
+  tickNumberBox: { marginTop: 0 },
+  tickNumberInput: { minWidth: 64, textAlign: "center", paddingHorizontal: 10 },
+  tickNumberTail: { minHeight: shape.touch, justifyContent: "center" },
   link: { minHeight: shape.touch, justifyContent: "center", alignSelf: "flex-start" },
   back: { minHeight: shape.touch, justifyContent: "center", alignSelf: "flex-start", marginBottom: -8 },
   linkWords: { textDecorationLine: "underline", fontWeight: "600" },

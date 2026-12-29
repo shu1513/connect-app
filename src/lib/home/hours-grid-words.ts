@@ -192,7 +192,8 @@ export function onlyWords(day: string, said: GridSaid = GRID_ENGLISH): string {
 
 /**
  * "For 3 weeks" cut where its number stands (plans/190): the words before the number and the words after it. The
- * website puts a number field between the two; the app says the sentence with the number in it (`forWeeksSaid`).
+ * website and the apps put a number field between the two; a screen reader in the apps hears the sentence with the
+ * number in it (`forWeeksSaid`).
  */
 export function forWeeksParts(said: GridSaid = GRID_ENGLISH): { before: string; after: string } {
   const parts = partsOf(said.words.forWeeks);

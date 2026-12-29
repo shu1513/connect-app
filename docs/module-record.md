@@ -27686,6 +27686,14 @@ table while the version still online reads it, so for the minutes of a deploy th
 fail where they read a host's open times. That costs nobody anything today; once real hosts exist, a drop like this
 goes one deploy after the code that stops reading the table.
 
+**"For [3] weeks" on one line in the apps (29 December 2026).** The founder, on a picture of the apps' box: 'instead
+of it looking like this, how about just "For [number] weeks"?' The apps drew the choice "For 3 weeks" and, once it
+was chosen, a field "Number of weeks" under it. Now the number stands inside the sentence, as on the website
+(`TickNumber`, `mobile/src/ui/pieces.tsx`): the field is always there, a press in it or a digit typed chooses "For …
+weeks", and a screen reader hears the whole sentence for the choice and "Number of weeks" for the field. Checked:
+the apps' type check, lint and tests; looked at on the iPhone simulator (the row, a typed 5, "Remove"). Not looked
+at on the Android test phone.
+
 ## "End call now" ends a call only while the other person is in it; a block cannot make a host look absent (29 December 2026)
 
 The founder named the problem: "Making an honest host look absent. Bob joins at the start and presses 'End call
