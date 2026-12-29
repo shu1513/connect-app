@@ -1431,7 +1431,7 @@ async function main() {
         const cardInSydney = (await hostingFor(inApp(tom, "tom"))).profile?.countryChange;
         check(
           "the two country forms ask a host with a price in Australian dollars for one price in US dollars, for Hungary and the United States, and so does the phone apps' card",
-          priceAsked.countries.join() === "GB,US" && priceAsked.currency === "usd" && priceAsked.limits.usd.min === 1 && priceAsked.limits.usd.max === 1000 && cardInSydney?.price?.countries.includes("HU") === true && !cardInSydney.price.countries.includes("AU") && cardInSydney.price.label === "Price per 15 minutes, in US dollars (at least $1)",
+          priceAsked.countries.join() === "HU,US" && priceAsked.currency === "usd" && priceAsked.limits.usd.min === 1 && priceAsked.limits.usd.max === 1000 && cardInSydney?.price?.countries.includes("HU") === true && !cardInSydney.price.countries.includes("AU") && cardInSydney.price.label === "Price per 15 minutes, in US dollars (at least $1)" && cardInSydney.price.byCountry?.SE?.label === "Price per 15 minutes, in Swedish kronor (at least SEK 10)" && cardInSydney.price.byCountry?.HU?.label === "Price per 15 minutes, in US dollars (at least $1)",
           { asked: priceAsked, card: cardInSydney?.price ?? "no price field" },
         );
         const noPrice = await said(() => changeCountryFor(tom, "HU"));
