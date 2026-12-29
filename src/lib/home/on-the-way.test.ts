@@ -7,23 +7,25 @@ const LATER = "2026-12-24T23:00:00.000Z";
 
 describe("the host's page someone is heading for", () => {
   it("reads her handle, the chosen time and its length", () => {
-    expect(readBookingWay(`/h/maya?length=30&start=${encodeURIComponent(LATER)}#request`, NOW)).toEqual({ handle: "maya", start: LATER, minutes: 30 });
+    expect(readBookingWay(`/@maya?length=30&start=${encodeURIComponent(LATER)}#request`, NOW)).toEqual({ handle: "maya", start: LATER, minutes: 30 });
   });
 
   it("reads her handle alone when no time was chosen, and for a call now", () => {
+    expect(readBookingWay("/@maya", NOW)).toEqual({ handle: "maya", start: null, minutes: null });
+    // An address from before 28 December 2026, in an email or a link that is already out.
     expect(readBookingWay("/h/maya", NOW)).toEqual({ handle: "maya", start: null, minutes: null });
-    expect(readBookingWay("/h/maya?length=30", NOW)).toEqual({ handle: "maya", start: null, minutes: null });
-    expect(readBookingWay(`/h/maya/now?length=15&start=${encodeURIComponent(LATER)}`, NOW)).toEqual({ handle: "maya", start: null, minutes: null });
+    expect(readBookingWay("/@maya?length=30", NOW)).toEqual({ handle: "maya", start: null, minutes: null });
+    expect(readBookingWay(`/@maya/now?length=15&start=${encodeURIComponent(LATER)}`, NOW)).toEqual({ handle: "maya", start: null, minutes: null });
   });
 
   it("shows no time that has passed, is no moment, or has no real length", () => {
     for (const query of ["length=30&start=2026-12-18T11%3A00%3A00.000Z", "length=30&start=soon", `length=0&start=${LATER}`, `length=361&start=${LATER}`, `length=7.5&start=${LATER}`, `start=${LATER}`]) {
-      expect(readBookingWay(`/h/maya?${query}`, NOW)).toEqual({ handle: "maya", start: null, minutes: null });
+      expect(readBookingWay(`/@maya?${query}`, NOW)).toEqual({ handle: "maya", start: null, minutes: null });
     }
   });
 
   it("is nothing for any other page", () => {
-    for (const next of ["/", "/host", "/h/maya/book?kept=1", "/h/maya/membership", "/h/", "/calls/1", "https://evil.example/h/maya", "//evil.example/h/maya"]) {
+    for (const next of ["/", "/host", "/@maya/book?kept=1", "/@maya/membership", "/h/", "/calls/1", "https://evil.example/@maya", "//evil.example/@maya"]) {
       expect(readBookingWay(next, NOW)).toBeNull();
     }
   });

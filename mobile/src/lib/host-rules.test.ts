@@ -20,7 +20,7 @@ const page: AppHostPage = {
   socials: [{ label: "Instagram", name: "mayamakes", url: "https://instagram.com/mayamakes" }],
   own: false,
   report: "Report this page",
-  shareUrl: "https://connect.example/h/maya",
+  shareUrl: "https://connect.example/@maya",
   tellVisit: true,
   follow: "none",
   price: "$25.00 per 15 minutes",

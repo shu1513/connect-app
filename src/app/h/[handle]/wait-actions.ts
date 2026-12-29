@@ -13,7 +13,7 @@ import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 
 /** Back on a host's page, the page opens where the link stands. (The address carries the notice, so the place is added after it.) */
-const place = (back: string) => (back.startsWith("/h/") ? "#wait" : "");
+const place = (back: string) => (back.startsWith("/@") ? "#wait" : "");
 
 /**
  * "Tell me when a time opens" (plans/149-tell-me-when-a-time-opens.md): saves the hours a person marked on a host's

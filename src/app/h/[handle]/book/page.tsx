@@ -52,15 +52,15 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   // A kept time's id is kept through all of it (only an id as the database makes them is ever put into an address).
   const here =
     typeof kept === "string" && isUuid(kept)
-      ? `/h/${profile.handle}/book?kept=${kept}`
+      ? `/@${profile.handle}/book?kept=${kept}`
       : typeof start === "string" && typeof length === "string"
-        ? `/h/${profile.handle}/book?${asMember ? "as=member&" : ""}length=${encodeURIComponent(length)}&start=${encodeURIComponent(start)}`
-        : `/h/${profile.handle}`;
+        ? `/@${profile.handle}/book?${asMember ? "as=member&" : ""}length=${encodeURIComponent(length)}&start=${encodeURIComponent(start)}`
+        : `/@${profile.handle}`;
   if (!person || person.closed || !person.emailVerified) redirect(`/login?next=${encodeURIComponent(here)}`);
   if (!person.welcomed) redirect(`/welcome?next=${encodeURIComponent(here)}`);
 
   // Only a message this site made for this page is shown; words put in a link by someone else are not.
-  const problem = readNotice(`/h/${profile.handle}/book`, query);
+  const problem = readNotice(`/@${profile.handle}/book`, query);
   const now = new Date();
   // Her confirmed account under the title of the page where the customer says yes (plans/62-stand-in-hosts.md,
   // decision 28). A page hidden from the public, opened by a member, has none to show.
@@ -71,8 +71,8 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   if (typeof kept !== "string" || !isUuid(kept)) {
     const date = typeof start === "string" ? new Date(start) : null;
     const minutes = Number(length);
-    if (!date || Number.isNaN(date.getTime()) || !Number.isInteger(minutes)) redirect(`/h/${profile.handle}`);
-    redirect(`/h/${profile.handle}?length=${minutes}&start=${encodeURIComponent(date.toISOString())}#ask`);
+    if (!date || Number.isNaN(date.getTime()) || !Number.isInteger(minutes)) redirect(`/@${profile.handle}`);
+    redirect(`/@${profile.handle}?length=${minutes}&start=${encodeURIComponent(date.toISOString())}#ask`);
   }
   // A time she keeps for this person: no calendar to choose on, so the time and the price stand here, over the same box.
   const page = await gatherBookPage(person, profile, { start: undefined, length: undefined, kept }, now);
@@ -87,7 +87,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
       <p className="text-sm">
-        <Link href={`/h/${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+        <Link href={`/@${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
           {book.otherTimes}
         </Link>
       </p>
@@ -129,7 +129,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
  */
 async function MemberBook(props: { profile: { userId: string; handle: string; displayName: string }; heading: HostHeading; person: { id: string }; minutes: number; startsAt: Date; now: Date; problem: string | null; here: string }) {
   const { profile, person, minutes, startsAt, now, problem } = props;
-  const back = `/h/${profile.handle}?mlength=${minutes || ""}#member`;
+  const back = `/@${profile.handle}?mlength=${minutes || ""}#member`;
   const page = await gatherMemberBook(person, profile, minutes, startsAt, now);
   const language = await viewerLanguage();
   const said = bookSaid(language);
@@ -147,7 +147,7 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
           </p>
         )}
         <p className="mt-4">
-          <Link href={`/h/${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+          <Link href={`/@${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
             {book.chooseAnother}
           </Link>
         </p>

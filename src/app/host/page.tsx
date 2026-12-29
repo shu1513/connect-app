@@ -686,7 +686,7 @@ export default async function HostPage(props: PageProps<"/host">) {
           {intro.videoKey && (
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-intro-set>
               <span>{accountsMine.intro.isSet}</span>
-              <Link href={`/h/${profile.handle}`} className="underline underline-offset-2">
+              <Link href={`/@${profile.handle}`} className="underline underline-offset-2">
                 {accountsMine.intro.seePage}
               </Link>
               <form action={removeIntro}>

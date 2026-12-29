@@ -528,16 +528,16 @@ async function main() {
         const blocking = await host("pageblocking", "Page Blocking");
         const mine = await host("pagemine", "Page Mine");
         await db.insert(schema.blocks).values([{ blockerId: blocking.id, blockedId: cory.id }, { blockerId: cory.id, blockedId: mine.id }]);
-        const asVisitor = await get(`/h/${plain.handle}`, false);
+        const asVisitor = await get(`/@${plain.handle}`, false);
         check("a visitor who is not signed in gets her page with no Follow button (the founder, 18 December 2026)", asVisitor.status === 200 && asVisitor.text.includes("data-host-heading") && asVisitor.text.includes("Page Plain") && button(asVisitor.text) === "none-drawn" && !asVisitor.text.includes("Sign in to follow"), String(asVisitor.status));
-        check("the Follow button is the same on the page of a host who has blocked the viewer", button((await get(`/h/${plain.handle}`)).text) === "none" && button((await get(`/h/${blocking.handle}`)).text) === "none");
-        check("and is not drawn for a host the viewer has blocked themselves", button((await get(`/h/${mine.handle}`)).text) === "none-drawn");
+        check("the Follow button is the same on the page of a host who has blocked the viewer", button((await get(`/@${plain.handle}`)).text) === "none" && button((await get(`/@${blocking.handle}`)).text) === "none");
+        check("and is not drawn for a host the viewer has blocked themselves", button((await get(`/@${mine.handle}`)).text) === "none-drawn");
         await F.follow({ followerId: cory.id, handle: plain.handle, now });
         // Pressing Follow is refused for someone the host has blocked (plans/61). A follow from before the block stays, so it is written as one.
         await db.insert(schema.follows).values({ followerId: cory.id, hostId: blocking.id, how: "self", createdAt: now });
-        check("following, both pages say so in the same way", button((await get(`/h/${plain.handle}`)).text) === "following" && button((await get(`/h/${blocking.handle}`)).text) === "following");
+        check("following, both pages say so in the same way", button((await get(`/@${plain.handle}`)).text) === "following" && button((await get(`/@${blocking.handle}`)).text) === "following");
         const listPage = (await get("/following")).text;
-        check("both are on the list, each with its link", listPage.includes("Page Plain") && listPage.includes("Page Blocking") && listPage.includes(`/h/${blocking.handle}`));
+        check("both are on the list, each with its link", listPage.includes("Page Plain") && listPage.includes("Page Blocking") && listPage.includes(`/@${blocking.handle}`));
         await F.unfollow({ followerId: cory.id, hostId: plain.id, now });
         await F.unfollow({ followerId: cory.id, hostId: blocking.id, now });
         await db.delete(schema.follows).where(and(eq(schema.follows.followerId, cory.id), inArray(schema.follows.hostId, made)));

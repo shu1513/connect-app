@@ -22,6 +22,12 @@ export function safeNext(value: unknown): string {
 }
 
 /**
+ * The welcome step, carrying the page the person was heading for: where the link in the confirmation email leads.
+ * Someone already welcomed is passed straight on from there.
+ */
+export const afterWelcome = (next: string): string => (next === "/" ? "/welcome" : `/welcome?next=${encodeURIComponent(next)}`);
+
+/**
  * The page to go back to after a side trip (the identity check), or null if there is none worth
  * keeping: not a path on this site, the home page, or too long to carry in an address.
  */

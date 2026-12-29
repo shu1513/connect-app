@@ -98,7 +98,7 @@ export default async function FollowingPage(props: PageProps<"/following">) {
               <div className="flex items-center justify-between gap-3">
                 <p className="min-w-0 text-lg font-bold">
                   {host.handle ? (
-                    <Link href={`/h/${host.handle}`} className="inline-flex min-h-11 items-center underline decoration-[#c2410c] underline-offset-4">
+                    <Link href={`/@${host.handle}`} className="inline-flex min-h-11 items-center underline decoration-[#c2410c] underline-offset-4">
                       {host.name}
                     </Link>
                   ) : (

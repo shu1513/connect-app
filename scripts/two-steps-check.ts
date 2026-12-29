@@ -283,8 +283,8 @@ async function main() {
       liveScreen.status === 200 &&
         screenOf(liveScreen.text) === "live" &&
         liveSaid.includes("My page is live") &&
-        words(partOf(liveScreen.text, "data-live-address", "</p>")).trim().endsWith(`/h/${handle}`) &&
-        new RegExp(`<a[^>]*href="[^"]*/h/${handle}"[^>]*data-live-look|<a[^>]*data-live-look[^>]*href="[^"]*/h/${handle}"`).test(liveScreen.text) &&
+        words(partOf(liveScreen.text, "data-live-address", "</p>")).trim().endsWith(`/@${handle}`) &&
+        new RegExp(`<a[^>]*href="[^"]*/@${handle}"[^>]*data-live-look|<a[^>]*data-live-look[^>]*href="[^"]*/@${handle}"`).test(liveScreen.text) &&
         /<a[^>]*target="_blank"[^>]*data-live-look/.test(liveScreen.text) &&
         /data-live-share[^>]*>\s*(<!--[^>]*-->\s*)*<button[^>]*data-share-link/.test(liveScreen.text) &&
         liveSaid.includes("Look at my page") &&
@@ -331,7 +331,7 @@ async function main() {
     const stands = partOf(hosting.text, "data-page-stands", "</p>");
     const next = partOf(hosting.text, 'data-next-step="accept"', "</form>");
     check("her Hosting page has no \"Getting started\" box and no list of steps", hosting.status === 200 && !said.includes("Getting started") && !hosting.text.includes("data-getting-started") && !hosting.text.includes("data-start-step") && !said.includes("You need step 2"), hosting.status);
-    check("her link stands at the top, with the \"Share\" button", stands.includes(`/h/${handle}`) && /<button/.test(stands) && words(stands).trim().endsWith(`/h/${handle} Share my link`), words(stands).slice(0, 300));
+    check("her link stands at the top, with the \"Share\" button", stands.includes(`/@${handle}`) && /<button/.test(stands) && words(stands).trim().endsWith(`/@${handle} Share my link`), words(stands).slice(0, 300));
     // Her link stands once on the page (the founder, 25 December 2026: "there are 2 share my links. shouldn't we only have 1?").
     check("and it stands there once: no line \"Your page is public: …\", and one button to share", !said.includes("Your page is public:") && (hosting.text.match(/<button[^>]*data-share-link/g) ?? []).length === 1, said.slice(0, 200));
     check("with her profile set up, there is no button \"Set up my profile\"", !hosting.text.includes('data-next-step="page"'));
@@ -348,7 +348,7 @@ async function main() {
     check("she can be asked, and cannot make a call yet", offer?.takesRequests === true && offer.canTakePaid === false, offer);
     check("she is among the hosts people are shown", (await hostsWhoFit(null)).includes(maya.id));
     const times = offer ? (await B.openTimes(offer, 30, new Date())).filter((time) => time.getTime() > Date.now() + 96 * HOUR) : [];
-    check("her page shows her open times", times.length > 1 && words((await send(`/h/${handle}`)).text).includes("Maya Check"), times.length);
+    check("her page shows her open times", times.length > 1 && words((await send(`/@${handle}`)).text).includes("Maya Check"), times.length);
     const sam = await person("sam");
     const ben = await person("ben");
     const first = await ask(sam, maya.id, times[0]);
@@ -457,7 +457,7 @@ async function main() {
     check("`/start` has nothing left for her: it sends her to her Hosting page", sentOn(finished, "/host"), `${finished.status} ${finished.to}`);
     const done = await send("/host", { jar: maya.jar });
     check("no green button is left on her Hosting page", done.status === 200 && !done.text.includes("data-next-step") && !done.text.includes("data-getting-started"), done.status);
-    check("and her link, with its button, stands at the top", words(partOf(done.text, "data-page-stands", "</p>")).trim().endsWith(`/h/${handle} Share my link`) && !words(done.text).includes("Your page is public:"), words(done.text).slice(0, 300));
+    check("and her link, with its button, stands at the top", words(partOf(done.text, "data-page-stands", "</p>")).trim().endsWith(`/@${handle} Share my link`) && !words(done.text).includes("Your page is public:"), words(done.text).slice(0, 300));
     const open = await send("/host/requests", { jar: maya.jar });
     check("her requests offer \"Accept\" and \"Propose another time\" again, and no button to set anything up", (open.text.match(/>Accept</g) ?? []).length === 2 && />Propose another time</.test(open.text) && !open.text.includes("data-accept-setup"), open.status);
     const inAppDone = await appAnswers(maya.jar);

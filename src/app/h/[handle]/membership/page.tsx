@@ -55,7 +55,7 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
   const { handle } = await props.params;
   const query = await props.searchParams;
   const invite = typeof query.invite === "string" ? query.invite : "";
-  const here = `/h/${handle}/membership`;
+  const here = `/@${handle}/membership`;
   const user = await requireUser(invite ? `${here}?invite=${encodeURIComponent(invite)}` : here);
   const notice = readNotice(here, query);
   const now = new Date();
@@ -116,7 +116,7 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
   const hostName = host?.displayName ?? own.hostName;
 
   // Their own open invitation, reached without its link: the link is theirs to have.
-  if (mine.status === "invited") redirect(mine.inviteId ? `${here}?invite=${mine.inviteId}` : `/h/${own.handle}`);
+  if (mine.status === "invited") redirect(mine.inviteId ? `${here}?invite=${mine.inviteId}` : `/@${own.handle}`);
   if (mine.status === "active" || mine.status === "unpaid") redirect(`/memberships/${mine.id}`);
 
   if (mine.status === "joining") {
@@ -134,7 +134,7 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
     const read = ranOut ? { secret: null, reached: true } : await secretToPay({ monthId: month.id, memberId: user.id, now }).then((secret) => ({ secret, reached: true }), () => ({ secret: null, reached: false }));
     const secret = read.secret;
     return (
-      <Frame title={said.cardTitle(hostName)} back={host ? { href: `/h/${host.handle}`, text: `${backArrow(language)} ${host.displayName}` } : undefined}>
+      <Frame title={said.cardTitle(hostName)} back={host ? { href: `/@${host.handle}`, text: `${backArrow(language)} ${host.displayName}` } : undefined}>
         {notice && <Notice text={notice} />}
         <p className="mt-4 text-sm">
           <Parts parts={ofMonth.cardWhat(month.totalCents, month.includedMinutes, hostName, ranOut)} />
@@ -286,7 +286,7 @@ async function Invitation(props: { said: MemberSaid; invite: string; host: HostF
   // The host's open times for the coming weeks, as a member would find them (general hours and hours for members only).
   const times = host.canBook ? await openTimesForInvited(host.userId, now) : [];
   return (
-    <Frame title={said.inviteTitle(host.displayName)} back={{ href: `/h/${host.handle}`, text: `${backArrow(await viewerLanguage())} ${host.displayName}` }}>
+    <Frame title={said.inviteTitle(host.displayName)} back={{ href: `/@${host.handle}`, text: `${backArrow(await viewerLanguage())} ${host.displayName}` }}>
       {props.notice && <Notice text={props.notice} />}
       <p className="mt-4 text-sm">
         <Parts parts={said.inviteWhat(host.displayName, props.expiresAt)} />

@@ -22,7 +22,7 @@ describe("what waits for a person's choice, as the phone apps get it", () => {
 
   // (Since 24 December 2026 an app draws a kept time from `setAside`, near the top; this row is for an app built before.)
   it("a kept time keeps its own row", () => {
-    const [row] = appChoices(HOME_WORDS, [{ id: "k1", kind: "kept", name: "Hanna", startsAt: "2026-12-22T17:00:00.000Z", href: "/h/hanna/kept/k1", handle: "hanna", callId: null, askedAt: null }]);
+    const [row] = appChoices(HOME_WORDS, [{ id: "k1", kind: "kept", name: "Hanna", startsAt: "2026-12-22T17:00:00.000Z", href: "/@hanna/kept/k1", handle: "hanna", callId: null, askedAt: null }]);
     expect(row).toMatchObject({ kind: "kept", before: "Keeping ", at: "2026-12-22T17:00:00.000Z", after: " for you", button: "Book it", handle: "hanna" });
   });
 
@@ -35,7 +35,7 @@ describe("what waits for a person's choice, as the phone apps get it", () => {
     // A made-up translation: the words are in another order than the English ones.
     const other = translated(HOME_WORDS, { keeping: [HOME_WORDS.keeping, "<when></when> wird für dich freigehalten"], cannotDo: [HOME_WORDS.cannotDo, "<when></when> geht nicht."] });
     expect(appChoices(other, [proposal])[0]).toMatchObject({ before: "", at: proposal.askedAt, after: " geht nicht." });
-    expect(appChoices(other, [{ id: "k1", kind: "kept", name: "Hanna", startsAt: "2026-12-22T17:00:00.000Z", href: "/h/hanna/kept/k1", handle: "hanna", callId: null, askedAt: null }])[0]).toMatchObject({ before: "", after: " wird für dich freigehalten" });
+    expect(appChoices(other, [{ id: "k1", kind: "kept", name: "Hanna", startsAt: "2026-12-22T17:00:00.000Z", href: "/@hanna/kept/k1", handle: "hanna", callId: null, askedAt: null }])[0]).toMatchObject({ before: "", after: " wird für dich freigehalten" });
   });
 
   it("a proposal with no request behind it names no time", () => {

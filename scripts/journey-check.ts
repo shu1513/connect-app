@@ -160,7 +160,7 @@ async function main() {
     return { ...reply, words: words(reply.text) };
   };
   // A time is asked for on the host's own page, in a box under the chosen time (plans/122-book-on-the-calendar.md): the page's address carries the time.
-  const bookPath = (handle: string, slot: Date, length: number) => `/h/${handle}?length=${length}&start=${encodeURIComponent(slot.toISOString())}`;
+  const bookPath = (handle: string, slot: Date, length: number) => `/@${handle}?length=${length}&start=${encodeURIComponent(slot.toISOString())}`;
   const ask = async (customer: { id: string; name: string; email: string }, hostId: string, startsAt: Date, lengthMinutes: number, note: string) => {
     const offer = await B.offerOf(hostId);
     return B.askForCall({ customer, hostId, startsAt, lengthMinutes, note, requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: offer?.pricePer15Cents ?? -1, freeCancelMinutes: offer?.freeCancelMinutes ?? -1 }, now: new Date() });
@@ -202,6 +202,9 @@ async function main() {
       const formPage = await page("/signup?next=%2Fstart");
       check("\"Create my account\" on the way to hosting shows the three large steps, the first the one she is on", three(formPage.text) && /data-start-step="account"[^>]*data-state="now"/.test(formPage.text), `${formPage.status}`);
       check("so does \"Check your email\" on that way, and the welcome step", three((await page("/check-email?next=%2Fstart")).text) && three((await page("/welcome?next=%2Fstart", host.jar)).text));
+      // The tab she left open on "Check your email": once her address is confirmed, the page sends her where the link led.
+      const [leftOpen, leftOpenPlain] = [await send("/check-email?next=%2Fstart", { jar: host.jar }), await send("/check-email", { jar: host.jar })];
+      check("\"Check your email\", loaded again by someone whose address is confirmed, sends her where the link led", pathOf(leftOpen.location) === "/welcome?next=%2Fstart" && pathOf(leftOpenPlain.location) === "/welcome", `${leftOpen.status} ${leftOpen.location}; ${leftOpenPlain.status} ${leftOpenPlain.location}`);
       check("a link from before plans/181, which names the Hosting page, still shows them", three((await page("/signup?next=%2Fhost")).text) && three((await page("/welcome?next=%2Fhost", host.jar)).text));
       check("and none of the three shows them to someone who is not on the way to hosting", ![(await page("/signup")).text, (await page("/check-email")).text, (await page("/welcome", host.jar)).text].some((html) => html.includes("data-start-steps")));
     }
@@ -229,11 +232,11 @@ async function main() {
       const setUpLink = (html: string) => /data-next-step="page"[^>]*><a[^>]*href="\/start"[^>]*>Set up my profile</.test(html);
       check("with the profile sent there is no \"Getting started\" box: one button for her next step, \"Set up my profile\" (her hours come first), and the page says that it is not public yet", setUpLink(sent.text) && !sent.text.includes('data-next-step="accept"') && !sent.words.includes("Getting started") && !sent.text.includes("data-start-step") && sent.words.includes("Your page is not public yet."), nextStep(sent.text));
       check("a free host is not asked to set up payouts", !sent.words.includes("Confirm my ID and set up payouts") && !sent.words.includes("Verify who I am and set up payouts"));
-      check("the page is not public yet", (await page(`/h/${handle}`)).status === 404);
+      check("the page is not public yet", (await page(`/@${handle}`)).status === 404);
 
       const [admin] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, "admin@test.local"));
       const approve = () => profiles.decideProfile({ userId: host.id, decision: "approved", by: admin?.id ?? host.id, seen: { displayName: `Jo Journey ${RUN}`, about: "Here to talk." } });
-      check("staff cannot approve it either", (await approve().then(() => null, (e: unknown) => e)) instanceof profiles.ProfileError && (await page(`/h/${handle}`)).status === 404);
+      check("staff cannot approve it either", (await approve().then(() => null, (e: unknown) => e)) instanceof profiles.ProfileError && (await page(`/@${handle}`)).status === 404);
 
       // The host connects her TikTok account by signing in there (TikTok's answer is pretended: this is what the return
       // from the sign-in calls). Nobody approves the page: that was the one thing missing, so it goes live by itself
@@ -244,17 +247,17 @@ async function main() {
       await profiles.confirmSocialByLogin({ userId: host.id, network: "tiktok", accountId: `open-jrn-${RUN}`, username: `jrn.${RUN}` });
       const [live] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
       const identity = await import("../src/lib/safety/identity");
-      check("with the account confirmed, the page is live at once: no person approved it, and the ID check is not done yet", live.status === "approved" && live.decidedBy === null && (await page(`/h/${handle}`)).status === 200 && !(await identity.identityState(host.id)).passed, live.status);
+      check("with the account confirmed, the page is live at once: no person approved it, and the ID check is not done yet", live.status === "approved" && live.decidedBy === null && (await page(`/@${handle}`)).status === 200 && !(await identity.identityState(host.id)).passed, live.status);
       const beforeId = await page("/host", host.jar);
       check("her hours are still missing: the one button is still \"Set up my profile\"", setUpLink(beforeId.text) && !beforeId.text.includes('data-next-step="accept"'), nextStep(beforeId.text));
       await passIdCheck(host);
       await approve(); // staff press "Approve" on a page that is live already: nothing changes
       const mail = await emailTo(host.email, `Your ${APP_NAME} page is approved`);
-      check("going live sends the host one email, with the address of their page", mail?.count === 1 && mail.body.includes(`/h/${handle}`), String(mail?.count));
+      check("going live sends the host one email, with the address of their page", mail?.count === 1 && mail.body.includes(`/@${handle}`), String(mail?.count));
 
       const approved = await page("/host", host.jar);
       check("with the ID confirmed, one thing is left: her hours, behind the same button", setUpLink(approved.text) && !approved.text.includes('data-next-step="accept"') && !approved.words.includes("Confirm my ID"), nextStep(approved.text));
-      const noHours = await page(`/h/${handle}`);
+      const noHours = await page(`/@${handle}`);
       check("the page is public, and says the host is not taking calls yet", noHours.status === 200 && noHours.words.includes("is not taking calls at the moment."), String(noHours.status));
       check("a visitor sees the top bar with the ways in", barOf(noHours.text) === "visitor" && linksOf(noHours.text).includes("/signup") && linksOf(noHours.text).includes("/login"));
 
@@ -266,7 +269,7 @@ async function main() {
       const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
       check(
         "with hours set, no button is left and the top of the page gives the public address, as a link to that very address, with the button to share it and no line about bios under it",
-        nextStep(ready.text) === "none" && !ready.words.includes("Getting started") && ready.words.includes(`${site.replace(/^https?:\/\//, "")}/h/${handle} Share my link`) && !ready.words.includes("Your page is public:") && !ready.words.includes("copy your link and paste it there") && linksOf(ready.text).includes(`${site}/h/${handle}`),
+        nextStep(ready.text) === "none" && !ready.words.includes("Getting started") && ready.words.includes(`${site.replace(/^https?:\/\//, "")}/@${handle} Share my link`) && !ready.words.includes("Your page is public:") && !ready.words.includes("copy your link and paste it there") && linksOf(ready.text).includes(`${site}/@${handle}`),
       );
     }
 
@@ -279,7 +282,7 @@ async function main() {
       const front = await page("/");
       check("the front address explains Connect to a visitor", front.status === 200 && front.words.includes("Go from following to talking.") && front.words.includes("Create an account") && !front.words.includes("Sign up") && barOf(front.text) === "visitor", String(front.status));
       const found = await page(`/search?q=${encodeURIComponent(`Jo Journey ${RUN}`)}`);
-      check("search finds the new host", found.status === 200 && linksOf(found.text).includes(`/h/${handle}`));
+      check("search finds the new host", found.status === 200 && linksOf(found.text).includes(`/@${handle}`));
 
       // Looking needs no account: her page opens with the time chosen, and the box under it is the way in.
       const stopped = await page(chosen);
@@ -432,7 +435,7 @@ async function main() {
       // That press was at a pretend time, days ahead. Move it into the past, so the test host can collect in the app today.
       await db.update(schema.collections).set({ acceptedAt: new Date(Date.now() - 48 * HOUR) }).where(eq(schema.collections.id, collectionId));
       const receipt = await page(`/calls/${callId}/results`, customer.jar);
-      check("the customer's results page shows the charge, and offers to book again", receipt.status === 200 && receipt.words.includes(dollars) && linksOf(receipt.text).includes(`/h/${hanaOffer.handle}`), String(receipt.status));
+      check("the customer's results page shows the charge, and offers to book again", receipt.status === 200 && receipt.words.includes(dollars) && linksOf(receipt.text).includes(`/@${hanaOffer.handle}`), String(receipt.status));
       await rateCall({ callId, raterId: customer.id, stars: 5, now: new Date() });
       check("the paid host's customer list now has this customer", (await contactsOf(hana.id, new Date())).some((c) => c.userId === customer.id));
     }
@@ -461,7 +464,7 @@ async function main() {
         if (barOf(reply.text) !== wantBar) wrong.push(`${path}: top bar "${barOf(reply.text)}", expected "${wantBar}"`);
         const title = titleOf(reply.text);
         // A host's page that invites to book is titled "Talk with Maya (YouTube @mayacooks) one-on-one", with nothing after it (plans/165, rule 6).
-        const invites = /^\/h\/[^/?#]+(\?|$)/.test(path) && /^Talk with .+ one-on-one$/.test(title);
+        const invites = /^\/@[^/?#]+(\?|$)/.test(path) && /^Talk with .+ one-on-one$/.test(title);
         if (path === "/" ? title !== APP_NAME : !invites && !new RegExp(`^.+ — ${APP_NAME}$`).test(title)) wrong.push(`${path}: tab title "${title}"`);
         for (const href of linksOf(reply.text)) {
           if (!href.startsWith("/") || href.startsWith("//") || href.startsWith("/api/")) continue;
@@ -487,10 +490,12 @@ async function main() {
 
     const noContribution = randomUUID();
     await walk("a visitor", undefined, [
-      ["/", 200], ["/search", 200], [`/search?q=Jo+Journey+${RUN}`, 200], [`/h/${handle}`, 200], ["/login", 200], ["/signup", 200], ["/forgot-password", 200], ["/check-email", 200],
-      ["/rules", 200], ["/terms", 200], ["/privacy", 200], ["/unsubscribe", 200], ["/reset-password", 200], ["/h/nobody_here_at_all", 404],
+      ["/", 200], ["/search", 200], [`/search?q=Jo+Journey+${RUN}`, 200], [`/@${handle}`, 200], ["/login", 200], ["/signup", 200], ["/forgot-password", 200], ["/check-email", 200],
+      ["/rules", 200], ["/terms", 200], ["/privacy", 200], ["/unsubscribe", 200], ["/reset-password", 200], ["/@nobody_here_at_all", 404],
       // "Call now" opens in the box on her page (plans/151, part 5): the old address forwards there, and a visitor signs up first.
-      [`/h/${handle}/now?length=15`, `/h/${handle}?call=now&length=15#call-now`], [`/h/${handle}?call=now&length=15`, `/signup?next=${encodeURIComponent(`/h/${handle}?call=now&length=15#call-now`)}`], ["/admin/secure", "/login"],
+      // Her page was at /h/<handle> until 28 December 2026. An old address, of her page or of a page under it, leads on to the new one with what was asked.
+      [`/h/${handle}`, `/@${handle}`], [`/h/${handle}?length=30`, `/@${handle}?length=30`], [`/h/${handle}/book?length=30`, `/@${handle}/book?length=30`], [`/h/${handle}/now?length=15`, `/@${handle}/now?length=15`],
+      [`/@${handle}/now?length=15`, `/@${handle}?call=now&length=15#call-now`], [`/@${handle}?call=now&length=15`, `/signup?next=${encodeURIComponent(`/@${handle}?call=now&length=15#call-now`)}`], ["/admin/secure", "/login"],
       ["/account", "/login?next=%2Faccount"], ["/contacts", "/login?next=%2Fcontacts"], ["/host", "/login?next=%2Fhost"], ["/host/requests", "/login?next=%2Fhost%2Frequests"],
       // Messages, and a conversation (plans/49): the login first, then back to where they were.
       ["/messages", "/login?next=%2Fmessages"], [`/conversations/${noContribution}`, `/login?next=${encodeURIComponent(`/conversations/${noContribution}`)}`],
@@ -506,9 +511,9 @@ async function main() {
       [
         ...hosting,
         ["/", 200], ["/account", 200], ["/contacts", 200], ["/search", 200], ["/host/calendar", 200], ["/host/requests", 200], ["/host/now", "/"], ["/identity", 200],
-        [`/bookings/${freeBookingId}`, `/calls/${freeCallId}`], [`/calls/${freeCallId}`, 200], [`/calls/${freeCallId}/results`, 200], [`/report?call=${freeCallId}`, 200], [`/h/${handle}`, 200],
+        [`/bookings/${freeBookingId}`, `/calls/${freeCallId}`], [`/calls/${freeCallId}`, 200], [`/calls/${freeCallId}/results`, 200], [`/report?call=${freeCallId}`, 200], [`/@${handle}`, 200],
         ["/rules", 200], ["/terms", 200], ["/privacy", 200], ["/unsubscribe", 200], ["/paused", "/"], ["/login", "/"], ["/signup", "/"], ["/welcome", "/"],
-        [`/h/${handle}/now?length=15`, `/h/${handle}?call=now&length=15#call-now`], [`/h/${handle}?call=now&length=15`, 200], ["/admin", 404], ["/admin/people", 404], ["/admin/reports", 404], ["/admin/outbox", 404], ["/admin/secure", 404], ["/calls/new", 404], [`/bookings/${randomUUID()}`, 404],
+        [`/@${handle}/now?length=15`, `/@${handle}?call=now&length=15#call-now`], [`/@${handle}?call=now&length=15`, 200], ["/admin", 404], ["/admin/people", 404], ["/admin/reports", 404], ["/admin/outbox", 404], ["/admin/secure", 404], ["/calls/new", 404], [`/bookings/${randomUUID()}`, 404],
         // A contribution that is not this person's, or does not exist, and a summary page for no project: not found.
         [`/contributions/${noContribution}`, 404], ["/contributions/new", 404], ["/admin/projects", 404],
         // Their messages; and a conversation that is not theirs, or does not exist: not found (plans/49).

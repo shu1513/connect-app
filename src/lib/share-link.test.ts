@@ -7,7 +7,7 @@ import { faultsOfEnglish } from "@/lib/home/translation-rules";
 import { AREAS } from "@/words/areas";
 import { SHARE_LINK_WORDS, SHARE_PLACES, SHARE_WORDS, shareOrCopy, shareSaid, shareSentence } from "./share-link";
 
-const LINK = "https://connect.example/h/maya";
+const LINK = "https://connect.example/@maya";
 /** The sentence that is copied with the link, as an English host's button is handed it. */
 const IN_ENGLISH = { sentence: SHARE_WORDS.sentence, language: "en" };
 
@@ -37,13 +37,13 @@ function tools(share: "none" | "takes" | "closed" | "open already" | "fails", co
 
 describe("the link with a sentence (plans/165-found-by-google-and-ai.md, rule 21)", () => {
   it("says what the link is for, with the whole link after it", () => {
-    expect(shareSentence(LINK, IN_ENGLISH)).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
+    expect(shareSentence(LINK, IN_ENGLISH)).toBe("Book a one-on-one video call with me: https://connect.example/@maya");
     // What is copied leaves the app: no unseen sign of a screen written from the right stands behind the link, where
     // a program that looks for the address would take it as part of it (plans/171, part 6).
-    expect(shareSentence(LINK, { sentence: `\u2066${IN_ENGLISH.sentence}\u2069`, language: "ar" })).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
+    expect(shareSentence(LINK, { sentence: `\u2066${IN_ENGLISH.sentence}\u2069`, language: "ar" })).toBe("Book a one-on-one video call with me: https://connect.example/@maya");
     // The link is put in as it is, whatever it holds.
-    expect(shareSentence("https://connect.example/h/a&b=c#d", IN_ENGLISH)).toBe("Book a one-on-one video call with me: https://connect.example/h/a&b=c#d");
-    expect(shareSentence("https://connect.example/h/{link}", IN_ENGLISH)).toBe("Book a one-on-one video call with me: https://connect.example/h/{link}");
+    expect(shareSentence("https://connect.example/@a&b=c#d", IN_ENGLISH)).toBe("Book a one-on-one video call with me: https://connect.example/@a&b=c#d");
+    expect(shareSentence("https://connect.example/@{link}", IN_ENGLISH)).toBe("Book a one-on-one video call with me: https://connect.example/@{link}");
     expect(SHARE_LINK_WORDS.copySentence).toBe("Copy link with a sentence");
     expect(SHARE_LINK_WORDS.copiedSentence).toBe("Copied. Paste it under a video or in a post.");
   });
@@ -59,15 +59,15 @@ describe("the six services of the menu (plans/87-share-menu.md; YouTube since pl
   });
 
   it("X gets the link in its own address for writing a post, written so that nothing in it can break the address, and copies nothing", () => {
-    expect(place("x").opens(LINK)).toBe("https://x.com/intent/post?url=https%3A%2F%2Fconnect.example%2Fh%2Fmaya");
-    expect(place("x").opens("https://connect.example/h/a&b=c#d")).toBe("https://x.com/intent/post?url=https%3A%2F%2Fconnect.example%2Fh%2Fa%26b%3Dc%23d");
+    expect(place("x").opens(LINK)).toBe("https://x.com/intent/post?url=https%3A%2F%2Fconnect.example%2F%40maya");
+    expect(place("x").opens("https://connect.example/@a&b=c#d")).toBe("https://x.com/intent/post?url=https%3A%2F%2Fconnect.example%2F%40a%26b%3Dc%23d");
     expect(said.places.x.pasted).toBeNull();
     expect(said.places.x.note).toBe("Write a post with my link");
   });
 
   it("Facebook gets the link in its own share address, written so that nothing in it can break the address, and copies nothing", () => {
-    expect(place("facebook").opens(LINK)).toBe("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fconnect.example%2Fh%2Fmaya");
-    expect(place("facebook").opens("https://connect.example/h/a&b=c#d")).toBe("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fconnect.example%2Fh%2Fa%26b%3Dc%23d");
+    expect(place("facebook").opens(LINK)).toBe("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fconnect.example%2F%40maya");
+    expect(place("facebook").opens("https://connect.example/@a&b=c#d")).toBe("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fconnect.example%2F%40a%26b%3Dc%23d");
     expect(said.places.facebook.pasted).toBeNull();
     expect(said.places.facebook.note).toBe("Write a post with my link");
   });
@@ -222,7 +222,7 @@ describe('the button and its menu in a reader\'s language (the area "share-link"
       sentence: "Book a one-on-one video call with me: {link}",
       language: "en",
     });
-    expect(shareSentence(LINK, said)).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
+    expect(shareSentence(LINK, said)).toBe("Book a one-on-one video call with me: https://connect.example/@maya");
     // Every service of the menu has its small line.
     expect(Object.keys(said.places)).toEqual(SHARE_PLACES.map((place) => place.key));
     expect(say(SHARE_LINK_WORDS.copiesThenOpens, { place: "Linktree" }, "en")).toBe("Copies my link, then opens Linktree");
@@ -245,7 +245,7 @@ describe('the button and its menu in a reader\'s language (the area "share-link"
     // A sentence with no translation yet stays the English one.
     expect(said.places.tiktok.pasted).toBe(SHARE_LINK_WORDS.pasted.tiktok);
     // The sentence that is copied with her link has no German yet here: she copies the English one, whole.
-    expect(shareSentence(LINK, said)).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
+    expect(shareSentence(LINK, said)).toBe("Book a one-on-one video call with me: https://connect.example/@maya");
   });
 
   it("what she posts for other people is written in HER language: a German host copies a German sentence, with her link where German puts it", () => {
@@ -254,10 +254,10 @@ describe('the button and its menu in a reader\'s language (the area "share-link"
     const said = shareSaid(SHARE_LINK_WORDS, "Link kopieren", "de", hers.sentence);
     expect(said.sentence).toBe("{link} – buche ein Videogespräch unter vier Augen mit mir");
     expect(said.language).toBe("de");
-    expect(shareSentence(LINK, said)).toBe("https://connect.example/h/maya – buche ein Videogespräch unter vier Augen mit mir");
+    expect(shareSentence(LINK, said)).toBe("https://connect.example/@maya – buche ein Videogespräch unter vier Augen mit mir");
     expect(JSON.stringify(said)).not.toContain("Book a one-on-one");
     // An English host, beside her: to the letter what it always was.
-    expect(shareSentence(LINK, shareSaid(SHARE_LINK_WORDS, SIGN_IN_WORDS.copyLink, "en", SHARE_WORDS.sentence))).toBe("Book a one-on-one video call with me: https://connect.example/h/maya");
+    expect(shareSentence(LINK, shareSaid(SHARE_LINK_WORDS, SIGN_IN_WORDS.copyLink, "en", SHARE_WORDS.sentence))).toBe("Book a one-on-one video call with me: https://connect.example/@maya");
   });
 
   it("the button says nothing by itself: every page that draws it hands it the reader's words, and the copy-only button has no English of its own", () => {

@@ -42,7 +42,7 @@ export function profileDecisionEmail(
   const written = {
     approved: {
       subject: own.approvedSubject,
-      lines: [host.hidden ? own.approvedHidden : say(own.approvedPublic, { url: `${url}/h/${host.handle}` }, language), "", own.approvedNext, hosting],
+      lines: [host.hidden ? own.approvedHidden : say(own.approvedPublic, { url: `${url}/@${host.handle}` }, language), "", own.approvedNext, hosting],
     },
     declined: { subject: terms.declinedSubject, lines: [terms.declined, ...why, "", mistake] },
     suspended: { subject: terms.suspendedSubject, lines: [terms.suspended, ...why, "", mistake] },

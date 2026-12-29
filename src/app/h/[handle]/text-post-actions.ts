@@ -58,5 +58,5 @@ export async function deletePostAction(formData: FormData) {
   const [mine] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
   // The notice travels in the address as a finished sentence, so it is written in her language before it leaves.
   const said = words(await viewerLanguage(), "posts");
-  redirect(withNotice(mine ? `/h/${mine.handle}` : "/host", gone === "deleted" ? said.removed : gone === "kept" ? said.removedKept : said.notRemoved));
+  redirect(withNotice(mine ? `/@${mine.handle}` : "/host", gone === "deleted" ? said.removed : gone === "kept" ? said.removedKept : said.notRemoved));
 }

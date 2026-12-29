@@ -186,7 +186,7 @@ async function main() {
       check("and none to the follower who did not tick this kind", (await mail("no")).length === 0);
       check(`it is stored as an email to a follower, with its key, and is dropped if it cannot be sent within ${EMAILS.onlineUseMinutes} minutes (there is no end time to go by: plan 84)`, email.kind === "follow" && email.dedupeKey === `follow-online:${anna.id}:${yes.id}:${waits!.getTime()}` && email.expiresAt?.getTime() === later.getTime() + EMAILS.onlineUseMinutes * 60_000);
       check("it says she can take a call right away, and names no end time", email.body.includes("can take a call right away.") && !email.body.includes("until about"));
-      check("it names the host, links to their page, and carries the postal address", email.subject === `Anna Online is available now on ${APP_NAME}` && email.body.includes(`/h/${anna.handle}`) && email.body.includes(ADDRESS));
+      check("it names the host, links to their page, and carries the postal address", email.subject === `Anna Online is available now on ${APP_NAME}` && email.body.includes(`/@${anna.handle}`) && email.body.includes(ADDRESS));
       const token = await unsubscribeTokenFor(yes.id);
       check("it ends with the link that stops all of them, also for a mail program's own button", email.body.includes(`/unsubscribe?token=${token}&what=follows`) && String(email.headers).includes(`/api/unsubscribe?token=${token}&what=follows`) && String(email.headers).includes("One-Click"));
       check("and with where to choose per host", email.body.includes("/following"));
@@ -493,7 +493,7 @@ async function main() {
       const wrote = await E.announcePosts(T0, [ripe.id]);
       const [email] = await mail("diaryf");
       check("after that it is, once, to the follower who ticked it and nobody else", wrote === 1 && (await mail("diaryf")).length === 1 && (await mail("diaryno")).length === 0);
-      check("the email names the host and links to the diary", email.subject === "Diary Host wrote in their diary" && email.body.includes(`/h/${h.handle}/project/${h.projectId}`) && email.kind === "follow");
+      check("the email names the host and links to the diary", email.subject === "Diary Host wrote in their diary" && email.body.includes(`/@${h.handle}/project/${h.projectId}`) && email.kind === "follow");
       check("and carries nothing the host wrote: not the post, not its link, not the project's name", !email.body.includes("SECRET") && !email.body.includes("example.test/elsewhere") && !email.body.includes("Secret project"));
       check(`it runs out ${EMAILS.postExpiresHours} hours after it was written`, email.expiresAt?.getTime() === T0.getTime() + EMAILS.postExpiresHours * HOUR);
       check("the post is marked as announced, and is not announced again", (await db.select().from(schema.projectPosts).where(eq(schema.projectPosts.id, ripe.id)))[0].announcedAt !== null && (await E.announcePosts(T0, [ripe.id])) === 0);

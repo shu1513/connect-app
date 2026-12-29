@@ -29,7 +29,7 @@ export function HostCard({ host, short = false, available = false, language }: {
         {/* A long name or account name breaks onto a second line. (The search page has this from its page's style; the front page has not.) */}
         <p className="min-w-0 text-lg font-bold [overflow-wrap:anywhere]">
           {/* Read out with her account, so that two hosts who typed the same name are two different links for a screen reader. */}
-          <Link href={`/h/${host.handle}`} aria-label={headingInOneLine(heading)} className="inline-flex min-h-11 items-center underline decoration-[#c2410c] underline-offset-4" data-host-heading>
+          <Link href={`/@${host.handle}`} aria-label={headingInOneLine(heading)} className="inline-flex min-h-11 items-center underline decoration-[#c2410c] underline-offset-4" data-host-heading>
             {heading.main}
           </Link>
           {heading.below && (

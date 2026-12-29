@@ -60,7 +60,7 @@ export default async function NewContributionPage(props: PageProps<"/contributio
   // While projects are not switched on for this host, nothing of her project is visible: the same "not found" (plans/69, decision 6).
   if (!found || !(await projectsOnFor(found.project.hostId))) notFound();
   const { project, hostName, handle } = found;
-  const back = `/h/${handle}/project`;
+  const back = `/@${handle}/project`;
   const language = await viewerLanguage();
   const said = contributionSaid(language);
   const own = said.own;

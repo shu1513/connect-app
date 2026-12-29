@@ -156,7 +156,7 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
     const P = HOST_PROFILE_WORDS;
     const A = ACCOUNTS_WORDS;
     expect(say(P.reason, { reason: "The handle {x} was misleading." }, "en")).toBe("The reason: The handle {x} was misleading.");
-    expect(say(P.summary, { name: "Maya", app: APP_NAME, handle: "maya", country: "United States" }, "en")).toBe(`Maya · My ${APP_NAME} address: /h/maya · United States`);
+    expect(say(P.summary, { name: "Maya", app: APP_NAME, handle: "maya", country: "United States" }, "en")).toBe(`Maya · My ${APP_NAME} address: /@maya · United States`);
     expect({ startPayouts: W.jump.paid, profileTitle: P.title, changeProfile: P.change, noAccounts: A.noneYet, accounts: A.myAccounts, howToConnect: A.howToConnect, ...W.app }).toMatchObject({
       startPayouts: "Getting paid",
       hours: "Available hours",

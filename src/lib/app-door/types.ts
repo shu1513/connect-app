@@ -802,7 +802,7 @@ export type AppLength = { minutes: number; words: string; length?: string; price
 export type AppIntroVideo = {
   /** YouTube's own number of the video: eleven letters. The app builds YouTube's player from it and from nothing else. */
   videoKey: string;
-  /** The path of the video's still picture at Connect's own server: always `/h/<handle>/intro-picture?v=<videoKey>`. */
+  /** The path of the video's still picture at Connect's own server: always `/@<handle>/intro-picture?v=<videoKey>`. */
   picture: string;
   /** What the play button says to a screen reader. */
   play: string;
@@ -2767,7 +2767,7 @@ export type AppHostingProfile = {
   shareUrl: string | null;
   handle: string;
   country: string;
-  /** "Lena Fischer · My Creator Blvd address: /h/lena · Germany", whole (plans/171, part 3); a server from before sends none, and the app fills the line itself. */
+  /** "Lena Fischer · My Creator Blvd address: /@lena · Germany", whole (plans/171, part 3); a server from before sends none, and the app fills the line itself. */
   summary?: string;
   displayName: string;
   about: string;

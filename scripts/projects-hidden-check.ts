@@ -255,8 +255,8 @@ async function main() {
     // (Tips have a switch of their own. It is set to on for this run, so the tip offer below does not depend on what was saved here before.)
     await setSwitches({ projects: "everyone", projectsHosts: [], tipsOff: false });
     {
-      const hostPage = await page(`/h/${hana.handle}`);
-      const diary = await page(`/h/${hana.handle}/project`);
+      const hostPage = await page(`/@${hana.handle}`);
+      const diary = await page(`/@${hana.handle}/project`);
       check("a visitor sees the box on her page, her diary with its post, and its picture", hostPage.text.includes("data-project-box") && diary.status === 200 && diary.words.includes(HANA_WORDS) && (await page(`/pictures/${shown}`)).status === 200, `${hostPage.status} ${diary.status}`);
       const home = await page("/", fay);
       const following = await page("/following", fay);
@@ -294,14 +294,14 @@ async function main() {
       const answers = await Promise.all(paths.map(async (path) => `${(await page(path, person)).status}`));
       check(`${who}: every project address answers "not found" (${paths.length} addresses)`, answers.every((status) => status === "404"), answers.join(" "));
     };
-    const diaryAddresses = [`/h/${hana.handle}/project`, `/h/${hana.handle}/project/${hana.projectId}`, `/h/${hana.handle}/project/${hana.projectId}?page=2`, `/h/${olga.handle}/project`, `/pictures/${shown}`];
-    await walk("a visitor", undefined, ["/", `/h/${hana.handle}`, `/h/${olga.handle}`, `/search?q=${encodeURIComponent(hana.displayName)}`, "/unsubscribe?what=follows&token=x"]);
+    const diaryAddresses = [`/@${hana.handle}/project`, `/@${hana.handle}/project/${hana.projectId}`, `/@${hana.handle}/project/${hana.projectId}?page=2`, `/@${olga.handle}/project`, `/pictures/${shown}`];
+    await walk("a visitor", undefined, ["/", `/@${hana.handle}`, `/@${olga.handle}`, `/search?q=${encodeURIComponent(hana.displayName)}`, "/unsubscribe?what=follows&token=x"]);
     await allNotFound("a visitor", undefined, diaryAddresses);
-    await walk("a follower", fay, ["/", "/following", `/h/${hana.handle}`, "/account", "/calls", "/contacts"]);
+    await walk("a follower", fay, ["/", "/following", `/@${hana.handle}`, "/account", "/calls", "/contacts"]);
     await allNotFound("a follower", fay, [...diaryAddresses, newContribution(hana)]);
-    await walk("a past customer", cory, ["/", "/calls", `/calls/${call}`, `/calls/${call}/results`, `/h/${hana.handle}`, "/account", "/contacts"]);
+    await walk("a past customer", cory, ["/", "/calls", `/calls/${call}`, `/calls/${call}/results`, `/@${hana.handle}`, "/account", "/contacts"]);
     await allNotFound("a past customer", cory, [...diaryAddresses, newContribution(hana), newContribution(olga)]);
-    await walk("the host herself", hana, ["/", "/host", `/h/${hana.handle}`, "/account", "/calls", `/calls/${call}`, `/calls/${call}/results`, "/contacts", "/host/calendar"]);
+    await walk("the host herself", hana, ["/", "/host", `/@${hana.handle}`, "/account", "/calls", `/calls/${call}`, `/calls/${call}/results`, "/contacts", "/host/calendar"]);
     await allNotFound("the host herself", hana, [...diaryAddresses, "/host/project", `/host/project?project=${hana.projectId}`, `/host/project/posts/${hana.postId}`, `/pictures/${waiting}`]);
     check("a post cannot be reported: the report form's own lookup follows the switch, and the form for it is \"not found\"", (await publicPost(hana.postId)) === null && (await page(`/report?post=${hana.postId}`, cory)).status === 404);
     {
@@ -320,7 +320,7 @@ async function main() {
         // The switch itself stands on "Settings" (plans/178-admin-for-a-support-team.md, part 2).
         const switchForm = (await page("/admin/settings", admin)).text.split('data-setting="projects"')[1]?.split("</form>")[0] ?? "";
         check("it still opens, with her post in its list, and \"Settings\" shows the switch at \"off\"", /<option[^>]*value="off"[^>]*selected/.test(switchForm) && founder.words.includes(HANA_WORDS), "the switch is not shown as off, or the post is missing");
-        check("its list of projects has her project, without the link to the diary \"as visitors see it\", which would be \"not found\" now", founder.words.includes(hana.projectName) && founder.text.includes(`/admin/projects?project=${hana.projectId}`) && !markup(founder.text).includes(`/h/${hana.handle}/project/`));
+        check("its list of projects has her project, without the link to the diary \"as visitors see it\", which would be \"not found\" now", founder.words.includes(hana.projectName) && founder.text.includes(`/admin/projects?project=${hana.projectId}`) && !markup(founder.text).includes(`/@${hana.handle}/project/`));
         check("it still shows the picture that waits for a look, from the picture's own address", Boolean(waitingPart));
         const handed = await page(`/pictures/${waiting}`, admin);
         const shownOne = await page(`/pictures/${shown}`, admin);
@@ -377,12 +377,12 @@ async function main() {
     console.log("\n6. \"Only the hosts I name\": the named host's project shows, and nobody else's");
     await setSwitches({ projects: "named", projectsHosts: [hana.id] });
     {
-      const hostPage = await page(`/h/${hana.handle}`);
-      const diary = await page(`/h/${hana.handle}/project`, cory);
+      const hostPage = await page(`/@${hana.handle}`);
+      const diary = await page(`/@${hana.handle}/project`, cory);
       check("the named host: the box on her page, her diary, its picture, the way to contribute, and her own project page", hostPage.text.includes("data-project-box") && diary.status === 200 && diary.words.includes(HANA_WORDS) && diary.text.includes("data-contribute") && (await page(`/pictures/${shown}`)).status === 200 && (await page(newContribution(hana), cory)).status === 200 && (await page("/host/project", hana)).status === 200, `${hostPage.status} ${diary.status}`);
       check("and the box after a call with her, before the tip offer as always", (await page(`/calls/${call}/results`, cory)).text.includes("data-project-ask"));
-      const other = await page(`/h/${olga.handle}`);
-      check("a host who is not named: no box, no diary, no way to contribute, no project page of her own", other.status === 200 && nothingOn(other) === "" && (await page(`/h/${olga.handle}/project`)).status === 404 && (await page(newContribution(olga), cory)).status === 404 && (await page("/host/project", olga)).status === 404 && nothingOn(await page("/host", olga)) === "", nothingOn(other));
+      const other = await page(`/@${olga.handle}`);
+      check("a host who is not named: no box, no diary, no way to contribute, no project page of her own", other.status === 200 && nothingOn(other) === "" && (await page(`/@${olga.handle}/project`)).status === 404 && (await page(newContribution(olga), cory)).status === 404 && (await page("/host/project", olga)).status === 404 && nothingOn(await page("/host", olga)) === "", nothingOn(other));
       const home = await page("/", fay);
       check("the follower of both has the named host's news and nothing of the other's", home.text.includes("data-diary-news") && home.words.includes(HANA_WORDS) && !home.text.includes(OLGA_WORDS) && !home.text.includes(olga.projectName));
       const following = await page("/following", fay);
@@ -408,9 +408,9 @@ async function main() {
     console.log("\n7. Switched on again: everything is back, and nothing was deleted");
     await setSwitches({ projects: "everyone", projectsHosts: [] });
     {
-      const hostPage = await page(`/h/${hana.handle}`);
-      const diary = await page(`/h/${olga.handle}/project`);
-      check("the boxes, the diaries and the picture are back for a visitor", hostPage.text.includes("data-project-box") && diary.status === 200 && diary.words.includes(OLGA_WORDS) && (await page(`/h/${hana.handle}/project/${hana.projectId}`)).words.includes(HANA_WORDS) && (await page(`/pictures/${shown}`)).status === 200);
+      const hostPage = await page(`/@${hana.handle}`);
+      const diary = await page(`/@${olga.handle}/project`);
+      check("the boxes, the diaries and the picture are back for a visitor", hostPage.text.includes("data-project-box") && diary.status === 200 && diary.words.includes(OLGA_WORDS) && (await page(`/@${hana.handle}/project/${hana.projectId}`)).words.includes(HANA_WORDS) && (await page(`/pictures/${shown}`)).status === 200);
       const home = await page("/", fay);
       const following = await page("/following", fay);
       check("the news is back for the follower", home.text.includes("data-diary-news") && home.words.includes(HANA_WORDS) && home.words.includes(OLGA_WORDS));
