@@ -428,6 +428,9 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
         {/* Her introduction video (plans/136-host-intro-video.md, part 3): right under her photo, name and accounts, before everything
             else. It starts by itself, without sound. A new box for another video. */}
         {page.intro ? <IntroVideo key={page.intro.videoKey} intro={page.intro} /> : null}
+        {/* While she has none: "Add my intro video", for her alone, in the video's place (the founder, 28 December 2026), as on
+            the website's page. It opens her accounts screen, where the part "My intro video" is. */}
+        {page.addIntro ? <TextLink label={page.addIntro} onPress={() => router.push("/hosting/accounts")} /> : null}
 
         {paused && !page.own ? <Notice>{said.pausedHere}</Notice> : null}
         {problem ? <Notice>{problem}</Notice> : null}
