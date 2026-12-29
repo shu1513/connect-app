@@ -3996,8 +3996,11 @@ No amount, no rate and no rule changed. Only the page's words and one picture di
   in Australia", and each reads how her country is paid ("for a host in Germany it first
   turns your earnings from US dollars into your own money"; "For a host in Australia, Stripe
   itself makes new money available only after some days"). Her country is guessed from the
-  time zone of her device (a host's is the country of her profile); when it is not known, or
-  hosts cannot apply from it, she reads the United States' text. Questions: (a) the country
+  time zone of her device; where that names no country of the list, from the time zone she
+  saved when she signed up, then from the network's country where the hosting service names
+  it. A host's is the country of her profile, also while new hosts cannot apply from there.
+  When none of these names a country we have sentences for, she reads the United States'
+  text. Questions: (a) the country
   is a guess, so someone travelling reads another country's rates; the answer still ends
   "Other countries have other rates; you see yours on the sign-up form, before you apply."
   Is that enough? (b) The answer names the rate for a card from her own country only; a

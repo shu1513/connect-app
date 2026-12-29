@@ -27086,6 +27086,8 @@ USA being the default if we don't know what the country is". Plan: `plans/187-cr
   of another country was shown that other country.
 - **Astra's check** (GPT-6.3 Astra, effort medium): every country's rate matches what the code charges. Four of
   its five points taken; they are in the plan.
+- **CodeRabbit** (PR 753): two points, both on the note for the lawyer, both taken: it now names the server's
+  guess, and says that a host keeps her profile's country while new hosts cannot apply from there.
 - **Mine**: "4.4%" as one figure, the wording of the two new money answers, her country first in the row with no
   new sentence, the device before the saved time zone. Not built, with the reasons, in the plan.
 - For the lawyer: docs/for-the-lawyer.md, section 61.
