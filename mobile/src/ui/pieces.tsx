@@ -257,7 +257,7 @@ export function Button({ label, onPress, kind = "main", busy = false, disabled =
  * A field that hides what is typed (a password) has "Show" at its right edge (plans/112-sign-up-on-one-page.md):
  * the letters can be looked at before they are sent, which is why no screen asks for a password twice.
  */
-export function Field({ label, problem, end, ...input }: { label: string; problem?: string; /** One short word inside the field, at its end, about what is typed ("Free", "Taken"): green for good, red for not. Not for a field with "Show". */ end?: { words: string; tone: "good" | "danger" } } & TextInputProps) {
+export function Field({ label, problem, end, start, ...input }: { label: string; problem?: string; /** One short word inside the field, at its end, about what is typed ("Free", "Taken"): green for good, red for not. Not for a field with "Show". */ end?: { words: string; tone: "good" | "danger" }; /** A money's mark inside the field, before the number that is typed: "$", "A$". On the left in every language, as an amount is written. */ start?: string } & TextInputProps) {
   const colors = useColors();
   const hides = Boolean(input.secureTextEntry);
   const [shown, setShown] = useState(false);
@@ -266,6 +266,9 @@ export function Field({ label, problem, end, ...input }: { label: string; proble
   // The room kept for the word at the field's end is the word's own width.
   const [endRoom, setEndRoom] = useState(0);
   const ends = !hides && end !== undefined && end.words !== "";
+  // The room kept for the mark before the number is the mark's own width.
+  const [startRoom, setStartRoom] = useState(0);
+  const starts = start !== undefined && start !== "";
   const words = useWords("sign-in");
   return (
     <View style={styles.field}>
@@ -275,7 +278,7 @@ export function Field({ label, problem, end, ...input }: { label: string; proble
           accessibilityLabel={label}
           placeholderTextColor={colors.soft}
           // A field for several lines is taller, and its words start at the top. One with "Show" keeps room for it at its end (the right; in Arabic the left).
-          style={[styles.input, input.multiline ? styles.inputTall : null, hides ? { paddingEnd: room } : ends && endRoom ? { paddingEnd: endRoom } : null, { backgroundColor: colors.surface, borderColor: problem ? colors.danger : colors.edge, color: colors.text }]}
+          style={[styles.input, input.multiline ? styles.inputTall : null, hides ? { paddingEnd: room } : ends && endRoom ? { paddingEnd: endRoom } : null, starts ? { paddingLeft: startRoom || 30, textAlign: "left" } : null, { backgroundColor: colors.surface, borderColor: problem ? colors.danger : colors.edge, color: colors.text }]}
           {...input}
           secureTextEntry={hides && !shown}
         />
@@ -286,6 +289,14 @@ export function Field({ label, problem, end, ...input }: { label: string; proble
               {shown ? words.hide : words.show}
             </Text>
           </Pressable>
+        ) : null}
+        {starts ? (
+          // A screen reader does not read it: the field's label names the money.
+          <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onLayout={(event) => setStartRoom(Math.ceil(event.nativeEvent.layout.width) + 6)} style={styles.fieldStart}>
+            <Text maxFontSizeMultiplier={1.3} style={[styles.startWords, { color: colors.soft }]}>
+              {start}
+            </Text>
+          </View>
         ) : null}
         {ends ? (
           <View pointerEvents="none" onLayout={(event) => setEndRoom(Math.ceil(event.nativeEvent.layout.width) + 4)} style={styles.fieldEnd}>
@@ -501,6 +512,8 @@ const styles = StyleSheet.create({
   // As tall as the field and at least as wide as a finger needs.
   peek: { position: "absolute", top: 0, end: 0, bottom: 0, minWidth: shape.touch, paddingHorizontal: 14, justifyContent: "center", alignItems: "center" },
   peekWords: { fontSize: type.small, fontWeight: "600" },
+  fieldStart: { position: "absolute", top: 0, left: 0, bottom: 0, paddingLeft: 14, justifyContent: "center", alignItems: "center" },
+  startWords: { fontSize: type.body },
   fieldEnd: { position: "absolute", top: 0, end: 0, bottom: 0, paddingHorizontal: 14, justifyContent: "center", alignItems: "center" },
   problem: { fontSize: type.small, lineHeight: 20 },
   notice: { borderWidth: 1, borderRadius: shape.field, padding: 12 },

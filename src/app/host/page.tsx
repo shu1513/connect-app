@@ -160,9 +160,9 @@ export default async function HostPage(props: PageProps<"/host">) {
     <fieldset className="relative text-sm" aria-labelledby={asked}>
       <div className="flex w-full items-center gap-1" data-seller-question>
         <span id={asked}>{terms.sellerQuestion}</span>
-        <AboutPop label={terms.sellerAbout} lines={[terms.sellerAboutRule, terms.sellerAboutAlone]} close={words(language, "home-calendar").close} />
+        <AboutPop label={terms.sellerAbout} lines={[terms.sellerAboutRule]} close={words(language, "home-calendar").close} />
       </div>
-      {/* The two short choices beside each other, and no sentence under them (the founder, 27 December 2026). */}
+      {/* The two choices beside each other where there is room, and no sentence under them (the founder, 27 December 2026). */}
       <div className="flex flex-wrap gap-x-6" data-seller-choices>
         <label className="mt-1 flex items-start gap-2">
           <input type="radio" name="sellerKind" value="private" required defaultChecked={chosen === "private"} className="mt-1" />

@@ -6,7 +6,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
-import { applyBody, asksPriceFor, changeBody, countryBody, countryNoteOf, guidedAfter, isHosting, isStripePayoutPage, moneyChoicesOf, moneyKeptOf, moneyStartOf, priceKeptOf, notesFitMoney, priceLabelOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
+import { applyBody, asksPriceFor, changeBody, countryBody, countryNoteOf, guidedAfter, isHosting, isStripePayoutPage, moneyChoicesOf, moneyKeptOf, moneyStartOf, priceKeptOf, notesFitMoney, priceLabelOf, priceSignOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { PressLine } from "@/hosting/press-line";
@@ -352,7 +352,7 @@ export default function HostProfileScreen() {
                 {/* The fee of one of the six countries, and the currency she is paid in, as soon as she picks (the server's sentence). */}
                 {newCountry && countryChange.notes?.[newCountry] ? <Words>{countryChange.notes[newCountry]}</Words> : null}
                 {/* A country that cannot be paid in the money of her price asks for her price in US dollars: one field, the server's label (plans/182, part 11). */}
-                {asksPriceFor(page, newCountry) ? <Field label={countryChange.price?.label ?? ""} value={newPrice} onChangeText={(price) => (sending ? undefined : setNewPrice(price))} editable={!sending} keyboardType="decimal-pad" /> : null}
+                {asksPriceFor(page, newCountry) ? <Field label={countryChange.price?.label ?? ""} start={countryChange.price?.sign} value={newPrice} onChangeText={(price) => (sending ? undefined : setNewPrice(price))} editable={!sending} keyboardType="decimal-pad" /> : null}
                 <TextLink label={open === "newCountry" ? closeList : own.choose} onPress={() => setOpen(open === "newCountry" ? null : "newCountry")} />
                 {open === "newCountry"
                   ? countryChange.countries.map((one) => (
@@ -417,7 +417,7 @@ export default function HostProfileScreen() {
 
       {/* The money of her price, where she has the choice: one small bar with two words, her own money first (plans/182, part 4). */}
       {moneys.length > 1 && form.priceCurrency ? <TwoWords choices={moneys.map((one) => [one.value, one.label] as const)} chosen={form.priceCurrency} onChoose={(priceCurrency) => change({ priceCurrency })} /> : null}
-      <Field label={priceLabelOf(page, form.priceCurrency)} value={form.price} onChangeText={(price) => change({ price })} editable={!sending} keyboardType="decimal-pad" />
+      <Field label={priceLabelOf(page, form.priceCurrency)} start={priceSignOf(page, form.priceCurrency)} value={form.price} onChangeText={(price) => change({ price })} editable={!sending} keyboardType="decimal-pad" />
       {/* What is said of her saved price is not shown while another money is picked: it would be said of the wrong one. */}
       {applying || !notesFitMoney(page, form.priceCurrency) ? null : rules.price.notes.map((note) => <Words key={note}>{note}</Words>)}
 

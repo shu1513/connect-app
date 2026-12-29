@@ -11,7 +11,7 @@ import { useColors } from "@/ui/theme";
  * has room (not on a narrow screen, not with large text), and under each other when not. The sentence that used to
  * stand under them is drawn only if a server from before still sends one.
  *
- * A small "i" beside the question opens its two short lines in place (the founder, 27 December 2026); a server
+ * A small "i" beside the question opens its short line in place (the founder, 27 December 2026); a server
  * from before it sends none, and no "i" is drawn.
  */
 export function SellerChoice({ seller, chosen, onChoose }: { seller: AppHosting["seller"]; chosen: string | null; onChoose: (value: string) => void }) {

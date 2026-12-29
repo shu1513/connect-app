@@ -2781,7 +2781,7 @@ export type AppHostingProfile = {
    * screen says and the countries she can choose. Null once it is fixed; `countryFixed` is said then. Both are
    * absent from a server older than this.
    */
-  countryChange?: { open: string; hint: string; choose: string; button: string; sure: string; countries: AppChoice[]; /** For a country of the list, what she reads as soon as she picks it: its own fee (the six countries of plans/78) and the currency she is paid in. Absent from a server older than plan 83, part 3. */ notes?: Record<string, string>; /** Each country's name as the app's question "Your new country: {country}." writes it: English while that sentence still waits for its translation, the reader's after (plans/171, piece 3h). An app without it writes the list's own name. */ named?: Record<string, string>; /** The countries of the list that cannot be paid in the money of her price, and the label of the one field the card then shows: her price in US dollars, sent as `price` with the country (plans/182, part 11). Absent for a price in US dollars, and from a server older than this. */ price?: { countries: string[]; label: string } } | null;
+  countryChange?: { open: string; hint: string; choose: string; button: string; sure: string; countries: AppChoice[]; /** For a country of the list, what she reads as soon as she picks it: its own fee (the six countries of plans/78) and the currency she is paid in. Absent from a server older than plan 83, part 3. */ notes?: Record<string, string>; /** Each country's name as the app's question "Your new country: {country}." writes it: English while that sentence still waits for its translation, the reader's after (plans/171, piece 3h). An app without it writes the list's own name. */ named?: Record<string, string>; /** The countries of the list that cannot be paid in the money of her price, and the label of the one field the card then shows: her price in US dollars, sent as `price` with the country (plans/182, part 11). Absent for a price in US dollars, and from a server older than this. */ price?: { countries: string[]; label: string; /** The mark inside the field, before the number: "$". Absent from a server older than 28 December 2026. */ sign?: string } } | null;
   countryFixed?: string;
   /**
    * A host whose move to another country is under way (plans/83, part 2): what the screen says (`countryFixed`
@@ -2826,7 +2826,7 @@ export type AppHosting = {
     choices: AppChoice[];
     hint: string;
     chosen: string | null;
-    /** The small "i" beside the question: what a screen reader calls it, and its two short lines. A server from before 27 December 2026 sends none, and no "i" is drawn. */
+    /** The small "i" beside the question: what a screen reader calls it, and the short lines it opens (one, since 28 December 2026). A server from before 27 December 2026 sends none, and no "i" is drawn. */
     about?: { label: string; lines: string[] };
   };
   profile: AppHostingProfile | null;
@@ -2884,10 +2884,12 @@ export type AppHosting = {
        * ("usd" for someone who applies). `choices`: for a host there is, the two words of the bar, her own money
        * first; empty when she has no choice. `byCountry`: for someone who applies, the same by the country she
        * picks. `labels`: the field's label by money. `countryFees`: under her country, the note of its own money.
+       * `signs`: the mark inside the field, before the number, by money ("$", "A$"; the founder, 28 December 2026);
+       * absent from a server older than that, and the field has none.
        * The app sends `priceCurrency` only where it drew the bar. A server from before this sends none of it, and
        * an app from before it sends no money: her price stays in the money it is in.
        */
-      money?: { currency: string; choices: AppChoice[]; byCountry: Record<string, AppChoice[]>; labels: Record<string, string>; countryFees: Record<string, string> };
+      money?: { currency: string; choices: AppChoice[]; byCountry: Record<string, AppChoice[]>; labels: Record<string, string>; countryFees: Record<string, string>; signs?: Record<string, string> };
     };
   };
   rules: {

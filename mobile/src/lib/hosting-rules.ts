@@ -65,7 +65,7 @@ function isCountryChange(value: unknown): boolean {
   if (value === undefined || value === null) return true;
   // (Her price in US dollars, for a country that cannot be paid in the money of her price, came with plans/182, part 11: a server from before it sends none.)
   const { price } = isThing(value) ? value : { price: undefined };
-  if (price !== undefined && !(isThing(price) && isTexts(price.countries) && isText(price.label))) return false;
+  if (price !== undefined && !(isThing(price) && isTexts(price.countries) && isText(price.label) && (price.sign === undefined || isText(price.sign)))) return false;
   return isThing(value) && isText(value.open) && isText(value.hint) && isText(value.choose) && isText(value.button) && isText(value.sure) && isChoices(value.countries) && isTextsByKeyOrAbsent(value.notes) && isTextsByKeyOrAbsent(value.named);
 }
 
@@ -142,7 +142,7 @@ export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(form.price) || !isText(form.price.label) || !isText(form.price.start) || !isTexts(form.price.notes)) return false;
   // The money of her price (plans/182, part 4): a server from before it sends none.
   const money = form.price.money;
-  if (money !== undefined && !(isThing(money) && isText(money.currency) && isChoices(money.choices) && isThing(money.byCountry) && Object.values(money.byCountry).every(isChoices) && isThing(money.labels) && Object.values(money.labels).every(isText) && isThing(money.countryFees) && Object.values(money.countryFees).every(isText))) return false;
+  if (money !== undefined && !(isThing(money) && isText(money.currency) && isChoices(money.choices) && isThing(money.byCountry) && Object.values(money.byCountry).every(isChoices) && isThing(money.labels) && Object.values(money.labels).every(isText) && isThing(money.countryFees) && Object.values(money.countryFees).every(isText) && (money.signs === undefined || (isThing(money.signs) && Object.values(money.signs).every(isText))))) return false;
   if (!isThing(rules) || !isThing(rules.cancel) || !isThing(rules.verified)) return false;
   const { cancel, verified } = rules;
   if (!isText(cancel.title) || !isText(cancel.intro) || !isText(cancel.save) || !isLimit(cancel.chosen) || !Array.isArray(cancel.choices) || !cancel.choices.every((one) => isThing(one) && isLimit(one.minutes) && isText(one.label))) return false;
@@ -209,6 +209,16 @@ export const notesFitMoney = (hosting: AppHosting, priceCurrency: string | null)
 
 /** The price field's label in the money that is chosen; the server's one label where there is no choice. */
 export const priceLabelOf = (hosting: AppHosting, priceCurrency: string | null): string => (priceCurrency && hosting.form.price.money?.labels[priceCurrency]) || hosting.form.price.label;
+
+/**
+ * The mark inside the price field, before the number ("$", "A$"; the founder, 28 December 2026): of the money that
+ * is chosen, and of the money her price is in where there is no choice. None with a server from before it.
+ */
+export function priceSignOf(hosting: AppHosting, priceCurrency: string | null): string {
+  const money = hosting.form.price.money;
+  const of = priceCurrency ?? money?.currency ?? "";
+  return money?.signs && Object.hasOwn(money.signs, of) ? money.signs[of] : "";
+}
 
 /** The note under the country that is picked: its own money's note where that money is chosen for the price, otherwise the country's usual one. */
 export function countryNoteOf(hosting: AppHosting, country: string, priceCurrency: string | null): string | null {
