@@ -364,7 +364,7 @@ export async function askForMoreTime(
       const wrong = minutesProblem(input.minutes, await minutesFitting(tx, call, now));
       if (wrong) throw new ExtendError(wrong.sentence, wrong.values);
       // By card (a card was looked up above only for that), and under the smallest charge there is: the bank would refuse the hold.
-      if (cardId !== null && tooSmallForCard(call.pricePer15Cents, input.minutes)) throw new ExtendError(SAYS.tooSmall);
+      if (cardId !== null && tooSmallForCard(call.pricePer15Cents, input.minutes, call.currency)) throw new ExtendError(SAYS.tooSmall);
 
       const newEndsAt = new Date(call.endsAt.getTime() + input.minutes * 60_000);
       const priceCents = extensionPriceCents(call.pricePer15Cents, input.minutes);

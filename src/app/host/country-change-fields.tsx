@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PriceField } from "@/components/price-field";
+import { feeLineTyped, type FeeLine } from "@/lib/home/fee-line";
 import { CountryField } from "./country-field";
 
 /**
@@ -19,6 +20,8 @@ export function CountryChangeFields({
   choose,
   countries,
   fees,
+  feeLines,
+  priceNow,
   price,
   className,
 }: {
@@ -26,20 +29,33 @@ export function CountryChangeFields({
   label: string;
   choose: string;
   countries: readonly { code: string; name: string }[];
+  /** Under the list, for a country where her price will be in US dollars: the currency she is paid in. */
   fees: Record<string, string>;
-  /** The countries that ask for a price in US dollars, the field's label by money and its limits. */
-  price: { countries: readonly string[]; currency: string; labels: Record<string, string>; limits: Record<string, { min: number; max: number }> };
+  /** The one line that says what she gets of her price in the country she picks, and the two cuts, by country. */
+  feeLines: Record<string, FeeLine>;
+  /** Her price as it stands, in the money it is in: the line is worked out for it where no new price is asked. */
+  priceNow: string;
+  /** The countries that ask for a new price, the money each of them brings (plans/189), the field's label by money and its limits. */
+  price: { countries: readonly string[]; currency: string; byCountry: Record<string, string>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }> };
   className: string;
 }) {
   const [picked, setPicked] = useState("");
+  const line = Object.hasOwn(feeLines, picked) ? feeLines[picked] : null;
   return (
     <>
       <label className="block">
         {label}
-        {/* The fee of one of the six countries, and the currency she is paid in, are shown as soon as she picks. */}
+        {/* The currency she is paid in, for a price in US dollars abroad, is shown as soon as she picks. */}
         <CountryField name="newCountry" choose={choose} countries={countries} start="" fees={fees} className={className} onPick={setPicked} />
       </label>
-      {price.countries.includes(picked) && <PriceField labels={price.labels} currency={price.currency} price="" limits={price.limits} className={className} sendsMoney={false} />}
+      {/* A new price is asked: the line follows what she types. None is asked: the line is for the price she has. */}
+      {price.countries.includes(picked) ? (
+        <PriceField labels={price.labels} currency={price.byCountry[picked] ?? price.currency} price="" limits={price.limits} className={className} sendsMoney={false} feeLine={line} />
+      ) : line && feeLineTyped(line, priceNow) ? (
+        <span className="block opacity-70" aria-live="polite" data-fee-line={line.currency}>
+          {feeLineTyped(line, priceNow)}
+        </span>
+      ) : null}
     </>
   );
 }

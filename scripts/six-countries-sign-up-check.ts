@@ -37,7 +37,8 @@ async function main() {
   const { COUNTRY_WORDS, MOVE_WORDS } = await import("../src/lib/profiles/hosting-words");
   const { changeCountryFor, countryWayOf } = await import("../src/lib/profiles/move");
   const { HOST_COUNTRIES, SIX_HOST_COUNTRIES } = await import("../src/lib/profiles/countries");
-  const { payWayOf, signUpFeeNotes } = await import("../src/lib/payments/pay-way");
+  const { payWayOf, signUpFeeLines } = await import("../src/lib/payments/pay-way");
+  const { feeLineAt } = await import("../src/lib/home/fee-line");
   const { hostingFor } = await import("../src/lib/app-door/hosting");
   const { projectsOnFor, setSwitches, sixCountriesOpen, switches } = await import("../src/lib/safety/switches");
   const consent = { sellerKind: "private", agreements: (await import("../src/legal/accept")).hostAgreementShown(new Date()) };
@@ -80,11 +81,13 @@ async function main() {
     check("it starts on Japan for someone whose device is on Tokyo's time", form.countryStart === "JP", form.countryStart);
     const fees = form.countryFees ?? {};
     // (Since hosts abroad are told which currency they are paid in, a country outside the six has a sentence too: about its currency, never about a fee.)
-    const feeNotes = signUpFeeNotes();
-    check("it carries the fee sentences for exactly the six, the same the website's form shows", Object.keys(feeNotes).sort().join(",") === [...six].sort().join(",") && six.every((code) => (fees[code] ?? "").startsWith(feeNotes[code])) && Object.entries(fees).every(([code, words]) => six.includes(code as (typeof six)[number]) || !/the fee is different/.test(words)), Object.keys(fees));
-    check("Japan's says her own fee with an example in cents, before she applies", /^For hosts in Japan the fee is different\./.test(fees.JP ?? "") && (fees.JP ?? "").includes("of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%)") && (fees.JP ?? "").includes("7.6% in total"), fees.JP);
-    check("Australia's says both: with an Australian card, and with a card from anywhere else", (fees.AU ?? "").includes("you get $18.67 (93.4%)") && (fees.AU ?? "").includes("With a card from outside Australia") && (fees.AU ?? "").includes("you get $18.30"), fees.AU);
-    check("each says whose name is on the customer's card statement and where the earnings wait", six.every((code) => (fees[code] ?? "").includes('your display name stands in short after "CONNECT*"') && (fees[code] ?? "").includes("Your earnings wait in your own Stripe account") && (fees[code] ?? "").includes("75 days")));
+    const feeLines = signUpFeeLines();
+    // (29 December 2026: under the country only the currency; her fee is ONE line under her price, for the price she typed.)
+    const lines = form.feeLines ?? {};
+    check("it carries the fee line of each of the six, the same the website's form shows", six.every((code) => JSON.stringify(lines[code]) === JSON.stringify(feeLines[code])), Object.keys(lines));
+    check("Japan's says what she gets of the price she typed and the two cuts with their amounts", lines.JP !== undefined && feeLineAt(lines.JP, 2000) === "If a 15-minute call costs $20.00, you get $18.48: Creator Blvd's fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 5.6% ($1.12).", lines.JP);
+    check("Australia's is for an Australian card, and says what any other card can add", lines.AU !== undefined && feeLineAt(lines.AU, 2000).startsWith("If a 15-minute call costs $20.00, you get $18.67:") && lines.AU.text.endsWith("A card from another country can cost up to 1.85% more."), lines.AU);
+    check("under the country stands only the currency she is paid in", /^You'll be paid in your own currency, the Japanese yen\./.test(fees.JP ?? "") && !/fee/.test(fees.JP ?? ""), fees.JP);
 
     await applyFrom(aiko, "JP");
     check("Aiko applies from Japan: her profile says Japan, and her customers' cards will be charged in her own name", (await countryOf(aiko)) === "JP" && payWayOf("JP") === "host");

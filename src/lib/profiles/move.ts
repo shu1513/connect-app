@@ -57,7 +57,7 @@ import { APP_NAME } from "@/lib/home/app-name";
 import type { Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { words } from "@/words/areas";
-import { hostCountries, hostCountryName, inSentence, isHostCountry, SIX_NAMES_OR } from "./countries";
+import { ABROAD_SAID, hostCountries, hostCountryName, inSentence, isHostCountry } from "./countries";
 import { changeOwnCountry, checkedPriceAfterMove, nothingWithMoney, stopForNewMoney } from "./country-change";
 import { countryLines, type Across } from "./country-lines";
 import { COUNTRY_REFUSALS } from "./country-refusals";
@@ -246,7 +246,8 @@ export async function startMove(userId: string, toCountry: string, pricePer15Cen
       // tip on its way to her, is sent to a payout account in one of the 33 countries: without one she cannot
       // change into one of the six, where her account would be of the other kind. She sets up payouts where she
       // is first, and then moves. (Read with her page's line held, which a tip that is being written waits for.)
-      if (payWayOf(toCountry) === "host" && (await waitsAtConnect(userId, tx))) throw new ProfileError(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: SIX_NAMES_OR });
+      // (Since plans/189 that is every country abroad, so the sentence no longer names the six.)
+      if (payWayOf(toCountry) === "host" && (await waitsAtConnect(userId, tx))) throw new ProfileError(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: ABROAD_SAID });
       // The money of her price is one her new country can be paid in (plans/182, part 11): where it is not, the
       // price she typed in US dollars is written with the country, and her own top price, an amount in the old
       // money, goes. No line for her price graph, as when she changes the money herself.

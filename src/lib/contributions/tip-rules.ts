@@ -13,7 +13,7 @@
  * (`said`); without them it says English. The tip's own pages hand theirs in too (part 4 of that plan, piece 4k).
  */
 import { hostWayFeeCents } from "@/lib/payments/pay-way";
-import { splitCharge, type FeeTerms } from "@/lib/payments/pricing";
+import { splitCharge, worthIn, type FeeTerms } from "@/lib/payments/pricing";
 import type { RateState } from "@/lib/ratings/rules";
 import { ContributionError, readSum } from "./rules";
 import { moneyText } from "@/lib/format";
@@ -106,10 +106,12 @@ export type TipChoice = { cents: number; percent: number | null };
  * a $2,500.00 call 10% ($250.00) and 20% ($500.00). After a call so dear that even 10% is too much, the largest
  * tip stands alone.
  */
-export function tipChoices(callCents: number): TipChoice[] {
-  if (!Number.isInteger(callCents) || callCents < TIP.percentFromCents) return TIP.suggestedCents.map((cents) => ({ cents, percent: null }));
-  const shares = TIP.percents.map((percent) => ({ cents: Math.floor((callCents * percent + 50) / 100), percent })).filter((choice) => choice.cents <= MAX_TIP_CENTS);
-  return shares.length > 0 ? shares : [{ cents: MAX_TIP_CENTS, percent: null }];
+export function tipChoices(callCents: number, currency: string = "usd"): TipChoice[] {
+  // (In the money of the call: the same amounts as many times as that money's unit is worth less than a dollar, plans/189.)
+  const largest = worthIn(MAX_TIP_CENTS, currency);
+  if (!Number.isInteger(callCents) || callCents < worthIn(TIP.percentFromCents, currency)) return TIP.suggestedCents.map((cents) => ({ cents: worthIn(cents, currency), percent: null }));
+  const shares = TIP.percents.map((percent) => ({ cents: Math.floor((callCents * percent + 50) / 100), percent })).filter((choice) => choice.cents <= largest);
+  return shares.length > 0 ? shares : [{ cents: largest, percent: null }];
 }
 
 /**
@@ -145,7 +147,7 @@ export const wholeMoney = (cents: number, currency: string = "usd") => moneyText
  * is asked for (`NameIn`, src/lib/home/person-words.ts): it is said in this sentence's own language.
  */
 export const sureWords = (tipCents: number, hostName: NameIn, said: Pick<TipSaid, "tip" | "language"> = ENGLISH_TIP, currency: string = "usd"): string | null =>
-  tipCents >= TIP.sureFromCents ? say(said.tip.sure, { host: nameIn(hostName, said.tip.sure, TIP_WORDS.sure, said.language), amount: withCommas(tipCents, currency) }, said.language) : null;
+  tipCents >= worthIn(TIP.sureFromCents, currency) ? say(said.tip.sure, { host: nameIn(hostName, said.tip.sure, TIP_WORDS.sure, said.language), amount: withCommas(tipCents, currency) }, said.language) : null;
 
 /**
  * Reads a tip typed in dollars and cents ("5", "7.50") and gives it back in cents, or refuses it in
@@ -156,10 +158,12 @@ export const sureWords = (tipCents: number, hostName: NameIn, said: Pick<TipSaid
  */
 export function readTip(typed: string, currency: string = "usd"): number {
   // Each refusal knows its sentence (./tip-refusals.ts), so that a page can say it in the reader's language.
-  const tooLarge = () => new ContributionError(TIP_REFUSALS.largest, { amount: wholeMoney(MAX_TIP_CENTS, currency) });
+  // (In a money whose unit is worth far less than a dollar the two limits are as many times as much: 20 and 5,000 kronor. plans/189.)
+  const [smallest, largest] = [worthIn(TIP.minCents, currency), worthIn(MAX_TIP_CENTS, currency)];
+  const tooLarge = () => new ContributionError(TIP_REFUSALS.largest, { amount: wholeMoney(largest, currency) });
   const tip = readSum(typed, tooLarge);
-  if (tip < TIP.minCents) throw new ContributionError(TIP_REFUSALS.smallest, { amount: wholeMoney(TIP.minCents, currency) });
-  if (tip > MAX_TIP_CENTS) throw tooLarge();
+  if (tip < smallest) throw new ContributionError(TIP_REFUSALS.smallest, { amount: wholeMoney(smallest, currency) });
+  if (tip > largest) throw tooLarge();
   return tip;
 }
 

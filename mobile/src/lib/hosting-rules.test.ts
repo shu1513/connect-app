@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, countryStartOf, guidedAfter, guidedEnd, priceInMoney, priceKeptOf, moneyStartOf, priceLabelOf, priceSignOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
+import { applyBody, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, feeLineOf, moveFeeLineOf, ownFeeLineOf, priceNotesOf, countryStartOf, guidedAfter, guidedEnd, priceInMoney, priceKeptOf, moneyStartOf, priceLabelOf, priceSignOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -274,6 +274,13 @@ describe("the form", () => {
     // (Plan 83, part 3: the sentence for a picked country, by its code; absent from an older server.)
     expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, notes: { AU: "For hosts in Australia the fee is different." } } } }))).toBe(true);
     expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, notes: { AU: 7 } } as never } }))).toBe(false);
+    // (29 December 2026: the line that says what she gets of her price there. For the price she has where no new one is asked; nothing from an older server.)
+    const moved = hosting({ profile: { ...profile, countryChange: { ...change, feeLines: { AU: { text: "Of {price} you get {share}.", percentBps: 350, fixedCents: 20, hostingBps: 200, currency: "usd" } }, priceNow: "40.00" } } });
+    expect(isHosting(moved)).toBe(true);
+    expect(moveFeeLineOf(moved, "AU", "")).toBe("Of $40.00 you get $38.40.");
+    expect(moveFeeLineOf(moved, "CA", "")).toBeNull();
+    expect(moveFeeLineOf(hosting({ profile: { ...profile, countryChange: change } }), "AU", "")).toBeNull();
+    expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, priceNow: 40 } as never } }))).toBe(false);
     expect(isHosting(hosting({ profile: { ...profile, countryFixed: 7 as never } }))).toBe(false);
   });
   it("a change of country may ask for her price in US dollars, for the countries the server names (plans/182, part 11)", () => {
@@ -340,6 +347,31 @@ describe("the form", () => {
     expect(countryNoteOf(withMoney(), "AU", "usd")).toBe("Stripe converts it.");
     expect(countryNoteOf(withMoney(), "US", null)).toBeNull();
     expect(countryNoteOf(withMoney(), "", "aud")).toBeNull();
+    // In her own money the usual note ("Stripe converts it") is never hers: a server of today sends none for it.
+    expect(countryNoteOf(withMoney({ countryFees: {} }), "AU", "aud")).toBeNull();
+    // The ONE line under her price (the founder, 29 December 2026): nothing while the field is empty, then what she
+    // gets of what she typed, in the money her price is in; nothing with a server from before it.
+    const line = (currency: string, fixedCents: number) => ({ text: "Of {price} you get {share}: {hostingFee} and {stripeFee}.", percentBps: 350, fixedCents, hostingBps: 200, currency });
+    const lined = hosting({ ...withMoney({ feeLines: { AU: line("aud", 30) } }), form: { ...withMoney({ feeLines: { AU: line("aud", 30) } }).form, feeLines: { AU: line("usd", 20) } } });
+    expect(isHosting(lined)).toBe(true);
+    expect(feeLineOf(lined, "AU", "aud", "")).toBeNull();
+    expect(feeLineOf(lined, "AU", "aud", "20")).toBe("Of A$20.00 you get A$19.00: A$0.40 and A$0.60.");
+    expect(feeLineOf(lined, "AU", "usd", "20")).toBe("Of $20.00 you get $19.10: $0.40 and $0.50.");
+    expect(feeLineOf(lined, "US", null, "20")).toBeNull();
+    expect(feeLineOf(withMoney(), "AU", "aud", "20")).toBeNull();
+    expect(isHosting(hosting({ ...lined, form: { ...lined.form, feeLines: { AU: { ...line("usd", 20), percentBps: "350" } } as never } }))).toBe(false);
+    // A host who already has a price (Astra, 29 December 2026): her own line follows the field too, and the note that
+    // says the same for her saved price is left out. Nothing changes with a server that sends no line.
+    const own = line("eur", 25);
+    const priced = (price: Record<string, unknown>) => hosting({ form: { ...lined.form, price: { ...lined.form.price, start: "20.00", notes: ["Of €20.00 you get €19.05: €0.40 and €0.55.", "Another note."], ...price } } as never });
+    expect(isHosting(priced({ line: own }))).toBe(true);
+    expect(ownFeeLineOf(priced({ line: own }), "40")).toBe("Of €40.00 you get €38.35: €0.80 and €0.85.");
+    expect(ownFeeLineOf(priced({ line: own }), "")).toBeNull();
+    expect(priceNotesOf(priced({ line: own }))).toEqual(["Another note."]);
+    expect(ownFeeLineOf(priced({}), "40")).toBeNull();
+    expect(priceNotesOf(priced({}))).toEqual(["Of €20.00 you get €19.05: €0.40 and €0.55.", "Another note."]);
+    expect(isHosting(priced({ line: null }))).toBe(true);
+    expect(isHosting(priced({ line: { ...own, currency: 7 } }))).toBe(false);
     // What is sent: the money the field showed, with the price.
     expect(applyBody({ ...typed, country: "AU", priceCurrency: "aud" }, []).priceCurrency).toBe("aud");
     expect("priceCurrency" in applyBody(typed, [])).toBe(false);

@@ -25,7 +25,7 @@ import { callForViewer } from "@/lib/payments/access";
 import { owedFor } from "@/lib/payments/owed";
 import { recordCentsFrom } from "@/lib/refunds/requests";
 import { paymentsOfCall } from "@/lib/payments/own";
-import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
+import { minChargeOf } from "@/lib/payments/pricing";
 import { moneyTiming } from "@/lib/payments/rules";
 import { isDecided, moneyPlan } from "@/lib/payments/take";
 import { notesWith } from "@/lib/people/call-notes";
@@ -115,7 +115,7 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
     // With an answer already saved for this charge, what will be taken is what the answer allows, not what the record gives.
     const answer = request?.request.status === "answered" ? request.answers.find((a) => a.paymentId === held.id) : undefined;
     const cents = record === null || !answer || answer.choice === "full" ? record : answer.choice === "less" ? Math.min(answer.maxCents ?? 0, record) : 0;
-    toBeCharged.set(held.id, cents !== null && cents < MIN_CHARGE_CENTS ? 0 : cents);
+    toBeCharged.set(held.id, cents !== null && cents < minChargeOf(held.currency) ? 0 : cents);
     // (Not for a call that is paid for afterwards: its last stretch has no hold yet, so the holds there are would
     // give too small a sum. Its tip box offers the plain amounts until the record is final.)
     if (owed.is === "not_final" && !held.payAfter) {

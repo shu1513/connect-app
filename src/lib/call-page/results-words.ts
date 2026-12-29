@@ -31,7 +31,7 @@ import { APP_NAME } from "@/lib/home/app-name";
 import { formatMoney } from "@/lib/payments/access";
 import { feeParts } from "@/lib/payments/fee-parts";
 import { ENGLISH_MEMBER_TIME, twoSaid, wentWhere, type MemberTimeSaid } from "@/lib/membership/time-words";
-import { feeTermsOnCard, homeCardCountryName } from "@/lib/payments/pay-way";
+import { feeTermsOnCard, homeCardCountryName, homeIsTheArea } from "@/lib/payments/pay-way";
 import { REPORT_TERMS } from "@/lib/safety/report-sentences";
 import { STAND_IN_SAVED_BLANKS, STAND_IN_WORDS, standInReferenceOf, standInSavedPairs, standInWaitingSaid, type StandInSaid } from "@/lib/safety/stand-in-words";
 import {
@@ -509,13 +509,20 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
       // says nothing about where the card is from, because nobody knows.)
       const dearer = paid > 0 && onCard.foreignCard && payment.cardCountry !== null && onCard.terms.foreignCardBps > 0;
       const extra = onCard.terms.foreignCardBps / 100;
+      // For a host in the European Economic Area every card of the Area is a card from home (plans/189): the label
+      // names the Area, and a UK card, which has a rate of its own there, by its country.
+      const areaHome = payment.sellerCountry !== null && homeIsTheArea(payment.sellerCountry);
       row(
         // The founder, 21 December 2026: each row says what the fee is for, as the "Become a host" page does.
         !dearer
           ? H.feeStripe
           : onCard.nearCard
-            ? say(H.feeStripeEea, { percent: numberIn("feeStripeEea", extra) }, language)
-            : payment.sellerCountry === null
+            ? areaHome
+              ? say(H.feeStripeUk, { percent: numberIn("feeStripeUk", extra) }, language)
+              : say(H.feeStripeEea, { percent: numberIn("feeStripeEea", extra) }, language)
+            : areaHome
+              ? say(H.feeStripeOutsideEea, { percent: numberIn("feeStripeOutsideEea", extra) }, language)
+              : payment.sellerCountry === null
               ? say(H.feeStripeOutsideUs, { percent: numberIn("feeStripeOutsideUs", extra) }, language)
               : // Her home by its name, as her language writes it once the sentence around it is translated.
                 say(H.feeStripeOutside, { percent: numberIn("feeStripeOutside", extra), country: countryNameSaid(payment.sellerCountry, homeCardCountryName(payment), sentenceLanguage(H.feeStripeOutside, HOST_RECEIPT_WORDS.feeStripeOutside, language)) }, language),

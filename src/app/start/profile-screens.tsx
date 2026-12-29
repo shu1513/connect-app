@@ -5,6 +5,7 @@ import { type FormEvent, type ReactNode, useEffect, useId, useLayoutEffect, useR
 import { useFormStatus } from "react-dom";
 import { CountryField } from "@/app/host/country-field";
 import { PriceField } from "@/components/price-field";
+import type { FeeLine } from "@/lib/home/fee-line";
 import { warm } from "@/components/warm-ui";
 import { addressStand, checkFirstPart, createFromStart, saveFromStart } from "./actions";
 
@@ -123,22 +124,28 @@ export function ProfileScreens(props: {
   limits: { nameMin: number; nameMax: number; aboutMax: number; handleMin: number; handleMax: number; languagesMost: number };
   /**
    * The money of her price (plans/182, part 4): the money by the country she picks (a country that is not in it
-   * is US dollars), the label and the limits by money, and under her country the fee note of her own money.
+   * is US dollars), the label and the limits by money, and the line under her price for a price in her own money.
    */
-  money: { byCountry: Record<string, string>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }>; countryFees: Record<string, string> };
+  money: { byCountry: Record<string, string>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }>; feeLines: Record<string, FeeLine> };
   languageList: readonly { code: string; name: string }[];
   countries: readonly { code: string; name: string }[];
+  /** Under her country, for a price in US dollars abroad: the currency she is paid in. */
   countryFees: Record<string, string>;
+  /** The one line under her price, by country, for a price in US dollars: what she gets of what she typed, and the two cuts. */
+  feeLines: Record<string, FeeLine>;
   children?: ReactNode;
 }) {
   const key = `start-profile:${props.owner}`;
   // Only a form for a profile that is not made yet is kept, and only such a one is read back.
-  const kept = useSyncExternalStore(never, () => (props.made ? null : keptIn(key)), () => null);
+  const read = useSyncExternalStore(never, () => (props.made ? null : keptIn(key)), () => null);
+  // A country this tab kept that is no longer on the list (the founder closed its switch in between) is not kept: the
+  // list would show another country while the money and the line under the price were still the old one's.
+  const kept = read && !props.countries.some((country) => country.code === read.country) ? { ...read, country: props.start.country } : read;
   // (Drawn anew once what the tab kept is known, and for another account: the fields start with what is theirs.)
   return <Screens key={`${props.owner}:${kept ? "kept" : "given"}`} {...props} start={kept ?? props.start} part={props.forced ? props.part : (kept?.part ?? props.part)} storeKey={key} />;
 }
 
-function Screens({ said, start, part: firstPart, made, owner, addressStart, limits, money, languageList, countries, countryFees, children, storeKey }: Parameters<typeof ProfileScreens>[0] & { storeKey: string }) {
+function Screens({ said, start, part: firstPart, made, owner, addressStart, limits, money, languageList, countries, countryFees, feeLines, children, storeKey }: Parameters<typeof ProfileScreens>[0] & { storeKey: string }) {
   /** False until the page's script runs: until then both parts show, and the form is sent as a whole. */
   const scripted = useSyncExternalStore(never, () => true, () => false);
   const [part, setPart] = useState<Part>(firstPart);
@@ -163,7 +170,11 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
   // (What the tab keeps reads the money from here, not from the form: the form's own change is told to `keep`
   // before the field is drawn anew for another country.)
   const moneyNow = useRef(currency);
+  // The country she is in: the line under her price is her country's.
+  const [country, setCountry] = useState(start.country);
+  const linesNow = currency === "usd" ? feeLines : money.feeLines;
   function pickCountry(code: string) {
+    setCountry(code);
     if (moneyOf(code) !== moneyNow.current) setMoneyChanged(true);
     moneyNow.current = moneyOf(code);
     setCurrency(moneyNow.current);
@@ -380,14 +391,15 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
 
       <div ref={second} className="space-y-4" style={hide("price")}>
         {!scripted && <h2 className={warm.title}>{said.priceTitle}</h2>}
-        <PriceField labels={money.labels} currency={currency} price={priceShown} limits={money.limits} />
-        {/* Her country is asked once: afterwards it is changed on the Hosting page (plans/83). */}
+        {/* Her country first (the founder, 29 December 2026): the money of her price follows it. It is asked once: afterwards it is changed on the Hosting page (plans/83). */}
         {!made && (
           <label className="block text-sm">
             {said.countryAsk}
-            <CountryField choose={said.countryChoose} countries={countries} start={start.country} fees={currency === "usd" ? countryFees : { ...countryFees, ...money.countryFees }} className="" onPick={pickCountry} />
+            <CountryField choose={said.countryChoose} countries={countries} start={start.country} fees={currency === "usd" ? countryFees : {}} className="" onPick={pickCountry} />
           </label>
         )}
+        {/* Under the field, once a price stands in it: what she gets of it, and the two cuts that explain it. */}
+        <PriceField labels={money.labels} currency={currency} price={priceShown} limits={money.limits} feeLine={Object.hasOwn(linesNow, country) ? linesNow[country] : null} />
         {/* The question alone names the two choices: the "i" and its little box stand beside it, not inside a
             legend, so a screen reader never reads them as part of the question (Astra's check). (Positioned: the
             box hangs under the question, and greys out nothing.) */}

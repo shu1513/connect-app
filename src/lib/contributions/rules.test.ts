@@ -88,6 +88,14 @@ describe("the $1,000 rule", () => {
     expect(over.over).toBe(true);
     expect(over.thirtyDays).toEqual(["a", "b"]);
   });
+  it("the line stands in each money: 10,000 kronor, not 1,000 (plans/189)", () => {
+    const kronor = (id: string, amountCents: number) => taken(id, amountCents, 1, { currency: "sek" });
+    expect(waitFor([kronor("a", 600_000), kronor("b", 400_000)], now)).toMatchObject({ countedCents: 1_000_000, over: false, thirtyDays: [] });
+    expect(waitFor([kronor("a", 600_000), kronor("b", 400_001)], now)).toMatchObject({ over: true, thirtyDays: ["a", "b"] });
+    // In euros the line is the dollar one.
+    expect(waitFor([taken("a", 100_001, 1, { currency: "eur" })], now).over).toBe(true);
+    expect(waitFor([taken("a", 100_000, 1, { currency: "eur" })], now).over).toBe(false);
+  });
   it("counts what the contributor paid, each payment once, with holds that are in place", () => {
     const result = waitFor([taken("a", 50_000, 2), held("b", 50_001)], now);
     expect(result).toMatchObject({ countedCents: 100_001, over: true, markHeld: ["b"], thirtyDays: ["a"] });

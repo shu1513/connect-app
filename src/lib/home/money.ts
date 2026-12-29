@@ -42,7 +42,31 @@ export function placesOf(currency: string): number {
  */
 export function moneyNameOf(currency: string): string {
   const code = currency.toLowerCase();
-  return code === "usd" ? "US dollars" : code === "aud" ? "Australian dollars" : code.toUpperCase();
+  return MONEY_NAMES.get(code) ?? code.toUpperCase();
+}
+
+/**
+ * The moneys a price can be in, as an English sentence names an amount of them (plans/189): "in euros", "in Swedish
+ * kronor". Also what a field says an amount is typed in.
+ */
+const MONEY_NAMES = new Map([
+  ["usd", "US dollars"], ["aud", "Australian dollars"], ["eur", "euros"], ["gbp", "British pounds"], ["cad", "Canadian dollars"], ["chf", "Swiss francs"],
+  ["czk", "Czech koruna"], ["dkk", "Danish kroner"], ["huf", "Hungarian forint"], ["nok", "Norwegian kroner"], ["pln", "Polish zloty"], ["ron", "Romanian lei"],
+  ["sek", "Swedish kronor"], ["hkd", "Hong Kong dollars"], ["jpy", "Japanese yen"], ["nzd", "New Zealand dollars"], ["sgd", "Singapore dollars"],
+]);
+
+/**
+ * The same for a sentence in another language: the device's own name for the money, as it names an amount of it
+ * ("Euro", "couronnes suédoises"); the English name where the device knows none.
+ */
+export function moneyNameIn(currency: string, language: string): string {
+  if (language === "en") return moneyNameOf(currency);
+  try {
+    const name = new Intl.NumberFormat(language, { style: "currency", currency: currency.toUpperCase(), currencyDisplay: "name" }).formatToParts(2).find((part) => part.type === "currency")?.value;
+    return name ?? moneyNameOf(currency);
+  } catch {
+    return moneyNameOf(currency);
+  }
 }
 
 /**

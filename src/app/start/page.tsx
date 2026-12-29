@@ -25,6 +25,7 @@ import { hoursGridSaid } from "@/lib/hours-grid-said";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice, withNotice } from "@/lib/notice";
 import { shareLinkSaid } from "@/lib/share-link-said";
+import { examplePriceOf } from "@/lib/payments/fee-parts";
 import { feeSaidIn } from "@/lib/payments/fee-said";
 import { newPriceField, priceFieldOf } from "@/lib/profiles/price-currency";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
@@ -144,7 +145,7 @@ export default async function StartPage(props: PageProps<"/start">) {
       byCountry: field ? {} : fresh!.byCountry,
       labels: mine.priceLabels,
       limits: field ? field.limits : fresh!.limits,
-      countryFees: fees.countryNotesOwnMoney(),
+      feeLines: fees.countryLinesOwnMoney(),
     };
     const start = profile
       ? { displayName: profile.displayName, handle: profile.handle, about: profile.about ?? "", languages: [...profile.languages], price: (profile.pricePer15Cents / 100).toFixed(2), priceCurrency: field!.currency, country: profile.country, sellerKind: sellerKindOf(profile) ?? "" }
@@ -155,7 +156,8 @@ export default async function StartPage(props: PageProps<"/start">) {
           about: "",
           // The language she reads the app in is ticked to begin with; she sees it named, and can change it.
           languages: ownLanguage,
-          price: sentBack ? "" : "20",
+          // (20 US dollars, or about as much in a round number of her own money: 200 kronor, 500 koruna. plans/189.)
+          price: sentBack ? "" : String(examplePriceOf(fresh!.byCountry[guessed] ?? "usd") / 100),
           // The money of her own country, where it has one.
           priceCurrency: fresh!.byCountry[guessed] ?? "usd",
           // Her own country first, as far as it can be guessed from her time zone or her network (profiles/country-guess.ts).
@@ -199,6 +201,7 @@ export default async function StartPage(props: PageProps<"/start">) {
           languageList={HOST_LANGUAGES.map(({ code, name }) => ({ code, name }))}
           countries={countryChoicesIn(hostCountries(sixOpen), mine.language)}
           countryFees={fees.countryNotes(sixOpen)}
+          feeLines={fees.countryLines()}
         >
           {!profile && (
             <>

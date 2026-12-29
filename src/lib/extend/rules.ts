@@ -5,7 +5,7 @@
  */
 import { AFTER_CALL_MINUTES, MAX_LENGTH_MINUTES } from "@/lib/booking/rules";
 import { Refusal } from "@/lib/home/refusal";
-import { bookedTotalCents, MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
+import { bookedTotalCents, minChargeOf } from "@/lib/payments/pricing";
 import { MORE_TIME_REFUSALS } from "./refusal-words";
 
 /** The customer can ask from this long before the end. (The founder's: 2 minutes since 28 November 2026, 1 minute 30 before.) */
@@ -95,9 +95,9 @@ export function extensionPriceCents(pricePer15Cents: number, minutes: number): n
  * by card, because the bank would refuse to hold the money. Only at a price under $1.50 per 15 minutes, where 5
  * minutes cost less than that. (A free call's minutes cost nothing and can be asked for.)
  */
-export function tooSmallForCard(pricePer15Cents: number, minutes: number): boolean {
+export function tooSmallForCard(pricePer15Cents: number, minutes: number, currency?: string | null): boolean {
   const cents = extensionPriceCents(pricePer15Cents, minutes);
-  return cents > 0 && cents < MIN_CHARGE_CENTS;
+  return cents > 0 && cents < minChargeOf(currency);
 }
 
 /**

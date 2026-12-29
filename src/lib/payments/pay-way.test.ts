@@ -1,47 +1,98 @@
+import { feeLineAt } from "@/lib/home/fee-line";
 import { describe, expect, it } from "vitest";
 import { HOST_COUNTRIES, SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { feeExampleWords, feeParts, feeRuleWords } from "./fee-parts";
-import { accountOf, canBePaidIn, feeTermsOnCard, madeForHerPlaceNow, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, signUpFeeNotes, smallestPayoutOf, waitedLongEnough } from "./pay-way";
+import { accountOf, canBePaidIn, cardFrom, homeCardsName, feeTermsOnCard, madeForHerPlaceNow, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, ownCurrencyOf, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, signUpFeeLines, smallestPayoutIn, smallestPayoutOf, waitedLongEnough } from "./pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
 
 describe("which way a host is paid", () => {
-  it("the six new countries are paid the host's way, and every country of today Connect's way", () => {
-    expect([...HOST_WAY_COUNTRIES].sort()).toEqual(["AU", "GI", "HK", "JP", "NZ", "SG"]);
+  it("every country outside the United States and Hungary is paid the host's way (plans/189), and those two Connect's way", () => {
+    const abroad = [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].map((country) => country.code).filter((code) => code !== "US" && code !== "HU");
+    expect([...HOST_WAY_COUNTRIES].sort()).toEqual([...abroad].sort());
+    expect(abroad).toHaveLength(37);
+    expect(payWayOf("HU")).toBe("connect");
     for (const country of HOST_WAY_COUNTRIES) expect(payWayOf(country)).toBe("host");
-    for (const { code } of HOST_COUNTRIES) expect(payWayOf(code)).toBe("connect");
+    expect(payWayOf("US")).toBe("connect");
     expect(payWayOf("XX")).toBe("connect");
   });
 
-  it("the six on the sign-up list are exactly the six that are paid the host's way, under the same names (part 6)", () => {
-    expect(SIX_HOST_COUNTRIES.map((country) => country.code).sort()).toEqual([...HOST_WAY_COUNTRIES].sort());
-    for (const { code, name } of SIX_HOST_COUNTRIES) expect(homeCardCountryName({ sellerCountry: code })).toBe(name);
+  it("every country that is paid the host's way stands under the name the sign-up list has for it", () => {
+    for (const { code, name } of [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].filter((country) => country.code !== "US" && country.code !== "HU")) expect(homeCardCountryName({ sellerCountry: code }).replace(/^the /, ""), code).toBe(name.replace(/^the /, ""));
   });
 
-  it("the sign-up form tells someone who picks one of the six her own country's fee, with an example in cents, before she applies", () => {
-    const notes = signUpFeeNotes();
-    expect(Object.keys(notes).sort()).toEqual(["AU", "GI", "HK", "JP", "NZ", "SG"]);
+  it("where a card is from, as Stripe's price list of the host's country sees it (plans/189)", () => {
+    // Marie in Belgium: every card of the European Economic Area is a card from home, a UK card is near, the rest elsewhere.
+    expect(cardFrom("BE", "BE")).toBe("home");
+    expect(cardFrom("BE", "DE")).toBe("home");
+    expect(cardFrom("BE", "NO")).toBe("home");
+    expect(cardFrom("BE", "GB")).toBe("near");
+    expect(cardFrom("BE", "US")).toBe("elsewhere");
+    expect(cardFrom("BE", "CH")).toBe("elsewhere");
+    // A host in London or Gibraltar: only her own country is home, the Area is near.
+    expect(cardFrom("GB", "GB")).toBe("home");
+    expect(cardFrom("GB", "FR")).toBe("near");
+    expect(cardFrom("GB", "GI")).toBe("elsewhere");
+    expect(cardFrom("GI", "ES")).toBe("near");
+    // Everywhere else only her own country is home, and nothing is near: a German card costs a Swiss host what an American one does.
+    expect(cardFrom("CH", "CH")).toBe("home");
+    expect(cardFrom("CH", "DE")).toBe("elsewhere");
+    expect(cardFrom("CA", "US")).toBe("elsewhere");
+    expect(cardFrom("AU", "NZ")).toBe("elsewhere");
+    expect(homeCardsName("BE")).toBe("the European Economic Area");
+    expect(homeCardsName("NO")).toBe("the European Economic Area");
+    expect(homeCardsName("GB")).toBe("the United Kingdom");
+    expect(homeCardsName("CH")).toBe("Switzerland");
+  });
+
+  it("the fee on the card that paid, in the host's own money (plans/189): Stripe's price there, seen in its test mode on 28 December 2026", () => {
+    const paid = (country: string, currency: "eur" | "gbp" | "chf" | "nok" | "pln" | "sek" | "cad", cardCountry: string, cents: number) => {
+      const terms = paymentTermsFor(country, currency);
+      const onCard = feeTermsOnCard({ ...terms, cardCountry, currency });
+      // Stripe's part alone: the whole fee less Connect's 2%.
+      return splitCharge(cents, onCard.terms, onCard.foreignCard).feeCents - Math.round(cents * 0.02);
+    };
+    // Marie in Belgium, €20.00: 55 cents with a German card, 75 with a UK card, 88 with an American one.
+    expect(paid("BE", "eur", "DE", 2000)).toBe(55);
+    expect(paid("BE", "eur", "GB", 2000)).toBe(75);
+    expect(paid("BE", "eur", "US", 2000)).toBe(88);
+    // London, £20.00: 50p, 70p with a card of the Area, 83p from elsewhere.
+    expect(paid("GB", "gbp", "GB", 2000)).toBe(50);
+    expect(paid("GB", "gbp", "DE", 2000)).toBe(70);
+    expect(paid("GB", "gbp", "US", 2000)).toBe(83);
+    // Zurich, CHF 20.00: 88 with a Swiss card, 95 with a German and an American one alike.
+    expect(paid("CH", "chf", "CH", 2000)).toBe(88);
+    expect(paid("CH", "chf", "DE", 2000)).toBe(95);
+    expect(paid("CH", "chf", "US", 2000)).toBe(95);
+    // Oslo, 200 kr: 6.80 with a Norwegian and a German card, 8.50 with a UK and an American one.
+    expect(paid("NO", "nok", "NO", 20_000)).toBe(680);
+    expect(paid("NO", "nok", "DE", 20_000)).toBe(680);
+    expect(paid("NO", "nok", "GB", 20_000)).toBe(850);
+    expect(paid("NO", "nok", "US", 20_000)).toBe(850);
+    // Warsaw, 100 zł: 2.50, 3.50 (UK), 4.25. Stockholm, 200 kr: 4.80, 6.80, 8.10. Toronto, C$20: 88 and 104.
+    expect([paid("PL", "pln", "PL", 10_000), paid("PL", "pln", "GB", 10_000), paid("PL", "pln", "US", 10_000)]).toEqual([250, 350, 425]);
+    expect([paid("SE", "sek", "SE", 20_000), paid("SE", "sek", "GB", 20_000), paid("SE", "sek", "US", 20_000)]).toEqual([480, 680, 810]);
+    expect([paid("CA", "cad", "CA", 2000), paid("CA", "cad", "US", 2000)]).toEqual([88, 104]);
+  });
+
+  it("the sign-up form tells someone in a country paid in her own name her country's fee, for the price she typed, before she applies", () => {
+    const notes = signUpFeeLines();
+    expect(Object.keys(notes).sort()).toEqual([...HOST_WAY_COUNTRIES].sort());
     // Aiko in Japan: 5.6% for Stripe and 2% for Connect, with every card, and no fixed piece. Of $20.00 she gets $18.48.
-    expect(notes.JP).toBe(
-      "For hosts in Japan the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's payment processing fee is Stripe's price in Japan. " +
-        feeExampleWords(2000, { example: true, view: feeWordsViewFor("JP") }) +
-        " On the customer's card statement your display name stands in short after \"CONNECT*\", for example \"CONNECT* TOM T\" (in Latin letters; \"CALL\" if your name has none)." +
-        " Your earnings wait in your own Stripe account, in your own money, until you collect them; once money has waited there 75 days, what is ready is paid to your bank without your asking.",
-    );
-    expect(notes.JP).toContain("you get $18.48 (92.4%)");
-    // Tom in Australia: with an Australian card and with any other, both in cents.
-    expect(notes.AU).toContain("paid with a card from Australia, you get $18.67");
-    expect(notes.AU).toContain("With a card from outside Australia");
-    for (const { code, name } of SIX_HOST_COUNTRIES) expect(notes[code]).toContain(`For hosts in ${name} the fee is different.`);
+    // ONE line says so, with both cuts and their amounts (the founder, 29 December 2026); every card costs the same there, so nothing more.
+    expect(feeLineAt(notes.JP, 2000)).toBe("If a 15-minute call costs $20.00, you get $18.48: Creator Blvd's fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 5.6% ($1.12).");
+    // Tom in Australia: what he gets with an Australian card, and the most any other card adds.
+    expect(feeLineAt(notes.AU, 2000)).toBe("If a 15-minute call costs $20.00, you get $18.67: Creator Blvd's fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 3.65% plus 20 cents per call ($0.93). A card from another country can cost up to 1.85% more.");
+    for (const { code } of SIX_HOST_COUNTRIES) expect(feeLineAt(notes[code], 2000)).toMatch(/^If a 15-minute call costs \$20\.00, you get \$/);
     // Nothing for a host of today: the example beside the price field is hers.
     expect(notes.US).toBeUndefined();
   });
 
-  it("a payment for a host of today is written exactly as it always was", () => {
-    for (const { code } of HOST_COUNTRIES) {
-      expect(paymentTermsFor(code)).toEqual({ sellerCountry: null, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, feeNearCardBps: null });
-    }
+  it("a payment for a host in the United States is written exactly as it always was", () => {
+    expect(paymentTermsFor("US")).toEqual({ sellerCountry: null, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, feeNearCardBps: null });
     expect(paymentTermsFor("US").feePercentBps).toBe(DEFAULT_FEE_TERMS.percentBps);
+    // A US-dollar payment for a host in Germany (plans/189): in her own name, Stripe's price there with its 2% for the exchange.
+    expect(paymentTermsFor("DE")).toEqual({ sellerCountry: "DE", feePercentBps: 550, feeFixedCents: 27, feeForeignCardBps: 165, feeNearCardBps: 100 });
   });
 
   it("the terms of the six: Connect's 2% and Stripe's stated part, as the plan lists them", () => {
@@ -105,8 +156,7 @@ describe("the fee for the card that paid", () => {
 describe("the fee sentences for a host paid the host's way", () => {
   it("a host of today has no view of their own: the sentences are those of part 1", () => {
     expect(feeWordsViewFor("US")).toBeUndefined();
-    expect(feeWordsViewFor("GB")).toBeUndefined();
-    expect(feeExampleWords(2000, { view: feeWordsViewFor("DE") })).toBe(feeExampleWords(2000));
+    expect(feeExampleWords(2000, { view: feeWordsViewFor("US") })).toBe(feeExampleWords(2000));
   });
 
   it("Tom in Australia reads his own rates, and the plan's figures for a $20 call", () => {
@@ -175,6 +225,12 @@ describe("the fee Stripe is told to give Connect at a taking in the host's name"
   it("the smallest amount Stripe pays to a bank: a whole pound in Gibraltar, a whole dollar in Singapore, one unit elsewhere", () => {
     expect(smallestPayoutOf("GI")).toBe(100);
     expect(smallestPayoutOf("SG")).toBe(100);
+    // Every other country, from Stripe's list of 28 December 2026 (plans/189).
+    expect([smallestPayoutOf("BE"), smallestPayoutOf("GB"), smallestPayoutOf("CH"), smallestPayoutOf("PL"), smallestPayoutOf("SE"), smallestPayoutOf("CZ"), smallestPayoutOf("CA")]).toEqual([100, 100, 500, 500, 2000, 3000, 1]);
+    // The same by the money a bank is paid in, for every country whose hosts have a money of their own.
+    for (const country of HOST_WAY_COUNTRIES) if (ownCurrencyOf(country)) expect(smallestPayoutIn(ownCurrencyOf(country)!), country).toBe(smallestPayoutOf(country));
+    // Hungary is still paid Connect's way, in US dollars (plans/189, "What is not built").
+    expect([payWayOf("HU"), ownCurrencyOf("HU")]).toEqual(["connect", null]);
     for (const country of ["AU", "NZ", "JP", "HK"]) expect(smallestPayoutOf(country)).toBe(1);
   });
 
@@ -199,9 +255,9 @@ describe("a payment keeps the account it was made for (plan 83, part 3)", () => 
     expect(madeForHerPlaceNow(inSydney, { country: "SG", accountId: "acct_singapore" })).toBe(false);
   });
 
-  it("a payment made Connect's way is paid where she is while she is in one of the 33 countries, whichever", () => {
-    expect(madeForHerPlaceNow(connectWay, { country: "GB", accountId: "acct_london" })).toBe(true);
-    expect(madeForHerPlaceNow(connectWay, { country: "DE", accountId: null })).toBe(true);
+  it("a payment made Connect's way is paid where she is while she is in the United States (the one country paid that way since plans/189)", () => {
+    expect(madeForHerPlaceNow(connectWay, { country: "US", accountId: "acct_home" })).toBe(true);
+    expect(madeForHerPlaceNow(connectWay, { country: "GB", accountId: "acct_london" })).toBe(false);
     expect(madeForHerPlaceNow(connectWay, { country: null, accountId: null })).toBe(true);
     expect(madeForHerPlaceNow(connectWay, { country: "AU", accountId: "acct_sydney" })).toBe(false);
   });

@@ -813,6 +813,31 @@ const NO_CURRENCY_CHOICE_HOST_AGREEMENT: DocumentVersion = {
     "Section 21.8b: you do not choose the currency of your prices. They are in the currency of your own country where we had opened it for your country when you made your host profile (today only the Australian dollar, for a host in Australia), and in US dollars otherwise. The currency stays as it is unless you change your country. The version before said you could choose until your first request.",
 };
 /**
+ * The drafts of 30 December 2026 of the Host Agreement and the Payment Terms: every host country's own currency
+ * (the founder, 28 December 2026: "build it for all the countries"; plans/189-every-host-countrys-own-currency.md).
+ * Every host outside the United States and Hungary is now paid in her own name, which is what lets a payment be in
+ * her own currency, so section 21 of the Host Agreement is for every country but those two and names every
+ * country's fee, and the amounts of both documents are given for every currency. Both drafts before were online,
+ * so these are new files, named for the first day that was not taken. A draft follows a draft: nothing was in
+ * force, and nobody is emailed.
+ */
+const EVERY_CURRENCY_PAYMENT_TERMS: DocumentVersion = {
+  version: "2026-12-30",
+  effectiveFrom: "2026-12-30",
+  addedOn: "2026-12-30",
+  draft: true,
+  summary:
+    "Section 1.1a: only for a host in the United States or Hungary is the payment made in Connect's name; for a host in any other country it is made in the host's own name. Section 1.3a: a host's prices can be in the currency of any country where a host can be based, except the Japanese yen and the Hungarian forint, and the smallest charge and the amounts of a tip are given for each currency. Section 11.5: the fee of a tip in euros is given as an example beside the Australian one.",
+};
+const EVERY_CURRENCY_HOST_AGREEMENT: DocumentVersion = {
+  version: "2026-12-30",
+  effectiveFrom: "2026-12-30",
+  addedOn: "2026-12-30",
+  draft: true,
+  summary:
+    "Section 21 is now for every host outside the United States and Hungary, not for six countries only: the customer's card is charged in your own name, and your earnings wait in your own Stripe account. Section 21.3 lists the fee for a price in US dollars for every country. Section 21.8b: your prices are in the currency of your own country in every country of section 21 but Japan; it lists each country's payment processing fee and payout fee in that currency, and the amounts of this agreement in each currency; if you change your country, you set your new price in the currency of the new country, and between two countries with the same currency your prices stay. Sections 3.8, 10.8, 21.5 and 21.9 follow.",
+};
+/**
  * The second legal review, of 23 December 2026 (docs/legal/lawyer-review-2026-12-23/): every point of
  * docs/for-the-lawyer.md was researched again at the source (the laws, the regulators, the courts, and how
  * comparable companies word the same things), and seven documents were brought up to what the app does today and
@@ -861,9 +886,9 @@ export const DOCUMENTS: Record<DocumentName, { title: string; path: string; vers
       HOLD_TERMS,
     ],
   },
-  "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS, SAVED_CARDS_PAYMENT_TERMS, BLOCK_CANCELS_PAYMENT_TERMS, CALL_NOW_CARD_PAYMENT_TERMS, KNOWN_CARD_PAYMENT_TERMS, secondReview("payment-terms"), STAND_IN_MONEY_PAYMENT_TERMS, OWN_CURRENCY_PAYMENT_TERMS] },
+  "payment-terms": { title: "Payment Terms", path: "/payment-terms", versions: [...first(), review(REVIEW["payment-terms"]), PAY_AFTER_PAYMENT_TERMS, TIP_FEE_PAYMENT_TERMS, SAVED_CARDS_PAYMENT_TERMS, BLOCK_CANCELS_PAYMENT_TERMS, CALL_NOW_CARD_PAYMENT_TERMS, KNOWN_CARD_PAYMENT_TERMS, secondReview("payment-terms"), STAND_IN_MONEY_PAYMENT_TERMS, OWN_CURRENCY_PAYMENT_TERMS, EVERY_CURRENCY_PAYMENT_TERMS] },
   "community-rules": { title: "Community Rules", path: "/rules", versions: [...second(`Rule 7: ${ONE_PICTURE}`), review(REVIEW["community-rules"]), secondReview("community-rules")] },
-  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT, FOLLOWERS_HOST_AGREEMENT, MISSED_CALLS_HOST_AGREEMENT, FOLLOWER_HOST_PAGE_HOST_AGREEMENT, SELF_EMPLOYED_HOST_AGREEMENT, TIP_FEE_HOST_AGREEMENT, HOSTS_SEE_ACCOUNTS_HOST_AGREEMENT, KNOWN_CARD_HOST_AGREEMENT, AWAY_PAUSE_HOST_AGREEMENT, secondReview("host-agreement"), STAND_IN_MONEY_HOST_AGREEMENT, NO_TICK_HOST_AGREEMENT, OWN_CURRENCY_HOST_AGREEMENT, NO_CURRENCY_CHOICE_HOST_AGREEMENT] },
+  "host-agreement": { title: "Host Agreement", path: "/host-agreement", versions: [...second(`Section 4.8: ${ONE_PICTURE} A customer may send us such a picture of a call with you.`), review(REVIEW["host-agreement"]), SILENT_HOST_AGREEMENT, SILENT_HOST_CHARGE, CLOSED_ACCOUNT_CHARGE, ID_BEFORE_CALL_HOST_AGREEMENT, OWN_COUNTRY_CHANGE, SIX_COUNTRIES_HOST_AGREEMENT, PAY_AFTER_HOST_AGREEMENT, FOLLOWERS_HOST_AGREEMENT, MISSED_CALLS_HOST_AGREEMENT, FOLLOWER_HOST_PAGE_HOST_AGREEMENT, SELF_EMPLOYED_HOST_AGREEMENT, TIP_FEE_HOST_AGREEMENT, HOSTS_SEE_ACCOUNTS_HOST_AGREEMENT, KNOWN_CARD_HOST_AGREEMENT, AWAY_PAUSE_HOST_AGREEMENT, secondReview("host-agreement"), STAND_IN_MONEY_HOST_AGREEMENT, NO_TICK_HOST_AGREEMENT, OWN_CURRENCY_HOST_AGREEMENT, NO_CURRENCY_CHOICE_HOST_AGREEMENT, EVERY_CURRENCY_HOST_AGREEMENT] },
   "privacy-policy": { title: "Privacy Policy", path: "/privacy", versions: [...third("A picture you add to a report: what it is, that only our staff see it, and that it is deleted 30 days after the report is closed. And that our staff may look at a host's ID picture at Stripe when a customer reports that someone else took that host's call.", "Section 4.2 and \"Face data\": a host about whom a report that someone else took a call is open is asked for a face check before each call. Amazon Web Services does it for us, with the host's consent, and nothing of it is kept but one line for each check. Section 4.3 names Amazon Web Services."), VISITS_DRAFT, review(REVIEW["privacy-policy"]), sixMonths("A picture you add to a report is now deleted 6 months after the report is closed. It was 30 days (the short version at the top, and section 7)."), SILENT_HOST_PRIVACY, OPEN_CASE_PRIVACY, ONE_ID_PRIVACY, PAY_AFTER_PRIVACY, FOLLOWERS_PRIVACY, FOLLOWER_HOST_PAGE_PRIVACY, FACEBOOK_SIGN_IN_PRIVACY, EMAIL_THROUGH_AMAZON_PRIVACY, SAVED_CARDS_PRIVACY, CUSTOMERS_CONNECT_PRIVACY, HOSTS_SEE_ACCOUNTS_PRIVACY, TIME_WAITS_PRIVACY, UNFOLLOW_ON_HER_PAGE_PRIVACY, POST_RESULTS_PRIVACY, CUSTOMER_VIDEOS_PRIVACY, QUIET_HOST_PRIVACY, secondReview("privacy-policy", "2026-12-25"), HOLD_PRIVACY] },
   "copyright-policy": { title: "Copyright and Content Complaints Policy", path: "/copyright", versions: [...first(), review(REVIEW["copyright-policy"]), secondReview("copyright-policy")] },
   "identity-check-notice": { title: "Identity Check Notice", path: "/identity-notice", versions: [...third("Section 3: our staff may look at a host's ID pictures at Stripe when a customer reports that someone else took a call of that host. Section 6: before the check you tick a box that you are doing it yourself, with your own ID.", "New section 3a: the face check before a call, for a host about whom a report that someone else took a call is open. Amazon Web Services does it for us; nothing of it is kept but one line for each check. Section 5: our rule for destroying face data."), review(REVIEW["identity-check-notice"]), ID_BEFORE_CALL_NOTICE, ONE_ID_NOTICE, secondReview("identity-check-notice"), ONE_FACE_CHECK_ID_NOTICE] },

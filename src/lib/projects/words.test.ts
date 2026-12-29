@@ -13,14 +13,13 @@ import { isRefusal } from "@/lib/home/refusal";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { sentencesOf, translated } from "@/lib/home/translated";
-import { SIX_NAMES_OR } from "@/lib/profiles/countries";
 import { AREAS, words, type Area } from "@/words/areas";
 import { refusalAreas, refusalSaid } from "@/words/said";
 import { fixedLine, fullLine, hiddenLine, hiddenNoteSaid, moveNoteSaid, noPostsLine, ownLine, PICTURE_REMOVED_NOTE, postFormSaid, wrongLine } from "./lines";
 import { PROJECT_REFUSALS as R } from "./refusal-words";
 import { PICTURE, PROJECT, ProjectError, projectProblem, readPost } from "./rules";
 import { startProblemSaid } from "./said";
-import { PROJECT_TERMS as T, type ProjectTerms } from "./terms";
+import { PROJECT_TERMS as T } from "./terms";
 import { PROJECT_DIARY_WORDS as D, PROJECT_WORDS as W, type ProjectDiaryWords, type ProjectWords } from "./words";
 
 const source = (path: string) => readFileSync(path, "utf8");
@@ -206,17 +205,11 @@ describe("the sentences of a host's project pages", () => {
     expect(say(T.contribute, { host: "Jordan Lee" }, "en")).toBe(
       "A contribution supports Jordan Lee's project. It does not buy a call or any promised reward, and it is not a donation to a charity. The amount is first only held on your card and normally taken three days later; until then you can cancel and pay nothing.",
     );
-    // The six countries are written in the language of the sentence they stand in.
-    const asked: string[] = [];
-    const six = (inside: string) => (asked.push(inside), SIX_NAMES_OR);
-    expect(moveNoteSaid(T, six, "en")).toBe(
-      `Projects are not offered for hosts based in ${SIX_NAMES_OR}. While you are based in one of them, your project is not shown and its monthly contributions are not charged. Nothing is deleted: if you move back, your project is shown again and the monthly contributions go on.`,
+    // Since plans/189 projects stop for every country abroad: the note names the United States, not the six.
+    expect(moveNoteSaid(T)).toBe(
+      "Projects are offered only for hosts based in the United States or Hungary. While you are based elsewhere, your project is not shown and its monthly contributions are not charged. Nothing is deleted: if you move back, your project is shown again and the monthly contributions go on.",
     );
-    // Still waiting for its translation: English, whole, with the countries in English too.
-    expect(moveNoteSaid(translated(T, {}), six, "de")).toBe(moveNoteSaid(T, six, "en"));
-    const german = { ...T, moveNote: "In {countries} gibt es keine Projekte." } as unknown as ProjectTerms;
-    expect(moveNoteSaid(german, (inside) => (asked.push(inside), "A oder B"), "de")).toBe("In A oder B gibt es keine Projekte.");
-    expect(asked).toEqual(["en", "en", "en", "de"]);
+    expect(moveNoteSaid(translated(T, {}))).toBe(moveNoteSaid(T));
   });
 
   it("what the server refuses a step with, to the letter, as a refusal that knows its sentence", () => {
@@ -329,7 +322,7 @@ describe("the sentences of a host's project pages", () => {
 
   it("the areas are these objects, and hold sentences only", () => {
     expect(MINE.map((area) => AREAS[area])).toEqual([W, D, T, R]);
-    expect(MINE.map((area) => sentencesOf(AREAS[area]).length)).toEqual([86, 24, 13, 30]);
+    expect(MINE.map((area) => sentencesOf(AREAS[area]).length)).toEqual([86, 24, 14, 30]);
     for (const area of MINE) {
       const walk = (value: unknown): void => {
         if (typeof value === "string") return;
@@ -399,7 +392,7 @@ describe("the sentences of a host's project pages", () => {
     expect(source("src/app/h/[handle]/page.tsx")).toContain('words(language, "project-diary")');
     expect(source("src/app/calls/[id]/results/page.tsx")).toContain('words(language, "project-diary").hostWorkingOn');
     const hosting = source("src/app/host/page.tsx");
-    for (const piece of ['moveNoteSaid(words(language, "project-terms"), countrySaid.six, language)', "startProblemSaid(cannotStart, language)", "said.hosting.running"]) expect(hosting, piece).toContain(piece);
+    for (const piece of ['moveNoteSaid(words(language, "project-terms"))', "startProblemSaid(cannotStart, language)", "said.hosting.running"]) expect(hosting, piece).toContain(piece);
     // No mark of this piece is left in its own files.
     for (const path of ["src/lib/projects/copy.ts", "src/lib/profiles/move.ts", "src/app/host/project/page.tsx", "src/app/h/[handle]/project/diary.tsx"]) expect(source(path), path).not.toMatch(/plans\/171, part 4\.?\s*$/m);
   });

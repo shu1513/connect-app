@@ -68,6 +68,8 @@ function check(label: string, ok: boolean, detail: unknown = "") {
 const TEST_HOSTS: Record<string, { currency: string; account_number: string; routing_number?: string; city: string; postal_code: string; state?: string; phone: string; title?: string; extra?: Record<string, string> }> = {
   US: { currency: "usd", account_number: "000123456789", routing_number: "110000000", city: "San Francisco", postal_code: "94103", state: "CA", phone: "+14155550123", extra: { ssn_last_4: "0000", id_number: "000000000" } },
   GB: { currency: "gbp", account_number: "00012345", routing_number: "108800", city: "London", postal_code: "SW1A 1AA", phone: "+442071234567" },
+  // (Since plans/189 Hungary is the one country abroad still paid Connect's way: in US dollars, exchanged by Stripe.)
+  HU: { currency: "huf", account_number: "HU42117730161111101800000000", city: "Budapest", postal_code: "1051", phone: "+3612345678" },
   DE: { currency: "eur", account_number: "DE89370400440532013000", city: "Berlin", postal_code: "10115", phone: "+4930123456" },
   CH: { currency: "chf", account_number: "CH9300762011623852957", city: "Zurich", postal_code: "8001", phone: "+41446681800" },
   // (Stripe asks a person in Canada for a title before it pays their bank; its own form asks the host for it.)
@@ -388,32 +390,32 @@ async function main() {
     const collectAt = (host: Person, now: Date) => collectEarnings({ collectionId: randomUUID(), hostId: host.id, startedBy: host.id, now }).then(() => null, (error: unknown) => error as Error);
     const profileCountry = async (who: Person) => (await db.select({ country: schema.hostProfiles.country }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, who.id)))[0]?.country;
     const tom = await person("moving-host");
-    await applyFrom(tom, "GB");
+    await applyFrom(tom, "HU");
     const customer = await person("customer-of-mover");
-    // The two accounts are opened and filled in side by side: the one he has, and the one for Germany, which is not linked to him.
-    const opening = await Promise.allSettled([activatedAccount(tom, "GB"), activatedAccount(tom, "DE", true, false)]);
+    // The two accounts are opened and filled in side by side: the one he has, and the one for the United States, which is not linked to him.
+    const opening = await Promise.allSettled([activatedAccount(tom, "HU"), activatedAccount(tom, "US", true, false)]);
     const notOpened = opening.flatMap((result) => (result.status === "rejected" ? [String((result.reason as Error).message ?? result.reason).slice(0, 200)] : []));
     if (notOpened.length > 0) throw new Error(`A test account could not be opened and activated, so no move is shown (${notOpened.join("; ")}).`);
-    const [british, german] = opening.map((result) => (result.status === "fulfilled" ? result.value : ""));
-    check("before the move: he is based in the United Kingdom, linked to his UK account, and counts as ready", (await profileCountry(tom)) === "GB" && (await linkOf(tom)) === british && (await refreshPayoutsReady(tom.id)) === true);
+    const [hungarian, american] = opening.map((result) => (result.status === "fulfilled" ? result.value : ""));
+    check("before the move: he is based in Hungary, linked to his Hungarian account, and counts as ready", (await profileCountry(tom)) === "HU" && (await linkOf(tom)) === hungarian && (await refreshPayoutsReady(tom.id)) === true);
 
     const first = await chargedCall(tom, customer);
     const firstPress = new Date(first.transferDueAt!.getTime() + MIN);
     const pressedFirst = await collectAt(tom, firstPress);
     const sentFirst = await reload(first.id);
-    const firstAtStripe = sentFirst.stripeTransferId ? await sentAtStripe(sentFirst, british) : null;
-    check("a first call's share is collected into the UK account, in pounds", pressedFirst === null && sentFirst.transferStatus === "sent" && firstAtStripe?.transfer.destination === british && firstAtStripe.arrivedCurrency === "gbp", { pressed: String(pressedFirst), status: sentFirst.transferStatus });
+    const firstAtStripe = sentFirst.stripeTransferId ? await sentAtStripe(sentFirst, hungarian) : null;
+    check("a first call's share is collected into the Hungarian account, in forints", pressedFirst === null && sentFirst.transferStatus === "sent" && firstAtStripe?.transfer.destination === hungarian && firstAtStripe.arrivedCurrency === "huf", { pressed: String(pressedFirst), status: sentFirst.transferStatus });
     // A second call is earned before the move and not collected: it waits at Connect, in dollars.
     const second = await chargedCall(tom, customer);
 
-    const way = await M.countryWayOf({ id: tom.id, paused: false }, "GB");
+    const way = await M.countryWayOf({ id: tom.id, paused: false }, "HU");
     check("the page offers him a move, not the change at once", way.is === "move", way);
     // While a customer's bank disputes one of his payments, no move can be started. (Written and taken away again in one step.)
     let whileDisputed: unknown = null;
     await db
       .transaction(async (tx) => {
         await tx.insert(schema.disputes).values({ id: `dp_abroadcheck_${RUN}`, paymentId: first.id, hostId: tom.id, customerId: customer.id, amountCents: 1333, reason: "fraudulent", stage: "chargeback", status: "needs_response", openedAt: new Date() });
-        whileDisputed = await M.countryWayOf({ id: tom.id, paused: false }, "GB", tx);
+        whileDisputed = await M.countryWayOf({ id: tom.id, paused: false }, "HU", tx);
         throw new Error("undo");
       })
       .catch((error: unknown) => {
@@ -421,52 +423,52 @@ async function main() {
       });
     check("with an open bank dispute he is told why he cannot move now", (whileDisputed as { is?: string; words?: string } | null)?.is === "refused" && (whileDisputed as { words?: string }).words === MOVE_WORDS.owes, whileDisputed);
 
-    const started = await M.changeCountryFor(tom.id, "DE");
-    check("he starts his move to Germany", started.is === "moving" && started.country === "Germany", started);
-    check("nothing has changed: United Kingdom, the UK account, ready to be paid", (await profileCountry(tom)) === "GB" && (await linkOf(tom)) === british && (await getHostSettings(tom.id)).payoutsReady === true);
+    const started = await M.changeCountryFor(tom.id, "US");
+    check("he starts his move to the United States", started.is === "moving" && /United States$/.test(started.country), started);
+    check("nothing has changed: Hungary, the Hungarian account, ready to be paid", (await profileCountry(tom)) === "HU" && (await linkOf(tom)) === hungarian && (await getHostSettings(tom.id)).payoutsReady === true);
     check("no account at Stripe yet for the move: asking whether it is finished says \"waiting\"", (await M.finishMove(tom.id)) === "waiting");
-    // Pretended: Stripe's form for the move's own account, filled in by Tom. The activated German account stands in for it.
-    await db.update(moves).set({ accountId: german }).where(sql`${moves.userId} = ${tom.id} and ${moves.endedAt} is null`);
+    // Pretended: Stripe's form for the move's own account, filled in by Tom. The activated US account stands in for it.
+    await db.update(moves).set({ accountId: american }).where(sql`${moves.userId} = ${tom.id} and ${moves.endedAt} is null`);
 
     const outcome = await M.finishMove(tom.id);
     const settings = await getHostSettings(tom.id);
-    check("Stripe says the German account is ready: he is switched in one step", outcome === "switched" && (await profileCountry(tom)) === "DE" && settings.stripeAccountId === german && settings.payoutsReady === true, { outcome, account: settings.stripeAccountId });
+    check("Stripe says the US account is ready: he is switched in one step", outcome === "switched" && (await profileCountry(tom)) === "US" && settings.stripeAccountId === american && settings.payoutsReady === true, { outcome, account: settings.stripeAccountId });
     const [move] = await db.select().from(moves).where(eq(moves.userId, tom.id));
     const [change] = await db.select().from(changes).where(eq(changes.userId, tom.id));
     check("the move is written down as switched, and no account of it is to be closed", move.outcome === "switched" && move.endedAt !== null && move.accountClosedAt === null, move);
-    check("his UK account is written down as his earlier account, kept open", change?.fromCountry === "GB" && change.toCountry === "DE" && change.fromAccountId === british && change.fromAccountKept === true && change.fromAccountClosedAt === null, change);
+    check("his Hungarian account is written down as his earlier account, kept open", change?.fromCountry === "HU" && change.toCountry === "US" && change.fromAccountId === hungarian && change.fromAccountKept === true && change.fromAccountClosedAt === null, change);
     const told = await db.select().from(schema.messages).where(eq(schema.messages.userId, tom.id));
-    check("he is told once, in a message and an email", told.filter((one) => one.subject === MOVE_WORDS.switchedSubject && one.body === moveSwitched("Germany")).length === 1 && (await db.select().from(schema.emailOutbox).where(sql`${schema.emailOutbox.to} = ${tom.email} and ${schema.emailOutbox.subject} = ${MOVE_WORDS.switchedSubject}`)).length === 1);
-    check("asking again changes nothing, and he still counts as ready: the account's country is the profile's", (await M.finishMove(tom.id)) === "none" && (await refreshPayoutsReady(tom.id)) === true && (await linkOf(tom)) === german);
+    check("he is told once, in a message and an email", told.filter((one) => one.subject === MOVE_WORDS.switchedSubject && one.body === moveSwitched("United States")).length === 1 && (await db.select().from(schema.emailOutbox).where(sql`${schema.emailOutbox.to} = ${tom.email} and ${schema.emailOutbox.subject} = ${MOVE_WORDS.switchedSubject}`)).length === 1);
+    check("asking again changes nothing, and he still counts as ready: the account's country is the profile's", (await M.finishMove(tom.id)) === "none" && (await refreshPayoutsReady(tom.id)) === true && (await linkOf(tom)) === american);
     const earlier = await M.earlierAccountsOf(tom.id);
-    check("his Hosting page can offer the earlier account, to keep its bank details right", earlier.length === 1 && earlier[0].accountId === british && earlier[0].country === "GB", earlier);
+    check("his Hosting page can offer the earlier account, to keep its bank details right", earlier.length === 1 && earlier[0].accountId === hungarian && earlier[0].country === "HU", earlier);
 
     // (The second press is a day after the first, as when earnings could be collected once in 24 hours.)
     const pressedSecond = await collectAt(tom, new Date(Math.max(second.transferDueAt!.getTime(), firstPress.getTime() + 24 * 60 * MIN) + MIN));
     const sentSecond = await reload(second.id);
-    const secondAtStripe = sentSecond.stripeTransferId ? await sentAtStripe(sentSecond, german) : null;
-    check("what he earned before the move and had not collected goes to the German account, in euros", pressedSecond === null && sentSecond.transferStatus === "sent" && secondAtStripe?.transfer.destination === german && secondAtStripe.arrivedCurrency === "eur" && secondAtStripe.sumHolds === true, { pressed: String(pressedSecond), status: sentSecond.transferStatus, currency: secondAtStripe?.arrivedCurrency });
-    check("the first collection is where it was: in the UK account", (await stripe().transfers.retrieve(sentFirst.stripeTransferId!)).destination === british);
+    const secondAtStripe = sentSecond.stripeTransferId ? await sentAtStripe(sentSecond, american) : null;
+    check("what he earned before the move and had not collected goes to the US account, in dollars", pressedSecond === null && sentSecond.transferStatus === "sent" && secondAtStripe?.transfer.destination === american && secondAtStripe.arrivedCurrency === "usd" && secondAtStripe.sumHolds === true, { pressed: String(pressedSecond), status: sentSecond.transferStatus, currency: secondAtStripe?.arrivedCurrency });
+    check("the first collection is where it was: in the Hungarian account", (await stripe().transfers.retrieve(sentFirst.stripeTransferId!)).destination === hungarian);
     // A refund or a lost dispute after collecting takes the host's share back out of the transfer that carried it
     // (disputes/takeback.ts). Stripe's own step for that still works on the earlier account. (A stand-in: one dollar.)
     const back = await stripe().transfers.createReversal(sentFirst.stripeTransferId!, { amount: 100, metadata: { what: "check: stand-in for a take-back after a move" } }).then((reversal) => reversal.id, (error: unknown) => `refused: ${String((error as Error).message).slice(0, 200)}`);
     check("money can still be taken back out of a transfer that went to the earlier account", back.startsWith("trr_"), back);
-    const stillOpen = (await stripe().v2.core.accounts.retrieve(british)) as unknown as { closed?: boolean };
+    const stillOpen = (await stripe().v2.core.accounts.retrieve(hungarian)) as unknown as { closed?: boolean };
     check("the earlier account is open at Stripe", stillOpen.closed !== true);
 
     const year = move.endedAt!.getUTCFullYear();
     const line = basedInLine(await movesInYear(tom.id, year));
-    check("the year's statement says where he was based, and from when", line === `Based in the United Kingdom until ${move.endedAt!.getUTCDate()} ${monthSaid(move.endedAt!.getUTCMonth() + 1, "long", "en")}, in Germany from then.` && basedInLine(await movesInYear(tom.id, year - 1)) === null, line);
-    const next = await M.countryWayOf({ id: tom.id, paused: false }, "DE");
+    check("the year's statement says where he was based, and from when", line === `Based in Hungary until ${move.endedAt!.getUTCDate()} ${monthSaid(move.endedAt!.getUTCMonth() + 1, "long", "en")}, in the United States from then.` && basedInLine(await movesInYear(tom.id, year - 1)) === null, line);
+    const next = await M.countryWayOf({ id: tom.id, paused: false }, "US");
     check("a later move is offered in the same way", next.is === "move", next);
 
-    // Plan 83, part 3, piece 3c: a host who comes back from one of the six countries into one of the 33 has her
+    // Plan 83, part 3, piece 3c: a host who comes back from one of the six countries into a country that is paid Connect's way (since plans/189: Hungary or the United States) has her
     // monthly contributions started again, in the step that switches her. As Mia, based in Australia, with a project
     // and one monthly contributor from before she lived there. (The move between the two kinds of country with calls
     // before and after, and both collected, is in host-way-call-check.ts, where accounts of the other kind are made.)
     // Pretended: her account in Australia is only a name, which nothing here asks Stripe about; her project and the
     // contribution are written straight in, with the mark the helper sets while projects count as off for her; and
-    // Tom's earlier UK account, which is ready and linked to nobody, stands in for the account of her move.
+    // Tom's earlier Hungarian account, which is ready and linked to nobody, stands in for the account of her move.
     console.log("\n4b. A host comes back from one of the six countries: her monthly contributions go on");
     {
       const { skippedOf } = await import("../src/lib/contributions/skipped");
@@ -490,16 +492,16 @@ async function main() {
         check("while she is based in Australia, projects count as off for her, whatever the founder's switch says", (await projectsOnFor(mia.id)) === false);
         const way = await M.countryWayOf({ id: mia.id, paused: false }, "AU");
         check("the page offers a host in Australia a move", way.is === "move", way);
-        const started = await M.changeCountryFor(mia.id, "GB");
-        check("she starts her move to the United Kingdom, and nothing changes yet", started.is === "moving" && (await profileCountry(mia)) === "AU" && (await db.select().from(schema.contributions).where(eq(schema.contributions.id, monthly.id)))[0].switchOffAt !== null, started);
-        await db.update(moves).set({ accountId: british }).where(sql`${moves.userId} = ${mia.id} and ${moves.endedAt} is null`);
+        const started = await M.changeCountryFor(mia.id, "HU");
+        check("she starts her move to Hungary, and nothing changes yet", started.is === "moving" && (await profileCountry(mia)) === "AU" && (await db.select().from(schema.contributions).where(eq(schema.contributions.id, monthly.id)))[0].switchOffAt !== null, started);
+        await db.update(moves).set({ accountId: hungarian }).where(sql`${moves.userId} = ${mia.id} and ${moves.endedAt} is null`);
         const outcome = await M.finishMove(mia.id);
         const [after] = await db.select().from(schema.contributions).where(eq(schema.contributions.id, monthly.id));
-        check("Stripe says the account is ready: she is switched to the United Kingdom", outcome === "switched" && (await profileCountry(mia)) === "GB" && (await linkOf(mia)) === british, outcome);
+        check("Stripe says the account is ready: she is switched to Hungary", outcome === "switched" && (await profileCountry(mia)) === "HU" && (await linkOf(mia)) === hungarian, outcome);
         check("in the same step her monthly contribution goes on: its mark is gone, and the two months whose day passed meanwhile are skipped, never charged afterwards", after.status === "running" && after.switchOffAt === null && skippedOf(after).length === 2, { status: after.status, mark: after.switchOffAt, skipped: after.skippedMonths });
         check("projects count as on for her again", (await projectsOnFor(mia.id)) === true);
         const toldMia = await db.select().from(schema.messages).where(eq(schema.messages.userId, mia.id));
-        check("she is told once, in the words for a host who leaves one of the six: what she earned before is still in her earlier account", toldMia.filter((one) => one.body === moveSwitched("United Kingdom", { from: "Australia", fromWay: "host", toWay: "connect" })).length === 1, toldMia.map((one) => one.body));
+        check("she is told once, in the words for a host who leaves one of the six: what she earned before is still in her earlier account", toldMia.filter((one) => one.body === moveSwitched("Hungary", { from: "Australia", fromWay: "host", toWay: "connect" })).length === 1, toldMia.map((one) => one.body));
       } finally {
         await setSwitches({ projects: switchWas.projects, projectsHosts: switchWas.projectsHosts, sixCountriesOff: switchWas.sixCountriesOff }).catch((error) => check("afterwards: the founder's switches could be put back", false, String((error as Error).message)));
       }
@@ -551,7 +553,7 @@ async function main() {
     } else {
     // ------------------------------------------------------------------------
     console.log("\n1. A payout account can be opened for a host in every country of the list");
-    console.log("   (This shows that Stripe opens the account there. That money can be sent there is shown in part 3, for four of them.)");
+    console.log("   (This shows that Stripe opens the account there. That money can be sent there is shown in part 3, for Hungary.)");
     const wrong: string[] = [];
     let usConfigurations = "";
     let gbConfigurations = "";
@@ -660,9 +662,10 @@ async function main() {
     console.log("\n3. A real collection reaches a host abroad, in their own money");
     const customer = await person("customer");
     const collectAt = (host: Person, now: Date) => collectEarnings({ collectionId: randomUUID(), hostId: host.id, startedBy: host.id, now }).then(() => null, (error: unknown) => error as Error);
-    // (The five accounts are opened and filled in side by side: Stripe takes about a minute to check each.)
+    // (The two accounts are opened and filled in side by side: Stripe takes about a minute to check each.)
     const collecting: Array<{ country: string; host: Person }> = [];
-    for (const country of ["GB", "DE", "CH", "CA", "US"]) {
+    // (Hungary: the one country abroad still paid Connect's way, plans/189. The others are in every-currency-check.ts.)
+    for (const country of ["HU", "US"]) {
       const host = await person(`collecting-${country.toLowerCase()}`);
       await applyFrom(host, country);
       collecting.push({ country, host });
@@ -677,12 +680,12 @@ async function main() {
       check(`${country}: Stripe has activated the test account, and the host counts as ready (the account is in the profile's country)`, (await refreshPayoutsReady(host.id)) === true);
       const callShare = await chargedCall(host, customer);
       check(`${country}: (a 10-minute call at $20.00 per 15 minutes was charged: $13.33, the host's share $12.38)`, callShare.chargedCents === 1333 && callShare.originalHostShareCents === 1238, `${callShare.status} ${callShare.chargedCents}`);
-      // The UK host also has a contribution's share, so that a second kind of share crosses a border once.
+      // The host in Hungary also has a contribution's share, so that a second kind of share crosses a border once.
       let contributionShare = null as Awaited<ReturnType<typeof takenContribution>> | null;
-      if (country === "GB") {
+      if (country === "HU") {
         if (switchBefore.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...namedBefore, host.id] });
         const on = await projectsOnFor(host.id);
-        check("GB: (the founder's projects switch covers this host, so a contribution can be made)", on, "run this script while projects are switched on");
+        check("HU: (the founder's projects switch covers this host, so a contribution can be made)", on, "run this script while projects are switched on");
         if (on) contributionShare = await takenContribution(host, await person("giver"));
       }
       const due = Math.max(callShare.transferDueAt!.getTime(), contributionShare?.transferDueAt?.getTime() ?? 0);

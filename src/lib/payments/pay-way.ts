@@ -18,11 +18,9 @@
  *
  * No database and no network.
  */
-import { countryNameSaid } from "@/lib/home/country-names";
-import { sentenceLanguage } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
-import { say } from "@/lib/home/say";
-import { CONNECT_PART_BPS, EXAMPLE_PRICE_PER_15_CENTS, feeCollectionSaid, feeExampleSaid, type FeeWordsView } from "./fee-parts";
+import type { FeeLine } from "@/lib/home/fee-line";
+import { CONNECT_PART_BPS, feeCountryLineOf, type FeeWordsView } from "./fee-parts";
 import { FEE_TERMS, type FeeSentences } from "./fee-terms";
 import { DEFAULT_FEE_TERMS, splitCharge, type FeeTerms, type PriceCurrency } from "./pricing";
 
@@ -47,6 +45,33 @@ const HOST_WAY: Record<string, { name: string; homeBps: number; otherBps: number
   JP: { name: "Japan", homeBps: 560, otherBps: 560, fixedCents: 0 },
   NZ: { name: "New Zealand", homeBps: 465, otherBps: 550, fixedCents: 16 },
   SG: { name: "Singapore", homeBps: 540, otherBps: 590, fixedCents: 39 },
+  // The other 26 countries (plans/189-every-host-countrys-own-currency.md): since 28 December 2026 every host outside
+  // the United States is paid in her own name, because only such a charge can be in her own money. A US-dollar
+  // payment for one of them is rare (her price is in her country's money while the founder's switch is open): it
+  // carries Stripe's price there from its pages of that day, 2% for the exchange, and the fixed amount in US cents
+  // at the European Central Bank's rates of that day, rounded up.
+  ...Object.fromEntries(
+    (
+      [
+        ["AT", "Austria"], ["BE", "Belgium"], ["BG", "Bulgaria"], ["HR", "Croatia"], ["CY", "Cyprus"], ["EE", "Estonia"], ["FI", "Finland"],
+        ["FR", "France"], ["DE", "Germany"], ["GR", "Greece"], ["IE", "Ireland"], ["IT", "Italy"], ["LV", "Latvia"], ["LT", "Lithuania"],
+        ["LU", "Luxembourg"], ["MT", "Malta"], ["NL", "the Netherlands"], ["PT", "Portugal"], ["SK", "Slovakia"], ["SI", "Slovenia"], ["ES", "Spain"],
+      ] as const
+    ).map(([code, name]) => [code, { name, homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 27 }]),
+  ),
+  CZ: { name: "Czechia", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 29 },
+  DK: { name: "Denmark", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 26 },
+  // (Hungary is not here: it stays paid Connect's way and in US dollars, as before plans/189. The forint is counted in
+  // hundredths of a unit worth a quarter of a US cent, so its amounts outgrow the whole numbers the database and
+  // Stripe's payouts take: see that plan, "What is not built".)
+  RO: { name: "Romania", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 20 },
+  SE: { name: "Sweden", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 18 },
+  LI: { name: "Liechtenstein", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 35 },
+  PL: { name: "Poland", homeBps: 350, nearBps: 450, otherBps: 525, fixedCents: 24 },
+  NO: { name: "Norway", homeBps: 440, otherBps: 525, fixedCents: 21 },
+  CH: { name: "Switzerland", homeBps: 490, otherBps: 525, fixedCents: 35 },
+  GB: { name: "the United Kingdom", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 26 },
+  CA: { name: "Canada", homeBps: 490, otherBps: 570, fixedCents: 21 },
 };
 
 /**
@@ -59,6 +84,33 @@ const HOST_WAY: Record<string, { name: string; homeBps: number; otherBps: number
  */
 const OWN_MONEY: Record<string, { currency: PriceCurrency; homeBps: number; otherBps: number; nearBps?: number; fixedCents: number }> = {
   AU: { currency: "aud", homeBps: 165, otherBps: 350, fixedCents: 30 },
+  // Every other host country but Japan (plans/189-every-host-countrys-own-currency.md): Stripe's price there from
+  // its page "stripe.com/en-<country>/payments/pricing", read on 28 December 2026, and seen to the smallest unit in
+  // its test mode that day, with a card from the country, from Germany, from the UK and from the United States.
+  // Which cards are "from home" and which are "near" is `cardFrom` below. (A "premium" card costs Stripe's 2.8% in
+  // Europe and the UK, not 1.5%; nobody can tell before the charge, so the standard price is written here and
+  // Connect carries the rest: the plan, "Open points for the founder". The yen is counted whole and waits for its
+  // own part.)
+  ...Object.fromEntries(
+    ["AT", "BE", "BG", "HR", "CY", "EE", "FI", "FR", "DE", "GR", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PT", "SK", "SI", "ES"].map((code) => [
+      code,
+      { currency: "eur" as const, homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 25 },
+    ]),
+  ),
+  CZ: { currency: "czk", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 650 },
+  DK: { currency: "dkk", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 180 },
+  RO: { currency: "ron", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 100 },
+  SE: { currency: "sek", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 180 },
+  LI: { currency: "chf", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 30 },
+  PL: { currency: "pln", homeBps: 150, nearBps: 250, otherBps: 325, fixedCents: 100 },
+  NO: { currency: "nok", homeBps: 240, otherBps: 325, fixedCents: 200 },
+  CH: { currency: "chf", homeBps: 290, otherBps: 325, fixedCents: 30 },
+  GB: { currency: "gbp", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 20 },
+  GI: { currency: "gbp", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 20 },
+  CA: { currency: "cad", homeBps: 290, otherBps: 370, fixedCents: 30 },
+  HK: { currency: "hkd", homeBps: 340, otherBps: 390, fixedCents: 235 },
+  NZ: { currency: "nzd", homeBps: 265, otherBps: 350, fixedCents: 30 },
+  SG: { currency: "sgd", homeBps: 340, otherBps: 390, fixedCents: 50 },
 };
 
 /** The money, other than US dollars, that a host in this country may price in: her country's own. Null where there is none yet. */
@@ -96,10 +148,31 @@ function ratesOf(hostCountry: string, currency: PriceCurrency): { homeBps: numbe
 
 /**
  * The smallest amount Stripe pays to a bank in a host-way country, in the smallest unit of that country's money
- * (Stripe's page "Minimum payout amounts per country", read on 4 December 2026): 1 pound in Gibraltar, 1 Singapore
- * dollar in Singapore, and one unit (a cent, a yen) in the other four.
+ * (Stripe's page "Minimum payout amounts per country", docs.stripe.com/payouts, read again on 28 December 2026 for
+ * plans/189): 1 euro in every country of the euro, 1 pound in the United Kingdom and Gibraltar, 5 francs in
+ * Switzerland and Liechtenstein, 30 Czech koruna, 20 Danish, Norwegian or Swedish kronor, 5 zloty,
+ * 5 lei, 1 Singapore dollar, and one unit (a cent, a yen) in Australia, Canada, Hong Kong, Japan and New Zealand.
  */
-const SMALLEST_PAYOUT: Record<string, number> = { GI: 100, SG: 100 };
+const SMALLEST_PAYOUT: Record<string, number> = {
+  ...Object.fromEntries(["AT", "BE", "BG", "HR", "CY", "EE", "FI", "FR", "DE", "GR", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PT", "SK", "SI", "ES"].map((code) => [code, 100])),
+  GB: 100,
+  GI: 100,
+  SG: 100,
+  CH: 500,
+  LI: 500,
+  PL: 500,
+  RO: 500,
+  DK: 2_000,
+  NO: 2_000,
+  SE: 2_000,
+  CZ: 3_000,
+};
+
+/** The same by the money a bank is paid in, for a step that knows the payout's money and not its country. */
+const SMALLEST_PAYOUT_IN: Record<string, number> = { eur: 100, gbp: 100, sgd: 100, chf: 500, pln: 500, ron: 500, dkk: 2_000, nok: 2_000, sek: 2_000, czk: 3_000 };
+export function smallestPayoutIn(currency: string): number {
+  return SMALLEST_PAYOUT_IN[currency.toLowerCase()] ?? 1;
+}
 
 /** The smallest amount Stripe pays to a bank for a host in this country, in the smallest unit of the host's money. */
 export function smallestPayoutOf(hostCountry: string): number {
@@ -123,6 +196,42 @@ export const HOST_WAY_COUNTRIES: readonly string[] = Object.keys(HOST_WAY);
 
 /** The European Economic Area: the 27 countries of the European Union, and Iceland, Liechtenstein and Norway. */
 const EEA = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO"]);
+
+/**
+ * Where a card is from, as Stripe's price list of the host's country sees it (plans/189; its pages of 28 December
+ * 2026, and its test mode that day):
+ *
+ * - For a host in the European Economic Area every card of the Area is a card "from home" (Stripe's "European
+ *   Economic Area cards": Marie in Belgium pays the same for a German card as for a Belgian one), and a UK card is
+ *   "near" (2.5%). Norway has no price of its own for a UK card: there it is a card from elsewhere.
+ * - For a host in the United Kingdom or Gibraltar only a card of her own country is "from home", and a card of the
+ *   Area is "near" (2.5%).
+ * - Everywhere else (Switzerland, Canada, Australia, …) only a card of her own country is "from home", and no card
+ *   is "near": a German card costs a Swiss host what any card from abroad costs (seen in the trial).
+ *
+ * "near" only matters where the payment was written with a price for it (`feeNearCardBps`).
+ */
+export function cardFrom(hostCountry: string, cardCountry: string): "home" | "near" | "elsewhere" {
+  if (cardCountry === hostCountry) return "home";
+  if (EEA.has(hostCountry)) return EEA.has(cardCountry) ? "home" : cardCountry === "GB" ? "near" : "elsewhere";
+  if (hostCountry === "GB" || hostCountry === "GI") return EEA.has(cardCountry) ? "near" : "elsewhere";
+  return "elsewhere";
+}
+
+/** Whose cards are "from home" for a host in this country, in English words for a sentence: the country, or the whole Area. */
+export function homeCardsName(hostCountry: string): string {
+  return EEA.has(hostCountry) ? "the European Economic Area" : (HOST_WAY[hostCountry]?.name ?? hostCountry);
+}
+
+/** Whether every card of the European Economic Area is a card "from home" for a host in this country. */
+export function homeIsTheArea(hostCountry: string): boolean {
+  return EEA.has(hostCountry);
+}
+
+/** Whose cards are "near" for a host in this country, in English words for a sentence. */
+export function nearCardsName(hostCountry: string): string {
+  return EEA.has(hostCountry) ? "the United Kingdom" : "the European Economic Area";
+}
 
 /**
  * What the card payment of a tip costs for a host in this country (plans/78-six-more-host-countries/04-tips.md):
@@ -163,7 +272,11 @@ export function exactTipTermsFor(hostCountry: string, currency: PriceCurrency = 
  */
 const US_CARD = { homeBps: 290, otherBps: 440, fixedCents: 30 };
 
-/** Which way a host in this country is paid. Every country that is not one of the six: Connect's way. */
+/**
+ * Which way a host in this country is paid. Since 28 December 2026 (plans/189) the host's way for every country
+ * outside the United States: only a charge in her own name can be in her own money. Connect's way for the United
+ * States (and for a country the app has no fee list for).
+ */
 export function payWayOf(country: string): PayWay {
   return Object.hasOwn(HOST_WAY, country) ? "host" : "connect";
 }
@@ -247,8 +360,10 @@ export function homeCardCountryName(terms: Pick<PaymentTerms, "sellerCountry">):
  */
 export function feeTermsOnCard(payment: PaymentTerms & { cardCountry: string | null; /** The money of the payment. Asked of everyone: left out, a card of unknown country would silently get the cheaper rate. */ currency: string }): { terms: FeeTerms; foreignCard: boolean; nearCard: boolean } {
   const ownMoney = payment.sellerCountry !== null && payment.currency !== "usd";
-  const foreignCard = payment.cardCountry === null ? ownMoney : payment.cardCountry !== homeCardCountry(payment);
-  const nearCard = foreignCard && payment.feeNearCardBps !== null && EEA.has(payment.cardCountry!);
+  const from = payment.cardCountry === null ? (ownMoney ? "elsewhere" : "home") : payment.sellerCountry === null ? (payment.cardCountry === "US" ? "home" : "elsewhere") : cardFrom(payment.sellerCountry, payment.cardCountry);
+  const foreignCard = from !== "home";
+  // (A "near" card on a payment written without a price for it is a card from elsewhere.)
+  const nearCard = from === "near" && payment.feeNearCardBps !== null;
   return { terms: { percentBps: payment.feePercentBps, fixedCents: payment.feeFixedCents, foreignCardBps: nearCard ? payment.feeNearCardBps! : payment.feeForeignCardBps }, foreignCard, nearCard };
 }
 
@@ -270,8 +385,10 @@ export function feeWordsViewFor(hostCountry: string, currency: PriceCurrency = "
   const written = paymentTermsFor(hostCountry, currency);
   return {
     terms: { percentBps: written.feePercentBps, fixedCents: written.feeFixedCents, foreignCardBps: written.feeForeignCardBps },
-    home: HOST_WAY[hostCountry].name,
+    // Whose cards are "from home": her country's, or for a host in the European Economic Area the whole Area's (`cardFrom`).
+    home: homeCardsName(hostCountry),
     homeCode: hostCountry,
+    homeIsArea: EEA.has(hostCountry),
     nearCardBps: written.feeNearCardBps,
     // In her own money nothing is exchanged, so the sentence about the exchange is not said, and every amount is in that money.
     exchangeIncluded: currency === "usd",
@@ -280,60 +397,35 @@ export function feeWordsViewFor(hostCountry: string, currency: PriceCurrency = "
 }
 
 /**
- * For the sign-up form (plans/78, part 6; the founder's point of 4 December 2026): what someone who picks one of
- * the six countries reads before she applies. Her fee is not the one of the example beside the price field, so
- * the form says so and works her own country's fee out for the same price, in cents, with a card from her country
- * and with each kind of card that costs more. And the two things that are different for her: her name is on the
- * customer's card statement, and her earnings wait in her own Stripe account. By country, as two capital letters.
+ * For the sign-up form (plans/78, part 6; the founder's point of 4 December 2026): what someone who applies from a
+ * country whose hosts are paid in their own name reads before she applies. ONE line under her price, once she has
+ * typed one: what she gets of it, and the two cuts that explain it, each with its amount (payments/fee-parts.ts,
+ * `feeCountryLineOf`; home/fee-line.ts fills in the amounts as she types). By country, as two capital letters.
  *
- * Whole sentences, one after the other (the area "fee-terms", plans/171, piece 3h). `terms`: that area as handed
- * out for the reader. Her country's name stands inside a sentence, so it follows that sentence's language.
+ * Until 29 December 2026 a whole paragraph stood under the country: that her fee is different, an example at $20
+ * worked out for each kind of card, her name on the customer's card statement, and her earnings waiting in her own
+ * Stripe account. The founder: "this text, way to long … no human should go through the torture to read through
+ * all that text". All of that is in the Host Agreement she accepts with the same button (section 21), and the
+ * fee's lines stand behind "Fees and how I am paid" once she is a host.
+ *
+ * `terms`: the area "fee-terms" as handed out for the reader.
  */
-export function signUpFeeNotesSaid(terms: FeeSentences, language: Language = ENGLISH): Record<string, string> {
-  return Object.fromEntries(
-    HOST_WAY_COUNTRIES.map((code) => {
-      const inside = sentenceLanguage(terms.six.intro, FEE_TERMS.six.intro, language);
-      return [
-        code,
-        [
-          say(terms.six.intro, { country: inside === ENGLISH ? HOST_WAY[code].name : countryNameSaid(code, HOST_WAY[code].name, inside) }, language),
-          feeExampleSaid(terms, EXAMPLE_PRICE_PER_15_CENTS, { example: true, view: feeWordsViewFor(code) }, language),
-          terms.six.statement,
-          say(terms.six.wait, { days: OWN_ACCOUNT_SEND_AFTER_DAYS }, language),
-        ].join(" "),
-      ];
-    }),
-  );
+export function signUpFeeLinesSaid(terms: FeeSentences, language: Language = ENGLISH): Record<string, FeeLine> {
+  return Object.fromEntries(HOST_WAY_COUNTRIES.map((code) => [code, feeCountryLineOf(terms, feeWordsViewFor(code), language)]));
 }
 
-/** The same in English, to the letter as before: for the tests and the check scripts. */
-export const signUpFeeNotes = (): Record<string, string> => signUpFeeNotesSaid(FEE_TERMS, ENGLISH);
+/** The same in English: for the tests and the check scripts. */
+export const signUpFeeLines = (): Record<string, FeeLine> => signUpFeeLinesSaid(FEE_TERMS, ENGLISH);
 
 /**
- * The same note for someone who chose her own money for her price (plans/182, part 4), by country: her fee worked
- * out in that money, with no exchange in it, and what a collection costs her, which is not the 25 cents of a US
- * dollar host (the founder, 27 December 2026: she is told ahead of time). Only countries with a money of their own
- * on the fee list are in it.
+ * The same line for someone whose price is in her country's own money (plans/182, part 4; plans/189), by country:
+ * her fee in that money, with no exchange in it. Only countries with a money of their own on the fee list are in it.
  */
-export function signUpOwnMoneyNotesSaid(terms: FeeSentences, language: Language = ENGLISH): Record<string, string> {
+export function signUpOwnMoneyLinesSaid(terms: FeeSentences, language: Language = ENGLISH): Record<string, FeeLine> {
   return Object.fromEntries(
     HOST_WAY_COUNTRIES.flatMap((code) => {
       const own = ownCurrencyOf(code);
-      if (!own) return [];
-      const inside = sentenceLanguage(terms.six.intro, FEE_TERMS.six.intro, language);
-      const view = feeWordsViewFor(code, own);
-      return [
-        [
-          code,
-          [
-            say(terms.six.intro, { country: inside === ENGLISH ? HOST_WAY[code].name : countryNameSaid(code, HOST_WAY[code].name, inside) }, language),
-            feeExampleSaid(terms, EXAMPLE_PRICE_PER_15_CENTS, { example: true, view }, language),
-            feeCollectionSaid(terms, view, language),
-            terms.six.statement,
-            say(terms.six.wait, { days: OWN_ACCOUNT_SEND_AFTER_DAYS }, language),
-          ].join(" "),
-        ],
-      ];
+      return own ? [[code, feeCountryLineOf(terms, feeWordsViewFor(code, own), language)]] : [];
     }),
   );
 }

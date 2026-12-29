@@ -379,8 +379,8 @@ async function payFromOwnAccount(collectionId: string, inTime: () => Promise<voi
       missing = seenNow.missing;
     }
     // What is missing in the account is filled first, out of these earnings; the rest goes to the bank.
-    const kept = Math.min(missing, total);
-    const amount = total - kept;
+    const amount = total - Math.min(missing, total);
+    const kept = total - amount;
     await inTime();
     if (amount > 0) {
       const payout = await stripe().payouts.create({ amount, currency, metadata: { collectionId, feeAmount: String(feeAmount), keptAmount: String(kept) } }, { stripeAccount: account, idempotencyKey: `payout:${collectionId}`, ...HELD });

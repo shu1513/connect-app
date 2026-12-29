@@ -13,7 +13,7 @@ import { sentenceLanguage } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { FEE_TERMS, type FeeSentences } from "@/lib/payments/fee-terms";
-import { ownCurrencyOf, payWayOf, signUpFeeNotesSaid } from "@/lib/payments/pay-way";
+import { ownCurrencyOf, payWayOf } from "@/lib/payments/pay-way";
 import { HOME_COUNTRY, hostCountries, type HOST_COUNTRIES, type SIX_HOST_COUNTRIES } from "./countries";
 
 type AbroadCode = Exclude<(typeof HOST_COUNTRIES)[number]["code"], typeof HOME_COUNTRY> | (typeof SIX_HOST_COUNTRIES)[number]["code"];
@@ -99,15 +99,15 @@ export function ownCurrencySaid(terms: FeeSentences, country: string, language: 
 export const ownCurrencyWords = (country: string): string | null => ownCurrencySaid(FEE_TERMS, country, ENGLISH);
 
 /**
- * What the sign-up form shows under "Where are you based?" once a country is picked: for the six, their own fee
- * (payments/pay-way.ts, `signUpFeeNotesSaid`); for every country abroad, the currency line. By country, as two capital letters.
+ * What the sign-up form shows under "Which country are you in?" once a country abroad is picked whose price is in
+ * US dollars (Hungary and Japan today): the currency she is paid in. By country, as two capital letters. Her fee is
+ * not here any more: it is the one line under her price (payments/pay-way.ts, `signUpFeeLinesSaid`).
  */
 export function signUpCountryNotesSaid(terms: FeeSentences, sixOpen: boolean, language: Language = ENGLISH): Record<string, string> {
-  const fees = sixOpen ? signUpFeeNotesSaid(terms, language) : {};
   return Object.fromEntries(
     hostCountries(sixOpen).flatMap((country) => {
       const currency = ownCurrencySaid(terms, country.code, language);
-      return currency ? [[country.code, fees[country.code] ? `${fees[country.code]} ${currency}` : currency]] : [];
+      return currency ? [[country.code, currency]] : [];
     }),
   );
 }

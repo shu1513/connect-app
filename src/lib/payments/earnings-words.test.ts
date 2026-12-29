@@ -169,7 +169,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
     ]);
     expect(earningsRuleLines(feeWordsViewFor("AU")).join(" ")).toBe(earningsRules(feeWordsViewFor("AU")));
     expect(earningsRules()).toBe(EARNINGS_WORDS.rules);
-    expect(earningsRules(feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rules);
+    expect(earningsRules(feeWordsViewFor("US"))).toBe(EARNINGS_WORDS.rules);
     // A host who is paid in her own name (plans/78, piece 2d) reads that Stripe also has to make the money available,
     // and, in place of the paragraph for abroad, where her money is and why each amount is shown twice.
     expect(earningsRules(feeWordsViewFor("AU"))).toContain("and not before Stripe has made it available in your Stripe account. That takes Stripe some days; the day is shown beside each payment that waits for it.");
@@ -177,7 +177,9 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(earningsRules(feeWordsViewFor("AU"))).toContain("The money for a member's month is ready one day after the month ends at the earliest; its fee is taken once, on the month's payment.");
     expect(EARNINGS_WORDS.rules).not.toContain("member's month");
     expect(earningsRulesAbroad(true, feeWordsViewFor("AU"))).toBe(EARNINGS_WORDS.rulesOwnAccount);
-    expect(earningsRulesAbroad(true, feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rulesAbroad);
+    // (A host in Germany is paid in her own name too since plans/189; the paragraph for abroad is said where there is no such view.)
+    expect(earningsRulesAbroad(true, feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rulesOwnAccount);
+    expect(earningsRulesAbroad(true, undefined)).toBe(EARNINGS_WORDS.rulesAbroad);
     expect(earningsRulesAbroad(false)).toBeNull();
     // (The page asks for it by her price's money, plans/182, part 9: her own money gets the paragraph without an exchange.)
     expect(page).toContain('profile.priceCurrency !== "usd", moneysShown(uncollected))');

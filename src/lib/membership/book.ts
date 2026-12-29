@@ -25,7 +25,7 @@ import { isRefusal } from "@/lib/home/refusal";
 import { memberStarts } from "@/lib/booking/slots";
 import type { Tx } from "@/lib/payments/operations";
 import { whyOwes } from "@/lib/payments/owing";
-import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
+import { minChargeOf } from "@/lib/payments/pricing";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
 import { switches } from "@/lib/safety/switches";
@@ -102,7 +102,7 @@ export async function memberBookingView(viewerId: string, hostId: string, now: D
   const freeCents = month.status === "held" ? month.totalCents : month.freeCents;
   const fits = (minutes: number) => {
     const cents = memberCallCents(month.pricePer15Cents, minutes);
-    return cents >= MIN_CHARGE_CENTS && cents <= freeCents;
+    return cents >= minChargeOf(month.currency) && cents <= freeCents;
   };
   return { membership, month, offer, freeCents, minutesLeft: minutesCovered(freeCents, month.pricePer15Cents), lengths: offer.lengths.filter(fits), monthEndsAt: month.endsAt! };
 }
@@ -166,7 +166,7 @@ async function mustBeBookable(
   const endsAt = new Date(startsAt.getTime() + lengthMinutes * MINUTE);
   if (endsAt > month.endsAt) throw new BookingError(NO.pastMonth);
   const cents = memberCallCents(month.pricePer15Cents, lengthMinutes);
-  if (cents < MIN_CHARGE_CENTS) throw new BookingError(NO.tooShort);
+  if (cents < minChargeOf(month.currency)) throw new BookingError(NO.tooShort);
   if (cents > (month.status === "held" ? month.totalCents : month.freeCents)) throw new BookingError(NO.notEnoughTime);
   // No daily limit on requests applies to a member's booking (the founder's decision): those limits are there to keep
   // one person from flooding a host with requests she has to answer. A member's booking needs no answer, the host

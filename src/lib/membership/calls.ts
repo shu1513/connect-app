@@ -17,7 +17,7 @@ import type { ChargeReason, FrozenTotals, Lowered } from "@/lib/payments/actions
 import { addLedgerEntry, lockPayment, MoneyError, type Tx } from "@/lib/payments/operations";
 import { ownPaymentOf } from "@/lib/payments/own";
 import { owedFor } from "@/lib/payments/owed";
-import { splitCharge } from "@/lib/payments/pricing";
+import { minChargeOf, splitCharge } from "@/lib/payments/pricing";
 import { readyToCollectAt, REVIEW_WINDOW_MS } from "@/lib/payments/rules";
 import { standInReferenceOf } from "@/lib/safety/stand-in-words";
 import { lockMonthsOfCall, type LockedMonth } from "./locks";
@@ -316,7 +316,7 @@ export async function decideMemberReview(input: { paymentId: string; amountCents
       .where(and(eq(schema.refundRequestAnswers.paymentId, payment.id), eq(schema.refundRequests.status, "answered")));
     if (answer?.choice === "nothing") throw new MoneyError("The answer to this call's refund request was \"Full refund\" for this charge. Release it instead.");
     if (answer?.choice === "less" && amountCents > (answer.maxCents ?? 0)) throw new MoneyError(`The answer to this call's refund request was a partial refund: no more than ${moneyText(answer.maxCents ?? 0, payment.currency)} for this charge. Use that or less.`);
-    if (!Number.isInteger(amountCents) || amountCents < 50) throw new MoneyError("The amount is below the minimum that can be used.");
+    if (!Number.isInteger(amountCents) || amountCents < minChargeOf(payment.currency)) throw new MoneyError("The amount is below the minimum that can be used.");
     if (amountCents > payment.bookedCents) throw new MoneyError("The amount is more than was set aside for this call.");
     if (input.maxCents !== undefined && amountCents > input.maxCents) throw new MoneyError("The amount is more than the time before the call was stopped allows.");
     return closeMemberPayment(tx, call, payment, { usedCents: amountCents, reason: "admin", frozen: input.frozen, what: "review", hostCaused: "all" }, now);

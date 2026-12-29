@@ -9140,3 +9140,105 @@ notice itself says it.
    her agreement to that, or must the screen itself say it in a sentence, as it did?
 2. If it must be said: is one short line enough ("New: our team may look at your ID picture after a report."), so
    that the box stays short?
+
+## 141. Every host outside the United States is paid in her own name and in her own currency (new, plan 189, 28 December 2026; the founder's decision; built on the website and in the phone apps)
+
+The founder, looking at the "My price" form with Belgium picked and a price still in US dollars: "the logical
+simple thing to do is when I change "country" here, the currency also changes with my country selection", then
+"build it for all the countries."
+
+What is true now: Marie signs up as a host and picks "Belgium". Her price is in euros. Sam books her and his card
+is charged in euros, **in Marie's own name**: on his statement the short name of her page stands after the app's
+name, the money is in Marie's own Stripe account from the moment it is taken, and it waits there until she
+collects. This is how the six countries of sections 78 onward already worked; it now holds for **every country
+but the United States and Hungary** (the United Kingdom, the other countries of the European Economic Area,
+Switzerland, Canada and the six). It was chosen because only a charge in the host's name can be in her currency at
+Stripe. Two countries' hosts still have US-dollar prices: Japan (paid in her own name; the yen is not built) and
+Hungary (the forint is not built, so a host there stays exactly as before: Connect charges the card in its own
+name, in US dollars, and sends her share, which Stripe exchanges into forints).
+
+Before this day a host in the United Kingdom, Europe, Switzerland or Canada was paid "Connect's way": Connect
+charged the card in its own name and sent her share. There has been no real host, so nobody is moved from one
+way to the other.
+
+The new drafts are the Host Agreement of 30 December 2026 (section 21, now "Hosts outside the United States",
+which says in its first sentence that it is for every country other than the United States and Hungary;
+21.3, 21.5, 21.8b, 21.9; 3.8 and 10.8 follow) and the Payment Terms of 30 December 2026 (1.1a, 1.3a, 11.5).
+
+1. **Who the seller is, in Europe and the United Kingdom.** The host is now the named seller on the card
+   statement and at Stripe ("merchant of record") in the EU, the EEA, Switzerland, the UK and Canada, not only in
+   the six. Does that change what Connect must tell a consumer there about who they contract with and who is
+   liable (the EU's rules for online marketplaces, the UK's Digital Markets, Competition and Consumers Act)? The
+   Terms of Service already say the call is the host's service; is that enough, or must the booking page name the
+   host as seller in so many words?
+2. **VAT.** With the host as seller of record in the EU and the UK, who must account for VAT on the call (a
+   digital or a live service; a private host under the threshold; a host who is a business), and who on Connect's
+   2% fee to the host (a service from a US company to a host abroad: reverse charge for a business, and for a
+   private person)? Does being "merchant of record" at Stripe change the answer compared with Connect charging in
+   its own name?
+3. **The host's details shown by Stripe.** Section 21.2 of the Host Agreement says Stripe may show the customer
+   the name, the address and the phone number of the host's Stripe account, "as its rules for your country
+   require". For a private host in the EU or the UK that can be her home address. Connect itself never shows a
+   private host's name or address (sections 74 and 131). Is the warning in 21.2 enough, and must it stand on the form before she sets up payouts, not
+   only in the agreement?
+4. **Money waiting in her own account.** Her earnings wait in her own Stripe account with automatic payouts
+   switched off, until she presses "Collect" or 75 days have passed. Does holding back a payout she is entitled
+   to at Stripe raise a point under the EU's or the UK's payment rules (PSD2, the UK's Payment Services
+   Regulations), given that Stripe, not Connect, holds the money? Is the 75-day automatic send a sound answer?
+5. **The fee list by country and card** (21.3 and 21.8b). The fee depends on where the customer's card is from:
+   for Marie 1.5% plus €0.25 with a card from the European Economic Area, 2.5% with a UK card, 3.15% with any
+   other, each with Connect's 2% on top. Under the EU's Platform-to-Business Regulation and the Digital Services
+   Act, is a list like this clear enough, and is "a change of these rates is a change of our fees" (30 days'
+   notice, section 6.7) the right rule when Stripe changes its price?
+6. **Premium cards.** Stripe charges Connect 2.8%, not 1.5%, for a "premium" European or UK card, and the app
+   cannot know that before it charges. The host's fee stays the written one and Connect carries the difference;
+   21.8b says so. May Connect later change to charging the host the real cost, and what notice would that need?
+7. **Amounts "in round numbers".** The limits (the lowest and highest price, a tip from 2 to 500, the 1,000 of
+   the 30-day rule) are not exchanged from US dollars: they are the same number in euros,
+   pounds and francs, 5 times as large in zloty and lei, 10 times in kronor and Hong Kong dollars and 25 times in
+   koruna. Both drafts say "round numbers we chose, not an exchange rate". (The smallest amount a card is
+   charged, and the fixed part of a payout's fee, are not under that rule: each is Stripe's own figure for the
+   currency, for example 30 pence, 15 koruna, 55 centimes.) Is it a
+   problem that hosts in different countries have limits of different real worth?
+8. **One country left out.** A host in Hungary is the only one in the European Economic Area who is still paid
+   Connect's way and in US dollars, with the exchange into forints at Stripe's rate, while her neighbours are paid
+   in their own name and currency. The reason is technical (the forint's very small unit). Is treating hosts of
+   one member state differently for that reason a problem under the EU's rules against discrimination by place
+   of residence (the Geo-blocking Regulation, the Services Directive), and does the Host Agreement need to say
+   more than that section 21 is not for Hungary?
+9. **A move changes her currency.** Marie moves from Belgium to Sweden: she types a new price in kronor, her
+   membership is switched off, and calls booked before keep their euros (21.8b, "If you change your country";
+   10.8). A host with a US-dollar price keeps US dollars wherever she moves. Is ending a membership because of
+   the host's move fair to the member as worded (10.8), in the EU and the UK?
+10. **Projects closed abroad.** A host who is paid in her own name (every country but the United States and
+    Hungary) cannot run a project or take contributions (21.4, 21.9), because those are built for Connect
+    charging in its own name. A host in Hungary is still paid Connect's way, so she can. Is "for now" in the agreement
+    enough, and is treating hosts differently by country a point under the EU's rules against unjustified
+    geo-blocking or the Platform-to-Business Regulation?
+11. **Japan.** A host in Japan still has a US-dollar price and is charged in her own name with an exchange.
+    Section 21.10 (her duty to give her details) is unchanged.
+12. **Stripe's own rules.** Charging "on behalf of" a host in each of these countries from a US platform, in her
+    currency, worked for all 37 countries in Stripe's test mode on 28 December 2026. Stripe's written answer
+    that it is allowed for real payments in each country is not in (plans/182, "What to ask Stripe").
+13. **What she reads about the fee before she applies is one line, for the price she typed** (the founder, 29
+    December 2026, looking at the paragraph that stood under the country: "this text, way to long … no human
+    should go through the torture to read through all that text", "I don't understand why people need to know
+    all that information"; then "just a bit of our cut, the Stripe's cut, so the host knows"; then "we use 20
+    because that was what the person typed. so this whole description shouldn't even appear if nothing was in
+    the money amount box", each cut with its amount, and 'should it be "plus €0.25 per call"?'). The form now
+    asks "Which country are you in?" first and her price second. While the price field is empty nothing is said
+    about a fee. Once Marie types 20 she reads under it: "If a 15-minute call costs €20.00, you get €19.05:
+    Creator Blvd's fee for hosting is 2% (€0.40) and Stripe's payment processing fee is 1.5% plus €0.25 per call
+    (€0.55). A card from another country can cost up to 1.65% more." The amounts follow the field as she types;
+    they are worked out on her device with the same arithmetic the server charges by (a test holds the two
+    together). Nothing else stands there any more: not the amount for each kind of card (a UK card adds 1%, a
+    card from outside the European Economic Area 1.65%; the line says only "up to 1.65% more"), not the payout
+    fee (0.25% plus €0.10 each time she collects), not her short name on the customer's card statement, and not
+    that her earnings wait in her own Stripe account. The same line stands on the form where a host changes her
+    country, under her price on her Hosting page, and in the phone apps. A host in the United States or Hungary
+    reads no such line when she applies, as before. The Host Agreement she accepts with the same button states
+    all of it (section 21); the "Become a host" page names the payout fee; and once she is a host the fee's
+    lines stand behind "Fees and how I am paid" and the payout fee beside "Collect earnings". Is one line, shown
+    only once a price is typed, with the agreement behind the button, enough notice of the fee before she
+    applies (the Platform-to-Business Regulation's plain and intelligible terms; consumer law does not apply to
+    her as a seller), and is "can cost up to 1.65% more" exact enough?

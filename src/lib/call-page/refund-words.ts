@@ -22,6 +22,8 @@ import type { Payment } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
 import { formatDuration } from "@/lib/format";
 import { aloneSaid, insideSaid, sentenceLanguage, type Inside } from "@/lib/home/day-names";
+import type { Language } from "@/lib/home/languages";
+import { moneyNameIn } from "@/lib/home/money";
 import { say, type BlanksOf, type Values } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { formatMoney } from "@/lib/payments/access";
@@ -114,10 +116,25 @@ export const sureGiveBack = (cents: number, member: boolean, said: RefundSaid = 
  * The words of a field an amount is typed into say whose dollars they are (plans/182, part 10): Australian dollars
  * for a payment in them, and for every other the words as they always were.
  */
-const typedIn = (refund: RefundSaid["refund"], currency: string | undefined) =>
-  currency === "aud"
-    ? { partialField: refund.partialFieldAud, dollars: refund.dollarsAud, giveBackLabel: refund.giveBackLabelAud, refundLabel: refund.refundLabelAud }
-    : { partialField: refund.partialField, dollars: refund.dollars, giveBackLabel: refund.giveBackLabel, refundLabel: refund.refundLabel };
+const typedIn = (refund: RefundSaid["refund"], currency: string | undefined, language: string) => {
+  const upTo = (sentence: string) => (amount: string) => say(sentence, { amount }, language);
+  if (currency === "aud") return { partialField: refund.partialFieldAud, dollars: refund.dollarsAud, giveBackLabel: upTo(refund.giveBackLabelAud), refundLabel: upTo(refund.refundLabelAud) };
+  if (!currency || currency === "usd") return { partialField: refund.partialField, dollars: refund.dollars, giveBackLabel: upTo(refund.giveBackLabel), refundLabel: upTo(refund.refundLabel) };
+  // Any other money of a host's country (plans/189) is named inside the sentence: "Partial refund, in euros".
+  // In the language of the sentence it stands in: English while that sentence still waits in English, so that none is
+  // half one language and half another ("Partial refund, in couronnes suédoises"). The name that stands alone is the reader's.
+  const inside = (key: "partialFieldOwn" | "giveBackLabelOwn" | "refundLabelOwn", amount?: string) => {
+    const spoken = sentenceLanguage(refund[key], ENGLISH_REFUND.refund[key], language as Language);
+    return say(refund[key], { money: moneyNameIn(currency, spoken), ...(amount === undefined ? {} : { amount }) } as never, spoken);
+  };
+  const alone = moneyNameIn(currency, language);
+  return {
+    partialField: inside("partialFieldOwn"),
+    dollars: alone.charAt(0).toUpperCase() + alone.slice(1),
+    giveBackLabel: (amount: string) => inside("giveBackLabelOwn", amount),
+    refundLabel: (amount: string) => inside("refundLabelOwn", amount),
+  };
+};
 
 /**
  * What a charge is for: "The call itself", or the minutes that were added during it. It only ever stands inside a
@@ -376,7 +393,7 @@ export function requestWords(input: RequestInput): RequestWords {
   const reasons = (sentenceLanguage(asked, askedEnglish, language) === language ? refund : ENGLISH_REFUND.refund).reasonsRead;
   const reason = request.reason === "connection" || request.reason === "other" ? reasons[request.reason] : request.reason;
   /** The three choices for one charge, in the words of "Past calls". The field of a partial refund names the money of the charge's payment. */
-  const choicesIn = (currency: string | undefined) => ({ full: refund.status.none, less: refund.partialLabel, lessField: typedIn(refund, currency).partialField, lessHint: typedIn(refund, currency).dollars, nothing: refund.status.full });
+  const choicesIn = (currency: string | undefined) => ({ full: refund.status.none, less: refund.partialLabel, lessField: typedIn(refund, currency, language).partialField, lessHint: typedIn(refund, currency, language).dollars, nothing: refund.status.full });
   const messageLabel = saidWith(said, (w) => w.refund.messageTo, (put) => ({ customer: put(names.customer) }));
 
   return {
@@ -419,8 +436,8 @@ export function requestWords(input: RequestInput): RequestWords {
               label: charge.label,
               legend: charge.recordCents !== null ? saidWith(said, (w) => w.refund.legendRecord, (put) => ({ label: put(charge.label), amount: formatMoney(charge.recordCents ?? 0, charge.currency) })) : saidWith(said, (w) => w.refund.legendNotFinal, (put) => ({ label: put(charge.label) })),
               ...choicesIn(charge.currency),
-              lessMostCents: partialMostCents(charge.recordCents ?? charge.bookedCents),
-              lessOver: partialTooMuch(partialMostCents(charge.recordCents ?? charge.bookedCents), said.refusals, language, charge.currency),
+              lessMostCents: partialMostCents(charge.recordCents ?? charge.bookedCents, charge.currency),
+              lessOver: partialTooMuch(partialMostCents(charge.recordCents ?? charge.bookedCents, charge.currency), said.refusals, language, charge.currency),
             })),
             messageLabel,
             send: refund.send,
@@ -494,7 +511,7 @@ export function giveBackWords(input: { payment: Payment; role: Role; /** The cus
             // Folded to one line: open, the form read like something she still had to do (the founder, 24 December 2026: "I do not understand these").
             open: fromMembership ? (more ? refund.giveBackMore : refund.giveBack) : more ? refund.refundMore : refund.refund,
             // (The field names the money of the payment, and its amount is written in it: plans/182, part 10.)
-            label: say(fromMembership ? typedIn(refund, payment.currency).giveBackLabel : typedIn(refund, payment.currency).refundLabel, { amount: formatMoney(paid, payment.currency) }, language),
+            label: (fromMembership ? typedIn(refund, payment.currency, language).giveBackLabel : typedIn(refund, payment.currency, language).refundLabel)(formatMoney(paid, payment.currency)),
             messageLabel: saidWith(said, (w) => w.refund.messageTo, (put) => ({ customer: put(input.customer ?? { said: said.theCustomer, english: ENGLISH_REFUND.theCustomer }) })),
             button: giveBackButton(fromMembership, said),
             hint: fromMembership ? terms.giveBackHint : terms.refundHint,

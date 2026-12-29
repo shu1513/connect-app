@@ -227,13 +227,15 @@ describe("a page's decision and an account taken off: in the host's language, no
 
 describe("a host's country has changed after a move: the message and its email, written once in her language", () => {
   it("German: the subject from this piece's area, the words her Hosting page says, with the country named in German", () => {
-    expect(switchedSaid("GB", "DE", "de")).toEqual({ subject: `Dein Land bei ${APP_NAME} hat sich geändert`, text: "Deutschland ist jetzt dein Land. Deine Einnahmen gehen ab jetzt auf dein neues Auszahlungskonto." });
-    // Into one of the six countries the sentence is another one, which waits for its translation: English whole, the country too.
-    expect(switchedSaid("GB", "AU", "de").text).toBe(moveSwitched("Australia", { from: "United Kingdom", fromWay: "connect", toWay: "host" }));
+    expect(switchedSaid("GB", "DE", "de").subject).toBe(`Dein Land bei ${APP_NAME} hat sich geändert`);
+    // Between two countries where she is paid in her own name (every country abroad since plans/189) the sentence is
+    // another one, which waits for its translation: English whole, the country too.
+    expect(switchedSaid("GB", "DE", "de").text).toBe(moveSwitched("Germany", { from: "United Kingdom", fromWay: "host", toWay: "host" }));
+    expect(switchedSaid("US", "AU", "de").text).toBe(moveSwitched("Australia", { from: "United States", fromWay: "connect", toWay: "host" }));
   });
 
   it("English: to the letter what the message always said", () => {
-    expect(switchedSaid("GB", "DE", "en")).toEqual({ subject: `Your country on ${APP_NAME} has changed`, text: moveSwitched("Germany", { from: "United Kingdom", fromWay: "connect", toWay: "connect" }) });
+    expect(switchedSaid("GB", "DE", "en")).toEqual({ subject: `Your country on ${APP_NAME} has changed`, text: moveSwitched("Germany", { from: "United Kingdom", fromWay: "host", toWay: "host" }) });
     expect(switchedSaid("AU", "NZ", "en").text).toBe(moveSwitched("New Zealand", { from: "Australia", fromWay: "host", toWay: "host" }));
   });
 });

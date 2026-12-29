@@ -226,7 +226,7 @@ async function main() {
       empty.seller.choices.map((one) => one.label).join(" | ") === "As an individual (most common) | As a business" && empty.seller.about?.label === "About this question" && empty.seller.about.lines.join(" | ") === "EU rules require a business to give customers its real name and a contact address.",
       JSON.stringify(empty.seller.about),
     );
-    check("the price field comes with the mark of each money, to stand before the number", JSON.stringify(empty.form.price.money?.signs) === JSON.stringify({ usd: "$", aud: "A$" }), JSON.stringify(empty.form.price.money?.signs));
+    check("the price field comes with the mark of each money, to stand before the number", empty.form.price.money?.signs?.usd === "$" && empty.form.price.money.signs.aud === "A$" && empty.form.price.money.signs.eur === "€" && empty.form.price.money.signs.gbp === "£" && empty.form.price.money.signs.sek === "SEK" && Object.keys(empty.form.price.money.signs).length === 15, JSON.stringify(empty.form.price.money?.signs));
     const form = { displayName: `Hana Hosting ${RUN}`, handle, about: "I talk about gardens.", price: "20", country: "US", languages: ["en"], sellerKind: "private", agreed: true, agreements: empty.agreements.map(({ name, version }) => ({ name, version })) };
     check("without the tick: refused, also when a version was sent along", said(await step(hana, "apply", { ...form, agreed: false })) === "refused: Please tick the box to accept the Host Agreement.");
     const stale = said(await step(hana, "apply", { ...form, agreements: [{ name: "host-agreement", version: "2001-01-01" }] }));
@@ -573,7 +573,9 @@ async function main() {
         // (plans/83, part 3, piece 3c: a move can also go into one of the six countries where the card is charged in the host's name, while the founder has them open.)
         const { sixCountriesOpen } = await import("../src/lib/safety/switches");
         check("the list of a move has the six countries of plans/78 on it exactly while the founder has them open", (offered?.countryChange?.countries.some((one) => one.value === "AU") ?? false) === (await sixCountriesOpen()) && (offered?.countryChange?.countries.length ?? 0) === ((await sixCountriesOpen()) ? 38 : 32), String(offered?.countryChange?.countries.length));
-        check("and it carries the sentence a host reads when she picks a country: the fee of one of the six, the currency elsewhere", (await sixCountriesOpen()) ? /^For hosts in Australia the fee is different\./.test(offered?.countryChange?.notes?.AU ?? "") && Boolean(offered?.countryChange?.notes?.CA) && !/fee is different/.test(offered?.countryChange?.notes?.CA ?? "") : !offered?.countryChange?.notes?.AU, JSON.stringify(offered?.countryChange?.notes ?? {}).slice(0, 200));
+        // (plans/189: every country abroad but Hungary is paid in her own name and has its fee note; Hungary names the currency only.)
+// (29 December 2026, the founder: no paragraph under the country. The currency sentence stands there for a price in US dollars abroad, and the line that says what she gets of her price comes with the numbers that fill it.)
+        check("and it carries what a host reads when she picks a country: the currency in Hungary, and for a country paid in her own name the line that follows her price, with both cuts", (await sixCountriesOpen()) ? /^If a 15-minute call costs \{price\}, you get \{share\}: Creator Blvd's fee for hosting is 2% \(\{hostingFee\}\) and Stripe's payment processing fee is /.test(offered?.countryChange?.feeLines?.AU?.text ?? "") && (offered?.countryChange?.feeLines?.AU?.percentBps ?? 0) > 200 && /^\d+\.\d\d$/.test(offered?.countryChange?.priceNow ?? "") && !/European Economic Area|fee is different|For example/.test(JSON.stringify(offered?.countryChange ?? {})) && /^You'll be paid in your own currency, the Hungarian forint\./.test(offered?.countryChange?.notes?.HU ?? "") && offered?.countryChange?.feeLines?.HU === undefined : !offered?.countryChange?.notes?.AU, JSON.stringify(offered?.countryChange?.notes ?? {}).slice(0, 200));
         const moved = await step(hana, "country", { country: "CA" });
         const moveUrl = stripeUrl(moved);
         check("\"Start my move\": answered with the move's sentence and Stripe's own page; nothing about her has changed", said(moved) === MOVE_WORDS.started && moveUrl !== "" && (await profileOf(hana)).country === "US" && (await settingsOf(hana)).stripeAccountId === linked.stripeAccountId, `${said(moved)} ${moveUrl.slice(0, 40)}`);
@@ -621,7 +623,8 @@ async function main() {
     // Without the site's own address, which the answers carry since "Share my link": a word in the site's name is not a word about a project.
     const all = answered.map((one) => one.text).join("\n").split(site).join("");
     check("no answer of this run, a refusal included, says anything about a project, a contribution, a diary or a tip", answered.length > 40 && !/project|contribut|diary|\btips?\b/i.test(all));
-    check("and none has a field for earnings or for a membership", !/"(earnings|membership|memberships|collect[a-zA-Z]*|fee[a-zA-Z]*|statement)"\s*:/.test(all));
+    // (One field may begin with "fee": `feeLines`, the line under a price field that says what she gets of the price she typed, since 29 December 2026. It is a sentence and its rates, not her earnings.)
+    check("and none has a field for earnings or for a membership", !/"(earnings|membership|memberships|collect[a-zA-Z]*|fee(?!Lines")[a-zA-Z]*|statement)"\s*:/.test(all));
     // The fee in its two parts is said under the price since plans/78, part 1. A collection and the statement stay with the earnings screen.
     check("and none says anything about a collection or a statement", !/25 cents|collect your earnings|yearly statement/i.test(all));
     check("and none holds what a person at Connect typed", !all.includes(TYPED));

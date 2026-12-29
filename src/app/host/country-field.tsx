@@ -3,10 +3,10 @@
 import { useState } from "react";
 
 /**
- * "Where are you based?" on the sign-up form. A plain list, and one thing more: when the country that is picked
- * has a fee of its own (the six countries of plans/78, part 6), that fee is shown at once under the list, with an
- * example in cents, so nobody applies from there without having read it (the founder's point of 4 December 2026).
- * For every country abroad it also names the currency she is paid in.
+ * "Which country are you in?" on the sign-up form. A plain list, and one thing more: when the country that is
+ * picked is abroad and her price is in US dollars there (Hungary and Japan today), ONE quiet line under the list
+ * names the currency she is paid in. Her fee is not here: it is the one line under her price, once she has typed
+ * one (components/price-field.tsx; the founder, 29 December 2026).
  * The sentences come from the server (profiles/currency-words.ts, `signUpCountryNotes`); nothing is worked out here.
  *
  * The same list is used where a host changes her country or starts a move (plans/83; `name` and `choose` are the
@@ -33,7 +33,8 @@ export function CountryField({ countries, start, fees, className, name = "countr
         ))}
       </select>
       {fees[picked] ? (
-        <span className="mt-1 block rounded border border-amber-500 p-2" role="status" data-country-fee={picked}>
+        // (Read out when it appears, as a status is; not `role="status"`, which the sign-up pages draw as a notice box: one quiet line.)
+        <span className="mt-1 block opacity-70" aria-live="polite" data-country-fee={picked}>
           {fees[picked]}
         </span>
       ) : null}

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
-import { askWords, choiceWords, hostStepWords, tipLineWords } from "@/lib/contributions/tip-box";
+import { askWords, choiceWords, giveBackOwnWords, hostStepWords, tipLineWords } from "@/lib/contributions/tip-box";
 import { tipChoices, type TipSaid } from "@/lib/contributions/tip-rules";
 import type { TipView } from "@/lib/contributions/tips";
 import { stateOf } from "@/lib/contributions/views";
@@ -38,7 +38,7 @@ const drawn = (parts: SentencePart[]) => parts.map((part, at) => (typeof part ==
  * button then name the card step.
  */
 export function TipAsk({ callId, hostName, callCents, currency, byCard, said }: { callId: string; hostName: string; callCents: number; currency: string; byCard: boolean; said: TipSaid }) {
-  const choices = tipChoices(callCents);
+  const choices = tipChoices(callCents, currency);
   const words = askWords(said, hostName, { currency, byCard });
   return (
     <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-tip-ask>
@@ -137,8 +137,8 @@ export function TipLine({ view, role, otherName, said }: { view: TipView; role: 
           <input type="hidden" name="request" value={randomUUID()} />
           <label>
             {/* The gap stands on the words: the field is from the left in every language, so its own "start" is always its left. */}
-            {/* The label names the money of the tip (plans/182, part 10): Australian dollars for a tip in them, and for every other the words as they were. */}
-            <span className="me-2">{tip.currency === "aud" ? said.tip.giveBackAud : steps.giveBack}</span>
+            {/* The label names the money of the tip (plans/182, part 10; plans/189): US dollars as the words always were, and every other money by its name. */}
+            <span className="me-2">{tip.currency === "aud" ? said.tip.giveBackAud : tip.currency === "usd" ? steps.giveBack : giveBackOwnWords(said, tip.currency)}</span>
             <input dir="ltr" name="amount" type="text" inputMode="decimal" maxLength={12} defaultValue={(row.refundableCents / 100).toFixed(2)} className="w-28 rounded border border-neutral-400 bg-transparent px-2 py-1" />
           </label>
           <button type="submit" className={smallButton}>

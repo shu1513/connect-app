@@ -313,7 +313,12 @@ export async function createHostProfile(
       // of the list) and the founder has it open at this moment. Asked inside this step, so a switch closed a
       // moment ago holds. (US dollars are taken from a form that names no money: one from before, which showed
       // her a price in US dollars.)
-      if (priceCurrency !== "usd" && (await newHostCurrencies([{ code: country }], tx))[country] !== priceCurrency) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
+      // A form that names US dollars is held to the same (plans/189): it is taken only where the country gives no
+      // money of its own at this moment, so nobody sets a US-dollar price in a country whose form shows euros.
+      const given = (await newHostCurrencies([{ code: country }], tx))[country] ?? "usd";
+      if (priceCurrency !== "usd" && given !== priceCurrency) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
+      // (Said as the sign-up form says it: she is asked to type her price again, under the money of her country.)
+      if (input.priceCurrency !== undefined && given !== priceCurrency) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrencyOfCountry);
       await acceptHostAgreementIn(tx, { userId, shown: agreements, occasion: "host_application", now });
       await tx.insert(schema.hostProfiles).values({ userId, handle, handleKey: handleKey(handle), ...details, country, sellerKind, usConfirmedAt: now });
       // From now on the date of her last sign of life is kept (plans/79-silent-host-is-sent-her-earnings.md): it starts today.

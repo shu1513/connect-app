@@ -16,7 +16,7 @@ import { countedWindow } from "@/lib/attendance/calc";
 import { loadAttendance } from "@/lib/attendance/load";
 import { roomOpensAt } from "@/lib/calls";
 import { chargedSeconds, customerLeftFree, hostThereAt, lowers, restIsCharged, type EndedNow } from "./ended";
-import { attendanceChargeCents, countedSeconds } from "./pricing";
+import { asPriceCurrency, attendanceChargeCents, countedSeconds } from "./pricing";
 import { cancellationOutcome } from "./rules";
 import { callIsOver } from "@/lib/ratings/rules";
 
@@ -79,7 +79,7 @@ export async function endedNowOf(call: Call, now: Date, reader: Reader = db): Pr
  * has ended, by the very sum below; until then, and for a record that contradicts itself, "not final". No money
  * step passes it: money is taken by the final record only.
  */
-export async function owedFor(call: Call, payment: Pick<Payment, "coversFrom" | "coversUntil" | "pricePer15Cents">, now: Date, reader: Reader = db, options: { early?: boolean } = {}): Promise<Owed> {
+export async function owedFor(call: Call, payment: Pick<Payment, "coversFrom" | "coversUntil" | "pricePer15Cents" | "currency">, now: Date, reader: Reader = db, options: { early?: boolean } = {}): Promise<Owed> {
   const stretch = { from: payment.coversFrom, until: payment.coversUntil };
   const attendance = await loadAttendance(call, now, stretch, reader);
   const totals = attendance.result.totals;
@@ -98,7 +98,8 @@ export async function owedFor(call: Call, payment: Pick<Payment, "coversFrom" | 
   const { seconds, outOf } = chargedSeconds({ countedSeconds: counted, countedLength: attendance.bookedSeconds, fullLength: full.end - full.start, restCharged });
   return {
     is: "amount",
-    cents: attendanceChargeCents({ pricePer15Cents: payment.pricePer15Cents, bookedSeconds: outOf, countedSeconds: seconds }),
+    // (The smallest charge is the one of the payment's own money: 30 pence, not 50 cents. plans/189.)
+    cents: attendanceChargeCents({ pricePer15Cents: payment.pricePer15Cents, bookedSeconds: outOf, countedSeconds: seconds, currency: asPriceCurrency(payment.currency) }),
     reason: seconds > counted ? "customer_ended" : "attendance",
     totals,
     pricedThroughEventId: attendance.events.reduce((max, event) => Math.max(max, event.id), 0),

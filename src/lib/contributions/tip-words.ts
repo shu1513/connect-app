@@ -27,6 +27,8 @@ export const TIP_WORDS = {
   percentChoice: "{percent}% ({amount})",
   /** Over the field for an amount of one's own. `smallest`, `largest`: "$2", "$500". */
   other: "Or another amount, in dollars (from {smallest} to {largest})",
+  /** The same after a call in a money that is no dollar (plans/189). `money`: "euros", "Swedish kronor". */
+  otherIn: "Or another amount, in {money} (from {smallest} to {largest})",
   /** Beside the box's button (which reads "Continue", the sign-in area's word). */
   nextPage: "The next page shows the payment fee and what {host} receives, before anything is paid.",
   /** The same for a tip whose payment processing fee follows the card (plans/182, decision 12). */
@@ -94,6 +96,8 @@ export const TIP_WORDS = {
   giveBack: "Give back, in dollars",
   /** The same for a tip in Australian dollars (plans/182, part 10). */
   giveBackAud: "Give back, in Australian dollars",
+  /** The same for a tip in any other money of a host's country (plans/189): `{money}` is "euros". */
+  giveBackOwn: "Give back, in {money}",
   refund: "Refund",
   refundNote: "The customer paid {amount} (the tip; its payment fee came out of it). What you give back goes to their card, and your share gets smaller in the same proportion.",
   collectedOnly: "You have collected this tip, so only {app} can refund it now. If {app} does, you owe your share of it back.",

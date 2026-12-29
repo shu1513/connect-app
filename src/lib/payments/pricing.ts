@@ -93,7 +93,7 @@ export const PAYOUT_FEE_CENTS = 25;
  * dollars, and Australian dollars for the first country of that plan. Until the parts of the plan that let a
  * host choose are built, every price is in US dollars, and whoever names no money here gets US dollars.
  */
-export const PRICE_CURRENCIES = ["usd", "aud"] as const;
+export const PRICE_CURRENCIES = ["usd", "aud", "eur", "gbp", "cad", "chf", "czk", "dkk", "nok", "pln", "ron", "sek", "hkd", "nzd", "sgd"] as const;
 export type PriceCurrency = (typeof PRICE_CURRENCIES)[number];
 
 /** Whether these letters name a money a price can be in. */
@@ -160,6 +160,26 @@ const US_DOLLAR_LIMITS: PriceLimits = {
 const LIMITS: Readonly<Record<PriceCurrency, PriceLimits>> = Object.freeze({
   usd: Object.freeze(US_DOLLAR_LIMITS),
   aud: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25, payoutFeeBps: 25 }),
+  // The other host countries' moneys (plans/189-every-host-countrys-own-currency.md, 28 December 2026). The smallest
+  // charge is Stripe's (docs.stripe.com/currencies, read that day); the payout fee is Stripe's "0.25% + … per payout
+  // sent" on its Connect price page of the country (read that day); the lowest and highest price are round numbers
+  // of each money near the US dollar ones (the builder's, for the founder to change). Each in hundredths, the
+  // smallest unit Stripe counts these in. (The yen, counted whole, is not here yet: the plan, "What is not built".)
+  eur: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 10, payoutFeeBps: 25 }),
+  gbp: Object.freeze({ minChargeCents: 30, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 10, payoutFeeBps: 25 }),
+  cad: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25, payoutFeeBps: 25 }),
+  chf: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 55, payoutFeeBps: 25 }),
+  // (The most the founder may allow one host: 2,500 times that money's round worth, but never more than Stripe can
+  // charge for the longest call, 24 quarter hours: 40,000 Czech koruna.)
+  czk: Object.freeze({ minChargeCents: 1_500, minPricePer15Cents: 2_500, maxPricePer15Cents: 2_500_000, highestTopPricePer15Cents: 4_000_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 800, payoutFeeBps: 25 }),
+  dkk: Object.freeze({ minChargeCents: 250, minPricePer15Cents: 1_000, maxPricePer15Cents: 1_000_000, highestTopPricePer15Cents: 2_500_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 500, payoutFeeBps: 25 }),
+  nok: Object.freeze({ minChargeCents: 300, minPricePer15Cents: 1_000, maxPricePer15Cents: 1_000_000, highestTopPricePer15Cents: 2_500_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 500, payoutFeeBps: 25 }),
+  pln: Object.freeze({ minChargeCents: 200, minPricePer15Cents: 500, maxPricePer15Cents: 500_000, highestTopPricePer15Cents: 1_250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 135, payoutFeeBps: 25 }),
+  ron: Object.freeze({ minChargeCents: 200, minPricePer15Cents: 500, maxPricePer15Cents: 500_000, highestTopPricePer15Cents: 1_250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 150, payoutFeeBps: 25 }),
+  sek: Object.freeze({ minChargeCents: 300, minPricePer15Cents: 1_000, maxPricePer15Cents: 1_000_000, highestTopPricePer15Cents: 2_500_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 500, payoutFeeBps: 25 }),
+  hkd: Object.freeze({ minChargeCents: 400, minPricePer15Cents: 1_000, maxPricePer15Cents: 1_000_000, highestTopPricePer15Cents: 2_500_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 500, payoutFeeBps: 25 }),
+  nzd: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25, payoutFeeBps: 25 }),
+  sgd: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 50, payoutFeeBps: 25 }),
 });
 
 /** The limits of a price in this money. In US dollars they are the constants above, which most of the code still reads by name. */
@@ -175,6 +195,15 @@ const QUARTER_HOUR_SECONDS = 900;
 /** Divide two non-negative whole numbers, rounding halves up. */
 function roundDiv(numerator: number, denominator: number): number {
   return Math.floor((2 * numerator + denominator) / (2 * denominator));
+}
+
+/**
+ * `a` times `b`, divided by `by`, rounding halves up, for non-negative whole numbers whose product may be larger than
+ * JavaScript counts exactly (plans/189: a six-hour call at 40,000 Czech koruna per quarter hour is 96,000,000
+ * hundredths, and two such numbers multiplied are past 2^53).
+ */
+function mulDivRound(a: number, b: number, by: number): number {
+  return Number((BigInt(2) * BigInt(a) * BigInt(b) + BigInt(by)) / (BigInt(2) * BigInt(by)));
 }
 
 function assertWholeNonNegative(name: string, value: number) {
@@ -261,7 +290,7 @@ export function splitAfterRefunds(input: {
   if (originalHostShareCents > chargeCents) throw new Error("The host's share cannot be more than the charge.");
   const paidCents = chargeCents - refundedCents;
   if (paidCents === 0) return { feeCents: 0, hostShareCents: 0 };
-  const hostShareCents = roundDiv(originalHostShareCents * paidCents, chargeCents);
+  const hostShareCents = mulDivRound(originalHostShareCents, paidCents, chargeCents);
   return { feeCents: paidCents - hostShareCents, hostShareCents };
 }
 
@@ -359,4 +388,28 @@ export function collectionAmounts(
     const payoutFeeCents = share === carrier ? Math.min(charge, share.shareCents) : 0;
     return { id: share.id, amountCents: share.shareCents - payoutFeeCents, payoutFeeCents };
   });
+}
+
+/**
+ * The smallest amount a card can be charged in the money of a payment (plans/189): 50 US cents, 30 pence, 175
+ * forints. Every step that lets a small amount go, or refuses to ask a card for it, reads it by the money of that
+ * payment. With no money said: US dollars. A money a price cannot be in is refused, never judged by another's number.
+ */
+export function minChargeOf(currency?: string | null): number {
+  return priceLimitsOf(currency ? asPriceCurrency(currency) : undefined).minChargeCents;
+}
+
+/**
+ * About how many of a money are worth one US dollar, as a round number (plans/189). The amounts the app sets in US
+ * dollars for everyone (a tip is from $2 to $500, a price is at least $1, an example price is $20) are these many
+ * times as much in a money whose unit is worth far less than a dollar: a tip in Swedish kronor is from 20 to 5,000
+ * kronor. One for the moneys whose unit is worth about a dollar (the euro, the
+ * pound, the franc, every dollar): there the number stays what it is, as plans/182 decided for Australian dollars.
+ * Round numbers chosen on 28 December 2026, not an exchange rate: nothing is ever converted with them.
+ */
+const ROUND_WORTH: Record<PriceCurrency, number> = { usd: 1, aud: 1, eur: 1, gbp: 1, cad: 1, chf: 1, nzd: 1, sgd: 1, pln: 5, ron: 5, dkk: 10, nok: 10, sek: 10, hkd: 10, czk: 25 };
+
+/** An amount the app sets in US cents for everyone, as the same rule's amount in this money (see `ROUND_WORTH`). US dollars when no money is said. */
+export function worthIn(usdCents: number, currency?: string | null): number {
+  return usdCents * ROUND_WORTH[currency ? asPriceCurrency(currency) : "usd"];
 }

@@ -76,7 +76,7 @@ export async function partOfferFor(reader: Reader, input: { customerId: string; 
   // never put together with a card payment.
   if (found.month.currency !== input.offer.currency) return null;
   const shortest = input.offer.lengths.length > 0 ? Math.min(...input.offer.lengths) : null;
-  const parts = partCallOf({ freeCents: found.month.freeCents, memberPricePer15Cents: found.month.pricePer15Cents, regularPricePer15Cents: input.offer.pricePer15Cents, shortestMinutes: shortest });
+  const parts = partCallOf({ freeCents: found.month.freeCents, memberPricePer15Cents: found.month.pricePer15Cents, regularPricePer15Cents: input.offer.pricePer15Cents, shortestMinutes: shortest, currency: input.offer.currency });
   return parts ? { parts, monthId: found.month.id, monthEndsAt: found.month.endsAt } : null;
 }
 

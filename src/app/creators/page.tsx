@@ -7,6 +7,7 @@ import { anyLanguageOpen, LEGAL_LINKS } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
 import { afterSaid, BECOME_CARD, BECOME_PATH, BECOME_SIGN_IN, BECOME_STORY, becomeAnswers, becomeAnswersByCountry, becomeButton, countriesLine, whoCreator, type BecomeViewer } from "@/lib/profiles/become-words";
 import { BECOME_CALL_PICTURE, BECOME_SHOTS, type BecomeShot } from "@/lib/profiles/become-shots";
+import { ownCurrencyOf } from "@/lib/payments/pay-way";
 import { HOME_COUNTRY, hostCountries, hostCountryName } from "@/lib/profiles/countries";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
 import { siteAddress } from "@/lib/profiles/host-page";
@@ -14,7 +15,7 @@ import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { PREVIEW_SIZE } from "@/lib/profiles/preview-words";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { youtubeSignInOn } from "@/lib/profiles/youtube";
-import { sixCountriesOpen } from "@/lib/safety/switches";
+import { ownCurrencyOn, sixCountriesOpen } from "@/lib/safety/switches";
 import { getSignedIn } from "@/lib/session";
 import { APP_NAME } from "@/lib/home/app-name";
 import { dayOf } from "@/lib/home/rules";
@@ -100,6 +101,9 @@ export default async function BecomeAHostPage() {
   // A host's own country, once she has a profile: the page then speaks of that one, wherever she happens to be.
   let hasProfile = false;
   let hostCountry: string | null = null;
+  // Whether her saved price is in her country's own money. A host in Germany who moved there from the United States
+  // keeps a US-dollar price, and reads her fee in US dollars. Nothing for someone with no profile.
+  let hostOwnMoney: boolean | null = null;
   if (person && !person.closed && person.emailVerified) {
     // How far she has come, as the screens of `/start` read it (plans/181), from what was last known (Stripe is not asked for this page).
     const { profile, facts } = await startStandOf(person);
@@ -109,6 +113,7 @@ export default async function BecomeAHostPage() {
     // (Only a country we have a name for. A host in a country taken off our lists reads the United States, and the browser does not guess for her.)
     hasProfile = Boolean(profile);
     hostCountry = profile && hostCountryName(profile.country) !== profile.country ? profile.country : null;
+    hostOwnMoney = profile ? profile.priceCurrency === ownCurrencyOf(profile.country) : null;
   }
   // The page in the language of whoever reads it, signed in or not (plans/171, piece 3b), as the front page asks it.
   const language = await viewerLanguage();
@@ -125,9 +130,11 @@ export default async function BecomeAHostPage() {
   // stands first among the countries (the founder, 28 December 2026). For a host they are her country's. For anyone
   // else the browser picks by the time zone of the device (by-country.tsx), from the sentences for every country on
   // the list; what is written here is the United States, for when no country is known.
-  const answers = becomeAnswers(said, language, hostCountry ?? HOME_COUNTRY);
+  // (In the money of the country where its hosts price in it, while the founder's switch for that is open: plans/189.)
+  const ownMoney = await ownCurrencyOn();
+  const answers = becomeAnswers(said, language, hostCountry ?? HOME_COUNTRY, hostOwnMoney ?? ownMoney);
   const elsewhere = hasProfile ? [] : countries.filter((country) => country.code !== HOME_COUNTRY);
-  const byCountry = becomeAnswersByCountry(said, language, elsewhere);
+  const byCountry = becomeAnswersByCountry(said, language, elsewhere, ownMoney);
   const list = words(language, "host-card").list;
   const rows = Object.fromEntries(elsewhere.map((country) => [country.code, countriesLine(said, list, countries, language, country.code)]));
   const guess = hasProfile ? "" : (guessHostCountry({ timeZone: person?.timeZone ?? null, network: networkCountry(await headers()), sixOpen }) ?? "");

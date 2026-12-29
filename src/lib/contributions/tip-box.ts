@@ -8,10 +8,13 @@
  */
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
+import { sentenceLanguage } from "@/lib/home/day-names";
 import { ENGLISH } from "@/lib/home/languages";
+import { moneyNameIn } from "@/lib/home/money";
 import { gapIn } from "@/lib/home/row-gap";
 import { say, type Values } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
+import { worthIn } from "@/lib/payments/pricing";
 import { MAX_TIP_CENTS, TIP, wholeMoney, type TipChoice, type TipSaid } from "./tip-rules";
 import { TIP_WORDS } from "./tip-words";
 import type { PaymentState } from "./views";
@@ -25,14 +28,24 @@ import type { PaymentState } from "./views";
  */
 export function askWords(said: TipSaid, hostName: string, more: { currency?: string; byCard?: boolean } = {}): { title: string; youPay: string; other: string; goOn: string; nextPage: string } {
   const { tip, language } = said;
+  const limits = { smallest: wholeMoney(worthIn(TIP.minCents, more.currency), more.currency), largest: wholeMoney(worthIn(MAX_TIP_CENTS, more.currency), more.currency) };
+  // A money that is no dollar is named ("in euros", "in Swedish kronor": plans/189), in the language of the sentence it
+  // stands in. US and Australian dollars keep the words they had (plans/182, part 8).
+  const named = !more.currency || more.currency === "usd" || more.currency === "aud" ? null : sentenceLanguage(tip.otherIn, TIP_WORDS.otherIn, language);
   return {
     title: say(tip.askTitle, { host: hostName }, language),
     youPay: tip.youPay,
     // The smallest and the largest tip, in whole dollars: "$2", "$500".
-    other: say(tip.other, { smallest: wholeMoney(TIP.minCents, more.currency), largest: wholeMoney(MAX_TIP_CENTS, more.currency) }, language),
+    other: named ? say(tip.otherIn, { ...limits, money: moneyNameIn(more.currency!, named) }, named) : say(tip.other, limits, language),
     goOn: said.goOn,
     nextPage: say(more.byCard ? tip.nextPageByCard : tip.nextPage, { host: hostName }, language),
   };
+}
+
+/** Over the field a host gives a tip back with, where its money is no dollar: "Give back, in euros". The money is named in the language of the sentence it stands in. */
+export function giveBackOwnWords(said: Pick<TipSaid, "tip" | "language">, currency: string): string {
+  const spoken = sentenceLanguage(said.tip.giveBackOwn, TIP_WORDS.giveBackOwn, said.language);
+  return say(said.tip.giveBackOwn, { money: moneyNameIn(currency, spoken) }, spoken);
 }
 
 /** One amount the box offers, as its label reads: "$10.00", or with its share of the call's price, "10% ($12.00)". In the money of the call: "A$10.00". */

@@ -12,6 +12,7 @@ import { MEMBERSHIP } from "@/lib/membership/rules";
 import { words } from "@/words/areas";
 import { EndMemberButton } from "./end-member-button";
 import { endMemberAction, pauseMemberAction, takeBackOfferAction, undoPauseAction, offerLessAction, offerMoreAction, takeBackMoreAction } from "./membership-actions";
+import { worthIn } from "@/lib/payments/pricing";
 
 const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
 const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
@@ -83,7 +84,7 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
             </label>
             <label>
               {said.formPrice(regular, page.currency)}
-              <input dir="ltr" name="price" type="number" min={MEMBERSHIP.minPricePer15Cents / 100} max={regular ? regular / 100 : undefined} step="0.01" required defaultValue={form.price} className={`${field} block w-32`} />
+              <input dir="ltr" name="price" type="number" min={worthIn(MEMBERSHIP.minPricePer15Cents, page.currency) / 100} max={regular ? regular / 100 : undefined} step="0.01" required defaultValue={form.price} className={`${field} block w-32`} />
             </label>
             <label>
               {said.formTime}

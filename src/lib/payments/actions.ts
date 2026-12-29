@@ -19,7 +19,7 @@ import { addLedgerEntry, MoneyError, NotSentError, RECONCILE_AFTER_MS, runMoneyO
 import { cardPayment } from "./own";
 import { settleHostSideAfterRefund } from "./host-side";
 import { feeTermsOnCard, hostWayFeeCents } from "./pay-way";
-import { MIN_CHARGE_CENTS, splitAfterRefunds, splitCharge } from "./pricing";
+import { minChargeOf, splitAfterRefunds, splitCharge } from "./pricing";
 import { canMovePayment, COLLECTED_WORDS, decisionDeadline, readyToCollectAt } from "./rules";
 import { stripe, stripeErrorMessage } from "./stripe";
 import { moneyText } from "@/lib/format";
@@ -201,7 +201,7 @@ export function capturePlan(input: CaptureInput): OperationPlan<CaptureParams, {
         // A call waiting for the founder's decision is only ever charged by the founder.
         throw new MoneyError("This payment is waiting for review.");
       }
-      if (!Number.isInteger(input.amountCents) || input.amountCents < MIN_CHARGE_CENTS) {
+      if (!Number.isInteger(input.amountCents) || input.amountCents < minChargeOf(payment.currency)) {
         throw new MoneyError("The amount is below the minimum that can be charged.");
       }
       if (input.amountCents > payment.bookedCents) throw new MoneyError("The amount is more than the booked price.");

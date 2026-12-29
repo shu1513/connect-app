@@ -19,6 +19,7 @@ import { isDecided, moneyPlan } from "@/lib/payments/take";
 import { requireAdmin } from "@/lib/session";
 import { chargeReviewed, finalCollection, releaseReviewed } from "../actions";
 import { AdminFrame } from "../admin-frame";
+import { minChargeOf } from "@/lib/payments/pricing";
 
 export const metadata: Metadata = { title: "Payments" };
 
@@ -166,7 +167,7 @@ export default async function AdminPaymentsPage(props: PageProps<"/admin/payment
                     <label>
                       {/* In the money of the payment (plans/182, part 10): "Charge (Australian dollars, up to A$140.00)". */}
                       Charge ({moneyNameOf(payment.currency)}, up to {formatMoney(payment.bookedCents, payment.currency)})
-                      <input name="amount" type="number" min={0.5} max={payment.bookedCents / 100} step="0.01" required className={field} />
+                      <input name="amount" type="number" min={minChargeOf(payment.currency) / 100} max={payment.bookedCents / 100} step="0.01" required className={field} />
                     </label>
                     <button type="submit" className="rounded bg-blue-600 px-3 py-1.5 font-medium text-white">
                       Charge

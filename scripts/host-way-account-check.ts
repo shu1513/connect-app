@@ -13,7 +13,7 @@
  *      living person that only its own form can make, so a script's account can take cards but
  *      not pay a bank. For it the script shows that such an account is not ready and that its
  *      payout setting is left alone.)
- *   3. For a host of today (the United Kingdom, as the example) none of this happens: no name
+ *   3. For a host who is paid Connect's way (Hungary, as the example) none of this happens: no name
  *      for card statements, and Stripe's payout schedule is left as Stripe set it.
  *
  * What is real and what is pretended:
@@ -30,7 +30,7 @@
  * and, at Stripe, the test accounts it opened, each by its exact id (one whose id never came back
  * is found by its email address, which is one of this run's own).
  *
- * Usage: npx tsx scripts/host-way-account-check.ts            (all six, and the United Kingdom)
+ * Usage: npx tsx scripts/host-way-account-check.ts            (the six, and Hungary)
  *        npx tsx scripts/host-way-account-check.ts --only=AU,JP
  */
 import { config } from "dotenv";
@@ -48,7 +48,8 @@ function check(label: string, ok: boolean, detail: unknown = "") {
   if (!ok) failures++;
 }
 
-const TODAY = "GB";
+// (Hungary: since plans/189 the one country abroad that is still paid Connect's way.)
+const TODAY = "HU";
 
 async function main() {
   if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) throw new Error("This script only runs with a Stripe test key.");
@@ -60,7 +61,9 @@ async function main() {
   const { HOST_WAY_COUNTRIES, payWayOf } = await import("../src/lib/payments/pay-way");
 
   const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice("--only=".length).split(",");
-  const countries = only ?? [...HOST_WAY_COUNTRIES, TODAY];
+  // (The six of plans/78 by default: since plans/189 the host's way holds for 37 countries, and an account in each
+  // of them is what every-currency-check.ts opens for four more.)
+  const countries = only ?? [...HOST_WAY_COUNTRIES.filter((country) => ["AU", "GI", "HK", "JP", "NZ", "SG"].includes(country)), TODAY];
   for (const country of countries) if (!TEST_HOSTS[country]) throw new Error(`No test values for ${country}.`);
 
   const RUN = randomUUID().slice(0, 8);

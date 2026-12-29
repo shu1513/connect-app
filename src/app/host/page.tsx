@@ -13,7 +13,7 @@ import { feeSaidIn } from "@/lib/payments/fee-said";
 import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/payments/hosts";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { asPriceCurrency, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
-import { movePriceField, priceFieldOf } from "@/lib/profiles/price-currency";
+import { moveCountryNotes, moveCurrencyNotes, movePriceField, priceFieldOf } from "@/lib/profiles/price-currency";
 import { PriceField } from "@/components/price-field";
 import { moneyText } from "@/lib/home/money";
 import { countryChoicesIn, HOME_COUNTRY, hostCountries } from "@/lib/profiles/countries";
@@ -213,15 +213,24 @@ export default async function HostPage(props: PageProps<"/host">) {
   const mayChangeCountry = countryWay.is === "at_once";
   // The six countries of plans/78 are on the lists unless the founder closed them (safety/switches.ts).
   const sixOpen = await sixCountriesOpen();
-  // Under a list of countries, once one is picked: its own fee (the six of plans/78) and the money she is paid in.
-  const countryNotes = fees.countryNotes(sixOpen);
+  // Under a list of countries, once one is picked: its own fee and the money she is paid in. For a host there
+  // already is: the note of the money her price will be in there (plans/189, `moveCountryNotes`).
+  // Under a country in the two country forms: the currency sentence where her price will be in US dollars, and the
+  // one line that says what she gets of her price there, in the money her price will be in (plans/189).
+  const countryNotes = profile ? moveCurrencyNotes(fees.countryNotes(sixOpen), profile.priceCurrency) : fees.countryNotes(sixOpen);
+  const countryLines = profile ? moveCountryNotes(fees.countryLines(), fees.countryLinesOwnMoney(), profile.priceCurrency) : fees.countryLines();
+  const priceNow = profile ? (profile.pricePer15Cents / 100).toFixed(2) : "";
+  // Her own country's line, in the money her price is in: none for a host paid Connect's way (the United States, Hungary).
+  const ownFeeLines = profile ? (profile.priceCurrency === "usd" ? fees.countryLines() : fees.countryLinesOwnMoney()) : {};
+  const ownFeeLine = profile && Object.hasOwn(ownFeeLines, profile.country) ? ownFeeLines[profile.country] : null;
   // A country that cannot be paid in the money of her price asks for her price in US dollars, in the two country
   // forms (plans/182, part 11). None for a price in US dollars.
   const movePrice = profile ? { ...movePriceField(hostCountries(sixOpen), profile.priceCurrency), labels: mine.priceLabels } : null;
-  // A host with a project who could move into one of the six reads what that does to her project (website only).
-  const projectNote = profile && sixOpen && (countryWay.is === "move" || (countryWay.is === "at_once" && countryWay.anyWay)) ? await projectNoteFor(user.id, profile.country) : false;
+  // A host with a project who could move to a country where she is paid in her own name reads what that does to
+  // her project (website only). Not tied to the six-country switch: since plans/189 Germany or France stop a project too.
+  const projectNote = profile && (countryWay.is === "move" || (countryWay.is === "at_once" && countryWay.anyWay)) ? await projectNoteFor(user.id, profile.country) : false;
   // One of her project's sentences (the area "project-terms", plans/171, piece 4k), with the six countries named in its own language.
-  const moveProjectNote = projectNote ? moveNoteSaid(words(language, "project-terms"), countrySaid.six, language) : null;
+  const moveProjectNote = projectNote ? moveNoteSaid(words(language, "project-terms")) : null;
   // The payout accounts she had before a move: they stay open, and she can still put their bank details right.
   // (Not for a paused account, which gets no button that leads to Stripe; the app's screen does the same.)
   const earlierAccounts = profile && !user.paused && stripeConfigured() ? await earlierAccountsOf(user.id) : [];
@@ -414,7 +423,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                         {moveProjectNote}
                       </p>
                     )}
-                    <CountryChangeFields label={countrySaid.said.moveLabel} choose={mine.said.countryChoose} countries={countryChoicesIn(moveCountries(profile.country, sixOpen), mine.language)} fees={countryNotes} price={movePrice!} className={field} />
+                    <CountryChangeFields label={countrySaid.said.moveLabel} choose={mine.said.countryChoose} countries={countryChoicesIn(moveCountries(profile.country, sixOpen), mine.language)} fees={countryNotes} feeLines={countryLines} priceNow={priceNow} price={movePrice!} className={field} />
                     <button type="submit" className={smallButton}>
                       {countrySaid.said.moveButton}
                     </button>
@@ -452,7 +461,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                       </p>
                     )}
                     {/* Without a payout account, while Connect holds money for her: the six are not on her list, and she reads why. */}
-                    {sixOpen && countryWay.is === "at_once" && !countryWay.anyWay && (
+                    {countryWay.is === "at_once" && !countryWay.anyWay && (
                       <p className="opacity-70" data-payouts-first>
                         {countrySaid.payoutsFirst}
                       </p>
@@ -462,6 +471,8 @@ export default async function HostPage(props: PageProps<"/host">) {
                       choose={mine.said.countryChoose}
                       countries={countryChoicesIn(hostCountries(sixOpen && countryWay.is === "at_once" && countryWay.anyWay).filter((country) => country.code !== profile.country), mine.language)}
                       fees={countryNotes}
+                      feeLines={countryLines}
+                      priceNow={priceNow}
                       price={movePrice!}
                       className={field}
                     />
@@ -489,12 +500,16 @@ export default async function HostPage(props: PageProps<"/host">) {
               {sellerChoice(sellerKind, "seller-asked-profile")}
               <div className="text-sm">
                 {/* A host from before free calls were taken away is shown the lowest price, and must save one. */}
-                <PriceField labels={mine.priceLabels} currency={priceField!.currency} price={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} limits={priceField!.limits} className={field}>
-                {/* The fee in its two parts, for the price in the field as it opens (plans/78, part 1): her saved price, or the lowest one
-                    as an example for a host from before free calls ended. It does not follow the field while she types. */}
-                <span className="mt-1 block opacity-70" data-fee-short>
-                  {fees.short(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency)))}
-                </span>
+                <PriceField labels={mine.priceLabels} currency={priceField!.currency} price={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} limits={priceField!.limits} className={field} feeLine={ownFeeLine}>
+                {/* A host who is paid in her own name reads, under the field, what she gets of the price in it and the two cuts, and it
+                    follows the field while she types (the founder, 29 December 2026; no "card from the European Economic Area").
+                    A host paid Connect's way keeps her one short line, for the price the field opens with (plans/78, part 1): her
+                    saved price, or the lowest one as an example for a host from before free calls ended. */}
+                {!ownFeeLine && (
+                  <span className="mt-1 block opacity-70" data-fee-short>
+                    {fees.short(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency)))}
+                  </span>
+                )}
                 {/* A host abroad types dollars but is paid in her own currency, named here (the founder's words of 4 December 2026). */}
                 {fees.ownCurrency(profile.country, profile.priceCurrency) && (
                   <span className="mt-1 block opacity-70" data-own-currency>

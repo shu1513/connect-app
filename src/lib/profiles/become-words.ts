@@ -20,8 +20,8 @@ import { percentIn } from "@/lib/home/percent";
 import { say } from "@/lib/home/say";
 import { countryNameSaid } from "@/lib/home/country-names";
 import { CONNECT_PART_BPS } from "@/lib/payments/fee-parts";
-import { feeWordsViewFor } from "@/lib/payments/pay-way";
-import { DEFAULT_FEE_TERMS, MIN_PRICE_PER_15_CENTS, PAYOUT_FEE_CENTS } from "@/lib/payments/pricing";
+import { feeWordsViewFor, ownCurrencyOf } from "@/lib/payments/pay-way";
+import { DEFAULT_FEE_TERMS, MIN_PRICE_PER_15_CENTS, PAYOUT_FEE_CENTS, priceLimitsOf } from "@/lib/payments/pricing";
 import { countryNamesIn, HOME_COUNTRY, hostCountryName, inSentence, type HostCountry } from "./countries";
 
 /**
@@ -113,6 +113,11 @@ export const BECOME = {
       // `{country}` (the founder, 28 December 2026: the fees of where the reader is, the United States when that is not known): the country as it stands
       // inside a sentence, "the United States", "Germany". For the United States the answer reads as it did before the blank.
       a: "Joining is free and there is no monthly fee. {app}'s fee for hosting is {hostingPercent}% of each payment. Stripe, the payment company, has a payment processing fee of {stripePercent}% plus {cents, plural, one {# cent} other {# cents}} for a host and a card in {country}. In addition, a {payoutCents}¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
+      /**
+       * The same for a country whose hosts price in its own money (plans/189): the fixed amounts as written in that
+       * money, `{amount}` "€0.25" and `{payoutAmount}` "€0.10", and the payout fee's percentage, `{payoutPercent}`.
+       */
+      aOwnMoney: "Joining is free and there is no monthly fee. {app}'s fee for hosting is {hostingPercent}% of each payment. Stripe, the payment company, has a payment processing fee of {stripePercent}% plus {amount} for a host and a card in {country}. In addition, a payout fee of {payoutPercent}% plus {payoutAmount} is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
       /** The same where Stripe's fee has no fixed amount (Japan): "… a payment processing fee of 5.6% for a host and a card in Japan." */
       aNoCents: "Joining is free and there is no monthly fee. {app}'s fee for hosting is {hostingPercent}% of each payment. Stripe, the payment company, has a payment processing fee of {stripePercent}% for a host and a card in {country}. In addition, a {payoutCents}¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
     },
@@ -243,9 +248,32 @@ function countryInside(code: string, sentence: string, english: string, language
  * card from Germany reads 4.4% (2.9% and the 1.5% for such a card); in one of the six countries of plans/78 it is
  * that country's own rate. For the United States both answers read as they always did.
  */
-export function becomeCountryAnswers(words: BecomeWords, language: string, country: string = HOME_COUNTRY): { cost: string; money: string } {
+export function becomeCountryAnswers(words: BecomeWords, language: string, country: string = HOME_COUNTRY, ownMoney = true): { cost: string; money: string } {
   const [cost, money] = words.answers;
   const [costEnglish, moneyEnglish] = BECOME.answers;
+  // A country whose hosts price in its own money (plans/189; `ownMoney`: the founder's switch for it is open): its
+  // fee in that money, with nothing exchanged. For a host and a card in Belgium: 1.5% plus €0.25.
+  const currency = ownMoney ? ownCurrencyOf(country) : null;
+  if (currency) {
+    const view = feeWordsViewFor(country, currency)!;
+    const limits = priceLimitsOf(currency);
+    return {
+      cost: say(
+        cost.aOwnMoney,
+        {
+          app: APP_NAME,
+          hostingPercent: percentIn(CONNECT_PART_BPS, language),
+          stripePercent: percentIn(view.terms.percentBps - CONNECT_PART_BPS, language),
+          amount: moneyText(view.terms.fixedCents, currency),
+          payoutPercent: percentIn(limits.payoutFeeBps, language),
+          payoutAmount: moneyText(limits.payoutFeeCents, currency),
+          country: countryInside(country, cost.aOwnMoney, costEnglish.aOwnMoney, language),
+        },
+        language,
+      ),
+      money: say(money.aOwnAccount, { country: countryInside(country, money.aOwnAccount, moneyEnglish.aOwnAccount, language) }, language),
+    };
+  }
   const own = feeWordsViewFor(country);
   const terms = own?.terms ?? DEFAULT_FEE_TERMS;
   // Stripe's part for a card from her own country: with the extra for a card from elsewhere, where "home" is another country than hers.
@@ -269,8 +297,8 @@ export function becomeCountryAnswers(words: BecomeWords, language: string, count
 }
 
 /** Those two answers for each of these countries, by its two letters: what the page hands the browser, which knows where the reader is. */
-export function becomeAnswersByCountry(words: BecomeWords, language: string, countries: readonly HostCountry[]): { cost: Record<string, string>; money: Record<string, string> } {
-  const said = countries.map((country) => [country.code, becomeCountryAnswers(words, language, country.code)] as const);
+export function becomeAnswersByCountry(words: BecomeWords, language: string, countries: readonly HostCountry[], ownMoney = true): { cost: Record<string, string>; money: Record<string, string> } {
+  const said = countries.map((country) => [country.code, becomeCountryAnswers(words, language, country.code, ownMoney)] as const);
   return { cost: Object.fromEntries(said.map(([code, one]) => [code, one.cost])), money: Object.fromEntries(said.map(([code, one]) => [code, one.money])) };
 }
 
@@ -278,9 +306,9 @@ export function becomeAnswersByCountry(words: BecomeWords, language: string, cou
  * The five questions with their answers, each amount and rate taken from the terms the code charges by. `country`:
  * where the host lives, for the two answers that follow it (`by` names which); the United States when it is not said.
  */
-export function becomeAnswers(words: BecomeWords, language: string, country: string = HOME_COUNTRY): { q: string; a: string; by?: "cost" | "money" }[] {
+export function becomeAnswers(words: BecomeWords, language: string, country: string = HOME_COUNTRY, ownMoney = true): { q: string; a: string; by?: "cost" | "money" }[] {
   const [cost, money, who, badly, price] = words.answers;
-  const there = becomeCountryAnswers(words, language, country);
+  const there = becomeCountryAnswers(words, language, country, ownMoney);
   return [
     { q: cost.q, a: there.cost, by: "cost" },
     { q: money.q, a: there.money, by: "money" },

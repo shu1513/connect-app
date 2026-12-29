@@ -372,7 +372,8 @@ async function main() {
     const dana = await newPerson("dana"); // a host with money owed back
     const tia = await newPerson("tia"); // a host who earned only tips
     for (const [person, name] of [[maya, "maya"], [nora, "nora"], [hana, "hana"], [priya, "priya"], [dana, "dana"], [tia, "tia"]] as const) await asHost(person, name);
-    await asHost(olga, "olga", "GB");
+    // (Hungary: since plans/189 the one country abroad that is paid Connect's way, in US dollars.)
+    await asHost(olga, "olga", "HU");
     // Nothing a giver is called may be in any answer.
     hidden.push(gil.name, sam.name);
 

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { SUPPORT_REFUND_LIMIT_CENTS, supportRefundLeftCents } from "@/lib/admin/levels";
+import { supportRefundLeftCents, supportRefundLimitCents } from "@/lib/admin/levels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
@@ -72,7 +72,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
         {found.map((one) => {
           const estimate = refundEstimate(one.payment, undefined, one.reductionsCents, one.monthShare);
           // The most this member of staff gives back of it: all that is left for a master, up to $100 of the payment for support.
-          const mine = master ? estimate.leftCents : Math.min(estimate.leftCents, supportRefundLeftCents(one.payment.refundedCents));
+          const mine = master ? estimate.leftCents : Math.min(estimate.leftCents, supportRefundLeftCents(one.payment.refundedCents, one.payment.currency));
           // Every amount of this payment is in its own money (plans/182, part 10), and so is the limit for support: 100.00 of it.
           const { currency } = one.payment;
           const money = (cents: number) => formatMoney(cents, currency);
@@ -107,7 +107,7 @@ export default async function FounderRefundPage(props: PageProps<"/admin/refund"
                 </p>
               ) : mine === 0 ? (
                 <p className="mt-2" data-master-refund="limit">
-                  {money(SUPPORT_REFUND_LIMIT_CENTS)} of this payment has been given back: a master refunds more.
+                  {money(supportRefundLimitCents(one.payment.currency))} of this payment has been given back: a master refunds more.
                 </p>
               ) : (
                 <form action={refundAsFounderAction} className="mt-3 max-w-md space-y-3">

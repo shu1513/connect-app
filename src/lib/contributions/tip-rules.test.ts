@@ -101,6 +101,32 @@ describe("the box before the card step of a large tip (plans/118, decision 8: fr
   });
 });
 
+// plans/189: a krona or a koruna is worth far less than a dollar, so the same numbers would be a tip of 20 cents.
+describe("a tip in a money whose unit is worth far less than a dollar (plans/189)", () => {
+  it("offers 50, 100 and 200 kronor after a short call, and 125, 250 and 500 koruna", () => {
+    expect(tipChoices(0, "sek").map((choice) => choice.cents)).toEqual([5000, 10_000, 20_000]);
+    expect(tipChoices(0, "czk").map((choice) => choice.cents)).toEqual([12_500, 25_000, 50_000]);
+    // In euros and pounds the numbers are the dollar ones.
+    expect(tipChoices(0, "eur")).toEqual(tipChoices(0));
+    expect(tipChoices(0, "gbp")).toEqual(tipChoices(0, "usd"));
+  });
+  it("offers percentages from a call of 500 kronor, as from $50, and never more than 5,000 kronor", () => {
+    expect(tipChoices(49_999, "sek").every((choice) => choice.percent === null)).toBe(true);
+    expect(tipChoices(50_000, "sek")).toEqual([{ cents: 5000, percent: 10 }, { cents: 10_000, percent: 20 }, { cents: 15_000, percent: 30 }]);
+    expect(tipChoices(60_000_000, "sek")).toEqual([{ cents: 500_000, percent: null }]);
+  });
+  it("reads a typed tip between 20 and 5,000 kronor, and asks once more from 1,000 kronor", () => {
+    expect(readTip("20", "sek")).toBe(2000);
+    expect(readTip("5000", "sek")).toBe(500_000);
+    expect(() => readTip("19", "sek")).toThrow(/smallest amount is SEK 20/);
+    expect(() => readTip("5001", "sek")).toThrow(/largest amount is SEK 5,000/);
+    expect(sureWords(99_999, "Hana Host", undefined, "sek")).toBeNull();
+    expect(sureWords(100_000, "Hana Host", undefined, "sek")).toBe("You are sending Hana Host a thank-you of SEK 1,000.00.");
+    // 100 euros is asked about, as $100 is.
+    expect(sureWords(10_000, "Hana Host", undefined, "eur")).toBe("You are sending Hana Host a thank-you of €100.00.");
+  });
+});
+
 describe("reading a typed tip", () => {
   it("takes dollars, with or without cents", () => {
     expect(readTip("2")).toBe(200);
@@ -176,7 +202,8 @@ describe("a tip for a host in one of the six countries (plans/78, part 4)", () =
   const terms = (country: string) => hostWayTipTerms(country)!;
   it("leaves what the card payment in the host's country leaves: of $5 for a host in Australia, $4.52", () => {
     expect(hostWayTipTerms("US")).toBeNull();
-    expect(hostWayTipTerms("DE")).toBeNull();
+    // (Germany is paid in the host's own name since plans/189: Stripe's price there, with the exchange, and nothing of Connect's.)
+    expect(hostWayTipTerms("DE")).toEqual({ percentBps: 515, fixedCents: 27, foreignCardBps: 0 });
     expect([200, 500, 1000].map((paid) => reachesHost(paid, terms("AU")))).toEqual([169, 452, 925]);
     expect([200, 500, 1000].map((paid) => reachesHost(paid, terms("JP")))).toEqual([189, 472, 944]);
     expect([200, 500, 1000].map((paid) => reachesHost(paid, terms("SG")))).toEqual([149, 431, 902]);
