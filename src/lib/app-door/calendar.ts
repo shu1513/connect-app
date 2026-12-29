@@ -14,7 +14,7 @@
  * never as an account id.
  *
  * The screen's own sentences are said in the asker's language (plans/171, part 3, piece 3l): the frame, her own
- * bookings, her time off and "My choices" from the area "hours", what a step answers from "hours" and "hours-terms",
+ * bookings and "My choices" from the area "hours", what a step answers from "hours" and "hours-terms",
  * and what one is refused with from "hours-refusals" (thrown here as a `CalendarError` that knows its sentence; the
  * address says it). A time kept for one person and the step for a cut in hours say their own words.
  */
@@ -28,9 +28,9 @@ import {
   calendarOf,
   changeWeeklyHours,
   hasHours,
-  hoursAndTimeOff,
   inZone,
   mayKeepMemberHours,
+  weeklyHoursOf,
   previewWeeklyHoursChange,
   saveCalendarChoices,
   saveHours,
@@ -119,7 +119,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
   const [saved] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, person.id));
   const calendar = saved ?? { timeZone: person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York", lengths: DEFAULT_LENGTHS.join(","), noticeMinutes: SHORTEST_NOTICE_MINUTES, horizonWeeks: 4, breakMinutes: 5 };
   // (Her own bookings are read with the break shown here, also when she has no calendar row yet.)
-  const [{ hours }, own, keepsMemberHours, keepFor, keptTimes, anyHours, ownDays, keepWeek] = await Promise.all([hoursAndTimeOff(person.id, now), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id), peopleToKeepFor(person.id, now), keptTimesOfHost(person.id, now), hasHours(person.id, now), ownDaysOf(db, person.id), keepWeekFor(person.id, now)]);
+  const [hours, own, keepsMemberHours, keepFor, keptTimes, anyHours, ownDays, keepWeek] = await Promise.all([weeklyHoursOf(person.id), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id), peopleToKeepFor(person.id, now), keptTimesOfHost(person.id, now), hasHours(person.id, now), ownDaysOf(db, person.id), keepWeekFor(person.id, now)]);
   const full = mayTouchMembers(position);
   const readLengthsSaved = readLengths(calendar.lengths);
   const lengths = readLengthsSaved.length > 0 ? readLengthsSaved : DEFAULT_LENGTHS;

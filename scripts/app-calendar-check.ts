@@ -192,7 +192,6 @@ async function main() {
   const askOf = (reply: Reply) => (reply.status === 200 ? ((reply.json as { ask?: AppCalendarCut }).ask ?? null) : null);
   const calendarOf = async (who: Person) => (await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, who.id)))[0];
   const hoursOf = async (who: Person) => db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, who.id));
-  const offOf = async (who: Person) => db.select().from(schema.timeOff).where(eq(schema.timeOff.hostId, who.id));
   const lines = (page: AppCalendar) => page.hours.list.map((one) => one.words).join(" | ");
   let membersTried = false;
   const PRICE = 1000;
@@ -363,7 +362,7 @@ async function main() {
     const year = new Date().getUTCFullYear() + 1;
     const offFrom = `${year}-03-10T13:00`;
     const offTo = `${year}-03-10T17:30`;
-    check('the old steps "off" and "off-remove" are not found, and nothing is saved by them', refusal(await post(maya, "off", { from: offFrom, to: offTo })) === "not_found" && refusal(await post(maya, "off-remove", { id: randomUUID() })) === "not_found" && (await offOf(maya)).length === 0);
+    check('the old steps "off" and "off-remove" are not found', refusal(await post(maya, "off", { from: offFrom, to: offTo })) === "not_found" && refusal(await post(maya, "off-remove", { id: randomUUID() })) === "not_found");
     // Maya has asked Olga for a call: a request that waits takes Maya's own time (written straight into the database).
     {
       const startsAt = new Date(Math.floor((Date.now() + 3 * DAY) / 60_000) * 60_000);
@@ -740,7 +739,6 @@ async function main() {
     }
     await quietly(db.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids)));
     await quietly(db.delete(schema.membershipOffers).where(inArray(schema.membershipOffers.hostId, ids)));
-    await quietly(db.delete(schema.timeOff).where(inArray(schema.timeOff.hostId, ids)));
     await quietly(db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids)));
     await quietly(db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids)));
     await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));

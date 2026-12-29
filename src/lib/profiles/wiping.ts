@@ -464,7 +464,6 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
   // The calendar, and a host's offer of a membership.
   await tx.delete(s.weeklyHours).where(eq(s.weeklyHours.hostId, me));
   await tx.delete(s.dayHours).where(eq(s.dayHours.hostId, me));
-  await tx.delete(s.timeOff).where(eq(s.timeOff.hostId, me));
   await tx.delete(s.hostCalendars).where(eq(s.hostCalendars.userId, me));
   await tx.delete(s.membershipOffers).where(eq(s.membershipOffers.hostId, me));
   // The totals of visits to her page (plans/72-page-visits.md, choice T): nobody is left who may read them.

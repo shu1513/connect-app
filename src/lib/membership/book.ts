@@ -189,7 +189,7 @@ async function mustBeBookable(
       ),
     );
   if (undone.n >= UNDONE_BOOKINGS_PER_DAY) throw new BookingError(NO.cancelledToday);
-  // The time must be open for a member: general or member-only hours, the host's notice, how far ahead, time off, and nothing in the way.
+  // The time must be open for a member: general or member-only hours, the host's notice, how far ahead, and nothing in the way.
   if (!memberStarts(slotInput(offer, await takenAsHost(tx, hostId, now), lengthMinutes, now, "member")).some(({ start }) => start.getTime() === startsAt.getTime())) {
     // A time that is only too close is said to be that (plans/101-booking-on-short-notice.md, rule 9): asked here,
     // after everything above has said that this member may book from this membership.

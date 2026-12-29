@@ -359,11 +359,11 @@ export const AREAS = {
   intro: INTRO_VIDEO_WORDS,
   /** A host's new videos as posts: the section on her public page with the words of one video, and her slide under a connected account with what a press on it answers (piece 3e). The feed's own words are not in it. Only the server says it. */
   videos: VIDEO_WORDS,
-  /** "Available hours": a host's page of her hours, her time off and her choices (time zone, call lengths, notice, how far ahead, the break), without the calendar she paints on and without a time kept for one person (piece 3l). The phone apps say it too. */
+  /** "Available hours": a host's page of her hours and her choices (time zone, call lengths, notice, how far ahead, the break), without the calendar she paints on and without a time kept for one person (piece 3l). The phone apps say it too. */
   hours: HOURS_WORDS,
   /** What a change of her hours or choices means for requests and calls that are already there, and what the tick "Members only" does (piece 3l): an area of its own, so that a round of translating can leave it out. Only the server says it. */
   "hours-terms": HOURS_TERMS,
-  /** What the server refuses with when a host saves her hours, her time off or her choices (piece 3l). Only the server says it. */
+  /** What the server refuses with when a host saves her hours or her choices (piece 3l). Only the server says it. */
   "hours-refusals": HOURS_REFUSALS,
   /** The calendar a host paints her available hours on: its blocks and boxes, what a screen reader hears of a block, her hours as plain lines, the people who wait for a time in an hour, and the row about them on her home page (piece 3m). The phone apps say it too. */
   "hours-grid": HOURS_GRID_WORDS,

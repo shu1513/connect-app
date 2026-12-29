@@ -14,7 +14,7 @@ import { warm } from "@/components/warm-ui";
 import { db } from "@/db";
 import { agreementsToAccept } from "@/legal/versions";
 import { shownValue } from "@/legal/accept";
-import { calendarOf, hoursAndTimeOff, mayKeepMemberHours } from "@/lib/booking/calendar";
+import { calendarOf, mayKeepMemberHours, weeklyHoursOf } from "@/lib/booking/calendar";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { ownDaysOf } from "@/lib/booking/own-days";
 import { SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
@@ -291,7 +291,7 @@ export default async function StartPage(props: PageProps<"/start">) {
   } else if (screen === "hours") {
     const calendar = await calendarOf(user.id, user.timeZone);
     const now = new Date();
-    const { hours } = await hoursAndTimeOff(user.id, now);
+    const hours = await weeklyHoursOf(user.id);
     const today = todayIn(calendar.timeZone, now);
     const ownDays = await ownDaysOf(db, user.id);
     const keepWeek = await keepWeekFor(user.id, now);

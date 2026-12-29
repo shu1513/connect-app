@@ -135,7 +135,7 @@ export const APP_AREAS = {
   accounts: ACCOUNTS_WORDS,
   /** A length of time in words: "45 minutes", "1 hour 30 minutes" (piece 1b). Carried since piece 3l, where a screen first writes a length itself: under the box a host types a call length into. It was translated in the first round, so its files are bundled. */
   lengths: LENGTH_WORDS,
-  /** "Available hours": a host's hours, time off and choices, without the calendar she paints on (piece 3l): no translation yet. The server sends most of it; the app says from here what it says by itself (the title while it loads, "Change", "Not saved yet."). What a save is refused with and what it means for booked calls are the server's to say (the areas "hours-refusals" and "hours-terms"), and are not carried here. */
+  /** "Available hours": a host's hours and choices, without the calendar she paints on (piece 3l): no translation yet. The server sends most of it; the app says from here what it says by itself (the title while it loads, "Change", "Not saved yet."). What a save is refused with and what it means for booked calls are the server's to say (the areas "hours-refusals" and "hours-terms"), and are not carried here. */
   hours: HOURS_WORDS,
   /** The calendar a host paints her hours on, and the people who wait for a time in an hour (piece 3m): the same. The labels it shares with "Available hours" are that area's ("hours", above); what "Members only" hours are booked with is the server's to say (the area "hours-terms"). */
   "hours-grid": HOURS_GRID_WORDS,

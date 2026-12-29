@@ -1452,7 +1452,8 @@ async function main() {
       const [lockedPhoto] = await db.insert(schema.hostPhotos).values({ userId: rex.id, network: "upload", width: 10, height: 10, byteLength: 3, sha256: `appdel-${RUN}`, bytes: Buffer.from("abc"), takenAt: now, checkedBy: "own", rulesVersion: "1", lockedAt: now, lockedBy: payer.id, lockedContext: `{"name":"${rex.name}"}` }).returning({ id: schema.hostPhotos.id });
       await db.insert(schema.hostCalendars).values({ userId: rex.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
       await db.insert(schema.weeklyHours).values({ hostId: rex.id, weekday: 1, startMinute: 540, endMinute: 1020 });
-      await db.insert(schema.timeOff).values({ hostId: rex.id, startsAt: later, endsAt: new Date(later.getTime() + DAY) });
+      // A date he took off: that date's own hours, which are none (plans/190).
+      await db.insert(schema.dayHours).values({ hostId: rex.id, day: later.toISOString().slice(0, 10), hours: [] });
       await db.insert(schema.membershipOffers).values({ hostId: rex.id, on: false, pricePer15Cents: 750, includedMinutes: 120 });
       // The totals of visits to his page (plans/72-page-visits.md, choice T).
       await db.insert(schema.pageVisitDays).values([{ hostId: rex.id, day: "2026-11-29", visits: 12 }, { hostId: rex.id, day: "2026-11-30", visits: 7 }]);
@@ -1556,7 +1557,7 @@ async function main() {
         ["bio checks", await rowsOf(schema.bioChecks, eq(schema.bioChecks.userId, rex.id))],
         ["photo tries", await rowsOf(schema.hostPhotoTries, eq(schema.hostPhotoTries.userId, rex.id))],
         ["weekly hours", await rowsOf(schema.weeklyHours, eq(schema.weeklyHours.hostId, rex.id))],
-        ["time off", await rowsOf(schema.timeOff, eq(schema.timeOff.hostId, rex.id))],
+        ["a date's own hours", await rowsOf(schema.dayHours, eq(schema.dayHours.hostId, rex.id))],
         ["the calendar", await rowsOf(schema.hostCalendars, eq(schema.hostCalendars.userId, rex.id))],
         ["the membership offer", await rowsOf(schema.membershipOffers, eq(schema.membershipOffers.hostId, rex.id))],
         ["the totals of visits to his page", await rowsOf(schema.pageVisitDays, eq(schema.pageVisitDays.hostId, rex.id))],
@@ -2208,7 +2209,7 @@ async function main() {
     await quietly(db.delete(schema.blocks).where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids))));
     await quietly(db.delete(schema.socialAccounts).where(inArray(schema.socialAccounts.userId, ids)));
     await quietly(db.delete(schema.bioChecks).where(inArray(schema.bioChecks.userId, ids)));
-    await quietly(db.delete(schema.timeOff).where(inArray(schema.timeOff.hostId, ids)));
+    await quietly(db.delete(schema.dayHours).where(inArray(schema.dayHours.hostId, ids)));
     await quietly(db.delete(schema.keptTimes).where(or(inArray(schema.keptTimes.hostId, ids), inArray(schema.keptTimes.customerId, ids))));
     await quietly(db.delete(schema.verification).where(like(schema.verification.identifier, `%appdel-${RUN}%`)));
     await quietly(db.delete(schema.stripeEvents).where(like(schema.stripeEvents.id, "evt_appdel%")));

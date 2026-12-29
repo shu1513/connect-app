@@ -1,5 +1,5 @@
 /**
- * What the server refuses with when a host saves her hours, her time off or her choices
+ * What the server refuses with when a host saves her hours or her choices
  * (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3l; rule 2 of part 3). Each is thrown as a
  * `CalendarError` that knows its sentence (./calendar.ts, src/lib/app-door/calendar.ts), or said by the step that
  * read what was sent; the page or the phone apps' door that catches it says it in the reader's language
@@ -61,13 +61,6 @@ export const HOURS_REFUSALS = {
    */
   lookAgainMembers: "Something about your members changed while this page was open. Nothing was saved. Please look at it again.",
   lookAgainNoCut: 'These hours were changed in the meantime, so there is nothing to choose for your members any more. Nothing was saved. Please look at "Available hours" again.',
-
-  // Time off.
-  offBoth: "Enter when your time off starts and ends.",
-  offEndAfterStart: "The end must be later than the start.",
-  offOver: "That time off is already over.",
-  offTooLong: "Time off can be up to a year long.",
-  offTooMany: "You have a lot of time off saved. Remove some first.",
 
   // Save on the website's calendar of hours, asked by the page's script.
   signedOut: "You are not signed in any more. Sign in again in another tab, then come back here and press Save.",

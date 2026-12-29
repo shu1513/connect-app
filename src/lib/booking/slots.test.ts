@@ -10,7 +10,6 @@ const times = (dates: Date[]) => dates.map((d) => d.toISOString().slice(0, 16));
 const NOW = at("2026-11-02T14:00:00Z");
 const base = {
   timeZone: NY,
-  timeOff: [],
   busy: [],
   lengthMinutes: 30,
   breakMinutes: 5,
@@ -167,11 +166,6 @@ describe("openStarts", () => {
     }
   });
 
-  it("removes time off, and starts again right after it", () => {
-    const timeOff = [{ start: at("2026-11-03T23:00:00Z"), end: at("2026-11-04T00:30:00Z") }];
-    expect(times(openStarts({ ...base, weekly: TUESDAY_EVENING, timeOff }))).toEqual(["2026-11-04T00:30", "2026-11-04T01:05"]);
-  });
-
   it("offers nothing earlier than the earliest start", () => {
     const open = openStarts({ ...base, weekly: TUESDAY_EVENING, earliestStart: at("2026-11-04T00:00:00Z") });
     expect(times(open)).toEqual(["2026-11-04T00:10", "2026-11-04T00:45", "2026-11-04T01:20"]);
@@ -288,24 +282,6 @@ describe("times stay where they are from one day to the next (plans/75, choice H
     expect((wednesday[0].getTime() - at("2027-03-07T08:00:00Z").getTime()) % (35 * 60_000)).toBe(0);
   });
 
-  it("time off inside a long stretch: Saturday's times are the same before and after the time off ends", () => {
-    // Friday noon to 1 PM off. The times start again at 1 PM, and stay counted from there.
-    const lunch = { start: at("2026-11-06T17:00:00Z"), end: at("2026-11-06T18:00:00Z") };
-    const before = asked(FRIDAY_TO_SUNDAY, at("2026-11-06T15:00:00Z"), { timeOff: [lunch] }); // Friday 10:00
-    const after = asked(FRIDAY_TO_SUNDAY, at("2026-11-06T19:00:00Z"), { timeOff: [lunch] }); // Friday 14:00: it is over, and still handed in
-    expect(onDay(before, "2026-11-07")[0]).toBe("2026-11-07T05:05");
-    expect(onDay(after, "2026-11-07")).toEqual(onDay(before, "2026-11-07"));
-    // Forgotten once it is over, Saturday's times would move (counted from Friday 9:00 again).
-    expect(onDay(asked(FRIDAY_TO_SUNDAY, at("2026-11-06T19:00:00Z")), "2026-11-07")[0]).toBe("2026-11-07T05:10");
-  });
-
-  it("time off long ago in hours that never stop still says where the times are counted from", () => {
-    const longAgo = { start: at("2026-06-01T12:00:00Z"), end: at("2026-06-01T13:03:00Z") };
-    const open = asked(ALWAYS, NOW, { timeOff: [longAgo] });
-    // Every time is a whole number of 35 minutes after 13:03 on 1 June.
-    expect(open.length).toBeGreaterThan(100);
-    expect(open.every((start) => ((start.getTime() - longAgo.end.getTime()) / 60_000) % 35 === 0)).toBe(true);
-  });
 
   it("hours that start in the morning give exactly the times they gave before, whenever it is asked", () => {
     // 9:00 to 17:00 every day: 9:00, 9:35, … 16:00 (the fourteenth would end after 17:00), 14:00Z to 21:00Z in winter.
@@ -353,12 +329,11 @@ describe("fitsHours", () => {
     expect(fitsHours(at("2026-11-04T01:45:00Z"), input)).toBe(false);
     expect(fitsHours(at("2026-11-03T23:20:00Z"), { ...input, earliestStart: at("2026-11-03T23:30:00Z") })).toBe(false);
   });
-  it("refuses a time that touches what she is taken for, its break counted, and her time off", () => {
+  it("refuses a time that touches what she is taken for, its break counted", () => {
     const busy = [{ start: at("2026-11-03T23:55:00Z"), end: at("2026-11-04T00:30:00Z") }];
     // 23:20 to 23:50 with a break to 23:55 just fits; 23:25 does not.
     expect(fitsHours(at("2026-11-03T23:20:00Z"), { ...input, busy })).toBe(true);
     expect(fitsHours(at("2026-11-03T23:25:00Z"), { ...input, busy })).toBe(false);
-    expect(fitsHours(at("2026-11-03T23:20:00Z"), { ...input, timeOff: [{ start: at("2026-11-03T23:40:00Z"), end: at("2026-11-04T00:00:00Z") }] })).toBe(false);
   });
 });
 

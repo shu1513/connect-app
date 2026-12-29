@@ -11,7 +11,7 @@ import { queueNotice } from "@/lib/notifications/phone-notices";
 import { randomUUID } from "node:crypto";
 import { whyNoNewPayment } from "@/lib/disputes/paying";
 import { CARD_OWES, cardOwes, whyOwes } from "@/lib/payments/owing";
-import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import Stripe from "stripe";
 import { db, schema } from "@/db";
 import type { Booking, DayBlock, KeptTime } from "@/db/schema";
@@ -185,12 +185,6 @@ export type Offer = {
   weekly: Array<{ weekday: number; startMinute: number; endMinute: number; membersOnly: boolean }>;
   /** Every date she gave its own hours, which stand in place of the weekly ones on that date (plans/94; see slotInput). */
   dates: Array<OwnDay<DayBlock>>;
-  timeOff: Interval[];
-  /**
-   * Her latest time off that is already over, or null. For the rule for open times only (slotInput): inside hours
-   * that run for days, the times after it stay where they were while it lasted (plans/75-easier-to-use.md, part 2).
-   */
-  timeOffLastOver: Interval | null;
   /** "Available now", as the host set it. Whether it counts right now is isAvailableNow()'s call. */
   availableUntil: Date | null;
   availableSeenAt: Date | null;
@@ -224,16 +218,6 @@ export async function offerOf(hostId: string, reader: Pick<typeof db, "select"> 
   const asked = new Date();
   // She has hours when she has weekly hours, or a real block on a date from today on (plans/94). A date she is closed on, and a date that has passed, are no hours.
   if (lengths.length === 0 || (weekly.length === 0 && !hasBlockFrom(dates, todayIn(row.calendar.timeZone, asked)))) return null;
-  const timeOff = await reader
-    .select()
-    .from(schema.timeOff)
-    .where(and(eq(schema.timeOff.hostId, hostId), gt(schema.timeOff.endsAt, asked)));
-  const [lastOver] = await reader
-    .select()
-    .from(schema.timeOff)
-    .where(and(eq(schema.timeOff.hostId, hostId), lte(schema.timeOff.endsAt, asked)))
-    .orderBy(desc(schema.timeOff.endsAt))
-    .limit(1);
   const paid = row.profile.pricePer15Cents > 0;
   return {
     hostId,
@@ -253,8 +237,6 @@ export async function offerOf(hostId: string, reader: Pick<typeof db, "select"> 
     verifiedOnly: row.settings?.verifiedOnly ?? false,
     weekly: weekly.map((w) => ({ weekday: w.weekday, startMinute: w.startMinute, endMinute: w.endMinute, membersOnly: w.membersOnly })),
     dates,
-    timeOff: timeOff.map((t) => ({ start: t.startsAt, end: t.endsAt })),
-    timeOffLastOver: lastOver ? { start: lastOver.startsAt, end: lastOver.endsAt } : null,
     availableUntil: row.calendar.availableUntil,
     availableSeenAt: row.calendar.availableSeenAt,
     availablePeriod: row.calendar.availablePeriod,
@@ -540,7 +522,6 @@ export function slotInput(offer: Offer, busy: Interval[], lengthMinutes: number,
     weekly: stretchesFor(offer.weekly, as),
     // Every date stays in the list, also one with nothing for this person: it is closed for them, not "as usual".
     dates: ownDaysFor(offer.dates, as),
-    timeOff: offer.timeOffLastOver ? [offer.timeOffLastOver, ...offer.timeOff] : offer.timeOff,
     busy,
     lengthMinutes,
     breakMinutes: offer.breakMinutes,

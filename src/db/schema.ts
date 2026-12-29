@@ -1019,20 +1019,6 @@ export const weeklyHours = pgTable(
   (t) => [index("weekly_hours_host_idx").on(t.hostId)],
 );
 
-/** A stretch of time the host is not available. */
-export const timeOff = pgTable(
-  "time_off",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    hostId: text("host_id")
-      .notNull()
-      .references(() => user.id),
-    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
-    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
-  },
-  (t) => [index("time_off_host_idx").on(t.hostId)],
-);
-
 /** One block of hours on a date that has its own hours: minutes from midnight, the end at most 1440. */
 export type DayBlock = { startMinute: number; endMinute: number; membersOnly: boolean };
 
