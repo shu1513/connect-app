@@ -46,7 +46,7 @@ describe("handleProblem", () => {
     expect(handleProblem(handle)).not.toBeNull();
   });
 
-  it.each(["admin", "support", "ad_min", "sup_port", "connect", "creatorblvd", "creator_blvd", "creatorblvdapp", "official", "stripe", "signout", "sign_out", "search", "messages", "creators"])("blocks %s", (handle) => {
+  it.each(["admin", "support", "ad_min", "sup_port", "connect", "creatorblvd", "creator_blvd", "creatorblvdapp", "official", "stripe", "signout", "sign_out", "search", "messages", "creators", "creatorblvd_support", "official_creatorblvd", "creatorblvdteam", "trust_and_safety", "reset_password"])("blocks %s", (handle) => {
     expect(handleProblem(handle)?.message).toBe("That handle is not available.");
   });
 });

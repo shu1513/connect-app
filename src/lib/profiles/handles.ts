@@ -31,6 +31,7 @@ const BLOCKED = new Set(
     "followers", "following", "hosting", "identity", "language", "membership", "memberships", "message", "messages",
     "paused", "photo", "pictures", "posts", "proposals", "report", "rules", "search", "signout", "start",
     "suggestions", "tips", "unsubscribe",
+    "checkemail", "facecheck", "forgotpassword", "moderation", "resetpassword", "trustandsafety", "verification",
   ],
 );
 
@@ -63,7 +64,8 @@ export function handleProblem(handle: string): Refusal | null {
     return new Refusal(HOST_PROFILE_REFUSALS.handleLetters);
   }
   if (handleKey(handle).length < HANDLE_MIN) return new Refusal(HOST_PROFILE_REFUSALS.handleTooFew, { min: HANDLE_MIN });
-  if (BLOCKED.has(handleKey(handle))) return new Refusal(HOST_PROFILE_REFUSALS.handleTaken);
+  // Nor one that holds the app's own name anywhere ("creatorblvd_support", "official_creatorblvd"): it would pass for the site's own staff.
+  if (BLOCKED.has(handleKey(handle)) || handleKey(handle).includes(OWN_NAME)) return new Refusal(HOST_PROFILE_REFUSALS.handleTaken);
   return null;
 }
 
