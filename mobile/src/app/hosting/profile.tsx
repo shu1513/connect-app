@@ -362,8 +362,9 @@ export default function HostProfileScreen() {
                         checked={newCountry === one.value}
                         onChange={() => {
                           if (sending) return;
-                          // (A price typed for one country is not left standing under another country's money: plans/189.)
-                          if (one.value !== newCountry) setNewPrice("");
+                          // (A price typed for one country is not left standing under another country's money: plans/189.
+                          // Between two countries of one money, Belgium and Germany, it stays.)
+                          if (countryChange.price?.byCountry?.[one.value]?.label !== countryChange.price?.byCountry?.[newCountry]?.label) setNewPrice("");
                           setNewCountry(one.value);
                           setOpen(null);
                         }}

@@ -9,7 +9,7 @@ import { Refusal } from "@/lib/home/refusal";
 import { hostCountries } from "./countries";
 import { COUNTRY_REFUSALS } from "./country-refusals";
 import { HOST_PROFILE_REFUSALS } from "./host-profile-refusals";
-import { moneyAfter, movePriceField, newHostCurrencies, newPriceField, priceAfterMove, priceFieldOf } from "./price-currency";
+import { moveCountryNotes, moneyAfter, movePriceField, newHostCurrencies, newPriceField, priceAfterMove, priceFieldOf } from "./price-currency";
 
 /**
  * The money of a host's price follows her country (plans/182-a-hosts-own-currency.md, part 11): it is always one her
@@ -87,6 +87,17 @@ describe("the price a change of country writes", () => {
     expect(problemOf(priceAfterMove("US", "aud", 30.5))?.sentence).toBe(HOST_PROFILE_REFUSALS.priceWhole);
     // Her own top price from the founder was an amount in Australian dollars: everyone's holds for the new money.
     expect(problemOf(priceAfterMove("US", "aud", 100_001))?.message).toBe("Your price can be up to $1,000.00 per 15 minutes.");
+  });
+});
+
+describe("the note under a country in the two country forms follows the money her price will be in (plans/189)", () => {
+  const usd = { SE: "Sweden in US dollars", DE: "Germany in US dollars", HU: "Hungary in US dollars", JP: "Japan in US dollars", US: "" };
+  const own = { SE: "Sweden in kronor", DE: "Germany in euros" };
+  it("Marie, with a price in euros: Sweden in kronor, Germany in euros; Hungary and Japan, which have no money of their own here, in US dollars", () => {
+    expect(moveCountryNotes(usd, own, "eur")).toEqual({ SE: "Sweden in kronor", DE: "Germany in euros", HU: "Hungary in US dollars", JP: "Japan in US dollars", US: "" });
+  });
+  it("a host with a US-dollar price keeps US dollars wherever she goes, and reads the US-dollar notes", () => {
+    expect(moveCountryNotes(usd, own, "usd")).toEqual(usd);
   });
 });
 

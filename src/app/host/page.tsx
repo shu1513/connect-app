@@ -13,7 +13,7 @@ import { feeSaidIn } from "@/lib/payments/fee-said";
 import { getHostSettings, profileCountry, refreshPayoutsReady } from "@/lib/payments/hosts";
 import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { asPriceCurrency, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
-import { movePriceField, priceFieldOf } from "@/lib/profiles/price-currency";
+import { moveCountryNotes, movePriceField, priceFieldOf } from "@/lib/profiles/price-currency";
 import { PriceField } from "@/components/price-field";
 import { moneyText } from "@/lib/home/money";
 import { countryChoicesIn, HOME_COUNTRY, hostCountries } from "@/lib/profiles/countries";
@@ -213,8 +213,9 @@ export default async function HostPage(props: PageProps<"/host">) {
   const mayChangeCountry = countryWay.is === "at_once";
   // The six countries of plans/78 are on the lists unless the founder closed them (safety/switches.ts).
   const sixOpen = await sixCountriesOpen();
-  // Under a list of countries, once one is picked: its own fee (the six of plans/78) and the money she is paid in.
-  const countryNotes = fees.countryNotes(sixOpen);
+  // Under a list of countries, once one is picked: its own fee and the money she is paid in. For a host there
+  // already is: the note of the money her price will be in there (plans/189, `moveCountryNotes`).
+  const countryNotes = profile ? moveCountryNotes(fees.countryNotes(sixOpen), fees.countryNotesOwnMoney(), profile.priceCurrency) : fees.countryNotes(sixOpen);
   // A country that cannot be paid in the money of her price asks for her price in US dollars, in the two country
   // forms (plans/182, part 11). None for a price in US dollars.
   const movePrice = profile ? { ...movePriceField(hostCountries(sixOpen), profile.priceCurrency), labels: mine.priceLabels } : null;

@@ -64,6 +64,16 @@ export function moneyAfter(country: string, priceCurrency: string): PriceCurrenc
   return canBePaidIn(country, now) ? now : (ownCurrencyOf(country) ?? "usd");
 }
 
+/**
+ * The note under each country in the two country forms, for a host whose price is in this money (plans/189): the note
+ * of the money her price will be in there. Marie, with a price in euros, picks Sweden: her price will be in kronor, so
+ * she reads Sweden's fee in kronor, and nothing about an exchange. A host with a US-dollar price keeps US dollars
+ * wherever she goes, and reads each country's US-dollar note as before.
+ */
+export function moveCountryNotes(usd: Record<string, string>, own: Record<string, string>, priceCurrency: string): Record<string, string> {
+  return Object.fromEntries(Object.keys(usd).map((country) => [country, (moneyAfter(country, priceCurrency) !== "usd" && own[country]) || usd[country]]));
+}
+
 /** What a change of country writes over her price, in the step that writes the country: the price she typed, its money, and no top price of her own. */
 export type PriceAfterMove = { pricePer15Cents: number; priceCurrency: PriceCurrency; topPricePer15Cents: null };
 

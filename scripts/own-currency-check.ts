@@ -144,8 +144,10 @@ async function main() {
       const olda = await person("olda");
       const usda = await person("usda");
       await apply(olda, "AU");
-      await apply(usda, "AU", "usd");
-      check("from Australia with no money named (an app from before the plan), or with US dollars named (a page open since before the switch): US dollars, the money she saw", (await profileOf(olda)).priceCurrency === "usd" && (await profileOf(usda)).priceCurrency === "usd");
+      check("from Australia with no money named (an app from before the plan): US dollars, the money she saw", (await profileOf(olda)).priceCurrency === "usd");
+      // plans/189, the review's point: a form that names US dollars where the country's form shows another money is
+      // not taken (nobody chooses the money of a price); she is asked to type her price again.
+      check("from Australia with US dollars named: refused, and she is asked to type her price again", (await said(() => apply(usda, "AU", "usd"))) === HOST_PROFILE_REFUSALS.priceCurrencyOfCountry && !(await profileOf(usda)));
       check("Ned, who applied while the switch was closed, stays in US dollars: there is no way to change the money of a price", (await said(() => save(ned, 4000, "aud"))) === cannot && (await profileOf(ned)).priceCurrency === "usd" && priceFieldOf(await profileOf(ned)).currency === "usd");
 
       console.log("\n5. The money of Tom's price stays, and his price is his to change (part 4)");
