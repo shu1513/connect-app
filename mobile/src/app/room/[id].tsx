@@ -525,7 +525,11 @@ function OneRoom({ id }: { id: string }) {
     setPass(null);
     const answer = await ask<AppEnded>(`${path}/end-now`, { body: {} });
     endingNow.current = false;
-    if (answer.ok && isEnded(answer.data)) {
+    if (answer.ok && isEnded(answer.data) && !answer.data.ended) {
+      // The other person has never been in the room: nothing was ended. Out of the room, as after "Step out".
+      setEnding("no");
+      setLeft(true);
+    } else if (answer.ok && isEnded(answer.data)) {
       setEnding("no");
       // On to the three choices: now, or (if the person has gone to another screen meanwhile) when they are back on this one.
       setToEnded(true);

@@ -324,14 +324,19 @@ export function CallRoom(props: Props) {
   // goes to the call's page.
   const after = props.role === "customer" ? `/calls/${props.callId}/next` : `/calls/${props.callId}/results`;
   const [ending, setEnding] = useState<"no" | "busy" | "failed">("no");
+  /** The join check's word that the other person has been in this call's room before: "End call now, for both" is offered from the start. */
+  const [otherCame, setOtherCame] = useState(false);
   async function endNow() {
     setEnding("busy");
     setConnection(null);
-    const ok = await fetch(`/api/calls/${props.callId}/end-now`, { method: "POST" })
-      .then((r) => r.ok)
-      .catch(() => false);
+    const ended: string | null = await fetch(`/api/calls/${props.callId}/end-now`, { method: "POST" })
+      .then(async (r) => (r.ok ? String((await r.json()).ended) : null))
+      .catch(() => null);
+    // The other person has never been in the room: nothing was ended (src/lib/safety/calls.ts). This person is out
+    // of the room, as after "Step out", and the screen is back at "Join call".
+    if (ended === "nobody") setEnding("no");
     // On to what comes after a call (`after`): the stars, and "Report" and "Block" (plans/153-after-a-call-less-to-read.md).
-    if (ok) router.push(after);
+    else if (ended !== null) router.push(after);
     else setEnding("failed");
   }
 
@@ -502,6 +507,7 @@ export function CallRoom(props: Props) {
       followEnd(Date.parse(body.endsAt));
       setChoices(values);
       entered.current = true;
+      setOtherCame(body.otherCame === true);
       setConnection({ token: body.token, serverUrl: body.serverUrl });
     } catch {
       setNotice(W.notReached);
@@ -886,7 +892,7 @@ export function CallRoom(props: Props) {
           onError={(error) => setNotice(error.message)}
           style={{ height: "100%" }}
         >
-          <CallStage otherName={props.otherName} words={W} onEndNow={endNow} hangsUp={isPayAfter ? PAY_AFTER.goneSeconds : null} endsIn={lastMinute ? secondsLeft : null} />
+          <CallStage otherName={props.otherName} words={W} onEndNow={endNow} otherCame={otherCame} hangsUp={isPayAfter ? PAY_AFTER.goneSeconds : null} endsIn={lastMinute ? secondsLeft : null} />
           <QualityNotes callId={props.callId} serverNow={serverNow} />
         </LiveKitRoom>
       </div>

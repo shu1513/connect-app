@@ -45,7 +45,7 @@ export function isRoom(data: unknown): data is AppRoom {
  * over a locked connection (`wss://`). The app hands its camera and microphone to nothing else.
  */
 export function isPass(data: unknown, options: { plain?: boolean } = {}): data is AppPass {
-  return isThing(data) && isMoment(data.endsAt) && isMoment(data.serverNow) && isCheckPass(data, options);
+  return isThing(data) && isMoment(data.endsAt) && isMoment(data.serverNow) && typeof data.otherCame === "boolean" && isCheckPass(data, options);
 }
 
 /**
@@ -106,7 +106,8 @@ export function isMoreTimeAnswered(data: unknown): data is AppMoreTimeAnswered {
 }
 
 export function isEnded(data: unknown): data is AppEnded {
-  return isThing(data) && data.ended === true && typeof data.closed === "boolean";
+  // (`ended: false`: nothing was ended, because the other person has never been in the room.)
+  return isThing(data) && (data.ended === false || (data.ended === true && typeof data.closed === "boolean"));
 }
 
 /** Whether an answer really is the screen after "End call now": the lines, and the three choices with what each does. */

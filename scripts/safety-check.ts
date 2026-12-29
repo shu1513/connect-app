@@ -13,6 +13,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { and, eq, inArray, like, or } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
+import { cameEarly } from "./came-early";
 import { requireLocalDatabase } from "./local-only";
 import { totpCode } from "./totp";
 import { APP_NAME } from "../src/lib/home/app-name";
@@ -326,6 +327,7 @@ async function main() {
       await syncHold((await payment()).id, new Date());
       check("the money is held before the call", (await payment()).status === "held");
 
+      await cameEarly(call);
       const pressed = await endCallNow({ call, by: cust.id, now: new Date() });
       const [ended] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
       check("the call is marked as ended, by the customer, in his role", pressed.state === "ended" && pressed.byMe && ended.safetyEndedAt !== null && ended.safetyEndedBy === cust.id && ended.endedNowBy === "customer");

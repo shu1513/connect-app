@@ -404,3 +404,33 @@ leave members out while that switch is off.
   does the Host Agreement say so clearly enough, since elsewhere unused time is the host's?
 - The Payment Terms (10.6, 10.11) and the words a member agrees to do not say this rule yet.
   Is it enough that the member gets more than they were told, until the next version?
+
+## Changed on 29 December 2026: a customer cannot make her look absent
+
+Two ways a customer could make an honest host "miss" a call, found by the founder and by Astra, and closed:
+
+1. **He ended the call for both before she was in.** Closed at the button (`plans/51-end-call-now.md`, the
+   section of the same day): the call is ended for both only once she has been in the room. And in the judgement
+   (`judgeCall`, `customerEnded`): a call the customer ended for both in which she has no counted time counts
+   neither way.
+2. **He came in and then blocked her.** A block keeps both out of the room from then on, so she could not enter.
+   Now the block writes the call down at once as "judged, counts neither way" (`src/lib/safety/blocks.ts`): a call
+   between the two that is under way, that he booked, and that she has not come into. The round that judges her
+   calls passes it by, and unblocking her later changes nothing. A block while she is in the room marks nothing:
+   it puts nobody out, and the call is judged as any other.
+
+A host who ends the call herself, or who blocks her customer, gets no such help: a miss stays a miss.
+
+**Not built, and why.**
+
+- **A customer whose account is closed or paused while he sits in the room alone.** She cannot enter then
+  either. It needs him to close his own account, or staff to pause him, in those minutes; his coming calls are
+  cancelled by that step, and a cancelled call counts neither way. Left as it is.
+- **A face check that fails for a technical reason,** or waits for staff, keeps her out too. Plan 179 decided
+  that a last failed try counts as a miss; that decision is not touched here.
+- **A block is free for him here.** A block of a call still to come costs what cancelling costs (plan 143); a
+  block during a call she has not come into costs him nothing, because he pays for her time in the room and she
+  has none. She loses that call's pay and is not paused. The founder decides money; not asked yet.
+
+Checked by `scripts/missed-calls-check.ts`, journey 10. One older check of that script was out of date since plan
+176 (a host who cannot be paid yet can be asked for a time, so the pause for being away reaches her): put right.

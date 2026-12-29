@@ -29,6 +29,7 @@ import { say } from "../src/lib/home/say";
 import { BLOCK_WORDS } from "../src/lib/safety/block-words";
 import { REPORT_WORDS } from "../src/lib/safety/report-words";
 import { TERMS_VERSION } from "../src/lib/terms";
+import { cameEarly } from "./came-early";
 import { requireLocalDatabase } from "./local-only";
 import { APP_NAME } from "../src/lib/home/app-name";
 
@@ -288,7 +289,7 @@ async function main() {
       const entered = await step(id, "enter", cust.jar);
       const pass = entered.json as AppPass;
       const said = entered.status === 200 ? inside(pass.token) : {};
-      check("the customer of an open, free call gets a pass, and nothing else", entered.status === 200 && keys(pass) === "endsAt,serverNow,serverUrl,token" && /^wss:\/\//.test(pass.serverUrl) && pass.endsAt === open.call.endsAt.toISOString() && Math.abs(Date.parse(pass.serverNow) - Date.now()) < 60_000 && String(entered.headers["cache-control"]).includes("no-store"), `${entered.status} ${entered.text.slice(0, 120)}`);
+      check("the customer of an open, free call gets a pass, whether the host has been in the room, and nothing else", entered.status === 200 && keys(pass) === "endsAt,otherCame,serverNow,serverUrl,token" && pass.otherCame === false && /^wss:\/\//.test(pass.serverUrl) && pass.endsAt === open.call.endsAt.toISOString() && Math.abs(Date.parse(pass.serverNow) - Date.now()) < 60_000 && String(entered.headers["cache-control"]).includes("no-store"), `${entered.status} ${entered.text.slice(0, 120)}`);
       check("the pass is for this person, this room and no other, to join and nothing more", said.sub === cust.id && said.name === cust.name && said.video?.room === open.call.roomName && said.video?.roomJoin === true && said.video?.roomAdmin !== true && said.video?.roomRecord !== true && said.video?.roomCreate !== true, JSON.stringify(said.video));
       const hostPass = (await step(id, "enter", host.jar)).json as AppPass;
       check("the host enters under the name on her page", inside(hostPass.token).sub === host.id && inside(hostPass.token).name === hostName);
@@ -346,6 +347,14 @@ async function main() {
         await setSwitches({ appOldestVersion: floorBefore });
       }
       check("with the oldest allowed copy raised, entering asks for an update, but 'End call now' is still answered", raised[0] === "update_needed" && raised[1] === "This call has not started yet.", raised.join(" | "));
+      // Nobody else has been in the room yet: the press ends nothing, and the app is told so (src/lib/safety/calls.ts).
+      const alone = await step(id, "end-now", cust.jar);
+      check("with the host never in the room, the press ends nothing: the answer says so, and the call stays as it was", alone.status === 200 && keys(alone.json) === "ended" && (alone.json as { ended?: boolean }).ended === false && (await callRow(id)).safetyEndedAt === null, `${alone.status} ${alone.text.slice(0, 120)}`);
+      const passAlone = await step(id, "enter", cust.jar);
+      check("and the entry pass says the other person has not been in the room", passAlone.status === 200 && (passAlone.json as { otherCame?: boolean }).otherCame === false, `${passAlone.status} ${passAlone.text.slice(0, 120)}`);
+      await cameEarly(await callRow(id), "host");
+      const passCame = await step(id, "enter", cust.jar);
+      check("once she has been in it, the pass says so", passCame.status === 200 && (passCame.json as { otherCame?: boolean }).otherCame === true, `${passCame.status} ${passCame.text.slice(0, 120)}`);
       const ended = await step(id, "end-now", cust.jar);
       const row = await callRow(id);
       check("the customer ends the call for both: it is ended, and by whom and in which role is written down", ended.status === 200 && keys(ended.json) === "closed,ended" && (ended.json as { ended?: boolean }).ended === true && (ended.json as { closed?: boolean }).closed === true && row.safetyEndedAt !== null && row.safetyEndedBy === cust.id && (row.endedNowBy ?? "").startsWith("customer") && row.cancelledAt === null, `${ended.status} ${ended.text.slice(0, 120)}`);
@@ -403,11 +412,15 @@ async function main() {
       check("the host reads who ended it, by the customer's name", hostScreen?.lines[0] === END_WORDS.byOther(cust.name, true) && hostScreen.block.label === BLOCK_WORDS.label(cust.name));
       check("nobody signed in, a stranger and a browser get no such screen; nor is there one for a call that has not ended", refusal(await asApp(`/api/app/calls/${id}/ended`)) === "not_signed_in" && refusal(await asApp(`/api/app/calls/${id}/ended`, { jar: stranger.jar })) === "not_found" && refusal(await asBrowser(`/api/app/calls/${id}/ended`, { jar: cust.jar })) === "not_the_app" && refusal(await asApp(`/api/app/calls/${ahead.call.id}/ended`, { jar: cust.jar })) === "not_found");
       // The website's own button on another call, by the host: the same end.
+      const webAlone = await asBrowser(`/api/calls/${second.call.id}/end-now`, { jar: host.jar, body: {} });
+      check("the website's own button, with the customer never in the room: nothing is ended, and the answer says so", webAlone.status === 200 && (webAlone.json as { ended?: string } | null)?.ended === "nobody" && (await callRow(second.call.id)).safetyEndedAt === null, `${webAlone.status} ${webAlone.text.slice(0, 120)}`);
+      await cameEarly(await callRow(second.call.id), "customer");
       const web = await asBrowser(`/api/calls/${second.call.id}/end-now`, { jar: host.jar, body: {} });
       check("the website's own button does the same to a call", web.status === 200 && (await callRow(second.call.id)).safetyEndedBy === host.id && (await callRow(second.call.id)).endedNowBy === "host" && ((await live(second.call.id, cust.jar)).json as AppCallLive).safetyEnded === true);
       // A paused person can still end a call they are in.
       const third = await newCall(host.id, cust.id, { startsIn: 2 });
       await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, cust.id));
+      await cameEarly(await callRow(third.call.id));
       const byPaused = await step(third.call.id, "end-now", cust.jar);
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, cust.id));
       check("a paused person can still end a call they are in", byPaused.status === 200 && (await callRow(third.call.id)).safetyEndedBy === cust.id);

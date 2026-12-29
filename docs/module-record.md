@@ -27629,3 +27629,33 @@ it for all the countries." The plan is `plans/189-every-host-countrys-own-curren
   server's answers, not on a phone.
   CodeRabbit read the pull request on 29 December 2026 (07:31 UTC), after its limit had reset; the founder chose
   to wait for it. Its points are in the pull request.
+
+## "End call now" ends a call only once the other person has been in it; a block cannot make a host look absent (29 December 2026)
+
+The founder named the problem: "Making an honest host look absent. Bob joins at the start and presses 'End call
+now' before Alice is in. Twice, and Alice is paused as a host." It was true in the code: the room closed, she could
+not enter, the record said he was there and she was not, and he paid nothing.
+
+- **The founder's rule.** "It would only count against the user if the user is in the call"; "we shouldn't even
+  have the rating/report since we know that the other person was not there"; "maybe the 'End the call for both'
+  button shouldn't even appear if the other person is not in the room". And: nothing new on the screen during a
+  call, the controls stay out of sight as they are. The full text is in `plans/51-end-call-now.md` (the section of
+  this day) and `plans/99-host-misses-calls.md`.
+- **Astra's opinion before building** (GPT-6.3 Astra, medium, read-only). It confirmed the problem on the website
+  and in the apps, and that a person waiting alone already has "Step out. You can come back." It rejected a rule
+  of "he must have waited N minutes" (the shortest call is 5 minutes; and he could come late and press at once).
+  Its own fix was only in the judgement: a call the customer ended with zero host seconds counts neither way; its
+  weak point, which it named itself, is that a host who really was absent escapes the miss whenever her customer
+  presses the button. The founder's rule has no such weak point, because the room stays open. Astra's rule was
+  kept as a safety net behind it. It also found the second door: a customer who comes in and then blocks her.
+- **Built.** The choice under the red button is offered only once the other person has been in the room (website
+  and phone apps); the server ends nothing for a press alone, and the person is back at "Join call"; the entry
+  pass says whether the other person has been in the room before (`otherCame`); a block by the customer of a call
+  under way that she has not come into writes the call down as counting neither way; the judgement's safety net.
+  No table changed. No sentence was added or changed on any screen, so there is nothing to translate.
+- **My own choices** (in the plan): "has been in the room", not "is in it right now"; one second look at the video
+  service when the record says "never"; a press before the booked start with nobody else there now does nothing.
+- **Not built** (in the two plans, with why): anything for a copy of the app from before this change; a change to
+  the money rules; a customer whose account is closed or paused in those minutes; a face check that fails for a
+  technical reason.
+- **For the lawyer:** point 142 of `docs/for-the-lawyer.md`.

@@ -55,6 +55,9 @@ export type Judgement = "missed" | "came" | "neither";
  *   was not booked for a time; a check script's call and a call with no booking are nobody's.
  * - A cancelled call, and a record that is not complete, say nothing.
  * - She was in the room for any time, however late: she came.
+ * - The customer ended the call for both ("End call now") and she has no time in it: nothing. He closed the room
+ *   himself, so the record cannot say she would not have come. (The button ends a call only once she has been in
+ *   its room, src/lib/safety/calls.ts; this is for what is left: she was in it only before the booked start.)
  * - She was there for zero seconds and the other person was in the room: missed.
  * - Nobody came: nothing.
  */
@@ -66,12 +69,15 @@ export function judgeCall(call: {
   recordComplete: boolean;
   hostSeconds: number | null;
   customerSeconds: number | null;
+  /** The customer ended this call for both, with "End call now" (or the button before it). */
+  customerEnded?: boolean;
 }): Judgement {
   // Only a call that was booked for a time: a customer's accepted request or a member's booking. Not a call from
   // "Available now", not one a check script made ("admin"), and not a call with no booking at all.
   if (call.source === null || !BOOKED_SOURCES.includes(call.source) || call.cancelled) return "neither";
   if (!call.recordComplete || call.hostSeconds === null || call.customerSeconds === null) return "neither";
   if (call.hostSeconds > 0) return "came";
+  if (call.customerEnded) return "neither";
   return call.customerSeconds > 0 ? "missed" : "neither";
 }
 

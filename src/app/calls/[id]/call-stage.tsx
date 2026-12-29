@@ -70,6 +70,7 @@ export function CallStage({
   otherName,
   words,
   onEndNow,
+  otherCame,
   hangsUp,
   endsIn,
 }: {
@@ -78,6 +79,12 @@ export function CallStage({
   words: RoomWords;
   /** "End call now, for both": the call's page does it. */
   onEndNow: () => void;
+  /**
+   * The other person has been in this call's room before this person came in (the join check says so). "End call
+   * now, for both" is a choice under the red button only then, or once they have been seen here: a call the other
+   * person was never in cannot be ended for them (src/lib/safety/calls.ts), and the choice would only step out.
+   */
+  otherCame: boolean;
   /**
    * A call now (plans/151, part 4): the red button ends the call for both in one press, and when the other person
    * has left, the seconds until the call is over run down. The number: how long someone may be out of it.
@@ -461,16 +468,18 @@ export function CallStage({
               >
                 {words.stepOut}
               </button>
-              <button
-                type="button"
-                data-end
-                onClick={() => {
-                  setLeaveAt(null);
-                  onEndNow();
-                }}
-              >
-                {words.endForBoth}
-              </button>
+              {seen || otherCame ? (
+                <button
+                  type="button"
+                  data-end
+                  onClick={() => {
+                    setLeaveAt(null);
+                    onEndNow();
+                  }}
+                >
+                  {words.endForBoth}
+                </button>
+              ) : null}
             </div>
           ) : null}
         </div>

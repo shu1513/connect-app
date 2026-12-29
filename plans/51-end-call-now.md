@@ -686,3 +686,61 @@ charged, and the guard and its messages are gone. Everything else in this plan s
 The text above is left as the record of what was built on 26 and 27 November 2026. Where it
 speaks of a report lowering a charge, or of the guard, plan 57 is what holds now. A call that
 such a report did lower before the change keeps the amount it was given.
+
+## Changed on 29 December 2026: only a call the other person has been in is ended for both
+
+**What went wrong.** Bob books Alice. He comes in at the start and presses "End call now" 20 seconds later,
+before Alice is in. The room closes, Alice comes at 30 seconds and cannot get in. The record says Bob 20 seconds,
+Alice none, so the call counted as one she missed, and Bob paid nothing. Twice, and an honest host was paused
+(`plans/99-host-misses-calls.md`).
+
+**The founder's rule (29 December 2026).** The button to end the call for both is only there once the other
+person has been in the room: "it would only count against the user if the user is in the call"; "if 'ending the
+call for both' happened and the other person is not even there, we shouldn't even have the rating/report since
+we know that the other person was not there"; "maybe the 'End the call for both' button shouldn't even appear if
+the other person is not in the room". And about the screen: nothing new is shown during a call. The controls stay
+out of sight until someone moves the mouse, clicks or touches, as before; this is about one of the two choices
+under the red button.
+
+**What is built.**
+
+- **The choice.** Under the red button, "End call now, for both" is offered once the other person has been in
+  the room: seen there by this screen, or, for someone who comes in later, by the room's own record (the entry
+  pass says so, `otherCame`). Until then the one choice is "Step out. You can come back." Website
+  (`call-stage.tsx`) and phone apps (`mobile/src/room/in-call.tsx`).
+- **The lock behind it** (`src/lib/safety/calls.ts`). A press by someone the other person never joined ends
+  nothing and writes nothing. The room stays open for her; he is out of it himself, back at "Join call". So there
+  is no Report / Block / Neither screen and no rating from such a press: the call goes on. The server asks the
+  room's record from the moment the room opened; if that says "never", it asks the video service once who is in
+  the room now, because the record arrives a moment after the room itself knows.
+- **What then happens to the call.** Alice comes later: she gets in and counts as having come, and Bob pays for
+  her time in the room, as any customer who left does. Alice never comes: at the booked end it is an ordinary
+  missed call.
+- **The same the other way round:** a host alone in the room cannot end the call for a customer who has not come.
+- **A call now keeps its one press** (plans/151): it hangs up like a phone call, also before the other person is
+  in, and it never counts as a missed call.
+- **A safety net in the judgement** (`src/lib/missed-calls/rules.ts`): a call the customer ended for both in
+  which she has no counted time counts neither way. That is what is left after the lock: she was in the room only
+  before the booked start, he ended the call after it, and she could not come back.
+
+**My own choices, not the founder's.** "Has been in the room" and not "is in the room right now": Alice comes in,
+does something bad and leaves; Bob must still be able to end the call for both so that she cannot come back, and
+to report her. The second look at the video service. The safety net. That a press before the booked start with
+nobody else there now does nothing (before, it cost what cancelling at that moment cost; he can still cancel).
+
+**Not built, and why.**
+
+- **Nothing for a copy of the app from before this change** (the founder: "the app hasn't even launched"). The
+  lock on the server is not for that: it is what makes the rule true for someone who sends the press by hand.
+- **The money rules are as they were** (Astra and I agree). A customer who is charged for a host who never came
+  would be worse than a free exit; and the trick is no longer free, because the room stays open and her time in it
+  is charged.
+- **No sentence on the screen** saying why the second choice is not there.
+- **The legal texts are not changed.** The Community Rules say "On a call: press 'End call now'. The call ends
+  for both of you at once", which stays true of a call the other person is in. Point 142 of the lawyer's file asks.
+
+**How it is checked.** `scripts/end-now-check.ts`, part 1b (a press alone ends nothing, for a customer and for a
+host; once the other person has been in the room, also only before the start, it ends the call);
+`scripts/app-room-check.ts` (the apps' and the website's answer to a press alone, and the pass's `otherCame`);
+`scripts/missed-calls-check.ts`, journey 10. The other scripts that press the button write a short visit of both
+people before the start (`scripts/came-early.ts`): their calls have no room.

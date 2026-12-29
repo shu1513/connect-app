@@ -29,6 +29,7 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import { CARD_CONSENT_VERSION, HOST_AWAY, NOT_ANSWERED, TIME_TAKEN } from "../src/lib/booking/rules";
+import { cameEarly } from "./came-early";
 import { requireLocalDatabase } from "./local-only";
 import { endMoneyFor } from "../src/lib/call-page/end-words";
 import { APP_NAME } from "../src/lib/home/app-name";
@@ -60,6 +61,7 @@ async function main() {
   const { MISSED_CALLS_WORDS, pauseBox } = await import("../src/lib/missed-calls/words");
   const { writeMembershipReminders, membershipReminderProblem } = await import("../src/lib/notifications/membership-reminders");
   const { endCallNow } = await import("../src/lib/safety/calls");
+  const { block, unblock } = await import("../src/lib/safety/blocks");
   const { endedNowOf } = await import("../src/lib/payments/owed");
   type Call = import("../src/db/schema").Call;
 
@@ -273,6 +275,7 @@ async function main() {
     }
     if (!everything) return;
     const steps: Array<() => Promise<unknown>> = [
+      () => db.delete(schema.blocks).where(or(like(schema.blocks.blockerId, MINE), like(schema.blocks.blockedId, MINE))),
       () => db.delete(schema.adminActions).where(like(schema.adminActions.targetUserId, MINE)),
       () => db.delete(schema.weeklyHours).where(like(schema.weeklyHours.hostId, MINE)),
       () => db.delete(schema.hostCalendars).where(like(schema.hostCalendars.userId, MINE)),
@@ -637,7 +640,10 @@ async function main() {
     check("a host without hours, whom nobody can book anyway, is left alone", hours.length > 0 && (await awayRound(nel)) === 0 && (await P(nel)).callsPausedAt === null);
     await db.insert(schema.weeklyHours).values(hours);
     await db.update(schema.hostSettings).set({ payoutsReady: false }).where(eq(schema.hostSettings.userId, nel.id));
-    check("a host who charges and cannot be paid is left alone too", (await awayRound(nel)) === 0 && (await P(nel)).callsPausedAt === null);
+    // (Since plans/176, part 2, a host who cannot be paid yet can still be asked for a time. So this pause reaches her
+    // like any host; before that plan she was left alone, and this check still said so.)
+    check("a host who charges and cannot be paid yet can be asked for a time, so she is paused like any host", (await awayRound(nel)) === 1 && (await away(nel)) === "paused:away:host count:0 trial:false", await away(nel));
+    await db.update(schema.hostProfiles).set({ callsPausedAt: null, callsPauseLift: null, callsPauseReason: null }).where(eq(schema.hostProfiles.userId, nel.id));
     await db.update(schema.hostSettings).set({ payoutsReady: true }).where(eq(schema.hostSettings.userId, nel.id));
     // A hidden page: nobody can book her unless she has members, who still can.
     await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, nel.id));
@@ -703,6 +709,8 @@ async function main() {
       const startsAt = new Date(Math.floor((Date.now() + 3 * MIN) / 1000) * 1000);
       const [call] = await db.insert(schema.calls).values({ hostId: host.id, customerId: customer.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), roomName: `missedcalls-${randomUUID()}`, pricePer15Cents: 1000, freeCancelMinutes: 1440 }).returning();
       await db.insert(schema.bookings).values({ ...request(host, customer, startsAt), stage: "accepted", source: "customer", callId: call.id, cardConsentVersion: CARD_CONSENT_VERSION });
+      // (She was in the room a moment before: the button ends a call only once the other person has been in it.)
+      await cameEarly(call);
       await endCallNow({ call, by: customer.id, now: new Date() });
       const after = await callNow(call);
       return { free: after.endedNowFree, late: (await endedNowOf(after, new Date()))?.lateToCancel, money: endMoneyFor(after) };
@@ -788,6 +796,68 @@ async function main() {
     await round(ada);
     check("she misses that call: paused for missed calls, and only an admin lifts it", (await away(ada)) === "paused:missed:admin count:0 trial:false" && (await founderEmails(ada)) === (await db.select().from(schema.admins)).length, await away(ada));
     check("her own press is refused now", ((await refused(takeCallsAgain({ hostId: ada.id, by: "host", now: new Date() }))) ?? "").includes("Only"));
+  });
+
+  // ========================================================================
+  // (The founder, 29 December 2026. Before: a customer who came in at the start and pressed "End call now", or
+  // blocked her, before she was in the room made her look absent; twice, and she was paused.)
+  journey("A customer cannot make her look absent", async () => {
+    const hana = await newHost();
+    const dan = await person("customer");
+    const cory = await person("customer");
+    const endedBy = (call: Call, by: Person, afterSeconds: number) =>
+      db.update(schema.calls).set({ safetyEndedAt: new Date(call.startsAt.getTime() + afterSeconds * 1000), safetyEndedBy: by.id, endedNowBy: by.id === hana.id ? "host" : "customer", closedAt: new Date(call.startsAt.getTime() + (afterSeconds + 5) * 1000) }).where(eq(schema.calls.id, call.id));
+
+    // He ended the call for both 20 seconds in, and she has no time in it: the call says nothing about her.
+    const shutOut = await pastCall(hana, dan, { hoursAgo: 60, customer: [0, 20] });
+    await endedBy(shutOut, dan, 20);
+    await round(hana);
+    check('a call the customer ended with "End call now" before she was in it counts neither way', (await count(hana)) === "taking count:0 trial:false" && (await callNow(shutOut)).hostMissed === null && (await callNow(shutOut)).missCheckedAt !== null, await count(hana));
+    const again = await pastCall(hana, cory, { hoursAgo: 56, customer: [0, 20] });
+    await endedBy(again, cory, 20);
+    await round(hana);
+    check("a second such call does not pause her", (await count(hana)) === "taking count:0 trial:false" && (await offerOf(hana.id)) !== null, await count(hana));
+    // She was in it when he ended it: she came. She ended it herself, with him waiting and no time of her own: a miss as always.
+    const there = await pastCall(hana, dan, { hoursAgo: 52, host: [5, 20], customer: [0, 20] });
+    await endedBy(there, dan, 20);
+    const herOwn = await pastCall(hana, cory, { hoursAgo: 48, customer: [0, 600] });
+    await endedBy(herOwn, hana, 600);
+    await round(hana);
+    check("a call he ended while she was in it counts as came; one she ended herself without having been in it is missed", (await callNow(there)).hostMissed === false && (await callNow(herOwn)).hostMissed === true && (await count(hana)) === "taking count:1 trial:false", await count(hana));
+
+    // A call that is under way: he is in the room, she is not yet, and he blocks her. From then on she cannot enter.
+    const underWay = async (customer: Person, opts: { hostIn?: boolean } = {}) => {
+      const startsAt = new Date(Math.floor((Date.now() - 2 * MIN) / 1000) * 1000);
+      const endsAt = new Date(startsAt.getTime() + 30 * MIN);
+      const [call] = await db.insert(schema.calls).values({ hostId: hana.id, customerId: customer.id, startsAt, endsAt, roomName: `missedcalls-${randomUUID()}`, pricePer15Cents: 0 }).returning();
+      await db.insert(schema.bookings).values({ hostId: hana.id, customerId: customer.id, startsAt, endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", source: "customer", requestKey: randomUUID(), callId: call.id });
+      const joined = (id: string, offset: number) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type: "participant_joined", roomSessionId: `RM_${call.id.slice(0, 8)}`, participantIdentity: id, participantSessionId: `PA_${id.slice(-6)}_${randomUUID().slice(0, 6)}`, providerTime: new Date(startsAt.getTime() + offset * 1000), payload: "{}" });
+      await db.insert(schema.attendanceEvents).values(opts.hostIn ? [joined(customer.id, 0), joined(hana.id, 30)] : [joined(customer.id, 0)]);
+      return call;
+    };
+    /** The room's record as it stands once the call is over: everyone who was in it left at its end, and the room is closed. */
+    const over = async (call: Call) => {
+      const open = await db.select().from(schema.attendanceEvents).where(eq(schema.attendanceEvents.callId, call.id));
+      await db.insert(schema.attendanceEvents).values(open.map((event) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type: "participant_left", roomSessionId: event.roomSessionId, participantIdentity: event.participantIdentity, participantSessionId: event.participantSessionId, providerTime: call.endsAt, payload: "{}" })));
+      await db.update(schema.calls).set({ closedAt: new Date(call.endsAt.getTime() + 1000) }).where(eq(schema.calls.id, call.id));
+    };
+    const blocked = await underWay(dan);
+    await block({ blockerId: dan.id, blockedId: hana.id, now: new Date() });
+    const marked = await callNow(blocked);
+    check("he blocks her before she is in the room of a call under way: the call is written down at once as counting neither way", marked.missCheckedAt !== null && marked.hostMissed === null && marked.cancelledAt === null, `${marked.missCheckedAt} ${marked.hostMissed}`);
+    await over(blocked);
+    await round(hana, new Date(blocked.endsAt.getTime() + HOUR));
+    check("when the call is over, with his time in it and none of hers, it is still no miss; and unblocking her brings none back", (await callNow(blocked)).hostMissed === null && (await count(hana)) === "taking count:1 trial:false", await count(hana));
+    await unblock(dan.id, hana.id);
+    await round(hana, new Date(blocked.endsAt.getTime() + HOUR));
+    check("so the one miss she has is not made two, and she is not paused", (await callNow(blocked)).hostMissed === null && (await count(hana)) === "taking count:1 trial:false" && (await offerOf(hana.id)) !== null, await count(hana));
+    // She was in the room already when he blocked her: a block puts nobody out, and the call is judged as any other.
+    const inIt = await underWay(cory, { hostIn: true });
+    await block({ blockerId: cory.id, blockedId: hana.id, now: new Date() });
+    check("a block while she is in the room marks nothing", (await callNow(inIt)).missCheckedAt === null);
+    await over(inIt);
+    await round(hana, new Date(inIt.endsAt.getTime() + HOUR));
+    check("and that call counts as came", (await callNow(inIt)).hostMissed === false && (await count(hana)) === "taking count:0 trial:false", await count(hana));
   });
 
   if (only && (only.length === 0 || only.some((n) => !Number.isInteger(n) || n < 1 || n > journeys.length))) throw new Error(`--only takes journey numbers from 1 to ${journeys.length}.`);

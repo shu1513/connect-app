@@ -17,6 +17,7 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { and, eq, gt, inArray, isNull, like, or, sql } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
+import { cameEarly } from "./came-early";
 import { requireLocalDatabase } from "./local-only";
 import { refusalWhileDisputed, whileDisputed } from "./stopped-customer";
 import { APP_NAME } from "../src/lib/home/app-name";
@@ -370,6 +371,7 @@ async function main() {
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, cust.id));
 
       const stoppedAt = await beforeEnd(callId, 50);
+      await cameEarly(await callOf(callId));
       await endCallNow({ call: await callOf(callId), by: cust.id, now: stoppedAt });
       check("the call is ended with \"End call now\" while the request waits", (await callOf(callId)).safetyEndedAt !== null && ((await callOf(callId)).endedNowBy ?? "").startsWith("customer"));
       check("the request can no longer be accepted", await refusedWith(answer(asked.extensionId, callId, fred, true, 40), "ended"));
@@ -724,6 +726,7 @@ async function main() {
       const { callId } = await instantCall(hana, cust, slot(18), 2000);
       const asked = await ask(callId, cust, 10, 80);
       const stoppedAt = await beforeEnd(callId, 60);
+      await cameEarly(await callOf(callId));
       await endCallNow({ call: await callOf(callId), by: cust.id, now: stoppedAt });
       const own = async () => (await ownPaymentOf(callId))!;
       check("ended while a request waits: no payment of the call goes to the founder's review", !(await own()).needsReview && !(await paymentOfExtension(asked.extensionId)).needsReview && (await callOf(callId)).endedNowBy === "customer");
@@ -740,6 +743,7 @@ async function main() {
       const longer = await callOf(second.callId);
       // Ended by the host 6 minutes into the 10 added minutes.
       const stop = new Date(longer.endsAt.getTime() - 4 * MINUTE);
+      await cameEarly(longer);
       await endCallNow({ call: longer, by: hana.id, now: stop });
       const stopped = await callOf(second.callId);
       const ownTwo = async () => (await ownPaymentOf(second.callId))!;

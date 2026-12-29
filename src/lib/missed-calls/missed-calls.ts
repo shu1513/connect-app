@@ -267,6 +267,8 @@ async function judge(callId: string, hostId: string, now: Date): Promise<"done" 
       recordComplete: attendance.result.status === "complete",
       hostSeconds: attendance.result.totals?.hostSeconds ?? null,
       customerSeconds: attendance.result.totals?.customerSeconds ?? null,
+      // (By who pressed, which a call ended with the earlier button has too.)
+      customerEnded: call.safetyEndedAt !== null && call.safetyEndedBy === call.customerId,
     });
     const written = () => tx.update(calls).set({ missCheckedAt: at, hostMissed: judgement === "missed" ? true : judgement === "came" ? false : null }).where(eq(calls.id, call.id));
     if (judgement === "neither") return (await written(), "done" as const);

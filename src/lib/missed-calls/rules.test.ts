@@ -17,6 +17,13 @@ describe("judging one call (plans/99)", () => {
     expect(judgeCall({ ...booked, hostSeconds: 30, customerSeconds: 0 })).toBe("came");
   });
 
+  it("the customer ended the call for both and she has no time in it: neither way; she was in it: she came", () => {
+    expect(judgeCall({ ...booked, customerSeconds: 20, customerEnded: true })).toBe("neither");
+    expect(judgeCall({ ...booked, hostSeconds: 5, customerEnded: true })).toBe("came");
+    // Not ended by him (it ran to its end, or she ended it herself): a miss as always.
+    expect(judgeCall({ ...booked, customerEnded: false })).toBe("missed");
+  });
+
   it("a call both missed counts neither way", () => {
     expect(judgeCall({ ...booked, customerSeconds: 0 })).toBe("neither");
   });
