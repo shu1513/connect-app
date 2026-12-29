@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { handleKey, handleProblem, HANDLE_MAX, suggestedHandle, tidyHandle } from "./handles";
+import { handleKey, handleProblem, handleShapeProblem, HANDLE_MAX, suggestedHandle, tidyHandle } from "./handles";
 
 describe("tidyHandle", () => {
   it("removes spaces, a leading @ and capital letters", () => {
@@ -48,6 +48,18 @@ describe("handleProblem", () => {
 
   it.each(["admin", "support", "ad_min", "sup_port", "connect", "creatorblvd", "creator_blvd", "creatorblvdapp", "official", "stripe", "signout", "sign_out", "search", "messages", "creators", "creatorblvd_support", "official_creatorblvd", "creatorblvdteam", "trust_and_safety", "reset_password"])("blocks %s", (handle) => {
     expect(handleProblem(handle)?.message).toBe("That handle is not available.");
+  });
+});
+
+describe("handleShapeProblem: what an address is checked with before a host is looked up", () => {
+  it("lets a blocked name through, so a host who took it before it was blocked keeps her page", () => {
+    for (const name of ["search", "signout", "creatorblvd_support"]) {
+      expect(handleShapeProblem(name)).toBeNull();
+      expect(handleProblem(name)).not.toBeNull();
+    }
+  });
+  it("refuses what could never be a handle", () => {
+    for (const name of ["..", "../admin", "a.b", "Jane", "ab", "jane__doe", "%2e%2e"]) expect(handleShapeProblem(name)).not.toBeNull();
   });
 });
 

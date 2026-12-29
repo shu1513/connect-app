@@ -1,6 +1,6 @@
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import type { AppNowRowHidden } from "@/lib/app-door/types";
-import { handleProblem, tidyHandle } from "@/lib/profiles/handles";
+import { handleShapeProblem, tidyHandle } from "@/lib/profiles/handles";
 import { hideAvailableNow } from "@/lib/waits/waits";
 import { words } from "@/words/areas";
 
@@ -18,7 +18,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   if (asked instanceof Response) return asked;
   const handle = tidyHandle((await ctx.params).handle);
   try {
-    if (!handleProblem(handle)) await hideAvailableNow(asked.person!.id, handle);
+    if (!handleShapeProblem(handle)) await hideAvailableNow(asked.person!.id, handle);
   } catch (error) {
     console.error(`[time waits] could not put the row away from the app (${error instanceof Error ? error.name : "unknown error"})`);
     return refuse("not_valid", words(asked.language, "notify").wentWrong, undefined, asked.language);

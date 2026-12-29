@@ -12,7 +12,7 @@ import { and, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { YOUTUBE_CHANNEL, YOUTUBE_VIDEO } from "@/lib/posts/rules";
 import { askNetwork } from "@/lib/profiles/bio-check";
-import { handleProblem, tidyHandle } from "@/lib/profiles/handles";
+import { handleShapeProblem, tidyHandle } from "@/lib/profiles/handles";
 import { lockedProfile } from "@/lib/profiles/profiles";
 import { youtubeKey } from "@/lib/profiles/youtube-photo";
 import { recordAdminAction } from "@/lib/safety/audit";
@@ -183,7 +183,7 @@ export async function introVideoOf(hostUserId: string): Promise<string | null> {
 /** The same, asked by her handle: for the address that hands on the video's picture. */
 export async function introVideoByHandle(typedHandle: string): Promise<string | null> {
   const handle = tidyHandle(typedHandle);
-  if (handleProblem(handle)) return null;
+  if (handleShapeProblem(handle)) return null;
   const [row] = await db.select({ userId: profiles.userId }).from(profiles).where(eq(profiles.handle, handle));
   return row ? introVideoOf(row.userId) : null;
 }
