@@ -142,9 +142,10 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     faceCheckOff: row?.faceCheckOff ?? false,
     // The six countries are open unless the founder closed them: no row yet means open, like the column's own default.
     sixCountriesOff: row?.sixCountriesOff ?? false,
-    // A price in the host's own money is closed until the founder opens it: no row yet means off, like the column's own default.
-    // ("named" could be stored before 28 December 2026: nobody is named for it any more, so it reads as off.)
-    ownCurrency: asPosition(row?.ownCurrency) === "everyone" ? "everyone" : "off",
+    // A price in the host's own money is open unless the founder closed it (his decision of 28 December 2026: "on by
+    // default"): no row yet means open, like the column's own default. Anything stored that is not "everyone" reads
+    // as off ("named" could be stored before that day: nobody is named for it any more).
+    ownCurrency: !row || asPosition(row.ownCurrency) === "everyone" ? "everyone" : "off",
     ownCurrencyHosts: (row?.ownCurrencyHosts ?? "").split(",").filter(Boolean),
     tipCardFee: row?.tipCardFee ?? false,
     // Posts from YouTube are on unless the founder unticked it: no row yet means "youtube", like the column's own default.
@@ -217,7 +218,8 @@ export async function sixCountriesOpen(reader: Pick<typeof db, "select"> = db): 
 }
 
 /**
- * Is a price in a host's own money open (plans/182-a-hosts-own-currency.md)? Only "everyone" opens it: someone who
+ * Is a price in a host's own money open (plans/182-a-hosts-own-currency.md)? It is unless the founder closed it
+ * (open from the start since 28 December 2026). Only "everyone" opens it: someone who
  * applies from a country with a money of its own then gets that money for her price, by itself (the founder, 28
  * December 2026: "do native currency only", no choice and no button). Read in the step that saves her price as
  * well as by the page that draws the field.
