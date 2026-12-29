@@ -230,6 +230,8 @@ describe("the fee Stripe is told to give Connect at a taking in the host's name"
   it("the smallest amount Stripe pays to a bank: a whole pound in Gibraltar, a whole dollar in Singapore, one unit elsewhere", () => {
     expect(smallestPayoutOf("GI")).toBe(100);
     expect(smallestPayoutOf("SG")).toBe(100);
+    // Every other country, from Stripe's list of 28 December 2026 (plans/188).
+    expect([smallestPayoutOf("BE"), smallestPayoutOf("GB"), smallestPayoutOf("CH"), smallestPayoutOf("PL"), smallestPayoutOf("SE"), smallestPayoutOf("CZ"), smallestPayoutOf("HU"), smallestPayoutOf("CA")]).toEqual([100, 100, 500, 500, 2000, 3000, 36_000, 1]);
     for (const country of ["AU", "NZ", "JP", "HK"]) expect(smallestPayoutOf(country)).toBe(1);
   });
 

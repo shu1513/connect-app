@@ -8,6 +8,7 @@ import {
   bankAmountOf,
   bookedTotalCents,
   minChargeOf,
+  worthIn,
   collectionAmounts,
   DEFAULT_FEE_TERMS,
   HIGHEST_TOP_PRICE_PER_15_CENTS,
@@ -390,6 +391,11 @@ describe("a price in a money of its own (plans/182, part 1)", () => {
       const limits = priceLimitsOf(money);
       expect(limits.minPricePer15Cents, money).toBeGreaterThanOrEqual(limits.minChargeCents);
       expect(limits.highestTopPricePer15Cents, money).toBeGreaterThanOrEqual(limits.maxPricePer15Cents);
+      // The longest call at the highest price anyone can have is an amount Stripe can charge.
+      expect(limits.highestTopPricePer15Cents * (MAX_LENGTH_MINUTES / 15), money).toBeLessThanOrEqual(limits.stripeMaxChargeCents);
+      // The lowest and the highest price are $1 and $1,000 in the money's round worth (`worthIn`).
+      expect(limits.minPricePer15Cents, money).toBe(worthIn(100, money));
+      expect(limits.maxPricePer15Cents, money).toBe(worthIn(100_000, money));
     }
     // A bank is paid forints only whole; every other money in full.
     expect(bankAmountOf(3_751_238, "huf")).toBe(3_751_200);

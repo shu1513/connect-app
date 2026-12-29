@@ -3,8 +3,8 @@ import { CONTRIBUTION } from "@/lib/contributions/rules";
 import { TIP, TIP_FEE_TERMS } from "@/lib/contributions/tip-rules";
 import { moneyText } from "@/lib/format";
 import { CONNECT_PART_BPS } from "@/lib/payments/fee-parts";
-import { exactTipTermsFor, HOST_WAY_COUNTRIES, hostWayFeeCents, hostWayTipTerms, ownCurrencyOf, paymentTermsFor } from "@/lib/payments/pay-way";
-import { collectionChargeOf, priceLimitsOf } from "@/lib/payments/pricing";
+import { exactTipTermsFor, feeTermsOnCard, HOST_WAY_COUNTRIES, hostWayFeeCents, hostWayTipTerms, ownCurrencyOf, paymentTermsFor } from "@/lib/payments/pay-way";
+import { collectionChargeOf, priceLimitsOf, worthIn, splitCharge } from "@/lib/payments/pricing";
 import { ID_CHECK_TERMS } from "@/lib/safety/identity-words";
 import { parse } from "./parse";
 import { agreementsToAccept, blanksIn, comingVersion, comingVersions, currentVersion, DOCUMENT_NAMES, DOCUMENTS, findVersion, generalStamp, linkFor, registryProblems, TEXTS, textOf, versionHref, versionsOf, type DocumentVersion } from "./registry";
@@ -75,7 +75,7 @@ describe("the list of legal documents", () => {
   // currency: the first paragraph of section 21.8b.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the payout fee", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-29");
+    expect(newest.version).toBe("2026-12-30");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the payout fee of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -404,11 +404,13 @@ describe("which version is in effect", () => {
     // (And the Terms of Service one of 26 December 2026: plans/179, part 3, section 9.3a.)
     expect(generalStamp(at("2026-12-27T23:59:59Z"))).toBe("terms-of-service@2026-12-26|payment-terms@2026-12-25|community-rules@2026-12-23");
     // (And the Payment Terms one of 28 December 2026: plans/182, part 14, a price in the host's own currency.)
-    const last = generalStamp(at("2026-12-28T00:00:00Z"));
-    expect(last).toBe("terms-of-service@2026-12-26|payment-terms@2026-12-28|community-rules@2026-12-23");
+    expect(generalStamp(at("2026-12-28T00:00:00Z"))).toBe("terms-of-service@2026-12-26|payment-terms@2026-12-28|community-rules@2026-12-23");
+    // (And the Payment Terms one of 30 December 2026: plans/188, every host country's own currency.)
+    const last = generalStamp(at("2026-12-30T00:00:00Z"));
+    expect(last).toBe("terms-of-service@2026-12-26|payment-terms@2026-12-30|community-rules@2026-12-23");
     withExtra(extra({}), () => {
       expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(last);
-      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-28|community-rules@2026-12-23");
+      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-30|community-rules@2026-12-23");
     });
     // A new Host Agreement sends nobody back to the welcome step.
     DOCUMENTS["host-agreement"].versions.push(extra({}));
@@ -644,7 +646,7 @@ describe("which version is in effect", () => {
 
   it("the newest Payment Terms and Host Agreement say that a tip's payment fee comes out of the tip (plans/117)", () => {
     const terms = textOf("payment-terms", DOCUMENTS["payment-terms"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
-    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-28");
+    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-30");
     expect(terms).toContain("You pay the tip you choose, and nothing is added on top.");
     expect(terms).toContain("at 2.9% plus 30 cents the host receives US $4.55 of a US $5.00 tip");
     const host = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
@@ -815,8 +817,7 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
   const flat = (name: keyof typeof BEFORE, version = "2026-12-28") => textOf(name, version)!.replace(/\s+/g, " ");
   const aud = (cents: number) => moneyText(cents, "aud");
 
-  it("both are drafts added and in effect that day, and say what changed (the Payment Terms' is still the newest)", () => {
-    expect(versionsOf("payment-terms").at(-1)!.version).toBe("2026-12-28");
+  it("both are drafts added and in effect that day, and say what changed", () => {
     for (const name of ["payment-terms", "host-agreement"] as const) {
       const one = versionsOf(name).find((version) => version.version === "2026-12-28");
       expect(one, name).toMatchObject({ version: "2026-12-28", effectiveFrom: "2026-12-28", addedOn: "2026-12-28", draft: true });
@@ -874,7 +875,8 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
     expect(flat("payment-terms")).toContain("Today that currency can only be the Australian dollar, for a host in Australia, and only where we have switched this on for that host; we are not obliged to offer it.");
     expect(flat("host-agreement")).toContain("Today that currency can only be the Australian dollar, for a host in Australia, and only where we have switched this on for you; we are not obliged to offer it.");
     expect(ownCurrencyOf("AU")).toBe("aud");
-    expect(HOST_WAY_COUNTRIES.filter((country) => ownCurrencyOf(country) !== null)).toEqual(["AU"]);
+    // (That was the whole list then. Since plans/188 every country but Japan has its own: the drafts of 30 December.)
+    expect(HOST_WAY_COUNTRIES.filter((country) => ownCurrencyOf(country) === null)).toEqual(["JP"]);
   });
 
   it("every Australian-dollar figure in them is the code's own", () => {
@@ -958,12 +960,12 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
 describe("the Host Agreement of 29 December 2026: a host does not choose the currency of her prices", () => {
   const flat = (version: string) => textOf("host-agreement", version)!.replace(/\s+/g, " ");
 
-  it("is the newest, a draft added and in effect that day, and says what changed", () => {
-    const newest = versionsOf("host-agreement").at(-1)!;
-    expect(newest).toMatchObject({ version: "2026-12-29", effectiveFrom: "2026-12-29", addedOn: "2026-12-29", draft: true });
-    expect(newest.summary).toContain("Section 21.8b: you do not choose the currency of your prices.");
-    // The Payment Terms needed no new words: they never promised a host a choice.
-    expect(versionsOf("payment-terms").at(-1)!.version).toBe("2026-12-28");
+  it("is a draft added and in effect that day, and says what changed", () => {
+    const one = versionsOf("host-agreement").find((version) => version.version === "2026-12-29")!;
+    expect(one).toMatchObject({ version: "2026-12-29", effectiveFrom: "2026-12-29", addedOn: "2026-12-29", draft: true });
+    expect(one.summary).toContain("Section 21.8b: you do not choose the currency of your prices.");
+    // The Payment Terms needed no new words that day: they never promised a host a choice.
+    expect(versionsOf("payment-terms").some((version) => version.version === "2026-12-29")).toBe(false);
   });
 
   it("section 21.8b: her country's currency where it was open when she made her profile, US dollars otherwise, and no way to change it", () => {
@@ -988,5 +990,87 @@ describe("the Host Agreement of 29 December 2026: a host does not choose the cur
     expect(now.slice(now.indexOf(added[0]) + added.length)).toEqual(old.slice(old.indexOf(gone[0]) + gone.length));
     const numbers = [...textOf("host-agreement", "2026-12-29")!.matchAll(/^(?:\*\*)?(\d+a?\.\d+[a-z]?) \*\*/gm)].map((found) => found[1]);
     expect(numbers.filter((one, i) => numbers.indexOf(one) !== i)).toEqual([]);
+  });
+});
+
+// plans/188-every-host-countrys-own-currency.md (the founder, 28 December 2026: "build it for all the countries"):
+// every host outside the United States is paid in her own name and in her own country's currency. The drafts
+// before named six countries and the Australian dollar only, and were online, so the new words are new versions.
+describe("the versions of 30 December 2026: every host country's own currency (plans/188)", () => {
+  const flat = (name: "payment-terms" | "host-agreement", version = "2026-12-30") => textOf(name, version)!.replace(/\s+/g, " ");
+  const OWN = HOST_WAY_COUNTRIES.filter((country) => ownCurrencyOf(country) !== null);
+
+  it("both are the newest, drafts added and in effect that day, and say what changed", () => {
+    for (const name of ["payment-terms", "host-agreement"] as const) {
+      expect(versionsOf(name).at(-1), name).toMatchObject({ version: "2026-12-30", effectiveFrom: "2026-12-30", addedOn: "2026-12-30", draft: true });
+    }
+    expect(versionsOf("host-agreement").at(-1)!.summary).toContain("Section 21 is now for every host outside the United States, not for six countries only");
+    expect(versionsOf("payment-terms").at(-1)!.summary).toContain("except the Japanese yen");
+  });
+
+  it("section 21 is for every host outside the United States, and no passage names the six countries any more", () => {
+    const now = flat("host-agreement");
+    expect(now).toContain("## 21. Hosts outside the United States");
+    expect(now).toContain("This section applies to you while the country on your profile is any country other than the United States.");
+    expect(now).toContain("- **If you are based outside the United States,** the customer's card is charged in your own name,");
+    expect(now).toContain("Today we have opened it for every country of this section except Japan; we are not obliged to keep it open, and we may close it again for hosts who start later.");
+    for (const gone of ["six countries", "Australia, Gibraltar, Hong Kong, Japan, New Zealand or Singapore", "can only be the Australian dollar", "also into Australia"]) expect(now, gone).not.toContain(gone);
+    const terms = flat("payment-terms");
+    expect(terms).toContain("1.1a **What your card statement shows.** For a host in the United States the payment is made in Connect's name,");
+    expect(terms).toContain("For a host in any other country the payment is made in the host's own name,");
+    expect(terms).toContain("Today that can be the currency of every country where a host can be based, except the Japanese yen, and only where we have switched this on for that host; we are not obliged to offer it.");
+    for (const gone of ["For most hosts", "can only be the Australian dollar", "today Australia, Gibraltar"]) expect(terms, gone).not.toContain(gone);
+    // The drafts before keep their words: a shown version is never edited.
+    expect(flat("host-agreement", "2026-12-29")).toContain("## 21. Hosts in Australia, Gibraltar, Hong Kong, Japan, New Zealand and Singapore");
+    expect(flat("payment-terms", "2026-12-28")).toContain("For most hosts the payment is made in Connect's name,");
+  });
+
+  it("every figure the Host Agreement names for a country's own currency is the code's own", () => {
+    const now = flat("host-agreement");
+    const percent = (bps: number) => `${bps / 100}%`;
+    // A payment in euros with a card from the Area, and in Australian dollars with an Australian card: what she receives.
+    const onHomeCard = (country: string) => feeTermsOnCard({ ...paymentTermsFor(country, ownCurrencyOf(country)!), cardCountry: country, currency: ownCurrencyOf(country)! });
+    expect(8000 - splitCharge(8000, onHomeCard("BE").terms, onHomeCard("BE").foreignCard).feeCents).toBe(7695);
+    expect(8000 - splitCharge(8000, onHomeCard("AU").terms, onHomeCard("AU").foreignCard).feeCents).toBe(7678);
+    expect(now).toContain("of A$80.00 you receive A$76.78, and of 80.00 euros you receive 76.95 euros.");
+    // Each country's rate for a card from home and from elsewhere stands in the list of section 21.8b, less our own 2%.
+    const list = now.slice(now.indexOf("21.8b **Where your prices are in your own currency.**"), now.indexOf("**Tips.** A tip is in the currency of the call it is for."));
+    for (const country of OWN) {
+      const terms = paymentTermsFor(country, ownCurrencyOf(country)!);
+      expect(list, country).toContain(`${percent(terms.feePercentBps - 200)} `);
+      expect(list, country).toContain(`${percent(terms.feePercentBps - 200 + terms.feeForeignCardBps)} `);
+      if (terms.feeNearCardBps != null) expect(list, country).toContain(`${percent(terms.feePercentBps - 200 + terms.feeNearCardBps)} `);
+    }
+    // The payout fee's fixed amount, the smallest charge, and the round amounts of each currency.
+    const fixed: Record<string, number> = { aud: 25, cad: 25, nzd: 25, sgd: 50, hkd: 500, eur: 10, gbp: 10, chf: 55, czk: 800, dkk: 500, nok: 500, sek: 500, huf: 10_000, pln: 135, ron: 150 };
+    const smallest: Record<string, number> = { aud: 50, cad: 50, nzd: 50, sgd: 50, eur: 50, chf: 50, gbp: 30, hkd: 400, pln: 200, ron: 200, dkk: 250, nok: 300, sek: 300, czk: 1500, huf: 17_500 };
+    const moneys = [...new Set(OWN.map((country) => ownCurrencyOf(country)!))].sort();
+    expect(moneys).toEqual(Object.keys(fixed).sort());
+    for (const money of moneys) {
+      expect(priceLimitsOf(money).payoutFeeCents, money).toBe(fixed[money]);
+      expect(priceLimitsOf(money).minChargeCents, money).toBe(smallest[money]);
+    }
+    expect(now).toContain("The fixed amount is A$0.25, C$0.25, NZ$0.25, S$0.50, HK$5.00, 0.10 euros, 10 pence, 0.55 Swiss francs, 8 Czech koruna, 5 Danish, Norwegian or Swedish kronor, 100 forints, 1.35 zloty or 1.50 lei");
+    expect(now).toContain("A$0.50, C$0.50, NZ$0.50, S$0.50, 0.50 euros, 0.50 Swiss francs, 30 pence, HK$4.00, 2.00 zloty, 2.00 lei, 2.50 Danish kroner, 3.00 Norwegian or Swedish kronor, 15 Czech koruna and 175 forints.");
+    // "5 times that number in zloty and lei; 10 times in kronor and Hong Kong dollars; 40,000 and 25,000 koruna; 400,000 forints each."
+    for (const money of ["aud", "cad", "nzd", "sgd", "eur", "gbp", "chf"] as const) expect([priceLimitsOf(money).highestTopPricePer15Cents, worthIn(100_000, money)], money).toEqual([250_000, 100_000]);
+    for (const money of ["pln", "ron"] as const) expect([priceLimitsOf(money).highestTopPricePer15Cents, worthIn(100_000, money)], money).toEqual([1_250_000, 500_000]);
+    for (const money of ["dkk", "nok", "sek", "hkd"] as const) expect([priceLimitsOf(money).highestTopPricePer15Cents, worthIn(100_000, money)], money).toEqual([2_500_000, 1_000_000]);
+    expect([priceLimitsOf("czk").highestTopPricePer15Cents, worthIn(100_000, "czk")]).toEqual([4_000_000, 2_500_000]);
+    expect([priceLimitsOf("huf").highestTopPricePer15Cents, worthIn(100_000, "huf")]).toEqual([40_000_000, 40_000_000]);
+  });
+
+  it("the Payment Terms give a tip's amounts for every currency as the code has them", () => {
+    const terms = flat("payment-terms");
+    expect(terms).toContain("A tip (section 11.5) is from 2 to 500, and is confirmed once more from 100, in Australian, Canadian, New Zealand and Singapore dollars, euros, pounds and Swiss francs.");
+    expect(terms).toContain("5 times as large in zloty and lei, 10 times as large in Danish, Norwegian and Swedish kronor and in Hong Kong dollars, 25 times as large in Czech koruna and 400 times as large in forints.");
+    expect([worthIn(200, "eur"), worthIn(200, "pln"), worthIn(200, "sek"), worthIn(200, "hkd"), worthIn(200, "czk"), worthIn(200, "huf")]).toEqual([200, 1000, 2000, 2000, 5000, 80_000]);
+  });
+
+  it("no clause number stands twice in either", () => {
+    for (const name of ["payment-terms", "host-agreement"] as const) {
+      const numbers = [...textOf(name, "2026-12-30")!.matchAll(/^(?:\*\*)?(\d+a?\.\d+[a-z]?) \*\*/gm)].map((found) => found[1]);
+      expect(numbers.filter((one, i) => numbers.indexOf(one) !== i), name).toEqual([]);
+    }
   });
 });

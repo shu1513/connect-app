@@ -149,10 +149,26 @@ function ratesOf(hostCountry: string, currency: PriceCurrency): { homeBps: numbe
 
 /**
  * The smallest amount Stripe pays to a bank in a host-way country, in the smallest unit of that country's money
- * (Stripe's page "Minimum payout amounts per country", read on 4 December 2026): 1 pound in Gibraltar, 1 Singapore
- * dollar in Singapore, and one unit (a cent, a yen) in the other four.
+ * (Stripe's page "Minimum payout amounts per country", docs.stripe.com/payouts, read again on 28 December 2026 for
+ * plans/188): 1 euro in every country of the euro, 1 pound in the United Kingdom and Gibraltar, 5 francs in
+ * Switzerland and Liechtenstein, 30 Czech koruna, 20 Danish, Norwegian or Swedish kronor, 360 forints, 5 zloty,
+ * 5 lei, 1 Singapore dollar, and one unit (a cent, a yen) in Australia, Canada, Hong Kong, Japan and New Zealand.
  */
-const SMALLEST_PAYOUT: Record<string, number> = { GI: 100, SG: 100 };
+const SMALLEST_PAYOUT: Record<string, number> = {
+  ...Object.fromEntries(["AT", "BE", "BG", "HR", "CY", "EE", "FI", "FR", "DE", "GR", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PT", "SK", "SI", "ES"].map((code) => [code, 100])),
+  GB: 100,
+  GI: 100,
+  SG: 100,
+  CH: 500,
+  LI: 500,
+  PL: 500,
+  RO: 500,
+  DK: 2_000,
+  NO: 2_000,
+  SE: 2_000,
+  CZ: 3_000,
+  HU: 36_000,
+};
 
 /** The smallest amount Stripe pays to a bank for a host in this country, in the smallest unit of the host's money. */
 export function smallestPayoutOf(hostCountry: string): number {
@@ -201,6 +217,11 @@ export function cardFrom(hostCountry: string, cardCountry: string): "home" | "ne
 /** Whose cards are "from home" for a host in this country, in English words for a sentence: the country, or the whole Area. */
 export function homeCardsName(hostCountry: string): string {
   return EEA.has(hostCountry) ? "the European Economic Area" : (HOST_WAY[hostCountry]?.name ?? hostCountry);
+}
+
+/** Whether every card of the European Economic Area is a card "from home" for a host in this country. */
+export function homeIsTheArea(hostCountry: string): boolean {
+  return EEA.has(hostCountry);
 }
 
 /** Whose cards are "near" for a host in this country, in English words for a sentence. */

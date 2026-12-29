@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOwn, roleOf, SUPPORT_REFUND_LIMIT_CENTS, supportRefundLeftCents, supportRefundRefusal } from "./levels";
+import { isOwn, roleOf, SUPPORT_REFUND_LIMIT_CENTS, supportRefundLeftCents, supportRefundLimitCents, supportRefundRefusal } from "./levels";
 
 describe("the two levels of an admin (plans/178, part 3)", () => {
   it("only the word \"master\" is a master: anything else has the smaller level", () => {
@@ -26,6 +26,13 @@ describe("the two levels of an admin (plans/178, part 3)", () => {
     expect(supportRefundRefusal({ role: "support", collected: false, alreadyRefundedCents: 10_000, amountCents: 1 })).toBe("$100.00 of this payment has been given back already. A larger refund goes to a master. Nothing was given back.");
     expect(supportRefundLeftCents(6_000)).toBe(4_000);
     expect(supportRefundLeftCents(25_000)).toBe(0);
+    // In the money of the payment (plans/188): 100 euros, 1,000 kronor, 40,000 forints.
+    expect([supportRefundLimitCents("eur"), supportRefundLimitCents("sek"), supportRefundLimitCents("huf"), supportRefundLimitCents()]).toEqual([10_000, 100_000, 4_000_000, 10_000]);
+    expect(supportRefundLeftCents(60_000, "sek")).toBe(40_000);
+    expect(supportRefundRefusal({ role: "support", collected: false, alreadyRefundedCents: 0, amountCents: 100_000, currency: "sek" })).toBeNull();
+    expect(supportRefundRefusal({ role: "support", collected: false, alreadyRefundedCents: 60_000, amountCents: 40_001, currency: "sek" })).toBe(
+      "Up to SEK 1,000.00 of one payment can be given back here, and SEK 400.00 of that is left. A larger refund goes to a master. Nothing was given back.",
+    );
   });
 
   it("the limit is the same number in the payment's own money, and the sentences say that money (plans/182, part 10)", () => {

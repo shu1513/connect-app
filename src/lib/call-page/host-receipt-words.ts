@@ -36,6 +36,9 @@ export const HOST_RECEIPT_WORDS = {
   feeStripeOutsideUs: "Stripe's payment processing fee (includes {percent}% for a card from outside the US)",
   /** The same where a card from the European Economic Area has a smaller extra rate of its own (Gibraltar). */
   feeStripeEea: "Stripe's payment processing fee (includes {percent}% for a card from the European Economic Area)",
+  /** The same for a host in the Area, where every card of the Area is a card from home (plans/188): a UK card, and a card from anywhere else. */
+  feeStripeUk: "Stripe's payment processing fee (includes {percent}% for a card from the United Kingdom)",
+  feeStripeOutsideEea: "Stripe's payment processing fee (includes {percent}% for a card from outside the European Economic Area)",
   /** `app`: the site's name. */
   feeHosting: "{app}'s fee for hosting",
   feeTotal: "The fee in total",

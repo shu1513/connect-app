@@ -5,6 +5,7 @@
 
 import { Refusal } from "@/lib/home/refusal";
 import { CONTRIBUTION_REFUSALS as NO } from "./contribution-refusals";
+import { worthIn } from "@/lib/payments/pricing";
 
 /**
  * A contribution was refused for a reason a person can read. Nothing was changed.
@@ -214,7 +215,8 @@ export type PairPayment = {
  * is "not sent" here: its sending is left alone, and it gets the later date in case Stripe
  * refuses. A wait never gets shorter by this: the caller only ever moves a date later.
  *
- * Each money is counted by itself, with the same number as its line (A$1,000.00), and cents of two moneys are never
+ * Each money is counted by itself, with its own line (A$1,000.00; as many times as much in a money whose unit is
+ * worth far less than a dollar, plans/188: 10,000 kronor), and cents of two moneys are never
  * added (plans/182, part 8). The rule exists so that a large amount cannot be split: so money in two moneys inside
  * the 30 days, which only a host's move to another country makes possible, counts as crossing the line.
  * `counted` is what counts in each money; `countedCents` the largest of them (with one money, the sum as before).
@@ -227,7 +229,8 @@ export function waitFor(payments: PairPayment[], now: Date): { countedCents: num
   }
   const counted = [...sums].map(([currency, cents]) => ({ currency, cents }));
   const countedCents = Math.max(0, ...counted.map((sum) => sum.cents));
-  const over = countedCents > CONTRIBUTION.lineCents || counted.length > 1;
+  // (The line in each money: $1,000, A$1,000, 10,000 kronor, 400,000 forints. plans/188, `worthIn`.)
+  const over = counted.some((sum) => sum.cents > worthIn(CONTRIBUTION.lineCents, sum.currency)) || counted.length > 1;
   if (!over) return { countedCents, counted, over, markHeld: [], thirtyDays: [] };
   return {
     countedCents,

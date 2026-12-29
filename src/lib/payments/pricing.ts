@@ -169,11 +169,13 @@ const LIMITS: Readonly<Record<PriceCurrency, PriceLimits>> = Object.freeze({
   gbp: Object.freeze({ minChargeCents: 30, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 10, payoutFeeBps: 25 }),
   cad: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25, payoutFeeBps: 25 }),
   chf: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 55, payoutFeeBps: 25 }),
-  czk: Object.freeze({ minChargeCents: 1_500, minPricePer15Cents: 2_500, maxPricePer15Cents: 2_500_000, highestTopPricePer15Cents: 6_000_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 800, payoutFeeBps: 25 }),
+  // (The most the founder may allow one host: 2,500 times that money's round worth, but never more than Stripe can
+  // charge for the longest call, 24 quarter hours: 40,000 Czech koruna, and in forints no more than everyone's highest.)
+  czk: Object.freeze({ minChargeCents: 1_500, minPricePer15Cents: 2_500, maxPricePer15Cents: 2_500_000, highestTopPricePer15Cents: 4_000_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 800, payoutFeeBps: 25 }),
   dkk: Object.freeze({ minChargeCents: 250, minPricePer15Cents: 1_000, maxPricePer15Cents: 1_000_000, highestTopPricePer15Cents: 2_500_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 500, payoutFeeBps: 25 }),
   // The forint is counted in hundredths, and a call at the highest price is more than eight digits of them: nine,
   // the fewest any card allows (American Express; the same page).
-  huf: Object.freeze({ minChargeCents: 17_500, minPricePer15Cents: 40_000, maxPricePer15Cents: 40_000_000, highestTopPricePer15Cents: 100_000_000, stripeMaxChargeCents: 999_999_999, payoutFeeCents: 10_000, payoutFeeBps: 25 }),
+  huf: Object.freeze({ minChargeCents: 17_500, minPricePer15Cents: 40_000, maxPricePer15Cents: 40_000_000, highestTopPricePer15Cents: 40_000_000, stripeMaxChargeCents: 999_999_999, payoutFeeCents: 10_000, payoutFeeBps: 25 }),
   nok: Object.freeze({ minChargeCents: 300, minPricePer15Cents: 1_000, maxPricePer15Cents: 1_000_000, highestTopPricePer15Cents: 2_500_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 500, payoutFeeBps: 25 }),
   pln: Object.freeze({ minChargeCents: 200, minPricePer15Cents: 500, maxPricePer15Cents: 500_000, highestTopPricePer15Cents: 1_250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 135, payoutFeeBps: 25 }),
   ron: Object.freeze({ minChargeCents: 200, minPricePer15Cents: 500, maxPricePer15Cents: 500_000, highestTopPricePer15Cents: 1_250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 150, payoutFeeBps: 25 }),

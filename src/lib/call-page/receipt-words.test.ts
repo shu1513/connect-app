@@ -426,6 +426,8 @@ describe("what only a host reads of her money (plans/171, part 3, piece 3k)", ()
       feeStripeOutside: "Stripe's payment processing fee (includes {percent}% for a card from outside {country})",
       feeStripeOutsideUs: "Stripe's payment processing fee (includes {percent}% for a card from outside the US)",
       feeStripeEea: "Stripe's payment processing fee (includes {percent}% for a card from the European Economic Area)",
+      feeStripeUk: "Stripe's payment processing fee (includes {percent}% for a card from the United Kingdom)",
+      feeStripeOutsideEea: "Stripe's payment processing fee (includes {percent}% for a card from outside the European Economic Area)",
       feeHosting: "{app}'s fee for hosting",
       feeTotal: "The fee in total",
       myShare: "My share",
@@ -462,6 +464,14 @@ describe("what only a host reads of her money (plans/171, part 3, piece 3k)", ()
     expect(label({ cardCountry: "FR" })).toBe("Stripe's payment processing fee (includes 1.5% for a card from outside the US)");
     expect(label({ sellerCountry: "AU", cardCountry: "US", feePercentBps: 365, feeForeignCardBps: 185 })).toBe("Stripe's payment processing fee (includes 1.85% for a card from outside Australia)");
     expect(label({ sellerCountry: "GI", cardCountry: "FR", feePercentBps: 350, feeForeignCardBps: 175, feeNearCardBps: 100 })).toBe("Stripe's payment processing fee (includes 1% for a card from the European Economic Area)");
+    // A host in the European Economic Area (plans/188): a card of the Area is a card from home, a UK card has a rate of its own, any other names the Area.
+    const belgian = { sellerCountry: "BE", feePercentBps: 350, feeForeignCardBps: 165, feeNearCardBps: 100 };
+    expect(label({ ...belgian, cardCountry: "DE" })).toBe("Stripe's payment processing fee");
+    expect(label({ ...belgian, cardCountry: "GB" })).toBe("Stripe's payment processing fee (includes 1% for a card from the United Kingdom)");
+    expect(label({ ...belgian, cardCountry: "US" })).toBe("Stripe's payment processing fee (includes 1.65% for a card from outside the European Economic Area)");
+    // A host in the United Kingdom: only her own country is home, and a card of the Area has the smaller rate.
+    expect(label({ sellerCountry: "GB", cardCountry: "FR", feePercentBps: 350, feeForeignCardBps: 165, feeNearCardBps: 100 })).toBe("Stripe's payment processing fee (includes 1% for a card from the European Economic Area)");
+    expect(label({ sellerCountry: "GB", cardCountry: "US", feePercentBps: 350, feeForeignCardBps: 165, feeNearCardBps: 100 })).toBe("Stripe's payment processing fee (includes 1.65% for a card from outside the United Kingdom)");
     const payout = (over: Partial<ReceiptInput>, payment: Partial<Payment>) => rows(over, payment).at(-1)?.[1];
     expect(payout({}, { transferStatus: "sent", transferCents: 3804 })).toEqual(["Sent $38.04"]);
     expect(payout({}, { transferStatus: "sent", transferCents: 3779, payoutFeeCents: 25 })).toEqual(["Sent $37.79 after a $0.25 payout fee"]);
