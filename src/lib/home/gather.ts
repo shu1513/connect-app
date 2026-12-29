@@ -115,7 +115,7 @@ async function memberTimeOf(userId: string, now: Date) {
   return lines.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function gatherHome(user: { id: string; name: string; paused: boolean; timeZone?: string | null }, dayAsked: unknown, options: { diary: boolean; /** The reader's language: see above. */ language: Language; /** The week bars also for a host who is available now: for the phone apps while their "Available now" is switched off. */ weeksForAvailable?: boolean; /** False where nobody reads how many people follow her (the website's home page since plans/161, part 5): the question is then not asked, and the number is 0. */ followers?: boolean }) {
+export async function gatherHome(user: { id: string; name: string; paused: boolean; timeZone?: string | null }, dayAsked: unknown, options: { diary: boolean; /** The reader's language: see above. */ language: Language; /** The week bars also for a host who is available now: for the phone apps while their "Available now" is switched off. */ weeksForAvailable?: boolean; /** False where nobody reads how many people follow her (the website's home page since plans/161, part 5): the question is then not asked, and the number is 0. */ followers?: boolean; /** False for the phone apps while their memberships are switched off: a hidden page opens for nobody there (see `choicesWaitingFor`). */ hiddenPages?: boolean }) {
   const now = new Date();
   const { language } = options;
   const said = words(language, "home");
@@ -163,7 +163,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     if (!standing.over) ownAsks.push({ id: booking.id, name: hostName, startsAt: booking.startsAt.toISOString(), endsAt: booking.endsAt.toISOString(), words: standing.words, standing: standing.standing, stage: booking.stage, answerBy: booking.stage === "waiting" && booking.source === "now" && booking.respondBy ? booking.respondBy.toISOString() : null, ...(booking.source === "member" && booking.stage === "paying" ? payingSaid : {}) });
   }
   // What waits for this person's own choice (plans/142, rule C): the top rows of "My requests" and "Requests for me".
-  const choices = await choicesWaitingFor(user.id, now, askedKept);
+  const choices = await choicesWaitingFor(user.id, now, askedKept, options.hiddenPages ?? true);
   // A proposal to move a booked call is on that call, under "Upcoming calls" (plans/143, rule A), whoever of the two
   // has to choose. Such a call can be later than the calls read above: it is then read by its id.
   const moveOf = new Map([...choices.own, ...choices.asHost].flatMap((choice) => (choice.callId ? [[choice.callId, choice] as const] : [])));

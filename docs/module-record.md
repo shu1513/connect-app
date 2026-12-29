@@ -27301,6 +27301,12 @@ at the moment" (while he could book her with member time just above). Asked whic
   book it: both ask `offerFor` now (tried for real: one row with her page open, one row with it hidden). The
   apps' new check only looked at "200", which a summary that says "gone" also answers: it reads the kind now.
   Tried again after these: both check scripts.
+- **CodeRabbit** (pull request 762), two small points, both taken. In the phone apps with their memberships
+  switched off a hidden page opens for nobody, so the Home row of a set-aside time and its phone notice led to
+  "not found" there: the apps' Home and the notice ask the old question (`offerOf`) in that case (tried for real:
+  her page hidden, the website shows the row, the apps with memberships off do not). And a request sent a second
+  time with the same key, after her page had closed for him in between, was told "page gone" though his first
+  press had made it: it is opened now.
 - **Found on the way and corrected**: `member-calls-check` needs `--conditions=react-server` since plan 182,
   part 12 (its header says so now), and its `--demo` was refused by "you can invite people you have already had
   a call with", because it wrote a call without the request it came from.
