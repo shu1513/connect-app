@@ -11,7 +11,8 @@
  * she replaces the channel, removes it, or closes her account. A channel swapped while YouTube answers gets no
  * video. "Remove" takes it off. Ten questions an hour, then none until the hour is over. Staff's "Remove" takes it
  * off, writes it in the admins' record, and that video is never taken again. A refused key is counted for the
- * founder's warning line. A channel without a lasting number is asked to sign in.
+ * founder's warning line. A channel without a lasting number is asked to sign in. Her own page offers "Add my intro
+ * video" only while she has none and can do something about it: paste a link, or sign in with YouTube first.
  *
  * It only runs against a database made for checking (its name must end in "_check"), never the shared test
  * database. It makes its own people and removes what it made. No Stripe, no running app.
@@ -104,6 +105,25 @@ async function main() {
     return blocked ? null : I.introVideoOf(profile.userId);
   };
 
+  /**
+   * Whether her own page would offer her "Add my intro video", with the two switches set as said: Connect's own
+   * YouTube key (intro videos can be saved) and the YouTube sign-in. Made-up values, put back afterwards.
+   */
+  const SWITCHES = ["YOUTUBE_API_KEY", "YOUTUBE_SIGN_IN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "BETTER_AUTH_SECRET", "PUBLIC_APP_URL"] as const;
+  const offered = async (userId: string, on: { key: boolean; signIn: boolean }) => {
+    const before = SWITCHES.map((name) => process.env[name]);
+    Object.assign(process.env, { GOOGLE_CLIENT_ID: "check-only", GOOGLE_CLIENT_SECRET: "check-only", BETTER_AUTH_SECRET: "check-only-check-only-check-only", PUBLIC_APP_URL: "http://localhost:3000" });
+    if (on.key) process.env.YOUTUBE_API_KEY = "check-only-key";
+    else delete process.env.YOUTUBE_API_KEY;
+    if (on.signIn) process.env.YOUTUBE_SIGN_IN = "on";
+    else delete process.env.YOUTUBE_SIGN_IN;
+    try {
+      return await I.canAddIntroVideo(userId);
+    } finally {
+      SWITCHES.forEach((name, at) => (before[at] === undefined ? delete process.env[name] : (process.env[name] = before[at])));
+    }
+  };
+
   try {
     const staff = await person("staff");
     const sam = await person("sam");
@@ -113,15 +133,20 @@ async function main() {
     console.log("\nThe page's own reading");
     const hostPage = readFileSync("src/lib/profiles/host-page.ts", "utf8");
     check("a host's page asks for the video only when it is open to everyone and nobody is blocked", hostPage.includes("const introVideo = profile.openToAll && !blocked ? await introVideoOf(profile.userId) : null;"));
+    check('"Add my intro video" is asked for her alone, on a page that is open to everyone and shows no video', hostPage.includes("const addIntro = viewer?.id === profile.userId && profile.openToAll && !introVideo ? await canAddIntroVideo(profile.userId) : false;"));
     const page = readFileSync("src/app/h/[handle]/page.tsx", "utf8");
     check("the video stands above every other part of her page, right under her name and accounts", page.indexOf("<IntroVideo ") > page.indexOf("data-socials") && page.indexOf("<IntroVideo ") < page.indexOf("{notice && ("));
 
     console.log("\nA host without a YouTube channel");
     check("she cannot save a video, and YouTube is not asked", (await save(anna, 1)) === "no_channel" && asked.length === 0);
     check("her Hosting page knows she has no channel", (await I.introVideoForHosting(anna)).channel === null);
+    check('her own page offers "Add my intro video" only while she can sign in with YouTube', (await offered(anna, { key: true, signIn: true })) && !(await offered(anna, { key: true, signIn: false })));
+    check("and not while intro videos cannot be saved", !(await offered(anna, { key: false, signIn: true })));
 
     console.log("\nSaving");
     await connect(anna, "anna", annaChannel);
+    check('with her channel connected and no video, her own page offers "Add my intro video", the sign-in on or off', (await offered(anna, { key: true, signIn: false })) && (await offered(anna, { key: true, signIn: true })));
+    check("and still not while intro videos cannot be saved", !(await offered(anna, { key: false, signIn: true })));
     next = { kind: "ok" };
     check("a link that is no YouTube link is refused before YouTube is asked", (await I.saveIntroVideo({ userId: anna, link: "https://vimeo.com/12345", ask })).outcome === "bad_link" && asked.length === 0);
     check("another channel's video is not saved", (await save(anna, 1, { kind: "other_channel" })) === "other_channel" && (await savedOf(anna)).key === null);
@@ -139,6 +164,7 @@ async function main() {
     check("a signed-in visitor and she herself are shown it", (await shownTo(sam, "anna")) === video(1) && (await shownTo(anna, "anna")) === video(1));
     check("the picture's address finds it by her handle, in any letters", (await I.introVideoByHandle(handleOf("anna").toUpperCase())) === video(1) && (await I.introVideoByHandle("nobody-here")) === null);
     check("her Hosting page shows it as set", (await I.introVideoForHosting(anna)).videoKey === video(1));
+    check('with a video, her own page no longer offers "Add my intro video"', !(await offered(anna, { key: true, signIn: true })));
     check("a second video replaces the first", (await save(anna, 2)) === "saved" && (await shownTo(null, "anna")) === video(2));
     check("a video that is refused leaves the one she has", (await save(anna, 3, { kind: "other_channel" })) === "other_channel" && (await shownTo(null, "anna")) === video(2));
 
@@ -193,6 +219,11 @@ async function main() {
     check("saved again", (await save(anna, 7)) === "saved" && (await shownTo(null, "anna")) === video(7));
     check('"Remove" takes it off', (await I.removeIntroVideo(anna)) === true && (await shownTo(null, "anna")) === null && (await savedOf(anna)).channel === null);
     check("a second press changes nothing", (await I.removeIntroVideo(anna)) === false);
+    check('without a video, her own page offers "Add my intro video" again', await offered(anna, { key: true, signIn: false }));
+    await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, anna));
+    check("but not while her account is paused: a paused account can save nothing", !(await offered(anna, { key: true, signIn: true })));
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna));
+    check("afterwards it is offered again", await offered(anna, { key: true, signIn: false }));
 
     console.log("\nTen questions an hour");
     const ben = await host("ben");

@@ -647,3 +647,37 @@ fifteen seconds (Fable's number; see part 3).
 Tried: the website's and the apps' checks, `scripts/app-intro-video-check.ts`, and a look at
 the page on the test website and on the iPhone simulator.
 
+## "Add my intro video" on her own page (28 December 2026)
+
+The founder, looking at a host's own page: "should we add '(You can add an introduction video here)' with it
+being a link after the Name?" Asked what Astra and Fable think, both said yes, with three changes he took ("ok
+build it with the build flow"):
+
+- **Where**: in the video's place, right under her name and accounts, not after the name. The name's row holds
+  "Share my link" now, and the spot itself shows her where the video will stand.
+- **Words**: "Add my intro video". As the row "My intro video" on her Hosting page; no brackets and no "You can",
+  because a label speaks as her and a screen carries no explaining sentence.
+- **For whom**: her alone, on her own page, while the page is open to everyone (unlisted too) and shows no video.
+- **Where it leads**: the website opens her Hosting page with the row "My intro video" open
+  (`/host?at=intro#intro`); the apps open her accounts screen, where that part is.
+
+**When it is not drawn** (Fable's rule, after Astra's point that a link must not end at "Not open yet."):
+`introToAdd` in `src/lib/intro/rules.ts`. Not while intro videos cannot be saved (Connect's own YouTube key is
+not set). With a connected channel Connect has the lasting number of, it is drawn. With no channel, or a channel
+from the days of a code in the bio, it is drawn only while the YouTube sign-in is switched on, because signing in
+is her next step. This is narrower than the Hosting row, which is also drawn to say "Connect your YouTube channel
+first." while saving is closed.
+
+A paused account gets no link either (Astra's point): it can save nothing, and every step on its Hosting page
+ends at the page that says it is paused.
+
+So on the live site it does not show yet: the YouTube sign-in and the key are both off there. It appears by
+itself the day they are switched on.
+
+Not built: the app's accounts screen is not scrolled to the part "My intro video" (it is the last part of a short
+screen). In the apps a YouTube channel is still connected on the website, as every account is; the part says so.
+
+Tried: the unit tests (`src/lib/intro/rules.test.ts`), `scripts/intro-video-check.ts` against a database made for
+checking (the rule with the two switches on and off, with and without a channel and a video), and a look at her
+page and the opened row on the test website. The app's link was not tried on a phone.
+

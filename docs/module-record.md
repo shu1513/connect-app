@@ -27476,6 +27476,29 @@ and then". He asked what Astra and I think, and said "Yes, build them" to what w
   `PUBLIC_APP_URL` or the address it was run against, while the app falls back on `BETTER_AUTH_URL` and then on
   port 3000. The check follows the app's own rule now.
 
+## "Add my intro video" on her own page (28 December 2026)
+
+- **What**: a host who has no intro video sees the link "Add my intro video" on her own page, in the place where
+  the video will stand (under her name and accounts). Only she sees it. The founder's idea ("You can add an
+  introduction video here", as a link after the name); the place and the words are Astra's and Fable's, which he
+  took. `plans/136-host-intro-video.md`, last section.
+- **Rule**: `introToAdd` (`src/lib/intro/rules.ts`), asked by `canAddIntroVideo` (`src/lib/intro/intro.ts`) from
+  the page's gathering (`src/lib/profiles/host-page.ts`: her own page, open to everyone, no video shown). Not
+  drawn where the Hosting row could only say "Not open yet."
+- **Website**: `src/app/h/[handle]/page.tsx`, a link to `/host?at=intro#intro`, which opens the row.
+- **Apps**: the server sends the words as `addIntro` (`src/lib/app-door/host-page.ts`, `types.ts`); the page
+  (`mobile/src/app/h/[handle].tsx`) draws a text link in the video's place that opens `/hosting/accounts`.
+- **Checks**: `rules.test.ts` (the rule, the words, where the link stands), `intro-video-check` (the rule
+  against a real database with the switches on and off).
+- **Live site**: nothing shows until the YouTube sign-in and Connect's YouTube key are switched on.
+- **Astra's check of the code** (GPT-6.3 Astra, commit 9ff229f1), three points, all taken. A host whose account
+  is paused got the link although she can save nothing: she gets none now (`canAddIntroVideo`). And two lines of
+  `app-intro-video-check` accepted either answer for her: each expects one exact answer now, worked out from
+  what her accounts screen says (the box for a link, and whether YouTube can be connected).
+- **CodeRabbit** was at its limit ("Review limit reached", next review half an hour later), so by the founder's
+  rule Fable read the whole change line by line instead. One thing added: the app takes the link's words only on
+  her own page (`isHostPage`), with a test.
+
 ## The currency follows the country: every host country's own currency (plan 189, 28 December 2026)
 
 The founder, with a picture of "My price" where Belgium was picked and the price still stood in US dollars under

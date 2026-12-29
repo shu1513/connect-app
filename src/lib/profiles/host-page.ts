@@ -12,7 +12,7 @@
  */
 import "server-only";
 import { db } from "@/db";
-import { introVideoOf } from "@/lib/intro/intro";
+import { canAddIntroVideo, introVideoOf } from "@/lib/intro/intro";
 import { instantOffer, offerFor, openTimes } from "@/lib/booking/bookings";
 import { keptTimesFor } from "@/lib/booking/kept-times";
 import { firstLength } from "@/lib/booking/rules";
@@ -130,6 +130,9 @@ export async function gatherHostPage(
   // Her introduction video (plans/136-host-intro-video.md, rule 7): only on a page that is open to everyone, and not with
   // a block either way. A visitor who is not signed in sees it too, unlike her posts.
   const introVideo = profile.openToAll && !blocked ? await introVideoOf(profile.userId) : null;
+  // "Add my intro video" in the video's place (the founder, 28 December 2026): for her alone, on her own page, while
+  // it shows no video and she has none set. Only on a page that is open to everyone, where a video would be shown.
+  const addIntro = viewer?.id === profile.userId && profile.openToAll && !introVideo ? await canAddIntroVideo(profile.userId) : false;
   // A member of hers while she is not taking calls (plans/155, rule 6a): when what he has not used goes back to his card.
   const unusedBackAt = withMembership && viewer && viewer.id !== profile.userId && !blocked && !memberView ? await unusedGoesBackAt(viewer.id, profile.userId, new Date()) : null;
   // "We talked 7 times" for someone who has talked with her (plans/164-we-talked.md, rules 20 and 21): how often,
@@ -140,5 +143,5 @@ export async function gatherHostPage(
   // nothing away: his own history must never give a block away (plans/30, decision 3).
   const before = viewer && viewer.id !== profile.userId ? (await talkedBefore(viewer.id, [profile.userId], new Date())).get(profile.userId) : undefined;
   const together = viewer && before && before.calls > before.hosted && !(await hasBlocked(viewer.id, profile.userId)) ? { times: before.calls, firstAt: before.firstCallAt, lastAt: before.lastCallAt, ownPhotoId: (await photosOf([viewer.id])).get(viewer.id) ?? null } : null;
-  return { unusedBackAt, keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, part, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, videos, introVideo, together };
+  return { unusedBackAt, keptForViewer, blocked, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, part, chosen, starts, now, rating, languages, project, latestPost, mine, offerIdCheck, videos, introVideo, addIntro, together };
 }

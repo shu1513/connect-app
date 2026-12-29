@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { introPlayerAddress, readVideoAnswer, videoKeyFromLink } from "./rules";
+import { readFileSync } from "node:fs";
+import { introPlayerAddress, introToAdd, readVideoAnswer, videoKeyFromLink } from "./rules";
+import { INTRO_VIDEO_WORDS } from "./intro-words";
 import { INTRO_WORDS, type SaveOutcome } from "./words";
 
 const VIDEO = "abcdefghijk";
@@ -123,5 +125,51 @@ describe("the sentences", () => {
     for (const outcome of outcomes) expect(INTRO_WORDS.outcome(outcome, "anna").length, outcome).toBeGreaterThan(20);
     expect(INTRO_WORDS.outcome("other_channel", "anna")).toContain("@anna");
     expect(INTRO_WORDS.outcome("saved", "anna")).not.toContain("Nothing was changed");
+  });
+});
+
+describe('"Add my intro video" on her own page (the founder, 28 December 2026)', () => {
+  const stand = { open: true, videoKey: null, channel: { hasNumber: true }, youtubeOn: false };
+
+  it("is offered while she has no video and can paste a link right away", () => {
+    expect(introToAdd(stand)).toBe(true);
+  });
+
+  it("is not offered once she has a video", () => {
+    expect(introToAdd({ ...stand, videoKey: VIDEO })).toBe(false);
+  });
+
+  it("is not offered while intro videos cannot be saved, whatever else is true: the link would end at \"Not open yet.\"", () => {
+    expect(introToAdd({ ...stand, open: false })).toBe(false);
+    expect(introToAdd({ ...stand, open: false, youtubeOn: true })).toBe(false);
+    expect(introToAdd({ ...stand, open: false, channel: null, youtubeOn: true })).toBe(false);
+  });
+
+  it("with no YouTube channel, or one she must sign in for once more, it is offered only while that sign-in is switched on", () => {
+    expect(introToAdd({ ...stand, channel: null, youtubeOn: true })).toBe(true);
+    expect(introToAdd({ ...stand, channel: null, youtubeOn: false })).toBe(false);
+    expect(introToAdd({ ...stand, channel: { hasNumber: false }, youtubeOn: true })).toBe(true);
+    expect(introToAdd({ ...stand, channel: { hasNumber: false }, youtubeOn: false })).toBe(false);
+  });
+
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+  it("speaks as her, with no brackets and no sentence", () => {
+    expect(INTRO_VIDEO_WORDS.addMine).toBe("Add my intro video");
+  });
+
+  it("is asked for her alone, on a page that is open to everyone and shows no video", () => {
+    expect(read("../profiles/host-page.ts")).toContain("const addIntro = viewer?.id === profile.userId && profile.openToAll && !introVideo ? await canAddIntroVideo(profile.userId) : false;");
+  });
+
+  it("stands in the video's place on the website, and opens the part on her Hosting page", () => {
+    const code = read("../../app/h/[handle]/page.tsx");
+    expect(code).toMatch(/\{introVideo && <IntroVideo [^\n]*\n(\s*\{\/\*[^]*?\*\/\}\n)?\s*\{addIntro && \(\s*<p className="mt-2">\s*<Link href="\/host\?at=intro#intro"[^>]*data-add-intro>\s*\{introWords\.addMine\}/);
+    expect(code.match(/addIntro && /g)?.length).toBe(1);
+  });
+
+  it("goes to the phone apps as the link's words, and stands there in the video's place too", () => {
+    expect(read("../app-door/host-page.ts")).toContain('addIntro: page.addIntro ? words(language, "intro").addMine : null,');
+    expect(read("../../../mobile/src/app/h/[handle].tsx")).toMatch(/\{page\.intro \? <IntroVideo [^\n]*\n(\s*\{\/\*[^]*?\*\/\}\n)?\s*\{page\.addIntro \? <TextLink label=\{page\.addIntro\} onPress=\{\(\) => router\.push\("\/hosting\/accounts"\)\} \/> : null\}/);
   });
 });

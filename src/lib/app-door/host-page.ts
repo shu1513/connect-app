@@ -218,6 +218,9 @@ export async function hostPageFor(
           cannotPlay: viewer?.id === profile.userId ? words(language, "intro").ownCannotPlayApp : null,
         }
       : null,
+    // "Add my intro video", for her alone while she has none (the founder, 28 December 2026): the words of the link
+    // in the video's place, which opens her accounts screen. Null for everyone else.
+    addIntro: page.addIntro ? words(language, "intro").addMine : null,
     // As on the website's page: anyone signed in can report a page that is not their own. Only a page anyone may
     // open: a report about a page is looked up as such a page, so for a hidden page the link would lead to a
     // form that cannot be sent.

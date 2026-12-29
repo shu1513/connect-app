@@ -119,6 +119,8 @@ async function main() {
   const { setSwitches } = await import("../src/lib/safety/switches");
   const I = await import("../src/lib/intro/intro");
   const { INTRO_WORDS } = await import("../src/lib/intro/words");
+  // "Add my intro video": the words of the link her own page gives her while she has none (the founder, 28 December 2026).
+  const ADD: string = (await import("../src/lib/intro/intro-words")).INTRO_VIDEO_WORDS.addMine;
   // The app's own readers of these answers: what the server sends must be what the app takes.
   const { isHostPage } = await import("../mobile/src/lib/host-rules");
   const { isHosting } = await import("../mobile/src/lib/hosting-rules");
@@ -188,6 +190,11 @@ async function main() {
     const noChannel = await save(anna, `https://youtu.be/${videoKey}`);
     check("a link she sends is refused with the website's sentence", refusal(noChannel) === "not_valid" && (said(noChannel) === INTRO_WORDS.outcome("no_channel", "") || said(noChannel) === INTRO_WORDS.outcome("not_open", "")), said(noChannel));
     check("her page has no intro video", (await page(null))?.intro === null);
+    // What her own page gives her now, with no channel: looked at further down, once this script knows whether intro
+    // videos can be saved at all (it cannot see the app's switches, only what her screens say).
+    const offeredFirst = (await page(anna))?.addIntro ?? null;
+    const signInOn = !partBefore?.note?.includes(INTRO_WORDS.connectNotOpen);
+    check('"Add my intro video" is given to no visitor', (await page(null))?.addIntro == null && (await page(sam))?.addIntro == null);
 
     console.log("\nHer video is set");
     await db.insert(schema.socialAccounts).values({ userId: anna.id, network: "youtube", nameTyped: `ai${RUN}yt`, nameKey: `ai${RUN}yt`, url: "https://example.test/yt", code: "", codeExpiresAt: now, confirmedAt: now, providerAccountId: channelId, hasPublicVideo: true, publicVideoLookAt: new Date(now.getTime() + DAY) });
@@ -202,6 +209,7 @@ async function main() {
     check("only she is given the sentence for a video that cannot be played", guest?.intro?.cannotPlay === null && (await page(sam))?.intro?.cannotPlay === null && (await page(anna))?.intro?.cannotPlay === INTRO_WORDS.ownCannotPlayApp);
     const set = (await hosting(anna))?.accounts?.introVideo;
     check("her accounts screen says it is set, with its button", isHostingIntro(set) && set?.set?.words === INTRO_WORDS.isSet && set.set.remove === INTRO_WORDS.remove);
+    check('with a video, her own page gives her no "Add my intro video"', (await page(anna))?.addIntro === null);
     check("the box for a link is there, or the line that says why not", (set?.form === null) !== (set?.note === null), JSON.stringify({ form: set?.form !== null, note: set?.note }));
 
     console.log("\nWho is not given it");
@@ -224,6 +232,15 @@ async function main() {
     const removed = await asApp("/api/app/hosting/intro/remove", { who: anna, body: {} });
     check('her own "Remove" says so', removed.status === 200 && said(removed) === INTRO_WORDS.removed);
     check("and it is off her page and her accounts screen", (await page(null))?.intro === null && (await hosting(anna))?.accounts?.introVideo?.set === null);
+    // She has a channel with its lasting number now. So her accounts screen has the box for a link exactly while
+    // intro videos can be saved, and exactly then her page gives her the link.
+    const canPaste = (await hosting(anna))?.accounts?.introVideo?.form != null;
+    const offeredAgain = (await page(anna))?.addIntro ?? null;
+    check('without a video, her own page gives her "Add my intro video" again exactly where she can paste a link, and still no visitor', offeredAgain === (canPaste ? ADD : null) && (await page(sam))?.addIntro == null && (await page(null))?.addIntro == null, JSON.stringify({ canPaste, offeredAgain }));
+    check("and before she had a channel, exactly where she could also sign in with YouTube", offeredFirst === (canPaste && signInOn ? ADD : null), JSON.stringify({ canPaste, signInOn, offeredFirst }));
+    await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, anna.id));
+    check("a paused account is not given it", (await page(anna))?.addIntro == null);
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna.id));
     const picture = await asBrowser(`/h/${handle}/intro-picture`);
     check("there is no picture any more", picture.status === 404);
 
