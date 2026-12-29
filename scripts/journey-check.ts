@@ -462,7 +462,7 @@ async function main() {
         if (barOf(reply.text) !== wantBar) wrong.push(`${path}: top bar "${barOf(reply.text)}", expected "${wantBar}"`);
         const title = titleOf(reply.text);
         // A host's page that invites to book is titled "Talk with Maya (YouTube @mayacooks) one-on-one", with nothing after it (plans/165, rule 6).
-        const invites = /^\/h\/[^/?#]+(\?|$)/.test(path) && /^Talk with .+ one-on-one$/.test(title);
+        const invites = /^\/@[^/?#]+(\?|$)/.test(path) && /^Talk with .+ one-on-one$/.test(title);
         if (path === "/" ? title !== APP_NAME : !invites && !new RegExp(`^.+ — ${APP_NAME}$`).test(title)) wrong.push(`${path}: tab title "${title}"`);
         for (const href of linksOf(reply.text)) {
           if (!href.startsWith("/") || href.startsWith("//") || href.startsWith("/api/")) continue;
