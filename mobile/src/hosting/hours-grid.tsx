@@ -278,7 +278,7 @@ export function HoursGrid({
   const openBox = (day: string, ref: BlockRef | null, block: Block, pickDay = false, wanted?: "usual" | "date") => {
     if (disabled) return;
     setDayBox(null);
-    setBox({ day, ref, from: clockField(block.startMinute), to: clockField(block.endMinute), membersOnly: block.membersOnly, scope: fixedScope(day, ref) ?? startScope(ref, wanted), weeks: String(WEEKS_AT_FIRST), weekdays: [weekdayOfDay(day)], pickDay, problem: null, locked: ref !== null && lockedFor(block) });
+    setBox({ day, ref, from: clockField(block.startMinute), to: clockField(block.endMinute), membersOnly: block.membersOnly, scope: fixedScope(day, ref) ?? startScope(ref, wanted), weeks: String(Math.max(2, Math.min(WEEKS_AT_FIRST, weeksThatFit(day, last)))), weekdays: [weekdayOfDay(day)], pickDay, problem: null, locked: ref !== null && lockedFor(block) });
   };
   /** How many weeks "For … weeks" can be on the box's date, and the number she typed brought inside that. */
   const weeksFit = box ? weeksThatFit(box.day, last) : 0;
@@ -588,7 +588,7 @@ export function HoursGrid({
                 {box.ref && weeksFit >= 2 ? <Tick radio label={forWeeksSaid(weeksOf(box.weeks), said)} checked={box.scope === "weeks"} onChange={() => inBox({ scope: "weeks" })} /> : null}
                 {box.ref && weeksFit >= 2 && box.scope === "weeks" ? (
                   <View style={styles.weekdays}>
-                    <Field label={words.weeksNumber} keyboardType="number-pad" maxLength={2} value={box.weeks} onChangeText={(weeks) => inBox({ weeks: weeks.replace(/\D/g, "") })} onBlur={() => inBox({ weeks: String(weeksOf(box.weeks)) })} />
+                    <Field label={words.weeksNumber} keyboardType="number-pad" maxLength={3} value={box.weeks} onChangeText={(weeks) => inBox({ weeks: weeks.replace(/\D/g, "") })} onBlur={() => inBox({ weeks: String(weeksOf(box.weeks)) })} />
                   </View>
                 ) : null}
                 <Tick radio label={box.ref ? everyWords(weekdayOfDay(box.day), said) : words.everyWeek} checked={box.scope === "usual"} onChange={() => inBox({ scope: "usual" })} />

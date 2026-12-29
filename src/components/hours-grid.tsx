@@ -487,7 +487,7 @@ function Painter({
     onTouched();
     setDayBox(null);
     fromSpot.current = false;
-    setBox({ day, ref, from: clockField(block.startMinute), to: clockField(block.endMinute), membersOnly: block.membersOnly, scope: fixedScope(day, ref) ?? startScope(ref, wanted), weeks: String(WEEKS_AT_FIRST), weekdays: [weekdayOfDay(day)], pickDay, problem: null });
+    setBox({ day, ref, from: clockField(block.startMinute), to: clockField(block.endMinute), membersOnly: block.membersOnly, scope: fixedScope(day, ref) ?? startScope(ref, wanted), weeks: String(Math.max(2, Math.min(WEEKS_AT_FIRST, weeksThatFit(day, last)))), weekdays: [weekdayOfDay(day)], pickDay, problem: null });
   };
   /** How many weeks "For … weeks" can be on the box's date, and the number she typed brought inside that. */
   const weeksFit = box ? weeksThatFit(box.day, last) : 0;
@@ -934,16 +934,17 @@ function Painter({
                       ) : (
                         <input
                           key={index}
-                          type="number"
+                          // Plain digits, brought between 2 and what fits when she leaves the field: a number field's own limits would hold "Done" back also while another choice is chosen.
+                          type="text"
                           name="weeks"
                           inputMode="numeric"
-                          min={2}
-                          max={weeksFit}
+                          maxLength={3}
                           aria-label={sentences.words.weeksNumber}
                           value={box.weeks}
                           className="w-18 rounded border border-neutral-400 bg-transparent px-3 py-2"
-                          onFocus={() => box.scope !== "weeks" && setBox({ ...box, scope: "weeks", problem: null })}
-                          onChange={(event) => setBox({ ...box, scope: "weeks", weeks: event.target.value, problem: null })}
+                          // A press in the field or a typed number chooses "For … weeks"; walking through the field with the Tab key does not.
+                          onClick={() => box.scope !== "weeks" && setBox({ ...box, scope: "weeks", problem: null })}
+                          onChange={(event) => setBox({ ...box, scope: "weeks", weeks: event.target.value.replace(/\D/g, ""), problem: null })}
                           onBlur={() => setBox((was) => was && { ...was, weeks: String(weeksOf(was.weeks)) })}
                         />
                       ),

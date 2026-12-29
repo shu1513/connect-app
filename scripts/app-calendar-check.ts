@@ -378,8 +378,10 @@ async function main() {
     console.log("\n5. A paused account");
     await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, maya.id));
     const pausedPage = await get(maya);
-    const pausedSteps = [await post(maya, "choices", good), await add(4, "09:00", "10:00")];
-    check("can read her calendar, is told so, and every step is refused; nothing changed", pausedPage.status === 200 && (pausedPage.json as AppCalendar).paused === CALENDAR_WORDS.paused && pausedSteps.every((reply) => refusal(reply) === "paused") && (await hoursOf(maya)).length === 1 && (await offOf(maya)).length === 0);
+    // (Taking a date off is the step "set" since plans/190: a paused host is refused that too.)
+    const dayOff = new Date(Date.now() + 5 * DAY).toISOString().slice(0, 10);
+    const pausedSteps = [await post(maya, "choices", good), await add(4, "09:00", "10:00"), await post(maya, "set", { remove: [], add: [], dates: [{ day: dayOff, hours: [] }] })];
+    check("can read her calendar, is told so, and every step is refused; nothing changed", pausedPage.status === 200 && (pausedPage.json as AppCalendar).paused === CALENDAR_WORDS.paused && pausedSteps.every((reply) => refusal(reply) === "paused") && (await hoursOf(maya)).length === 1 && (await db.select().from(schema.dayHours).where(eq(schema.dayHours.hostId, maya.id))).length === 0);
     await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, maya.id));
 
     // ----------------------------------------------------------------------
