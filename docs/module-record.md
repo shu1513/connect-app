@@ -27680,3 +27680,9 @@ proves that a closed host's dates with their own hours are wiped, which no check
 checks and all unit tests of the website and the apps; on the private database after the migration
 `hosting-browser-check`, `invite-hours-browser-check`, `app-calendar-check`, `time-waits-check`, `kept-time-check`,
 `propose-times-check` and `app-delete-check`.
+Astra (GPT-6.3 Astra, high) read the commit: two points. Taken: `kept-time-check` now proves that a date taken off
+really closes (its first time is open before and not after). **Before launch**, not changed: the migration drops the
+table while the version still online reads it, so for the minutes of a deploy the old website and the old helper
+fail where they read a host's open times. That costs nobody anything today; once real hosts exist, a drop like this
+goes one deploy after the code that stops reading the table.
+

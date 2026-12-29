@@ -206,7 +206,9 @@ async function main() {
     check("her own list shows both, soonest first, each with the person's name", list.map((k) => k.id).join() === [morning.id, evening.id].join() && list.every((k) => k.name === anna.name));
 
     // A date she took off: that date's own hours, which are none (plans/190).
+    const openBefore = await isOpen(maria.id, at(6, 9));
     await db.insert(schema.dayHours).values({ hostId: maria.id, day: today.add({ days: 6 }).toString(), hours: [] });
+    check("a date she took off is closed to everyone: its first time was open before, and is not after", openBefore && !(await isOpen(maria.id, at(6, 9))));
     const holiday = await keep(maria, bob, at(6, 10));
     check("a date she took off does not limit a kept time either: she chose it herself", holiday.endedAt === null && !(await isOpen(maria.id, at(6, 10))));
     check("a kept time whose start has passed is no longer open: it holds nothing and is not on her list", (await B.takenAsHost(db, maria.id, plus(outside, 1))).length === 1 && (await K.keptTimesOfHost(maria.id, plus(outside, 1))).map((k) => k.id).join() === holiday.id);
