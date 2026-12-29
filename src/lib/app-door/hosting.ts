@@ -283,6 +283,8 @@ export async function hostingFor(
         // and a test copy of the app from before that asks for both.
         money: { currency: priceField?.currency ?? "usd", choices: [], byCountry: {}, own: freshField?.byCountry ?? {}, labels: mine.priceLabels, countryFees: {}, feeLines: fees.countryLinesOwnMoney(), signs: Object.fromEntries(PRICE_CURRENCIES.map((one) => [one, moneyMark(one)])) },
         label: priceField ? mine.priceLabelIn(priceField.currency) : mine.priceLabel,
+        // (A host's own line, which the app fills for what she types; the first of `notes` is the same for her saved price.)
+        line: ownFeeLine,
         // A new form starts at $20, or about as much in a round number of the money of the country it starts with
         // (200 kronor, 500 koruna: plans/189); a host from before free calls were taken away is shown the lowest price.
         start: profile ? (Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2) : (examplePriceOf(asPriceCurrency(freshField?.byCountry[guessed ?? ""] ?? "usd")) / 100).toFixed(2),

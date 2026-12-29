@@ -27601,6 +27601,18 @@ it for all the countries." The plan is `plans/189-every-host-countrys-own-curren
   charge is not a "round number" amount; plan 127's button does not settle earnings; projects and Hungary). One
   was already gone (a sentence of the record about what that script compares). Not taken, 1: storing the currency
   with the price of a move under way (in the plan, "What is not built", with what it must be built before).
+- **CodeRabbit could not read it a second time** (29 December 2026): its free plan reads at most 100 files and the
+  pull request has 111 ("Review skipped: 111 files exceed the limit of 100"). So, as the build flow says for
+  CodeRabbit at its limit, what changed after its first read was checked by Astra and by the builder.
+- **Astra's check of what changed after CodeRabbit's read** (GPT-6.3 Astra, medium, commits 755ba7b8..557f2b9e): 6
+  points; it also compared the device's arithmetic with the server's 73,365 times and found no difference. Taken,
+  4: in the phone apps a host who already has a price now has the line follow her field too (the server sends
+  her own line, `price.line`, and the app leaves out the note that said the same for her saved price); a draft
+  kept in the tab whose country is no longer on the list starts with the page's country (the list would have
+  shown another country over the old one's line); the line reads a typed price exactly as the server does (no
+  line for "19.999" or "1,000", which the server refuses); a form that is reset puts the field back and the line
+  follows. Not taken, 2: an app from before this change with the new server (no app is in anyone's hands yet);
+  a server answer whose line names another currency than its price field (only our own server answers).
 - **Checks.** Website and phone-app type checks; 5,120 unit tests on the website and 740 in the phone apps; lint on
   the changed files. Real runs on a private check database with Stripe's test keys: `every-currency-check` (Belgium,
   the United Kingdom, Sweden, Switzerland) 69 points; `own-currency-check` 340; `host-way-call-check` 256;

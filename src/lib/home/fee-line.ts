@@ -21,10 +21,14 @@ export type FeeLine = { text: string; percentBps: number; fixedCents: number; ho
 
 /** What stands in a price field as an amount in cents: null for an empty field, or for what is no amount above zero. */
 export function typedPriceCents(typed: string): number | null {
-  const text = typed.trim().replace(",", ".");
-  if (!/^(\d+\.?\d*|\.\d+)$/.test(text)) return null;
+  // As the server reads a price (profiles/hosting-steps.ts, `priceCents`): up to seven digits and at most two after
+  // the point, and a comma before one or two last digits is the point of a phone with no dot key ("7,50"). So no
+  // line is shown for a number the server would refuse ("19.999", "1,000"), and none is rounded into another price.
+  // (A point with nothing after it yet, "20.", is read as 20: she is still typing.)
+  const text = typed.trim().replace(/^(\d+),(\d{1,2})$/, "$1.$2");
+  if (!/^\d{1,7}(\.\d{0,2})?$/.test(text)) return null;
   const cents = Math.round(Number(text) * 100);
-  return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
+  return cents > 0 ? cents : null;
 }
 
 const halfUp = (numerator: number, denominator: number): number => Math.floor((2 * numerator + denominator) / (2 * denominator));

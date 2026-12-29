@@ -137,7 +137,10 @@ export function ProfileScreens(props: {
 }) {
   const key = `start-profile:${props.owner}`;
   // Only a form for a profile that is not made yet is kept, and only such a one is read back.
-  const kept = useSyncExternalStore(never, () => (props.made ? null : keptIn(key)), () => null);
+  const read = useSyncExternalStore(never, () => (props.made ? null : keptIn(key)), () => null);
+  // A country this tab kept that is no longer on the list (the founder closed its switch in between) is not kept: the
+  // list would show another country while the money and the line under the price were still the old one's.
+  const kept = read && !props.countries.some((country) => country.code === read.country) ? { ...read, country: props.start.country } : read;
   // (Drawn anew once what the tab kept is known, and for another account: the fields start with what is theirs.)
   return <Screens key={`${props.owner}:${kept ? "kept" : "given"}`} {...props} start={kept ?? props.start} part={props.forced ? props.part : (kept?.part ?? props.part)} storeKey={key} />;
 }

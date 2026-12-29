@@ -149,6 +149,7 @@ export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(form) || !isText(form.intro) || !isText(form.tick) || !isText(form.forGood) || !isChoices(form.countries) || !isTextsByKeyOrAbsent(form.countryFees) || !isFeeLinesOrAbsent(form.feeLines) || !isText(form.countryHint) || !isTextOrAbsent(form.countryStart) || !(form.countryStartNote === undefined || isText(form.countryStartNote)) || !isChoices(form.languages) || !isLimit(form.languagesMost) || !isText(form.languagesNone)) return false;
   if (!isThing(form.name) || !isLimit(form.name.max) || !isText(form.name.hint) || !isText(form.name.start) || !isThing(form.handle) || !isLimit(form.handle.max) || !isText(form.handle.hint) || !isThing(form.about) || !isLimit(form.about.max)) return false;
   if (!isThing(form.price) || !isText(form.price.label) || !isText(form.price.start) || !isTexts(form.price.notes)) return false;
+  if (form.price.line !== undefined && form.price.line !== null && !isFeeLinesOrAbsent({ own: form.price.line })) return false;
   // The money of her price (plans/182, part 4): a server from before it sends none.
   const money = form.price.money;
   if (money !== undefined && !(isThing(money) && isText(money.currency) && isChoices(money.choices) && isThing(money.byCountry) && Object.values(money.byCountry).every(isChoices) && isThing(money.labels) && Object.values(money.labels).every(isText) && isThing(money.countryFees) && Object.values(money.countryFees).every(isText) && isFeeLinesOrAbsent(money.feeLines) && (money.signs === undefined || (isThing(money.signs) && Object.values(money.signs).every(isText))) && (money.own === undefined || (isThing(money.own) && Object.values(money.own).every(isText))))) return false;
@@ -236,6 +237,19 @@ const pick = <Value>(byCountry: Record<string, Value> | undefined, country: stri
 export function feeLineOf(hosting: AppHosting, country: string, priceCurrency: string | null, typed: string): string | null {
   const lines = priceCurrency && priceCurrency !== "usd" ? hosting.form.price.money?.feeLines : hosting.form.feeLines;
   return feeLineTyped(pick(lines, country), typed);
+}
+
+/**
+ * The same for a host who already has a price: her own line, for what stands in the field now. And her notes
+ * without the one that says the same for her saved price (a server sends both, for an app from before).
+ */
+export function ownFeeLineOf(hosting: AppHosting, typed: string): string | null {
+  return feeLineTyped(hosting.form.price.line, typed);
+}
+export function priceNotesOf(hosting: AppHosting): string[] {
+  const { line, notes, start } = hosting.form.price;
+  const saved = feeLineTyped(line, start);
+  return saved === null ? notes : notes.filter((note) => note !== saved);
 }
 
 /** The same on the card where a host changes her country: for the new price where one is asked, otherwise for the price she has. */

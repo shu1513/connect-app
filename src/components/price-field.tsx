@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { feeLineTyped, type FeeLine } from "@/lib/home/fee-line";
 import { moneyMark } from "@/lib/home/money";
 
@@ -73,6 +73,16 @@ export function PriceField({
 function Amount({ id, currency, mark, price, min, max, className, feeLine }: { id: string; currency: string; mark: string; price: string; min?: number; max?: number; className?: string; feeLine: FeeLine | null }) {
   const [typed, setTyped] = useState(price);
   const line = feeLineTyped(feeLine, typed);
+  // A form that is reset puts this field back to the price it opened with (React does so after a form's action), and
+  // nothing is typed then: the line is read from the field again once the reset is done.
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const form = field.current?.form;
+    if (!form) return;
+    const back = () => window.setTimeout(() => setTyped(field.current?.value ?? ""), 0);
+    form.addEventListener("reset", back);
+    return () => form.removeEventListener("reset", back);
+  }, []);
   return (
     <>
       {/* The field's own space above it moves to the line around it, so the mark stands at the middle of the field. (Left, not "start": an amount is written left to right in every language.) */}
@@ -80,7 +90,7 @@ function Amount({ id, currency, mark, price, min, max, className, feeLine }: { i
         <span aria-hidden dir="ltr" className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base text-[#57534e]" data-price-mark>
           {mark}
         </span>
-        <input id={id} dir="ltr" name="price" type="number" inputMode="decimal" min={min} max={max} step="0.01" defaultValue={price} required onChange={(event) => setTyped(event.target.value)} className={`${className ?? ""} mt-0!`} style={{ paddingLeft: `calc(${mark.length}ch + 1.5rem)` }} />
+        <input ref={field} id={id} dir="ltr" name="price" type="number" inputMode="decimal" min={min} max={max} step="0.01" defaultValue={price} required onChange={(event) => setTyped(event.target.value)} className={`${className ?? ""} mt-0!`} style={{ paddingLeft: `calc(${mark.length}ch + 1.5rem)` }} />
       </span>
       {line ? (
         <span className="mt-1 block opacity-70" aria-live="polite" data-fee-line={currency}>

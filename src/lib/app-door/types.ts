@@ -2902,6 +2902,12 @@ export type AppHosting = {
       start: string;
       notes: string[];
       /**
+       * For a host who is paid in her own name: the line under her price, which follows what she types (29 December
+       * 2026). `notes` still holds it written for her saved price, for an app from before; an app that draws this
+       * one leaves that note out. Null or absent: there is none (someone who applies reads `feeLines`).
+       */
+      line?: AppFeeLine | null;
+      /**
        * The money of her price (plans/182-a-hosts-own-currency.md, part 4). She is never asked for one (the
        * founder, 28 December 2026). `currency`: the one her price is in ("usd" for someone who applies). `own`:
        * for someone who applies, the money her price gets by the country she picks; a country that is not in it
