@@ -178,7 +178,7 @@ export default async function StartPage(props: PageProps<"/start">) {
             sellerQuestion: terms.sellerQuestion,
             sellerPrivate: terms.sellerPrivate,
             sellerBusiness: terms.sellerBusiness,
-            sellerAbout: { label: terms.sellerAbout, lines: [terms.sellerAboutRule, terms.sellerAboutAlone], close: words(language, "home-calendar").close },
+            sellerAbout: { label: terms.sellerAbout, lines: [terms.sellerAboutRule], close: words(language, "home-calendar").close },
             goOn,
             back: backWord,
             wentWrong: words(language, "following").wentWrong,

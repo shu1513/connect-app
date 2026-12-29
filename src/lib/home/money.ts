@@ -46,6 +46,15 @@ export function moneyNameOf(currency: string): string {
 }
 
 /**
+ * The mark an amount of this money begins with, as `moneyText` writes it: "$", "A$", "£"; a money with no mark of
+ * its own is its code, "SGD". It stands inside a field where an amount is typed, before the number.
+ */
+export function moneyMark(currency: string = "usd"): string {
+  const code = currency.toLowerCase();
+  return MARKS.get(code) ?? code.toUpperCase();
+}
+
+/**
  * An amount, given in the smallest unit of its money (cents; whole yen), as it is written: "$13.33", "A$80.00",
  * "¥2,744", "SGD 25.10". Without a money it is US dollars.
  */

@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useId, useState, useSyncExternalStore } from "react";
+import { moneyMark } from "@/lib/home/money";
 import { TWO_WORD_BAR } from "./two-word-bar";
 
 export type PriceFieldChoice = { value: string; label: string };
@@ -12,6 +13,9 @@ const never = () => () => {};
  * has the choice, one small bar with two words stands at the field, "A$ | US$": her own country's money and US
  * dollars. The label and the field's lowest and highest amount follow the word she picked. Without a choice
  * there is no bar, nothing about a money is sent, and the field is the one it always was.
+ *
+ * Inside the field, before the number, stands the mark of the money that is picked: "$", "A$" (the founder, 28
+ * December 2026). It follows the bar. A screen reader does not read it: the label names the money.
  *
  * The bar is drawn only once the page's script runs: without it the label, the limits and the notes could not
  * follow a press, so nothing about a money is sent and her price stays in the money it is in (US dollars for
@@ -50,6 +54,7 @@ export function PriceField({
   const [own, setOwn] = useState(currency);
   const picked = onCurrency ? currency : own;
   const within = limits[picked] ?? limits[currency];
+  const mark = moneyMark(picked);
   return (
     <div className="block text-sm" data-price-field={picked}>
       <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -77,7 +82,13 @@ export function PriceField({
           </span>
         )}
       </span>
-      <input id={id} dir="ltr" name="price" type="number" inputMode="decimal" min={within?.min} max={within?.max} step="0.01" defaultValue={price} required className={className} />
+      {/* The field's own space above it moves to the line around it, so the mark stands at the middle of the field. (Left, not "start": an amount is written left to right in every language.) */}
+      <span className="relative mt-1 block">
+        <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base text-[#57534e]" data-price-mark>
+          {mark}
+        </span>
+        <input id={id} dir="ltr" name="price" type="number" inputMode="decimal" min={within?.min} max={within?.max} step="0.01" defaultValue={price} required className={`${className ?? ""} mt-0!`} style={{ paddingLeft: `calc(${mark.length}ch + 1.5rem)` }} />
+      </span>
       {onCurrency || own === currency ? children : null}
     </div>
   );

@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, countryStartOf, guidedAfter, guidedEnd, moneyChoicesOf, moneyKeptOf, priceKeptOf, moneyStartOf, notesFitMoney, priceLabelOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
+import { applyBody, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, countryStartOf, guidedAfter, guidedEnd, moneyChoicesOf, moneyKeptOf, priceKeptOf, moneyStartOf, notesFitMoney, priceLabelOf, priceSignOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -143,6 +143,8 @@ describe("\"business or private\": two short answers beside each other", () => {
     expect(besideEachOther([{ label: "As a private person" }, { label: "As a business (it is part of your work or trade, or you do it regularly to earn money)" }], usual)).toBe(false);
     expect(besideEachOther([{ label: "Privately" }, { label: "Als Unternehmerin oder Unternehmer" }], usual)).toBe(false);
     expect(besideEachOther([{ label: "Privately" }], usual)).toBe(false);
+    // The words since 28 December 2026: the first is long, so the two stand under each other.
+    expect(besideEachOther([{ label: "As an individual (most common)" }, { label: "As a business" }], usual)).toBe(false);
     expect(besideEachOther([{ label: "A" }, { label: "B" }, { label: "C" }], usual)).toBe(false);
   });
   it("and only where the phone has room: a narrow screen or large text puts them under each other", () => {
@@ -271,6 +273,8 @@ describe("the form", () => {
     expect(isHosting(asking)).toBe(true);
     expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, price: { countries: "GB", label: "Price" } } as never } }))).toBe(false);
     expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, price: { countries: ["GB"] } } as never } }))).toBe(false);
+    expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, price: { ...price, sign: "$" } } } }))).toBe(true);
+    expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, price: { ...price, sign: 7 } } as never } }))).toBe(false);
     expect(asksPriceFor(asking, "GB")).toBe(true);
     expect(asksPriceFor(asking, "")).toBe(false);
     expect(asksPriceFor(asking, "DE")).toBe(false);
@@ -312,6 +316,14 @@ describe("the form", () => {
     expect(priceLabelOf(withMoney(), "aud")).toBe("Price, in Australian dollars");
     expect(priceLabelOf(withMoney(), "usd")).toBe("Price, in US dollars");
     expect(priceLabelOf(withMoney(), null)).toBe("Price");
+    // The mark inside the field, before the number: of the money chosen, or of the money her price is in; none from an older server.
+    const signs = { usd: "$", aud: "A$" };
+    expect(isHosting(withMoney({ signs }))).toBe(true);
+    expect(isHosting(withMoney({ signs: { usd: 7 } as never }))).toBe(false);
+    expect(priceSignOf(withMoney({ signs }), "aud")).toBe("A$");
+    expect(priceSignOf(withMoney({ signs }), null)).toBe("$");
+    expect(priceSignOf(withMoney({ signs }), "constructor")).toBe("");
+    expect(priceSignOf(withMoney(), "usd")).toBe("");
     expect(countryNoteOf(withMoney(), "AU", "aud")).toBe("In Australian dollars the fee is…");
     expect(countryNoteOf(withMoney(), "AU", "usd")).toBe("Stripe converts it.");
     expect(countryNoteOf(withMoney(), "US", null)).toBeNull();

@@ -142,7 +142,7 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
   /** False until the page's script runs: until then both parts show, and the form is sent as a whole. */
   const scripted = useSyncExternalStore(never, () => true, () => false);
   const [part, setPart] = useState<Part>(firstPart);
-  /** Names the two choices "Privately" / "As a business" by their question. */
+  /** Names the two choices "As an individual (most common)" / "As a business" by their question. */
   const sellerAsked = useId();
   const [languages, setLanguages] = useState<string[]>(start.languages);
   const [problem, setProblem] = useState<string | null>(null);
@@ -388,7 +388,7 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
             <span id={sellerAsked}>{said.sellerQuestion}</span>
             <AboutPop label={said.sellerAbout.label} lines={said.sellerAbout.lines} close={said.sellerAbout.close} />
           </div>
-          {/* The two short choices beside each other (the founder, 27 December 2026). */}
+          {/* The two choices beside each other where there is room (the founder, 27 December 2026). */}
           <div className="flex flex-wrap gap-x-6" data-seller-choices>
             <label className="mt-2 flex items-center gap-2">
               <input type="radio" name="sellerKind" value="private" required defaultChecked={start.sellerKind === "private"} />

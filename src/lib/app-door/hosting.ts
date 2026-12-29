@@ -19,9 +19,9 @@ import { EXAMPLE_PRICE_PER_15_CENTS } from "@/lib/payments/fee-parts";
 import { feeSaidIn } from "@/lib/payments/fee-said";
 import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { countrySaidIn } from "@/lib/profiles/country-said";
-import { asPriceCurrency, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
+import { asPriceCurrency, MIN_PRICE_PER_15_CENTS, PRICE_CURRENCIES, topPriceOf } from "@/lib/payments/pricing";
 import { movePriceField, newPriceField, priceFieldOf } from "@/lib/profiles/price-currency";
-import { moneyText } from "@/lib/home/money";
+import { moneyMark, moneyText } from "@/lib/home/money";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { countryChoicesIn, countryNameIn, hostCountries } from "@/lib/profiles/countries";
@@ -124,7 +124,7 @@ export async function hostingFor(
   // A country that cannot be paid in the money of her price asks for her price in US dollars, in the card where she
   // changes her country (plans/182, part 11): which countries, and the field's label. Nothing for a price in US dollars.
   const needPrice = profile ? movePriceField(hostCountries(sixOpen), profile.priceCurrency).countries : [];
-  const movePrice = needPrice.length > 0 ? { price: { countries: needPrice, label: mine.priceLabels.usd } } : {};
+  const movePrice = needPrice.length > 0 ? { price: { countries: needPrice, label: mine.priceLabels.usd, sign: moneyMark("usd") } } : {};
   const holdsAgreement = profile ? await holdsHostAgreement(person.id, now) : true;
   // What is accepted with a tick: by someone who applies, the Host Agreement; in a host's box, also the Identity
   // Check Notice in effect if she passed the check under an earlier one (plans/62-stand-in-hosts.md, decision 19).
@@ -203,8 +203,8 @@ export async function hostingFor(
       // copies of the app that are already installed: they ask for a text here.
       hint: "",
       chosen: sellerKind,
-      // The small "i" beside the question (the founder, 27 December 2026): two short lines, opened in place.
-      about: { label: terms.sellerAbout, lines: [terms.sellerAboutRule, terms.sellerAboutAlone] },
+      // The small "i" beside the question (the founder, 27 December 2026): one short line, opened in place.
+      about: { label: terms.sellerAbout, lines: [terms.sellerAboutRule] },
     },
     profile: profile
       ? {
@@ -265,7 +265,7 @@ export async function hostingFor(
       languagesNone: mine.said.languagesNone,
       price: {
         // The money of her price, and the choice of it where she has one (plans/182, part 4).
-        money: { currency: priceField?.currency ?? "usd", choices: priceField?.choices ?? [], byCountry: freshField?.byCountry ?? {}, labels: mine.priceLabels, countryFees: fees.countryNotesOwnMoney() },
+        money: { currency: priceField?.currency ?? "usd", choices: priceField?.choices ?? [], byCountry: freshField?.byCountry ?? {}, labels: mine.priceLabels, countryFees: fees.countryNotesOwnMoney(), signs: Object.fromEntries(PRICE_CURRENCIES.map((one) => [one, moneyMark(one)])) },
         label: priceField ? mine.priceLabelIn(priceField.currency) : mine.priceLabel,
         // A new form starts at $20; a host from before free calls were taken away is shown the lowest price.
         start: profile ? (Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2) : "20.00",

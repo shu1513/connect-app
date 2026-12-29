@@ -8788,7 +8788,15 @@ read again by the builder on eur-lex.europa.eu and legislation.govt.nz):
   of rights he does not have. (A marketplace that truly admits only businesses could do it; this one
   does not want to turn private people away.)
 - "(most common)" beside "Privately": it steers hosts to the answer that is forbidden when it is wrong,
-  and we do not know that it is the most common.
+  and we do not know that it is the most common. (Built after all on 28 December 2026: see below.)
+
+**Changed on 28 December 2026 (the founder's decision, against the builder's advice).** The first choice
+now reads "As an individual (most common)" in place of "Privately"; the second is still "As a business".
+The founder had asked for "(most common)" twice on 27 December and asked again on the 28th. The builder
+said again that it steers a host towards the first answer and that nothing is known yet about which
+answer is the most common (the app has no hosts yet). On the same day the line behind the small "i"
+became a sentence about what a business owes (section 132). Together the two push a host towards
+"As an individual". Question 11 below.
 
 **To decide:**
 
@@ -8829,11 +8837,24 @@ read again by the builder on eur-lex.europa.eu and legislation.govt.nz):
 9. The answer is kept on her profile only: nothing records what she had declared, and what the
    customer was shown, at the moment of each booking. Is that needed?
 10. Host Agreement, section 3 ("You are self-employed … in a business of your own") beside a host who
-    answers "Privately": do the two fit together, and does 19.1 (different courts for a host who is a
-    business) need the answer to be right?
+    answers "Privately" (since 28 December 2026 "As an individual"): do the two fit together, and does
+    19.1 (different courts for a host who is a business) need the answer to be right?
+11. (28 December 2026.) May the first choice say "(most common)"? May we still "rely primarily on the
+    declaration" (the Commission's guidance, section 3.4) of a host whom our own form pointed to that
+    answer, and could it make us answerable for a trader shown as private (Directive 2005/29/EC, Annex I,
+    point 22)? Is "As an individual" a clear enough word for "not as a business", when a person who
+    works alone can be both?
 
 
-## 132. A small "i" beside "How do you offer paid calls?" (new, 27 December 2026; the founder's decision; built on the website and in the phone apps)
+## 132. A small "i" beside "How do you offer paid calls?" (new, 27 December 2026; its line changed on 28 December 2026; the founder's decisions; built on the website and in the phone apps)
+
+**As it stands since 28 December 2026.** The "i" opens ONE line, the founder's: "EU rules require a
+business to give customers its real name and a contact address." (He wrote: "EU rules require operating
+as a business to disclose your real name and contact address", "something like that"; the builder only
+put the sentence in order.) The two lines below are gone. The first choice beside it now says "(most
+common)" (section 131). The app still has no place where a host who answers "As a business" gives a
+name or an address, and shows customers none: the founder will not show a host's real name and home
+address. Questions 5 to 7 at the end of this section. What follows is the state of 27 December.
 
 **What the founder asked.** A new host does not know why she is asked "How do you offer paid calls?"
 ("Privately" / "As a business", section 131). The founder wanted a small "i" beside the question that
@@ -8872,6 +8893,17 @@ has no place for them, so the "i" says nothing about it until a lawyer has answe
    customers whether you offer calls as a business." and "Calls can be part of your work even if you
    work alone." The founder's wording was kept until a lawyer has read both. Which is right, or what
    should stand there?
+5. (28 December 2026.) Is the new line right? Directive 2011/83/EU, Article 6(1)(b) and (c), asks for
+   the trader's "identity, such as his trading name" and "the geographical address at which the trader
+   is established", with a phone number and an email address. The line says "real name" (more than
+   "such as his trading name") and "a contact address" (less than the address where she is established).
+   What should it say?
+6. The line tells a host what answering "As a business" would cost her, and says nothing else: not why
+   she is asked, and no longer that a person who works alone can be a business. With "(most common)"
+   beside the other answer, does the form lead a host who is a trader to answer "As an individual"?
+7. A host who reads the line and answers "As a business" is asked for no name and no address, and
+   customers are shown none (question 5 of section 131). Until that is settled, must the line go, or
+   must the app collect and show them?
 
 ## 133. A host's photo taken from her account by itself when she connects it (new, 27 December 2026; asked for by the founder; built but SWITCHED OFF)
 

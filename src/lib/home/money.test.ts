@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { moneysText, moneyText, placesOf, roughMoneyText, sumByMoney } from "./money";
+import { moneyMark, moneysText, moneyText, placesOf, roughMoneyText, sumByMoney } from "./money";
+
+describe("the mark an amount begins with, as it stands inside a price field", () => {
+  it("is the one `moneyText` writes: \"$\", \"A$\"; a money with no mark is its code", () => {
+    expect(moneyMark()).toBe("$");
+    expect(moneyMark("usd")).toBe("$");
+    expect(moneyMark("AUD")).toBe("A$");
+    expect(moneyMark("sgd")).toBe("SGD");
+    for (const one of ["usd", "aud", "gbp", "eur"]) expect(moneyText(100, one).startsWith(moneyMark(one))).toBe(true);
+  });
+});
 
 describe("an amount as it is written (plans/61; plans/182, part 1)", () => {
   it("in US dollars it is written exactly as it always was, and that is what an amount without a money is", () => {

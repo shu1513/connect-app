@@ -27091,3 +27091,27 @@ USA being the default if we don't know what the country is". Plan: `plans/187-cr
 - **Mine**: "4.4%" as one figure, the wording of the two new money answers, her country first in the row with no
   new sentence, the device before the saved time zone. Not built, with the reasons, in the plan.
 - For the lawyer: docs/for-the-lawyer.md, section 61.
+
+## "As an individual (most common)", one line behind the "i", and the money's mark in the price field (28 December 2026)
+
+The founder, looking at "My price" on `/start`: "I thought that we were going to do "As an individual (most
+common)" instead of "privately"", for the "i": "how about "EU rules require operating as a business to disclose
+your real name and contact address." something like that", and "shouldn't there be a dollar sign before the dollar
+amount box? (or whatever currency sign depends on the country of the user)".
+
+- **The two choices**: "As an individual (most common)" and "As a business". "(most common)" was his third
+  request; the builder had left it out twice and said again why (it steers the answer; nothing is known yet
+  about which is most common). In the phone apps the two now stand under each other: the first is too long
+  for half a screen (`besideEachOther`).
+- **The "i"**: one line, "EU rules require a business to give customers its real name and a contact address."
+  The two lines of 27 December are gone. The app still has no place for a business host's name and address.
+- **The money's mark**: inside the price field, before the number, "$" or "A$" (`moneyMark`,
+  `src/lib/home/money.ts`), following the "A$ | US$" bar. Website: `src/components/price-field.tsx`, so on
+  `/start`, in "My host profile" and where a change of country asks for a price. Phone apps: the server sends
+  the marks (`form.price.money.signs`, `countryChange.price.sign`), `Field` draws one with `start`
+  (`mobile/src/ui/pieces.tsx`); a server from before sends none and the field is as it was.
+- **Not built**: a mark in the other fields where an amount is typed (a member price, a refund, a thank-you):
+  he asked about this field.
+- **Words**: `src/lib/profiles/host-terms-words.ts` (`sellerPrivate`, `sellerAboutRule`; `sellerAboutAlone` is gone).
+- For the lawyer: docs/for-the-lawyer.md, sections 131 (question 11) and 132 (questions 5 to 7).
+

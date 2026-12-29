@@ -32,18 +32,18 @@ export const HOST_TERMS = {
 
   // "Business or private" (plans/46, decision 10). One short line with two choices, and no sentence under it (the
   // founder, 27 December 2026): her own answer is still asked, because the law has us pass on what she herself
-  // said (docs/for-the-lawyer.md, point 131). Neither choice is marked as the usual one.
+  // said (docs/for-the-lawyer.md, point 131). The first choice says "(most common)": the founder asked for it a
+  // third time on 28 December 2026, against the builder's advice (the same point, question 11).
   sellerQuestion: "How do you offer paid calls?",
-  sellerPrivate: "Privately",
+  sellerPrivate: "As an individual (most common)",
   sellerBusiness: "As a business",
   /**
    * The small "i" beside the question (the founder, 27 December 2026): what a screen reader hears for it, and the
-   * two short lines it opens. Only what the product does today: it says nothing of what a business owes a
-   * customer, and marks neither answer as better (docs/for-the-lawyer.md, point 132).
+   * one line it opens. The line is the founder's of 28 December 2026: what a business owes a customer. The app
+   * itself has no place for a host's name and address (docs/for-the-lawyer.md, point 132).
    */
   sellerAbout: "About this question",
-  sellerAboutRule: "EU rules require us to tell customers how you offer paid calls.",
-  sellerAboutAlone: "You can be a business even if you work alone.",
+  sellerAboutRule: "EU rules require a business to give customers its real name and a contact address.",
 
   /** The box at the top of the Hosting page, by what the host still owes. */
   box: {
