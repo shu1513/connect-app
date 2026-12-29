@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { LanguageLink } from "@/components/language-link";
 import { anyLanguageOpen, LEGAL_LINKS } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
-import { afterSaid, BECOME_CARD, BECOME_PATH, BECOME_SIGN_IN, BECOME_STORY, becomeAnswers, becomeButton, countriesLine, whoCreator, type BecomeViewer } from "@/lib/profiles/become-words";
+import { afterSaid, BECOME_CARD, BECOME_PATH, BECOME_SIGN_IN, BECOME_STORY, becomeAnswers, becomeAnswersByCountry, becomeButton, countriesLine, whoCreator, type BecomeViewer } from "@/lib/profiles/become-words";
 import { BECOME_CALL_PICTURE, BECOME_SHOTS, type BecomeShot } from "@/lib/profiles/become-shots";
-import { hostCountries } from "@/lib/profiles/countries";
+import { HOME_COUNTRY, hostCountries, hostCountryName } from "@/lib/profiles/countries";
+import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
 import { siteAddress } from "@/lib/profiles/host-page";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { PREVIEW_SIZE } from "@/lib/profiles/preview-words";
@@ -20,6 +22,7 @@ import { say } from "@/lib/home/say";
 import { ENGLISH } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { words } from "@/words/areas";
+import { ByCountry } from "./by-country";
 import { RequestDates, WeekDates } from "./picture-dates";
 
 /**
@@ -94,12 +97,16 @@ export default async function BecomeAHostPage() {
   const person = await getSignedIn();
   // Who is looking. Someone whose address is not confirmed yet is a visitor here: the button takes them through sign-up or sign-in.
   let viewer: BecomeViewer = "visitor";
+  // A host's own country, once she has a profile: the page then speaks of that one, wherever she happens to be.
+  let hostCountry: string | null = null;
   if (person && !person.closed && person.emailVerified) {
     // How far she has come, as the screens of `/start` read it (plans/181), from what was last known (Stripe is not asked for this page).
     const { profile, facts } = await startStandOf(person);
     // A declined or suspended profile is changed by staff only: she is sent to Hosting, which says so, and is not told to continue.
     // A page can be live with no hours and no payouts yet: she has not finished, and the button leads her on.
     viewer = !profile ? "member" : profile.status === "approved" ? (nextStartScreen(facts) === "hosting" ? "live" : "started") : profile.status === "pending" ? "started" : "stopped";
+    // (Only a country we have a name for: anything else reads as the United States, like a country that is not known.)
+    hostCountry = profile && hostCountryName(profile.country) !== profile.country ? profile.country : null;
   }
   // The page in the language of whoever reads it, signed in or not (plans/171, piece 3b), as the front page asks it.
   const language = await viewerLanguage();
@@ -110,7 +117,18 @@ export default async function BecomeAHostPage() {
   const button = becomeButton(viewer, said);
   // What happens after the button: only for someone who has not begun a host profile, and only while a network can be connected.
   const after = afterSaid(said, viewer, networks, language);
-  const countries = hostCountries(await sixCountriesOpen());
+  const sixOpen = await sixCountriesOpen();
+  const countries = hostCountries(sixOpen);
+  // Three things on the page are not the same in every country: what it costs, when the money comes, and whose name
+  // stands first among the countries (the founder, 28 December 2026). For a host they are her country's. For anyone
+  // else the browser picks by the time zone of the device (by-country.tsx), from the sentences for every country on
+  // the list; what is written here is the United States, for when no country is known.
+  const answers = becomeAnswers(said, language, hostCountry ?? HOME_COUNTRY);
+  const elsewhere = hostCountry ? [] : countries.filter((country) => country.code !== HOME_COUNTRY);
+  const byCountry = becomeAnswersByCountry(said, language, elsewhere);
+  const list = words(language, "host-card").list;
+  const rows = Object.fromEntries(elsewhere.map((country) => [country.code, countriesLine(said, list, countries, language, country.code)]));
+  const guess = hostCountry ? "" : (guessHostCountry({ timeZone: person?.timeZone ?? null, network: networkCountry(await headers()), sixOpen }) ?? "");
   const languageChoice = language !== ENGLISH || (await anyLanguageOpen());
   const focus = warm.focus;
   const big = `inline-flex min-h-12 items-center justify-center rounded-full px-7 py-3 text-[17px] font-semibold ${GREEN} ${focus}`;
@@ -197,7 +215,7 @@ export default async function BecomeAHostPage() {
               {said.whoCountry}
               {/* The same countries the sign-up form offers today, each by its name, in plain view with the United States first (the founder, 11 December 2026). */}
               <p className="mt-1 text-[15px] text-[#57534e]" data-countries>
-                {countriesLine(said, words(language, "host-card").list, countries, language)}
+                <ByCountry fallback={countriesLine(said, list, countries, language, hostCountry ?? HOME_COUNTRY)} byCountry={rows} guess={guess} />
               </p>
             </li>
             <li>{said.whoId}</li>
@@ -223,7 +241,7 @@ export default async function BecomeAHostPage() {
             {said.know}
           </h2>
           <div className="mt-6 divide-y divide-[#e7e5e4] border-y border-[#e7e5e4]">
-            {becomeAnswers(said, language).map((one) => (
+            {answers.map((one) => (
               <details key={one.q} className="group" data-question>
                 <summary className={`flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-[17px] font-bold [&::-webkit-details-marker]:hidden ${focus}`}>
                   {one.q}
@@ -231,7 +249,7 @@ export default async function BecomeAHostPage() {
                     +
                   </span>
                 </summary>
-                <p className="pb-4 text-[16px] leading-[1.6] text-[#57534e]">{one.a}</p>
+                <p className="pb-4 text-[16px] leading-[1.6] text-[#57534e]">{one.by ? <ByCountry fallback={one.a} byCountry={byCountry[one.by]} guess={guess} /> : one.a}</p>
               </details>
             ))}
           </div>

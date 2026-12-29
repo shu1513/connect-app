@@ -4,7 +4,9 @@ import { say } from "@/lib/home/say";
 import { sentencesOf, translated } from "@/lib/home/translated";
 import { faultsOfEnglish } from "@/lib/home/translation-rules";
 import { AREAS } from "@/words/areas";
-import { afterSaid, BECOME, BECOME_CARD, BECOME_SIGN_UP, BECOME_STORY, becomeAnswers, becomeButton, countriesLine, networkNames, whoCreator, type NetworksOn } from "./become-words";
+import { afterSaid, BECOME, BECOME_CARD, BECOME_SIGN_UP, BECOME_STORY, becomeAnswers, becomeAnswersByCountry, becomeButton, becomeCountryAnswers, countriesLine, networkNames, whoCreator, type NetworksOn } from "./become-words";
+import { feeWordsViewFor } from "@/lib/payments/pay-way";
+import { DEFAULT_FEE_TERMS, splitCharge } from "@/lib/payments/pricing";
 import { hostCountries } from "./countries";
 
 const button = (viewer: Parameters<typeof becomeButton>[0]) => becomeButton(viewer, BECOME);
@@ -89,6 +91,87 @@ describe("the words", () => {
   });
 });
 
+describe("the answers that follow the reader's country (plans/187)", () => {
+  const there = (country?: string) => becomeCountryAnswers(BECOME, "en", country);
+
+  it("the United States, and a country that is not said, read as the page always did", () => {
+    const answers = becomeAnswers(BECOME, "en");
+    expect(there("US")).toEqual({ cost: answers[0].a, money: answers[1].a });
+    expect(there()).toEqual(there("US"));
+    expect(answers[0].a).toContain("a payment processing fee of 2.9% plus 30 cents for a host and a card in the United States.");
+    expect(answers[1].a).toBe(BECOME.answers[1].a);
+    expect(answers.map((one) => one.by)).toEqual(["cost", "money", undefined, undefined, undefined]);
+  });
+
+  it("a country paid through the site's own account: a card from there is a card from outside the United States", () => {
+    // 2.9% and the 1.5% every card from outside the United States costs, as the code charges it.
+    expect(there("DE").cost).toBe(
+      "Joining is free and there is no monthly fee. Creator Blvd's fee for hosting is 2% of each payment. Stripe, the payment company, has a payment processing fee of 4.4% plus 30 cents for a host and a card in Germany. In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
+    );
+    expect(splitCharge(10_000, DEFAULT_FEE_TERMS, true).feeCents).toBe(200 + 440 + 30);
+    expect(there("GB").cost).toContain("4.4% plus 30 cents for a host and a card in the United Kingdom.");
+    expect(there("NL").cost).toContain("for a host and a card in the Netherlands.");
+    // Her money is turned from dollars; no days are promised, and nothing is said of "some countries".
+    expect(there("DE").money).toBe(
+      "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet, asks for a refund, or his bank disputes the payment. You can collect whenever money is ready. Then Stripe pays your bank on its own schedule; for a host in Germany it first turns your earnings from US dollars into your own money.",
+    );
+  });
+
+  it("one of the six countries where the card is charged in her name: that country's own rate, and Stripe's wait", () => {
+    expect(there("AU").cost).toContain("a payment processing fee of 3.65% plus 20 cents for a host and a card in Australia.");
+    expect(there("GI").cost).toContain("a payment processing fee of 3.5% plus 26 cents for a host and a card in Gibraltar.");
+    // Japan's rate has no fixed amount, so none is named.
+    expect(there("JP").cost).toContain("a payment processing fee of 5.6% for a host and a card in Japan.");
+    expect(there("JP").cost).not.toMatch(/plus \d+ cents?/);
+    expect(there("AU").money).toContain("For a host in Australia, Stripe itself makes new money available only after some days.");
+    expect(there("AU").money).toContain("Then Stripe pays your bank in your own money; a payment usually arrives within a few working days, and your first one can take longer.");
+    for (const country of ["AU", "GI", "HK", "JP", "NZ", "SG"]) {
+      const view = feeWordsViewFor(country)!;
+      // The rate the page names is the one a payment there is written with, less our own 2%.
+      expect(there(country).cost).toContain(`a payment processing fee of ${(view.terms.percentBps - 200) / 100}%`);
+    }
+  });
+
+  it("every country says the same of our own fee and of the payout fee, and never a total", () => {
+    for (const country of hostCountries(true)) {
+      const { cost, money } = there(country.code);
+      expect(cost).toContain("Creator Blvd's fee for hosting is 2% of each payment.");
+      expect(cost).toContain("In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.");
+      expect(cost).not.toMatch(/\{|\}|undefined|NaN/);
+      expect(money).not.toMatch(/\{|\}|undefined/);
+      expect(money.startsWith("The money for a call is ready 24 hours after the call ends at the earliest")).toBe(true);
+      if (country.code !== "US") expect(money).not.toContain("the United States");
+    }
+  });
+
+  it("the browser is handed the two answers of each country it is given, by the country's two letters", () => {
+    const by = becomeAnswersByCountry(BECOME, "en", [{ code: "DE", name: "Germany" }, { code: "AU", name: "Australia" }]);
+    expect(Object.keys(by.cost)).toEqual(["DE", "AU"]);
+    expect(by.cost.DE).toBe(there("DE").cost);
+    expect(by.money.AU).toBe(there("AU").money);
+    expect(becomeAnswersByCountry(BECOME, "en", [])).toEqual({ cost: {}, money: {} });
+  });
+
+  it("the reader's own country stands first among the countries, before the United States", () => {
+    const line = (first?: string) => countriesLine(BECOME, HOST_CARD_WORDS.list, hostCountries(true), "en", first);
+    expect(line("DE").startsWith("Germany, United States, Australia, Austria, ")).toBe(true);
+    expect(line("DE").match(/Germany/g)).toHaveLength(1);
+    expect(line("DE").split(", ")).toHaveLength(line().split(", ").length);
+    // The United States, a country that is not on the list, and no country: the row as it always was.
+    expect(line("US")).toBe(line());
+    expect(line("BR")).toBe(line());
+    // A country of the six while they are closed is not on the list, so it is not put in front either.
+    expect(countriesLine(BECOME, HOST_CARD_WORDS.list, hostCountries(false), "en", "AU")).toBe(countriesLine(BECOME, HOST_CARD_WORDS.list, hostCountries(false), "en"));
+  });
+
+  it("a translated sentence names the country in its own language, an untranslated one in English", () => {
+    const german = translated(BECOME, { "answers.0.a": [BECOME.answers[0].a, "Stripe nimmt {stripePercent} % plus {cents, plural, one {# Cent} other {# Cent}} in {country}; {app} {hostingPercent} %; {payoutCents} ¢."] });
+    expect(becomeCountryAnswers(german, "de", "DE").cost).toBe("Stripe nimmt 4,4 % plus 30 Cent in Deutschland; Creator Blvd 2 %; 25 ¢.");
+    // The money answer still waits for its translation: English, with the country as English names it.
+    expect(becomeCountryAnswers(german, "de", "NL").money).toContain("for a host in the Netherlands it first turns");
+  });
+});
+
 describe('the page in a reader\'s language (the area "become", plans/171, piece 3b)', () => {
   // Made-up translations, only to show that each language orders a sentence its own way. No translation file is read.
   const GERMAN = translated(BECOME, {
@@ -143,10 +226,12 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
     );
     expect(becomeAnswers(BECOME, "en")).toEqual([
       {
+        by: "cost",
         q: "What does it cost?",
         a: "Joining is free and there is no monthly fee. Creator Blvd's fee for hosting is 2% of each payment. Stripe, the payment company, has a payment processing fee of 2.9% plus 30 cents for a host and a card in the United States. In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
       },
       {
+        by: "money",
         q: "When do I get the money?",
         a: "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet, asks for a refund, or his bank disputes the payment. In some countries Stripe itself makes new money available only after some days. You can collect whenever money is ready. Then Stripe pays your bank on its own schedule; for a host in the United States a first payout typically takes 7 to 14 days.",
       },

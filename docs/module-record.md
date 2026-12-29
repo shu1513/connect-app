@@ -27066,3 +27066,24 @@ payment company" in every sentence a host reads on a screen.
   draft. The draft of 28 December is online, so a change there needs a new version. Nothing about the fee
   changed, only the three words for Stripe on screens.
 - **Checked**: type check, eslint, all tests. A few lines of text: no Astra, no CodeRabbit.
+
+## The page for creators follows the reader's country (plan 187, 28 December 2026)
+
+The founder: "it makes sense to show what the fee structure is base on where the user is viewing it", "with the
+USA being the default if we don't know what the country is". Plan: `plans/187-creators-page-by-country.md`.
+
+- **What changes on /creators**, by the country of the reader: the rate in "What does it cost?" ("4.4% plus 30
+  cents for a host and a card in Germany"; "3.65% plus 20 cents … in Australia"), the end of "When do I get the
+  money?", and which country stands first in the row of countries. The United States' text, as it was, for the
+  United States and for anyone whose country is not known.
+- **How the country is known**: a host's profile; otherwise the time zone of the device, then the server's
+  guess (`shownCountry`, `src/lib/profiles/country-guess.ts`).
+- **Code**: `src/lib/profiles/become-words.ts` (`becomeCountryAnswers`), `src/app/creators/by-country.tsx`,
+  `src/app/creators/page.tsx`.
+- **Checked**: type check, eslint, all tests; `scripts/creators-by-country-check.ts` (new, 18 checks); a hidden
+  Chrome at phone width in seven time zones.
+- **Found while checking my own work and fixed**: a device in the United States with an older saved time zone
+  of another country was shown that other country.
+- **Mine**: "4.4%" as one figure, the wording of the two new money answers, her country first in the row with no
+  new sentence, the device before the saved time zone. Not built, with the reasons, in the plan.
+- For the lawyer: docs/for-the-lawyer.md, section 61.

@@ -3989,6 +3989,21 @@ No amount, no rate and no rule changed. Only the page's words and one picture di
   The same day "Stripe, the card payment company" became "Stripe, the payment company" here
   and in her fee list (the founder's wish); the Host Agreement still says "the card payment
   company" in section 6. Is the shorter name on screens fine beside the agreement's?
+- **The page now follows the reader's country (plan 187, 28 December 2026, the founder's
+  wish).** Before she signs up, a reader in Germany reads "a payment processing fee of 4.4%
+  plus 30 cents for a host and a card in Germany" (2.9% and the 1.5% every card from outside
+  the United States costs), a reader in Australia "3.65% plus 20 cents for a host and a card
+  in Australia", and each reads how her country is paid ("for a host in Germany it first
+  turns your earnings from US dollars into your own money"; "For a host in Australia, Stripe
+  itself makes new money available only after some days"). Her country is guessed from the
+  time zone of her device (a host's is the country of her profile); when it is not known, or
+  hosts cannot apply from it, she reads the United States' text. Questions: (a) the country
+  is a guess, so someone travelling reads another country's rates; the answer still ends
+  "Other countries have other rates; you see yours on the sign-up form, before you apply."
+  Is that enough? (b) The answer names the rate for a card from her own country only; a
+  card from elsewhere can cost more or less, which the sign-up form and her fee list say.
+  Must this page say so too? (c) What the exchange into her own money costs is not said on
+  this page, as before.
 - **Point 4 no longer applies:** the question "Do followers get my phone number?" and its
   answer are off the page.
 - **The steps.** The first sentence reads "You choose the hours you want to take a call and
