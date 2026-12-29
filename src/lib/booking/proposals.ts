@@ -495,13 +495,7 @@ export async function openHoursAhead(hostId: string, now: Date, known?: Offer | 
   if (!offer) return { open: [], latest: now.toISOString() };
   const input = slotInput(offer, [], offer.lengths[0] ?? 15, now);
   const latest = latestFor(offer, now);
-  // Her hours without her time off: what is green is what a proposal really holds.
-  let open = hoursAsStretches({ timeZone: input.timeZone, weekly: input.weekly, dates: input.dates, now, days: offer.horizonWeeks * 7 + 1 }).filter((one) => one.end > now && one.start < latest);
-  for (const off of input.timeOff) {
-    open = open.flatMap((one) => {
-      if (off.end <= one.start || off.start >= one.end) return [one];
-      return [...(off.start > one.start ? [{ start: one.start, end: off.start }] : []), ...(off.end < one.end ? [{ start: off.end, end: one.end }] : [])];
-    });
-  }
+  // What is green is what a proposal really holds.
+  const open = hoursAsStretches({ timeZone: input.timeZone, weekly: input.weekly, dates: input.dates, now, days: offer.horizonWeeks * 7 + 1 }).filter((one) => one.end > now && one.start < latest);
   return { open: open.map((one) => ({ startsAt: one.start.toISOString(), endsAt: one.end.toISOString() })), latest: latest.toISOString() };
 }

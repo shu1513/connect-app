@@ -1,9 +1,9 @@
 /**
- * A host's calendar settings: time zone, lengths, notice, weekly hours and
- * time off. Everything that changes them goes through here.
+ * A host's calendar settings: time zone, lengths, notice and weekly hours.
+ * Everything that changes them goes through here.
  */
 import { Temporal } from "@js-temporal/polyfill";
-import { and, asc, eq, gt } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { DayBlock, HostCalendar } from "@/db/schema";
 import { HOURS_REFUSALS } from "./hours-refusals";
@@ -362,7 +362,7 @@ function checkedSet(set: HoursSet): HoursSet {
  *
  * Whether her members are touched is decided once, from her usual week before and after the whole set. A week that
  * is no shorter touches nobody: stretches moved, a "Members only" tick, and dates with their own hours (which never
- * count for members' room, as time off does not) can therefore never start the step for a cut. A week that is
+ * count for members' room) can therefore never start the step for a cut. A week that is
  * shorter is worked out as changeWeeklyHours works it out. If her members would no longer fit, or an invitation
  * would be taken back, and she has not chosen yet, nothing is saved and the answer is that step (`ask`): she is
  * always shown it first. With her choices the set and the choices are saved together, against the mark of what she
@@ -463,23 +463,6 @@ export function momentIn(timeZone: string, typed: string): Date | null {
   }
 }
 
-export async function addTimeOff(userId: string, timeZone: string, input: { from: string; to: string }, now: Date): Promise<void> {
-  const startsAt = momentIn(timeZone, input.from);
-  const endsAt = momentIn(timeZone, input.to);
-  if (!startsAt || !endsAt) throw new CalendarError(NO.offBoth);
-  if (endsAt <= startsAt) throw new CalendarError(NO.offEndAfterStart);
-  if (endsAt <= now) throw new CalendarError(NO.offOver);
-  if (endsAt.getTime() - startsAt.getTime() > 366 * 24 * 3_600_000) throw new CalendarError(NO.offTooLong);
-  const existing = await db.select({ id: schema.timeOff.id }).from(schema.timeOff).where(and(eq(schema.timeOff.hostId, userId), gt(schema.timeOff.endsAt, now)));
-  if (existing.length >= 50) throw new CalendarError(NO.offTooMany);
-  await db.insert(schema.timeOff).values({ hostId: userId, startsAt, endsAt });
-}
-
-export async function removeTimeOff(userId: string, id: string): Promise<void> {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
-  await db.delete(schema.timeOff).where(and(eq(schema.timeOff.id, id), eq(schema.timeOff.hostId, userId)));
-}
-
 /**
  * Whether this host may keep hours for members only: she offers a membership (her own membership
  * is switched on, which needs an approved page, a price and a ready payout account) and the
@@ -511,12 +494,9 @@ export async function hasHours(userId: string, now: Date): Promise<boolean> {
   return calendar ? hasBlockFrom(await ownDaysOf(db, userId), todayIn(calendar.timeZone, now)) : false;
 }
 
-export async function hoursAndTimeOff(userId: string, now: Date) {
-  const [hours, off] = await Promise.all([
-    db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, userId)).orderBy(asc(schema.weeklyHours.weekday), asc(schema.weeklyHours.startMinute)),
-    db.select().from(schema.timeOff).where(and(eq(schema.timeOff.hostId, userId), gt(schema.timeOff.endsAt, now))).orderBy(asc(schema.timeOff.startsAt)),
-  ]);
-  return { hours, off };
+/** Her usual week, in the order of the week. */
+export async function weeklyHoursOf(userId: string) {
+  return db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, userId)).orderBy(asc(schema.weeklyHours.weekday), asc(schema.weeklyHours.startMinute));
 }
 
 export { clockText } from "./calendar-words";

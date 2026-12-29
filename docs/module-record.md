@@ -27663,7 +27663,20 @@ requests; this is the first (the website and the phone apps together).
 - **Checked:** type checks and all unit tests of the website (5,129) and the apps (740); the apps' bundle; on a
   private check database against the running website `hosting-browser-check` (with new points for the box, "Remove"
   on one date, "For 2 weeks" and putting a date back), `invite-hours-browser-check`, `app-calendar-check` and
-  `time-waits-check`: no point failed in the last run of each (one run of `hosting-browser-check` failed while the
-  phone simulator was loading the Mac, and passed when run again alone). Looked at in a real browser (pictures sent
+  `time-waits-check`: no point failed in the last run of each (a run of `hosting-browser-check` started right after a
+  code change fails while the test site rebuilds itself, and passes when run again; seen twice). Looked at in a real browser (pictures sent
   to the founder) and on the iPhone simulator: the box with its three choices, the number field with the keyboard
   up, "Remove", and the empty column afterwards. Not looked at on the Android test phone.
+
+**The second pull request: time off leaves the code.** After the first nothing could make a time off any more, and
+what was saved was hidden and still closed those hours (CodeRabbit's one point on the first, answered by this).
+Migration `0172_time_off_leaves` drops the table `time_off`; saved time off is deleted with it, which the plan says
+and which costs nobody anything while only we use the app. Gone with it: `addTimeOff`, `removeTimeOff`, the five
+refusals of the old part, the two reads in `offerOf` and the `timeOff` handed to the rule for open times
+(`openStarts`, `fitsHours`, `openHoursAhead`), and the line in the wiping of a closed account. `hoursAndTimeOff` is
+`weeklyHoursOf` now. Four unit tests about time off inside open times left with the rule; the check scripts that set
+a time off up set a date taken off instead (`kept-time-check`, `propose-times-check`), and `app-delete-check` now
+proves that a closed host's dates with their own hours are wiped, which no check covered before. Checked: type
+checks and all unit tests of the website and the apps; on the private database after the migration
+`hosting-browser-check`, `invite-hours-browser-check`, `app-calendar-check`, `time-waits-check`, `kept-time-check`,
+`propose-times-check` and `app-delete-check`.

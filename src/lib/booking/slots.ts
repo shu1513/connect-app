@@ -1,5 +1,5 @@
 /**
- * The rule for open times: from a host's weekly hours, time off and existing
+ * The rule for open times: from a host's weekly hours, the dates with their own hours and existing
  * calls, work out the start times a customer can ask for.
  *
  * Plain logic only. Weekly hours are wall-clock times in the host's calendar
@@ -115,23 +115,6 @@ function merged(intervals: Array<[number, number]>): Array<[number, number]> {
   return out;
 }
 
-/** Removes the `holes` from the `pieces`. */
-function without(pieces: Array<[number, number]>, holes: Array<[number, number]>): Array<[number, number]> {
-  let left = pieces;
-  for (const [h0, h1] of holes) {
-    const next: Array<[number, number]> = [];
-    for (const [a, b] of left) {
-      if (h1 <= a || h0 >= b) next.push([a, b]);
-      else {
-        if (h0 > a) next.push([a, h0]);
-        if (h1 < b) next.push([h1, b]);
-      }
-    }
-    left = next;
-  }
-  return left;
-}
-
 /**
  * How many days before the host's "today" are looked at for the beginning of hours that were already running when today
  * began. Two weeks, not one: in the week the clocks go forward, a host who closes only for the hour that is skipped
@@ -226,8 +209,7 @@ export function hoursAsStretches(input: { timeZone: string; weekly: WeeklyRange[
  *
  * Within each free stretch the times are laid out one after another from its
  * start: one call length plus the break apart. A stretch starts where the host's hours really
- * began (see hoursAsStretches) or where time off ended, also when that was before today; so
- * `timeOff` should include the latest time off that is already over. The moment right after an
+ * began (see hoursAsStretches), also when that was before today. The moment right after an
  * existing call (and its break), and the moment that ends exactly one break
  * before the next one, are offered too, so no time is wasted around calls of
  * other lengths.
@@ -241,7 +223,6 @@ export function openStarts(input: {
   weekly: WeeklyRange[];
   /** Every date she gave its own hours (see hoursAsStretches). Left out by a caller that knows of none. */
   dates?: OwnDay[];
-  timeOff: Interval[];
   busy: Interval[];
   lengthMinutes: number;
   breakMinutes: number;
@@ -253,11 +234,7 @@ export function openStarts(input: {
   const length = input.lengthMinutes * MINUTE;
   const padded = length + input.breakMinutes * MINUTE;
   const stretches = hoursAsStretches({ timeZone: input.timeZone, weekly: input.weekly, dates: input.dates, now: input.now, days: input.horizonWeeks * 7 });
-  const off = input.timeOff.map((t): [number, number] => [t.start.getTime(), t.end.getTime()]);
-  const pieces = without(
-    stretches.map((s): [number, number] => [s.start.getTime(), s.end.getTime()]),
-    off,
-  );
+  const pieces = stretches.map((s): [number, number] => [s.start.getTime(), s.end.getTime()]);
   const busy = merged(input.busy.map((b): [number, number] => [b.start.getTime(), b.end.getTime()]));
   const earliest = input.earliestStart.getTime();
 
@@ -313,7 +290,7 @@ export function memberStarts(
 /** Whether a start time asked for by a browser really is one of the open times. Never trust the browser. */
 /**
  * Whether a call could start at this very moment, whether or not it is one of the starts `openStarts` lists: inside
- * her hours with her time off taken out, not too soon, and clear of everything she is taken for, its break counted.
+ * her hours, not too soon, and clear of everything she is taken for, its break counted.
  * For the time someone first asked for, which an invitation offers again (plans/155, rule 17): it was on her list
  * then, and her list may have shifted since (a call she had before it was cancelled).
  */
@@ -323,10 +300,7 @@ export function fitsHours(start: Date, input: Parameters<typeof openStarts>[0]):
   const padded = length + input.breakMinutes * MINUTE;
   if (Number.isNaN(at) || at < input.earliestStart.getTime() || at % MINUTE !== 0 || isRepeatOfAnHour(at, input.timeZone)) return false;
   const stretches = hoursAsStretches({ timeZone: input.timeZone, weekly: input.weekly, dates: input.dates, now: input.now, days: input.horizonWeeks * 7 });
-  const pieces = without(
-    stretches.map((s): [number, number] => [s.start.getTime(), s.end.getTime()]),
-    input.timeOff.map((t): [number, number] => [t.start.getTime(), t.end.getTime()]),
-  );
+  const pieces = stretches.map((s): [number, number] => [s.start.getTime(), s.end.getTime()]);
   if (!pieces.some(([from, to]) => at >= from && at + length <= to)) return false;
   return !input.busy.some((b) => at < b.end.getTime() && at + padded > b.start.getTime());
 }

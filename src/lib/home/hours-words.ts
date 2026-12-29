@@ -1,5 +1,5 @@
 /**
- * "Available hours": a host's page of her hours, her time off and her choices (her calendar's time zone, the call
+ * "Available hours": a host's page of her hours and her choices (her calendar's time zone, the call
  * lengths she offers, how soon and how far ahead she can be booked, the break after a call), in a person's language
  * (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3l). The website's page, the door for the phone apps
  * and the apps' own screen all say them from here.

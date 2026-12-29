@@ -792,11 +792,10 @@ async function main() {
     }
     // (Opening the Hosting page wrote her settings, and opening "Available hours" her calendar.)
     await db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
-    // (And what the calendar of hours saved: her hours, the date with its own, her time off, and the member she paused.)
+    // (And what the calendar of hours saved: her hours, the date with its own, and the member she paused.)
     await db.delete(schema.memberships).where(inArray(schema.memberships.hostId, ids));
     await db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids));
     await db.delete(schema.dayHours).where(inArray(schema.dayHours.hostId, ids));
-    await db.delete(schema.timeOff).where(inArray(schema.timeOff.hostId, ids));
     await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `hostingbrowser-${RUN}-%`));

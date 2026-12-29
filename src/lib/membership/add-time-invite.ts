@@ -8,7 +8,7 @@
  */
 import "server-only";
 import { db } from "@/db";
-import { CalendarError, calendarOf, hoursAndTimeOff, mayKeepMemberHours } from "@/lib/booking/calendar";
+import { CalendarError, calendarOf, mayKeepMemberHours, weeklyHoursOf } from "@/lib/booking/calendar";
 import { ownDaysOf } from "@/lib/booking/own-days";
 import { todayIn } from "@/lib/booking/slots";
 import { addDays } from "@/lib/home/calendar";
@@ -30,7 +30,7 @@ export async function addTimeThenInvite(input: { hostId: string; customerId: str
 /** What the website's calendar of hours is drawn from, as her page "Available hours" hands it over: for the box "Invite Sam". */
 export async function hoursGridOf(user: { id: string; timeZone: string | null }, now: Date) {
   const calendar = await calendarOf(user.id, user.timeZone);
-  const [{ hours }, ownDays, forMembers] = await Promise.all([hoursAndTimeOff(user.id, now), ownDaysOf(db, user.id), mayKeepMemberHours(user.id)]);
+  const [hours, ownDays, forMembers] = await Promise.all([weeklyHoursOf(user.id), ownDaysOf(db, user.id), mayKeepMemberHours(user.id)]);
   const today = todayIn(calendar.timeZone, now);
   return {
     owner: user.id,

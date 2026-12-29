@@ -116,13 +116,13 @@ function Edge({ top, onHold, onMove, onDone }: { top: number; onHold: (held: boo
  * times, and whether it is for every week or only for that date. A new block is for every week unless she chooses
  * "Only this date" (the founder agreed, 7 December 2026). A date either follows her usual week or has its own hours
  * for the whole day, drawn with a dashed edge; a tap on a day's name closes the date or puts it back to her usual
- * week. Time off is a grey band over the hours it closes.
+ * week.
  *
  * Nothing counts until she presses Save: the screen then sends everything she painted as one set. What she painted
  * (`draft`) is kept by the screen, so it is still there after the step for her members, and after the page was read
  * again for another reason.
  *
- * Everything is in her calendar's time zone, never the phone's: the days, "today", and where time off lies. Hours for
+ * Everything is in her calendar's time zone, never the phone's: the days and "today". Hours for
  * members only cannot be changed here while the server says so (`grid.membersLocked`): they are drawn, and a tap says why.
  *
  * The people who wait (plans/162-waiting-on-her-hours.md, part 2): the numbers of the most wanted hours she can still
@@ -131,7 +131,7 @@ function Edge({ top, onHold, onMove, onDone }: { top: number; onHold: (held: boo
  *
  * What it says is the area "hours-grid", in the language in effect (plans/171, part 3, piece 3m), with the
  * sentences other areas already have (the labels of the screen "Available hours" it stands on: "Add hours",
- * "Members only", "Time off", "Change these hours", "Day", "From", "To" and the line about midnight; "Today", the
+ * "Members only", "Change these hours", "Day", "From", "To" and the line about midnight; "Today", the
  * arrows and "Close" of the home calendar, "Cancel" and "Show the whole day" of the small week, "Remove" of the
  * saved cards, "Saving…"); its days and hours are written in that language too.
  */

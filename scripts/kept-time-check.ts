@@ -205,9 +205,10 @@ async function main() {
     const list = await K.keptTimesOfHost(maria.id, now);
     check("her own list shows both, soonest first, each with the person's name", list.map((k) => k.id).join() === [morning.id, evening.id].join() && list.every((k) => k.name === anna.name));
 
-    await db.insert(schema.timeOff).values({ hostId: maria.id, startsAt: at(6, 0), endsAt: at(7, 0) });
+    // A date she took off: that date's own hours, which are none (plans/190).
+    await db.insert(schema.dayHours).values({ hostId: maria.id, day: today.add({ days: 6 }).toString(), hours: [] });
     const holiday = await keep(maria, bob, at(6, 10));
-    check("her time off does not limit a kept time either: she chose it herself", holiday.endedAt === null && !(await isOpen(maria.id, at(6, 10))));
+    check("a date she took off does not limit a kept time either: she chose it herself", holiday.endedAt === null && !(await isOpen(maria.id, at(6, 10))));
     check("a kept time whose start has passed is no longer open: it holds nothing and is not on her list", (await B.takenAsHost(db, maria.id, plus(outside, 1))).length === 1 && (await K.keptTimesOfHost(maria.id, plus(outside, 1))).map((k) => k.id).join() === holiday.id);
   });
 
@@ -896,7 +897,7 @@ async function main() {
       () => db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `keptcheck-${RUN}-%`)),
       () => db.delete(schema.blocks).where(or(like(schema.blocks.blockerId, MINE), like(schema.blocks.blockedId, MINE))),
       () => db.delete(schema.identityChecks).where(like(schema.identityChecks.userId, MINE)),
-      () => db.delete(schema.timeOff).where(like(schema.timeOff.hostId, MINE)),
+      () => db.delete(schema.dayHours).where(like(schema.dayHours.hostId, MINE)),
       () => db.delete(schema.weeklyHours).where(like(schema.weeklyHours.hostId, MINE)),
       () => db.delete(schema.hostCalendars).where(like(schema.hostCalendars.userId, MINE)),
       () => db.delete(schema.hostSettings).where(like(schema.hostSettings.userId, MINE)),

@@ -29,13 +29,6 @@ describe("what saving a host's hours is refused with, in English, word for word 
       "Choose one of the listed breaks.",
     ]);
     expect([NO.chooseDay, NO.bothTimes, NO.endAfterStart]).toEqual(["Choose a day of the week.", "Enter both times, for example 18:00 and 21:00.", "The end must be later than the start. To go past midnight, add the rest on the next day."]);
-    expect([NO.offBoth, NO.offEndAfterStart, NO.offOver, NO.offTooLong, NO.offTooMany]).toEqual([
-      "Enter when your time off starts and ends.",
-      "The end must be later than the start.",
-      "That time off is already over.",
-      "Time off can be up to a year long.",
-      "You have a lot of time off saved. Remove some first.",
-    ]);
     expect([NO.chooseForEach, NO.lessOnlyStarted, NO.monthJustEnded]).toEqual([
       "Choose for each member whether to keep them, offer less time or pause them after this month.",
       "Less time can only be offered to a member whose month has started and who has no open offer.",
@@ -94,7 +87,8 @@ describe("what saving a host's hours is refused with, in English, word for word 
     const library = readFileSync("src/lib/booking/calendar.ts", "utf8");
     // Every refusal of the library names an entry (or a refusal's sentence handed in); the one that is a membership's own rule carries that rule's sentence and its blanks (plans/171, part 4, piece 4d).
     const thrown = [...library.matchAll(/new CalendarError\(([^)\s,]+)/g)].map((found) => found[1]);
-    expect(thrown.length).toBeGreaterThan(40);
+    // (Forty of them since the five of the old "Time off" part left, plans/190.)
+    expect(thrown.length).toBeGreaterThan(35);
     expect(thrown.filter((what) => !what.startsWith("NO.") && !["CHANGED_MEANWHILE", "LOOK_AGAIN.noCut", "LOOK_AGAIN.members", "options.unseen", "refused.sentence"].includes(what))).toEqual([]);
     expect(library).toContain("if (refused) throw new CalendarError(refused.sentence, refused.values);");
     expect(library).not.toContain("plans/171, part 4");

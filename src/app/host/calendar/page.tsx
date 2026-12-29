@@ -6,7 +6,7 @@ import { CallLengthsField } from "@/components/call-lengths-field";
 import { HoursGrid } from "@/components/hours-grid";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { calendarOf, hasHours, hoursAndTimeOff, inZone, mayKeepMemberHours } from "@/lib/booking/calendar";
+import { calendarOf, hasHours, inZone, mayKeepMemberHours, weeklyHoursOf } from "@/lib/booking/calendar";
 import { ownDaysOf } from "@/lib/booking/own-days";
 import { todayIn } from "@/lib/booking/slots";
 import { addDays } from "@/lib/home/calendar";
@@ -47,7 +47,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
   const said = words(language, "hours");
   const lengthsSaid = words(language, "lengths");
   const calendar = await calendarOf(user.id, user.timeZone);
-  const { hours } = await hoursAndTimeOff(user.id, new Date());
+  const hours = await weeklyHoursOf(user.id);
   // The dates that have their own hours, and today's date: both in her calendar's time zone, as everything on this page is.
   const ownDays = await ownDaysOf(db, user.id);
   const today = todayIn(calendar.timeZone, new Date());

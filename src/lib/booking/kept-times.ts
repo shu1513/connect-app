@@ -126,7 +126,7 @@ export async function keepWeekFor(hostId: string, now: Date, known?: Offer | nul
  * A host keeps a time for one person (decisions 1 to 4), and the person is told once (decision 6).
  * Everything is checked with both calendars locked, the locks a request and a block take: nothing
  * about what she is taken for, or about the two of them, can change between the look and the
- * writing. Her weekly hours and her time off do not limit it: she chose the time herself.
+ * writing. Her hours do not limit it: she chose the time herself.
  *
  * `startsAt` is an exact moment; a page reads what the host typed in her calendar's time zone
  * first (`momentIn`). A refusal is a CalendarError, with a sentence for the host: one of the area

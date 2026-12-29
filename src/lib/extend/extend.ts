@@ -104,7 +104,7 @@ async function whyNot(reader: Reader, call: Call, now: Date): Promise<ExtendErro
 /**
  * How many more minutes fit after this call's end: before the host's next
  * thing (leaving the break fixed on this booking) and before the customer's.
- * The host's weekly hours and time off do not limit it: the host is there and
+ * The host's hours do not limit it: the host is there and
  * says yes themselves. A time the host keeps for one person does limit it, like
  * any call of hers: the minutes end where a kept time begins (plans/56,
  * decision 5). Zero for a call that has no booking behind it.

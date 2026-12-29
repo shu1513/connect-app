@@ -280,7 +280,7 @@ async function main() {
     check("the next free start can still be chosen", (await ask(sam, maya.id, { startsAt: at(6, 21), proposal: proposal.id })).booking.stage === "accepted");
   });
 
-  journey("A start close to now, an answer in the last minute, and time off", async () => {
+  journey("A start close to now, an answer in the last minute, and a date taken off", async () => {
     const maya = await host({ price: 1000 });
     const sam = await person("sam");
     await db.insert(schema.appPhones).values({ userId: maya.id, sessionId: `proposecheck-${RUN}`, address: `ExponentPushToken[proposecheck-${RUN}-${maya.id}]`, platform: "ios" });
@@ -302,9 +302,10 @@ async function main() {
     const [phone] = await db.select().from(schema.phoneNotices).where(eq(schema.phoneNotices.eventKey, `proposal:${proposal.id}:none`));
     check("'None of these work' in the last minute is still worth sending for a day: by email and on her phone", mail?.expiresAt?.getTime() === plus(late, 24 * 60).getTime() && phone?.expiresAt?.getTime() === plus(late, 24 * 60).getTime());
 
-    await db.insert(schema.timeOff).values({ hostId: maya.id, startsAt: at(3, 0), endsAt: at(4, 0) });
+    // A date she took off: that date's own hours, which are none (plans/190).
+    await db.insert(schema.dayHours).values({ hostId: maya.id, day: today.add({ days: 3 }).toString(), hours: [] });
     const green = (await P.openHoursAhead(maya.id, now)).open;
-    check("the green hours on her form leave her time off out, as a proposal does", !green.some((one) => new Date(one.startsAt) < at(4, 0) && new Date(one.endsAt) > at(3, 0)) && green.some((one) => new Date(one.startsAt).getTime() === at(4, 9).getTime()));
+    check("the green hours on her form leave a date she took off out, as a proposal does", !green.some((one) => new Date(one.startsAt) < at(4, 0) && new Date(one.endsAt) > at(3, 0)) && green.some((one) => new Date(one.startsAt).getTime() === at(4, 9).getTime()));
   });
 
   const stripeCustomers: string[] = [];
