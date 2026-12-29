@@ -370,7 +370,7 @@ async function main() {
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, cust.id));
 
       const stoppedAt = await beforeEnd(callId, 50);
-      await endCallNow({ call: await callOf(callId), by: cust.id, now: stoppedAt });
+      await endCallNow({ call: await callOf(callId), by: cust.id, now: stoppedAt, otherWasIn: true });
       check("the call is ended with \"End call now\" while the request waits", (await callOf(callId)).safetyEndedAt !== null && ((await callOf(callId)).endedNowBy ?? "").startsWith("customer"));
       check("the request can no longer be accepted", await refusedWith(answer(asked.extensionId, callId, fred, true, 40), "ended"));
       await X.closeFinishedExtensions(stoppedAt);
@@ -724,7 +724,7 @@ async function main() {
       const { callId } = await instantCall(hana, cust, slot(18), 2000);
       const asked = await ask(callId, cust, 10, 80);
       const stoppedAt = await beforeEnd(callId, 60);
-      await endCallNow({ call: await callOf(callId), by: cust.id, now: stoppedAt });
+      await endCallNow({ call: await callOf(callId), by: cust.id, now: stoppedAt, otherWasIn: true });
       const own = async () => (await ownPaymentOf(callId))!;
       check("ended while a request waits: no payment of the call goes to the founder's review", !(await own()).needsReview && !(await paymentOfExtension(asked.extensionId)).needsReview && (await callOf(callId)).endedNowBy === "customer");
       await allJobs(stoppedAt);
@@ -740,7 +740,7 @@ async function main() {
       const longer = await callOf(second.callId);
       // Ended by the host 6 minutes into the 10 added minutes.
       const stop = new Date(longer.endsAt.getTime() - 4 * MINUTE);
-      await endCallNow({ call: longer, by: hana.id, now: stop });
+      await endCallNow({ call: longer, by: hana.id, now: stop, otherWasIn: true });
       const stopped = await callOf(second.callId);
       const ownTwo = async () => (await ownPaymentOf(second.callId))!;
       const extraTwo = async () => paymentOfExtension(more.extensionId);

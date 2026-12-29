@@ -46,9 +46,12 @@ describe("what the call's screen is sent before anyone enters", () => {
 });
 
 describe("the entry pass", () => {
-  const pass = { token: "aaa.bbb.ccc", serverUrl: "wss://connect.livekit.cloud", endsAt: room.endsAt, serverNow: room.serverNow };
+  const pass = { token: "aaa.bbb.ccc", serverUrl: "wss://connect.livekit.cloud", endsAt: room.endsAt, serverNow: room.serverNow, otherCame: false };
   it("is a pass and a locked address of a video service", () => {
     expect(isPass(pass)).toBe(true);
+    // Whether the other person has been in the room before: it decides whether "End call now, for both" is offered.
+    expect(isPass({ ...pass, otherCame: true })).toBe(true);
+    expect(isPass({ ...pass, otherCame: undefined })).toBe(false);
     expect(isPass({ ...pass, serverUrl: "wss://video.example.com:7443/" })).toBe(true);
   });
   it("is not taken with an address that is not locked, that is a web page, or that carries more than a name", () => {
@@ -91,6 +94,8 @@ describe("where a call stands, and the end of a call", () => {
     expect(isEnded({ ended: true, closed: true })).toBe(true);
     expect(isEnded({ ended: true, closed: false })).toBe(true);
     expect(isEnded({ ended: true })).toBe(false);
+    // Nothing was ended: the other person is not in the call.
+    expect(isEnded({ ended: false })).toBe(true);
     expect(isEnded({ ended: "yes", closed: true })).toBe(false);
     expect(isEnded({})).toBe(false);
   });

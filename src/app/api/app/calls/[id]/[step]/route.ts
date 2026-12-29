@@ -157,7 +157,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       console.error('[calls] LIVEKIT_URL is not an address the phone apps accept: it must be "wss://host" or "wss://host:port", with no path or query after it. Nobody can enter a call from the app until it is.');
       return notKnown();
     }
-    const body: AppPass = { token: pass.token, serverUrl: pass.serverUrl, endsAt: pass.endsAt, serverNow: pass.serverNow };
+    const body: AppPass = { token: pass.token, serverUrl: pass.serverUrl, endsAt: pass.endsAt, serverNow: pass.serverNow, otherCame: pass.otherCame };
     return answer(body);
   }
 
@@ -308,6 +308,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       // A call that has not opened yet cannot be ended this way (it can be cancelled). One that is already over
       // needs no ending: the person goes on to the three choices as usual.
       if (outcome.state === "not_open_yet") return refuse("not_valid", words(asked.language, "ended-refusals").notStarted, undefined, asked.language);
+      // The other person is not in the call: nothing was ended, and the room stays open for them
+      // (src/lib/safety/calls.ts). The app is back at "Join call", as after "Step out".
+      if (outcome.state === "alone") return answer({ ended: false } satisfies AppEnded);
       // A call that was over already, with its room not confirmed closed: nothing was pressed and nothing is known.
       // The app says so and offers to try again, and trying again asks the video service again.
       if (outcome.state === "over" && !outcome.closed) return notKnown();

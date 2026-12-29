@@ -1013,7 +1013,7 @@ async function main() {
     const c = await booked(m, { nth: 2 });
     const start = await places(m.monthId);
     const end = async (call: Call, by: string) => {
-      await endCallNow({ call, by, now: new Date(call.startsAt.getTime() + 10 * MIN) }).catch((error: unknown) => console.log(`   (the room could not be closed from a script: ${error instanceof Error ? error.message.split("\n")[0] : error})`));
+      await endCallNow({ call, by, now: new Date(call.startsAt.getTime() + 10 * MIN), otherWasIn: true }).catch((error: unknown) => console.log(`   (the room could not be closed from a script: ${error instanceof Error ? error.message.split("\n")[0] : error})`));
       const ended = (await db.select().from(schema.calls).where(eq(schema.calls.id, call.id)))[0];
       await attend(ended, [[host.id, 0, 600], [m.member.id, 0, 600]]);
       return ended;
@@ -1034,7 +1034,7 @@ async function main() {
     const d = await booked(m, { nth: 3 });
     const soon = await moveCall(d.call, new Date(Date.now() + 3 * MIN));
     const beforeEarly = await M(m.monthId);
-    await endCallNow({ call: soon, by: m.member.id, now: new Date() }).catch((error: unknown) => console.log(`   (the room could not be closed from a script: ${error instanceof Error ? error.message.split("\n")[0] : error})`));
+    await endCallNow({ call: soon, by: m.member.id, now: new Date(), otherWasIn: true }).catch((error: unknown) => console.log(`   (the room could not be closed from a script: ${error instanceof Error ? error.message.split("\n")[0] : error})`));
     await db.update(schema.calls).set({ closedAt: new Date() }).where(eq(schema.calls.id, soon.id));
     await settleFinishedCalls(new Date(soon.endsAt.getTime() + 10 * MIN));
     const afterEarly = await M(m.monthId);
@@ -1109,7 +1109,7 @@ async function main() {
     // "End call now" by the host in the 5 minutes before the start, and then a cancellation from a page that was still open.
     const d = await booked(m, { nth: 3 });
     const soon = await moveCall(d.call, new Date(Date.now() + 3 * MIN));
-    await endCallNow({ call: soon, by: host.id, now: new Date() }).catch((error: unknown) => console.log(`   (the room could not be closed from a script: ${error instanceof Error ? error.message.split("\n")[0] : error})`));
+    await endCallNow({ call: soon, by: host.id, now: new Date(), otherWasIn: true }).catch((error: unknown) => console.log(`   (the room could not be closed from a script: ${error instanceof Error ? error.message.split("\n")[0] : error})`));
     const beforeCancel = await places(m.monthId);
     check("(the call was ended before its start; its money is not under review)", !(await pay(soon)).needsReview && (await db.select().from(schema.calls).where(eq(schema.calls.id, soon.id)))[0].endedNowBy === "host");
     const sneaky = await refused(cancelCall({ call: soon, payment: await pay(soon), by: "customer", now: new Date() }));

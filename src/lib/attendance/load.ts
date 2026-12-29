@@ -7,7 +7,7 @@ import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { AttendanceEvent, Call } from "@/db/schema";
 import { roomClosesAt, roomOpensAt, SETTLE_SECONDS } from "@/lib/calls";
-import { calculateAttendance, connectedAt, countedWindow, type AttendanceResult } from "./calc";
+import { calculateAttendance, clip, connectedAt, countedWindow, type AttendanceResult } from "./calc";
 
 const toSeconds = (date: Date) => Math.floor(date.getTime() / 1000);
 
@@ -72,7 +72,7 @@ export async function inTheCallNow(
   reader: Pick<typeof db, "select"> = db,
   /** How long ago a connection may have ended and still count as "there". */
   leewaySeconds: number = THERE_NOW_LEEWAY_SECONDS,
-): Promise<{ host: boolean; customer: boolean; hostCame: boolean; customerCame: boolean }> {
+): Promise<{ host: boolean; customer: boolean; hostCame: boolean; customerCame: boolean; hostSinceStart: boolean; customerSinceStart: boolean }> {
   const events = await reader
     .select()
     .from(schema.attendanceEvents)
@@ -91,5 +91,18 @@ export async function inTheCallNow(
     // Whether each of them has been in the call at all.
     hostCame: result.hostIntervals.length > 0,
     customerCame: result.customerIntervals.length > 0,
+    // And since its booked start: the only time that counts for the money and for a missed call. (Never before the start.)
+    hostSinceStart: clip(result.hostIntervals, toSeconds(call.startsAt), at).length > 0,
+    customerSinceStart: clip(result.customerIntervals, toSeconds(call.startsAt), at).length > 0,
   };
+}
+
+/**
+ * Whether the other person is "in this call" for the one who asks: in its room right now, or in it at some time
+ * since the booked start. Only then can the call be ended for both ("End call now", src/lib/safety/calls.ts).
+ * Someone who was in the room only in the minutes before the start, and left, is not: that time counts for
+ * nothing, so a press would shut her out of a call she has no time in.
+ */
+export function otherIsInCall(room: Awaited<ReturnType<typeof inTheCallNow>>, asks: "host" | "customer"): boolean {
+  return asks === "host" ? room.customer || room.customerSinceStart : room.host || room.hostSinceStart;
 }

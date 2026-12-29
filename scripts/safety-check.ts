@@ -15,6 +15,7 @@ import { and, eq, inArray, like, or } from "drizzle-orm";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { totpCode } from "./totp";
+import { cameIn } from "./room-visits";
 import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
@@ -326,7 +327,7 @@ async function main() {
       await syncHold((await payment()).id, new Date());
       check("the money is held before the call", (await payment()).status === "held");
 
-      const pressed = await endCallNow({ call, by: cust.id, now: new Date() });
+      const pressed = await endCallNow({ call, by: cust.id, now: new Date(), otherWasIn: true });
       const [ended] = await db.select().from(schema.calls).where(eq(schema.calls.id, callId));
       check("the call is marked as ended, by the customer, in his role", pressed.state === "ended" && pressed.byMe && ended.safetyEndedAt !== null && ended.safetyEndedBy === cust.id && ended.endedNowBy === "customer");
       check("nothing goes to the founder's review list: the charge settles by itself", (await payment()).needsReview === false && (await payment()).status === "held");
@@ -343,6 +344,10 @@ async function main() {
       const live = await B.createTestCall({ hostId: liveHost.id, customerId: cory.id, startsAt: liveStart, endsAt: new Date(liveStart.getTime() + 10 * 60_000), pricePer15Cents: 0, freeCancelMinutes: 0 });
       const before = await send(`/api/calls/${live.callId}/token`, { method: "POST", jar: coryJar });
       check("before the stop, the customer can get into the call", before.status === 200, String(before.status));
+      // With the host not in the call the press ends nothing (src/lib/safety/calls.ts); once she has been in it, it ends it.
+      const aloneStop = await send(`/api/calls/${live.callId}/end-now`, { method: "POST", jar: coryJar });
+      check("with the host not in the call, the button ends nothing and says so", aloneStop.status === 200 && aloneStop.json?.ended === "nobody" && (await db.select().from(schema.calls).where(eq(schema.calls.id, live.callId)))[0].safetyEndedAt === null, `${aloneStop.status} ${JSON.stringify(aloneStop.json)}`);
+      await cameIn({ id: live.callId, startsAt: liveStart, hostId: liveHost.id, customerId: cory.id }, "host");
       const stop = await send(`/api/calls/${live.callId}/end-now`, { method: "POST", jar: coryJar });
       check("the button's request is accepted, and says he ended it", stop.status === 200 && stop.json?.ended === "you", String(stop.status));
       const after = await send(`/api/calls/${live.callId}/token`, { method: "POST", jar: coryJar });

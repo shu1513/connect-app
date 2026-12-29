@@ -9,7 +9,7 @@
  * so one that is past its free time is charged in full. Every other call is cancelled for free: a call the blocker
  * hosts, and a call he booked before he reported her (`cancelsAsOwn`, block-cost.ts).
  */
-import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { lockCalendars } from "@/lib/booking/bookings";
 import { cancelCall } from "@/lib/payments/cancel";
@@ -76,6 +76,15 @@ export async function block(input: { blockerId: string; blockedId: string; now: 
         ),
       );
     }
+    // A call the blocker booked with her that is under way: from here on the block keeps her out of its room
+    // (video/enter.ts). That is written on the call, and stays there when he unblocks her. When the call is judged,
+    // one she has no time in then counts neither way (plans/99-host-misses-calls.md); one she was in counts as
+    // came, as always. Without this, a customer who came in and then blocked her made her look absent.
+    // (After the memberships: the order a member call's own steps lock in, membership before call.)
+    await tx
+      .update(schema.calls)
+      .set({ hostKeptOutAt: now })
+      .where(and(eq(schema.calls.hostId, blockedId), eq(schema.calls.customerId, blockerId), isNull(schema.calls.cancelledAt), isNull(schema.calls.closedAt), isNull(schema.calls.hostKeptOutAt), lte(schema.calls.startsAt, now), gt(schema.calls.endsAt, now)));
     // The blocker no longer follows the blocked person (plans/30). The other direction is left as it is: removing it
     // would tell them. Last in this step, because it takes the followers' locks, after which no other lock is taken.
     await endFollowInBlock(tx, blockerId, blockedId, now);
