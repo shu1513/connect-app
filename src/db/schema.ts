@@ -1423,6 +1423,13 @@ export const calls = pgTable(
      * missed, the record not complete, a call from "Available now") or was not judged yet.
      */
     hostMissed: boolean("host_missed"),
+    /**
+     * When the customer of this call blocked its host while it was under way (src/lib/safety/blocks.ts). From
+     * that moment she cannot enter its room, so a call she then has no time in counts neither way
+     * (plans/99-host-misses-calls.md, the section of 29 December 2026). Kept when he unblocks her: she may have
+     * tried to come in meanwhile. Empty for every other call.
+     */
+    hostKeptOutAt: timestamp("host_kept_out_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

@@ -29,7 +29,7 @@ import type { AppCallPage, AppCalls, AppEndedScreen, AppHome, AppPayStep, Refusa
 import { payOpensAt } from "../src/lib/payments/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { isOwnEntry, readCalendarFile } from "./calendar-file-facts";
-import { cameEarly } from "./came-early";
+import { inTheRoomNow } from "./room-visits";
 import { requireLocalDatabase } from "./local-only";
 import { APP_NAME } from "../src/lib/home/app-name";
 
@@ -419,14 +419,14 @@ async function main() {
       await step(stopLater.call.id, "pay", cust.jar);
       const beforeStop = await confirmAtStripe(stopLater.call.id, "pm_card_visa");
       await pause(1_500);
-      await cameEarly(await callRow(stopLater.call.id));
+      await inTheRoomNow(await callRow(stopLater.call.id));
       const stopped = await asBrowser(`/api/calls/${stopLater.call.id}/end-now`, { jar: host.jar, body: {} });
       await step(stopLater.call.id, "pay-check", cust.jar);
       const reviewed = await paymentOf(stopLater.call.id);
       check("a card approved before the call was ended with \"End call now\" is kept, and nothing waits for the founder's review", beforeStop.status === "requires_capture" && stopped.status === 200 && reviewed.status === "held" && reviewed.needsReview === false, `${stopped.status} ${reviewed.status} ${reviewed.needsReview}`);
       const stopFirst = await newCall(host.id, cust.id, { startsIn: 3, price: 2000, minutes: 10 });
       await step(stopFirst.call.id, "pay", cust.jar);
-      await cameEarly(await callRow(stopFirst.call.id));
+      await inTheRoomNow(await callRow(stopFirst.call.id));
       const stoppedFirst = await asBrowser(`/api/calls/${stopFirst.call.id}/end-now`, { jar: host.jar, body: {} });
       await pause(1_500);
       const afterStop = await confirmAtStripe(stopFirst.call.id, "pm_card_visa");

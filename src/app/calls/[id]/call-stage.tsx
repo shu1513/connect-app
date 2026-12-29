@@ -80,7 +80,8 @@ export function CallStage({
   /** "End call now, for both": the call's page does it. */
   onEndNow: () => void;
   /**
-   * The other person has been in this call's room before this person came in (the join check says so). "End call
+   * The other person was in this call already when this person came in: in its room, or in it since the booked
+   * start (the join check says so). "End call
    * now, for both" is a choice under the red button only then, or once they have been seen here: a call the other
    * person was never in cannot be ended for them (src/lib/safety/calls.ts), and the choice would only step out.
    */

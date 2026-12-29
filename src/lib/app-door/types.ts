@@ -1830,8 +1830,8 @@ export type AppPayAfterLine = { line: AppClockPart[]; countdown: AppClockPart[] 
 
 /**
  * The entry pass: what the video kit needs to enter this call's room, and the call's end and the server's clock as they are now.
- * `otherCame`: the other person has been in this call's room before. "End call now, for both" is offered only then,
- * or once they come in (src/lib/safety/calls.ts).
+ * `otherCame`: the other person is in this call (in its room right now, or in it since the booked start). "End call
+ * now, for both" is offered only then, or once they come in (src/lib/safety/calls.ts).
  */
 export type AppPass = { token: string; serverUrl: string; endsAt: string; serverNow: string; otherCame: boolean };
 
@@ -1905,7 +1905,7 @@ export type AppMoreTimeAnswered = { answer: "accepted" | "declined" };
  * `closed`: the video service has confirmed that both are out. The screen after it is read on its own, and says
  * "it is being closed" until that is so.
  *
- * `ended: false`: the other person has never been in the room, so nothing was ended and the room stays open for
+ * `ended: false`: the other person is not in the call (not in its room, and not since its start), so nothing was ended and the room stays open for
  * them (src/lib/safety/calls.ts). The app is back at "Join call", as after "Step out".
  */
 export type AppEnded = { ended: true; closed: boolean } | { ended: false };

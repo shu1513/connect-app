@@ -135,7 +135,7 @@ export function InCall(props: {
 /** More time, as the call's screen hands it in: the server's word, and what is on its way. */
 export type MoreTimeProps = { shown: AppMoreTime | null; added: string | null; notice: string | null; busy: string | null; answering: boolean; onAsk: (choice: MoreTimeChoice) => void; onAnswer: (id: string, accept: boolean) => void };
 
-function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeave, onEndNow, otherCame, hangsUp, endsIn, onProblem }: { words: Words; other: string; /** The other person has been in this call's room before (the pass says so): "End call now, for both" is offered from the start. */ otherCame: boolean; hangsUp: number | null; endsIn: number | null; wantsCamera: boolean; wantsMicrophone: boolean; clock: { text: string; last: boolean; whyInView?: boolean; /** A call that is paid for afterwards: when it ends and why, under the clock (plans/85-call-now-pay-after.md). */ why?: string | null }; more: MoreTimeProps; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
+function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeave, onEndNow, otherCame, hangsUp, endsIn, onProblem }: { words: Words; other: string; /** The other person is in this call already (in its room, or in it since the booked start; the pass says so): "End call now, for both" is offered from the start. */ otherCame: boolean; hangsUp: number | null; endsIn: number | null; wantsCamera: boolean; wantsMicrophone: boolean; clock: { text: string; last: boolean; whyInView?: boolean; /** A call that is paid for afterwards: when it ends and why, under the clock (plans/85-call-now-pay-after.md). */ why?: string | null }; more: MoreTimeProps; onLeave: () => void; onEndNow: () => void; onProblem: (words: string) => void }) {
   const insets = useSafeAreaInsets();
   // The few sentences the app says by itself here (the clock's button, the red button's choices, the small buttons
   // on one's own picture), from its own list in the language in effect (plans/171, piece 2l). `words` are the server's.
@@ -527,7 +527,7 @@ function Stage({ words, other, wantsCamera, wantsMicrophone, clock, more, onLeav
             >
               <Text style={styles.leaveWords}>{own.stepOut}</Text>
             </Pressable>
-            {/* Only a call the other person has been in can be ended for both (src/lib/safety/calls.ts): until then the one choice is to step out. */}
+            {/* Only a call the other person is in can be ended for both (src/lib/safety/calls.ts): until then the one choice is to step out. */}
             {seen || otherCame ? (
               <Pressable
                 accessibilityRole="button"

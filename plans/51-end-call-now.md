@@ -687,7 +687,7 @@ The text above is left as the record of what was built on 26 and 27 November 202
 speaks of a report lowering a charge, or of the guard, plan 57 is what holds now. A call that
 such a report did lower before the change keeps the amount it was given.
 
-## Changed on 29 December 2026: only a call the other person has been in is ended for both
+## Changed on 29 December 2026: only a call the other person is in is ended for both
 
 **What went wrong.** Bob books Alice. He comes in at the start and presses "End call now" 20 seconds later,
 before Alice is in. The room closes, Alice comes at 30 seconds and cannot get in. The record says Bob 20 seconds,
@@ -695,24 +695,31 @@ Alice none, so the call counted as one she missed, and Bob paid nothing. Twice, 
 (`plans/99-host-misses-calls.md`).
 
 **The founder's rule (29 December 2026).** The button to end the call for both is only there once the other
-person has been in the room: "it would only count against the user if the user is in the call"; "if 'ending the
+person is in the call: "it would only count against the user if the user is in the call"; "if 'ending the
 call for both' happened and the other person is not even there, we shouldn't even have the rating/report since
 we know that the other person was not there"; "maybe the 'End the call for both' button shouldn't even appear if
 the other person is not in the room". And about the screen: nothing new is shown during a call. The controls stay
 out of sight until someone moves the mouse, clicks or touches, as before; this is about one of the two choices
 under the red button.
 
+**What "the other person is in the call" means.** She is in its room right now, or she was in it at some time
+since the booked start. That she looked into the room in the minutes before the start, and left, does not count:
+that time counts for nothing else either (not for the money, not for a missed call), and a press after it would
+shut her out just the same.
+
 **What is built.**
 
-- **The choice.** Under the red button, "End call now, for both" is offered once the other person has been in
-  the room: seen there by this screen, or, for someone who comes in later, by the room's own record (the entry
+- **The choice.** Under the red button, "End call now, for both" is offered once the other person is in the
+  call: seen in the room by this screen, or, for someone who comes in later, by the room's own record (the entry
   pass says so, `otherCame`). Until then the one choice is "Step out. You can come back." Website
   (`call-stage.tsx`) and phone apps (`mobile/src/room/in-call.tsx`).
-- **The lock behind it** (`src/lib/safety/calls.ts`). A press by someone the other person never joined ends
-  nothing and writes nothing. The room stays open for her; he is out of it himself, back at "Join call". So there
-  is no Report / Block / Neither screen and no rating from such a press: the call goes on. The server asks the
-  room's record from the moment the room opened; if that says "never", it asks the video service once who is in
-  the room now, because the record arrives a moment after the room itself knows.
+- **The lock behind it** (`src/lib/safety/calls.ts`). A press by someone whose other person is not in the call
+  ends nothing and writes nothing. The room stays open for her; he is out of it himself, back at "Join call". So
+  there is no Report / Block / Neither screen and no rating from such a press: the call goes on. The server asks
+  the room's record; if that says "not in it", it asks the video service once who is in the room now, because the
+  record arrives a moment after the room itself knows. If the video service cannot be asked, the screen says the
+  call could not be ended, with its "Try again": nobody who is in a room with someone is told "nothing to end" on
+  a guess.
 - **What then happens to the call.** Alice comes later: she gets in and counts as having come, and Bob pays for
   her time in the room, as any customer who left does. Alice never comes: at the booked end it is an ordinary
   missed call.
@@ -720,13 +727,15 @@ under the red button.
 - **A call now keeps its one press** (plans/151): it hangs up like a phone call, also before the other person is
   in, and it never counts as a missed call.
 - **A safety net in the judgement** (`src/lib/missed-calls/rules.ts`): a call the customer ended for both in
-  which she has no counted time counts neither way. That is what is left after the lock: she was in the room only
-  before the booked start, he ended the call after it, and she could not come back.
+  which she has no counted time counts neither way. With the lock that is only what is left: a press before the
+  booked start with her in the room, or one in the very second she came in. A host who never came cannot gain
+  from it, because her customer's press ends nothing.
 
-**My own choices, not the founder's.** "Has been in the room" and not "is in the room right now": Alice comes in,
-does something bad and leaves; Bob must still be able to end the call for both so that she cannot come back, and
-to report her. The second look at the video service. The safety net. That a press before the booked start with
-nobody else there now does nothing (before, it cost what cancelling at that moment cost; he can still cancel).
+**My own choices, not the founder's.** "Is in the room now, or was in the call since its start" and not only "is
+in the room right now": Alice comes in, does something bad and leaves; Bob must still be able to end the call for
+both so that she cannot come back, and to report her. The second look at the video service. The safety net. That
+a press before the booked start with nobody else in the room now does nothing (before, it cost what cancelling at
+that moment cost; he can still cancel).
 
 **Not built, and why.**
 
@@ -736,11 +745,26 @@ nobody else there now does nothing (before, it cost what cancelling at that mome
   would be worse than a free exit; and the trick is no longer free, because the room stays open and her time in it
   is charged.
 - **No sentence on the screen** saying why the second choice is not there.
+- **One rare mismatch between screen and server.** Alice is in the room before the booked start and leaves; Bob
+  saw her, so his screen offers the choice; after the start his press ends nothing (she is not in the call) and he
+  is back at "Join call" with no word about it. He can report or block her from the call's page. Making the screen
+  follow the booked start too was more than this is worth.
 - **The legal texts are not changed.** The Community Rules say "On a call: press 'End call now'. The call ends
   for both of you at once", which stays true of a call the other person is in. Point 142 of the lawyer's file asks.
 
+**What the reviews changed.** The automatic security check of the first commit: "in the room at any time since it
+opened" let a host who only looked in before the start be shut out by a block, and let an absent host who looked
+in early escape a miss if her customer then pressed the button. Both closed by the definition above. Astra's check
+of the code (GPT-6.3 Astra, medium), five points, all taken: the first is the same block case; a block must not
+wipe out a call she really came to (so the block is now written on the call, and the finished record decides); the
+video service failing must not be read as "nobody there"; a press that is confirmed by the second look is dated at
+that moment, not at the first look's; the block writes the call after the memberships (the order member calls
+lock in).
+
 **How it is checked.** `scripts/end-now-check.ts`, part 1b (a press alone ends nothing, for a customer and for a
-host; once the other person has been in the room, also only before the start, it ends the call);
-`scripts/app-room-check.ts` (the apps' and the website's answer to a press alone, and the pass's `otherCame`);
-`scripts/missed-calls-check.ts`, journey 10. The other scripts that press the button write a short visit of both
-people before the start (`scripts/came-early.ts`): their calls have no room.
+host, also when the other person had looked in before the start; once the other person has been in the call since
+its start, or is in the room before it, the press ends the call); `scripts/app-room-check.ts` (the apps' and the
+website's answer to a press alone, and the pass's `otherCame`); `scripts/missed-calls-check.ts`, journey 10. The
+other scripts' calls have no room: where they press through one of the app's addresses they first write a short
+visit of the other person (`scripts/room-visits.ts`), and where they call the step themselves they say
+`otherWasIn`.

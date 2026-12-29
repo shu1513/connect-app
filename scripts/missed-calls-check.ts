@@ -29,7 +29,6 @@ config({ path: ".env.local", quiet: true });
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import { CARD_CONSENT_VERSION, HOST_AWAY, NOT_ANSWERED, TIME_TAKEN } from "../src/lib/booking/rules";
-import { cameEarly } from "./came-early";
 import { requireLocalDatabase } from "./local-only";
 import { endMoneyFor } from "../src/lib/call-page/end-words";
 import { APP_NAME } from "../src/lib/home/app-name";
@@ -709,9 +708,8 @@ async function main() {
       const startsAt = new Date(Math.floor((Date.now() + 3 * MIN) / 1000) * 1000);
       const [call] = await db.insert(schema.calls).values({ hostId: host.id, customerId: customer.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), roomName: `missedcalls-${randomUUID()}`, pricePer15Cents: 1000, freeCancelMinutes: 1440 }).returning();
       await db.insert(schema.bookings).values({ ...request(host, customer, startsAt), stage: "accepted", source: "customer", callId: call.id, cardConsentVersion: CARD_CONSENT_VERSION });
-      // (She was in the room a moment before: the button ends a call only once the other person has been in it.)
-      await cameEarly(call);
-      await endCallNow({ call, by: customer.id, now: new Date() });
+      // (She is in the room: the button ends a call only while the other person is in it.)
+      await endCallNow({ call, by: customer.id, now: new Date(), otherWasIn: true });
       const after = await callNow(call);
       return { free: after.endedNowFree, late: (await endedNowOf(after, new Date()))?.lateToCancel, money: endMoneyFor(after) };
     };
@@ -826,38 +824,51 @@ async function main() {
     check("a call he ended while she was in it counts as came; one she ended herself without having been in it is missed", (await callNow(there)).hostMissed === false && (await callNow(herOwn)).hostMissed === true && (await count(hana)) === "taking count:1 trial:false", await count(hana));
 
     // A call that is under way: he is in the room, she is not yet, and he blocks her. From then on she cannot enter.
-    const underWay = async (customer: Person, opts: { hostIn?: boolean } = {}) => {
+    // `host`: when she was in the room, in seconds from the booked start (null: never).
+    const underWay = async (customer: Person, host: There = null) => {
       const startsAt = new Date(Math.floor((Date.now() - 2 * MIN) / 1000) * 1000);
       const endsAt = new Date(startsAt.getTime() + 30 * MIN);
       const [call] = await db.insert(schema.calls).values({ hostId: hana.id, customerId: customer.id, startsAt, endsAt, roomName: `missedcalls-${randomUUID()}`, pricePer15Cents: 0 }).returning();
       await db.insert(schema.bookings).values({ hostId: hana.id, customerId: customer.id, startsAt, endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 0, totalCents: 0, freeCancelMinutes: 0, stage: "accepted", source: "customer", requestKey: randomUUID(), callId: call.id });
-      const joined = (id: string, offset: number) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type: "participant_joined", roomSessionId: `RM_${call.id.slice(0, 8)}`, participantIdentity: id, participantSessionId: `PA_${id.slice(-6)}_${randomUUID().slice(0, 6)}`, providerTime: new Date(startsAt.getTime() + offset * 1000), payload: "{}" });
-      await db.insert(schema.attendanceEvents).values(opts.hostIn ? [joined(customer.id, 0), joined(hana.id, 30)] : [joined(customer.id, 0)]);
+      const there: Array<[string, [number, number]]> = host ? [[customer.id, [0, 1800]], [hana.id, host]] : [[customer.id, [0, 1800]]];
+      for (const [id, [from, until]] of there) {
+        const session = `PA_${id.slice(-6)}_${randomUUID().slice(0, 6)}`;
+        const event = (type: string, offset: number) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type, roomSessionId: `RM_${call.id.slice(0, 8)}`, participantIdentity: id, participantSessionId: session, providerTime: new Date(startsAt.getTime() + offset * 1000), payload: "{}" });
+        await db.insert(schema.attendanceEvents).values([event("participant_joined", from), event("participant_left", until)]);
+      }
       return call;
     };
-    /** The room's record as it stands once the call is over: everyone who was in it left at its end, and the room is closed. */
+    /** The call is over: its room is closed, and the helper looks an hour after its end. */
     const over = async (call: Call) => {
-      const open = await db.select().from(schema.attendanceEvents).where(eq(schema.attendanceEvents.callId, call.id));
-      await db.insert(schema.attendanceEvents).values(open.map((event) => ({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type: "participant_left", roomSessionId: event.roomSessionId, participantIdentity: event.participantIdentity, participantSessionId: event.participantSessionId, providerTime: call.endsAt, payload: "{}" })));
       await db.update(schema.calls).set({ closedAt: new Date(call.endsAt.getTime() + 1000) }).where(eq(schema.calls.id, call.id));
+      await round(hana, new Date(call.endsAt.getTime() + HOUR));
     };
     const blocked = await underWay(dan);
     await block({ blockerId: dan.id, blockedId: hana.id, now: new Date() });
     const marked = await callNow(blocked);
-    check("he blocks her before she is in the room of a call under way: the call is written down at once as counting neither way", marked.missCheckedAt !== null && marked.hostMissed === null && marked.cancelledAt === null, `${marked.missCheckedAt} ${marked.hostMissed}`);
-    await over(blocked);
-    await round(hana, new Date(blocked.endsAt.getTime() + HOUR));
-    check("when the call is over, with his time in it and none of hers, it is still no miss; and unblocking her brings none back", (await callNow(blocked)).hostMissed === null && (await count(hana)) === "taking count:1 trial:false", await count(hana));
+    check("he blocks her during a call under way: that is written on the call, and the call is not judged yet", marked.hostKeptOutAt !== null && marked.missCheckedAt === null && marked.cancelledAt === null, `${marked.hostKeptOutAt} ${marked.missCheckedAt}`);
+    // He unblocks her again: what is written on the call stays (she may have tried to come in meanwhile).
     await unblock(dan.id, hana.id);
-    await round(hana, new Date(blocked.endsAt.getTime() + HOUR));
-    check("so the one miss she has is not made two, and she is not paused", (await callNow(blocked)).hostMissed === null && (await count(hana)) === "taking count:1 trial:false" && (await offerOf(hana.id)) !== null, await count(hana));
-    // She was in the room already when he blocked her: a block puts nobody out, and the call is judged as any other.
-    const inIt = await underWay(cory, { hostIn: true });
+    await over(blocked);
+    check("when the call is over, with his time in it and none of hers, it is no miss, also after he unblocked her", (await callNow(blocked)).hostMissed === null && (await callNow(blocked)).missCheckedAt !== null && (await count(hana)) === "taking count:1 trial:false" && (await offerOf(hana.id)) !== null, await count(hana));
+    // She had looked into the room before the booked start, and left; he blocks her after it. She is kept out all the same.
+    const early = await underWay(cory, [-180, -120]);
     await block({ blockerId: cory.id, blockedId: hana.id, now: new Date() });
-    check("a block while she is in the room marks nothing", (await callNow(inIt)).missCheckedAt === null);
+    await unblock(cory.id, hana.id);
+    await over(early);
+    check("the same for a host who had only looked in before the start", (await callNow(early)).hostMissed === null && (await count(hana)) === "taking count:1 trial:false", await count(hana));
+    // She was in the call, or came into it after he unblocked her: the block changes nothing, the call counts as came.
+    const eve = await person("customer");
+    const inIt = await underWay(eve, [300, 1800]);
+    await block({ blockerId: eve.id, blockedId: hana.id, now: new Date() });
+    check("a block while she has time in the call is written down too", (await callNow(inIt)).hostKeptOutAt !== null);
+    await unblock(eve.id, hana.id);
     await over(inIt);
-    await round(hana, new Date(inIt.endsAt.getTime() + HOUR));
-    check("and that call counts as came", (await callNow(inIt)).hostMissed === false && (await count(hana)) === "taking count:0 trial:false", await count(hana));
+    check("and that call counts as came: the record decides, not the block", (await callNow(inIt)).hostMissed === false && (await count(hana)) === "taking count:0 trial:false", await count(hana));
+    // A call that is still to come is not written on: the block cancels it, as before.
+    const later = await comingCall(hana, eve, 2);
+    await block({ blockerId: eve.id, blockedId: hana.id, now: new Date() });
+    check("a call still to come is cancelled by the block, and nothing is written on it", (await callNow(later)).cancelledAt !== null && (await callNow(later)).hostKeptOutAt === null);
   });
 
   if (only && (only.length === 0 || only.some((n) => !Number.isInteger(n) || n < 1 || n > journeys.length))) throw new Error(`--only takes journey numbers from 1 to ${journeys.length}.`);

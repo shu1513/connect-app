@@ -324,7 +324,7 @@ export function CallRoom(props: Props) {
   // goes to the call's page.
   const after = props.role === "customer" ? `/calls/${props.callId}/next` : `/calls/${props.callId}/results`;
   const [ending, setEnding] = useState<"no" | "busy" | "failed">("no");
-  /** The join check's word that the other person has been in this call's room before: "End call now, for both" is offered from the start. */
+  /** The join check's word that the other person is in this call already (in its room, or in it since the booked start): "End call now, for both" is offered from the start. */
   const [otherCame, setOtherCame] = useState(false);
   async function endNow() {
     setEnding("busy");

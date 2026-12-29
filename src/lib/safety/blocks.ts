@@ -11,7 +11,6 @@
  */
 import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { inTheCallNow } from "@/lib/attendance/load";
 import { lockCalendars } from "@/lib/booking/bookings";
 import { cancelCall } from "@/lib/payments/cancel";
 import { ownPaymentOn } from "@/lib/payments/own";
@@ -58,19 +57,6 @@ export async function block(input: { blockerId: string; blockedId: string; now: 
   await db.transaction(async (tx) => {
     await lockCalendars(tx, [blockerId, blockedId]);
     await tx.insert(schema.blocks).values({ blockerId, blockedId }).onConflictDoNothing();
-    // A call the blocker booked with her that is under way, and that she has not come into yet: from here on the
-    // block keeps her out of its room (video/enter.ts), so the call says nothing about her. Written down now, as
-    // "judged, counts neither way" (plans/99-host-misses-calls.md): the round that judges her calls passes it by,
-    // and unblocking her later brings nothing back. Without this, a customer who came in and then blocked her
-    // made her look absent. Under her calendar's lock, as every judgement of her calls is.
-    const underWay = await tx
-      .select()
-      .from(schema.calls)
-      .where(and(eq(schema.calls.hostId, blockedId), eq(schema.calls.customerId, blockerId), isNull(schema.calls.cancelledAt), isNull(schema.calls.closedAt), isNull(schema.calls.missCheckedAt), lte(schema.calls.startsAt, now), gt(schema.calls.endsAt, now)));
-    for (const call of underWay) {
-      if ((await inTheCallNow(call, now, tx)).hostCame) continue;
-      await tx.update(schema.calls).set({ missCheckedAt: now, hostMissed: null }).where(eq(schema.calls.id, call.id));
-    }
     // A membership between the two ends at once and for good, in this same step. Its clean-up follows below.
     endedMemberships = await endMembershipsBetween(tx, blockerId, blockedId, { by: "connect", reason: "it can no longer go on" }, now);
     // So does every contribution between the two, whichever of them is the host; what was only held is let go below.
@@ -90,6 +76,15 @@ export async function block(input: { blockerId: string; blockedId: string; now: 
         ),
       );
     }
+    // A call the blocker booked with her that is under way: from here on the block keeps her out of its room
+    // (video/enter.ts). That is written on the call, and stays there when he unblocks her. When the call is judged,
+    // one she has no time in then counts neither way (plans/99-host-misses-calls.md); one she was in counts as
+    // came, as always. Without this, a customer who came in and then blocked her made her look absent.
+    // (After the memberships: the order a member call's own steps lock in, membership before call.)
+    await tx
+      .update(schema.calls)
+      .set({ hostKeptOutAt: now })
+      .where(and(eq(schema.calls.hostId, blockedId), eq(schema.calls.customerId, blockerId), isNull(schema.calls.cancelledAt), isNull(schema.calls.closedAt), isNull(schema.calls.hostKeptOutAt), lte(schema.calls.startsAt, now), gt(schema.calls.endsAt, now)));
     // The blocker no longer follows the blocked person (plans/30). The other direction is left as it is: removing it
     // would tell them. Last in this step, because it takes the followers' locks, after which no other lock is taken.
     await endFollowInBlock(tx, blockerId, blockedId, now);

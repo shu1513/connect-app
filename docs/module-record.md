@@ -27630,7 +27630,7 @@ it for all the countries." The plan is `plans/189-every-host-countrys-own-curren
   CodeRabbit read the pull request on 29 December 2026 (07:31 UTC), after its limit had reset; the founder chose
   to wait for it. Its points are in the pull request.
 
-## "End call now" ends a call only once the other person has been in it; a block cannot make a host look absent (29 December 2026)
+## "End call now" ends a call only while the other person is in it; a block cannot make a host look absent (29 December 2026)
 
 The founder named the problem: "Making an honest host look absent. Bob joins at the start and presses 'End call
 now' before Alice is in. Twice, and Alice is paused as a host." It was true in the code: the room closed, she could
@@ -27648,14 +27648,26 @@ not enter, the record said he was there and she was not, and he paid nothing.
   weak point, which it named itself, is that a host who really was absent escapes the miss whenever her customer
   presses the button. The founder's rule has no such weak point, because the room stays open. Astra's rule was
   kept as a safety net behind it. It also found the second door: a customer who comes in and then blocks her.
-- **Built.** The choice under the red button is offered only once the other person has been in the room (website
-  and phone apps); the server ends nothing for a press alone, and the person is back at "Join call"; the entry
-  pass says whether the other person has been in the room before (`otherCame`); a block by the customer of a call
-  under way that she has not come into writes the call down as counting neither way; the judgement's safety net.
-  No table changed. No sentence was added or changed on any screen, so there is nothing to translate.
-- **My own choices** (in the plan): "has been in the room", not "is in it right now"; one second look at the video
-  service when the record says "never"; a press before the booked start with nobody else there now does nothing.
+- **Built.** The choice under the red button is offered only once the other person is in the call (website and
+  phone apps): in its room right now, or in it since the booked start. The server ends nothing for a press alone,
+  and the person is back at "Join call"; the entry pass says whether the other person is in the call
+  (`otherCame`); a block by the customer of a call under way is written on the call (`calls.host_kept_out_at`,
+  migration 0172), and a call she then has no time in counts neither way; the judgement's safety net for a call
+  he ended. No sentence was added or changed on any screen, so there is nothing to translate.
+- **My own choices** (in the plan): "in the room now, or in the call since its start", not only "in the room
+  right now"; one second look at the video service when the record says "not in it"; a press before the booked
+  start with nobody else in the room now does nothing.
 - **Not built** (in the two plans, with why): anything for a copy of the app from before this change; a change to
   the money rules; a customer whose account is closed or paused in those minutes; a face check that fails for a
-  technical reason.
+  technical reason; the screen following the booked start for someone who only looked in early.
+- **The automatic security check of the first commit:** two points, both taken. "In the room at any time since it
+  opened" was too wide: a host who only looked in before the start could still be shut out by a block, and an
+  absent host who looked in early escaped a miss if her customer pressed the button. Closed by the definition
+  above.
+- **Astra's check of the code** (GPT-6.3 Astra, medium, commit cd2e4f0e): five points, all taken. (1) The same
+  block case. (2) A block judged the call on the spot and so wiped out a call she then came to; now the block is
+  only written down and the finished record decides. (3) The video service failing was read as "nobody there";
+  now the screen says the call could not be ended, with "Try again". (4) A press confirmed by the second look was
+  dated at the first look; now at the moment it is known. (5) The block wrote the call before the memberships,
+  against the order member calls lock in; now after.
 - **For the lawyer:** point 142 of `docs/for-the-lawyer.md`.

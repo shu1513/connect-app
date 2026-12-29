@@ -1,0 +1,1 @@
+ALTER TABLE "calls" ADD COLUMN "host_kept_out_at" timestamp with time zone;

@@ -55,9 +55,11 @@ export type Judgement = "missed" | "came" | "neither";
  *   was not booked for a time; a check script's call and a call with no booking are nobody's.
  * - A cancelled call, and a record that is not complete, say nothing.
  * - She was in the room for any time, however late: she came.
- * - The customer ended the call for both ("End call now") and she has no time in it: nothing. He closed the room
- *   himself, so the record cannot say she would not have come. (The button ends a call only once she has been in
- *   its room, src/lib/safety/calls.ts; this is for what is left: she was in it only before the booked start.)
+ * - The customer shut her out and she has no time in the call: nothing. The record cannot say she would not have
+ *   come. Two ways: he blocked her while the call was under way (a block keeps both out of the room), or he ended
+ *   the call for both. (The button ends a call only while she is in it, src/lib/safety/calls.ts, so that second
+ *   way is only what is left: a press before the booked start, or in the very second she came in. A host who
+ *   never came cannot gain from it: her customer's press ends nothing.)
  * - She was there for zero seconds and the other person was in the room: missed.
  * - Nobody came: nothing.
  */
@@ -69,15 +71,15 @@ export function judgeCall(call: {
   recordComplete: boolean;
   hostSeconds: number | null;
   customerSeconds: number | null;
-  /** The customer ended this call for both, with "End call now" (or the button before it). */
-  customerEnded?: boolean;
+  /** The customer shut her out of this call: he blocked her while it was under way, or ended it for both with "End call now" (or the button before it). */
+  customerShutHerOut?: boolean;
 }): Judgement {
   // Only a call that was booked for a time: a customer's accepted request or a member's booking. Not a call from
   // "Available now", not one a check script made ("admin"), and not a call with no booking at all.
   if (call.source === null || !BOOKED_SOURCES.includes(call.source) || call.cancelled) return "neither";
   if (!call.recordComplete || call.hostSeconds === null || call.customerSeconds === null) return "neither";
   if (call.hostSeconds > 0) return "came";
-  if (call.customerEnded) return "neither";
+  if (call.customerShutHerOut) return "neither";
   return call.customerSeconds > 0 ? "missed" : "neither";
 }
 

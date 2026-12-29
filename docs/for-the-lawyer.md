@@ -9243,7 +9243,7 @@ which says in its first sentence that it is for every country other than the Uni
     applies (the Platform-to-Business Regulation's plain and intelligible terms; consumer law does not apply to
     her as a seller), and is "can cost up to 1.65% more" exact enough?
 
-## 142. "End call now" ends a call for both only once the other person has been in the room (new, 29 December 2026; the founder's decision; built on the website and in the phone apps)
+## 142. "End call now" ends a call for both only while the other person is in it (new, 29 December 2026; the founder's decision; built on the website and in the phone apps)
 
 What was wrong: a customer came in at the start of a booked call and pressed "End call now" a few seconds later,
 before the host was in. The room closed, she could not enter, the record showed him there and her not, and the
@@ -9251,10 +9251,11 @@ call counted as one she had missed. Two such calls paused her as a host (section
 members' running months went back to them.
 
 What is true now (the founder: "the 'End the call for both' button shouldn't even appear if the other person is
-not in the room"): the choice is offered, and works, only once the other person has been in the call's room. A
-person alone in the room can only step out; the room stays open for the other person until the booked end. A call
-now ("End call") is as before. Also new: a customer who blocks the host of a call under way before she has come
-into it no longer makes that call count as missed.
+not in the room"): the choice is offered, and works, only while the other person is in the call (in its room
+right now, or in it at some time since the booked start). A person alone in the room can only step out; the room
+stays open for the other person until the booked end. A call now ("End call") is as before. Also new: when a
+customer blocks the host of a call under way, that is kept on the call's record (also after he unblocks her), and
+a call she then has no time in no longer counts as missed.
 
 1. The Community Rules say: "On a call: press 'End call now'. The call ends for both of you at once, and nobody
    can come back in." The Host Agreement (4.7) says to end a call that breaks the rules with that button. Both

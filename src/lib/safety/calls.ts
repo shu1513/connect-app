@@ -3,12 +3,14 @@
  * can come back in, and time after that moment is not counted. The money of the call settles by
  * itself, by who pressed (src/lib/payments/owed.ts). Nothing is put on the founder's review list.
  *
- * Only a call the other person has been in can be ended for both (the founder, 29 December 2026). A press by
- * someone the other person never joined ends nothing: he is only out of the room himself, and it stays open for
- * her. Before this, a customer who pressed in the first seconds shut an honest host out, the record said he was
- * there and she was not, and two such calls paused her (plans/99-host-misses-calls.md). The screens offer the
- * choice only once the other person has come in; this is the lock behind them. A call now keeps its one press
- * (plans/151): it hangs up like a phone call, and never counts as a missed call.
+ * Only a call the other person is in can be ended for both (the founder, 29 December 2026): she is in its room
+ * right now, or was in it at some time since the booked start. A press by someone the other person has not
+ * joined ends nothing: he is only out of the room himself, and it stays open for her. Before this, a customer
+ * who pressed in the first seconds shut an honest host out, the record said he was there and she was not, and two
+ * such calls paused her (plans/99-host-misses-calls.md). Time in the room before the booked start does not make
+ * her "in the call": it counts for nothing else either, and a press after it would shut her out just the same.
+ * The screens offer the choice only once the other person has come in; this is the lock behind them. A call now
+ * keeps its one press (plans/151): it hangs up like a phone call, and never counts as a missed call.
  *
  * (Until 26 November 2026 the button was "End call and report" and sent every payment of the call
  * to the founder's review. A call ended with that button carries the same mark without
@@ -17,7 +19,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Call } from "@/db/schema";
-import { inTheCallNow } from "@/lib/attendance/load";
+import { inTheCallNow, otherIsInCall } from "@/lib/attendance/load";
 import { lockCalendars } from "@/lib/booking/bookings";
 import { endPayAfterAt } from "@/lib/booking/release";
 import { wholeBookingSaid } from "@/lib/booking/rules";
@@ -34,8 +36,9 @@ const CLOSE_WAIT_MS = 8_000;
  *   not_open_yet  the room has not opened: nothing was ended (such a call is cancelled, not ended)
  *   over          the room had closed already, or the call was cancelled: nothing was written, and the
  *                 call is charged as any call that ran to its end (or was cancelled)
- *   alone         the other person has never been in this call's room: nothing was written, the room stays
- *                 open for them, and the person who pressed is only out of it himself (he can come back)
+ *   alone         the other person is not in this call (not in its room now, and not since its booked start):
+ *                 nothing was written, the room stays open for them, and the person who pressed is only out of
+ *                 it himself (he can come back)
  *   ended         the call is ended for both. `by` is the role of the person written down as having
  *                 pressed, `byMe` whether that is the person asking now (true also for a second press
  *                 of theirs), `old` whether it was ended with the earlier button
@@ -48,7 +51,7 @@ export type EndOutcome = ({ state: "not_open_yet" } | { state: "over" } | { stat
 
 type Pressed = { state: "not_open_yet" } | { state: "over" } | { state: "alone" } | { state: "ended"; by: "host" | "customer"; byMe: boolean; old: boolean };
 
-/** The press, and `otherWasIn`: the other person is known to have been in the room, so that is not asked again. */
+/** The press, and `otherWasIn`: the other person is known to be in the call, so that is not asked (again). */
 type Press = { call: Call; by: string; now: Date; otherWasIn?: boolean };
 
 /**
@@ -83,12 +86,9 @@ async function press(input: Press): Promise<Pressed> {
     if (state === "not_open_yet") return { state };
     if (state === "closed") return { state: "over" as const };
 
-    // Only a call the other person has been in is ended for both: read from the room's own record, from the moment
-    // the room opened (so also someone who came before the booked start). Not asked for a call now.
-    if (!call.payAfter && !input.otherWasIn) {
-      const came = await inTheCallNow(call, now, tx);
-      if (!(role === "host" ? came.customerCame : came.hostCame)) return { state: "alone" as const };
-    }
+    // Only a call the other person is in is ended for both: in the room right now, or in it since the booked
+    // start, by the room's own record. Not asked for a call now.
+    if (!call.payAfter && !input.otherWasIn && !otherIsInCall(await inTheCallNow(call, now, tx), role)) return { state: "alone" as const };
 
     let wholeHolds = false;
     if (role === "customer") {
@@ -123,21 +123,21 @@ async function press(input: Press): Promise<Pressed> {
  * asks the video service again instead of taking the clock's word. For a room that has not
  * opened there is nothing to close.
  *
- * `otherWasIn` is for a check script alone, whose calls have no room: no address of the app passes it.
+ * `otherWasIn` is for a check script alone, whose calls have no room and whose clock is often a pretend one: no
+ * address of the app passes it.
  */
 export async function endCallNow(input: Press): Promise<EndOutcome> {
   let pressed = await press(input);
   if (pressed.state === "alone") {
     // The room's record reaches us a moment after the room itself knows: someone who came in this very second is
     // not in it yet. So the video service is asked who is in the room now, outside the step that held the call.
-    // (It cannot be asked: nothing is ended. The person is out of the room, and can press again.)
+    // If it cannot be asked, this throws, and the screen says "could not be ended" with its way to try again: a
+    // person who is in the room with someone must never be told "nothing to end" on a guess.
     const other = input.by === input.call.hostId ? input.call.customerId : input.call.hostId;
-    const there = await peopleInRoom(input.call.roomName).then(
-      (people) => people.includes(other),
-      () => false,
-    );
-    if (!there) return { state: "alone", closed: false };
-    pressed = await press({ ...input, otherWasIn: true });
+    const there = (await peopleInRoom(input.call.roomName)).includes(other);
+    // In the room: ended, at the moment that is known (not at the first look's, which may lie before they came in).
+    // Not in the room: the record is read once more, for a message that arrived meanwhile.
+    pressed = await press(there ? { ...input, now: new Date(Math.max(input.now.getTime(), Date.now())), otherWasIn: true } : input);
     if (pressed.state === "alone") return { state: "alone", closed: false };
   }
   if (pressed.state === "not_open_yet") return { ...pressed, closed: true };
