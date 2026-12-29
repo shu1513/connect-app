@@ -44,7 +44,7 @@ const HOST = arg("host") ?? "";
 const KNOWN = LANGUAGES.map((one) => one.code as string);
 const ASKED = (arg("languages") ?? KNOWN.filter((code) => code !== ENGLISH).join(",")).split(",").filter(Boolean);
 const SIGNED_IN = (arg("pages") ?? "/,/account,/language,/calls,/following,/messages").split(",").filter(Boolean);
-const SIGNED_OUT = ["/", "/signup", "/login", "/forgot-password", "/language", ...(HOST ? [`/h/${HOST}`] : [])];
+const SIGNED_OUT = ["/", "/signup", "/login", "/forgot-password", "/language", ...(HOST ? [`/@${HOST}`] : [])];
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const RUN = randomUUID().slice(0, 8);
 const PORT = 9300 + Math.floor(Math.random() * 600);
@@ -125,7 +125,7 @@ async function main() {
   const [{ name: connected }] = (await db.execute(sql`select current_database() as name`)) as unknown as { name: string }[];
   if (connected !== database) throw new Error(`Connected to "${connected}", not to "${database}".`);
   if ((await send("/login").catch(() => 0)) !== 200) throw new Error(`The app is not running at ${BASE}.`);
-  if (HOST && (await send(`/h/${HOST}`)) !== 200) throw new Error(`There is no host's page at /h/${HOST}.`);
+  if (HOST && (await send(`/@${HOST}`)) !== 200) throw new Error(`There is no host's page at /@${HOST}.`);
   mkdirSync(OUT, { recursive: true });
 
   const [switches] = (await db.execute(sql`select open_languages as open from site_switches where id = 1`)) as unknown as { open: string }[];
@@ -284,7 +284,7 @@ async function main() {
         if (!(await inPage<string>("location.pathname")).startsWith("/welcome")) break;
       }
       if ((await inPage<string>("location.pathname")).startsWith("/welcome")) throw new Error(`The welcome step did not finish for ${email}.`);
-      for (const path of [...SIGNED_IN, ...(HOST ? [`/h/${HOST}`] : [])]) for (const width of WIDTHS) await look(language, path, "in", width);
+      for (const path of [...SIGNED_IN, ...(HOST ? [`/@${HOST}`] : [])]) for (const width of WIDTHS) await look(language, path, "in", width);
     }
     socket.close();
   };

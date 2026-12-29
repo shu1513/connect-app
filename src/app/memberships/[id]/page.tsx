@@ -105,7 +105,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
           (membership.inviteExpiresAt && membership.inviteExpiresAt > now && handle ? (
             <p>
               <Parts parts={said.invitedOpen(hostName, membership.inviteExpiresAt)} />{" "}
-              <Link href={`/h/${handle}/membership?invite=${membership.inviteId}`} className="underline underline-offset-2">
+              <Link href={`/@${handle}/membership?invite=${membership.inviteId}`} className="underline underline-offset-2">
                 {said.seeInvitation}
               </Link>
             </p>
@@ -117,7 +117,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
           <p>
             {said.joining}{" "}
             {host && (
-              <Link href={`/h/${host.handle}/membership`} className="underline underline-offset-2">
+              <Link href={`/@${host.handle}/membership`} className="underline underline-offset-2">
                 {/* The same button as beside a thank-you that waits for its card: its sentence stands there (the area "tip"). */}
                 {words(language, "tip").toCardStep}
               </Link>
@@ -178,7 +178,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
             <p className="mt-2 opacity-80">{said.pausedResuming(membership.pausedReason, hostName, page.otherMoney)}</p>
             {host ? (
               <p className="mt-2">
-                <Link href={`/h/${host.handle}/membership`} className="inline-flex min-h-11 items-center rounded bg-blue-600 px-4 py-2 font-medium text-white">
+                <Link href={`/@${host.handle}/membership`} className="inline-flex min-h-11 items-center rounded bg-blue-600 px-4 py-2 font-medium text-white">
                   {said.resumeButton}
                 </Link>
               </p>
@@ -309,7 +309,7 @@ function Running(props: { /** The page's sentences, as said to the reader. */ sa
         <p className="mt-2">{said.cannotBook(hostName)}</p>
       ) : facts.canBook ? (
         <p className="mt-2">
-          <Link href={`/h/${props.hostHandle}#member`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+          <Link href={`/@${props.hostHandle}#member`} className="inline-flex min-h-11 items-center underline underline-offset-2">
             {said.book}
           </Link>
         </p>

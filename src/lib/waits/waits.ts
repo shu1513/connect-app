@@ -296,7 +296,7 @@ async function lookFor(wait: TimeWait, host: HostLook, now: Date, languages: Rec
       key,
       subject: message.subject,
       text: message.text,
-      path: `/h/${profile.handle}`,
+      path: `/@${profile.handle}`,
       emailExpiresAt: worthUntil,
       emailLinkWords: say(said.seeCalendar, { host: profile.displayName }, language),
       // The line with the postal address is written unchanged in every language: the look before sending reads it (`waitEmailProblem`).

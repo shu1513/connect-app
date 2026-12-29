@@ -192,7 +192,7 @@ async function pauseForMissedCallsInStep(tx: Tx, profile: HostProfile, lift: Pau
   if (lift === "admin") {
     // To the founder: English, with the moments as her own time zone has them.
     const missed = calls.map((call) => ({ name: call.name, when: whenFor(host, call.startsAt) }));
-    const toFounder = founderEmail({ name: host.name, email: host.email, handle: `${appUrl()}/h/${profile.handle}`, missed, adminUrl: `${appUrl()}/admin/people` });
+    const toFounder = founderEmail({ name: host.name, email: host.email, handle: `${appUrl()}/@${profile.handle}`, missed, adminUrl: `${appUrl()}/admin/people` });
     await tellFounders(tx, { subject: toFounder.subject, text: toFounder.text, key: `calls-paused:${hostId}:${now.getTime()}:founder` });
   }
 }

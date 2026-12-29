@@ -123,7 +123,7 @@ const availableNowWords =
       lines: [
         say(said.switched, { host: host.displayName, switch: switchName }, language),
         "",
-        say(said.callNow, { url: `${appUrl()}/h/${host.handle}` }, language),
+        say(said.callNow, { url: `${appUrl()}/@${host.handle}` }, language),
         "",
         say(said.wasSo, { when: momentInSentence(to, now, said.wasSo, english.wasSo, language) }, language),
       ],
@@ -137,7 +137,7 @@ const diaryWords =
     const said = words(language, "follow-email").post;
     return {
       subject: say(said.subject, { host: host.displayName }, language),
-      lines: [say(said.wrote, { host: host.displayName }, language), "", say(said.readIt, { url: `${appUrl()}/h/${host.handle}/project/${projectId}` }, language)],
+      lines: [say(said.wrote, { host: host.displayName }, language), "", say(said.readIt, { url: `${appUrl()}/@${host.handle}/project/${projectId}` }, language)],
     };
   };
 

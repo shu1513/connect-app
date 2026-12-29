@@ -212,7 +212,7 @@ export async function hostingFor(
           words: mine.stands(profile),
           // What a person at Connect typed is never sent: only that there is a reason, and where it can be read.
           reason: (profile.status === "declined" || profile.status === "suspended") && profile.decidedReason ? mine.said.reasonElsewhere : null,
-          page: profile.status === "approved" && !profile.hidden ? `/h/${profile.handle}` : null,
+          page: profile.status === "approved" && !profile.hidden ? `/@${profile.handle}` : null,
           // For "Share my link": the address the website's button of that name gives, and only for a page anyone can open (plans/70, choices N2 and O).
           shareUrl: profile.status === "approved" && !profile.hidden ? hostPageAddress(profile.handle) : null,
           handle: profile.handle,

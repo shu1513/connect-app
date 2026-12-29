@@ -62,7 +62,7 @@ export async function ProposalChoice({ page, base, start, on, now }: { page: Fou
         <p className="mt-4" data-proposal-starts="0">
           {forCall ? M.noStarts : say(P.noStarts, { host: otherName }, language)}{" "}
           {page.about === "request" && on === "messages" && (
-            <Link href={`/h/${host.handle}`} className="underline underline-offset-2">
+            <Link href={`/@${host.handle}`} className="underline underline-offset-2">
               {say(P.hostPage, { host: host.displayName }, language)}
             </Link>
           )}

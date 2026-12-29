@@ -65,9 +65,9 @@ describe("a message from the app and its email, for a caller that names no langu
   });
 
   it("the email's own words for the link, and its own last lines", async () => {
-    const { email, message } = await told({ path: "/h/maya", emailLinkWords: "See Maya's calendar", emailEnd: `Stop telling me about Maya:\nhttps://stop.example/x\n\n${APP_NAME} · 1 Main St, Springfield` });
+    const { email, message } = await told({ path: "/@maya", emailLinkWords: "See Maya's calendar", emailEnd: `Stop telling me about Maya:\nhttps://stop.example/x\n\n${APP_NAME} · 1 Main St, Springfield` });
     expect(email?.body).toBe(
-      `The words of the message.\n\nSee Maya's calendar:\nhttps://app.example.test/h/maya\n\nYou can read every message from ${APP_NAME} under "Messages" in the app:\nhttps://app.example.test/messages\n\nStop telling me about Maya:\nhttps://stop.example/x\n\n${APP_NAME} · 1 Main St, Springfield\n`,
+      `The words of the message.\n\nSee Maya's calendar:\nhttps://app.example.test/@maya\n\nYou can read every message from ${APP_NAME} under "Messages" in the app:\nhttps://app.example.test/messages\n\nStop telling me about Maya:\nhttps://stop.example/x\n\n${APP_NAME} · 1 Main St, Springfield\n`,
     );
     // The message in the app carries none of the email's own lines.
     expect(message?.body).toBe("The words of the message.");
@@ -112,9 +112,9 @@ describe("a message for a German receiver, caused by an English sender", () => {
   });
 
   it("the email's own words for the link stand where the translator put them, and its last lines stay as handed over", async () => {
-    const { email } = await told({ ...german, path: "/h/maya", emailLinkWords: "Mayas Kalender ansehen", emailEnd: `Nichts mehr über Maya:\nhttps://stop.example/x\n\n${APP_NAME} · 1 Main St, Springfield` });
+    const { email } = await told({ ...german, path: "/@maya", emailLinkWords: "Mayas Kalender ansehen", emailEnd: `Nichts mehr über Maya:\nhttps://stop.example/x\n\n${APP_NAME} · 1 Main St, Springfield` });
     expect(email?.body).toBe(
-      `Die Worte der Nachricht.\n\nMayas Kalender ansehen →\nhttps://app.example.test/h/maya\n\nUnter „Nachrichten“ stehen alle Nachrichten von ${APP_NAME}:\nhttps://app.example.test/messages\n\nNichts mehr über Maya:\nhttps://stop.example/x\n\n${APP_NAME} · 1 Main St, Springfield\n`,
+      `Die Worte der Nachricht.\n\nMayas Kalender ansehen →\nhttps://app.example.test/@maya\n\nUnter „Nachrichten“ stehen alle Nachrichten von ${APP_NAME}:\nhttps://app.example.test/messages\n\nNichts mehr über Maya:\nhttps://stop.example/x\n\n${APP_NAME} · 1 Main St, Springfield\n`,
     );
   });
 });

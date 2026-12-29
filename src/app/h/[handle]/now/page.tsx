@@ -9,5 +9,5 @@ export default async function CallNowPage(props: PageProps<"/h/[handle]/now">) {
   const { handle } = await props.params;
   const { length } = await props.searchParams;
   const kept = typeof length === "string" && /^\d{1,3}$/.test(length) ? `&length=${length}` : "";
-  redirect(`/h/${encodeURIComponent(handle)}?call=now${kept}#call-now`);
+  redirect(`/@${encodeURIComponent(handle)}?call=now${kept}#call-now`);
 }

@@ -297,7 +297,7 @@ describe("the emails of a host who is not taking calls, for the host who receive
   });
 
   it("the founder's email stays English, with the calls as they always were written", () => {
-    const email = founderEmail({ name: "Hana", email: "hana@example.test", handle: "https://c.example/h/hana", missed: [dan, cory], adminUrl: "https://c.example/admin/people" });
+    const email = founderEmail({ name: "Hana", email: "hana@example.test", handle: "https://c.example/@hana", missed: [dan, cory], adminUrl: "https://c.example/admin/people" });
     expect(email.text).toContain("with Dan on Friday, March 5 at 10:00 AM EST, and with Cory on Monday, March 8 at 5:00 AM EST");
   });
 });

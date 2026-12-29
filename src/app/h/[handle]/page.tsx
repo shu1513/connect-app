@@ -136,7 +136,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       // The length she chose comes back with her: the page's own links carry it.
       const { length, mlength } = await props.searchParams;
       const kept = new URLSearchParams([...(typeof length === "string" ? [["length", length]] : []), ...(typeof mlength === "string" ? [["mlength", mlength]] : [])]).toString();
-      redirect(`/welcome?next=${encodeURIComponent(`/h/${handle}${kept && `?${kept}`}`)}`);
+      redirect(`/welcome?next=${encodeURIComponent(`/@${handle}${kept && `?${kept}`}`)}`);
     }
     notFound();
   }
@@ -162,12 +162,12 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // The rough figure beside a price in another money than the reader's own (plans/182, part 13). Nothing whenever anything is missing.
   const rough = await roughFigureFor({ timeZone: viewer?.timeZone ?? null, headers: await headers() });
   const query = await props.searchParams;
-  const notice = readNotice(`/h/${profile.handle}`, query);
+  const notice = readNotice(`/@${profile.handle}`, query);
   // "Call now" was pressed: the box under "Available now" stands open (plans/151-call-now-starts-at-accept.md,
   // part 5). Looking needs no account; asking does, so someone new signs up first and comes back to the open box,
   // with the length they chose (a host who does not charge).
   const callLength = typeof query.length === "string" && /^\d{1,3}$/.test(query.length) ? query.length : null;
-  const callHere = `/h/${profile.handle}?call=now${callLength ? `&length=${callLength}` : ""}`;
+  const callHere = `/@${profile.handle}?call=now${callLength ? `&length=${callLength}` : ""}`;
   const callOpen = query.call === "now";
   if (callOpen) {
     const person = await getSignedIn();
@@ -211,7 +211,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // The way to the next ten: this page again, with what the person chose on it kept, down to the last post shown.
   // A plain address, so it also works with script switched off; the page then opens at that last post.
   const last = listed.shown[listed.shown.length - 1];
-  const more = listed.next && last ? `/h/${profile.handle}?${new URLSearchParams([...["length", "mlength", "part", "start"].flatMap((name) => (typeof query[name] === "string" ? [[name, query[name]]] : [])), ["after", listed.next]])}#post-${last.id}` : null;
+  const more = listed.next && last ? `/@${profile.handle}?${new URLSearchParams([...["length", "mlength", "part", "start"].flatMap((name) => (typeof query[name] === "string" ? [[name, query[name]]] : [])), ["after", listed.next]])}#post-${last.id}` : null;
   // The cookie line names the networks of the videos that are on the page.
   const networksShown = [...new Set(posts.flatMap((post) => ("text" in post ? [] : [post.networkName])))];
   // Whether the viewer has blocked her already: the "Block" link is then not shown again (plans/120, decision 29).
@@ -237,8 +237,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         saved={waitSaved ? { id: waitSaved.id, marks: waitSaved.hours, timeZone: waitSaved.timeZone } : null}
         link={said.notify}
         said={{ notify: words(language, "notify"), zones: calendar.zones }}
-        back={`/h/${profile.handle}${typeof query.length === "string" && chosen ? `?length=${chosen}` : ""}`}
-        signIn={viewer ? null : `${!waitPerson || waitPerson.closed || !waitPerson.emailVerified ? "/signup" : "/welcome"}?next=${encodeURIComponent(`/h/${profile.handle}#wait`)}`}
+        back={`/@${profile.handle}${typeof query.length === "string" && chosen ? `?length=${chosen}` : ""}`}
+        signIn={viewer ? null : `${!waitPerson || waitPerson.closed || !waitPerson.emailVerified ? "/signup" : "/welcome"}?next=${encodeURIComponent(`/@${profile.handle}#wait`)}`}
       />
     ) : null;
   const tellVisit = profile.openToAll && (await getSignedIn())?.id !== profile.userId && (await switches()).pageVisitsOnAt !== null;
@@ -338,8 +338,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
       {/* Beside it, "Message", for someone who has had a call with her (the founder, 21 December 2026: "just like facebook"). */}
       {(follow || canMessage) && (
         <div className="mt-4 flex flex-wrap items-center gap-3" data-follow={follow ?? undefined}>
-          {follow && <FollowButton state={follow} hostId={profile.userId} handle={profile.handle} name={profile.displayName} back={`/h/${profile.handle}`} language={language} />}
-          {canMessage && <WriteTo hostId={profile.userId} name={profile.displayName} back={`/h/${profile.handle}`} short className={`${warm.secondary} ${warm.quiet}`} />}
+          {follow && <FollowButton state={follow} hostId={profile.userId} handle={profile.handle} name={profile.displayName} back={`/@${profile.handle}`} language={language} />}
+          {canMessage && <WriteTo hostId={profile.userId} name={profile.displayName} back={`/@${profile.handle}`} short className={`${warm.secondary} ${warm.quiet}`} />}
         </div>
       )}
 
@@ -349,7 +349,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           <p className="mt-1 text-sm opacity-70">{say(projectWords.workingOn, { host: profile.displayName }, language)}</p>
           <p dir="auto" className="mt-2">{firstLines(latestPost ? latestPost.text : project.description, 200)}</p>
           <p className="mt-3">
-            <Link href={`/h/${profile.handle}/project`} className={warm.secondary}>
+            <Link href={`/@${profile.handle}/project`} className={warm.secondary}>
               {projectWords.read}
             </Link>
           </p>
@@ -361,7 +361,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             </p>
           ) : mine && mine.offered.length > 0 ? (
             <p className="mt-3" data-own-line="contribute">
-              <Link href={`/h/${profile.handle}/project#contribute`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+              <Link href={`/@${profile.handle}/project#contribute`} className="inline-flex min-h-11 items-center underline underline-offset-2">
                 {projectWords.contribute}
               </Link>
             </p>
@@ -377,7 +377,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             {sentenceParts(memberWords.terms.inviteWhat, { host: profile.displayName }, { when: invitedUntil.toISOString() }, language).map((part, index) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={index} iso={part.time} /> : part.bold))}
           </p>
           <p className="mt-3">
-            <Link href={`/h/${profile.handle}/membership?invite=${own.inviteId}`} className={warm.button}>
+            <Link href={`/@${profile.handle}/membership?invite=${own.inviteId}`} className={warm.button}>
               {memberSaidIn(language).seeInvitation}
             </Link>
           </p>
@@ -390,7 +390,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             {membershipStateWords(own.status, memberWords)}
           </p>
           <p className="mt-3">
-            <Link href={own.status === "unpaid" ? `/memberships/${own.id}/pay` : own.status === "paused" ? `/memberships/${own.id}` : `/h/${profile.handle}/membership`} className={warm.secondary}>
+            <Link href={own.status === "unpaid" ? `/memberships/${own.id}/pay` : own.status === "paused" ? `/memberships/${own.id}` : `/@${profile.handle}/membership`} className={warm.secondary}>
               {membershipLinkWords(own.status, memberWords)}
             </Link>
           </p>
@@ -434,11 +434,11 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                     zoneChoice
                     said={calendar}
                     starts={part.starts.map((start) => start.toISOString())}
-                    hrefBase={`/h/${profile.handle}?part=1`}
+                    hrefBase={`/@${profile.handle}?part=1`}
                     goOn={RESERVE}
                     box={{
                       start: partStart,
-                      node: partStart ? <RequestBox profile={profile} asked={{ start: partStart, part: "1" }} here={`/h/${profile.handle}?part=1&start=${encodeURIComponent(partStart)}`} now={new Date()} /> : null,
+                      node: partStart ? <RequestBox profile={profile} asked={{ start: partStart, part: "1" }} here={`/@${profile.handle}?part=1&start=${encodeURIComponent(partStart)}`} now={new Date()} /> : null,
                     }}
                   />
                 </div>
@@ -449,7 +449,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           ) : (
             <>
               {/* No sentence here (the founder, 21 December 2026: less to read): the box that books says both points before the booking. */}
-              <CallLengths href={(minutes) => `/h/${profile.handle}?mlength=${minutes}#member`} section="member" lengths={memberView.lengths} chosen={memberChosen} price={null} language={language} />
+              <CallLengths href={(minutes) => `/@${profile.handle}?mlength=${minutes}#member`} section="member" lengths={memberView.lengths} chosen={memberChosen} price={null} language={language} />
               {memberTimes.length === 0 ? (
                 <p className="mt-4 text-sm opacity-70">{memberWords.words.noTimes}</p>
               ) : (
@@ -458,7 +458,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                   zoneChoice
                     said={calendar}
                     starts={memberTimes.map((time) => time.startsAt.toISOString())}
-                    hrefBase={`/h/${profile.handle}/book?as=member&length=${memberChosen}`}
+                    hrefBase={`/@${profile.handle}/book?as=member&length=${memberChosen}`}
                     goOn={RESERVE}
                     marked={memberTimes.filter((time) => time.membersOnly).map((time) => time.startsAt.toISOString())}
                     markedLabel={memberWords.words.membersOnlyTime}
@@ -506,7 +506,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             // A host who does not charge: the length that was chosen, and the same box with no card.
             <NowBox profile={profile} length={callLength} here={callHere} now={new Date()} />
           ) : (
-            <form method="get" action={`/h/${profile.handle}#call-now`} className="mt-4 flex flex-wrap items-end gap-3 text-sm">
+            <form method="get" action={`/@${profile.handle}#call-now`} className="mt-4 flex flex-wrap items-end gap-3 text-sm">
               <input type="hidden" name="call" value="now" />
               <label className="block min-w-0 max-w-full">
                 {said.nowLength}
@@ -553,14 +553,14 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                 {offerIdCheck && (
                   <>
                     {" "}
-                    <Link href={`/identity?next=${encodeURIComponent(boxStart ? `/h/${profile.handle}?length=${chosen}&start=${encodeURIComponent(boxStart)}` : `/h/${profile.handle}`)}`} className="underline underline-offset-2">
+                    <Link href={`/identity?next=${encodeURIComponent(boxStart ? `/@${profile.handle}?length=${chosen}&start=${encodeURIComponent(boxStart)}` : `/@${profile.handle}`)}`} className="underline underline-offset-2">
                       {said.confirmLink}
                     </Link>
                   </>
                 )}
               </p>
             )}
-            <CallLengths href={(minutes) => `/h/${profile.handle}?length=${minutes}#ask`} section="ask" lengths={offer.lengths} chosen={chosen} price={(minutes) => lengthPriceIn(lengths, minutes, offer.pricePer15Cents, language, offer.currency, rough)} language={language} />
+            <CallLengths href={(minutes) => `/@${profile.handle}?length=${minutes}#ask`} section="ask" lengths={offer.lengths} chosen={chosen} price={(minutes) => lengthPriceIn(lengths, minutes, offer.pricePer15Cents, language, offer.currency, rough)} language={language} />
             {starts.length === 0 ? (
               <p className="mt-4 text-sm opacity-70">{said.noTimes}</p>
             ) : (
@@ -570,11 +570,11 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                   zoneChoice
                   said={calendar}
                   starts={starts.map((s) => s.toISOString())}
-                  hrefBase={`/h/${profile.handle}?length=${chosen}`}
+                  hrefBase={`/@${profile.handle}?length=${chosen}`}
                   goOn={RESERVE}
                   box={{
                     start: boxStart,
-                    node: boxStart ? <RequestBox profile={profile} asked={{ start: boxStart, length: chosen }} here={`/h/${profile.handle}?length=${chosen}&start=${encodeURIComponent(boxStart)}`} now={new Date()} /> : null,
+                    node: boxStart ? <RequestBox profile={profile} asked={{ start: boxStart, length: chosen }} here={`/@${profile.handle}?length=${chosen}&start=${encodeURIComponent(boxStart)}`} now={new Date()} /> : null,
                   }}
                 />
               </div>
@@ -603,7 +603,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               )}
               {texts.box.idStand !== "passed" && (
                 <div className="mt-2">
-                  <HostIdNeeded stand={texts.box.idStand} line="toUse" next={`/h/${profile.handle}#videos`} />
+                  <HostIdNeeded stand={texts.box.idStand} line="toUse" next={`/@${profile.handle}#videos`} />
                 </div>
               )}
             </WritePost>
@@ -626,7 +626,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           {!viewerBlocks && (
             <span className="opacity-70" data-block-host>
               <span className="mx-2">·</span>
-              <BlockButton userId={profile.userId} name={profile.displayName} back={`/h/${profile.handle}`} other="host" label={say(said.block, { name: profile.displayName }, language)} />
+              <BlockButton userId={profile.userId} name={profile.displayName} back={`/@${profile.handle}`} other="host" label={say(said.block, { name: profile.displayName }, language)} />
             </span>
           )}
         </div>

@@ -32,7 +32,7 @@ export async function GET(request: Request) {
           inviteId: open.inviteId,
           title: said.inviteTitle(open.hostName),
           words: said.popWhat(open.hostName, open.monthlyCents, open.minutes, open.until),
-          see: { label: said.seeInvitation, href: `/h/${open.handle}/membership?invite=${open.inviteId}` },
+          see: { label: said.seeInvitation, href: `/@${open.handle}/membership?invite=${open.inviteId}` },
           notNow: said.popNotNow,
         }
       : null;

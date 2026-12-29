@@ -128,7 +128,7 @@ async function main() {
     check("the next round tells him", (await round(at(10 * MINUTE))) === 1);
     const bobMessages = await messagesTo(bob.id);
     check("one message, however many times opened", bobMessages.length === 1 && bobMessages[0].subject === `${maya.displayName} has ${wednesdays.length} times open`, bobMessages[0]?.subject);
-    check("the message leads to her page", bobMessages[0]?.path === `/h/${maya.handle}`);
+    check("the message leads to her page", bobMessages[0]?.path === `/@${maya.handle}`);
     const bobEmails = await emailsTo(bob.email);
     check("with no postal address no email is written at all: the words stay as the message", bobEmails.length === 0, bobEmails.length);
     check("the message inside the app carries no such link", !bobMessages[0]?.body.includes("unsubscribe"));
@@ -221,7 +221,7 @@ async function main() {
     const [halMessage] = await messagesTo(hal.id);
     check("with a postal address set, the email is written, with the message's key", Boolean(halEmail) && halEmail.dedupeKey === halMessage?.key);
     check('the email ends with "Stop telling me about Maya" and a link that needs no sign-in', Boolean(halEmail?.body.includes(`Stop telling me about ${maya.displayName}:`) && halEmail.body.includes("/unsubscribe?token=") && halEmail.body.includes(`what=wait&host=${maya.handle}`)));
-    check('the email\'s link reads "See Maya\'s calendar"', Boolean(halEmail?.body.includes(`See ${maya.displayName}'s calendar:\n`) && halEmail.body.includes(`/h/${maya.handle}\n`)));
+    check('the email\'s link reads "See Maya\'s calendar"', Boolean(halEmail?.body.includes(`See ${maya.displayName}'s calendar:\n`) && halEmail.body.includes(`/@${maya.handle}\n`)));
     check("written with a postal address set, it carries the address", Boolean(halEmail?.body.includes("1 Check Street, Checktown, CA 90000")));
     check("and may be sent while the time is open", (await W.waitEmailProblem(halEmail, later)) === null, await W.waitEmailProblem(halEmail, later));
     check("an email that does not carry the address is not sent", (await W.waitEmailProblem({ ...halEmail, body: "Written before there was an address." }, later)) === NO_ADDRESS_YET);

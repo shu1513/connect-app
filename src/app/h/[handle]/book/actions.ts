@@ -131,7 +131,7 @@ export async function bookMember(formData: FormData) {
     const language = await viewerLanguage();
     const message = error instanceof BookingError ? refusalSaid(error, language) : memberBookSaidIn(language).wrong;
     if (!(error instanceof BookingError)) console.error("[membership] a member's booking failed", error);
-    to = withNotice(`/h/${host.handle}/book?as=member&length=${length}&start=${encodeURIComponent(start)}`, message);
+    to = withNotice(`/@${host.handle}/book?as=member&length=${length}&start=${encodeURIComponent(start)}`, message);
   }
   redirect(to);
 }

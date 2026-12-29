@@ -2514,7 +2514,7 @@ async function main() {
     await stripe().paymentIntents.confirm((await M(started.monthId)).stripePaymentIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
     await C.syncMonth(started.monthId, new Date());
     console.log(`The demo membership is ready: customer@test.local is a member of @${profile.handle}, with this month's money held (the first booking takes it).`);
-    console.log(`Open /h/${profile.handle} as the customer. Take it away again with: npx tsx scripts/member-calls-check.ts --demo-off`);
+    console.log(`Open /@${profile.handle} as the customer. Take it away again with: npx tsx scripts/member-calls-check.ts --demo-off`);
     process.exit(0);
   }
 

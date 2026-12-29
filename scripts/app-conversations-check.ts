@@ -343,7 +343,7 @@ async function main() {
     if (reply.status !== 200 || !view || !isConversation(page)) return { page, same: false, detail: `status ${reply.status}` };
     const name = view.other.name;
     const expected = view.verdict.ok ? null : view.shownRefusal === "book_again" ? filled(MESSAGE_REFUSALS.writeAgain, { name }, "en") : refusalWords(MESSAGE_REFUSALS, view.shownRefusal ?? "closed", name, "en");
-    const same = (page.box !== null) === view.verdict.ok && page.closed === expected && page.name === name && (page.book !== null) === (view.bookHref !== null) && (page.book === null || `/h/${page.book.handle}` === view.bookHref);
+    const same = (page.box !== null) === view.verdict.ok && page.closed === expected && page.name === name && (page.book !== null) === (view.bookHref !== null) && (page.book === null || `/@${page.book.handle}` === view.bookHref);
     return { page, same, detail: `app: ${page.closed ?? "open"} | website: ${expected ?? "open"}` };
   }
 

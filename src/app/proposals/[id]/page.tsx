@@ -100,7 +100,7 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
       ) : (
         role === "chooser" && (
           <p className="mt-6 text-sm">
-            <Link href={`/h/${host.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+            <Link href={`/@${host.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
               {say(P.hostPage, { host: host.displayName }, language)}
             </Link>
           </p>

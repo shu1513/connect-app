@@ -30,9 +30,9 @@ export function wayFor(path: string | null, key = ""): AppMessageWay | null {
   if (proposal && isUuid(proposal)) return { kind: "proposal", id: proposal };
   const call = /^\/calls\/([^/?#]+)$/.exec(path)?.[1];
   if (call && isUuid(call)) return { kind: "call", id: call };
-  const kept = /^\/h\/([A-Za-z0-9_.-]+)\/book\?kept=([^&#]+)$/.exec(path);
+  const kept = /^\/(?:@|h\/)([A-Za-z0-9_.-]+)\/book\?kept=([^&#]+)$/.exec(path);
   if (kept && isUuid(kept[2])) return { kind: "kept", handle: kept[1], id: kept[2] };
-  const host = /^\/h\/([A-Za-z0-9_.-]+)$/.exec(path)?.[1];
+  const host = /^\/(?:@|h\/)([A-Za-z0-9_.-]+)$/.exec(path)?.[1];
   if (host) return { kind: "host", handle: host };
   return null;
 }

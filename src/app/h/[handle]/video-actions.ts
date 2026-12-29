@@ -18,5 +18,5 @@ export async function setVideoHidden(formData: FormData) {
   const now = await setPostHidden(user.id, String(formData.get("id") ?? ""), hidden);
   const [mine] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
   // Said in the reader's language, and it travels in the address so (plans/171, piece 3e).
-  redirect(withNotice(mine ? `/h/${mine.handle}` : "/host", (await accountsSaid()).videoHidden(hidden, now)));
+  redirect(withNotice(mine ? `/@${mine.handle}` : "/host", (await accountsSaid()).videoHidden(hidden, now)));
 }

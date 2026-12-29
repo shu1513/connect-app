@@ -1825,7 +1825,7 @@ async function main() {
       await deleteAsOwner(uli);
       await sendAll();
       const linkKey = `appdel-link:${randomUUID()}`;
-      await db.transaction((tx) => queueEmail(tx, { to: payer.email, subject: "A host you follow", text: `Her page: ${BASE}/h/${uliPage.handle}\n`, key: linkKey }));
+      await db.transaction((tx) => queueEmail(tx, { to: payer.email, subject: "A host you follow", text: `Her page: ${BASE}/@${uliPage.handle}\n`, key: linkKey }));
       await noteMails();
       await wipeRound(uli, WIPE_FROM_DAYS);
       const handleOf = async (who: { id: string }) => (await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, who.id)))[0].handle;

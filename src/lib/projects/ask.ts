@@ -87,7 +87,7 @@ export async function askAfterCall(input: {
     mayContribute: Boolean(project) && cannot === null,
     alreadyContributes: already,
   });
-  return shown && project && hostPage ? { project, hostName: hostPage.displayName, href: `/h/${hostPage.handle}/project` } : null;
+  return shown && project && hostPage ? { project, hostName: hostPage.displayName, href: `/@${hostPage.handle}/project` } : null;
 }
 
 /** A visitor's own contribution to a project, as far as it gets a line beside the project. */

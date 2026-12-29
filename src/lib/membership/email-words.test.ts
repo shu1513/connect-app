@@ -281,8 +281,8 @@ describe("an email about a membership for a German receiver (made-up translation
   });
 
   it("an invitation's subject is the heading of its page; a page and a button are named as the screens say them", () => {
-    expect(german.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, until: ENDS, link: "https://x.test/h/maya/membership?invite=i1" }).subject).toBe("Maya lädt dich in den inneren Kreis ein");
-    expect(english.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, until: ENDS, link: "https://x.test/h/maya/membership?invite=i1" }).subject).toBe("You are invited to join Maya's inner circle");
+    expect(german.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, until: ENDS, link: "https://x.test/@maya/membership?invite=i1" }).subject).toBe("Maya lädt dich in den inneren Kreis ein");
+    expect(english.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, until: ENDS, link: "https://x.test/@maya/membership?invite=i1" }).subject).toBe("You are invited to join Maya's inner circle");
     // Taken back: two sentences the member's own page says too are read from the page's areas, the first still waits.
     expect(german.invitationOverMember(SAM, { host: "Maya", how: "taken_back" }).text).toBe("Hallo Sam Park,\n\nMaya has taken back the invitation to the membership. Es wurde nichts abgebucht. Maya kannst du weiter wie jeder Kunde buchen.\n");
     expect(english.invitationOverMember(SAM, { host: "Maya", how: "taken_back" }).text).toBe("Hi Sam Park,\n\nMaya has taken back the invitation to the membership. Nothing was charged. You can still book Maya like any customer.\n");
@@ -350,7 +350,7 @@ describe("the emails of a membership in another money (plans/182-a-hosts-own-cur
     const cases: Array<[name: string, write: (currency: string | undefined) => { subject: string; text: string }, amounts: string[]]> = [
       ["receipt", (currency) => english.receipt(SAM, { host: "Maya", totalCents: 6000, currency, minutes: 90, endsAt: ENDS, takenBy: LATER, page: PAGE }), ["60.00"]],
       ["paid back", (currency) => english.payBack(SAM, { host: "Maya", amountCents: 1500, currency, reason: HOST_CANCELLED_REASON, how: "by_hand", page: PAGE }), ["15.00"]],
-      ["invited", (currency) => english.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, currency, until: ENDS, link: "https://x.test/h/maya/membership?invite=i1" }), ["60.00", "15.00"]],
+      ["invited", (currency) => english.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, currency, until: ENDS, link: "https://x.test/@maya/membership?invite=i1" }), ["60.00", "15.00"]],
       ["reminder", (currency) => english.reminder(SAM, { host: "Maya", facts: { kind: "renewal", totalCents: 6000, minutes: 120, goesBack: false }, currency, endsAt: ENDS, minutesLeft: 30, exception: false, page: PAGE }), ["60.00"]],
     ];
     for (const [name, write, amounts] of cases) {

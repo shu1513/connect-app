@@ -93,7 +93,7 @@ export default async function HostFollowersPage(props: PageProps<"/host/follower
                           sentence={said.alsoHost}
                           marks={{
                             page: () => (
-                              <Link href={`/h/${card.hostPage!.handle}`} className={link}>
+                              <Link href={`/@${card.hostPage!.handle}`} className={link}>
                                 {card.hostPage!.name}
                               </Link>
                             ),

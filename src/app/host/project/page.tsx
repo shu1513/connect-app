@@ -147,8 +147,8 @@ export default async function HostProjectPage(props: PageProps<"/host/project">)
                       marks={{
                         // The address is written by the page: it reads the same in every language.
                         address: () => (
-                          <Link href={`/h/${profile.handle}/project`} className="underline underline-offset-2">
-                            /h/{profile.handle}/project
+                          <Link href={`/@${profile.handle}/project`} className="underline underline-offset-2">
+                            /@{profile.handle}/project
                           </Link>
                         ),
                       }}
@@ -219,7 +219,7 @@ export default async function HostProjectPage(props: PageProps<"/host/project">)
                     {open && profile && (
                       <>
                         {" · "}
-                        <Link href={`/h/${profile.handle}/project/${project.id}`} className="underline underline-offset-2">
+                        <Link href={`/@${profile.handle}/project/${project.id}`} className="underline underline-offset-2">
                           {said.itsDiary}
                         </Link>
                       </>

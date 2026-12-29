@@ -87,7 +87,7 @@ export default async function NextCallPage(props: PageProps<"/calls/[id]/next">)
                   zoneChoice
                   said={calendar}
                   starts={member.times.map((time) => time.startsAt.toISOString())}
-                  hrefBase={`/h/${profile.handle}/book?as=member&length=${member.chosen}`}
+                  hrefBase={`/@${profile.handle}/book?as=member&length=${member.chosen}`}
                   goOn={RESERVE}
                   marked={member.times.filter((time) => time.membersOnly).map((time) => time.startsAt.toISOString())}
                   markedLabel={words(language, "member-time").membersOnlyTime}

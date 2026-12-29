@@ -209,13 +209,13 @@ describe("the emails to a follower", () => {
     "",
     'Maya Lopez has switched "Available now" on and can take a call right away.',
     "",
-    "Call now: https://app.example.test/h/maya",
+    "Call now: https://app.example.test/@maya",
     "",
     "This was so at Tuesday, December 1 at 2:15 AM EST. Their page always shows whether they are still available.",
     "",
     ...FOOTER,
   ].join("\n");
-  const DIARY = ["Hi Sam Park,", "", "Maya Lopez has written a new post in the diary of their project.", "", "Read it: https://app.example.test/h/maya/project/pr1", "", ...FOOTER].join("\n");
+  const DIARY = ["Hi Sam Park,", "", "Maya Lopez has written a new post in the diary of their project.", "", "Read it: https://app.example.test/@maya/project/pr1", "", ...FOOTER].join("\n");
   const GERMAN_FOOTER = [
     "—",
     `Fragen: ${SUPPORT_EMAIL} · ${APP_NAME} · ${ADDRESS}`,
@@ -271,7 +271,7 @@ describe("the emails to a follower", () => {
         "",
         "Ein Gespräch geht sofort: „Jetzt erreichbar“ ist bei Maya Lopez eingeschaltet.",
         "",
-        "https://app.example.test/h/maya ← jetzt anrufen",
+        "https://app.example.test/@maya ← jetzt anrufen",
         "",
         `Die Seite zeigt immer, ob es noch so ist. So war es am ${when}.`,
         "",
@@ -291,7 +291,7 @@ describe("the emails to a follower", () => {
     expect(await announcePosts(NOW)).toBe(1);
     const [email] = inserted(schema.emailOutbox);
     expect(email.subject).toBe("Neues im Tagebuch von Maya Lopez");
-    expect(email.body).toBe(["Hallo Sam Park,", "", "Im Tagebuch des Projekts steht ein neuer Beitrag von Maya Lopez.", "", "https://app.example.test/h/maya/project/pr1 führt dorthin.", "", ...GERMAN_FOOTER].join("\n"));
+    expect(email.body).toBe(["Hallo Sam Park,", "", "Im Tagebuch des Projekts steht ein neuer Beitrag von Maya Lopez.", "", "https://app.example.test/@maya/project/pr1 führt dorthin.", "", ...GERMAN_FOOTER].join("\n"));
   });
 
   it("a sentence that still waits for its translation is English all through: the switch's name and the moment inside it too", async () => {
@@ -303,7 +303,7 @@ describe("the emails to a follower", () => {
     expect(String(email.body).split("\n").slice(2, 7)).toEqual([
       'Maya Lopez has switched "Available now" on and can take a call right away.',
       "",
-      "Call now: https://app.example.test/h/maya",
+      "Call now: https://app.example.test/@maya",
       "",
       "This was so at Tuesday, December 1 at 4:15 PM GMT+9. Their page always shows whether they are still available.",
     ]);
@@ -325,14 +325,14 @@ describe("\"Maya has a time open\": the message from the app and its email", () 
     return wait;
   }
   const written = () => ({ message: inserted(schema.messages)[0], email: inserted(schema.emailOutbox)[0] });
-  const END = `\n\nSee Maya Lopez's calendar:\nhttps://app.example.test/h/maya-lopez\n\nYou can read every message from ${APP_NAME} under "Messages" in the app:\nhttps://app.example.test/messages\n\nStop telling me about Maya Lopez:\n${STOP}\n\n${APP_NAME} · ${ADDRESS}\n`;
+  const END = `\n\nSee Maya Lopez's calendar:\nhttps://app.example.test/@maya-lopez\n\nYou can read every message from ${APP_NAME} under "Messages" in the app:\nhttps://app.example.test/messages\n\nStop telling me about Maya Lopez:\n${STOP}\n\n${APP_NAME} · ${ADDRESS}\n`;
 
   it("for an English receiver: to the letter what it was, one time and several", async () => {
     process.env.TIME_OPENS_EMAILS_ADDRESS = ADDRESS;
     sam({ timeZone: "America/New_York", language: null }, 1);
     expect(await runWaitRound(NOW)).toBe(1);
     const one = written();
-    expect(one.message).toEqual({ userId: "c1", subject: "Maya Lopez has a time open: Tue, Dec 1, 7:15 AM EST", body: "Maya Lopez has a time open:\n\nTue, Dec 1, 7:15 AM EST", path: "/h/maya-lopez", key: `time-wait:${WAIT_ID}:${NOW.getTime()}` });
+    expect(one.message).toEqual({ userId: "c1", subject: "Maya Lopez has a time open: Tue, Dec 1, 7:15 AM EST", body: "Maya Lopez has a time open:\n\nTue, Dec 1, 7:15 AM EST", path: "/@maya-lopez", key: `time-wait:${WAIT_ID}:${NOW.getTime()}` });
     expect(one.email.subject).toBe("Maya Lopez has a time open: Tue, Dec 1, 7:15 AM EST");
     expect(one.email.body).toBe(`Maya Lopez has a time open:\n\nTue, Dec 1, 7:15 AM EST${END}`);
 
@@ -366,10 +366,10 @@ describe("\"Maya has a time open\": the message from the app and its email", () 
     expect(times[0]).toContain("Di., 1. Dez.");
     expect(times[0]).toContain("13:15");
     const text = `Bei Maya Lopez sind Termine frei:\n\n${times.join("\n")}\nund 2 weitere`;
-    expect([message.subject, message.body, message.path]).toEqual(["5 freie Termine bei Maya Lopez", text, "/h/maya-lopez"]);
+    expect([message.subject, message.body, message.path]).toEqual(["5 freie Termine bei Maya Lopez", text, "/@maya-lopez"]);
     expect(email.subject).toBe("5 freie Termine bei Maya Lopez");
     expect(email.body).toBe(
-      `${text}\n\nKalender von Maya Lopez ansehen →\nhttps://app.example.test/h/maya-lopez\n\nUnter „Nachrichten“ stehen alle Nachrichten von ${APP_NAME}:\nhttps://app.example.test/messages\n\nNichts mehr über Maya Lopez erfahren:\n${STOP}\n\n${APP_NAME} · ${ADDRESS}\n`,
+      `${text}\n\nKalender von Maya Lopez ansehen →\nhttps://app.example.test/@maya-lopez\n\nUnter „Nachrichten“ stehen alle Nachrichten von ${APP_NAME}:\nhttps://app.example.test/messages\n\nNichts mehr über Maya Lopez erfahren:\n${STOP}\n\n${APP_NAME} · ${ADDRESS}\n`,
     );
     expect(email.body).not.toMatch(/Tue|Dec |PM|times open|Stop telling|See Maya/);
     // The round's own read of the switches, and one of the founder's list of languages, for him.
@@ -401,7 +401,7 @@ describe("\"Maya has a time open\": the message from the app and its email", () 
     const times = [5, 10].map((hours) => momentWritten({ timeZone: "Asia/Tokyo" }, "ja", new Date(NOW.getTime() + hours * HOUR), { day: "short" }));
     expect(message.subject).toBe("Maya Lopez has 2 times open");
     expect(message.body).toBe(`Maya Lopezさんの空き時間:\n\n${times.join("\n")}`);
-    expect(String(email.body)).toContain(`\n\nSee Maya Lopez's calendar:\nhttps://app.example.test/h/maya-lopez\n`);
+    expect(String(email.body)).toContain(`\n\nSee Maya Lopez's calendar:\nhttps://app.example.test/@maya-lopez\n`);
     expect(String(email.body)).toContain(`\n\nStop telling me about Maya Lopez:\n${STOP}\n\n${APP_NAME} · ${ADDRESS}\n`);
   });
 });

@@ -35,7 +35,7 @@ function problem(error: unknown, language: Language): string {
 /** The page of a host's membership. The handle comes from a form, so it is tidied before it becomes part of an address. */
 function pageOf(typedHandle: unknown): string {
   const handle = tidyHandle(String(typedHandle ?? ""));
-  return handleProblem(handle) ? "/" : `/h/${handle}/membership`;
+  return handleProblem(handle) ? "/" : `/@${handle}/membership`;
 }
 
 /**
@@ -101,7 +101,7 @@ export async function payNowAction(formData: FormData) {
   let back = `/memberships/${membership.id}/pay`;
   if (formData.get("from") === "join") {
     const [profile] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
-    back = profile ? `/h/${profile.handle}/membership` : `/memberships/${membership.id}`;
+    back = profile ? `/@${profile.handle}/membership` : `/memberships/${membership.id}`;
   }
   let to = back;
   try {

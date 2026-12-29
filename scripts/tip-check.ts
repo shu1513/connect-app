@@ -906,7 +906,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n8. Tips and contributions counted together, and a bank dispute");
     // Mona contributes $995 every month to Pia's project, through the pages.
-    const diary = await page(`/h/${pia.handle}/project`, mona);
+    const diary = await page(`/@${pia.handle}/project`, mona);
     const contributeTo = leadsTo(diary.text, "Contribute every month", { amount: "995.00" }) ?? "";
     const startedMonthly = await press(mona, contributeTo, "Continue to the card step", { agreed: "on" }, { drawn: (await page(contributeTo, mona)).text });
     const monthlyId = startedMonthly.location.match(/^\/contributions\/([0-9a-f-]{36})$/)?.[1] ?? "";
@@ -928,7 +928,7 @@ async function main() {
     // By a second contributor, Dora: a customer whose bank has an open dispute cannot start anything new that costs
     // money (plans/47), and Mona tips again further down.
     const dora = await signUp("Dora");
-    const doraTo = leadsTo((await page(`/h/${pia.handle}/project`, dora)).text, "Contribute every month", { amount: "10.00" }) ?? "";
+    const doraTo = leadsTo((await page(`/@${pia.handle}/project`, dora)).text, "Contribute every month", { amount: "10.00" }) ?? "";
     const doraStarted = await press(dora, doraTo, "Continue to the card step", { agreed: "on" }, { drawn: (await page(doraTo, dora)).text });
     const doraMonthlyId = doraStarted.location.match(/^\/contributions\/([0-9a-f-]{36})$/)?.[1] ?? "";
     const [doraMonthly] = doraMonthlyId ? await db.select().from(pays).where(eq(pays.contributionId, doraMonthlyId)) : [];
@@ -980,7 +980,7 @@ async function main() {
     const t2 = await atCardStep(t2Customer, await hadCall(quietHost, t2Customer));
     // A held contribution to a project of the same kind of host, to see that each switch touches only its own.
     const kim = await signUp("Kim");
-    const kimTo = leadsTo((await page(`/h/${pia.handle}/project`, kim)).text, "Contribute once", { amount: "10.00" }) ?? "";
+    const kimTo = leadsTo((await page(`/@${pia.handle}/project`, kim)).text, "Contribute once", { amount: "10.00" }) ?? "";
     const kimStarted = await press(kim, kimTo, "Continue to the card step", {}, { drawn: (await page(kimTo, kim)).text });
     const kimId = kimStarted.location.match(/^\/contributions\/([0-9a-f-]{36})$/)?.[1] ?? "";
     const [kimPayment] = kimId ? await db.select().from(pays).where(eq(pays.contributionId, kimId)) : [];
@@ -1002,7 +1002,7 @@ async function main() {
     check("switching PROJECTS off gives up the held contribution and does not touch a held tip", (await PM(kimPayment.id)).status === "given_up" && (await PM(piaTip.paymentId)).status === "held" && (await PM(piaTip.paymentId)).endedHow === null && (await PM(t1.paymentId)).status === "held");
     check("and a tip can still be started while projects are off", (await PM((await heldTip(quietHost)).paymentId)).status === "held");
     await saveProjectsSwitch({ adminId: switchSaver.id, values: { projects: "everyone", projectsHosts: atStart.projectsHosts }, detail: "on for everyone (the tip check)" });
-    const kim2To = leadsTo((await page(`/h/${pia.handle}/project`, kim)).text, "Contribute once", { amount: "10.00" }) ?? "";
+    const kim2To = leadsTo((await page(`/@${pia.handle}/project`, kim)).text, "Contribute once", { amount: "10.00" }) ?? "";
     const kim2Started = await press(kim, kim2To, "Continue to the card step", {}, { drawn: (await page(kim2To, kim)).text });
     const kim2Id = kim2Started.location.match(/^\/contributions\/([0-9a-f-]{36})$/)?.[1] ?? "";
     const [kim2Payment] = kim2Id ? await db.select().from(pays).where(eq(pays.contributionId, kim2Id)) : [];

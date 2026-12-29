@@ -12,7 +12,7 @@ import { words } from "@/words/areas";
  */
 export function WeekBars({ handle, week, language = ENGLISH }: { handle: string; week: WeekDay[]; language?: Language }) {
   return (
-    <Link href={`/h/${handle}#ask`} className="inline-flex min-h-11 items-center gap-[3px]" aria-label={weekLabel(week, words(language, "home"), language)} data-followed-week>
+    <Link href={`/@${handle}#ask`} className="inline-flex min-h-11 items-center gap-[3px]" aria-label={weekLabel(week, words(language, "home"), language)} data-followed-week>
       {week.map((day) => (
         <span key={day.day} aria-hidden className="flex flex-col items-center gap-[2px]">
           <span className={`block h-4 w-[10px] rounded-[2px] ${day.open ? "bg-[#0f766e]" : "bg-[#e7e5e4]"}`} data-week-day={day.open ? "open" : "none"} />
@@ -33,7 +33,7 @@ export function WeekBars({ handle, week, language = ENGLISH }: { handle: string;
  */
 export function AvailableNowLink({ handle, language = ENGLISH, label }: { handle: string; language?: Language; label?: string }) {
   return (
-    <Link href={`/h/${handle}`} className="inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-[#0f766e] hover:underline" data-followed-available>
+    <Link href={`/@${handle}`} className="inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-[#0f766e] hover:underline" data-followed-available>
       <span aria-hidden className="me-2 inline-block h-3 w-3 rounded-full bg-green-600" />
       {label ?? words(language, "host-card").availableNow}
     </Link>

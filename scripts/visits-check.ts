@@ -272,7 +272,7 @@ async function main() {
       const home = await homeOf();
       const insights = await insightsOf();
       check("with the counting off and no follower or post, her home page has no link \"Insights\"", !home.html.includes("data-insights"));
-      check('her home page has "Share my link", and neither it nor her page "Insights" has a line about visits', home.status === 200 && home.html.includes("Share my link") && home.html.includes(`/h/${mia.handle}`) && linesOn(home.html) === null && insights.status === 200 && insights.html.includes("Share my link") && linesOn(insights.html) === null, `status ${home.status} / ${insights.status}`);
+      check('her home page has "Share my link", and neither it nor her page "Insights" has a line about visits', home.status === 200 && home.html.includes("Share my link") && home.html.includes(`/@${mia.handle}`) && linesOn(home.html) === null && insights.status === 200 && insights.html.includes("Share my link") && linesOn(insights.html) === null, `status ${home.status} / ${insights.status}`);
       // The phone apps (part 2).
       const appAnswer = await appSignal(nia.handle);
       check("the app's signal writes nothing either, and is answered with an empty answer", (await rowsIn("page_visit_days")) === daysBefore && (await rowsIn("page_visit_marks")) === marksCount && appAnswer === "200|{}", appAnswer);
@@ -549,11 +549,11 @@ async function main() {
       check("the tab is given an ordinary browser's name", (await tab.inPage<string>("navigator.userAgent")) === ORDINARY);
 
       await setPageVisits(false);
-      await tab.open(`/h/${jo.handle}`);
+      await tab.open(`/@${jo.handle}`);
       check("while the switch is off, the page sends no signal", tab.signals() === 0 && (await visitsOf(jo.id)) === 0, `${tab.signals()} sent`);
       await setPageVisits(true);
 
-      await tab.chromeDo("Page.navigate", { url: `${BASE}/h/${jo.handle}` });
+      await tab.chromeDo("Page.navigate", { url: `${BASE}/@${jo.handle}` });
       const counted = await until(async () => (await visitsOf(jo.id)) === 1);
       await pause(1000);
       check("opening Jo's page raises her number by one within a moment, with one signal", counted && (await visitsOf(jo.id)) === 1 && tab.signals() === 1, `${await visitsOf(jo.id)} visits, ${tab.signals()} sent`);
@@ -563,7 +563,7 @@ async function main() {
       check("loading it again sends the signal again, and the number stays", again && (await visitsOf(jo.id)) === 1, `${await visitsOf(jo.id)} visits, ${tab.signals()} sent`);
 
       // As a preview robot does: the page is fetched and its scripts never run. With a robot's name, and with a person's.
-      const fetched = await Promise.all([ORDINARY, "facebookexternalhit/1.1"].map((name) => fetch(`${BASE}/h/${lee.handle}`, { headers: { "user-agent": name, "cf-connecting-ip": "203.0.113.90" } }).then((reply) => reply.status)));
+      const fetched = await Promise.all([ORDINARY, "facebookexternalhit/1.1"].map((name) => fetch(`${BASE}/@${lee.handle}`, { headers: { "user-agent": name, "cf-connecting-ip": "203.0.113.90" } }).then((reply) => reply.status)));
       await pause(1500);
       check("fetching a page without running its scripts counts nothing", fetched.join() === "200,200" && (await visitsOf(lee.id)) === 0, `${fetched.join()}; ${await visitsOf(lee.id)} visits`);
 
@@ -574,7 +574,7 @@ async function main() {
       const hiddenNow = (await tab.inPage<string>("document.visibilityState")) === "hidden";
       check("(the first tab is in the background now, and says so)", hiddenNow);
       const sentBefore = tab.signals();
-      await tab.open(`/h/${kim.handle}`);
+      await tab.open(`/@${kim.handle}`);
       await pause(1500);
       check("a page opened in a background tab sends nothing and counts nothing", hiddenNow && tab.signals() === sentBefore && (await visitsOf(kim.id)) === 0, `${tab.signals() - sentBefore} sent, ${await visitsOf(kim.id)} visits`);
       await tab.toFront();
@@ -586,7 +586,7 @@ async function main() {
       const own = await openTab(false);
       await own.toFront();
       const ownName = await own.inPage<string>("navigator.userAgent");
-      await own.chromeDo("Page.navigate", { url: `${BASE}/h/${lee.handle}` });
+      await own.chromeDo("Page.navigate", { url: `${BASE}/@${lee.handle}` });
       const told = await until(async () => own.signals() === 1);
       await pause(1500);
       check("with its own name (\"headless\") the browser sends the signal and it counts nothing: the robot list at work", /headless/i.test(ownName) && told && (await visitsOf(lee.id)) === 0, `${own.signals()} sent, ${await visitsOf(lee.id)} visits`);
@@ -595,7 +595,7 @@ async function main() {
       await tab.toFront();
       for (const [name, value] of miaLogin.jar) await tab.chromeDo("Network.setCookie", { name, value, url: BASE });
       const sentBeforeOwn = tab.signals();
-      await tab.open(`/h/${mia.handle}`);
+      await tab.open(`/@${mia.handle}`);
       check("Mia's own page, opened while she is logged in, sends no signal and counts nothing", tab.signals() === sentBeforeOwn && (await visitsOf(mia.id)) === 0, `${tab.signals() - sentBeforeOwn} sent`);
 
       tab.close();
