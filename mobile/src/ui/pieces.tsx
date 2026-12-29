@@ -319,7 +319,8 @@ export function Field({ label, problem, end, start, ...input }: { label: string;
 /**
  * One choice of several whose sentence holds a number she can change: "For [3] weeks" (the founder, 29 December
  * 2026: the number stands inside the sentence, with no field and label of its own under it). The round mark and
- * the words on both sides choose it, and so does a press in the number or a digit typed there. A screen reader
+ * the words on both sides choose it, and so does going into the number (a finished press, or a screen reader's
+ * double tap; a finger that only starts a scroll there chooses nothing) or a digit typed there. A screen reader
  * hears the whole sentence as the choice, and the field by its own name.
  */
 export function TickNumber({ before, after, said, numberLabel, checked, onChoose, value, onChangeText, onBlur, maxLength }: { /** The words before the number and after it; either may be empty. */ before: string; after: string; /** The whole sentence with the number in it, for a screen reader. */ said: string; /** The field's name for a screen reader. */ numberLabel: string; checked: boolean; onChoose: () => void; value: string; onChangeText: (typed: string) => void; onBlur: () => void; maxLength: number }) {
@@ -330,10 +331,10 @@ export function TickNumber({ before, after, said, numberLabel, checked, onChoose
         <View style={[styles.tickBox, styles.radioBox, styles.tickNumberBox, { borderColor: checked ? colors.accent : colors.edge, backgroundColor: colors.surface }]}>{checked ? <View style={[styles.radioDot, { backgroundColor: colors.accent }]} /> : null}</View>
         {before.trim() ? <Text style={[styles.words, { color: colors.text }]}>{before.trim()}</Text> : null}
       </Pressable>
-      <TextInput accessibilityLabel={numberLabel} keyboardType="number-pad" maxLength={maxLength} selectTextOnFocus value={value} onPressIn={onChoose} onChangeText={onChangeText} onBlur={onBlur} style={[styles.input, styles.tickNumberInput, { backgroundColor: colors.surface, borderColor: colors.edge, color: colors.text }]} />
+      <TextInput accessibilityLabel={numberLabel} keyboardType="number-pad" maxLength={maxLength} selectTextOnFocus value={value} onFocus={onChoose} onChangeText={onChangeText} onBlur={onBlur} style={[styles.input, styles.tickNumberInput, { backgroundColor: colors.surface, borderColor: colors.edge, color: colors.text }]} />
       {after.trim() ? (
         // (Not said again: the round mark's name is the whole sentence.)
-        <Pressable accessible={false} importantForAccessibility="no" onPress={onChoose} style={styles.tickNumberTail}>
+        <Pressable accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={onChoose} style={styles.tickNumberTail}>
           <Text style={[styles.words, { color: colors.text }]}>{after.trim()}</Text>
         </Pressable>
       ) : null}

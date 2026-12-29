@@ -586,7 +586,7 @@ export function HoursGrid({
                 {/* A block that is there: only this date stands first and is chosen first, then some weeks, then every week (plans/190). */}
                 {box.ref ? <Tick radio label={onlyWords(box.day, said)} checked={box.scope === "date"} onChange={() => inBox({ scope: "date" })} /> : null}
                 {box.ref && weeksFit >= 2 ? (
-                  // "For [3] weeks": the number stands inside the sentence (the founder, 29 December 2026). A press in it or a digit typed chooses it.
+                  // "For [3] weeks": the number stands inside the sentence (the founder, 29 December 2026). Going into it or a digit typed chooses it.
                   <TickNumber
                     {...forWeeksParts(said)}
                     said={forWeeksSaid(weeksOf(box.weeks), said)}

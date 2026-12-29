@@ -27689,8 +27689,10 @@ goes one deploy after the code that stops reading the table.
 **"For [3] weeks" on one line in the apps (29 December 2026).** The founder, on a picture of the apps' box: 'instead
 of it looking like this, how about just "For [number] weeks"?' The apps drew the choice "For 3 weeks" and, once it
 was chosen, a field "Number of weeks" under it. Now the number stands inside the sentence, as on the website
-(`TickNumber`, `mobile/src/ui/pieces.tsx`): the field is always there, a press in it or a digit typed chooses "For …
-weeks", and a screen reader hears the whole sentence for the choice and "Number of weeks" for the field. Checked:
+(`TickNumber`, `mobile/src/ui/pieces.tsx`): the field is always there, going into it or a digit typed chooses "For …
+weeks", and a screen reader hears the whole sentence for the choice and "Number of weeks" for the field. Astra (GPT-6.3 Astra, high) read it, three points, all taken: the
+choice is made when she goes into the field, not when a finger first touches it (a scroll that starts there chose
+it), which also makes it work with TalkBack; and the word after the number is not read twice. Checked:
 the apps' type check, lint and tests; looked at on the iPhone simulator (the row, a typed 5, "Remove"). Not looked
 at on the Android test phone.
 
