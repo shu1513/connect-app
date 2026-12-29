@@ -27670,4 +27670,16 @@ not enter, the record said he was there and she was not, and he paid nothing.
   now the screen says the call could not be ended, with "Try again". (4) A press confirmed by the second look was
   dated at the first look; now at the moment it is known. (5) The block wrote the call before the memberships,
   against the order member calls lock in; now after.
+- **Checks.** Website and phone-app type checks and lint clean; 5,121 unit tests on the website; the phone apps'
+  `room-rules.test.ts` (33). On a private copy of the database, after the last fix: `missed-calls-check` (131),
+  `end-now-check` (110), `app-room-check` (90), `app-calls-check` (129), `app-during-check` (67), `safety-check`
+  (94), `extend-check` (143), `pay-after-check` (223), `member-calls-check` (407), none failing. One old check in
+  `missed-calls-check` had been wrong since plan 176 (it expected a host who cannot be paid yet not to be paused for
+  being away) and was put right.
+- **Tried with two people in a real call** (a hidden Chrome with a pretend camera, both signed in, the real video
+  service): alone in the room, the red button offers only "Step out. You can come back."; a press sent by hand
+  answers "nobody" and he stays in the room; once the host is in, both people's red button also offers "End call
+  now, for both."; his press takes both to the page after the call. (No attendance messages reach a local
+  computer, so this ran on the second look at the video service.)
+- **Not tried on a phone.** The phone apps' part is checked by their type check and tests only.
 - **For the lawyer:** point 142 of `docs/for-the-lawyer.md`.
