@@ -4,7 +4,7 @@ import { AboutPop } from "@/components/about-pop";
 import { type FormEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 import { CountryField } from "@/app/host/country-field";
-import { PriceField, type PriceFieldChoice } from "@/components/price-field";
+import { PriceField } from "@/components/price-field";
 import { warm } from "@/components/warm-ui";
 import { addressStand, checkFirstPart, createFromStart, saveFromStart } from "./actions";
 
@@ -33,7 +33,7 @@ export type ProfileScreensSaid = {
 };
 
 /** What the fields hold. */
-export type ProfileValues = { displayName: string; handle: string; about: string; languages: string[]; price: string; /** The money of her price (plans/182): "usd" where she has no choice. */ priceCurrency: string; country: string; sellerKind: string };
+export type ProfileValues = { displayName: string; handle: string; about: string; languages: string[]; price: string; /** The money of her price (plans/182): the money of the country that is picked, "usd" where it has none of its own. */ priceCurrency: string; country: string; sellerKind: string };
 
 type Part = "profile" | "price";
 type Kept = ProfileValues & { part: Part };
@@ -122,10 +122,10 @@ export function ProfileScreens(props: {
   addressStart: string;
   limits: { nameMin: number; nameMax: number; aboutMax: number; handleMin: number; handleMax: number; languagesMost: number };
   /**
-   * The money of her price (plans/182, part 4): the bar's two words by the country she picks (none for a country
-   * without the choice), the label and the limits by money, and under her country the fee note of her own money.
+   * The money of her price (plans/182, part 4): the money by the country she picks (a country that is not in it
+   * is US dollars), the label and the limits by money, and under her country the fee note of her own money.
    */
-  money: { byCountry: Record<string, readonly PriceFieldChoice[]>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }>; countryFees: Record<string, string> };
+  money: { byCountry: Record<string, string>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }>; countryFees: Record<string, string> };
   languageList: readonly { code: string; name: string }[];
   countries: readonly { code: string; name: string }[];
   countryFees: Record<string, string>;
@@ -147,20 +147,16 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
   const [languages, setLanguages] = useState<string[]>(start.languages);
   const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
-  // The money of her price follows the country she picks: its first word (her own money) is chosen with it.
-  const [country, setCountry] = useState(start.country);
-  const moneys = Object.hasOwn(money.byCountry, country) ? money.byCountry[country] : [];
-  const [currency, setCurrency] = useState(made || moneys.some((one) => one.value === start.priceCurrency) ? start.priceCurrency : "usd");
+  // The money of her price follows the country she picks, by itself: she is never asked for one (the founder, 28
+  // December 2026). A host there is keeps the money her price is in.
+  const moneyOf = (code: string) => (Object.hasOwn(money.byCountry, code) ? money.byCountry[code] : "usd");
+  const [currency, setCurrency] = useState(made ? start.priceCurrency : moneyOf(start.country));
   // (What the tab keeps reads the money from here, not from the form: the form's own change is told to `keep`
-  // before the bar is drawn anew for another country.)
+  // before the field is drawn anew for another country.)
   const moneyNow = useRef(currency);
-  function pickMoney(next: string) {
-    moneyNow.current = next;
-    setCurrency(next);
-  }
   function pickCountry(code: string) {
-    setCountry(code);
-    pickMoney(Object.hasOwn(money.byCountry, code) ? (money.byCountry[code][0]?.value ?? "usd") : "usd");
+    moneyNow.current = moneyOf(code);
+    setCurrency(moneyNow.current);
   }
   const form = useRef<HTMLFormElement>(null);
   const first = useRef<HTMLDivElement>(null);
@@ -372,7 +368,7 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
 
       <div ref={second} className="space-y-4" style={hide("price")}>
         {!scripted && <h2 className={warm.title}>{said.priceTitle}</h2>}
-        <PriceField labels={money.labels} choices={moneys} currency={currency} price={start.price} limits={money.limits} onCurrency={pickMoney} />
+        <PriceField labels={money.labels} currency={currency} price={start.price} limits={money.limits} />
         {/* Her country is asked once: afterwards it is changed on the Hosting page (plans/83). */}
         {!made && (
           <label className="block text-sm">

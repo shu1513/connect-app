@@ -42,8 +42,8 @@ export default async function AdminSettingsPage(props: PageProps<"/admin/setting
   await requireMaster();
   const notice = readNotice("/admin/settings", await props.searchParams);
   const [current, position] = await Promise.all([switches(), qualityMemberSwitch()]);
-  // The hosts named for memberships, for projects and for a host's own currency, shown by their handle.
-  const named = [...new Set([...current.membershipsHosts, ...current.projectsHosts, ...current.ownCurrencyHosts])];
+  // The hosts named for memberships and for projects, shown by their handle.
+  const named = [...new Set([...current.membershipsHosts, ...current.projectsHosts])];
   const handles = named.length ? await db.select({ userId: schema.hostProfiles.userId, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, named)) : [];
   const handlesOf = (ids: string[]) => handles.filter((host) => ids.includes(host.userId)).map((host) => host.handle).join(", ");
   const field = "mt-1 rounded border border-neutral-400 bg-transparent px-2 py-1";
@@ -136,15 +136,11 @@ export default async function AdminSettingsPage(props: PageProps<"/admin/setting
       <form action={ownCurrencySwitchAction} className={form} data-setting="own-currency">
         <label className="block">
           A host&apos;s own currency is
-          <select name="ownCurrency" defaultValue={current.ownCurrency} className={`${field} ml-2`}>
+          {/* Off, or on for everyone (the founder, 28 December 2026): no host is named, and nobody chooses a currency. */}
+          <select name="ownCurrency" defaultValue={current.ownCurrency === "everyone" ? "everyone" : "off"} className={`${field} ml-2`}>
             <option value="off">off</option>
-            <option value="named">on for the hosts named below</option>
             <option value="everyone">on for everyone</option>
           </select>
-        </label>
-        <label className="block">
-          Named hosts, by their handle, with commas between
-          <input name="hosts" defaultValue={handlesOf(current.ownCurrencyHosts)} className={`${field} block w-full max-w-md`} />
         </label>
         <button type="submit" className={button}>
           Save own currency switch

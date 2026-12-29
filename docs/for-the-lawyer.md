@@ -8561,6 +8561,9 @@ Sam sees a rough figure beside the price before he books, "(about US$52)", which
 the exchange is no longer taken from Tom; our fee for hosting stays 2%; the customer pays the listed price.
 Nothing changes until the plan is built, and the agreements stay as they are until then.
 
+**Changed on 28 December 2026:** the host no longer chooses. Her prices are in the currency of her country
+where the plan has reached it, and in US dollars otherwise (section 137).
+
 1. Payment Terms, section 1.3 says "Prices are in US dollars, and so is every hold, charge and refund". What
    should it say when a price can be in the host's currency: that each price is in the currency shown when the
    customer agrees, that the hold, the charge and every refund are in it, and that the customer's card company
@@ -9033,3 +9036,36 @@ Questions:
 2. Sections 6.4 and 21.8b now say "the payout fee" where they said "the charge" for short. Does any other
    sentence of the agreement still read as if "fee" there meant only our fee for hosting and payment
    processing (section 6.1), for example "No other fees" in section 6.6?
+
+## 137. A host is not asked which currency: it is her country's (new, 28 December 2026; the founder's decision; built on the website and in the phone apps; the switch is off)
+
+Plan 182 (section 130) let a host in Australia choose between Australian dollars and US dollars, with a small
+"A$ | US$" bar at her price, until her first request. The founder took the choice away: "do native currency
+only", "No switch at all", "do "no button anywhere"". Tom signs up, picks "Australia", and his price field
+says "Price per 15 minutes, in Australian dollars (at least A$1)" with "A$" in it. He is not asked, and he
+cannot change the currency later, except by changing his country (those rules, in section 130, are unchanged).
+A host in the United States, or in a country the plan has not reached, has her prices in US dollars. The
+founder's switch is "off" or "on for everyone"; it is off, so today every price is in US dollars. No host has
+signed up yet: the app is still in development.
+
+1. **The Host Agreement still describes a choice.** Section 21.8b of the draft of 28 December 2026, which is
+   online, says: "We may let you set your prices in the currency of your own country in place of US dollars
+   … and only where we have switched this on for you; we are not obliged to offer it. You have the choice
+   only while nothing that carries an amount stands with you on Connect … and you cannot choose while a change
+   of country is under way. Everything you sell follows that one choice". There is no choice any more. The
+   section was not reworded in this change, because a draft that was online gets a new version, and the
+   section applies to nobody while the switch is off. It has to be reworded before the founder switches it
+   on. A proposal: "Your prices are in the currency of your own country where we have opened it for that
+   country, and in US dollars otherwise. Today that currency can only be the Australian dollar, for a host
+   who applies from Australia after we opened it; we are not obliged to open it. You cannot choose the
+   currency of your prices, and it stays as it is unless you change your country (below). Everything you
+   sell is in that one currency". Is that right, and does "we are not obliged to offer it" in today's words
+   cover the time until then?
+2. Does any rule require that a host can choose the currency she sells in, or can keep US dollars? An
+   Australian creator whose fans are mostly in the United States can no longer list her calls in US dollars.
+   (Astra, the second reviewer, raised this as a business point when the founder had it asked.)
+3. The builder's own choice, not the founder's words: a form that names no currency, or US dollars, is saved
+   in US dollars also for a host in Australia with the switch on. That is a phone app from before the plan,
+   or a page that was open while the founder switched it on: the host saw "$" when she typed her number. The
+   other way round is refused: a number is never read in a currency the form did not show. Is that the right
+   side to err on?

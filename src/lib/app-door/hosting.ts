@@ -110,9 +110,9 @@ export async function hostingFor(
   const sellerKind = profile ? sellerKindOf(profile) : null;
   // The six countries of plans/78 are on the list unless the founder closed them (safety/switches.ts).
   const sixOpen = await sixCountriesOpen();
-  // The money of her price (plans/182, part 4): a host's own, with the choice while she still has one; for someone
-  // who applies, the choice by the country she picks, where the founder opened it.
-  const priceField = profile ? await priceFieldOf(db, profile) : null;
+  // The money of her price (plans/182, part 4): a host's own; for someone who applies, the money of the country
+  // she picks, where the founder opened it. Nobody is asked.
+  const priceField = profile ? priceFieldOf(profile) : null;
   const freshField = profile ? null : await newPriceField(hostCountries(sixOpen));
   // How she can change her country, as on the website (plans/83): at once while nothing has happened with money
   // (part 1), by a move after that (part 2), or not at the moment.
@@ -264,8 +264,10 @@ export async function hostingFor(
       languagesMost: MAX_LANGUAGES,
       languagesNone: mine.said.languagesNone,
       price: {
-        // The money of her price, and the choice of it where she has one (plans/182, part 4).
-        money: { currency: priceField?.currency ?? "usd", choices: priceField?.choices ?? [], byCountry: freshField?.byCountry ?? {}, labels: mine.priceLabels, countryFees: fees.countryNotesOwnMoney(), signs: Object.fromEntries(PRICE_CURRENCIES.map((one) => [one, moneyMark(one)])) },
+        // The money of her price (plans/182, part 4). `own`: for someone who applies, the money by the country she
+        // picks. `choices` and `byCountry` stay, empty: no bar is drawn any more (the founder, 28 December 2026),
+        // and a test copy of the app from before that asks for both.
+        money: { currency: priceField?.currency ?? "usd", choices: [], byCountry: {}, own: freshField?.byCountry ?? {}, labels: mine.priceLabels, countryFees: fees.countryNotesOwnMoney(), signs: Object.fromEntries(PRICE_CURRENCIES.map((one) => [one, moneyMark(one)])) },
         label: priceField ? mine.priceLabelIn(priceField.currency) : mine.priceLabel,
         // A new form starts at $20; a host from before free calls were taken away is shown the lowest price.
         start: profile ? (Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2) : "20.00",

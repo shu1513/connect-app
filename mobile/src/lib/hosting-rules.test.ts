@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, countryStartOf, guidedAfter, guidedEnd, moneyChoicesOf, moneyKeptOf, priceKeptOf, moneyStartOf, notesFitMoney, priceLabelOf, priceSignOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
+import { applyBody, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, countryStartOf, guidedAfter, guidedEnd, priceKeptOf, moneyStartOf, priceLabelOf, priceSignOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -299,24 +299,26 @@ describe("the form", () => {
     const start = startOf(hosting({ profile, seller: { ...hosting().seller, chosen: "business" }, form: { ...hosting().form, name: { ...hosting().form.name, start: "Hana H" }, price: { ...hosting().form.price, start: "25.50" } } }));
     expect(start).toEqual({ displayName: "Hana H", handle: "", about: "Gardens.", price: "25.50", priceCurrency: null, country: "", languages: ["en"], sellerKind: "business", agreed: false });
   });
-  it("the money of her price: the bar's two words, the label and the country's note follow what the server sent (plans/182, part 4)", () => {
-    const bar = [{ value: "aud", label: "A$" }, { value: "usd", label: "US$" }];
-    const money: NonNullable<AppHosting["form"]["price"]["money"]> = { currency: "usd", choices: [], byCountry: { AU: bar }, labels: { usd: "Price, in US dollars", aud: "Price, in Australian dollars" }, countryFees: { AU: "In Australian dollars the fee is…" } };
+  it("the money of her price is never asked: it follows her country, and the label, the mark and the country's note follow it (plans/182, part 4)", () => {
+    const money: NonNullable<AppHosting["form"]["price"]["money"]> = { currency: "usd", choices: [], byCountry: {}, own: { AU: "aud" }, labels: { usd: "Price, in US dollars", aud: "Price, in Australian dollars" }, countryFees: { AU: "In Australian dollars the fee is…" } };
     const withMoney = (over: Partial<typeof money> = {}, more: Partial<AppHosting> = {}) => hosting({ ...more, form: { ...hosting().form, countries: [{ value: "US", label: "United States" }, { value: "AU", label: "Australia" }], countryFees: { AU: "Stripe converts it." }, countryStart: "AU", price: { ...hosting().form.price, money: { ...money, ...over } } } });
     expect(isHosting(withMoney())).toBe(true);
-    expect(isHosting(withMoney({ byCountry: { AU: "aud" } as never }))).toBe(false);
+    expect(isHosting(withMoney({ own: { AU: 7 } as never }))).toBe(false);
+    expect(isHosting(withMoney({ own: "aud" as never }))).toBe(false);
     expect(isHosting(withMoney({ labels: { usd: 7 } as never }))).toBe(false);
-    // Someone who applies: the choice of the country that is picked, her own money first; none elsewhere.
-    expect(moneyChoicesOf(withMoney(), "AU")).toEqual(bar);
-    expect(moneyChoicesOf(withMoney(), "US")).toEqual([]);
-    expect(moneyChoicesOf(withMoney(), "constructor")).toEqual([]);
+    // Someone who applies: the money of the country that is picked, where the server names one; US dollars elsewhere.
     expect(moneyStartOf(withMoney(), "AU")).toBe("aud");
-    expect(moneyStartOf(withMoney(), "US")).toBeNull();
+    expect(moneyStartOf(withMoney(), "US")).toBe("usd");
+    expect(moneyStartOf(withMoney(), "")).toBe("usd");
+    expect(moneyStartOf(withMoney(), "constructor")).toBe("usd");
+    // The founder's switch closed (no country named), or a server that sends no `own` yet: US dollars.
+    expect(moneyStartOf(withMoney({ own: {} }), "AU")).toBe("usd");
+    expect(moneyStartOf(withMoney({ own: undefined }), "AU")).toBe("usd");
     expect(startOf(withMoney()).priceCurrency).toBe("aud");
     expect(priceLabelOf(withMoney(), "aud")).toBe("Price, in Australian dollars");
     expect(priceLabelOf(withMoney(), "usd")).toBe("Price, in US dollars");
     expect(priceLabelOf(withMoney(), null)).toBe("Price");
-    // The mark inside the field, before the number: of the money chosen, or of the money her price is in; none from an older server.
+    // The mark inside the field, before the number: of the money the field is in; none from an older server.
     const signs = { usd: "$", aud: "A$" };
     expect(isHosting(withMoney({ signs }))).toBe(true);
     expect(isHosting(withMoney({ signs: { usd: 7 } as never }))).toBe(false);
@@ -328,36 +330,25 @@ describe("the form", () => {
     expect(countryNoteOf(withMoney(), "AU", "usd")).toBe("Stripe converts it.");
     expect(countryNoteOf(withMoney(), "US", null)).toBeNull();
     expect(countryNoteOf(withMoney(), "", "aud")).toBeNull();
-    // What is sent: the money only where the bar was drawn.
+    // What is sent: the money the field showed, with the price.
     expect(applyBody({ ...typed, country: "AU", priceCurrency: "aud" }, []).priceCurrency).toBe("aud");
     expect("priceCurrency" in applyBody(typed, [])).toBe(false);
     expect(changeBody({ ...typed, priceCurrency: "usd" }).priceCurrency).toBe("usd");
     expect("priceCurrency" in changeBody(typed)).toBe(false);
-    // A host there is: her own choice while she has one, starting on the money her price is in; no bar once it stays.
-    const hers = withMoney({ currency: "aud", choices: bar, byCountry: {} }, { profile });
-    expect(moneyChoicesOf(hers, "")).toEqual(bar);
+    // A host there is: the money her price is in, whatever country the form holds (hers is not on it).
+    const hers = withMoney({ currency: "aud", own: {} }, { profile });
+    expect(moneyStartOf(hers, "")).toBe("aud");
+    expect(moneyStartOf(hers, "US")).toBe("aud");
     expect(startOf(hers).priceCurrency).toBe("aud");
-    const fixed = withMoney({ currency: "aud", choices: [], byCountry: {} }, { profile });
-    expect(moneyChoicesOf(fixed, "")).toEqual([]);
-    expect(startOf(fixed).priceCurrency).toBeNull();
-    // A form kept while the answer is read anew: her pick while the bar still offers it, otherwise the start, or nothing.
-    expect(moneyKeptOf(hers, "", "usd")).toBe("usd");
-    expect(moneyKeptOf(hers, "", null)).toBe("aud");
-    expect(moneyKeptOf(fixed, "", "usd")).toBeNull();
     // Her typing stays while the money of her saved price is the same; a change of country that wrote a new price
     // in another money starts the field from the price on file (plans/182, part 11).
     expect(priceKeptOf(hers, hers, "40")).toBe("40");
     expect(priceKeptOf(null, hers, "40")).toBe("40");
-    const moved = withMoney({ currency: "usd", choices: [], byCountry: {} }, { profile });
+    const moved = withMoney({ currency: "usd", own: {} }, { profile });
     expect(priceKeptOf(hers, moved, "40")).toBe(moved.form.price.start);
-    expect(moneyKeptOf(withMoney(), "US", "aud")).toBeNull();
-    // Her fee and her top price are said of her saved money only.
-    expect(notesFitMoney(hers, "aud")).toBe(true);
-    expect(notesFitMoney(hers, "usd")).toBe(false);
-    expect(notesFitMoney(fixed, null)).toBe(true);
-    expect(notesFitMoney(hosting(), null)).toBe(true);
-    // A server from before this: no bar, the one label, nothing sent.
-    expect(moneyChoicesOf(hosting(), "AU")).toEqual([]);
+    expect(moneyStartOf(moved, "")).toBe("usd");
+    // A server from before plan 182: the one label, nothing sent.
+    expect(moneyStartOf(hosting(), "AU")).toBeNull();
     expect(startOf(hosting()).priceCurrency).toBeNull();
   });
   it("a language is ticked and unticked; past the most allowed a further tick does nothing", () => {

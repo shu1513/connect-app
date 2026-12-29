@@ -35,7 +35,7 @@ import { nameIn, type NameIn } from "@/lib/home/person-words";
 import { say } from "@/lib/home/say";
 import { Refusal } from "@/lib/home/refusal";
 import { notePriceChangeInStep } from "./price-changes";
-import { newHostCurrencyChoices, priceCurrencyChoices } from "./price-currency";
+import { newHostCurrencies } from "./price-currency";
 import { HOSTING_REFUSALS } from "./hosting-refusals";
 import { HOST_PROFILE_REFUSALS } from "./host-profile-refusals";
 
@@ -280,9 +280,10 @@ export async function sellerLine(
  */
 export async function createHostProfile(
   userId: string,
-  input: { handle: string; displayName: string; about: string; pricePer15Cents: number; /** The money of her price, where the form let her choose (plans/182). Not given: US dollars. */ priceCurrency?: string; country: string; languages: readonly string[]; sellerKind: string; /** The Host Agreement as the form showed it. Null only from a phone app whose box was not ticked: the website has no box, its button is the yes (plans/181, part 2). */ agreements: Shown | null },
+  input: { handle: string; displayName: string; about: string; pricePer15Cents: number; /** The money the form showed for her price (plans/182): the money of the country she picked, which the form names by itself. Not given (a form from before): US dollars. */ priceCurrency?: string; country: string; languages: readonly string[]; sellerKind: string; /** The Host Agreement as the form showed it. Null only from a phone app whose box was not ticked: the website has no box, its button is the yes (plans/181, part 2). */ agreements: Shown | null },
 ): Promise<{ live: boolean }> {
-  // The money of her price: US dollars, or one the form offered for the country she picked (plans/182, part 4).
+  // The money of her price: the one the form showed for the country she picked (plans/182, part 4). She is never
+  // asked: the form names it by itself. What she typed is only ever read in the money she saw.
   const priceCurrency = input.priceCurrency ?? "usd";
   if (!isPriceCurrency(priceCurrency)) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
   // Someone who applies has no top price of her own: the founder can only give one to a host there already is.
@@ -308,9 +309,11 @@ export async function createHostProfile(
       // The clock is read with the lock held: a request that waited across the midnight a new Host Agreement takes
       // effect is judged by the moment it writes, and is not written to about a version that is already in force.
       const now = new Date();
-      // Another money than US dollars only where the founder has it open at this moment, for the country that is
-      // saved (checked above: one of the list). Asked inside this step, so a switch closed a moment ago holds.
-      if (priceCurrency !== "usd" && !((await newHostCurrencyChoices([{ code: country }], tx))[country] ?? []).includes(priceCurrency)) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
+      // Another money than US dollars only where it is the money of the country that is saved (checked above: one
+      // of the list) and the founder has it open at this moment. Asked inside this step, so a switch closed a
+      // moment ago holds. (US dollars are taken from a form that names no money: one from before, which showed
+      // her a price in US dollars.)
+      if (priceCurrency !== "usd" && (await newHostCurrencies([{ code: country }], tx))[country] !== priceCurrency) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
       await acceptHostAgreementIn(tx, { userId, shown: agreements, occasion: "host_application", now });
       await tx.insert(schema.hostProfiles).values({ userId, handle, handleKey: handleKey(handle), ...details, country, sellerKind, usConfirmedAt: now });
       // From now on the date of her last sign of life is kept (plans/79-silent-host-is-sent-her-earnings.md): it starts today.
@@ -341,7 +344,7 @@ export async function createHostProfile(
  */
 export async function updateHostProfile(
   userId: string,
-  input: { displayName: string; about: string; pricePer15Cents: number; /** The money of her price, where the form let her choose (plans/182). Left as it is when not given. */ priceCurrency?: string; languages: readonly string[]; /** Business or private, when the form asks it. Left as it is when not given. */ sellerKind?: string },
+  input: { displayName: string; about: string; pricePer15Cents: number; /** The money the form showed for her price (plans/182): it is never changed here, and a form that shows another one than her price is in is refused. */ priceCurrency?: string; languages: readonly string[]; /** Business or private, when the form asks it. Left as it is when not given. */ sellerKind?: string },
 ): Promise<void> {
   await db.transaction(async (tx) => {
     // The host's calendar lock first: a membership month is written down under the same lock while it
@@ -357,26 +360,20 @@ export async function updateHostProfile(
     if (!profile) throw new ProfileError(HOSTING_REFUSALS.noProfile);
     // Checked with the profile's lock held, against this host's own top price as it is at this moment (plans/48):
     // the founder's change of it takes the same two locks.
-    // The money of her price (plans/182, part 4). Another one than she has is taken only while she has the choice:
-    // her country has it, the founder opened it for her, and nobody has a money promise with her yet (decision 7).
-    // Read with her profile's line held, like her price.
-    const was = asPriceCurrency(profile.priceCurrency);
-    const currency = input.priceCurrency === undefined || input.priceCurrency === was ? was : (await priceCurrencyChoices(tx, profile)).find((one) => one === input.priceCurrency);
-    if (!currency) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
-    const moneyChanged = currency !== was;
-    // A top price of her own from the founder is an amount in the money she had: with another money she is back
-    // at everyone's, until the founder gives her one again.
-    const top = moneyChanged ? priceLimitsOf(currency).maxPricePer15Cents : topPriceOf(profile, currency);
-    const details = { ...checkedDetails(input, top, currency), languages: checkedLanguages(input.languages), ...(input.sellerKind === undefined ? {} : { sellerKind: checkedSellerKind(input.sellerKind) }) };
+    // The money of her price (plans/182, part 4) stays as it is: she is never asked for one (the founder, 28
+    // December 2026). A form that showed her another money than her price is in is refused, so a number is never
+    // read in a money she did not see. Read with her profile's line held, like her price.
+    const currency = asPriceCurrency(profile.priceCurrency);
+    if (input.priceCurrency !== undefined && input.priceCurrency !== currency) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
+    const details = { ...checkedDetails(input, topPriceOf(profile, currency), currency), languages: checkedLanguages(input.languages), ...(input.sellerKind === undefined ? {} : { sellerKind: checkedSellerKind(input.sellerKind) }) };
     // (Only her members' months in the money of this price hold it up: plans/182, part 11.)
     const floor = await memberPriceFloor(tx, userId, currency);
     if (floor > 0 && details.pricePer15Cents < floor) {
       throw new ProfileError(HOST_PROFILE_REFUSALS.priceUnderMembers, { amount: moneyText(floor, currency) });
     }
     const now = new Date();
-    await tx.update(schema.hostProfiles).set({ ...details, ...(moneyChanged ? { priceCurrency: currency, topPricePer15Cents: null } : {}), updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
-    // (Another money is not a change of her price for her graph: "$50.00 → A$60.00" compares nothing.)
-    if (!moneyChanged) await notePriceChangeInStep(tx, { hostId: userId, wasPer15Cents: profile.pricePer15Cents, nowPer15Cents: details.pricePer15Cents, at: now, currency });
+    await tx.update(schema.hostProfiles).set({ ...details, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
+    await notePriceChangeInStep(tx, { hostId: userId, wasPer15Cents: profile.pricePer15Cents, nowPer15Cents: details.pricePer15Cents, at: now, currency });
   });
 }
 

@@ -131,14 +131,14 @@ export default async function StartPage(props: PageProps<"/start">) {
     // says so before she applies (plans/129-customers-connect-accounts.md; the Privacy Policy promises it).
     const connectedBefore = !profile && accounts.some(countsForLive);
     const ownLanguage = HOST_LANGUAGES.some((one) => one.code === language) ? [language] : [];
-    // The money of her price (plans/182, part 4): a host there is has hers, and the choice while it is still open
-    // to her; someone who applies gets the choice of the country she picks, where the founder opened it.
+    // The money of her price (plans/182, part 4): a host there is has hers; someone who applies gets the money of
+    // the country she picks, where the founder opened it. Nobody is asked.
     const fees = feeSaidIn(language);
-    const field = profile ? await priceFieldOf(db, profile) : null;
+    const field = profile ? priceFieldOf(profile) : null;
     const fresh = profile ? null : await newPriceField(hostCountries(sixOpen));
     const guessed = profile ? "" : (guessHostCountry({ timeZone: user.timeZone, network: networkCountry(await headers()), sixOpen }) ?? "");
     const money = {
-      byCountry: field ? (field.choices.length > 1 ? { [profile!.country]: field.choices } : {}) : fresh!.byCountry,
+      byCountry: field ? {} : fresh!.byCountry,
       labels: mine.priceLabels,
       limits: field ? field.limits : fresh!.limits,
       countryFees: fees.countryNotesOwnMoney(),
@@ -153,8 +153,8 @@ export default async function StartPage(props: PageProps<"/start">) {
           // The language she reads the app in is ticked to begin with; she sees it named, and can change it.
           languages: ownLanguage,
           price: "20",
-          // Her own country's money first, where she has the choice.
-          priceCurrency: fresh!.byCountry[guessed]?.[0]?.value ?? "usd",
+          // The money of her own country, where it has one.
+          priceCurrency: fresh!.byCountry[guessed] ?? "usd",
           // Her own country first, as far as it can be guessed from her time zone or her network (profiles/country-guess.ts).
           country: guessed,
           sellerKind: "",

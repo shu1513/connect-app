@@ -31,9 +31,14 @@ Yes. And three more things he said the same day (27 December 2026):
 
 ## For the founder: what changes
 
-- **Tom chooses between two currencies:** Australian dollars or US dollars. Australian dollars are chosen for him
-  to begin with. A host is only ever offered US dollars and the currency of her own country. A host in the United
-  States is offered nothing: her prices stay in US dollars.
+**Changed on 28 December 2026** (the founder: "do native currency only", then "No switch at all" and "do "no
+button anywhere""). Nobody chooses a currency any more. Before that day this plan gave Tom a small "A$ | US$"
+bar; it is gone, on the website and in the phone apps. See "No choice of a currency" under "The work, in order".
+
+- **Tom's prices are in Australian dollars, by themselves.** He signs up, picks "Australia", and the price field
+  says "Price per 15 minutes, in Australian dollars" with "A$" in it. He is not asked. A host in the United
+  States, or in any country the plan has not reached, has her prices in US dollars. He cannot change the
+  currency later, except by changing his country.
 - **Tom types 40.** His page says **"A$80.00 for 30 minutes"**. He never looks up a rate.
 - **Everyone who books Tom is charged in Australian dollars.** Mia's card is charged A$80.00 and nothing is
   exchanged. Sam's card is charged A$80.00 too, and the company behind Sam's card turns it into US dollars.
@@ -46,7 +51,7 @@ Yes. And three more things he said the same day (27 December 2026):
   A$1.60 less each time.
 - **The saving is Tom's.** Stripe's 2% for the exchange is no longer taken from him. Connect keeps its usual 2%
   and nothing more. Mia and Sam pay exactly the listed price, as today.
-- **Everything Tom sells follows his choice:** a booked call, a call now, more minutes, his member price and a
+- **Everything Tom sells is in that one currency:** a booked call, a call now, more minutes, his member price and a
   tip. Mia never books in one currency and joins his membership in another.
 - **A US dollar price looks exactly as today:** "$50.00 for 30 minutes". A customer abroad sees a rough figure
   beside it too: Mia sees "$50.00 for 30 minutes (about A$77)".
@@ -329,7 +334,40 @@ the member price's "less for the host" figure (`membership/host-page.ts`, part 7
   apart); the cent of rounding is the same as in US dollars today. (The collection sentence and charge for
   Australian dollars were changed afterwards by the founder's decision 9, in part 4.)
 
-**Part 4. Tom chooses and types his price.** One small bar with two words, "A$" and "US$", at the price field:
+**No choice of a currency (28 December 2026; changes part 4 and the switch of part 14).** The founder, looking at
+the "A$ | US$" bar on "My price": "should we even give them the choice of A$ | US$ or just do their native
+currency from their country", then "yes. do native currency only". Asked whether a host could change it later in
+"My host profile", he had Astra asked (it advised: no question at sign-up, keep the bar on her profile until her
+first request, mainly for the trial with one named host) and then chose "No switch at all", and "do "no button
+anywhere" then": "we don't have any real hosts", "the app is still in development".
+
+- *The rule.* Someone who applies gets the currency of the country she picks, where the plan has reached that
+  country (Australia) and the founder's switch is on; US dollars otherwise. The label, the mark in the field and
+  the lowest and highest price follow the country she picks, while she picks it. After that the currency of her
+  price never changes, except by a change of country (part 11, unchanged).
+- *The founder's switch* is "off" or "on for everyone". "On for the hosts named below" and the list of handles
+  are gone from his settings page: a host there already is cannot change her currency, so naming one would do
+  nothing. A "named" still stored reads as "off".
+- *Code.* `profiles/price-currency.ts`: `newHostCurrencies` (the currency by country), `priceFieldOf`,
+  `newPriceField`; `priceCurrencyChoices`, `newHostCurrencyChoices`, `hasMoneyPromise` and `CURRENCY_MARK` are
+  gone. `safety/switches.ts`: `ownCurrencyOn` in place of `ownCurrencyOnFor`. `createHostProfile` refuses another
+  currency than the one of the country that is saved; `updateHostProfile` refuses any other than the one her
+  price is in. `src/components/price-field.tsx` has no bar and sends the currency it showed with the price. The
+  apps are sent `form.price.money.own` (the currency by country); `choices` and `byCountry` stay, empty, because
+  a test copy of the app from before asks for both. `mobile/src/lib/hosting-rules.ts`: `moneyStartOf`;
+  `moneyChoicesOf`, `moneyKeptOf` and `notesFitMoney` are gone.
+- *The builder's own choices, not the founder's words.* (a) A form that names no currency, or US dollars, is
+  saved in US dollars also for Australia with the switch on: that is an app from before the plan, or a page that
+  was open while he switched it on, and she saw "$" when she typed. (b) A host who applied in US dollars while
+  the switch was off stays in US dollars when it is switched on. There is no such host: the app is still in
+  development. (c) The columns `own_currency_hosts` and the value "named" stay in the database, unread.
+- *Not built.* A way to change the currency later, and a trial with one named host: the founder's decision. The
+  Host Agreement's section 21.8b still describes a choice ("You have the choice only while…"): its draft of 28
+  December 2026 is online, so new words need a new version. It must be reworded before the switch is switched
+  on (docs/for-the-lawyer.md, section 137).
+
+**Part 4. Tom chooses and types his price.** *(As first built; the choice was taken away on 28 December 2026,
+see the paragraph above.)* One small bar with two words, "A$" and "US$", at the price field:
 on the screen "My price" of step 2 when he starts (`src/app/start/profile-screens.tsx`; plan 181), where his
 country is asked on the same screen, and on his Hosting page (`src/app/host/`, `app-door/hosting.ts`,
 `mobile/src/hosting/`). The two words follow the country he picked himself; the bar is not there for a country
@@ -1431,13 +1469,17 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 ## What is not built, and why (kept up to date)
 
 - **The opening itself.** All 14 parts are built (the founder, 27 December 2026: "build part by part and
-  finish it"). The switch is off: no host can choose a currency, and no price or payment is in Australian
+  finish it"). The switch is off: every host's price is in US dollars, and no price or payment is in Australian
   dollars. Opening is the founder's, on his settings page, after the steps under "The day of opening" above
   (Stripe's written answers, the lawyer, the apps 1.2.0 in the stores).
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does
   not work with a card that is held first and charged later, nor with our card form (Stripe's page, read 27
   December 2026). Doing the exchange ourselves would leave Connect with the risk of the rate. Stripe's newer
   "FX Quotes" is a preview; look again if customers abroad turn away from foreign prices.
+- **Any choice of a currency, at sign-up or later, and a trial with one named host** (the founder, 28 December
+  2026: "do native currency only", "No switch at all"). A host's currency is her country's.
+- **New words for the Host Agreement's section 21.8b,** which still describes a choice. Its draft is online, so
+  they need a new version; to be done before the switch is switched on.
 - **A switch of currency after Tom has customers** (decision 7). It needs members and booked calls in two
   currencies side by side. A host who already has promises in US dollars stays in US dollars in the first version.
 - **The other five countries.** Each needs its own fee list, limits and bank trial; Japan also needs prices in

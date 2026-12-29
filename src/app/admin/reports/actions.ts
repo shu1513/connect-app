@@ -403,28 +403,17 @@ export async function membershipsSwitchAction(formData: FormData) {
 }
 
 /**
- * The switch for a host's own currency (plans/182-a-hosts-own-currency.md, part 14): off, on for the hosts named by
- * their handle, or on for everyone. The same form as the memberships switch, read and recorded in the same way.
+ * The switch for a host's own currency (plans/182-a-hosts-own-currency.md, part 14): off, or on for everyone. No
+ * host is named for it (the founder, 28 December 2026: no choice of a currency and no trial with one host): once
+ * it is on, someone who applies from a country with a currency of its own gets that currency for her price.
  */
 export async function ownCurrencySwitchAction(formData: FormData) {
   const admin = await requireMaster();
-  const chosen = String(formData.get("ownCurrency") ?? "");
-  const position = chosen === "named" || chosen === "everyone" ? chosen : "off";
-  if (position !== "named") {
-    // Off (and everyone) are saved at once, whatever is typed in the list: switching off must never wait for a handle to be put right. The list stays as it was.
-    await setSwitches({ ownCurrency: position });
-    const plain = position === "off" ? "off" : "on for everyone";
-    await recordAdminAction({ adminId: admin.id, action: "own currency switch set", detail: plain });
-    backToSettings(`A host's own currency is ${plain}.`);
-  }
-  const handles = [...new Set(String(formData.get("hosts") ?? "").split(/[\s,]+/).map((handle) => handle.replace(/^@/, "").toLowerCase()).filter(Boolean))];
-  const found = handles.length ? await db.select({ userId: schema.hostProfiles.userId, handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.handle, handles)) : [];
-  const unknown = handles.filter((handle) => !found.some((host) => host.handle === handle));
-  if (unknown.length > 0) backToSettings(`No host has the handle ${unknown.join(", ")}. Nothing was changed.`);
-  await setSwitches({ ownCurrency: position, ownCurrencyHosts: found.map((host) => host.userId) });
-  const words = `on for ${found.length === 0 ? "nobody yet" : found.map((host) => host.handle).join(", ")}`;
-  await recordAdminAction({ adminId: admin.id, action: "own currency switch set", detail: words });
-  backToSettings(`A host's own currency is ${words}.`);
+  const position = String(formData.get("ownCurrency") ?? "") === "everyone" ? "everyone" : "off";
+  await setSwitches({ ownCurrency: position });
+  const plain = position === "off" ? "off" : "on for everyone";
+  await recordAdminAction({ adminId: admin.id, action: "own currency switch set", detail: plain });
+  backToSettings(`A host's own currency is ${plain}.`);
 }
 
 /** The tip fee by the card that pays the tip (plans/182, decision 12; part 14): one switch, born off. */

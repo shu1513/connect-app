@@ -27180,3 +27180,38 @@ amount box? (or whatever currency sign depends on the country of the user)".
   nothing to change.
 - For the lawyer: docs/for-the-lawyer.md, sections 131 (question 11) and 132 (questions 5 to 7).
 
+
+## A host's currency is her country's: no "A$ | US$" bar, no choice (28 December 2026)
+
+The founder, looking at the "A$ | US$" bar beside the price on "My price": "should we even give them the choice
+of A$ | US$ or just do their native currency from their country", then "yes. do native currency only". Asked
+whether she could change it later in her settings, he had Astra asked and then chose "No switch at all", and
+"do "no button anywhere" then": "we don't have any real hosts", "the app is still in development". This changes
+part 4 of plans/182-a-hosts-own-currency.md and the switch of its part 14.
+
+- **The rule**: someone who applies gets the currency of the country she picks, where the plan has reached it
+  (Australia) and the founder's switch is on; US dollars otherwise. Label, mark and limits of the price field
+  follow the country while she picks it. Afterwards the currency never changes, except by a change of country
+  (part 11, untouched).
+- **Server**: `src/lib/profiles/price-currency.ts` (`newHostCurrencies`, `priceFieldOf`, `newPriceField`; the
+  choice, `hasMoneyPromise` and `CURRENCY_MARK` are gone), `createHostProfile` and `updateHostProfile`
+  (`src/lib/profiles/profiles.ts`), `ownCurrencyOn` (`src/lib/safety/switches.ts`).
+- **Website**: `src/components/price-field.tsx` has no bar; it sends the currency it showed with the price.
+  `/start` (`profile-screens.tsx`) and "My host profile" (`src/app/host/page.tsx`).
+- **Phone apps**: no bar on the profile screen; the server sends `form.price.money.own`, the currency by
+  country (`moneyStartOf`, `mobile/src/lib/hosting-rules.ts`). `choices` and `byCountry` are still sent, empty:
+  a test copy of the app from before asks for both.
+- **The founder's settings page**: "A host's own currency is" off / on for everyone. "On for the hosts named
+  below" and the list of handles are gone; a "named" still stored reads as "off".
+- **The builder's own choices**: a form that names no currency, or US dollars, is saved in US dollars also for
+  Australia with the switch on (she saw "$"); a host who applied in US dollars before the switch was on stays in
+  US dollars (there is none); the column `own_currency_hosts` stays, unread.
+- **Not built**: a way to change the currency later, and a trial with one named host (the founder's decision).
+  New words for section 21.8b of the Host Agreement, which still describes a choice: its draft is online, so
+  they need a new version, before the switch is switched on.
+- **Checked**: type check, eslint, all tests (website and apps); `scripts/own-currency-check.ts` (rewritten
+  sections 3 to 6 and the settings form), `scripts/app-hosting-check.ts` and `scripts/two-steps-check.ts` on a
+  private check database with the website running; the real "My price" screen in a hidden Chrome at a
+  computer's and a phone's width, with the switch on in that database: Australia gives "in Australian dollars
+  (at least A$1)" and "A$", the United States "in US dollars (at least $1)" and "$", and there is no bar.
+- For the lawyer: docs/for-the-lawyer.md, section 137.

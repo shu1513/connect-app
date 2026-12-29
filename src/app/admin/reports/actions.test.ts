@@ -76,35 +76,13 @@ describe("the switch for a host's own currency (plans/182, part 14)", () => {
     expect(hosts).not.toHaveBeenCalled();
   });
 
-  it("anything that is not one of the three positions counts as \"off\", the safe side", async () => {
-    for (const fields of [{}, { ownCurrency: "on" }, { ownCurrency: "Everyone" }, { ownCurrency: "" }]) {
+  it("anything that is not \"everyone\" counts as \"off\", the safe side: also \"named\", which a form from before 28 December 2026 could send", async () => {
+    for (const fields of [{}, { ownCurrency: "on" }, { ownCurrency: "Everyone" }, { ownCurrency: "" }, { ownCurrency: "named", hosts: "@bella" }]) {
       setSwitches.mockClear();
-      await said(ownCurrencySwitchAction(form(fields as Record<string, string>)));
+      expect(await said(ownCurrencySwitchAction(form(fields as Record<string, string>))), JSON.stringify(fields)).toBe("/admin/settings | A host's own currency is off.");
       expect(setSwitches, JSON.stringify(fields)).toHaveBeenCalledWith({ ownCurrency: "off" });
     }
-  });
-
-  it("\"named\" saves the hosts by their handle: with or without @, in any case, each once", async () => {
-    hosts.mockResolvedValue([
-      { userId: "h1", handle: "bella" },
-      { userId: "h2", handle: "cara" },
-    ]);
-    expect(await said(ownCurrencySwitchAction(form({ ownCurrency: "named", hosts: "@Bella, cara  bella" })))).toBe("/admin/settings | A host's own currency is on for bella, cara.");
-    expect(setSwitches).toHaveBeenCalledTimes(1);
-    expect(setSwitches).toHaveBeenCalledWith({ ownCurrency: "named", ownCurrencyHosts: ["h1", "h2"] });
-    expect(recordAdminAction).toHaveBeenCalledWith({ adminId: "a1", action: "own currency switch set", detail: "on for bella, cara" });
-  });
-
-  it("\"named\" with a handle no host has changes nothing, and says which", async () => {
-    hosts.mockResolvedValue([{ userId: "h1", handle: "bella" }]);
-    expect(await said(ownCurrencySwitchAction(form({ ownCurrency: "named", hosts: "bella, bela" })))).toBe("/admin/settings | No host has the handle bela. Nothing was changed.");
-    expect(setSwitches).not.toHaveBeenCalled();
-    expect(recordAdminAction).not.toHaveBeenCalled();
-  });
-
-  it("\"named\" with an empty list is on for nobody yet", async () => {
-    expect(await said(ownCurrencySwitchAction(form({ ownCurrency: "named", hosts: " " })))).toBe("/admin/settings | A host's own currency is on for nobody yet.");
-    expect(setSwitches).toHaveBeenCalledWith({ ownCurrency: "named", ownCurrencyHosts: [] });
+    // No host is looked up by her handle any more: nobody is named for it.
     expect(hosts).not.toHaveBeenCalled();
   });
 });
