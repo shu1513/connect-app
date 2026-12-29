@@ -27475,3 +27475,71 @@ and then". He asked what Astra and I think, and said "Yes, build them" to what w
 - **CodeRabbit** (pull request 766), one small point, taken: the steps check worked her expected address out from
   `PUBLIC_APP_URL` or the address it was run against, while the app falls back on `BETTER_AUTH_URL` and then on
   port 3000. The check follows the app's own rule now.
+
+## The currency follows the country: every host country's own currency (plan 189, 28 December 2026)
+
+The founder, with a picture of "My price" where Belgium was picked and the price still stood in US dollars under
+the line "You'll be paid in your own currency, the euro. Stripe converts it at the rate on the day you collect.":
+"that is stupid don't you think? the logical simple thing to do is when I change "country" here, the currency
+also changes with my country selection." Then: "many of these host countries have the same currency" and "build
+it for all the countries." The plan is `plans/189-every-host-countrys-own-currency.md` (begun as plan 188; main's
+"Unlisted page" took that number first).
+
+- **What a host sees.** Marie picks "Belgium": the field reads "Price per 15 minutes, in euros (at least €1)" with
+  "€" in it, and the "Stripe converts it" line is gone. Sweden: "in Swedish kronor (at least SEK 10)". The mark,
+  the label, the limits and the fee note change the moment she picks, on the website (`start/page.tsx`,
+  `price-field.tsx`) and in the phone apps (`money.own`, `countryChange.price.byCountry`).
+- **What made it possible** (the builder's design, said to the founder): only a card charge in the host's own name
+  is in her currency at Stripe (tried in test mode: a charge in Connect's name in pounds is exchanged at once). So
+  every host country outside the United States and Hungary is now paid the host's way of plan 78 (`payWayOf`,
+  `HOST_WAY` and `OWN_MONEY` in `payments/pay-way.ts`): 37 countries, 14 currencies of their own. Her page's short
+  name stands on the customer's card statement, her earnings wait in her own Stripe account, and projects and
+  contributions are closed for her.
+- **Fees.** Connect's 2% and Stripe's price in her country by where the card is from (`cardFrom`: home, near,
+  elsewhere; for a host in the European Economic Area every card of the Area is home and a UK card is near). A
+  payout costs her Stripe's price in her currency (0.25% plus a fixed amount). All pinned in tests to what Stripe
+  charged in the trial.
+- **Amounts** (the builder's numbers): the limits and every fixed amount are round numbers per currency, not
+  exchanged (`LIMITS`, `worthIn`): the same number in euros, pounds, francs and every dollar; 5 times in zloty and
+  lei; 10 times in kronor and Hong Kong dollars; 25 times in Czech koruna.
+- **A move.** A host who moves gets her new country's currency and types her new price in it (`moneyAfter`); a
+  host with a US-dollar price keeps US dollars. Between two euro countries nothing changes.
+- **Agreements.** New drafts of 30 December 2026: the Host Agreement (section 21, "Hosts outside the United
+  States", for every country but the United States and Hungary; 21.3, 21.5, 21.8b, 21.9; 3.8, 10.8) and the
+  Payment Terms (1.1a, 1.3a, 11.5). Lawyer file section 141; the handbook's paragraphs on own currency.
+- **Database.** Change 0171: the limit on a host's own top price is "up to 40,000.00" (the highest any currency
+  allows); which amount her currency allows is the app's rule.
+- **Not built** (in the plan, with the reasons and the numbers ready): the yen (Japan) and the forint (Hungary):
+  hosts there keep US-dollar prices, and a host in Hungary is paid Connect's way as before, so she still reads
+  the "Stripe converts it" line. Also: a share earned Connect's way before this plan by a host in Europe, the UK
+  or Canada (test hosts only); premium European cards at their real price (Connect carries the difference);
+  the Area's name in other languages; projects for hosts abroad.
+- **Astra's check of the code** (GPT-6.3 Astra, medium, commits 7b1f4479..f93f8446): 11 points, all taken. Four
+  came from the forint alone (sums past what the database's whole numbers hold; the database's limit on a tip;
+  parts of a forint left behind after a collection; products past what JavaScript counts exactly): the forint,
+  already built, was taken out again and Hungary left as it was. The other seven were fixed: the smallest card
+  charge of the payment's own currency in `owedFor`, on the staff's payments page and in a member's charge by
+  staff; the database's limit on a top price; monthly contributions stay stopped for a host in any host-way
+  country (`contributions/switch.ts` read the six only); a new host cannot name US dollars where the form shows
+  another currency (`createHostProfile`, said as the form says it: "The currency of your price follows your
+  country. Please type your price again."); a payout that came back is not tried again below Stripe's smallest
+  payout (`smallestPayoutIn`); the apps clear a typed price when she picks a country of another currency; and a
+  share after a refund is exact however large (`mulDivRound`). Astra found nothing wrong in which card counts
+  as from where, the fee tables, the server's move rule, or the agreements' figures.
+- **Check scripts brought up to it.** `scripts/every-currency-check.ts` is new. Hungary is now the one country
+  abroad that is paid Connect's way, so it stands where the United Kingdom stood as that example: in
+  `abroad-check.ts` (a collection abroad, and a move Hungary to the United States), in section 13 of
+  `own-currency-check.ts` (Tom moves from Sydney to Budapest: Australian dollars to US dollars), in the move part
+  of `host-way-call-check.ts`, and in `host-way-account-check.ts`.
+- **Found while looking, and fixed.** On the "Change my country" form Marie, with a price in euros, picked Sweden
+  and read Sweden's US-dollar fee and "Stripe converts it" over a field in kronor. The two country forms and the
+  apps' card now show the note of the currency her price will be in there (`moveCountryNotes`).
+- **Checks.** Website and phone-app type checks; 5,109 unit tests on the website and 740 in the phone apps, all
+  passing; lint with no finding in the changed files. `scripts/every-currency-check.ts` against Stripe's test
+  mode on a private check database, for Belgium, the United Kingdom, Sweden and Switzerland: 69 points, all
+  right (a hold and a charge in her currency and her name, the fee by the card's country, Stripe's own fee
+  figure equal to the books, her share arriving with nothing exchanged, and a real payout to her test bank less
+  the payout fee). Looked at in a real browser on a test site: a new host's "My price" for every country (the
+  mark, the label, the limits, the note), a saved price of €20.00, and the move form for Sweden, Germany, the
+  United Kingdom, Switzerland, Hungary, Japan and the United States. The phone apps were checked by their tests
+  and by the server's answers to them, not looked at on a phone.

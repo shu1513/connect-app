@@ -13,7 +13,7 @@ import { sentencesOf, translated } from "@/lib/home/translated";
 import { PAYOUT_REFUSALS } from "@/lib/payments/payout-refusals";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { AREAS, type Area } from "@/words/areas";
-import { ABROAD_SAID, countryNameIn, inSentence, SIX_HOST_COUNTRIES, SIX_NAMES_OR } from "./countries";
+import { ABROAD_SAID, countryNameIn, inSentence, SIX_HOST_COUNTRIES } from "./countries";
 import { countryLines, switchedKey } from "./country-lines";
 import { COUNTRY_REFUSALS } from "./country-refusals";
 import { COUNTRY_TERMS } from "./country-terms";

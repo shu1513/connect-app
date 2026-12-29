@@ -13,14 +13,13 @@ import { isRefusal } from "@/lib/home/refusal";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { sentencesOf, translated } from "@/lib/home/translated";
-import { SIX_NAMES_OR } from "@/lib/profiles/countries";
 import { AREAS, words, type Area } from "@/words/areas";
 import { refusalAreas, refusalSaid } from "@/words/said";
 import { fixedLine, fullLine, hiddenLine, hiddenNoteSaid, moveNoteSaid, noPostsLine, ownLine, PICTURE_REMOVED_NOTE, postFormSaid, wrongLine } from "./lines";
 import { PROJECT_REFUSALS as R } from "./refusal-words";
 import { PICTURE, PROJECT, ProjectError, projectProblem, readPost } from "./rules";
 import { startProblemSaid } from "./said";
-import { PROJECT_TERMS as T, type ProjectTerms } from "./terms";
+import { PROJECT_TERMS as T } from "./terms";
 import { PROJECT_DIARY_WORDS as D, PROJECT_WORDS as W, type ProjectDiaryWords, type ProjectWords } from "./words";
 
 const source = (path: string) => readFileSync(path, "utf8");
