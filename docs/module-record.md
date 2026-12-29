@@ -27384,3 +27384,19 @@ url can see the host? the host is not searchable via the search", then "yes they
   yet to be left out of "Hosts to explore"; since plans/176, part 2, she fits. A test site that had run since
   before the change kept giving the old list for search engines until it was started again (the app's own code
   was right: the check script read it directly).
+
+## The box "things we need from you" says no sentence about the notice, and counts right (28 December 2026)
+
+- **Asked**: the founder saw the box in a picture of the phone app's Hosting screen and asked what it was. It read
+  "Two things we need from you" over a paragraph about the Identity Check Notice, and asked for three things. He
+  said to remove the paragraph and correct the title.
+- **What changed**: `hostBoxSaid` (src/lib/profiles/host-terms-words.ts) adds no sentence when the notice is owed
+  beside something else; the word `noticeToo` is gone. The title counts the notice: "Three things we need from
+  you" (new word `box.three`) for the question, the Host Agreement and the notice; "Two things" where only the
+  agreement and the notice are owed for the first time. "The Host Agreement has a new version" stays as it is. A
+  host who owes the notice alone keeps her box and its sentence. Website and phone apps read the same function, so
+  both follow.
+- **Who sees it**: only a host who passed the identity check under an earlier notice. There is none yet.
+- **Lawyer**: docs/for-the-lawyer.md, section 140 (the screen no longer says in a sentence that staff may look at
+  her ID picture).
+- **Checked**: the two word tests, to the letter; the whole unit run.

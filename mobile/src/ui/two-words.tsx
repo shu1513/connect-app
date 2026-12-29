@@ -4,8 +4,7 @@ import { useColors } from "@/ui/theme";
 /**
  * One rounded bar that holds two words with a thin line between them: a choice of two (the founder, 23 December
  * 2026). The chosen word stands strong on the page's own colour; the other is grey on grey. As the website's
- * `TWO_WORD_BAR`. On "Insights", and at a host's price for the money it is in (plans/182, part 4). It also holds
- * three: the ways a host's page can stand, "Public | Unlisted | Hidden" (plans/188-unlisted-page.md). Kept small on purpose (the founder, on the first try at 44 high: "a bit too big").
+ * `TWO_WORD_BAR`. On "Insights", and at a host's price for the money it is in (plans/182, part 4). Kept small on purpose (the founder, on the first try at 44 high: "a bit too big").
  */
 export function TwoWords<T extends string>({ choices, chosen, onChoose }: { choices: readonly (readonly [T, string])[]; chosen: T; onChoose: (which: T) => void }) {
   const colors = useColors();

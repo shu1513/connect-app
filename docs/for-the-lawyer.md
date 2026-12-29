@@ -9112,3 +9112,24 @@ not to list it. No host has signed up yet: the app is still in development.
    that covered by what the agreement says about "the other channels", or should it be said?
 3. We do not ask a search engine to drop a page that was public and is now unlisted. The page says "do not list"
    from then on, and the agreement already says "it can take some time until that shows everywhere". Enough?
+
+## 140. The box on the Hosting page no longer says what the Identity Check Notice changed (new, 28 December 2026; the founder's decision; built)
+
+**What it is.** A host who passed the identity check under an earlier Identity Check Notice accepts the notice in
+effect with one button on her Hosting page (point 62, decision 19). When she owed something else as well (the Host
+Agreement, or the answer to "How do you offer paid calls?"), the box said: "The Identity Check Notice has a new
+version too. It says that our team may look at your ID picture at Stripe when a customer reports that someone else
+took one of your calls. You accept both together below." The founder had that sentence removed on 28 December 2026,
+as he had the other sentences of this box removed the day before. The box now has its title ("Three things we need
+from you" where it counts them), the question, and the line by the button: "By pressing "Save" you agree to the
+Host Agreement and the Identity Check Notice.", with each name a link to the version in effect.
+
+**What stays.** A host who owes the notice alone still reads the sentence about her ID picture in the box. The
+notice itself says it.
+
+**Questions.**
+
+1. Staff looking at a host's ID picture is a new use of it. Is a link to the notice beside the button enough for
+   her agreement to that, or must the screen itself say it in a sentence, as it did?
+2. If it must be said: is one short line enough ("New: our team may look at your ID picture after a report."), so
+   that the box stays short?
