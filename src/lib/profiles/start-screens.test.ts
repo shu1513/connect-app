@@ -92,7 +92,7 @@ describe("where a photo step comes back to", () => {
     expect(photoPageOf("start")).toBe("/start");
     for (const back of ["host", "", null, undefined, "https://elsewhere.example"]) expect(photoPageOf(back)).toBe("/host");
   });
-  it("on `/start` that is \"Connect one of my accounts\", with what the step has to say", () => {
+  it("on `/start` that is \"Connect and verify my accounts\", with what the step has to say", () => {
     // What a step says travels signed (src/lib/notice.ts): a key of this test's own.
     vi.stubEnv("BETTER_AUTH_SECRET", "a secret for this test only");
     expect(photoAddress("/start", "")).toBe("/start?at=account");

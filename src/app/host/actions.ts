@@ -454,7 +454,7 @@ export async function pickHeading(formData: FormData) {
 
 /**
  * A host's photo stands on the Hosting page and on the Account page (src/components/photo-part.tsx), and on
- * "Connect one of my accounts" of `/start` once she has an account (src/app/start/start-photo.tsx). The form says
+ * "Connect and verify my accounts" of `/start` once she has an account (src/app/start/start-photo.tsx). The form says
  * which of the three it was pressed on, and she comes back there. Only ever one of these pages of our own.
  * Someone with no host profile has it on the Account page only.
  */

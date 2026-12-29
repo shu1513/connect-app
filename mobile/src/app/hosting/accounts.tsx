@@ -33,7 +33,7 @@ export default function HostAccountsScreen() {
   // Opened by "Continue" after a new profile (plans/181): her accounts are the last of its screens (since 27 December 2026), so "Continue" at the foot leads to the Hosting screen.
   const { guided } = useLocalSearchParams<{ guided?: string }>();
   const goOn = useWords("sign-in").goOn;
-  // On that way, while she has no account yet, the screen is headed as the website's is: "Connect one of my accounts", with the one line under it.
+  // On that way, while she has no account yet, the screen is headed as the website's is: "Connect and verify my accounts", with the one line under it.
   const screens = useWords("hosting").screens;
   /** Said when a step's answer cannot be read: it may have been done or not. */
   const NOT_KNOWN = own.notKnown;
