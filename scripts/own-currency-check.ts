@@ -4,9 +4,10 @@
  * Part 2: every new price and promise is in US dollars unless it says otherwise, and a line of the money record
  * is in the money of its owner: an Australian-dollar payment, member month or tip never writes a US-dollar line.
  *
- * Part 4: who can choose the money of her price (the founder's switch, her country, no money promise yet), and
- * what a save does with it. This part writes for real, because the steps it tries open pieces of work of their
- * own, and takes away what it wrote at its end.
+ * Part 4: which money a host's price is in. Nobody chooses it (the founder, 28 December 2026): it is the money of
+ * her country when she applies, where the founder's switch is open, and US dollars otherwise; a save never changes
+ * it. This part writes for real, because the steps it tries open pieces of work of their own, and takes away what
+ * it wrote at its end.
  *
  * Parts 0 to 2 are written inside one piece of work that is undone at the end: nothing is left in the database.
  * Still, it only runs against a database made for checking (a name ending in "_check").
@@ -48,13 +49,14 @@ async function main() {
   const now = new Date();
 
   /**
-   * Part 4: who can choose the money of her price, and when it stays. The steps under test open pieces of work of
+   * Part 4: which money a host's price is in. Nobody chooses it (the founder, 28 December 2026: "do native currency
+   * only", "no button anywhere"): it is the money of her country when she applies, and it stays. The steps under test open pieces of work of
    * their own, so this part writes for real and takes away what it wrote at its end; the founder's switch is put
    * back as it was.
    */
   async function chooseMoney() {
     const { createHostProfile, updateHostProfile, ProfileError } = await import("../src/lib/profiles/profiles");
-    const { priceCurrencyChoices, newHostCurrencyChoices, priceFieldOf } = await import("../src/lib/profiles/price-currency");
+    const { newHostCurrencies, newPriceField, priceFieldOf } = await import("../src/lib/profiles/price-currency");
     const { setSwitches, switches } = await import("../src/lib/safety/switches");
     const { HOST_PROFILE_REFUSALS } = await import("../src/lib/profiles/host-profile-refusals");
     const consent = { sellerKind: "private", agreements: (await import("../src/legal/accept")).hostAgreementShown(new Date()) };
@@ -85,71 +87,66 @@ async function main() {
     try {
       console.log("\n3. The founder's switch is closed: every price is in US dollars (part 4)");
       await setSwitches({ ownCurrency: "off", ownCurrencyHosts: [] });
-      const tom = await person("tom");
-      const maya = await person("maya", "America/New_York");
-      check("someone applying from Australia is offered no choice", Object.keys(await newHostCurrencyChoices([{ code: "AU" }, { code: "US" }])).length === 0);
-      check("applying in Australian dollars is refused, and no profile is made", (await said(() => apply(tom, "AU", "aud"))) === cannot && !(await profileOf(tom)));
-      await apply(tom, "AU");
-      await apply(maya, "US");
-      check("Tom's profile is made in US dollars", (await profileOf(tom)).priceCurrency === "usd");
-      check("Tom has no choice, and his field is the US dollar one", (await priceCurrencyChoices(db, await profileOf(tom))).length === 0 && (await priceFieldOf(db, await profileOf(tom))).choices.length === 0);
-      check("a save that asks for Australian dollars is refused, and nothing changes", (await said(() => save(tom, 5000, "aud"))) === cannot && (await profileOf(tom)).pricePer15Cents === 4000 && (await profileOf(tom)).priceCurrency === "usd");
-
-      console.log("\n4. Open for Tom by name (part 4)");
-      await setSwitches({ ownCurrency: "named", ownCurrencyHosts: [tom, maya] });
-      check("Tom, in Australia, can choose: his own money first, then US dollars", (await priceCurrencyChoices(db, await profileOf(tom))).join(",") === "aud,usd");
-      check("Maya, in the United States, is named too and still has no choice", (await priceCurrencyChoices(db, await profileOf(maya))).length === 0);
-      check("someone who applies is still offered none: nobody without a profile can be named", Object.keys(await newHostCurrencyChoices([{ code: "AU" }])).length === 0);
       const ned = await person("ned");
+      const maya = await person("maya", "America/New_York");
+      check("no country gives someone who applies another money than US dollars", Object.keys(await newHostCurrencies([{ code: "AU" }, { code: "US" }])).length === 0 && Object.keys((await newPriceField([{ code: "AU" }, { code: "US" }])).limits).join(",") === "usd");
+      check("applying in Australian dollars is refused, and no profile is made", (await said(() => apply(ned, "AU", "aud"))) === cannot && !(await profileOf(ned)));
       await apply(ned, "AU");
-      check("Ned, in Australia but not named, has no choice, and asking for Australian dollars is refused", (await priceCurrencyChoices(db, await profileOf(ned))).length === 0 && (await said(() => save(ned, 4000, "aud"))) === cannot && (await profileOf(ned)).priceCurrency === "usd");
-      check("Maya asking for Australian dollars is refused", (await said(() => save(maya, 4000, "aud"))) === cannot && (await profileOf(maya)).priceCurrency === "usd");
-      check("a money that is no price's money is refused", (await said(() => save(tom, 4000, "gbp"))) === cannot && (await said(() => save(tom, 4000, "constructor"))) === cannot);
-      // A top price of his own from the founder, in the money he has.
-      await db.update(schema.hostProfiles).set({ topPricePer15Cents: 200_000 }).where(eq(schema.hostProfiles.userId, tom));
-      const changesBefore = (await db.select().from(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, tom))).length;
-      check("A$1,500.00 is refused in the same save that changes the money: his US dollar top price does not carry over", (await said(() => save(tom, 150_000, "aud"))) === "Your price can be up to A$1,000.00 per 15 minutes.", await said(() => save(tom, 150_000, "aud")));
-      check("Tom saves A$45.00", (await said(() => save(tom, 4500, "aud"))) === null && (await profileOf(tom)).priceCurrency === "aud" && (await profileOf(tom)).pricePer15Cents === 4500);
-      check("his top price from the founder is gone with the money it was in", (await profileOf(tom)).topPricePer15Cents === null);
-      check("the change of money is not written as a change of his price", (await db.select().from(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, tom))).length === changesBefore);
-      check("A$0.50 is refused in his money's words", (await said(() => save(tom, 50))) === "Your price must be at least A$1.00 per 15 minutes.");
-      await save(tom, 5000);
-      const [change] = await db.select().from(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, tom));
-      check("a new price in the same money is written for his graph, in Australian dollars", change?.currency === "aud" && change.wasPer15Cents === 4500 && change.nowPer15Cents === 5000, change);
-      check("a save that names no money (an older app, a form without the bar) leaves it", (await profileOf(tom)).priceCurrency === "aud");
-      check("he can still go back to US dollars: nobody has a promise with him yet", (await said(() => save(tom, 5000, "usd"))) === null && (await profileOf(tom)).priceCurrency === "usd");
-      await save(tom, 5000, "aud");
+      await apply(maya, "US");
+      check("Ned's profile, from Australia, is made in US dollars, and his price field is the US dollar one", (await profileOf(ned)).priceCurrency === "usd" && priceFieldOf(await profileOf(ned)).currency === "usd" && Object.keys(priceFieldOf(await profileOf(ned)).limits).join(",") === "usd");
+      check("a save that names Australian dollars is refused, and nothing changes", (await said(() => save(ned, 5000, "aud"))) === cannot && (await profileOf(ned)).pricePer15Cents === 4000 && (await profileOf(ned)).priceCurrency === "usd");
+      check("a save that names the money his price is in, or none, goes through", (await said(() => save(ned, 4000, "usd"))) === null && (await said(() => save(ned, 4000))) === null);
+      // "named" is what the switch could be set to before 28 December 2026: it opens nothing for a price.
+      await setSwitches({ ownCurrency: "named", ownCurrencyHosts: [ned] });
+      check("a switch still stored as \"named\" reads as \"off\"", (await db.select({ stored: schema.siteSwitches.ownCurrency }).from(schema.siteSwitches))[0]?.stored === "named" && (await switches()).ownCurrency === "off");
+      check("a switch still on \"named\" opens nothing: no money for someone who applies, and Ned stays in US dollars", Object.keys(await newHostCurrencies([{ code: "AU" }])).length === 0 && (await said(() => save(ned, 4000, "aud"))) === cannot && (await profileOf(ned)).priceCurrency === "usd");
 
-      console.log("\n5. From his first request on, his money stays (decision 7)");
-      const mia = await person("mia");
-      const startsAt = new Date(now.getTime() - DAY);
-      const request = async (over: { requestedAt?: Date; endedAt?: Date }) => (await db.insert(schema.bookings).values({ hostId: tom, customerId: mia, startsAt: new Date(now.getTime() + DAY), endsAt: new Date(now.getTime() + DAY + 30 * MIN), lengthMinutes: 30, breakMinutes: 2, pricePer15Cents: 5000, totalCents: 10_000, freeCancelMinutes: 0, stage: "card", requestKey: `occ-${randomUUID()}`, currency: "aud", ...over }).returning({ id: schema.bookings.id }))[0].id;
-      const dropped = await request({ endedAt: now });
-      check("a request whose card was never entered and that was dropped fixes nothing: Tom still has the choice", (await priceCurrencyChoices(db, await profileOf(tom))).join(",") === "aud,usd");
-      await db.delete(schema.bookings).where(eq(schema.bookings.id, dropped));
-      const open = await request({});
-      check("one whose card step is still open does: it can become a request in the next minute", (await priceCurrencyChoices(db, await profileOf(tom))).length === 0);
-      await db.delete(schema.bookings).where(eq(schema.bookings.id, open));
-      check("and with it gone again he has the choice back", (await priceCurrencyChoices(db, await profileOf(tom))).length === 2);
-      await db.insert(schema.calls).values({ hostId: tom, customerId: mia, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), roomName: `occ-${randomUUID()}`, closedAt: startsAt, pricePer15Cents: 5000, currency: "aud" });
-      check("Tom has no choice any more, and the field shows his money without a bar", (await priceCurrencyChoices(db, await profileOf(tom))).length === 0 && (await priceFieldOf(db, await profileOf(tom))).currency === "aud");
-      check("a save that asks for US dollars is refused", (await said(() => save(tom, 5000, "usd"))) === cannot && (await profileOf(tom)).priceCurrency === "aud");
-      check("he changes his price as often as before", (await said(() => save(tom, 6000, "aud"))) === null && (await said(() => save(tom, 6500))) === null && (await profileOf(tom)).pricePer15Cents === 6500);
-      await setSwitches({ ownCurrency: "off", ownCurrencyHosts: [] });
-      check("the switch closed again: his price stays in Australian dollars, and he can still change it", (await said(() => save(tom, 7000))) === null && (await profileOf(tom)).priceCurrency === "aud" && (await profileOf(tom)).pricePer15Cents === 7000);
-
-      console.log("\n6. Open for everyone: someone who applies chooses with her country (part 4)");
-      await setSwitches({ ownCurrency: "everyone" });
-      const fresh = await newHostCurrencyChoices([{ code: "AU" }, { code: "US" }, { code: "GB" }, { code: "JP" }]);
-      check("only Australia has a choice, its own money first", JSON.stringify(fresh) === JSON.stringify({ AU: ["aud", "usd"] }), fresh);
+      console.log("\n4. Open for everyone: someone who applies gets the money of her country, by itself (part 4)");
+      await setSwitches({ ownCurrency: "everyone", ownCurrencyHosts: [] });
+      const fresh = await newHostCurrencies([{ code: "AU" }, { code: "US" }, { code: "GB" }, { code: "JP" }]);
+      check("only Australia has a money of its own: Australian dollars; every other country is US dollars", JSON.stringify(fresh) === JSON.stringify({ AU: "aud" }), fresh);
+      const freshField = await newPriceField([{ code: "AU" }, { code: "US" }]);
+      check("the form of someone who applies knows the limits of both moneys: $1 to $1,000 and A$1 to A$1,000", JSON.stringify(freshField.byCountry) === JSON.stringify({ AU: "aud" }) && freshField.limits.usd?.min === 1 && freshField.limits.usd.max === 1000 && freshField.limits.aud?.min === 1 && freshField.limits.aud.max === 1000, freshField);
+      const tom = await person("tom");
       const ana = await person("ana");
       const ben = await person("ben", "America/Chicago");
       check("applying from the United States in Australian dollars is refused", (await said(() => apply(ben, "US", "aud"))) === cannot && !(await profileOf(ben)));
+      check("a money that is no price's money is refused", (await said(() => apply(ben, "US", "gbp"))) === cannot && (await said(() => apply(ben, "US", "constructor"))) === cannot && !(await profileOf(ben)));
       check("applying from Australia at A$2,000.00 is refused in that money's words", (await said(() => apply(ana, "AU", "aud", 200_000))) === "Your price can be up to A$1,000.00 per 15 minutes.");
       await apply(ana, "AU", "aud");
       check("Ana's profile is made in Australian dollars", (await profileOf(ana)).priceCurrency === "aud" && (await profileOf(ana)).pricePer15Cents === 4000);
+      await apply(tom, "AU", "aud", 4500);
+      check("Tom's too, at A$45.00, and his price field is the Australian dollar one", (await profileOf(tom)).priceCurrency === "aud" && (await profileOf(tom)).pricePer15Cents === 4500 && priceFieldOf(await profileOf(tom)).currency === "aud" && Object.keys(priceFieldOf(await profileOf(tom)).limits).join(",") === "aud");
       await apply(ben, "US");
-      check("Ben's, with no money named, in US dollars", (await profileOf(ben)).priceCurrency === "usd");
+      check("Ben's, from a form that names no money (an app from before the plan), in US dollars", (await profileOf(ben)).priceCurrency === "usd");
+      const olda = await person("olda");
+      const usda = await person("usda");
+      await apply(olda, "AU");
+      await apply(usda, "AU", "usd");
+      check("from Australia with no money named (an app from before the plan), or with US dollars named (a page open since before the switch): US dollars, the money she saw", (await profileOf(olda)).priceCurrency === "usd" && (await profileOf(usda)).priceCurrency === "usd");
+      check("Ned, who applied while the switch was closed, stays in US dollars: there is no way to change the money of a price", (await said(() => save(ned, 4000, "aud"))) === cannot && (await profileOf(ned)).priceCurrency === "usd" && priceFieldOf(await profileOf(ned)).currency === "usd");
+
+      console.log("\n5. The money of Tom's price stays, and his price is his to change (part 4)");
+      check("A$0.50 is refused in his money's words", (await said(() => save(tom, 50))) === "Your price must be at least A$1.00 per 15 minutes.");
+      check("so is A$1,500.00", (await said(() => save(tom, 150_000, "aud"))) === "Your price can be up to A$1,000.00 per 15 minutes.");
+      await save(tom, 5000);
+      const [change] = await db.select().from(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, tom));
+      check("a new price is written for his graph, in Australian dollars", change?.currency === "aud" && change.wasPer15Cents === 4500 && change.nowPer15Cents === 5000, change);
+      check("a save that names no money (an older app) leaves it", (await profileOf(tom)).priceCurrency === "aud");
+      check("a save that names US dollars is refused, and nothing changes: nobody has asked Tom for anything yet, and still he cannot change it", (await said(() => save(tom, 5500, "usd"))) === cannot && (await profileOf(tom)).priceCurrency === "aud" && (await profileOf(tom)).pricePer15Cents === 5000);
+      // A call Tom has had, in his money (what follows reads it).
+      const mia = await person("mia");
+      const startsAt = new Date(now.getTime() - DAY);
+      await db.insert(schema.calls).values({ hostId: tom, customerId: mia, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), roomName: `occ-${randomUUID()}`, closedAt: startsAt, pricePer15Cents: 5000, currency: "aud" });
+      check("he changes his price as often as before", (await said(() => save(tom, 6000, "aud"))) === null && (await said(() => save(tom, 6500))) === null && (await profileOf(tom)).pricePer15Cents === 6500);
+      await setSwitches({ ownCurrency: "off" });
+      check("the switch closed again: his price stays in Australian dollars, and he can still change it", (await said(() => save(tom, 7000))) === null && (await profileOf(tom)).priceCurrency === "aud" && (await profileOf(tom)).pricePer15Cents === 7000);
+      const late = await person("late");
+      await apply(late, "AU");
+      check("and someone who applies from Australia now is in US dollars again", (await profileOf(late)).priceCurrency === "usd");
+
+      console.log("\n6. Open for everyone again, for everything that follows");
+      await setSwitches({ ownCurrency: "everyone" });
 
       console.log("\n7. What a customer agrees to is in the host's money (part 5)");
       const B = await import("../src/lib/booking/bookings");
@@ -994,25 +991,31 @@ async function main() {
               const ownForm = formsOf(settings.text, "own-currency");
               const tipForm = formsOf(settings.text, "tip-card-fee");
               check(
-                "f. the settings page shows a master the form for a host's own currency (off, named hosts, everyone, and the list of handles) and the one for the tip fee by the card, each once",
-                settings.status === 200 && ownForm.length === 1 && tipForm.length === 1 && ownForm[0].includes('name="ownCurrency"') && ownForm[0].includes('name="hosts"') && ["off", "named", "everyone"].every((value) => ownForm[0].includes(`value="${value}"`)) && tipForm[0].includes('name="tipCardFee"'),
+                "f. the settings page shows a master the form for a host's own currency (off or everyone: no host is named for it, and no list of handles) and the one for the tip fee by the card, each once",
+                settings.status === 200 && ownForm.length === 1 && tipForm.length === 1 && ownForm[0].includes('name="ownCurrency"') && !ownForm[0].includes('name="hosts"') && !ownForm[0].includes('value="named"') && ["off", "everyone"].every((value) => ownForm[0].includes(`value="${value}"`)) && tipForm[0].includes('name="tipCardFee"'),
                 { status: settings.status, to: settings.to, own: ownForm.length, tip: tipForm.length },
+              );
+              const closed = await press("own-currency", { ownCurrency: "off" });
+              const afterClosed = await switchRow();
+              check(
+                "saved as off: the switch is written as \"off\", the page says so, and it is on the staff record",
+                closed.status === 303 && closed.notice === "A host's own currency is off." && afterClosed.ownCurrency === "off" && (await staffLines()).some((line) => line.action === "own currency switch set" && line.detail === "off"),
+                { status: closed.status, notice: closed.notice, row: afterClosed.ownCurrency },
+              );
+              const opened = await press("own-currency", { ownCurrency: "everyone" });
+              const afterOpened = await switchRow();
+              check(
+                "saved as on for everyone: the switch is written as \"everyone\", the page says so, and it is on the staff record",
+                opened.status === 303 && opened.notice === "A host's own currency is on for everyone." && afterOpened.ownCurrency === "everyone" && (await staffLines()).some((line) => line.action === "own currency switch set" && line.detail === "on for everyone"),
+                { status: opened.status, notice: opened.notice, row: afterOpened.ownCurrency },
               );
               const handle = (await profileOf(tom)).handle;
               const named = await press("own-currency", { ownCurrency: "named", hosts: `@${handle}` });
               const afterNamed = await switchRow();
               check(
-                `saved for named hosts with "@${handle}": the switch is written as "named" with Tom's own id in the list, the page says so, and it is on the staff record`,
-                named.status === 303 && named.notice === `A host's own currency is on for ${handle}.` && afterNamed.ownCurrency === "named" && afterNamed.ownCurrencyHosts === tom && (await staffLines()).some((line) => line.action === "own currency switch set" && line.detail === `on for ${handle}`),
+                "a form from before 28 December 2026 that names a host is saved as off: nobody is named for it any more",
+                named.status === 303 && named.notice === "A host's own currency is off." && afterNamed.ownCurrency === "off",
                 { status: named.status, notice: named.notice, row: [afterNamed.ownCurrency, afterNamed.ownCurrencyHosts] },
-              );
-              const linesBefore = (await staffLines()).length;
-              const wrong = await press("own-currency", { ownCurrency: "named", hosts: `${handle}, nobody${RUN}` });
-              const afterWrong = await switchRow();
-              check(
-                `with a handle nobody has beside his, nothing is changed and the page says "No host has the handle nobody${RUN}. Nothing was changed."`,
-                wrong.status === 303 && wrong.notice === `No host has the handle nobody${RUN}. Nothing was changed.` && afterWrong.ownCurrency === "named" && afterWrong.ownCurrencyHosts === tom && (await staffLines()).length === linesBefore,
-                { status: wrong.status, notice: wrong.notice, row: [afterWrong.ownCurrency, afterWrong.ownCurrencyHosts] },
               );
               const tipOn = await press("tip-card-fee", { tipCardFee: "on" });
               const afterTip = await switchRow();

@@ -1,13 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 
-// The file under test also reads the database for a host's choice of money: these tests need none.
+// The file under test asks the founder's switch, which reads the database: these tests set the switch themselves.
 vi.mock("@/db", () => ({ db: {}, schema: {} }));
+const ownCurrencyOn = vi.hoisted(() => vi.fn(async () => false));
+vi.mock("@/lib/safety/switches", () => ({ ownCurrencyOn }));
 
 import { Refusal } from "@/lib/home/refusal";
 import { hostCountries } from "./countries";
 import { COUNTRY_REFUSALS } from "./country-refusals";
 import { HOST_PROFILE_REFUSALS } from "./host-profile-refusals";
-import { moneyAfter, movePriceField, priceAfterMove } from "./price-currency";
+import { moneyAfter, movePriceField, newHostCurrencies, newPriceField, priceAfterMove, priceFieldOf } from "./price-currency";
 
 /**
  * The money of a host's price follows her country (plans/182-a-hosts-own-currency.md, part 11): it is always one her
@@ -82,5 +84,28 @@ describe("which countries ask for a price in the two country forms", () => {
     expect(field.countries).toContain("GB");
     expect(field.currency).toBe("usd");
     expect(field.limits).toEqual({ usd: { min: 1, max: 1000 } });
+  });
+});
+
+/**
+ * Nobody chooses the money of a price (the founder, 28 December 2026: "do native currency only"): someone who
+ * applies gets the money of the country she picks. Tom in Sydney gets Australian dollars, Maya in New York US dollars.
+ */
+describe("the money of a new host's price is her country's, with no choice", () => {
+  const countries = [{ code: "AU" }, { code: "US" }, { code: "GB" }, { code: "JP" }];
+  it("with the founder's switch off, no country has another money than US dollars", async () => {
+    ownCurrencyOn.mockResolvedValue(false);
+    expect(await newHostCurrencies(countries)).toEqual({});
+    expect(await newPriceField(countries)).toEqual({ byCountry: {}, limits: { usd: { min: 1, max: 1000 } } });
+  });
+  it("with it on, Australia has Australian dollars and every other country is left out: US dollars", async () => {
+    ownCurrencyOn.mockResolvedValue(true);
+    expect(await newHostCurrencies(countries)).toEqual({ AU: "aud" });
+    expect(await newHostCurrencies([{ code: "US" }, { code: "constructor" }])).toEqual({});
+    expect(await newPriceField(countries)).toEqual({ byCountry: { AU: "aud" }, limits: { usd: { min: 1, max: 1000 }, aud: { min: 1, max: 1000 } } });
+  });
+  it("a host there is: the one money her price is in, with her own top price from the founder", () => {
+    expect(priceFieldOf({ priceCurrency: "aud", topPricePer15Cents: null })).toEqual({ currency: "aud", limits: { aud: { min: 1, max: 1000 } } });
+    expect(priceFieldOf({ priceCurrency: "usd", topPricePer15Cents: 200_000 })).toEqual({ currency: "usd", limits: { usd: { min: 1, max: 2000 } } });
   });
 });

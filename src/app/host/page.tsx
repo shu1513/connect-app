@@ -133,8 +133,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   // about the pause: this page says that she is paused, and nobody is sent back and forth. For the same reason not
   // someone whose ID check gave an age under 18: `/start` has no screen for them, and would send them back here.)
   if (!profile && !user.paused && !identity.underage) redirect("/start");
-  // The money of her price, and the choice of it while she still has one (plans/182, part 4).
-  const priceField = profile ? await priceFieldOf(db, profile) : null;
+  // The money of her price (plans/182, part 4): she is never asked for one.
+  const priceField = profile ? priceFieldOf(profile) : null;
   // The part a step was just done in is drawn open, with what the step has to say at its top, where she is looking
   // (plans/183-hosting-rows-open-in-place.md; `saidIn`, further down). Everything else is said at the top of the page.
   const at = hostPartAt(query);
@@ -486,9 +486,8 @@ export default async function HostPage(props: PageProps<"/host">) {
               <LanguagePicker chosen={profile.languages} summary={mine.languagesChoose} legend={mine.said.languages} />
               {sellerChoice(sellerKind, "seller-asked-profile")}
               <div className="text-sm">
-                {/* A host from before free calls were taken away is shown the lowest price, and must save one. Where she
-                    still has the choice, the money of her price is one small bar at the field (plans/182, part 4). */}
-                <PriceField labels={mine.priceLabels} choices={priceField!.choices} currency={priceField!.currency} price={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} limits={priceField!.limits} className={field}>
+                {/* A host from before free calls were taken away is shown the lowest price, and must save one. */}
+                <PriceField labels={mine.priceLabels} currency={priceField!.currency} price={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} limits={priceField!.limits} className={field}>
                 {/* The fee in its two parts, for the price in the field as it opens (plans/78, part 1): her saved price, or the lowest one
                     as an example for a host from before free calls ended. It does not follow the field while she types. */}
                 <span className="mt-1 block opacity-70" data-fee-short>

@@ -27180,3 +27180,61 @@ amount box? (or whatever currency sign depends on the country of the user)".
   nothing to change.
 - For the lawyer: docs/for-the-lawyer.md, sections 131 (question 11) and 132 (questions 5 to 7).
 
+
+## A host's currency is her country's: no "A$ | US$" bar, no choice (28 December 2026)
+
+The founder, looking at the "A$ | US$" bar beside the price on "My price": "should we even give them the choice
+of A$ | US$ or just do their native currency from their country", then "yes. do native currency only". Asked
+whether she could change it later in her settings, he had Astra asked and then chose "No switch at all", and
+"do "no button anywhere" then": "we don't have any real hosts", "the app is still in development". This changes
+part 4 of plans/182-a-hosts-own-currency.md and the switch of its part 14.
+
+- **The rule**: someone who applies gets the currency of the country she picks, where the plan has reached it
+  (Australia) and the founder's switch is on; US dollars otherwise. Label, mark and limits of the price field
+  follow the country while she picks it. Afterwards the currency never changes, except by a change of country
+  (part 11, untouched).
+- **Server**: `src/lib/profiles/price-currency.ts` (`newHostCurrencies`, `priceFieldOf`, `newPriceField`; the
+  choice, `hasMoneyPromise` and `CURRENCY_MARK` are gone), `createHostProfile` and `updateHostProfile`
+  (`src/lib/profiles/profiles.ts`), `ownCurrencyOn` (`src/lib/safety/switches.ts`).
+- **Website**: `src/components/price-field.tsx` has no bar; it sends the currency it showed with the price.
+  `/start` (`profile-screens.tsx`) and "My host profile" (`src/app/host/page.tsx`).
+- **Phone apps**: no bar on the profile screen; the server sends `form.price.money.own`, the currency by
+  country (`moneyStartOf`, `mobile/src/lib/hosting-rules.ts`). `choices` and `byCountry` are still sent, empty:
+  a test copy of the app from before asks for both.
+- **The founder's settings page**: "A host's own currency is" off / on for everyone. "On for the hosts named
+  below" and the list of handles are gone; a "named" still stored reads as "off".
+- **A typed number does not change its currency**: when another country brings another currency while she
+  applies, the price field empties and she types her price again (website: the field is drawn anew; apps:
+  `priceInMoney`).
+- **The builder's own choices**: a form that names no currency, or US dollars, is saved in US dollars also for
+  Australia with the switch on (she saw "$"); a host who applied in US dollars before the switch was on stays in
+  US dollars (there is none); the column `own_currency_hosts` stays, unread.
+- **Not built**: a way to change the currency later, and a trial with one named host (the founder's decision).
+  New words for section 21.8b of the Host Agreement, which still describes a choice: its draft is online, so
+  they need a new version, before the switch is switched on.
+- **Checked**: type check, eslint, all tests (website and apps); `scripts/own-currency-check.ts` (rewritten
+  sections 3 to 6 and the settings form), `scripts/app-hosting-check.ts` and `scripts/two-steps-check.ts` on a
+  private check database with the website running; the real "My price" screen in a hidden Chrome at a
+  computer's and a phone's width, with the switch on in that database: Australia gives "in Australian dollars
+  (at least A$1)" and "A$", the United States "in US dollars (at least $1)" and "$", and there is no bar.
+  The iPhone app in the simulator, same database: "My host profile" of someone who applies starts "in US
+  dollars", and with "Australia" picked reads "in Australian dollars (at least A$1)" with "A$" in the field,
+  no bar. Not looked at: the Android phone.
+- **Astra's check** (GPT-6.3 Astra, effort medium), five points. Taken: a number typed under one currency stayed
+  when another country brought another currency ("100" in US dollars became A$100), also for a kept draft after
+  the switch changed: the field empties now. Taken: the check script proves that a stored "named" reads as
+  "off", and that an application from Australia with no currency or with US dollars named is saved in US
+  dollars; the rough figure's test no longer speaks of "named". Not taken: an app from before plan 182 names no
+  currency when it saves a price, so a save that was on its way while a change of country wrote her a new price
+  in another currency could write the old number; that was so before this change, and only test copies of such
+  an app exist. Not taken: the check script puts a stored "named" back as "off" in a check database, which
+  reads the same.
+- **CodeRabbit** (PR 760), four points, all taken. A browser without scripts whose first guess was Australia
+  sent "aud" with any country and was refused again and again: such a form now comes back on "My price" with
+  her country picked, its currency in the field and one sentence (`createFromStart`). The price the form
+  started with came back on the way back to the first currency: every change of currency now leaves the field
+  empty. The tab's kept draft could hold the old number under the new currency for a moment: the price is
+  kept only while the field is the one of the kept currency. The plan's "day of opening" still said "on for
+  the hosts named below": it says "on for everyone" now, and names the new words for section 21.8b first.
+  Tried for real after these: the three on the real screen in a hidden Chrome, with the switch on.
+- For the lawyer: docs/for-the-lawyer.md, section 137.

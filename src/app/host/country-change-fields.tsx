@@ -39,7 +39,7 @@ export function CountryChangeFields({
         {/* The fee of one of the six countries, and the currency she is paid in, are shown as soon as she picks. */}
         <CountryField name="newCountry" choose={choose} countries={countries} start="" fees={fees} className={className} onPick={setPicked} />
       </label>
-      {price.countries.includes(picked) && <PriceField labels={price.labels} choices={[]} currency={price.currency} price="" limits={price.limits} className={className} />}
+      {price.countries.includes(picked) && <PriceField labels={price.labels} currency={price.currency} price="" limits={price.limits} className={className} sendsMoney={false} />}
     </>
   );
 }

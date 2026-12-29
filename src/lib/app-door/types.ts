@@ -2880,16 +2880,17 @@ export type AppHosting = {
       start: string;
       notes: string[];
       /**
-       * The money of her price (plans/182-a-hosts-own-currency.md, part 4). `currency`: the one her price is in
-       * ("usd" for someone who applies). `choices`: for a host there is, the two words of the bar, her own money
-       * first; empty when she has no choice. `byCountry`: for someone who applies, the same by the country she
-       * picks. `labels`: the field's label by money. `countryFees`: under her country, the note of its own money.
-       * `signs`: the mark inside the field, before the number, by money ("$", "A$"; the founder, 28 December 2026);
-       * absent from a server older than that, and the field has none.
-       * The app sends `priceCurrency` only where it drew the bar. A server from before this sends none of it, and
-       * an app from before it sends no money: her price stays in the money it is in.
+       * The money of her price (plans/182-a-hosts-own-currency.md, part 4). She is never asked for one (the
+       * founder, 28 December 2026). `currency`: the one her price is in ("usd" for someone who applies). `own`:
+       * for someone who applies, the money her price gets by the country she picks; a country that is not in it
+       * is US dollars. `labels`: the field's label by money. `countryFees`: under her country, the note of its own
+       * money. `signs`: the mark inside the field, before the number, by money ("$", "A$"; the founder, 28
+       * December 2026); absent from a server older than that, and the field has none.
+       * The app sends `priceCurrency`, the money its field showed, with the price. A server from before plan 182
+       * sends none of this, and an app from before it sends no money: the price is then in US dollars.
+       * `choices` and `byCountry` fed a bar of two words until 28 December 2026 and are always empty now.
        */
-      money?: { currency: string; choices: AppChoice[]; byCountry: Record<string, AppChoice[]>; labels: Record<string, string>; countryFees: Record<string, string>; signs?: Record<string, string> };
+      money?: { currency: string; choices: AppChoice[]; byCountry: Record<string, AppChoice[]>; own?: Record<string, string>; labels: Record<string, string>; countryFees: Record<string, string>; signs?: Record<string, string> };
     };
   };
   rules: {

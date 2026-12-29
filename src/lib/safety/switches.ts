@@ -69,7 +69,9 @@ export type Switches = {
   sixCountriesOff: boolean;
   /**
    * A price in the host's own money (plans/182-a-hosts-own-currency.md): closed until the founder opens it, also
-   * where no switch has been saved yet. "named": only the hosts in `ownCurrencyHosts` can choose.
+   * where no switch has been saved yet. Since 28 December 2026 it is only ever "off" or "everyone" (the founder:
+   * no choice of a money and no trial with one named host); a "named" still stored is read as "off", and its list
+   * is no longer read for anything.
    */
   ownCurrency: MembershipsSwitch;
   ownCurrencyHosts: string[];
@@ -141,7 +143,8 @@ export async function switches(reader: Pick<typeof db, "select"> = db): Promise<
     // The six countries are open unless the founder closed them: no row yet means open, like the column's own default.
     sixCountriesOff: row?.sixCountriesOff ?? false,
     // A price in the host's own money is closed until the founder opens it: no row yet means off, like the column's own default.
-    ownCurrency: asPosition(row?.ownCurrency),
+    // ("named" could be stored before 28 December 2026: nobody is named for it any more, so it reads as off.)
+    ownCurrency: asPosition(row?.ownCurrency) === "everyone" ? "everyone" : "off",
     ownCurrencyHosts: (row?.ownCurrencyHosts ?? "").split(",").filter(Boolean),
     tipCardFee: row?.tipCardFee ?? false,
     // Posts from YouTube are on unless the founder unticked it: no row yet means "youtube", like the column's own default.
@@ -214,13 +217,13 @@ export async function sixCountriesOpen(reader: Pick<typeof db, "select"> = db): 
 }
 
 /**
- * Can this host choose her own money for her price (plans/182-a-hosts-own-currency.md)? "everyone", or "named"
- * with this host on the list. `hostId` null: someone who applies and has no profile yet, who can only be covered
- * by "everyone". Read in the step that saves her price as well as by the page that draws the choice.
+ * Is a price in a host's own money open (plans/182-a-hosts-own-currency.md)? Only "everyone" opens it: someone who
+ * applies from a country with a money of its own then gets that money for her price, by itself (the founder, 28
+ * December 2026: "do native currency only", no choice and no button). Read in the step that saves her price as
+ * well as by the page that draws the field.
  */
-export async function ownCurrencyOnFor(hostId: string | null, reader: Pick<typeof db, "select"> = db): Promise<boolean> {
-  const { ownCurrency, ownCurrencyHosts } = await switches(reader);
-  return ownCurrency === "everyone" || (ownCurrency === "named" && hostId !== null && ownCurrencyHosts.includes(hostId));
+export async function ownCurrencyOn(reader: Pick<typeof db, "select"> = db): Promise<boolean> {
+  return (await switches(reader)).ownCurrency === "everyone";
 }
 
 /**

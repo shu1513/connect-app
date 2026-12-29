@@ -13,12 +13,10 @@ describe("whether the rough figure is shown (plans/182, part 13): one switch for
     expect(await roughFigureOn()).toBe(false);
   });
 
-  it("is on once another money is open, for named hosts or for everyone, and asks through the reader it was given", async () => {
+  it("is on once another money is open, and asks through the reader it was given", async () => {
     switches.mockResolvedValue({ ownCurrency: "everyone" });
     const reader = { select: vi.fn() };
     expect(await roughFigureOn(reader as never)).toBe(true);
     expect(switches).toHaveBeenLastCalledWith(reader);
-    switches.mockResolvedValue({ ownCurrency: "named" });
-    expect(await roughFigureOn()).toBe(true);
   });
 });

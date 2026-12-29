@@ -1,7 +1,7 @@
 /**
  * Whether the rough "about" figure is shown (plans/182-a-hosts-own-currency.md, part 13). There is one switch for
  * the whole plan: the figure is shown once the founder has opened another money than US dollars at all
- * (`own_currency` is "named" or "everyone", src/lib/safety/switches.ts). While that switch is "off", every price
+ * (`own_currency` is "everyone", src/lib/safety/switches.ts). While that switch is "off", every price
  * stands alone, as it always did, also for a reader abroad.
  */
 import { db } from "@/db";

@@ -6,7 +6,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
-import { applyBody, asksPriceFor, changeBody, countryBody, countryNoteOf, guidedAfter, isHosting, isStripePayoutPage, moneyChoicesOf, moneyKeptOf, moneyStartOf, priceKeptOf, notesFitMoney, priceLabelOf, priceSignOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
+import { applyBody, asksPriceFor, changeBody, countryBody, countryNoteOf, guidedAfter, isHosting, isStripePayoutPage, moneyStartOf, priceInMoney, priceKeptOf, priceLabelOf, priceSignOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { PressLine } from "@/hosting/press-line";
@@ -15,7 +15,6 @@ import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
 import { openOutside, openWebsite } from "@/lib/website";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
-import { TwoWords } from "@/ui/two-words";
 import { APP_NAME } from "../../../../src/lib/home/app-name";
 import { cardRow } from "../../../../src/lib/home/host-card-words";
 import { say } from "../../../../src/lib/home/say";
@@ -108,8 +107,10 @@ export default function HostProfileScreen() {
           setForm((now) => {
             if (!(keep && now)) return startOf(fresh);
             const country = fresh.form.countries.some((one) => one.value === now.country) ? now.country : "";
-            // The money of her price is kept only while the bar still offers it (plans/182, part 4).
-            return { ...now, agreed: false, country, price: priceKeptOf(before, fresh, now.price), priceCurrency: moneyKeptOf(fresh, country, now.priceCurrency) };
+            // The money of her price follows her country, as the server names it now (plans/182, part 4).
+            const priceCurrency = moneyStartOf(fresh, country);
+            // (A host's typing is kept unless a change of country wrote her a new price; someone who applies keeps hers while the money of her country is the same.)
+            return { ...now, agreed: false, country, price: fresh.profile ? priceKeptOf(before, fresh, now.price) : priceInMoney(now.price, now.priceCurrency, priceCurrency), priceCurrency };
           });
         }
         served.current = fresh;
@@ -215,7 +216,6 @@ export default function HostProfileScreen() {
   // Nothing is typed or ticked while a sending is under way: what goes to the server is what is on the screen.
   const change = (part: Partial<ProfileForm>) => (sending ? undefined : setForm((now) => (now ? { ...now, ...part } : now)));
   const labelOf = (choices: AppChoice[], value: string) => choices.find((one) => one.value === value)?.label ?? "";
-  const moneys = form ? moneyChoicesOf(page, form.country) : [];
   const countryNote = form ? countryNoteOf(page, form.country, form.priceCurrency) : null;
   const pressLine = applying ? pressSaid(rules, own.create, agreements) : null;
   const pressLineParts = applying ? pressParts(rules, own.create, agreements) : null;
@@ -415,11 +415,9 @@ export default function HostProfileScreen() {
         {open === "languages" ? rules.languages.map((one) => <Tick key={one.value} label={one.label} checked={form.languages.includes(one.value)} onChange={() => change({ languages: tickLanguage(form.languages, one.value, rules.languagesMost) })} />) : null}
       </Card>
 
-      {/* The money of her price, where she has the choice: one small bar with two words, her own money first (plans/182, part 4). */}
-      {moneys.length > 1 && form.priceCurrency ? <TwoWords choices={moneys.map((one) => [one.value, one.label] as const)} chosen={form.priceCurrency} onChoose={(priceCurrency) => change({ priceCurrency })} /> : null}
+      {/* The money of her price is never asked (the founder, 28 December 2026): the label and the mark in the field name it (plans/182, part 4). */}
       <Field label={priceLabelOf(page, form.priceCurrency)} start={priceSignOf(page, form.priceCurrency)} value={form.price} onChangeText={(price) => change({ price })} editable={!sending} keyboardType="decimal-pad" />
-      {/* What is said of her saved price is not shown while another money is picked: it would be said of the wrong one. */}
-      {applying || !notesFitMoney(page, form.priceCurrency) ? null : rules.price.notes.map((note) => <Words key={note}>{note}</Words>)}
+      {applying ? null : rules.price.notes.map((note) => <Words key={note}>{note}</Words>)}
 
       {applying ? (
         <Card>
@@ -433,8 +431,9 @@ export default function HostProfileScreen() {
                   label={one.label}
                   checked={form.country === one.value}
                   onChange={() => {
-                    // The money of her price follows the country she picks: its own money first.
-                    change({ country: one.value, priceCurrency: moneyStartOf(page, one.value) });
+                    // The money of her price follows the country she picks; a number typed in another money does not stay.
+                    const priceCurrency = moneyStartOf(page, one.value);
+                    change({ country: one.value, priceCurrency, price: priceInMoney(form.price, form.priceCurrency, priceCurrency) });
                     setOpen(null);
                   }}
                 />

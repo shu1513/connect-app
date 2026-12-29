@@ -7,9 +7,13 @@ import { viewerLanguage } from "@/lib/language";
 import { readShown } from "@/legal/accept";
 import { withNotice } from "@/lib/notice";
 import { priceCents } from "@/lib/profiles/hosting-steps";
+import { isHostCountry } from "@/lib/profiles/countries";
+import { HOST_PROFILE_REFUSALS } from "@/lib/profiles/host-profile-refusals";
+import { newHostCurrencies } from "@/lib/profiles/price-currency";
 import { createHostProfile, firstPartProblem, handleStand, type HandleStand, isHost, ProfileError, updateHostProfile, wordsProblem } from "@/lib/profiles/profiles";
 import { nextStartScreen, startAddress, type StartScreen } from "@/lib/profiles/start-screens";
 import { startStandOf } from "@/lib/profiles/start-stand";
+import { sixCountriesOpen } from "@/lib/safety/switches";
 import { getUser, requireActiveUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
@@ -81,6 +85,16 @@ export async function createFromStart(formData: FormData) {
   const user = await stepUser(formData);
   const language = await viewerLanguage();
   const first = { handle: typed(formData.get("handle")), displayName: typed(formData.get("displayName")), about: typed(formData.get("about")), languages: formData.getAll("languages").map(typed) };
+  // The money the price field showed must be the money of the country she picked. The page's script sees to that
+  // while she picks. Without scripts the field cannot follow the list of countries, and neither can a page that
+  // was open while the founder switched a host's own currency on or off: she comes back to "My price" with her
+  // country picked, its money in the field, and the field empty, and types her price in it (CodeRabbit's review:
+  // otherwise such a browser is refused again and again). A country that is not on the list is refused below.
+  const country = typed(formData.get("country"));
+  if (formData.has("priceCurrency") && isHostCountry(country, await sixCountriesOpen())) {
+    const its = (await newHostCurrencies([{ code: country }]))[country] ?? "usd";
+    if (typed(formData.get("priceCurrency")) !== its) redirect(withNotice(`${startAddress("price")}&country=${country}`, refusalSaid(new ProfileError(HOST_PROFILE_REFUSALS.priceCurrencyOfCountry), language)));
+  }
   try {
     await createHostProfile(user.id, {
       handle: typed(formData.get("handle")),

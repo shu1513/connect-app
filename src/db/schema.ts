@@ -845,12 +845,14 @@ export const siteSwitches = pgTable("site_switches", {
    */
   sixCountriesOff: boolean("six_countries_off").notNull().default(false),
   /**
-   * A price in the host's own money (plans/182-a-hosts-own-currency.md): "off", "named" (open for the hosts in
-   * ownCurrencyHosts only) or "everyone". Born "off": no host can choose another money than US dollars until the
-   * founder opens it. Closing it again takes no host's money away: a price already in her own money stays.
+   * A price in the host's own money (plans/182-a-hosts-own-currency.md): "off" or "everyone". Born "off": every
+   * new host's price is in US dollars until the founder opens it; from then on someone who applies from a country
+   * with a money of its own gets that money, by itself (nobody chooses: the founder, 28 December 2026). Closing it
+   * again takes no host's money away: a price already in her own money stays. ("named", with the list below, is
+   * from before that day and is read as "off".)
    */
   ownCurrency: text("own_currency").notNull().default("off"),
-  /** The account IDs of the hosts the founder named for it, separated by commas. Only read when ownCurrency is "named". */
+  /** Not read any more (28 December 2026): the hosts the founder could name for it until then. The column stays. */
   ownCurrencyHosts: text("own_currency_hosts").notNull().default(""),
   /**
    * A tip in US dollars at the exact payment processing fee of the card that pays it (plans/182, decision 12).
