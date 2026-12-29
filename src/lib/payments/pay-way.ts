@@ -47,6 +47,31 @@ const HOST_WAY: Record<string, { name: string; homeBps: number; otherBps: number
   JP: { name: "Japan", homeBps: 560, otherBps: 560, fixedCents: 0 },
   NZ: { name: "New Zealand", homeBps: 465, otherBps: 550, fixedCents: 16 },
   SG: { name: "Singapore", homeBps: 540, otherBps: 590, fixedCents: 39 },
+  // The other 26 countries (plans/188-every-host-countrys-own-currency.md): since 28 December 2026 every host outside
+  // the United States is paid in her own name, because only such a charge can be in her own money. A US-dollar
+  // payment for one of them is rare (her price is in her country's money while the founder's switch is open): it
+  // carries Stripe's price there from its pages of that day, 2% for the exchange, and the fixed amount in US cents
+  // at the European Central Bank's rates of that day, rounded up.
+  ...Object.fromEntries(
+    (
+      [
+        ["AT", "Austria"], ["BE", "Belgium"], ["BG", "Bulgaria"], ["HR", "Croatia"], ["CY", "Cyprus"], ["EE", "Estonia"], ["FI", "Finland"],
+        ["FR", "France"], ["DE", "Germany"], ["GR", "Greece"], ["IE", "Ireland"], ["IT", "Italy"], ["LV", "Latvia"], ["LT", "Lithuania"],
+        ["LU", "Luxembourg"], ["MT", "Malta"], ["NL", "the Netherlands"], ["PT", "Portugal"], ["SK", "Slovakia"], ["SI", "Slovenia"], ["ES", "Spain"],
+      ] as const
+    ).map(([code, name]) => [code, { name, homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 27 }]),
+  ),
+  CZ: { name: "Czechia", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 29 },
+  DK: { name: "Denmark", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 26 },
+  HU: { name: "Hungary", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 25 },
+  RO: { name: "Romania", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 20 },
+  SE: { name: "Sweden", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 18 },
+  LI: { name: "Liechtenstein", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 35 },
+  PL: { name: "Poland", homeBps: 350, nearBps: 450, otherBps: 525, fixedCents: 24 },
+  NO: { name: "Norway", homeBps: 440, otherBps: 525, fixedCents: 21 },
+  CH: { name: "Switzerland", homeBps: 490, otherBps: 525, fixedCents: 35 },
+  GB: { name: "the United Kingdom", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 26 },
+  CA: { name: "Canada", homeBps: 490, otherBps: 570, fixedCents: 21 },
 };
 
 /**
@@ -59,6 +84,34 @@ const HOST_WAY: Record<string, { name: string; homeBps: number; otherBps: number
  */
 const OWN_MONEY: Record<string, { currency: PriceCurrency; homeBps: number; otherBps: number; nearBps?: number; fixedCents: number }> = {
   AU: { currency: "aud", homeBps: 165, otherBps: 350, fixedCents: 30 },
+  // Every other host country but Japan (plans/188-every-host-countrys-own-currency.md): Stripe's price there from
+  // its page "stripe.com/en-<country>/payments/pricing", read on 28 December 2026, and seen to the smallest unit in
+  // its test mode that day, with a card from the country, from Germany, from the UK and from the United States.
+  // Which cards are "from home" and which are "near" is `cardFrom` below. (A "premium" card costs Stripe's 2.8% in
+  // Europe and the UK, not 1.5%; nobody can tell before the charge, so the standard price is written here and
+  // Connect carries the rest: the plan, "Open points for the founder". The yen is counted whole and waits for its
+  // own part.)
+  ...Object.fromEntries(
+    ["AT", "BE", "BG", "HR", "CY", "EE", "FI", "FR", "DE", "GR", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PT", "SK", "SI", "ES"].map((code) => [
+      code,
+      { currency: "eur" as const, homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 25 },
+    ]),
+  ),
+  CZ: { currency: "czk", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 650 },
+  DK: { currency: "dkk", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 180 },
+  HU: { currency: "huf", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 8_500 },
+  RO: { currency: "ron", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 100 },
+  SE: { currency: "sek", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 180 },
+  LI: { currency: "chf", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 30 },
+  PL: { currency: "pln", homeBps: 150, nearBps: 250, otherBps: 325, fixedCents: 100 },
+  NO: { currency: "nok", homeBps: 240, otherBps: 325, fixedCents: 200 },
+  CH: { currency: "chf", homeBps: 290, otherBps: 325, fixedCents: 30 },
+  GB: { currency: "gbp", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 20 },
+  GI: { currency: "gbp", homeBps: 150, nearBps: 250, otherBps: 315, fixedCents: 20 },
+  CA: { currency: "cad", homeBps: 290, otherBps: 370, fixedCents: 30 },
+  HK: { currency: "hkd", homeBps: 340, otherBps: 390, fixedCents: 235 },
+  NZ: { currency: "nzd", homeBps: 265, otherBps: 350, fixedCents: 30 },
+  SG: { currency: "sgd", homeBps: 340, otherBps: 390, fixedCents: 50 },
 };
 
 /** The money, other than US dollars, that a host in this country may price in: her country's own. Null where there is none yet. */
@@ -125,6 +178,37 @@ export const HOST_WAY_COUNTRIES: readonly string[] = Object.keys(HOST_WAY);
 const EEA = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO"]);
 
 /**
+ * Where a card is from, as Stripe's price list of the host's country sees it (plans/188; its pages of 28 December
+ * 2026, and its test mode that day):
+ *
+ * - For a host in the European Economic Area every card of the Area is a card "from home" (Stripe's "European
+ *   Economic Area cards": Marie in Belgium pays the same for a German card as for a Belgian one), and a UK card is
+ *   "near" (2.5%). Norway has no price of its own for a UK card: there it is a card from elsewhere.
+ * - For a host in the United Kingdom or Gibraltar only a card of her own country is "from home", and a card of the
+ *   Area is "near" (2.5%).
+ * - Everywhere else (Switzerland, Canada, Australia, …) only a card of her own country is "from home", and no card
+ *   is "near": a German card costs a Swiss host what any card from abroad costs (seen in the trial).
+ *
+ * "near" only matters where the payment was written with a price for it (`feeNearCardBps`).
+ */
+export function cardFrom(hostCountry: string, cardCountry: string): "home" | "near" | "elsewhere" {
+  if (cardCountry === hostCountry) return "home";
+  if (EEA.has(hostCountry)) return EEA.has(cardCountry) ? "home" : cardCountry === "GB" ? "near" : "elsewhere";
+  if (hostCountry === "GB" || hostCountry === "GI") return EEA.has(cardCountry) ? "near" : "elsewhere";
+  return "elsewhere";
+}
+
+/** Whose cards are "from home" for a host in this country, in English words for a sentence: the country, or the whole Area. */
+export function homeCardsName(hostCountry: string): string {
+  return EEA.has(hostCountry) ? "the European Economic Area" : (HOST_WAY[hostCountry]?.name ?? hostCountry);
+}
+
+/** Whose cards are "near" for a host in this country, in English words for a sentence. */
+export function nearCardsName(hostCountry: string): string {
+  return EEA.has(hostCountry) ? "the United Kingdom" : "the European Economic Area";
+}
+
+/**
  * What the card payment of a tip costs for a host in this country (plans/78-six-more-host-countries/04-tips.md):
  * Stripe's part with a card from another country, since that is what most customers of these hosts pay with, and
  * nothing of Connect's own. With a card from the host's own country Stripe's part is smaller, and Connect keeps the
@@ -163,7 +247,11 @@ export function exactTipTermsFor(hostCountry: string, currency: PriceCurrency = 
  */
 const US_CARD = { homeBps: 290, otherBps: 440, fixedCents: 30 };
 
-/** Which way a host in this country is paid. Every country that is not one of the six: Connect's way. */
+/**
+ * Which way a host in this country is paid. Since 28 December 2026 (plans/188) the host's way for every country
+ * outside the United States: only a charge in her own name can be in her own money. Connect's way for the United
+ * States (and for a country the app has no fee list for).
+ */
 export function payWayOf(country: string): PayWay {
   return Object.hasOwn(HOST_WAY, country) ? "host" : "connect";
 }
@@ -247,8 +335,10 @@ export function homeCardCountryName(terms: Pick<PaymentTerms, "sellerCountry">):
  */
 export function feeTermsOnCard(payment: PaymentTerms & { cardCountry: string | null; /** The money of the payment. Asked of everyone: left out, a card of unknown country would silently get the cheaper rate. */ currency: string }): { terms: FeeTerms; foreignCard: boolean; nearCard: boolean } {
   const ownMoney = payment.sellerCountry !== null && payment.currency !== "usd";
-  const foreignCard = payment.cardCountry === null ? ownMoney : payment.cardCountry !== homeCardCountry(payment);
-  const nearCard = foreignCard && payment.feeNearCardBps !== null && EEA.has(payment.cardCountry!);
+  const from = payment.cardCountry === null ? (ownMoney ? "elsewhere" : "home") : payment.sellerCountry === null ? (payment.cardCountry === "US" ? "home" : "elsewhere") : cardFrom(payment.sellerCountry, payment.cardCountry);
+  const foreignCard = from !== "home";
+  // (A "near" card on a payment written without a price for it is a card from elsewhere.)
+  const nearCard = from === "near" && payment.feeNearCardBps !== null;
   return { terms: { percentBps: payment.feePercentBps, fixedCents: payment.feeFixedCents, foreignCardBps: nearCard ? payment.feeNearCardBps! : payment.feeForeignCardBps }, foreignCard, nearCard };
 }
 
