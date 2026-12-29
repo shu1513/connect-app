@@ -135,9 +135,9 @@ export async function endCallNow(input: Press): Promise<EndOutcome> {
     // person who is in the room with someone must never be told "nothing to end" on a guess.
     const other = input.by === input.call.hostId ? input.call.customerId : input.call.hostId;
     const there = (await peopleInRoom(input.call.roomName)).includes(other);
-    // In the room: ended, at the moment that is known (not at the first look's, which may lie before they came in).
-    // Not in the room: the record is read once more, for a message that arrived meanwhile.
-    pressed = await press(there ? { ...input, now: new Date(Math.max(input.now.getTime(), Date.now())), otherWasIn: true } : input);
+    // In the room: ended. Not in the room: the record is read once more, for a message that arrived meanwhile.
+    // Either way by the clock of this second look, not the first one's, which may lie before they came in.
+    pressed = await press({ ...input, now: new Date(Math.max(input.now.getTime(), Date.now())), otherWasIn: there });
     if (pressed.state === "alone") return { state: "alone", closed: false };
   }
   if (pressed.state === "not_open_yet") return { ...pressed, closed: true };

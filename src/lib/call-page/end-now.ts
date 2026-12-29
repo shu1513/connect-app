@@ -30,7 +30,7 @@ export async function endNowResponse(callId: string): Promise<Response> {
   // A call that has not opened yet cannot be ended this way (it can be cancelled). One that is already
   // over needs no ending: the person goes on to the three choices as usual.
   if (outcome.state === "not_open_yet") return Response.json({ error: words(language, "ended-refusals").notStarted }, { status: 409 });
-  // The other person has never been in the room: nothing was ended, and the room stays open for them
+  // The other person is not in the call: nothing was ended, and the room stays open for them
   // (src/lib/safety/calls.ts). The screen is back at "Join call", as after "Step out".
   if (outcome.state === "alone") return Response.json({ ok: true, ended: "nobody", closed: false });
   // Who really ended it, from what is written on the call: this person, the other one a moment earlier, or nobody

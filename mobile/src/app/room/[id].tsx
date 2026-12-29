@@ -526,7 +526,7 @@ function OneRoom({ id }: { id: string }) {
     const answer = await ask<AppEnded>(`${path}/end-now`, { body: {} });
     endingNow.current = false;
     if (answer.ok && isEnded(answer.data) && !answer.data.ended) {
-      // The other person has never been in the room: nothing was ended. Out of the room, as after "Step out".
+      // The other person is not in the call: nothing was ended. Out of the room, as after "Step out".
       setEnding("no");
       setLeft(true);
     } else if (answer.ok && isEnded(answer.data)) {

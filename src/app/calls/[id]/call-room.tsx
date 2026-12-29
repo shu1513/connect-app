@@ -332,7 +332,7 @@ export function CallRoom(props: Props) {
     const ended: string | null = await fetch(`/api/calls/${props.callId}/end-now`, { method: "POST" })
       .then(async (r) => (r.ok ? String((await r.json()).ended) : null))
       .catch(() => null);
-    // The other person has never been in the room: nothing was ended (src/lib/safety/calls.ts). This person is out
+    // The other person is not in the call: nothing was ended (src/lib/safety/calls.ts). This person is out
     // of the room, as after "Step out", and the screen is back at "Join call".
     if (ended === "nobody") setEnding("no");
     // On to what comes after a call (`after`): the stars, and "Report" and "Block" (plans/153-after-a-call-less-to-read.md).

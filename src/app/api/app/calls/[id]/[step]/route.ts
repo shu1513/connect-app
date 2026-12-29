@@ -308,7 +308,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/calls/[
       // A call that has not opened yet cannot be ended this way (it can be cancelled). One that is already over
       // needs no ending: the person goes on to the three choices as usual.
       if (outcome.state === "not_open_yet") return refuse("not_valid", words(asked.language, "ended-refusals").notStarted, undefined, asked.language);
-      // The other person has never been in the room: nothing was ended, and the room stays open for them
+      // The other person is not in the call: nothing was ended, and the room stays open for them
       // (src/lib/safety/calls.ts). The app is back at "Join call", as after "Step out".
       if (outcome.state === "alone") return answer({ ended: false } satisfies AppEnded);
       // A call that was over already, with its room not confirmed closed: nothing was pressed and nothing is known.

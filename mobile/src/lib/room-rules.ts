@@ -106,7 +106,7 @@ export function isMoreTimeAnswered(data: unknown): data is AppMoreTimeAnswered {
 }
 
 export function isEnded(data: unknown): data is AppEnded {
-  // (`ended: false`: nothing was ended, because the other person has never been in the room.)
+  // (`ended: false`: nothing was ended, because the other person is not in the call.)
   return isThing(data) && (data.ended === false || (data.ended === true && typeof data.closed === "boolean"));
 }
 

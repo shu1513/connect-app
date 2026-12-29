@@ -27720,4 +27720,8 @@ not enter, the record said he was there and she was not, and he paid nothing.
   now, for both."; his press takes both to the page after the call. (No attendance messages reach a local
   computer, so this ran on the second look at the video service.)
 - **Not tried on a phone.** The phone apps' part is checked by their type check and tests only.
+- **CodeRabbit was at its limit** ("Review limit reached", pull request 771), so I read the whole change myself,
+  line by line. One point: when the video service says the other person is not in the room, the record was read
+  again by the first look's clock, which cannot see a message that came after it; now by the second look's. After
+  it: `missed-calls-check`, `end-now-check`, `app-room-check` and `safety-check` again, none failing; all unit tests.
 - **For the lawyer:** point 142 of `docs/for-the-lawyer.md`.

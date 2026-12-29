@@ -94,7 +94,7 @@ describe("where a call stands, and the end of a call", () => {
     expect(isEnded({ ended: true, closed: true })).toBe(true);
     expect(isEnded({ ended: true, closed: false })).toBe(true);
     expect(isEnded({ ended: true })).toBe(false);
-    // Nothing was ended: the other person has never been in the room.
+    // Nothing was ended: the other person is not in the call.
     expect(isEnded({ ended: false })).toBe(true);
     expect(isEnded({ ended: "yes", closed: true })).toBe(false);
     expect(isEnded({})).toBe(false);
