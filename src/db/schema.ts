@@ -405,6 +405,12 @@ export const hostProfiles = pgTable("host_profiles", {
   topPricePer15Cents: integer("top_price_per_15_cents"),
   /** The host's own switch. Hidden profiles cannot be found; booked calls still happen. */
   hidden: boolean("hidden").notNull().default(false),
+  /**
+   * Her own choice "Unlisted" (plans/188-unlisted-page.md): her page opens for anyone who has its address, exactly
+   * as a public one, but she is in no search, no suggestion and no list for search engines. It only says something
+   * while `hidden` is false; the two are written together, by `setPageVisibility` alone.
+   */
+  unlisted: boolean("unlisted").notNull().default(false),
   /** The founder's decision: pending, approved, declined or suspended. The host cannot change it. */
   status: text("status").notNull().default("pending"),
   decidedBy: text("decided_by").references(() => user.id),
