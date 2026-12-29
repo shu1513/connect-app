@@ -50,7 +50,7 @@ import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { photoPartSaid } from "@/lib/profiles/photo-said";
 import { HOST_LANGUAGES, languageNames, MAX_LANGUAGES } from "@/lib/profiles/languages";
-import { ABOUT_MAX, countsForLive, freeHandleFor, isShownToOthers, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
+import { ABOUT_MAX, countsForLive, freeHandleFor, isShownToOthers, NAME_MAX, NAME_MIN, pageVisibilityOf, sellerKindOf } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { youtubeSignInOn } from "@/lib/profiles/youtube";
@@ -233,6 +233,9 @@ export async function hostingFor(
           about: profile.about,
           languages: profile.languages,
           languageNames: languageNames(profile.languages),
+          // The three ways her page can stand, for the apps: the line, "Change", the three choices and "Save" (plans/188-unlisted-page.md).
+          visibility: { label: mine.said.visLabel, stands: mine.visibilityStands(pageVisibilityOf(profile)), change: mine.said.visChange, chosen: pageVisibilityOf(profile), choices: mine.visibilityChoices.map((one) => ({ value: one.value, label: one.label, line: one.line })), save: mine.said.visSave },
+          // (For an installed copy from before that bar: its one button.)
           hidden: profile.hidden,
           hide: profile.hidden ? mine.said.stopHiding : mine.said.hide,
         }

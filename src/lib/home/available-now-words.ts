@@ -11,7 +11,7 @@
  *  - "My notes with Sam" (the area "person");
  *  - "15 minutes, free" after a name the apps draw themselves, "Declined. The customer has been told." and
  *    "Rating: New": the words of the list "Requests for calls" (the area "host-requests");
- *  - "Stop hiding my profile", the Hosting page's button, inside the hidden-page sentence (the area "host-profile");
+ *  - "Public", the Hosting page's word that shows her page again, inside the hidden-page sentence (the area "host-profile");
  *  - the comma between the names of the people asking (the area "lists");
  *  - the line for a host who has not passed the identity check (the area "id-check").
  * Nor what switching it on means for her pay, which she agrees to by sliding it on: an area of its own
@@ -60,8 +60,8 @@ export const AVAILABLE_NOW_WORDS = {
   /** She is paused for missed calls (plans/99-host-misses-calls.md): the box on her home page says why and how to start again. */
   notTakingCalls: "You are not taking calls at the moment, so you cannot be available now.",
   notApproved: "To be available now, your profile must be approved and your calendar set up (at least one call length and some hours).",
-  /** She has hidden her page herself (plans/88-available-now-on-home.md). `{button}`: the Hosting page's own button, as it reads there. */
-  pageHidden: 'Your page is hidden, so nobody can ask you for a call. To be available now, press "{button}" on the Hosting page.',
+  /** She has hidden her page herself (plans/88-available-now-on-home.md). `{button}`: the Hosting page's own word "Public", as it reads there. */
+  pageHidden: 'Your page is hidden, so nobody can ask you for a call. To be available now, choose "{button}" on the Hosting page.',
   noPayoutWebsite: "Finish your payout setup on the Hosting page first.",
   noPayoutApp: "Finish your payout setup before you can be available now.",
 
@@ -141,12 +141,13 @@ export function cannotSaid(words: Pick<AvailableNowWords, "notTakingCalls" | "no
 }
 
 /**
- * The name of the Hosting page's button "Stop hiding my profile" (the area "host-profile") where it stands INSIDE the
+ * The Hosting page's word "Public", which shows her page again (the area "host-profile"; until 28 December 2026 the
+ * button "Stop hiding my profile", plans/188-unlisted-page.md), where it stands INSIDE the
  * hidden-page sentence: it follows that sentence, so it stays English while the sentence still waits for its
  * translation. `profile`: that page's words as they read to this reader.
  */
-export const stopHidingInside = (words: Pick<AvailableNowWords, "pageHidden">, profile: Pick<typeof HOST_PROFILE_WORDS, "stopHiding">, language: string): string =>
-  sentenceLanguage(words.pageHidden, AVAILABLE_NOW_WORDS.pageHidden, language as Language) === language ? profile.stopHiding : HOST_PROFILE_WORDS.stopHiding;
+export const stopHidingInside = (words: Pick<AvailableNowWords, "pageHidden">, profile: Pick<typeof HOST_PROFILE_WORDS, "visPublic">, language: string): string =>
+  sentenceLanguage(words.pageHidden, AVAILABLE_NOW_WORDS.pageHidden, language as Language) === language ? profile.visPublic : HOST_PROFILE_WORDS.visPublic;
 
 /**
  * "Sam, Priya, Leo": the names of the people asking, in a row, for the line a screen reader hears. Only the comma

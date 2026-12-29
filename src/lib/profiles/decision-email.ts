@@ -28,7 +28,7 @@ const reasonSaid = (said: ProfileEmailSaid, reason: string): string => pauseReas
 
 export function profileDecisionEmail(
   decision: "approved" | "declined" | "suspended",
-  host: { name: string; handle: string; hidden?: boolean },
+  host: { name: string; handle: string; hidden?: boolean; unlisted?: boolean },
   url: string,
   /** Why the page was declined or suspended: the rule and the facts (plans/46, decision 11). The Host Agreement promises it (17.4). */
   reason: string | null = null,
@@ -42,7 +42,7 @@ export function profileDecisionEmail(
   const written = {
     approved: {
       subject: own.approvedSubject,
-      lines: [host.hidden ? own.approvedHidden : say(own.approvedPublic, { url: `${url}/@${host.handle}` }, language), "", own.approvedNext, hosting],
+      lines: [host.hidden ? own.approvedHidden : say(host.unlisted ? own.approvedUnlisted : own.approvedPublic, { url: `${url}/@${host.handle}` }, language), "", own.approvedNext, hosting],
     },
     declined: { subject: terms.declinedSubject, lines: [terms.declined, ...why, "", mistake] },
     suspended: { subject: terms.suspendedSubject, lines: [terms.suspended, ...why, "", mistake] },

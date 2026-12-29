@@ -232,7 +232,7 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
                   @{host.handle}
                 </Link>{" "}
                 · <span data-person-host-status>{PROFILE_WORDS[host.status] ?? host.status}</span>
-                {host.hidden ? " · hidden by the host" : ""} · {hostCountryName(host.country)}
+                {host.hidden ? " · hidden by the host" : host.unlisted ? " · unlisted by the host" : ""} · {hostCountryName(host.country)}
               </p>
               <p className="mt-1 opacity-80">
                 ID check: {host.identity.passed ? "passed" : "not done"} · Last active: {host.lastActiveAt ? <LocalTime iso={host.lastActiveAt.toISOString()} /> : "not recorded"} · Not collected:{" "}

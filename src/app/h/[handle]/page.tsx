@@ -116,6 +116,9 @@ export async function generateMetadata(props: PageProps<"/h/[handle]">): Promise
     // The invitation stands alone, with no site name after it (the founder, 23 December 2026); her name alone gets the site's name as every page does.
     title: asked ? { absolute: foundTitle(profile, true) } : foundTitle(profile, false),
     description: foundLine(profile, asked),
+    // An unlisted page keeps its card for a chat app (she sends her link herself) and tells a search engine not to
+    // list it (plans/188-unlisted-page.md).
+    ...(profile.listed ? {} : { robots: { index: false, follow: false } }),
     // The page opens under many addresses (a chosen length, a chosen time); this one is the page (rule 13).
     alternates: { canonical: address },
     openGraph: { title, description, url: address, siteName: APP_NAME, type: "website", images: [{ url: picture, ...PREVIEW_SIZE, alt: `${title}. ${description}` }] },
@@ -181,7 +184,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // The facts for machines (plans/165, rule 11), only on a page that is open to everyone. The lengths are in them
   // exactly when the title invites to book.
   const askedOf = profile.openToAll ? await loadAsked(profile.userId) : null;
-  const facts = profile.openToAll
+  // (Not for an unlisted page: it is no search engine's to read, plans/188-unlisted-page.md.)
+  const facts = profile.listed
     ? factsText(foundFacts(profile, { address: hostPageAddress(profile.handle), photo: profile.photoId ? `${siteAddress()}/host-photos/${profile.photoId}` : null, asked: askedOf }))
     : null;
   const canMessage = viewer ? await mayMessageHost(viewer.id, profile.userId) : false;

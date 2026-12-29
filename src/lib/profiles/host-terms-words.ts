@@ -51,6 +51,10 @@ export const HOST_TERMS = {
     both: {
       title: "Two things we need from you",
     },
+    /** Both, and the Identity Check Notice in effect as well: the title counts all three. */
+    three: {
+      title: "Three things we need from you",
+    },
     newVersion: {
       title: "The Host Agreement has a new version",
       text: "Please read the new version and accept it below. Your answer about how you offer calls is kept; you can change it here.",
@@ -64,9 +68,9 @@ export const HOST_TERMS = {
       title: "The Identity Check Notice has a new version",
       text: "It says that our team may look at your ID picture at Stripe when a customer reports that someone else took one of your calls. Please read the new version and accept it below. Your answer about how you offer calls is kept; you can change it here.",
     },
-    /** Said after one of the first three texts, when the notice is owed as well. */
-    noticeToo:
-      "The Identity Check Notice has a new version too. It says that our team may look at your ID picture at Stripe when a customer reports that someone else took one of your calls. You accept both together below.",
+    // (No sentence about the notice when it is owed beside something else, the founder, 28 December 2026: the line
+    // by the button names both documents, each a link. What the notice changed is said in the notice itself, and in
+    // the box of a host who owes the notice alone. docs/for-the-lawyer.md, point 140.)
   },
 } as const;
 
@@ -79,15 +83,18 @@ export type HostTerms = typeof HOST_TERMS;
  * as the one thing missing if not.
  *
  * `notice`: she passed the identity check under an earlier Identity Check Notice, and accepts the one in effect
- * with the same button (plans/62-stand-in-hosts.md, decision 19). "only": nothing else is owed. The text can be
- * empty (the box that asks for both): whoever draws the box then draws no line for it.
+ * with the same button (plans/62-stand-in-hosts.md, decision 19). "only": nothing else is owed. "also": the title
+ * counts the notice as one more thing, and no sentence is added for it. The text can be empty (the box that asks
+ * for both): whoever draws the box then draws no line for it.
  */
 export function hostBoxSaid(owed: { agreementOnly: boolean; acceptedBefore: boolean; notice?: "also" | "only" }, terms: HostTerms, app: string, language: string): { title: string; text: string } {
   const { box } = terms;
   if (owed.notice === "only") return box.notice;
   // The box that asks for both says nothing under its title; the other boxes have a text.
   const words = !owed.agreementOnly ? { title: box.both.title, text: "" } : owed.acceptedBefore ? box.newVersion : { title: box.one.title, text: say(box.one.text, { app }, language) };
-  return owed.notice === "also" ? { title: words.title, text: words.text === "" ? box.noticeToo : `${words.text} ${box.noticeToo}` } : words;
+  if (owed.notice !== "also") return words;
+  // The notice as well: one more thing in a title that counts ("Two things" becomes "Three", "One thing" becomes "Two").
+  return { title: !owed.agreementOnly ? box.three.title : owed.acceptedBefore ? words.title : box.both.title, text: words.text };
 }
 
 /**

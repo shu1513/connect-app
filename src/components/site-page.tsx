@@ -199,7 +199,7 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
               slide.locked === "id" ? (
                 <HostIdNeeded stand={slide.idStand} line="toUse" next="/" />
               ) : slide.locked === "words" ? (
-                // The name of the Hosting page's button is that page's (the area "host-profile"), in the language the sentence around it reads in.
+                // The Hosting page's word "Public" is that page's (the area "host-profile"), in the language the sentence around it reads in.
                 <p>{cannotSaid(now.now, slide.why, "website", language, stopHidingInside(now.now, words(language, "host-profile"), language))}</p>
               ) : undefined
             }

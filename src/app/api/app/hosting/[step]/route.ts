@@ -10,7 +10,7 @@ import { moveLinkFor } from "@/lib/app-door/payouts";
 import { PayoutSetupError } from "@/lib/payments/hosts";
 import { countryRefusalSaid, countrySaidIn } from "@/lib/profiles/country-said";
 import { cancelMove, changeCountryFor } from "@/lib/profiles/move";
-import { answerHostBox, createHostProfile, handleStand, ProfileError, setProfileHidden, updateHostProfile } from "@/lib/profiles/profiles";
+import { answerHostBox, createHostProfile, handleStand, isPageVisibility, ProfileError, setPageVisibility, setProfileHidden, updateHostProfile } from "@/lib/profiles/profiles";
 import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
 import { takingAgainSaid } from "@/lib/missed-calls/pause-words";
 import { words } from "@/words/areas";
@@ -23,7 +23,8 @@ import { words } from "@/words/areas";
  *   POST /api/app/hosting/profile        a change to the profile
  *   POST /api/app/hosting/address        { handle }: "Free" or "Taken" for the address a new host is typing; writes nothing
  *   POST /api/app/hosting/box            a host who still owed the agreement or "business or private"
- *   POST /api/app/hosting/hidden         { hidden: true | false }
+ *   POST /api/app/hosting/visibility     { to: "public" | "unlisted" | "hidden" } (plans/188-unlisted-page.md)
+ *   POST /api/app/hosting/hidden         { hidden: true | false }: an installed copy from before "Unlisted"; false is "public"
  *   POST /api/app/hosting/cancel-rule    { minutes }
  *   POST /api/app/hosting/verified-only  { on: true | false }
  *   POST /api/app/hosting/country        { country }: at once while nothing has happened with money; a move after that (plans/83)
@@ -75,6 +76,13 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
     if (step === "box") {
       await answerHostBox(me.id, { sellerKind: typeof sent.sellerKind === "string" ? sent.sellerKind : "", agreements: sent.agreed === true ? shownFrom(sent.agreements) : null });
       return done(words(asked.language, "hosting").boxSaved);
+    }
+    if (step === "visibility") {
+      if (!isPageVisibility(sent.to)) return mineRefused(refusals.somethingMissing);
+      // Only a profile has a page to choose it for: without one the step would change nothing and say that it did.
+      if (!(await hasProfile(me.id))) return noProfile();
+      await setPageVisibility(me.id, sent.to);
+      return done(mine.visibilityNow(sent.to));
     }
     if (step === "hidden") {
       if (typeof sent.hidden !== "boolean") return mineRefused(refusals.somethingMissing);
