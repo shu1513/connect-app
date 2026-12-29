@@ -234,7 +234,7 @@ export async function hostingFor(
           languages: profile.languages,
           languageNames: languageNames(profile.languages),
           // The three ways her page can stand, for the apps' small bar (plans/188-unlisted-page.md).
-          visibility: { label: mine.said.visLabel, chosen: pageVisibilityOf(profile), choices: mine.visibilityChoices.map((one) => ({ value: one.value, label: one.label })) },
+          visibility: { label: mine.said.visLabel, stands: mine.visibilityStands(pageVisibilityOf(profile)), change: mine.said.visChange, chosen: pageVisibilityOf(profile), choices: mine.visibilityChoices.map((one) => ({ value: one.value, label: one.label, line: one.line })), save: mine.said.visSave },
           // (For an installed copy from before that bar: its one button.)
           hidden: profile.hidden,
           hide: profile.hidden ? mine.said.stopHiding : mine.said.hide,

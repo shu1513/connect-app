@@ -38,12 +38,14 @@ export function hostProfileLines(said: typeof HOST_PROFILE_WORDS, terms: typeof 
     /** Where a profile stands. For a public page its address follows the sentence. */
     stands: (profile: { status: string; hidden: boolean; unlisted?: boolean }): string =>
       profile.status === "pending" ? said.pending : profile.status === "declined" ? said.declined : profile.status === "suspended" ? said.suspended : profile.hidden ? said.approvedHidden : profile.unlisted ? said.approvedUnlisted : said.approvedPublic,
-    /** The bar of the three ways her page can stand (plans/188-unlisted-page.md): each with its word, in this order. */
+    /** The three ways her page can stand (plans/188-unlisted-page.md): each with its word and its one line, in this order. */
     visibilityChoices: [
-      { value: "public", label: said.visPublic },
-      { value: "unlisted", label: said.visUnlisted },
-      { value: "hidden", label: said.visHidden },
+      { value: "public", label: said.visPublic, line: said.visPublicLine },
+      { value: "unlisted", label: said.visUnlisted, line: said.visUnlistedLine },
+      { value: "hidden", label: said.visHidden, line: said.visHiddenLine },
     ] as const,
+    /** How her page stands now, in one line: "My page: Public". */
+    visibilityStands: (now: "public" | "unlisted" | "hidden"): string => say(said.visStands, { state: now === "hidden" ? said.visHidden : now === "unlisted" ? said.visUnlisted : said.visPublic }, language),
     /** What choosing one of the three answers with. */
     visibilityNow: (to: "public" | "unlisted" | "hidden"): string => (to === "hidden" ? said.nowHidden : to === "unlisted" ? said.nowUnlisted : said.nowPublic),
     /** What a person on staff typed when a profile was declined or suspended, as they typed it. */

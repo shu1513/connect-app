@@ -97,13 +97,26 @@ export const HOST_PROFILE_WORDS = {
   rowAnyone: "Anyone",
   rowConfirmed: "ID confirmed only",
 
-  // The three ways her page can stand, as one small bar of three words (plans/188-unlisted-page.md). "Unlisted" is
-  // the founder's word (28 December 2026): her page opens with its address, and she is in no search.
-  /** Before the bar. */
+  // The three ways her page can stand (plans/188-unlisted-page.md). "Unlisted" is the founder's word (28 December
+  // 2026): her page opens with its address, and she is in no search. One line says how it stands, "My page: Public",
+  // with a small grey "Change" beside it; that opens three radio buttons, each with what it does, and "Save" (the
+  // founder, 28 December 2026: a bar of three words made it too easy to switch).
+  /** Before the three choices. */
   visLabel: "My page",
+  /** How her page stands now, in one line. */
+  visStands: "My page: {state}",
+  /** The small grey word beside it, which opens the three choices. */
+  visChange: "Change",
   visPublic: "Public",
   visUnlisted: "Unlisted",
   visHidden: "Hidden",
+  visPublicLine: "Anyone can find me in search.",
+  // (The second sentence is the founder's wish, 28 December 2026: say that a search for her handle does not find her.)
+  visUnlistedLine: "Only people with my link can find me. A search for my handle does not find me.",
+  // (No word about who can still open it: the phone apps are sent these words, and they never name a membership.)
+  visHiddenLine: "Nobody can find my page. Calls already booked still happen.",
+  /** The button under the three, shown only while her choice is another than the saved one. Not "Save profile": that button stands right above. */
+  visSave: "Save",
   // The button from before the bar: only an installed copy of the phone apps from before 28 December 2026 shows it.
   hide: "Hide my profile (calls already booked still happen)",
   stopHiding: "Stop hiding my profile",

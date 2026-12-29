@@ -33,7 +33,6 @@ import { countryWayOf, earlierAccountsOf, lastSwitchOf, moveCountries, projectNo
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
-import { TWO_WORD_BAR } from "@/components/two-word-bar";
 import { ABOUT_MAX, countsForLive, isShownToOthers, NAME_MAX, NAME_MIN, pageVisibilityOf, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
 import { agreementsToAccept } from "@/legal/versions";
@@ -526,17 +525,36 @@ export default async function HostPage(props: PageProps<"/host">) {
                 {mine.said.save}
               </button>
             </form>
-            {/* The three ways her page can stand, as one small bar (plans/188-unlisted-page.md). A press on a word chooses it. */}
-            <form action={setVisibility} className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-page-visibility={pageVisibilityOf(profile)}>
-              <span id="page-visibility-label">{mine.said.visLabel}</span>
-              <span className={TWO_WORD_BAR.bar} role="group" aria-labelledby="page-visibility-label">
-                {mine.visibilityChoices.map((one, at) => (
-                  <button key={one.value} type="submit" name="to" value={one.value} aria-pressed={pageVisibilityOf(profile) === one.value} className={TWO_WORD_BAR.part(pageVisibilityOf(profile) === one.value, at, mine.visibilityChoices.length)} data-visibility={one.value}>
-                    {one.label}
-                  </button>
-                ))}
-              </span>
-            </form>
+            {/* How her page stands, in one line, with a small grey "Change" beside it (the founder, 28 December 2026).
+                "Change" opens the three ways (plans/188-unlisted-page.md): radio buttons, each with what it does, and
+                nothing changes until "Save". The button shows only while her choice is another than the saved one:
+                the page's style reads that from the radio buttons (`group-has-`), so it needs no script. (With "!":
+                the warm look's own rule for a rounded button would win over it otherwise.) */}
+            <details className="mt-4 text-sm" data-page-visibility={pageVisibilityOf(profile)}>
+              <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 [&::-webkit-details-marker]:hidden">
+                <span id="page-visibility-label" data-page-visibility-stands>{mine.visibilityStands(pageVisibilityOf(profile))}</span>
+                <span className="text-xs underline underline-offset-2 opacity-70" data-page-visibility-change>{mine.said.visChange}</span>
+              </summary>
+              <form action={setVisibility} className="group">
+                <fieldset aria-labelledby="page-visibility-label">
+                  {mine.visibilityChoices.map((one) => {
+                    const saved = pageVisibilityOf(profile) === one.value;
+                    return (
+                      <label key={one.value} className="mt-2 flex items-start gap-2" data-visibility={one.value}>
+                        <input type="radio" name="to" value={one.value} defaultChecked={saved} data-saved={saved ? "" : undefined} className="mt-1" />
+                        <span>
+                          <span className="block font-medium">{one.label}</span>
+                          <span className="block opacity-70">{one.line}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+                <button type="submit" className={`${smallButton} mt-3 group-has-[input[data-saved]:checked]:hidden!`} data-visibility-save>
+                  {mine.said.visSave}
+                </button>
+              </form>
+            </details>
           </>
       </FoldPart>
       )}

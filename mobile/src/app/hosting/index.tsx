@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Share, View } from "react-native";
+import { Share, Text, View } from "react-native";
 import type { AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { firstMissing, isHosting, shownOf } from "@/lib/hosting-rules";
@@ -17,7 +17,6 @@ import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
 import { Photo } from "@/ui/photo";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Row, Rows } from "@/ui/rows";
-import { TwoWords } from "@/ui/two-words";
 import { APP_NAME } from "../../../../src/lib/home/app-name";
 import { say } from "../../../../src/lib/home/say";
 
@@ -53,6 +52,10 @@ export default function HostingScreen() {
   const [pulling, setPulling] = useState(false);
   // What is chosen on the screen and not yet saved.
   const [seller, setSeller] = useState<string | null>(null);
+  // Which way her page should stand, while she has picked one and not saved it yet. Nothing is sent until "Save".
+  const [picked, setPicked] = useState<string | null>(null);
+  // Whether the three ways stand open: "Change" opens them, and a saved choice closes them.
+  const [choosing, setChoosing] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [minutes, setMinutes] = useState<number | null>(null);
   const [verified, setVerified] = useState<boolean | null>(null);
@@ -216,11 +219,36 @@ export default function HostingScreen() {
             <Row name={profileSaid.title}>
               <Words soft>{profile.summary ?? say(profileSaid.summary, { name: profile.displayName, app: APP_NAME, handle: profile.handle, country: profile.country }, language)}</Words>
               <Button label={profileSaid.change} kind="plain" onPress={() => router.push("/hosting/profile")} />
-              {/* The three ways her page can stand, as one small bar: a press on a word chooses it. A server from before it sends the one button. */}
+              {/* How her page stands, in one line, with a small grey "Change" under it. "Change" opens the three ways: radio buttons, each with what it does, and nothing changes until "Save", which shows only while her choice is another than the saved one. A server from before it sends the one button. */}
               {profile.visibility ? (
-                <View accessibilityLabel={profile.visibility.label}>
-                  <Words soft>{profile.visibility.label}</Words>
-                  <TwoWords choices={profile.visibility.choices.map((one) => [one.value, one.label] as const)} chosen={profile.visibility.chosen} onChoose={(to) => void (to === profile.visibility?.chosen ? undefined : step("visibility", { to }))} />
+                <View>
+                  {/* The line and its small "Change" beside each other; at large text "Change" goes under the line. */}
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12 }}>
+                    <Words>{profile.visibility.stands}</Words>
+                    {choosing ? null : <TextLink soft label={profile.visibility.change} name={`${profile.visibility.change}: ${profile.visibility.label}`} onPress={() => setChoosing(true)} />}
+                  </View>
+                  {choosing ? (
+                    <View accessibilityRole="radiogroup" accessibilityLabel={profile.visibility.label}>
+                      {profile.visibility.choices.map((one) => (
+                        <Tick key={one.value} radio label={`${one.label}. ${one.line}`} checked={(picked ?? profile.visibility?.chosen) === one.value} onChange={() => setPicked(one.value)}>
+                          <Text style={{ fontWeight: "600" }}>{one.label}</Text>
+                          {`\n${one.line}`}
+                        </Tick>
+                      ))}
+                      {picked !== null && picked !== profile.visibility.chosen ? (
+                        <Button
+                          label={profile.visibility.save}
+                          busy={busy === "visibility"}
+                          onPress={() =>
+                            void step("visibility", { to: picked }).then(() => {
+                              setPicked(null);
+                              setChoosing(false);
+                            })
+                          }
+                        />
+                      ) : null}
+                    </View>
+                  ) : null}
                 </View>
               ) : (
                 <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />

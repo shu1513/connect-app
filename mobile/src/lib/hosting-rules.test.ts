@@ -129,7 +129,7 @@ describe("the server's answer for the Hosting screens", () => {
     expect(isHosting({ ...hosting(), agreements: [{ name: "host-agreement" }] })).toBe(false);
     expect(isHosting({ ...hosting(), profile: { ...profile, hidden: "no" } })).toBe(false);
     // The bar of the three ways her page can stand: taken whole, or not at all (a server from before it sends none).
-    const visibility = { label: "My page", chosen: "unlisted", choices: [{ value: "public", label: "Public" }, { value: "unlisted", label: "Unlisted" }, { value: "hidden", label: "Hidden" }] };
+    const visibility = { label: "My page", stands: "My page: Unlisted", change: "Change", chosen: "unlisted", save: "Save", choices: [{ value: "public", label: "Public", line: "a" }, { value: "unlisted", label: "Unlisted", line: "b" }, { value: "hidden", label: "Hidden", line: "c" }] };
     expect(isHosting({ ...hosting(), profile: { ...profile, visibility } })).toBe(true);
     expect(isHosting({ ...hosting(), profile: { ...profile, visibility: { ...visibility, choices: [{ value: "public" }] } } })).toBe(false);
     expect(isHosting({ ...hosting(), profile: { ...profile, visibility: { ...visibility, chosen: 2 } } })).toBe(false);

@@ -2774,11 +2774,11 @@ export type AppHostingProfile = {
   languages: string[];
   languageNames: string[];
   /**
-   * The three ways her page can stand, "Public", "Unlisted" and "Hidden", as one small bar (plans/188-unlisted-page.md):
-   * `chosen` is one of the choices' values, and a press sends it to the step "visibility". A server from before 28
+   * The three ways her page can stand, "Public", "Unlisted" and "Hidden", as radio buttons (plans/188-unlisted-page.md):
+   * `chosen` is one of the choices' values, and "Save" sends her choice to the step "visibility". A server from before 28
    * December 2026 sends none, and the app shows the one button below.
    */
-  visibility?: { label: string; chosen: string; choices: AppChoice[] };
+  visibility?: { label: string; /** How her page stands now, in one line: "My page: Public". */ stands: string; /** The small grey word beside it, which opens the choices. */ change: string; chosen: string; choices: (AppChoice & { /** What this choice does, in one short line. */ line: string })[]; /** The button that makes her choice so. */ save: string };
   hidden: boolean;
   /** The label of the button that hides or shows the page: for a copy of the app from before `visibility`. */
   hide: string;
