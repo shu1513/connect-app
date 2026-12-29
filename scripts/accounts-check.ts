@@ -287,7 +287,7 @@ async function main() {
     await freshLimits();
     const refused = async (work: Promise<unknown>) => (await work.then(() => null).catch((e) => e)) instanceof ProfileError;
     const handle = `chk_${RUN}`;
-    const page = (h: string) => send(`/h/${h}`);
+    const page = (h: string) => send(`/@${h}`);
     /** Approves a profile the way the admin page does: naming what was on screen. */
     const approve = async (userId: string) => {
       const [seen] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId));

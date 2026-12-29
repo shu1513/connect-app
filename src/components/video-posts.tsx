@@ -153,7 +153,7 @@ function Top({ id, host, iso, network, onlyShe, card, children }: { /** The post
           // words in a line adds to what is pressed without pushing the lines apart).
           <span className="block [overflow-wrap:anywhere]">
             {/* Also when opened in a new tab with the middle button (and only that one: the right button opens a menu, not the page). */}
-            <Link href={`/h/${host.handle}`} className="py-3 font-semibold underline decoration-[#c2410c] underline-offset-4" onClick={tell} onAuxClick={(event) => event.button === 1 && tell()} data-feed-name>
+            <Link href={`/@${host.handle}`} className="py-3 font-semibold underline decoration-[#c2410c] underline-offset-4" onClick={tell} onAuxClick={(event) => event.button === 1 && tell()} data-feed-name>
               {host.name}
             </Link>
             {host.available && <span role="img" aria-label={card.available} title={card.available} className="ms-2 inline-block h-2.5 w-2.5 rounded-full bg-green-600 align-middle" data-feed-available />}

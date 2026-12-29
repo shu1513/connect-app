@@ -25,7 +25,7 @@ export function chosenWhole(start: unknown, length: unknown, now: Date): { start
 }
 
 /**
- * Null unless `next` is a host's own page (`/h/<handle>`) or her "call now" page (`/h/<handle>/now`). "Call now"
+ * Null unless `next` is a host's own page (`/@<handle>`) or her "call now" page (`/@<handle>/now`). "Call now"
  * has no time to show.
  */
 export function readBookingWay(next: string, now: Date): BookingWay | null {
@@ -35,7 +35,7 @@ export function readBookingWay(next: string, now: Date): BookingWay | null {
   } catch {
     return null;
   }
-  const found = /^\/h\/([A-Za-z0-9_.-]+)(\/now)?$/.exec(url.pathname);
+  const found = /^\/(?:@|h\/)([A-Za-z0-9_.-]+)(\/now)?$/.exec(url.pathname);
   if (url.origin !== "http://here.invalid" || !found) return null;
   const whole = found[2] ? null : chosenWhole(url.searchParams.get("start"), url.searchParams.get("length"), now);
   return { handle: found[1], start: whole?.start ?? null, minutes: whole?.minutes ?? null };

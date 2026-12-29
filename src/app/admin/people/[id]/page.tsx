@@ -228,7 +228,7 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
           {host && (
             <section className="mt-6 rounded border border-neutral-400 p-4 text-sm" data-person-host={host.handle}>
               <p className="font-medium">
-                <Link href={`/h/${host.handle}`} className="underline underline-offset-2">
+                <Link href={`/@${host.handle}`} className="underline underline-offset-2">
                   @{host.handle}
                 </Link>{" "}
                 · <span data-person-host-status>{PROFILE_WORDS[host.status] ?? host.status}</span>

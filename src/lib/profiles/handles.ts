@@ -1,5 +1,6 @@
 /**
- * Rules for a host's handle: the short address of their page, /h/<handle>.
+ * Rules for a host's handle: the short address of their page, /@<handle>. (Until 28 December 2026 it was /h/<handle>; an old
+ * address leads on to the new one, next.config.ts.)
  * Plain logic only, so it can be tested on its own.
  */
 import { APP_NAME_IN_ADDRESSES } from "@/lib/home/app-name";

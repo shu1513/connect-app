@@ -75,7 +75,7 @@ describe("the server's answer for the home page", () => {
     expect(
       isHome({
         ...home,
-        hosting: { page: "ada", shareUrl: "https://connect.example/h/ada", visits: ["Last 7 days: 42 visits to your page · 3 call requests", "Visits are an estimate."], followers: "5 followers" },
+        hosting: { page: "ada", shareUrl: "https://connect.example/@ada", visits: ["Last 7 days: 42 visits to your page · 3 call requests", "Visits are an estimate."], followers: "5 followers" },
         calls: [call("c1", "2026-11-20T20:00:00.000Z", 30, { hosting: true, about: { words: "", idConfirmed: true, member: false, callsBefore: 2, lastCallAt: "2026-11-01T20:00:00.000Z", note: null } })],
         calendar: { shown: true, day: "2026-11-20", asks: [{ startsAt: "2026-11-21T20:00:00.000Z", endsAt: "2026-11-21T20:30:00.000Z", count: 2 }], own: [{ id: "b2", name: "Maya", startsAt: "2026-11-22T20:00:00.000Z", endsAt: "2026-11-22T20:30:00.000Z", words: "waiting for the host's answer" }], notes: [{ id: "n1", day: "2026-11-21", name: "Sam Lee", text: "Exam today.", key: "mark-of-sam" }], kept: [{ id: "k1", name: "Ben", startsAt: "2026-11-22T18:00:00.000Z", endsAt: "2026-11-22T18:30:00.000Z" }], cut: false, most: 500 },
         memberTime: [{ name: "Maya", handle: "maya", left: "45 minutes left", until: "2026-12-14T20:00:00.000Z", book: true }],
@@ -229,8 +229,8 @@ describe("the server's answer for the home page", () => {
   });
 
   it("the lines about visits to a host's page: the server's lines, or none while counting is off; a server from before them is still taken", () => {
-    expect(isHome({ ...home, hosting: { page: "ada", shareUrl: "https://connect.example/h/ada", visits: null } })).toBe(true);
-    expect(isHome({ ...home, hosting: { page: "ada", shareUrl: "https://connect.example/h/ada" } })).toBe(true);
+    expect(isHome({ ...home, hosting: { page: "ada", shareUrl: "https://connect.example/@ada", visits: null } })).toBe(true);
+    expect(isHome({ ...home, hosting: { page: "ada", shareUrl: "https://connect.example/@ada" } })).toBe(true);
   });
 
   it('"Sam asked for a refund": each row whole, with or without a time to answer by; a server from before the rows is still taken', () => {

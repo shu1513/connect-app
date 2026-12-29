@@ -29,7 +29,7 @@ const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
   photo: null,
   ...over,
 });
-const profile = { status: "approved", words: "…", reason: null, page: "/h/hana", shareUrl: "https://connect.example/h/hana", handle: "hana", country: "United States", displayName: "Hana H", about: "Gardens.", languages: ["en"], languageNames: ["English"], hidden: false, hide: "Hide my profile" };
+const profile = { status: "approved", words: "…", reason: null, page: "/@hana", shareUrl: "https://connect.example/@hana", handle: "hana", country: "United States", displayName: "Hana H", about: "Gardens.", languages: ["en"], languageNames: ["English"], hidden: false, hide: "Hide my profile" };
 const typed: ProfileForm = { displayName: " Hana ", handle: "Hana_1", about: "x", price: "20", priceCurrency: null, country: "US", languages: ["en"], sellerKind: "private", agreed: true };
 
 describe("the server's answer for the Hosting screens", () => {
@@ -77,7 +77,7 @@ describe("the server's answer for the Hosting screens", () => {
   it("is taken with or without a link to share: none for a page that is hidden or not live, and none from a server from before it", () => {
     expect(isHosting(hosting({ profile: { ...profile, page: null, shareUrl: null } }))).toBe(true);
     const { shareUrl, ...before } = profile;
-    expect(shareUrl).toBe("https://connect.example/h/hana");
+    expect(shareUrl).toBe("https://connect.example/@hana");
     expect(isHosting({ ...hosting(), profile: before })).toBe(true);
     expect(isHosting({ ...hosting(), profile: { ...profile, shareUrl: 7 } })).toBe(false);
   });
@@ -109,7 +109,7 @@ describe("the server's answer for the Hosting screens", () => {
     expect(isHosting(withThree([three[1], three[0], three[2]]))).toBe(false);
     expect(isHosting(withThree(three.map((step) => ({ ...step, state: "open" }))))).toBe(false);
     expect(isHosting(withThree(three.map(({ says: _says, ...step }) => step)))).toBe(false);
-    expect(isHosting(withTwo({ link: "/h/maya", accept: { does: "payouts", button: "Set up payouts", agree: null }, idNeeded: { line: "Your ID check is still being looked at.", button: "See my check" } }))).toBe(true);
+    expect(isHosting(withTwo({ link: "/@maya", accept: { does: "payouts", button: "Set up payouts", agree: null }, idNeeded: { line: "Your ID check is still being looked at.", button: "See my check" } }))).toBe(true);
     expect(isHosting(withTwo({ accept: null }))).toBe(true);
     // A button that starts an ID check without its notice is no answer; nor is a step of another name, or a screen the app does not have.
     expect(isHosting(withTwo({ accept: { does: "both", button: "Confirm my ID and set up payouts", agree: null } }))).toBe(false);
@@ -227,7 +227,7 @@ describe("the form", () => {
     expect(guidedAfter(hosting({ accounts }))).toBeNull();
   });
   it("the guided way ends on \"My page is live\" only where her page is open to everyone", () => {
-    expect(guidedEnd(hosting({ profile: { ...profile, shareUrl: "https://creatorblvd.com/h/hana_ito" } }))).toBe("/hosting/live");
+    expect(guidedEnd(hosting({ profile: { ...profile, shareUrl: "https://creatorblvd.com/@hana_ito" } }))).toBe("/hosting/live");
     expect(guidedEnd(hosting({ profile: { ...profile, shareUrl: null } }))).toBe("/hosting");
     expect(guidedEnd(hosting({ profile: null }))).toBe("/hosting");
   });

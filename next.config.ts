@@ -24,7 +24,22 @@ const nextConfig: NextConfig = {
   // The page for creators was at /become-a-host until 28 December 2026 and is at /creators now (`BECOME_PATH`).
   // A link that is already out, the phone apps before this change and a search engine's list still hold the old
   // address: it leads on to the new one for good, with its pictures and the picture of its link card.
-  redirects: async () => [{ source: "/become-a-host/:rest*", destination: "/creators/:rest*", permanent: true }],
+  //
+  // A host's page is at /@<handle> (the founder, 28 December 2026: the form TikTok and YouTube use). Before that it
+  // was at /h/<handle>. An "@" can never stand at the start of one of the site's own pages, so a handle can never
+  // clash with one. The pages themselves still live in the folder src/app/h/[handle] (a folder cannot be named
+  // "@..." here: that name means something else to the framework), and `rewrites` below shows them at the new
+  // address. An old address of her page, or of a page under it, leads on to the new one for good. Her intro
+  // picture and the picture of her link card are not pages: they answer at both addresses, and the phone apps
+  // from before this change ask for the picture at the old one.
+  redirects: async () => [
+    { source: "/become-a-host/:rest*", destination: "/creators/:rest*", permanent: true },
+    { source: "/h/:handle", destination: "/@:handle", permanent: true },
+    { source: "/h/:handle/:page(book|membership|now|project)/:rest*", destination: "/@:handle/:page/:rest*", permanent: true },
+    // Some chat apps and link checkers write the "@" as "%40". That is the same address: it leads on to the plain one.
+    { source: "/%40:handle/:rest*", destination: "/@:handle/:rest*", permanent: true },
+  ],
+  rewrites: async () => [{ source: "/@:handle/:rest*", destination: "/h/:handle/:rest*" }],
   turbopack: {
     rules: {
       "*.css": {

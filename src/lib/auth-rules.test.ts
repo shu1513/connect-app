@@ -30,7 +30,7 @@ describe("leadsToTheWebsite", () => {
   const own = ["https://connect.example", "http://localhost:3000"];
 
   it("accepts a path on this site", () => {
-    for (const path of ["/", "/welcome", "/reset-password", "/welcome?next=%2Fh%2Fmaria", "/h/maria/book?length=30#times", "/calls/0f0e0d0c-1111-2222-3333-444455556666"]) {
+    for (const path of ["/", "/welcome", "/reset-password", "/welcome?next=%2Fh%2Fmaria", "/@maria/book?length=30#times", "/calls/0f0e0d0c-1111-2222-3333-444455556666"]) {
       expect(leadsToTheWebsite(path, own), path).toBe(true);
     }
   });

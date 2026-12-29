@@ -278,7 +278,7 @@ async function main() {
    * sentence the app refused with.
    */
   async function contribute(who: Person, host: Host, kind: "once" | "monthly", dollars: string, tick = true): Promise<{ contributionId: string; paymentId: string; summary: Reply } | { contributionId: null; summary: Reply; notice: string }> {
-    const diary = await page(`/h/${host.handle}/project`, who);
+    const diary = await page(`/@${host.handle}/project`, who);
     const to = leadsTo(diary.text, kind === "monthly" ? "Contribute every month" : "Contribute once", { amount: dollars });
     const summary = to ? await page(to, who) : diary;
     const sent = await press(who, to ?? "", "Continue to the card step", kind === "monthly" && tick ? { agreed: "on" } : {}, { drawn: summary.text });
@@ -433,7 +433,7 @@ async function main() {
     await runPictureRound({ services: [standIn], own: null, tool: null, onlyHosts: [host.id] });
     const shownPicture = picture ? (await db.select().from(schema.projectPictures).where(eq(schema.projectPictures.id, picture.id)))[0] : null;
     check("the stand-in checker passes it, and it is shown", shownPicture?.state === "shown", shownPicture?.state);
-    const diaryOut = await page(`/h/${host.handle}/project`);
+    const diaryOut = await page(`/@${host.handle}/project`);
     const fetched = picture ? await page(`/pictures/${picture.id}`) : null;
     check("a visitor who is not signed in reads the diary with both posts, and can fetch the picture", diaryOut.status === 200 && diaryOut.words.includes("Day one.") && diaryOut.words.includes("Day two.") && Boolean(picture && diaryOut.text.includes(`/pictures/${picture.id}`)) && fetched?.status === 200 && fetched.type.startsWith("image/"), `${diaryOut.status} ${fetched?.status} ${fetched?.type}`);
     check("with no amounts suggested yet, the diary has no \"Contribute\" part", diaryOut.status === 200 && !hasMark(diaryOut, "data-contribute"));
@@ -449,7 +449,7 @@ async function main() {
     const asked = await results(goodCall, cara);
     check(
       "the customer's results of the call now show the box: her name, the project, the first lines of what it is about, and \"See the project\"",
-      boxShown(asked) && asked.words.includes(`${host.displayName} is working on ${NAME}`) && asked.words.includes(ABOUT) && asked.words.includes("See the project") && asked.text.includes(`href="/h/${host.handle}/project"`),
+      boxShown(asked) && asked.words.includes(`${host.displayName} is working on ${NAME}`) && asked.words.includes(ABOUT) && asked.words.includes("See the project") && asked.text.includes(`href="/@${host.handle}/project"`),
       asked.words.slice(0, 300),
     );
     check("the box has no amount and no button that pays", !/\$\d/.test(asked.text.match(/<section[^>]*data-project-ask[\s\S]*?<\/section>/)?.[0] ?? "$1") && !/<form|<button/.test(asked.text.match(/<section[^>]*data-project-ask[\s\S]*?<\/section>/)?.[0] ?? "<form"));
@@ -468,21 +468,21 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n3. She contributes once");
-    const hostPage = await page(`/h/${host.handle}`, cara);
-    check("on the host's page the project's box says \"Contribute\" to her, and leads to the diary's \"Contribute\" part", ownLine(hostPage) === "contribute" && hostPage.text.includes(`href="/h/${host.handle}/project#contribute"`) && (await page(`/h/${host.handle}/project`, cara)).text.includes('id="contribute"'));
-    check("a visitor who is not signed in, and the host herself, get no such line", ownLine(await page(`/h/${host.handle}`)) === null && ownLine(await page(`/h/${host.handle}`, host)) === null);
+    const hostPage = await page(`/@${host.handle}`, cara);
+    check("on the host's page the project's box says \"Contribute\" to her, and leads to the diary's \"Contribute\" part", ownLine(hostPage) === "contribute" && hostPage.text.includes(`href="/@${host.handle}/project#contribute"`) && (await page(`/@${host.handle}/project`, cara)).text.includes('id="contribute"'));
+    check("a visitor who is not signed in, and the host herself, get no such line", ownLine(await page(`/@${host.handle}`)) === null && ownLine(await page(`/@${host.handle}`, host)) === null);
     const once = await contribute(cara, host, "once", "25.00");
     const onceSentences = summarySentences({ kind: "once", amountCents: 2500, hostName: host.displayName, projectName: NAME });
     check("the page before paying says the amount and every sentence the rulebook asks for", once.summary.words.includes("$25.00, once") && onceSentences.every((sentence) => once.summary.words.includes(sentence)), onceSentences.find((sentence) => !once.summary.words.includes(sentence)));
     if (once.contributionId === null) throw new Error(`The contribution did not start: ${once.notice}`);
     const cardStep = await page(`/contributions/${once.contributionId}`, cara);
     check("\"Continue to the card step\" leads to the card step, which hands the payment's secret to her form", cardStep.status === 200 && cardStep.words.includes("The card step") && cardStep.text.includes("_secret_"), String(cardStep.status));
-    check("at the card step the host's page and the diary say \"Finish contributing\", with a link to it", ownLine(await page(`/h/${host.handle}`, cara)) === "card_step" && ownLine(await page(`/h/${host.handle}/project`, cara)) === "card_step" && (await page(`/h/${host.handle}`, cara)).text.includes(`href="/contributions/${once.contributionId}"`) && (await page(`/h/${host.handle}/project`, cara)).text.includes(`href="/contributions/${once.contributionId}"`));
+    check("at the card step the host's page and the diary say \"Finish contributing\", with a link to it", ownLine(await page(`/@${host.handle}`, cara)) === "card_step" && ownLine(await page(`/@${host.handle}/project`, cara)) === "card_step" && (await page(`/@${host.handle}`, cara)).text.includes(`href="/contributions/${once.contributionId}"`) && (await page(`/@${host.handle}/project`, cara)).text.includes(`href="/contributions/${once.contributionId}"`));
     check("and the box after the call is still there: nothing has been held yet", boxShown(await results(goodCall, cara)));
     // Pretended: the card step's 30 minutes ran out a moment ago, and the helper has not been by yet.
     const stepEnds = (await PM(once.paymentId)).cardStepExpiresAt;
     await db.update(pays).set({ cardStepExpiresAt: new Date(Date.now() - MIN) }).where(eq(pays.id, once.paymentId));
-    check("a card step whose time is over is not offered to be finished: both pages say \"Contribute\" instead", ownLine(await page(`/h/${host.handle}`, cara)) === "contribute" && ownLine(await page(`/h/${host.handle}/project`, cara)) === null && hasMark(await page(`/h/${host.handle}/project`, cara), "data-contribute"));
+    check("a card step whose time is over is not offered to be finished: both pages say \"Contribute\" instead", ownLine(await page(`/@${host.handle}`, cara)) === "contribute" && ownLine(await page(`/@${host.handle}/project`, cara)) === null && hasMark(await page(`/@${host.handle}/project`, cara), "data-contribute"));
     await db.update(pays).set({ cardStepExpiresAt: stepEnds }).where(eq(pays.id, once.paymentId));
     const paid = await payInBrowser(cara, once.contributionId, once.paymentId);
     check("with a test card entered, the app finds the hold at Stripe itself: $25.00 is held", paid.status === 200 && paid.json?.status === "held" && (await PM(once.paymentId)).status === "held", JSON.stringify(paid.json));
@@ -499,7 +499,7 @@ async function main() {
     const onceIntent = await stripe().paymentIntents.retrieve((await PM(once.paymentId)).stripePaymentIntentId!);
     check("\"Cancel, nothing is charged\" lets the hold go at Stripe, and her page then says that nothing was charged", cancelled.found && onceIntent.status === "canceled" && afterCancel.words.includes("Cancelled. The hold was let go, and nothing was charged."), `${noticeOf(cancelled)} / ${onceIntent.status}`);
     check("she is sent \"nothing was charged\"", (await emailsTo(cara.email, "Nothing was charged: your $25.00")) === 1);
-    check("the box stays gone, since she has contributed before; the host's page offers \"Contribute\" again", noBox(await results(goodCall, cara)) && ownLine(await page(`/h/${host.handle}`, cara)) === "contribute");
+    check("the box stays gone, since she has contributed before; the host's page offers \"Contribute\" again", noBox(await results(goodCall, cara)) && ownLine(await page(`/@${host.handle}`, cara)) === "contribute");
 
     // ----------------------------------------------------------------------
     console.log("\n5. She contributes every month, and three days later the money is taken");
@@ -509,18 +509,18 @@ async function main() {
     if (monthly.contributionId === null) throw new Error(`The monthly contribution did not start: ${monthly.notice}`);
     check("with the box ticked it starts; the page before paying said every sentence for a monthly contribution", summarySentences({ kind: "monthly", amountCents: 1000, hostName: host.displayName, projectName: NAME }).every((sentence) => monthly.summary.words.includes(sentence)));
     const month1 = monthly.paymentId;
-    const diaryAtStep = await page(`/h/${host.handle}/project`, cara);
+    const diaryAtStep = await page(`/@${host.handle}/project`, cara);
     check("while its card step is open the diary says \"Finish contributing\", and offers no second monthly contribution", ownLine(diaryAtStep) === "card_step" && diaryAtStep.text.includes('data-kind="once"') && !diaryAtStep.text.includes('data-kind="monthly"'));
     // Pretended: that card step's 30 minutes ran out a moment ago, and the helper has not been by yet.
     const monthlyStepEnds = (await PM(month1)).cardStepExpiresAt;
     await db.update(pays).set({ cardStepExpiresAt: new Date(Date.now() - MIN) }).where(eq(pays.id, month1));
-    const diaryStepOver = await page(`/h/${host.handle}/project`, cara);
+    const diaryStepOver = await page(`/@${host.handle}/project`, cara);
     check("and when its time is over but it has not been ended yet: no line, and still no monthly form that would only be refused", ownLine(diaryStepOver) === null && diaryStepOver.text.includes('data-kind="once"') && !diaryStepOver.text.includes('data-kind="monthly"'));
     await db.update(pays).set({ cardStepExpiresAt: monthlyStepEnds }).where(eq(pays.id, month1));
     const paidMonthly = await payInBrowser(cara, monthly.contributionId, month1);
     check("the first month is held on her card", paidMonthly.json?.status === "held" && (await CO(monthly.contributionId)).status === "running" && (await CO(monthly.contributionId)).firstHoldAt !== null, JSON.stringify(paidMonthly.json));
-    const hostPageMonthly = await page(`/h/${host.handle}`, cara);
-    const diaryMonthly = await page(`/h/${host.handle}/project`, cara);
+    const hostPageMonthly = await page(`/@${host.handle}`, cara);
+    const diaryMonthly = await page(`/@${host.handle}/project`, cara);
     check("the host's page now says \"You contribute $10.00 a month\", with a link to her contribution", ownLine(hostPageMonthly) === "monthly" && hostPageMonthly.words.includes("You contribute $10.00 a month") && hostPageMonthly.text.includes(`href="/contributions/${monthly.contributionId}"`));
     check("the diary says the same, and offers her \"Contribute once\" but no second monthly contribution", ownLine(diaryMonthly) === "monthly" && diaryMonthly.words.includes("You contribute $10.00 a month") && diaryMonthly.text.includes('data-kind="once"') && !diaryMonthly.text.includes('data-kind="monthly"'));
     await helper((await PM(month1)).takeAt!);
@@ -631,7 +631,7 @@ async function main() {
     check("she and the host are told by email", (await emailsTo(cara.email, "has ended")) >= 1 && (await emailsTo(host.email, "A monthly contribution to")) === 1);
     await helper(monthlyDue(firstHold, 3));
     check("a month later nothing more is written or held", (await paymentsOf(monthly.contributionId)).length === 2);
-    check("the host's page offers her \"Contribute\" again, and the box after the call stays gone", ownLine(await page(`/h/${host.handle}`, cara)) === "contribute" && noBox(await results(goodCall, cara)));
+    check("the host's page offers her \"Contribute\" again, and the box after the call stays gone", ownLine(await page(`/@${host.handle}`, cara)) === "contribute" && noBox(await results(goodCall, cara)));
 
     // ----------------------------------------------------------------------
     console.log("\n10. A second customer contributes, and the host ends the project while that payment is held");
@@ -647,9 +647,9 @@ async function main() {
     const evesIntent = await stripe().paymentIntents.retrieve((await PM(eves.paymentId)).stripePaymentIntentId!);
     check("with the tick the project ends, and the held payment is let go at Stripe", ended.found && noticeOf(ended).startsWith("Your project has ended") && (await runningProjectOf(host.id)) === null && evesIntent.status === "canceled" && (await PM(eves.paymentId)).status === "given_up", `${noticeOf(ended)} / ${evesIntent.status}`);
     check("the contributor whose hold was let go is told that nothing was charged; the one whose money was taken, that the project has ended", (await emailsTo(eve.email, "Nothing was charged: your $10.00")) === 1 && (await emailsTo(cara.email, `project "${NAME}" has ended`)) === 1);
-    const endedDiary = await page(`/h/${host.handle}/project`, eve);
+    const endedDiary = await page(`/@${host.handle}/project`, eve);
     check("the diary stays readable, says \"This project has ended\", and takes no contributions", endedDiary.status === 200 && endedDiary.words.includes("This project has ended.") && endedDiary.words.includes("Day two.") && !hasMark(endedDiary, "data-contribute"));
-    const endedHostPage = await page(`/h/${host.handle}`, eve);
+    const endedHostPage = await page(`/@${host.handle}`, eve);
     check("the host's page no longer shows the project's box, and a call's results no box", endedHostPage.status === 200 && !hasMark(endedHostPage, "data-project-box") && noBox(await results(await hadCall(host, eve), eve)));
 
     // ----------------------------------------------------------------------
@@ -675,7 +675,7 @@ async function main() {
       const itsPayments = await page(`/admin/projects?payments=${project.id}`, admin);
       check("and every payment of it: both months, the one she cancelled, and the one the project's end let go", itsPayments.words.includes(`from ${cara.name} to ${host.name}`) && itsPayments.words.includes("month 2 of a monthly contribution") && itsPayments.words.includes(`from ${eve.name} to ${host.name}`) && itsPayments.words.includes("$3.00 was paid back") && (itsPayments.text.match(/data-payment="cancelled"/g) ?? []).length === 2, itsPayments.words.slice(0, 300));
       const hidden = await press(admin, `/admin/projects?post=${post1.id}`, "Hide this post", { note: "A check by the journey script." });
-      const diaryAfterHiding = await page(`/h/${host.handle}/project`);
+      const diaryAfterHiding = await page(`/@${host.handle}/project`);
       check("the founder hides a post: it leaves the diary, where the other post stays, and its host is told why", hidden.found && noticeOf(hidden).startsWith("The post is hidden") && diaryAfterHiding.status === 200 && diaryAfterHiding.words.includes("Day two.") && !diaryAfterHiding.words.includes("Day one.") && (await page(`/host/project?project=${project.id}`, host)).words.includes(`Hidden by ${APP_NAME}: nobody else can see this post. "A check by the journey script."`), noticeOf(hidden));
       const heldBack = await press(admin, `/admin/projects?payments=${project.id}`, "Hold back", { note: "A check by the journey script." }, { where: (form) => form.fields.some(([name, value]) => name === "payment" && value === month2.id) });
       check("the founder holds a share back, with a reason: the host's earnings say so", heldBack.found && noticeOf(heldBack).startsWith("The share is held back") && (await PM(month2.id)).founderHold === "held" && (await unsentEarnings(new Date(), host.id)).find((earning) => earning.payment.contributionPaymentId === month2.id)?.heldBack === "founder", noticeOf(heldBack));
@@ -693,9 +693,9 @@ async function main() {
     const [hoaPost] = await postsOf(project2.id);
     const finn = await signUp("Finn");
     const finnCall = await hadCall(hoa, finn);
-    check("(her project runs: the customer who had a call with her sees the box and the \"Contribute\" line)", boxShown(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === "contribute");
+    check("(her project runs: the customer who had a call with her sees the box and the \"Contribute\" line)", boxShown(await results(finnCall, finn)) && ownLine(await page(`/@${hoa.handle}`, finn)) === "contribute");
     // Two forms left open in a tab from before the switch: the customer's summary page and the host's post form.
-    const finnDiary = await page(`/h/${hoa.handle}/project`, finn);
+    const finnDiary = await page(`/@${hoa.handle}/project`, finn);
     const finnTo = leadsTo(finnDiary.text, "Contribute once", { amount: "10.00" }) ?? "";
     const finnSummary = await page(finnTo, finn);
     const hoaDrawn = await page("/host/project", hoa);
@@ -714,32 +714,32 @@ async function main() {
     check("she cannot write: a post from a form that was open before is not saved", hoaPressed.found && (await postsOf(project2.id)).length === 1, `${hoaPressed.status} ${noticeOf(hoaPressed)}`);
     const hoaHosting = await page("/host", hoa);
     check("her own project page is \"not found\", and \"My project\" is gone from her hosting settings", (await page("/host/project", hoa)).status === 404 && hoaHosting.status === 200 && !hoaHosting.words.includes("My project") && !hoaHosting.text.includes('href="/host/project"'));
-    const offDiary = await page(`/h/${hoa.handle}/project`, finn);
-    check("the box after a call and the \"Contribute\" line are gone", noBox(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === null);
-    check("her diary is \"not found\", for her customer and for a visitor who is not signed in, at both of its addresses", offDiary.status === 404 && !offDiary.words.includes("The first beds are built.") && (await page(`/h/${hoa.handle}/project`)).status === 404 && (await page(`/h/${hoa.handle}/project/${project2.id}`, finn)).status === 404, String(offDiary.status));
+    const offDiary = await page(`/@${hoa.handle}/project`, finn);
+    check("the box after a call and the \"Contribute\" line are gone", noBox(await results(finnCall, finn)) && ownLine(await page(`/@${hoa.handle}`, finn)) === null);
+    check("her diary is \"not found\", for her customer and for a visitor who is not signed in, at both of its addresses", offDiary.status === 404 && !offDiary.words.includes("The first beds are built.") && (await page(`/@${hoa.handle}/project`)).status === 404 && (await page(`/@${hoa.handle}/project/${project2.id}`, finn)).status === 404, String(offDiary.status));
     if (founderIn) {
       const on = await press(admin, "/admin/settings", "Save projects switch", { projects: "everyone" });
-      check("switched on again, the box, the line and the diary are back, with what she wrote", on.found && boxShown(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === "contribute" && (await page(`/h/${hoa.handle}/project`, finn)).words.includes("The first beds are built."), noticeOf(on));
+      check("switched on again, the box, the line and the diary are back, with what she wrote", on.found && boxShown(await results(finnCall, finn)) && ownLine(await page(`/@${hoa.handle}`, finn)) === "contribute" && (await page(`/@${hoa.handle}/project`, finn)).words.includes("The first beds are built."), noticeOf(on));
       await send("/api/auth/sign-out", { json: {}, jar: admin.jar });
     } else {
       await setSwitches({ projects: "everyone", projectsHosts: [] });
-      check("switched on again, the box, the line and the diary are back, with what she wrote", boxShown(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === "contribute" && (await page(`/h/${hoa.handle}/project`, finn)).words.includes("The first beds are built."));
+      check("switched on again, the box, the line and the diary are back, with what she wrote", boxShown(await results(finnCall, finn)) && ownLine(await page(`/@${hoa.handle}`, finn)) === "contribute" && (await page(`/@${hoa.handle}/project`, finn)).words.includes("The first beds are built."));
     }
 
     // ----------------------------------------------------------------------
     console.log("\n13. Short cases the journey does not reach");
     // A paused host. (Pretended: the pause is written straight to her account.)
     await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, hoa.id));
-    check("a paused host: no box after a call, and no \"Contribute\" line on her page", noBox(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === null);
+    check("a paused host: no box after a call, and no \"Contribute\" line on her page", noBox(await results(finnCall, finn)) && ownLine(await page(`/@${hoa.handle}`, finn)) === null);
     await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, hoa.id));
     // A hidden host page, opened by a member. (Pretended: the page is hidden and the membership written straight in.)
     await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, hoa.id));
     await db.insert(schema.memberships).values({ hostId: hoa.id, customerId: finn.id, status: "active", since: new Date() });
-    const hiddenPage = await page(`/h/${hoa.handle}`, finn);
-    check("a hidden host page opens for her member, without the project: no box on it, no line, and no box after a call", hiddenPage.status === 200 && !hasMark(hiddenPage, "data-project-box") && ownLine(hiddenPage) === null && noBox(await results(finnCall, finn)) && (await page(`/h/${hoa.handle}`, eve)).status === 404, String(hiddenPage.status));
+    const hiddenPage = await page(`/@${hoa.handle}`, finn);
+    check("a hidden host page opens for her member, without the project: no box on it, no line, and no box after a call", hiddenPage.status === 200 && !hasMark(hiddenPage, "data-project-box") && ownLine(hiddenPage) === null && noBox(await results(finnCall, finn)) && (await page(`/@${hoa.handle}`, eve)).status === 404, String(hiddenPage.status));
     await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, hoa.id));
     await db.delete(schema.memberships).where(eq(schema.memberships.hostId, hoa.id));
-    check("(with the pause and the hiding undone, the box and the line are back)", boxShown(await results(finnCall, finn)) && ownLine(await page(`/h/${hoa.handle}`, finn)) === "contribute");
+    check("(with the pause and the hiding undone, the box and the line are back)", boxShown(await results(finnCall, finn)) && ownLine(await page(`/@${hoa.handle}`, finn)) === "contribute");
     // Reports. (Pretended: the founder's closing of each report is written straight in.)
     const close = (reporter: Person) => db.update(schema.reports).set({ status: "closed", closedAt: new Date() }).where(eq(schema.reports.reporterId, reporter.id));
     const ivy = await signUp("Ivy");
@@ -749,21 +749,21 @@ async function main() {
     check("(both customers see the box before they report anything)", boxShown(await results(ivyCall, ivy)) && boxShown(await results(jayCall, jay)));
     await createReport({ reporterId: ivy.id, context: "profile", contextId: hoa.handle, reason: "other", text: "A check by the journey script.", now: new Date() });
     await close(ivy);
-    check("a report about the person, closed since: no box, and no \"Contribute\" line either, because such a report also blocks", noBox(await results(ivyCall, ivy)) && ownLine(await page(`/h/${hoa.handle}`, ivy)) === null);
+    check("a report about the person, closed since: no box, and no \"Contribute\" line either, because such a report also blocks", noBox(await results(ivyCall, ivy)) && ownLine(await page(`/@${hoa.handle}`, ivy)) === null);
     await createReport({ reporterId: jay.id, context: "post", contextId: hoaPost.id, reason: "other", text: "A check by the journey script.", now: new Date() });
     await close(jay);
-    check("a report about one of her posts, closed since: no box after a call, but the \"Contribute\" line stays, since such a report does not block", noBox(await results(jayCall, jay)) && ownLine(await page(`/h/${hoa.handle}`, jay)) === "contribute");
+    check("a report about one of her posts, closed since: no box after a call, but the \"Contribute\" line stays, since such a report does not block", noBox(await results(jayCall, jay)) && ownLine(await page(`/@${hoa.handle}`, jay)) === "contribute");
 
     // A project that takes monthly contributions only, and a customer who began one and left its card step.
     await press(hoa, "/host/project", "Save the amounts", { once: ["", "", ""], monthly: ["5", "", ""] });
     const finnMonthly = await contribute(finn, hoa, "monthly", "5.00");
     if (finnMonthly.contributionId === null) throw new Error(`Finn's monthly contribution did not start: ${finnMonthly.notice}`);
-    check("(at its open card step both pages say \"Finish contributing\")", ownLine(await page(`/h/${hoa.handle}`, finn)) === "card_step" && ownLine(await page(`/h/${hoa.handle}/project`, finn)) === "card_step");
+    check("(at its open card step both pages say \"Finish contributing\")", ownLine(await page(`/@${hoa.handle}`, finn)) === "card_step" && ownLine(await page(`/@${hoa.handle}/project`, finn)) === "card_step");
     // Pretended: the card step's 30 minutes ran out a moment ago, and the helper has not been by yet.
     await db.update(pays).set({ cardStepExpiresAt: new Date(Date.now() - MIN) }).where(eq(pays.id, finnMonthly.paymentId));
-    const onlyMonthlyDiary = await page(`/h/${hoa.handle}/project`, finn);
-    check("with that step's time over and nothing else to offer, the host's page has no \"Contribute\" line that would lead to a diary with nothing to press", ownLine(await page(`/h/${hoa.handle}`, finn)) === null && onlyMonthlyDiary.status === 200 && ownLine(onlyMonthlyDiary) === null && !hasMark(onlyMonthlyDiary, "data-contribute"));
-    check("(another customer is still offered it)", ownLine(await page(`/h/${hoa.handle}`, jay)) === "contribute" && (await page(`/h/${hoa.handle}/project`, jay)).text.includes('data-kind="monthly"'));
+    const onlyMonthlyDiary = await page(`/@${hoa.handle}/project`, finn);
+    check("with that step's time over and nothing else to offer, the host's page has no \"Contribute\" line that would lead to a diary with nothing to press", ownLine(await page(`/@${hoa.handle}`, finn)) === null && onlyMonthlyDiary.status === 200 && ownLine(onlyMonthlyDiary) === null && !hasMark(onlyMonthlyDiary, "data-contribute"));
+    check("(another customer is still offered it)", ownLine(await page(`/@${hoa.handle}`, jay)) === "contribute" && (await page(`/@${hoa.handle}/project`, jay)).text.includes('data-kind="monthly"'));
 
     // The code of the two boxes only reads.
     const askCode = readFileSync("src/lib/projects/ask.ts", "utf8");

@@ -362,7 +362,7 @@ async function main() {
     const tomOffer = (await B.offerOf(tom.id))!;
     const benOffer = (await B.offerOf(ben.id))!;
     if (!tomOffer || !benOffer) throw new Error("A host of this check has no offer: nothing can be read on his page.");
-    console.log(`\n(The Australian host: ${mainDoes ? `the main test host, /h/${tom.handle}` : `this check's own, /h/${tom.handle}`}, ${priceText(tomOffer.pricePer15Cents, tomOffer.currency)} per 15 minutes, lengths ${tomOffer.lengths.join(", ")}. The US host: /h/${ben.handle}.)`);
+    console.log(`\n(The Australian host: ${mainDoes ? `the main test host, /@${tom.handle}` : `this check's own, /@${tom.handle}`}, ${priceText(tomOffer.pricePer15Cents, tomOffer.currency)} per 15 minutes, lengths ${tomOffer.lengths.join(", ")}. The US host: /@${ben.handle}.)`);
     /** Each length a host offers, as the page must write it for a reader with the money `to`. */
     const lengthsOf = (offer: { lengths: number[]; pricePer15Cents: number; currency: string }, to: string) =>
       offer.lengths.map((minutes) => {
@@ -408,7 +408,7 @@ async function main() {
     const doorBrief = (reply: Reply) => ({ status: reply.status, lengths: jsonOf<DoorLengths>(reply)?.ask?.lengths?.map((one) => one.words) ?? reply.text.slice(0, 160) });
 
     title("3. A host's page on the website, signed out");
-    const tomsPage = `/h/${tom.handle}`;
+    const tomsPage = `/@${tom.handle}`;
     const fromUs = await get(tomsPage, from("US"));
     check(`from the United States: every length's price is followed by its figure: ${said(tomUs)}`, pageHas(fromUs, tomUs), brief(fromUs));
     const fromJapan = await get(tomsPage, from("JP"));
@@ -417,7 +417,7 @@ async function main() {
     check('from Australia: no "(about" anywhere', pageAlone(fromAustralia, tomUs), brief(fromAustralia));
     const fromNowhere = await get(tomsPage);
     check('with no country in the request: no "(about" anywhere', pageAlone(fromNowhere, tomUs), brief(fromNowhere));
-    const bensPage = `/h/${ben.handle}`;
+    const bensPage = `/@${ben.handle}`;
     const bensFromAustralia = await get(bensPage, from("AU"));
     check(`a host with a US-dollar price, read from Australia: ${said(benAu)}`, pageHas(bensFromAustralia, benAu), brief(bensFromAustralia));
     const bensFromUs = await get(bensPage, from("US"));
@@ -446,9 +446,9 @@ async function main() {
     // (Asked before the time is kept for Sam: a kept time is no longer an open one.)
     const ordinary = start ? await asApp(`/api/app/hosts/${tom.handle}/book?start=${encodeURIComponent(start.toISOString())}&length=30`, null, samsCookie) : null;
     const [keptTime] = start ? await db.insert(schema.keptTimes).values({ hostId: tom.id, customerId: sam, startsAt: start, lengthMinutes: 30 }).returning({ id: schema.keptTimes.id }) : [];
-    const bookPage = keptTime ? await get(`/h/${tom.handle}/book?kept=${keptTime.id}`, { cookie: samsCookie }) : null;
+    const bookPage = keptTime ? await get(`/@${tom.handle}/book?kept=${keptTime.id}`, { cookie: samsCookie }) : null;
     check(`the price line of the booking step reads "${priceLine}"`, bookPage !== null && bookPage.status === 200 && shown(bookPage.text).includes(`>${priceLine}<`) && sameSet(abouts(shown(bookPage.text)), [figure(total, tomOffer.currency, "usd")]), bookPage ? brief(bookPage) : "no kept time could be made");
-    const bookPageFromAustralia = keptTime ? await get(`/h/${tom.handle}/book?kept=${keptTime.id}`, { cookie: samsCookie, ...from("AU") }) : null;
+    const bookPageFromAustralia = keptTime ? await get(`/@${tom.handle}/book?kept=${keptTime.id}`, { cookie: samsCookie, ...from("AU") }) : null;
     check("the same with a request from Australia: his time zone wins", bookPageFromAustralia !== null && bookPageFromAustralia.status === 200 && shown(bookPageFromAustralia.text).includes(`>${priceLine}<`), bookPageFromAustralia ? brief(bookPageFromAustralia) : "no kept time could be made");
 
     // ------------------------------------------------------------------------------------------------------
@@ -479,7 +479,7 @@ async function main() {
       check('the page, read from the United States, shows no "(about"', pageAlone(pageOff, tomUs), brief(pageOff));
       const doorOff = await asApp(tomsDoor, "US");
       check('the door, asked from the United States, sends no "(about"', doorAlone(doorOff, tomUs), doorBrief(doorOff));
-      const bookOff = keptTime ? await get(`/h/${tom.handle}/book?kept=${keptTime.id}`, { cookie: samsCookie }) : null;
+      const bookOff = keptTime ? await get(`/@${tom.handle}/book?kept=${keptTime.id}`, { cookie: samsCookie }) : null;
       check(`the booking step reads "${priceAlone}" alone`, bookOff !== null && bookOff.status === 200 && shown(bookOff.text).includes(`>${priceAlone}<`) && !bookOff.text.includes("(about"), bookOff ? brief(bookOff) : "no kept time could be made");
     } finally {
       await setSwitches({ ownCurrency: openNow });
@@ -520,7 +520,7 @@ async function main() {
       check(`and it is that row the page reads: from the United Kingdom, ${said(tomPounds)}`, pageHas(pagePounds, tomPounds), brief(pagePounds));
       const doorNoDollar = await asApp(tomsDoor, "US");
       check("the door still answers 200 with each price alone", doorAlone(doorNoDollar, tomUs), doorBrief(doorNoDollar));
-      const bookNoDollar = keptTime ? await get(`/h/${tom.handle}/book?kept=${keptTime.id}`, { cookie: samsCookie }) : null;
+      const bookNoDollar = keptTime ? await get(`/@${tom.handle}/book?kept=${keptTime.id}`, { cookie: samsCookie }) : null;
       check(`the booking step still answers 200 and reads "${priceAlone}" alone`, bookNoDollar !== null && bookNoDollar.status === 200 && shown(bookNoDollar.text).includes(`>${priceAlone}<`) && !bookNoDollar.text.includes("(about"), bookNoDollar ? brief(bookNoDollar) : "no kept time could be made");
 
       // Harder: a row whose rates are no list at all (the JSON word "null", which the column allows). The row keeps
@@ -538,7 +538,7 @@ async function main() {
       check("the page still answers 200 and shows each price alone", pageAlone(pageNothing, tomUs), brief(pageNothing));
       const doorNothing = await asApp(tomsDoor, "US");
       check("the door still answers 200 with each price alone", doorAlone(doorNothing, tomUs), doorBrief(doorNothing));
-      const bookNothing = keptTime ? await get(`/h/${tom.handle}/book?kept=${keptTime.id}`, { cookie: samsCookie }) : null;
+      const bookNothing = keptTime ? await get(`/@${tom.handle}/book?kept=${keptTime.id}`, { cookie: samsCookie }) : null;
       check(`the booking step still answers 200 and reads "${priceAlone}" alone`, bookNothing !== null && bookNothing.status === 200 && shown(bookNothing.text).includes(`>${priceAlone}<`) && !bookNothing.text.includes("(about"), bookNothing ? brief(bookNothing) : "no kept time could be made");
     } finally {
       await db.update(schema.exchangeRates).set({ rates: KEPT, source: "ecb", day: dayBack(0) }).where(mine);

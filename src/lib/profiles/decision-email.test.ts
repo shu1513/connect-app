@@ -16,14 +16,14 @@ describe("the email a host gets about their profile", () => {
     const { subject, text } = profileDecisionEmail("approved", host, "https://connect.example");
     expect(subject).toBe(`Your ${APP_NAME} page is approved`);
     expect(text).toContain("Hi Hana,");
-    expect(text).toContain("https://connect.example/h/hana_host");
+    expect(text).toContain("https://connect.example/@hana_host");
     expect(text).toContain("https://connect.example/host");
   });
   it("approved while the host has hidden their page: does not say it is public", () => {
     const { text } = profileDecisionEmail("approved", { ...host, hidden: true }, "https://connect.example");
     expect(text).toContain("hidden by you");
     expect(text).not.toContain("public:");
-    expect(text).not.toContain("/h/hana_host");
+    expect(text).not.toContain("/@hana_host");
   });
   it("declined: says the page is not public and where to write, and no longer promises another look after an edit", () => {
     const { subject, text } = profileDecisionEmail("declined", host, "https://connect.example");
@@ -32,7 +32,7 @@ describe("the email a host gets about their profile", () => {
     expect(text).toContain("If you think this is a mistake, write to");
     expect(text).not.toContain("look at it again");
     expect(text).not.toContain("https://connect.example/host");
-    expect(text).not.toContain("/h/hana_host");
+    expect(text).not.toContain("/@hana_host");
   });
   it("suspended: does not claim that every call has already been cancelled", () => {
     const { text } = profileDecisionEmail("suspended", host, "https://connect.example");
@@ -40,7 +40,7 @@ describe("the email a host gets about their profile", () => {
     expect(text).toContain("are being cancelled");
     expect(text).not.toContain("have ended");
     expect(text).not.toContain("were cancelled");
-    expect(text).not.toContain("/h/hana_host");
+    expect(text).not.toContain("/@hana_host");
   });
 });
 
@@ -94,7 +94,7 @@ describe("the two areas of these emails", () => {
 describe("a page's decision, for the host who receives it", () => {
   it("English, to the letter: approved (shown and hidden), declined and suspended, with a reason and without", () => {
     const next = `People can ask you for a call once your hours are set on your calendar. To accept a call you need your ID check and your payouts. Your Hosting page shows what is left to do:\n${URL}/host`;
-    expect(profileDecisionEmail("approved", host, URL)).toEqual({ subject: `Your ${APP_NAME} page is approved`, text: `Hi Hana,\n\nYour host page is approved and public: ${URL}/h/hana_host\n\n${next}\n\n${FOOTER}` });
+    expect(profileDecisionEmail("approved", host, URL)).toEqual({ subject: `Your ${APP_NAME} page is approved`, text: `Hi Hana,\n\nYour host page is approved and public: ${URL}/@hana_host\n\n${next}\n\n${FOOTER}` });
     expect(profileDecisionEmail("approved", { ...host, hidden: true }, URL).text).toBe(`Hi Hana,\n\nYour host profile is approved. Your page is hidden by you at the moment; you can show it again on your Hosting page.\n\n${next}\n\n${FOOTER}`);
     expect(profileDecisionEmail("declined", host, URL)).toEqual({ subject: `Your ${APP_NAME} host profile was not approved`, text: `Hi Hana,\n\nYour host profile was not approved. Your page is not public.\n\n${MISTAKE}\n\n${FOOTER}` });
     expect(profileDecisionEmail("suspended", host, URL, "No scams. She asked for gift cards.")).toEqual({
@@ -106,7 +106,7 @@ describe("a page's decision, for the host who receives it", () => {
   it("a German host, decided by an English staff member: her words, the link where the translator put it, the rule's title in German and the typed words as typed", () => {
     expect(profileDecisionEmail("approved", host, URL, null, GERMAN)).toEqual({
       subject: `Freigegeben: deine Seite bei ${APP_NAME}`,
-      text: `Hallo Hana,\n\n${URL}/h/hana_host ist deine Seite: sie ist freigegeben und öffentlich.\n\nWas noch fehlt, zeigt deine Seite „Hosting“:\n${URL}/host\n\n${GERMAN_FOOTER}`,
+      text: `Hallo Hana,\n\n${URL}/@hana_host ist deine Seite: sie ist freigegeben und öffentlich.\n\nWas noch fehlt, zeigt deine Seite „Hosting“:\n${URL}/host\n\n${GERMAN_FOOTER}`,
     });
     expect(profileDecisionEmail("declined", host, URL, "No scams. She asked for gift cards.", GERMAN)).toEqual({
       subject: `Nicht freigegeben: dein Gastgeberprofil bei ${APP_NAME}`,

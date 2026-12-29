@@ -31,7 +31,7 @@ const BASE = flag("app")?.replace(/\/$/, "") ?? "http://localhost:3000";
 const EXPECTED = flag("google");
 
 /** The page a fan was heading for when the site asked for a sign-in. */
-const HEADING_FOR = "/h/someone/book";
+const HEADING_FOR = "/@someone/book";
 const CARRIED = `next=${encodeURIComponent(HEADING_FOR)}`;
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";

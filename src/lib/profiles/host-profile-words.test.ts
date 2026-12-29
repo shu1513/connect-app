@@ -43,14 +43,14 @@ describe("the words of a host's profile, in English as before", () => {
     expect(HOST_PROFILE_WORDS.reasonElsewhere).toBe("The reason is in the email we sent you, and on the website.");
   });
 
-  it("her handle as an address, never as \"@handle\", and where she is based", () => {
-    expect(english.address("mia_cooks")).toBe(`My ${APP_NAME} address: /h/mia_cooks`);
-    expect(english.address("mia_cooks")).not.toContain("@");
-    expect(say(HOST_PROFILE_WORDS.addressFixed, { app: APP_NAME, handle: "mia_cooks" }, "en")).toBe(`My ${APP_NAME} address: /h/mia_cooks. It cannot be changed.`);
+  it("her handle as an address, never as a bare \"@handle\", and where she is based", () => {
+    expect(english.address("mia_cooks")).toBe(`My ${APP_NAME} address: /@mia_cooks`);
+    expect(english.address("mia_cooks")).not.toMatch(/(^|[^\/])@/);
+    expect(say(HOST_PROFILE_WORDS.addressFixed, { app: APP_NAME, handle: "mia_cooks" }, "en")).toBe(`My ${APP_NAME} address: /@mia_cooks. It cannot be changed.`);
     // Inside the field of her page's address, while she types: one word each, never a sentence.
     expect([HOST_PROFILE_WORDS.addressFree, HOST_PROFILE_WORDS.addressTaken]).toEqual(["Free", "Taken"]);
     // The one line of the apps' Hosting screen, as it was glued there.
-    expect(say(HOST_PROFILE_WORDS.summary, { name: "Mia", app: APP_NAME, handle: "mia_cooks", country: "United States" }, "en")).toBe(`Mia${` · My ${APP_NAME} address: /h/`}mia_cooks · United States`);
+    expect(say(HOST_PROFILE_WORDS.summary, { name: "Mia", app: APP_NAME, handle: "mia_cooks", country: "United States" }, "en")).toBe(`Mia${` · My ${APP_NAME} address: /@`}mia_cooks · United States`);
     expect(english.basedIn("US", false)).toBe("Based in: United States");
     expect(english.basedIn("GB", false)).toBe("Based in: United Kingdom");
     // Two whole sentences where the page glued three pieces; the second piece is still said alone by the phone apps' door.
@@ -62,7 +62,7 @@ describe("the words of a host's profile, in English as before", () => {
     expect(HOST_PROFILE_WORDS.title).toBe("My host profile");
     expect(HOST_PROFILE_WORDS.nameApply).toBe("Display name (what people see)");
     expect(HOST_PROFILE_WORDS.name).toBe("Display name");
-    expect(HOST_PROFILE_WORDS.handle).toBe("Handle (the address of my page: /h/my_handle)");
+    expect(HOST_PROFILE_WORDS.handle).toBe("Handle (the address of my page: /@my_handle)");
     expect(HOST_PROFILE_WORDS.handleHint).toBe("3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.");
     // The hint's two numbers are the rule's own.
     expect([HANDLE_MIN, HANDLE_MAX]).toEqual([3, 30]);
@@ -158,7 +158,7 @@ describe("the same in a made-up language that orders its words another way", () 
     basedIn: "{country} ist mein Land",
     basedInFixed: "{country} ist mein Land (Änderung: an den Support schreiben)",
     about: "{max, plural, one {Höchstens # Zeichen} other {Höchstens # Zeichen}} über mich",
-    address: "/h/{handle} ist meine Adresse bei {app}",
+    address: "/@{handle} ist meine Adresse bei {app}",
     reason: "„{reason}“ ist der Grund",
     languagesChoose: "1 bis {most} Sprachen wählen, in denen ich ein Gespräch führen kann",
     priceLabel: "Mindestens {lowest}: Preis für 15 Minuten, in US-Dollar",
@@ -181,13 +181,13 @@ describe("the same in a made-up language that orders its words another way", () 
     const waiting = hostProfileLines(HOST_PROFILE_WORDS, HOST_PROFILE_TERMS, "de");
     expect([waiting.basedIn("US", false), waiting.basedIn("US", true), waiting.basedCountry("US")]).toEqual(["Based in: United States", "Based in: United States (to change it, write to support)", "United States"]);
     // The apps' one line: its country follows THAT line, whatever "Based in" is.
-    expect(waiting.summary({ name: "Lena", handle: "lena", country: "DE" })).toBe(`Lena · My ${APP_NAME} address: /h/lena · Germany`);
-    expect(hostProfileLines({ ...HOST_PROFILE_WORDS, basedIn: "{country} ist mein Land" } as unknown as typeof HOST_PROFILE_WORDS, HOST_PROFILE_TERMS, "de").summary({ name: "Lena", handle: "lena", country: "DE" })).toBe(`Lena · My ${APP_NAME} address: /h/lena · Germany`);
-    expect(hostProfileLines({ ...HOST_PROFILE_WORDS, summary: "{country} · {name} · /h/{handle} bei {app}" } as unknown as typeof HOST_PROFILE_WORDS, HOST_PROFILE_TERMS, "de").summary({ name: "Lena", handle: "lena", country: "DE" })).toBe(`Deutschland · Lena · /h/lena bei ${APP_NAME}`);
+    expect(waiting.summary({ name: "Lena", handle: "lena", country: "DE" })).toBe(`Lena · My ${APP_NAME} address: /@lena · Germany`);
+    expect(hostProfileLines({ ...HOST_PROFILE_WORDS, basedIn: "{country} ist mein Land" } as unknown as typeof HOST_PROFILE_WORDS, HOST_PROFILE_TERMS, "de").summary({ name: "Lena", handle: "lena", country: "DE" })).toBe(`Lena · My ${APP_NAME} address: /@lena · Germany`);
+    expect(hostProfileLines({ ...HOST_PROFILE_WORDS, summary: "{country} · {name} · /@{handle} bei {app}" } as unknown as typeof HOST_PROFILE_WORDS, HOST_PROFILE_TERMS, "de").summary({ name: "Lena", handle: "lena", country: "DE" })).toBe(`Deutschland · Lena · /@lena bei ${APP_NAME}`);
     const marked = hostProfileLines({ ...HOST_PROFILE_WORDS, basedIn: `‹${HOST_PROFILE_WORDS.basedIn}›` } as unknown as typeof HOST_PROFILE_WORDS, HOST_PROFILE_TERMS, "de");
     expect(marked.basedIn("US", false)).toBe("‹Based in: United States›");
     expect(german.about(300)).toBe("Höchstens 300 Zeichen über mich");
-    expect(german.address("mia_cooks")).toBe(`/h/mia_cooks ist meine Adresse bei ${APP_NAME}`);
+    expect(german.address("mia_cooks")).toBe(`/@mia_cooks ist meine Adresse bei ${APP_NAME}`);
     expect(german.reason("Zu laut.")).toBe("„Zu laut.“ ist der Grund");
     expect(german.languagesChoose).toBe("1 bis 5 Sprachen wählen, in denen ich ein Gespräch führen kann");
     // Money is written alike in every language.

@@ -65,7 +65,7 @@ export async function Diary(props: { handle: string; projectId?: string; query: 
   const { offered: kinds, own } = await contributionOf(viewer?.id ?? null, project);
   // "Older" and "newer" name this very project. Her plain address shows whichever project is current, so a
   // reader in the middle of one diary would land in another if she ended it and started a new one meanwhile.
-  const here = `/h/${profile.handle}/project/${project.id}`;
+  const here = `/@${profile.handle}/project/${project.id}`;
   const pageLink = (n: number) => (n === 1 ? here : `${here}?page=${n}`);
   const { language, diary: said, project: hers, terms } = await projectSaid();
   const canReport = Boolean(viewer && viewer.id !== profile.userId);
@@ -76,7 +76,7 @@ export async function Diary(props: { handle: string; projectId?: string; query: 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12">
       <p className="text-sm">
-        <Link href={`/h/${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+        <Link href={`/@${profile.handle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
           {backArrow} {profile.displayName}
         </Link>
       </p>

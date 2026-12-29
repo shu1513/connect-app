@@ -503,7 +503,7 @@ async function main() {
     check("Sam's own page says of resuming: her time of that day, at the price he had", pausedPage.words.includes("When you resume you get") && pausedPage.words.includes("at the price you had"), pausedPage.words.slice(0, 700));
     const benPaused = await emailTo(ben.person.email, "is paused");
     check("Ben's email about the pause says the same: at the price he had", Boolean(benPaused?.body.includes("membership time as it is then, at the price you had")), benPaused?.body.slice(0, 600));
-    const resumePage = await page(`/h/${handle}/membership`, sam.person);
+    const resumePage = await page(`/@${handle}/membership`, sam.person);
     check("Sam's resume page says he comes back at the price he had, and shows $60.00 a month, not $72.00", resumePage.words.includes("at the price you had") && resumePage.words.includes("$60.00") && !resumePage.words.includes("$72.00"), resumePage.words.slice(0, 700));
     const resumeAs = (who: { person: Person; membershipId: string }, shown: { pricePer15Cents: number; includedMinutes: number }) => J.resume({ customerId: who.person.id, membershipId: who.membershipId, requestId: randomUUID(), agreed: true, wordingVersion: WORDING, offerVersion: hers.version, shown, now: new Date() });
     const samBack = await resumeAs(sam, { pricePer15Cents: 750, includedMinutes: 120 });
@@ -528,9 +528,9 @@ async function main() {
     const raisedAgain = await press(maya, "/host/membership?on=1&price=10.00&minutes=120", "Save this change");
     const [hersNow] = await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, maya.id));
     check("she raises her member price to $10.00", raisedAgain.found && hersNow.pricePer15Cents === 1000, noticeOf(raisedAgain));
-    const cleoResume = await page(`/h/${handle}/membership`, cleo.person);
+    const cleoResume = await page(`/@${handle}/membership`, cleo.person);
     check("Cleo's resume page: at the price she had, $72.00 a month, not $80.00", cleoResume.words.includes("at the price you had") && cleoResume.words.includes("$72.00 a month for 2 hours") && cleoResume.words.includes("Your member price is $9.00") && !cleoResume.words.includes("$80.00 a month"), cleoResume.words.slice(300, 1100));
-    const danResume = await page(`/h/${handle}/membership`, dan.person);
+    const danResume = await page(`/@${handle}/membership`, dan.person);
     check("Dan's resume page: like joining again, $80.00 a month", danResume.words.includes("Resuming is like joining again") && danResume.words.includes("$80.00 a month for 2 hours") && !danResume.words.includes("$72.00"), danResume.words.slice(300, 1100));
     const resumeNow = (who: { person: Person; membershipId: string }, shown: { pricePer15Cents: number; includedMinutes: number }) => J.resume({ customerId: who.person.id, membershipId: who.membershipId, requestId: randomUUID(), agreed: true, wordingVersion: WORDING, offerVersion: hersNow.version, shown, now: new Date() });
     const cleoMonth = await M((await resumeNow(cleo, { pricePer15Cents: 900, includedMinutes: 120 })).monthId);

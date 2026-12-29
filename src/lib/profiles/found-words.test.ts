@@ -6,7 +6,7 @@ const youtube = { label: "YouTube", name: "mayacooks", url: "https://www.youtube
 const instagram = { label: "Instagram", name: "maya.cooks", url: "https://www.instagram.com/maya.cooks", lasting: null };
 const maya = { displayName: "Maya", about: "I teach beginners how to cook Japanese food at home.", socials: [youtube, instagram] };
 const first = { minutes: 30, pricePer15Cents: 2000 };
-const address = "https://creatorblvd.com/h/maya";
+const address = "https://creatorblvd.com/@maya";
 
 const offer = { takesRequests: true, pricePer15Cents: 2000, lengths: [15, 30], weekly: [{ membersOnly: false }], dates: [] };
 

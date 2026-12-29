@@ -119,7 +119,7 @@ export default async function ContributionPage(props: PageProps<"/contributions/
           parts={leadParts({ kind: contribution.kind, amountCents: contribution.amountCents, tipCents, hostName, currency: contribution.currency }, said)}
           links={{
             call: contribution.callId ? underlined(`/calls/${contribution.callId}/results`) : null,
-            project: profile ? underlined(`/h/${profile.handle}/project`) : null,
+            project: profile ? underlined(`/@${profile.handle}/project`) : null,
           }}
         />
       </p>

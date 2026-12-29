@@ -402,12 +402,12 @@ async function main() {
       check("with no confirmed account the heading is the name she typed, with nothing below it", ok?.heading.main === hostName && ok.heading.below === null, JSON.stringify(ok?.heading));
       await db.insert(schema.socialAccounts).values({ userId: host.id, network: "youtube", nameTyped: `amhost${RUN}`, nameKey: `amhost${RUN}`, url: `https://example.test/youtube/amhost${RUN}`, code: "check", codeExpiresAt: new Date(Date.now() + DAY), claimedAt: new Date(), confirmedAt: new Date() });
       const headed = (await summary(handle, alice.jar, first.startsAt)).body;
-      const memberPage = (await asBrowser(`/h/${handle}/book?as=member&length=30&start=${encodeURIComponent(first.startsAt)}`, { jar: alice.jar })).text;
+      const memberPage = (await asBrowser(`/@${handle}/book?as=member&length=30&start=${encodeURIComponent(first.startsAt)}`, { jar: alice.jar })).text;
       check("with one, it is the typed name with that account below it in the app; the title keeps the typed name; and the website's page for booking as a member shows the account right under its title", headed?.kind === "ok" && headed.heading.main === hostName && headed.heading.below === `YouTube @amhost${RUN}` && headed.title === MEMBER_BOOK_WORDS.title(hostName) && new RegExp(`</h1><p[^>]*data-host-account[^>]*>YouTube @amhost${RUN}</p>`).test(memberPage), JSON.stringify(headed?.kind === "ok" ? headed.heading : headed?.kind));
       // A page she hides from the public still opens for her member, and shows none of her accounts: the typed name stands alone.
       await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, host.id));
       const whileHidden = await summary(handle, alice.jar, first.startsAt);
-      const hiddenPage = (await asBrowser(`/h/${handle}/book?as=member&length=30&start=${encodeURIComponent(first.startsAt)}`, { jar: alice.jar })).text;
+      const hiddenPage = (await asBrowser(`/@${handle}/book?as=member&length=30&start=${encodeURIComponent(first.startsAt)}`, { jar: alice.jar })).text;
       await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, host.id));
       check("on a page hidden from the public, her member still reads the summary, under the typed name alone and with none of her accounts", whileHidden.body?.kind === "ok" && whileHidden.body.heading.main === hostName && whileHidden.body.heading.below === null && !whileHidden.reply.text.includes(`amhost${RUN}`) && !hiddenPage.includes(`amhost${RUN}`) && !hiddenPage.includes("data-host-account"), JSON.stringify(whileHidden.body?.kind === "ok" ? whileHidden.body.heading : whileHidden.body?.kind));
       const sending = { start: first.startsAt, length: 30, seen: ok?.seen ?? { price: MEMBER_PRICE, freeCancel: 0 } };

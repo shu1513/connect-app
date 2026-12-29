@@ -27092,6 +27092,36 @@ USA being the default if we don't know what the country is". Plan: `plans/187-cr
   new sentence, the device before the saved time zone. Not built, with the reasons, in the plan.
 - For the lawyer: docs/for-the-lawyer.md, section 61.
 
+## The tab left open on "Check your email" goes on by itself (28 December 2026)
+
+The founder signed up as a host on the live site, pressed the link in the email, and was taken to step 2 in a new
+tab, as meant. The first tab still said "Check your email", and loading it again drew the same page once more
+(without the three steps). He asked for both: loaded again it goes on, and it goes on by itself when he comes
+back to it.
+
+- **Why it happened**: the page never looked whether the person is already signed in with a confirmed address.
+  "Create my account" and the log-in page do; this page was left out.
+- **Loaded again** (`src/app/check-email/page.tsx`): someone signed in with a confirmed address (and an account
+  that is not closed) is sent where the link in the email leads, the welcome step with the page she was heading
+  for. The welcome step passes on someone already welcomed, so a new host lands on step 2.
+- **By itself** (`src/app/check-email/confirmed-watch.tsx`): when she comes back to the tab (it comes into sight,
+  or its window is clicked), it asks once whether she is signed in with a confirmed address, and goes on if so.
+  Nothing is asked while the tab is out of sight, and nothing on a timer.
+- **Not built**: the first tab does not move while she is still looking at the other tab; it moves when she comes
+  back. A link pressed on another device (her phone) signs in that device, not this browser, so the first tab
+  stays, and "Back to sign in" is her way on. The phone apps are not touched: their "Check your email" has its
+  own button, "I confirmed, sign in".
+- **Checked**: type check, eslint, all tests; `journey-check` has a new line for the page loaded again; tried in a
+  real browser with a new account (both ways). In the built-in browser a tab in the background still counts as
+  "in sight", so the "she came back" signal was sent by hand there.
+- **Astra's check** (gpt-6.3-astra, high): no loop, no way to another site, no stale answer about who is signed
+  in. Two points. *Taken*: a question still on its way from before she pressed the link could swallow her coming
+  back; every coming back now asks afresh. *Not taken*: someone who has two sign-up forms open in one browser,
+  confirms address A, and then sends the form for address B is moved on as A, without being told to look for B's
+  email. The page goes by "this browser is signed in with a confirmed address", as "Create my account" and the
+  log-in page do; tying the page to one sign-up would need a record of its own for a case that takes two forms
+  and two addresses at once. She is signed in as A and can use the site; B stays unconfirmed.
+
 ## "As an individual (most common)", one line behind the "i", and the money's mark in the price field (28 December 2026)
 
 The founder, looking at "My price" on `/start`: "I thought that we were going to do "As an individual (most

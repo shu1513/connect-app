@@ -787,12 +787,12 @@ async function main() {
     }
     const file = await get(`/host-photos/${shown.id}`);
     check("the photo's address, not logged in: the JPEG itself, told to be nothing else, kept by the browser for five minutes at most", file.status === 200 && file.headers.get("content-type") === "image/jpeg" && file.headers.get("x-content-type-options") === "nosniff" && file.headers.get("content-security-policy") === "default-src 'none'; sandbox" && file.headers.get("cache-control") === "private, max-age=300" && file.bytes !== null && fingerprint(file.bytes) === shown.sha256, { status: file.status, type: file.headers.get("content-type"), cache: file.headers.get("cache-control") });
-    const page = await get(`/h/${shownHost.handle}`);
+    const page = await get(`/@${shownHost.handle}`);
     check("the host's page shows the photo in place of the letter", page.status === 200 && page.text.includes(`/host-photos/${shown.id}`) && !page.text.includes("data-host-letter"), page.status);
     const results = await get(`/search?q=${shownHost.handle}`);
     check("the \"Find a host\" results show the photo beside the host", results.status === 200 && results.text.includes(`/host-photos/${shown.id}`), results.status);
     const letter = await newHost();
-    const plain = await get(`/h/${letter.handle}`);
+    const plain = await get(`/@${letter.handle}`);
     const plainResults = await get(`/search?q=${letter.handle}`);
     check("a host without a photo keeps the letter, on the page and in the results", plain.text.includes("data-host-letter") && !plain.text.includes("/host-photos/") && plainResults.text.includes("data-host-letter") && !plainResults.text.includes("/host-photos/"));
     await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, shownHost.id));

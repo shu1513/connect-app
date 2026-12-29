@@ -32,15 +32,15 @@ export const HOST_PROFILE_WORDS = {
   reason: "The reason: {reason}",
   /** In the phone apps, in place of what a person on staff typed when a profile was declined or suspended (plans/45, decision 6a). */
   reasonElsewhere: "The reason is in the email we sent you, and on the website.",
-  /** Where a host is told her own handle: as an address, never as "@handle", which would read like a social media account. */
-  address: "My {app} address: /h/{handle}",
+  /** Where a host is told her own handle: as an address ("/@handle", the address of her page since 28 December 2026), never as a bare "@handle", which would read like a social media account. */
+  address: "My {app} address: /@{handle}",
   /** Beside the field of her page's address, while she types: whether the address in it can still be had. One word each. */
   addressFree: "Free",
   addressTaken: "Taken",
   /** The same on the apps' form, where nothing can be typed over it. */
-  addressFixed: "My {app} address: /h/{handle}. It cannot be changed.",
+  addressFixed: "My {app} address: /@{handle}. It cannot be changed.",
   /** The one line under "My host profile" on the apps' Hosting screen: her name, her address, her country. */
-  summary: "{name} · My {app} address: /h/{handle} · {country}",
+  summary: "{name} · My {app} address: /@{handle} · {country}",
   basedIn: "Based in: {country}",
   /** For a host who can neither change her country at once nor start a move. */
   basedInFixed: "Based in: {country} (to change it, write to support)",
@@ -49,7 +49,7 @@ export const HOST_PROFILE_WORDS = {
   /** The label of her name on the form she applies with. */
   nameApply: "Display name (what people see)",
   name: "Display name",
-  handle: "Handle (the address of my page: /h/my_handle)",
+  handle: "Handle (the address of my page: /@my_handle)",
   handleHint: "3 to 30 letters, numbers and underscores. Choose carefully: only support can change it later.",
   about: "About me (up to {max, plural, one {# character} other {# characters}})",
   languages: "Languages I speak",

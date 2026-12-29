@@ -122,7 +122,7 @@ describe("a host removes a kept time: the person it was kept for is told in THEI
     // (German has its own words for a length since part 1: "1 Stunde".)
     expect(told.text).toBe(`Nichts wurde gebucht. ${momentWritten(BERLIN, "de", START)} (1 Stunde) hält Maya nicht mehr für dich frei.`);
     expect(String(told.text)).not.toMatch(/December|hour|no longer/);
-    expect([told.path, told.emailExpiresAt]).toEqual(["/h/maya", START]);
+    expect([told.path, told.emailExpiresAt]).toEqual(["/@maya", START]);
     // The notification on his phone is handed the event, as before: its words are another piece's.
     expect(play.noticed).toEqual([{ to: CUSTOMER, key: `kept-time:${KEPT}:removed`, cause: "kept_removed", aboutId: KEPT, expiresAt: START }]);
   });

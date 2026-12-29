@@ -95,7 +95,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
                   <div className="flex min-h-11 min-w-0 flex-1 items-center gap-3">{who}</div>
                 )}
                 {contact.hostHandle && (
-                  <Link href={`/h/${contact.hostHandle}`} className="inline-flex min-h-11 shrink-0 items-center underline underline-offset-2">
+                  <Link href={`/@${contact.hostHandle}`} className="inline-flex min-h-11 shrink-0 items-center underline underline-offset-2">
                     {said.theirPage}
                   </Link>
                 )}

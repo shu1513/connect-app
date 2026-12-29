@@ -312,7 +312,7 @@ async function main() {
       check("a visitor who is not signed in gets no Follow button (the founder, 18 December 2026)", p?.follow === null && p.own === false);
       // The site's public address, which need not be the one this script was started with (plans/70, choice N2).
       const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-      check("she can be shared, by her page's address on the web", p?.shareUrl === `${site}/h/${maya.handle}`, String(p?.shareUrl));
+      check("she can be shared, by her page's address on the web", p?.shareUrl === `${site}/@${maya.handle}`, String(p?.shareUrl));
       check("she can be asked for a call: the lengths, the one shown first, and its open times as moments on the world's clock", p?.ask.closed === null && p.ask.title === "Or ask for a call later" && p.ask.titleNotNow === `Book a one-on-one call with ${p.name}` && p.ask.words === null && p.ask.askUntil === null && p.ask.lengths.map((l) => l.minutes).join(",") === "15,30" && p.ask.chosen === 30 && p.ask.starts.length > 0 && p.ask.starts.every((s) => /Z$/.test(s)), JSON.stringify(p?.ask).slice(0, 160));
       check("she is available now, with the lengths for that, and for how long that may be believed", p?.now !== null && p?.now?.answerMinutes === 2 && p.now.paid === false && p.now.lengths.length > 0 && p.now.freshSeconds > 0 && p.now.freshSeconds <= 120, JSON.stringify(p?.now));
       // The apps' own switch for "available now".
@@ -417,7 +417,7 @@ async function main() {
       // the app was sent. So she is named on it for this part (the switches are put back at the end), and the website must show her diary.
       const position = await switches();
       if (position.projects !== "everyone") await setSwitches({ projects: "named", projectsHosts: [...(position.projects === "named" ? position.projectsHosts : []), maya.id] });
-      const onTheWeb = await asBrowser(`/h/${maya.handle}/project`);
+      const onTheWeb = await asBrowser(`/@${maya.handle}/project`);
       check("(her diary is there to be read on the website, so the lines below mean something)", onTheWeb.status === 200 && onTheWeb.text.includes(`A diary post ${RUN}`), String(onTheWeb.status));
       const withProject = await page(maya.handle, cust.jar);
       const names = [...namesIn(withProject.body)];

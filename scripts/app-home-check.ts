@@ -423,7 +423,7 @@ async function main() {
       // "Share my link" (plans/70-open-times-calendar.md, part 3): the site's public address, which need not be the one this script was started with (choice N2).
       // It is read from `.env.local`, as the server reads it: a server started with another PUBLIC_APP_URL fails this line though its answer is right.
       const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-      check("with her page's full address to share, the one the website's \"Share my link\" gives", body?.hosting?.shareUrl === `${site}/h/${hostC.handle}` && Object.keys(body.hosting).sort().join(",") === "callsPause,followers,hold,insights,page,shareUrl,visits,waiting,waitingLead,waitingParts" && body.hosting.hold === null, JSON.stringify(body?.hosting));
+      check("with her page's full address to share, the one the website's \"Share my link\" gives", body?.hosting?.shareUrl === `${site}/@${hostC.handle}` && Object.keys(body.hosting).sort().join(",") === "callsPause,followers,hold,insights,page,shareUrl,visits,waiting,waitingLead,waitingParts" && body.hosting.hold === null, JSON.stringify(body?.hosting));
       // "1 person is waiting for a time with you" (plans/162, "The row on her Home"): the sentence, and how it begins for the row's bold; nothing of either while nobody waits (Astra, 24 December 2026).
       check("nobody waits for a time with her: no sentence, and nothing to draw in bold", body?.hosting?.waiting === null && body.hosting.waitingLead === null, JSON.stringify(body?.hosting));
       {
@@ -1365,7 +1365,7 @@ async function main() {
         check('with a stretch, the app is sent the name of the "×"', named === `Hide "${maya.displayName} is available now"`, String(named));
         // The website's row, whole: the link with her mark, to her page, and the very words the app was sent.
         const onSite = (await (await inBrowser(vic))("/")).html.match(new RegExp(`<a[^>]*data-available-for-you-host="${maya.handle}"[^>]*>[\\s\\S]*?</a>`))?.[0] ?? "";
-        check("the website's home page has the same row: to her page, in the same words", onSite.includes(`href="/h/${maya.handle}"`) && onSite.includes(sent?.[0]?.words ?? "no words"), onSite.slice(0, 300));
+        check("the website's home page has the same row: to her page, in the same words", onSite.includes(`href="/@${maya.handle}"`) && onSite.includes(sent?.[0]?.words ?? "no words"), onSite.slice(0, 300));
         // The small arrow of a row that is pressed whole is inside the link; the "×" is a button of its own beside it, called by the words the app was sent.
         const siteRows = (await (await inBrowser(vic))("/")).html.match(/<ul[^>]*data-available-for-you[\s\S]*?<\/ul>/)?.[0] ?? "";
         const afterLink = siteRows.slice(siteRows.indexOf("</a>"));

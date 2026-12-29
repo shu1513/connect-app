@@ -132,7 +132,7 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
         </div>
         {contact.hostHandle && (
           <p className="mt-2">
-            <Link href={`/h/${contact.hostHandle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
+            <Link href={`/@${contact.hostHandle}`} className="inline-flex min-h-11 items-center underline underline-offset-2">
               {said.theirPage}
             </Link>
           </p>

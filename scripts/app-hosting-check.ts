@@ -318,11 +318,11 @@ async function main() {
     check("a price above the top price: refused with the server's sentence", /^refused: Your price can be up to \$/.test(said(await step(hana, "profile", { ...change, price: "999999" }))));
     await db.update(schema.hostProfiles).set({ status: "approved" }).where(eq(schema.hostProfiles.userId, hana.id));
     const approved = await read(hana);
-    check("approved: her page is named, and the button offers to hide it", approved.profile?.page === `/h/${handle.toLowerCase()}` && approved.profile.words === HOST_PROFILE_WORDS.approvedPublic && approved.profile.hide === HOST_PROFILE_WORDS.hide);
+    check("approved: her page is named, and the button offers to hide it", approved.profile?.page === `/@${handle.toLowerCase()}` && approved.profile.words === HOST_PROFILE_WORDS.approvedPublic && approved.profile.hide === HOST_PROFILE_WORDS.hide);
     // "Share my link" (plans/70-open-times-calendar.md, part 3): the site's public address, which need not be the one this script was started with (choice N2).
     // It is read from `.env.local`, as the server reads it: a server started with another PUBLIC_APP_URL fails this line though its answer is right.
     const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-    check("approved: with her page's full address to share, the one the website's \"Share my link\" gives", approved.profile?.shareUrl === `${site}/h/${handle.toLowerCase()}`, String(approved.profile?.shareUrl));
+    check("approved: with her page's full address to share, the one the website's \"Share my link\" gives", approved.profile?.shareUrl === `${site}/@${handle.toLowerCase()}`, String(approved.profile?.shareUrl));
     await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, hana.id));
     const whileHidden = (await read(hana)).profile;
     check("while her page is hidden there is no page named and no address to share", whileHidden?.page === null && whileHidden.shareUrl === null, `${whileHidden?.page} ${whileHidden?.shareUrl}`);
@@ -332,7 +332,7 @@ async function main() {
     check("a price that is no plain amount is refused, never read as another number", said(await step(hana, "profile", { ...change, price: "0x20" })) === "refused: The price must be a whole number of cents." && said(await step(hana, "profile", { ...change, price: "20.000000001" })) === "refused: The price must be a whole number of cents." && (await profileOf(hana)).pricePer15Cents === 2550);
     // plans/62-stand-in-hosts.md, decision 26: an edit never changes where a page stands.
     await step(hana, "profile", { ...change, displayName: `Hana Renamed ${RUN}` });
-    check("a new display name changes nothing: an approved profile stays approved, and its page stays named", (await profileOf(hana)).status === "approved" && (await profileOf(hana)).displayName === `Hana Renamed ${RUN}` && (await read(hana)).profile?.page === `/h/${handle.toLowerCase()}`);
+    check("a new display name changes nothing: an approved profile stays approved, and its page stays named", (await profileOf(hana)).status === "approved" && (await profileOf(hana)).displayName === `Hana Renamed ${RUN}` && (await read(hana)).profile?.page === `/@${handle.toLowerCase()}`);
     check("the name's hint no longer says that a rename is sent for approval", (await read(hana)).form.name.hint === "");
     const TYPED = `typed-by-the-team-${RUN}`;
     await db.update(schema.hostProfiles).set({ status: "declined", decidedReason: TYPED }).where(eq(schema.hostProfiles.userId, hana.id));
@@ -434,7 +434,7 @@ async function main() {
       check("an account confirmed automatically on a paused account: not live, and the list says that the pause is what it waits for", (await profileOf(mia)).status === "pending" && (await read(mia)).start?.steps.find((one) => one.key === "account")?.done === true && (await noteOf(mia)) === "Step 2 is done. Your page goes live when your account is no longer paused.", String(await noteOf(mia)));
       await liftPause({ adminId: mia.id, userId: mia.id });
       const live = await read(mia);
-      check("the pause lifted: her page is live with nobody approving it and before her ID check, and the app names it", (await profileOf(mia)).status === "approved" && (await profileOf(mia)).decidedBy === null && live.profile?.page === `/h/${miaHandle}` && live.profile.words === HOST_PROFILE_WORDS.approvedPublic && live.start?.steps.find((one) => one.key === "approval")?.done === true && live.start.steps.find((one) => one.key === "identity")?.done === false);
+      check("the pause lifted: her page is live with nobody approving it and before her ID check, and the app names it", (await profileOf(mia)).status === "approved" && (await profileOf(mia)).decidedBy === null && live.profile?.page === `/@${miaHandle}` && live.profile.words === HOST_PROFILE_WORDS.approvedPublic && live.start?.steps.find((one) => one.key === "approval")?.done === true && live.start.steps.find((one) => one.key === "identity")?.done === false);
       // Her identity result arrives afterwards: it is needed before her first call, not for the page (plans/82).
       const [started] = await db.insert(schema.identityChecks).values({ userId: mia.id, stripeSessionId: `vs_apphosting_${RUN}`, status: "started" }).returning();
       await saveAdultResult(mia.id, started.id, { status: "verified", adult: true, verifiedName: mia.name, checkedAt: new Date() });

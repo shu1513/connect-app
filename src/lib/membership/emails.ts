@@ -204,7 +204,7 @@ export async function queueInvitedEmail(tx: Writer, membership: Membership, inpu
   if (!found) return;
   const { member, hostName } = found;
   const monthly = (input.pricePer15Cents * input.minutes) / 15;
-  const link = `${appUrl()}/h/${await handleOf(tx, membership.hostId)}/membership?invite=${input.inviteId}`;
+  const link = `${appUrl()}/@${await handleOf(tx, membership.hostId)}/membership?invite=${input.inviteId}`;
   await queueEmail(tx, {
     to: member.email,
     key: `membership-invited:${input.inviteId}`,

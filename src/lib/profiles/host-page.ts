@@ -43,7 +43,7 @@ export function siteAddress(): string {
  * the sign-in address stands in only when that is not set. One rule, so the two can never hand out different addresses.
  */
 export function hostPageAddress(handle: string): string {
-  return `${siteAddress()}/h/${handle}`;
+  return `${siteAddress()}/@${handle}`;
 }
 
 /**
