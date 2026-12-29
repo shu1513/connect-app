@@ -61,7 +61,7 @@ export const AVAILABLE_NOW_WORDS = {
   notTakingCalls: "You are not taking calls at the moment, so you cannot be available now.",
   notApproved: "To be available now, your profile must be approved and your calendar set up (at least one call length and some hours).",
   /** She has hidden her page herself (plans/88-available-now-on-home.md). `{button}`: the Hosting page's own word "Public", as it reads there. */
-  pageHidden: 'Your page is hidden, so nobody can ask you for a call. To be available now, press "{button}" on the Hosting page.',
+  pageHidden: 'Your page is hidden, so nobody can ask you for a call. To be available now, choose "{button}" on the Hosting page.',
   noPayoutWebsite: "Finish your payout setup on the Hosting page first.",
   noPayoutApp: "Finish your payout setup before you can be available now.",
 

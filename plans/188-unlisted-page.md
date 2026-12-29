@@ -9,8 +9,19 @@ address says "not found" to everyone but her members and the people she invited)
 
 ## What it is
 
-Jordan is a host. On her Hosting page, at the bottom of "My host profile", she now reads "My page" and one small
-bar of three words: **Public | Unlisted | Hidden**. A press on a word chooses it.
+Jordan is a host. On her Hosting page, at the bottom of "My host profile", she now reads one line, **"My page:
+Public"**, with a small grey underlined **"Change"** beside it. "Change" opens three radio buttons, **Public**,
+**Unlisted** and **Hidden**, each with one line of what it does. Nothing changes when she picks one: a **"Save"**
+button appears while her pick is another than the saved one, and only "Save" makes it so. Then the part folds
+back to the one line, "My page: Unlisted".
+
+This is the founder's design (28 December 2026). The first build was one bar of three words, where a press on a
+word changed her page at once. He: "I don't think it should be like this because it makes it easy to switch. and I
+think it should be a radio button with explanation of each one with a confirmation." Then, on the pictures of
+that: "how about we just see "My page: public" with a small grey underlined text "change", which when you click,
+it opens up this thing that you are showing me with the 3 options and "Save button"". Astra, asked for its view,
+said the same: one "Save" for every choice, because making a private page public by accident is as serious as
+breaking her link.
 
 - **Public.** As before: anyone finds her, in the search, in "Hosts to explore", as a suggested host, and through
   Google.
@@ -45,15 +56,20 @@ Only the places where a person comes across a host they did not look for by addr
 
 ## The words
 
-"Unlisted" is the founder's word. The rest are mine:
+"Unlisted" is the founder's word, and so are the line "My page: Public" and the word "Change". The rest are mine:
 
-- the label "My page" and the words "Public" and "Hidden" on the bar;
+- the words "Public" and "Hidden", and the button "Save" (not "Save profile": that button stands right above);
+- the one line under each choice: "Anyone can find me in search." / "Only people with my link can find me. A
+  search for my handle does not find me." / "Nobody can find my page. Calls already booked still happen." (The
+  second sentence for "Unlisted" is the founder's wish, "People cannot find me by searching my handles in search.
+  (something like that"; the wording is mine. The line for "Hidden" names no member: these words go to the phone
+  apps, which never name a membership.)
 - at the top of her Hosting page, before her address: "Your page is unlisted:" (a public page shows the address
   alone, as before);
-- after a press: "Your page is now unlisted. It opens with its link and is not in the search.", "Your page is now
+- after "Save": "Your page is now unlisted. It opens with its link and is not in the search.", "Your page is now
   public.", and for hidden the sentence there was;
 - in the email when her page goes live while unlisted: "Your host page is approved and unlisted: {url}";
-- "Available now" for a host whose page is hidden now says: press "Public" on the Hosting page (it named the old
+- "Available now" for a host whose page is hidden now says: choose "Public" on the Hosting page (it named the old
   button "Stop hiding my profile").
 
 The old text button "Hide my profile (calls already booked still happen)" is gone from the website. An installed
@@ -70,12 +86,15 @@ copy of the phone apps from before this plan still gets its one button, and its 
 
 ## The phone apps
 
-The Hosting screen shows the same bar under her profile's line (the apps' small bar of words, which now holds
-three). A press sends the new step `visibility`. The search, the explore list and suggestions come from the
+The Hosting screen shows the same under her profile's line: "My page: Public" with the small "Change", which
+opens the three radio buttons and "Save". "Save" sends the new step `visibility`. The search, the explore list and suggestions come from the
 server, so an unlisted host is in none of them there either.
 
 ## What is not built, and why
 
+- **No second question after "Save"** ("Hide my page?"). "Save" is the confirmation, for each of the three.
+- **No script on the website for the "Save" button.** The page's style shows it while the radio button that is
+  saved is not the one picked. In a browser too old for that (before 2023), "Save" always shows; nothing breaks.
 - **Nothing new for members.** A member of an unlisted host is treated as a member of a public one.
 - **No change to the Host Agreement.** It says "You can stop it by hiding your page" about being handed to search
   engines. That stays true. That "Unlisted" stops it too is a point for the lawyer (docs/for-the-lawyer.md,
@@ -89,8 +108,9 @@ server, so an unlisted host is in none of them there either.
 `scripts/unlisted-page-check.ts` (new): her choice writes the two fields together; her unlisted page opens for a
 visitor who is not signed in, with its card and "do not list"; the search, the explore list and the list for
 search engines leave her out and keep her public twin; anyone can follow her; no link to her page on another
-host's list of followers; hidden, her address is "not found" again. `scripts/app-hosting-check.ts` (the bar and
-its step), `scripts/look-around-check.ts` and `scripts/suggestions-check.ts` (an unlisted host is never in
+host's list of followers; hidden, her address is "not found" again. `scripts/app-hosting-check.ts` (the line, the
+three choices with their lines, and the step behind "Save"), `scripts/look-around-check.ts` and `scripts/suggestions-check.ts` (an unlisted host is never in
 either; the suggestions script stops at once while suggested hosts are switched off, so it was run once with the
-switch on for that run only). The real word pressed on the Hosting page in a hidden Chrome, at computer and phone
-width, and in the phone app on the iPhone simulator. Not tried: an Android phone.
+switch on for that run only). "Change", a pick and "Save" pressed for real on the Hosting page in a hidden Chrome,
+at computer and phone width ("Save" shows only while the pick differs, and goes again when she picks the saved
+one), and in the phone app on the iPhone simulator. Not tried: an Android phone.

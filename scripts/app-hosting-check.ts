@@ -366,16 +366,17 @@ async function main() {
     console.log("\n5. Hiding, and the two rules");
     check("hide without a plain yes or no: refused, nothing changed", said(await step(hana, "hidden", {})) === `refused: ${HOST_PROFILE_REFUSALS.somethingMissing}` && said(await step(hana, "hidden", { hidden: "yes" })) === `refused: ${HOST_PROFILE_REFUSALS.somethingMissing}` && (await profileOf(hana)).hidden === false);
     check("hidden, and shown again, each with the website's sentence", said(await step(hana, "hidden", { hidden: true })) === HOST_PROFILE_WORDS.nowHidden && (await profileOf(hana)).hidden === true && (await read(hana)).profile?.hide === HOST_PROFILE_WORDS.stopHiding && said(await step(hana, "hidden", { hidden: false })) === HOST_PROFILE_WORDS.nowShown && (await profileOf(hana)).hidden === false);
-    // The three ways her page can stand (plans/188-unlisted-page.md): the bar's three words, and the step behind them.
+    // The three ways her page can stand (plans/188-unlisted-page.md): the line, the three choices, and the step behind "Save".
     const bar = (await read(hana)).profile?.visibility;
-    check("the bar says its three words, with the one she stands at chosen", bar?.label === HOST_PROFILE_WORDS.visLabel && bar.chosen === "public" && bar.choices.map((one) => `${one.value}: ${one.label}`).join(", ") === "public: Public, unlisted: Unlisted, hidden: Hidden", JSON.stringify(bar));
+    check("her page's line and its three choices, with the one she stands at chosen", bar?.label === HOST_PROFILE_WORDS.visLabel && bar.chosen === "public" && bar.choices.map((one) => `${one.value}: ${one.label}`).join(", ") === "public: Public, unlisted: Unlisted, hidden: Hidden", JSON.stringify(bar));
+    check('the line reads "My page: Public" with "Change", each choice has its one line, and the button reads "Save"', bar?.stands === "My page: Public" && bar.change === HOST_PROFILE_WORDS.visChange && bar.save === HOST_PROFILE_WORDS.visSave && bar.choices.map((one) => one.line).join(" | ") === [HOST_PROFILE_WORDS.visPublicLine, HOST_PROFILE_WORDS.visUnlistedLine, HOST_PROFILE_WORDS.visHiddenLine].join(" | "), JSON.stringify(bar));
     check("a choice that is none of the three: refused, nothing changed", said(await step(hana, "visibility", {})) === `refused: ${HOST_PROFILE_REFUSALS.somethingMissing}` && said(await step(hana, "visibility", { to: "private" })) === `refused: ${HOST_PROFILE_REFUSALS.somethingMissing}` && (await profileOf(hana)).hidden === false && (await profileOf(hana)).unlisted === false);
     // (Her page is declined at this point of the script, so the line about where it stands is not looked at here:
     // scripts/unlisted-page-check.ts looks at an approved one.)
     check("unlisted: said, written, and shown as chosen; the old button of an installed app still reads as for a page that is not hidden", await (async () => {
       const answer = said(await step(hana, "visibility", { to: "unlisted" }));
       const [row, page] = [await profileOf(hana), await read(hana)];
-      return answer === HOST_PROFILE_WORDS.nowUnlisted && row.hidden === false && row.unlisted === true && page.profile?.visibility?.chosen === "unlisted" && page.profile.hidden === false && page.profile.hide === HOST_PROFILE_WORDS.hide;
+      return answer === HOST_PROFILE_WORDS.nowUnlisted && row.hidden === false && row.unlisted === true && page.profile?.visibility?.chosen === "unlisted" && page.profile.visibility.stands === "My page: Unlisted" && page.profile.hidden === false && page.profile.hide === HOST_PROFILE_WORDS.hide;
     })());
     check("hidden, then public, each with its sentence; the two fields are never both set", await (async () => {
       const hid = said(await step(hana, "visibility", { to: "hidden" }));

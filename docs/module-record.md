@@ -27398,6 +27398,18 @@ url can see the host? the host is not searchable via the search", then "yes they
   nothing: it was run once with `SUGGESTIONS_ON` true for that run only ("never a host whose page is unlisted":
   ok), and the switch put back. Not taken: the website's step answers "done" to an account with no profile that
   forges the form; nothing is written, and such an account's Hosting page leads to "Start" anyway.
+- **The founder's design, the same day**: he rejected the bar ("it makes it easy to switch") and asked for radio
+  buttons with an explanation each and a confirmation; then, on pictures of that, for one line "My page: Public"
+  with a small grey underlined "Change" that opens them. Built so: on the website a fold (`details`) whose summary
+  is the line and "Change", with a form of three radio buttons and "Save" inside; "Save" is hidden by the page's
+  style while the saved radio button is the picked one (`group-has-[input[data-saved]:checked]:hidden!`; the "!"
+  because the warm look's own rule for a rounded button is not in a layer and would win). In the apps the answer
+  carries `stands`, `change`, `save` and a `line` for each choice; the screen keeps her pick in its own state and
+  sends the step only on "Save". `TWO_WORD_BAR.part` and the note in `TwoWords` are taken back. New words:
+  `visStands`, `visChange`, `visSave` and the three lines. The line for "Hidden" first said "Only my members and
+  people I invite can open my page."; the test that the apps' words name no membership refused it, and it reads
+  "Nobody can find my page. Calls already booked still happen." "Available now" for a hidden page says "choose
+  "Public"" where it said "press". Astra's view was asked before building: the same design.
 - **Found on the way and corrected**: `look-around-check` still expected a host who charges and has no payouts
   yet to be left out of "Hosts to explore"; since plans/176, part 2, she fits. A test site that had run since
   before the change kept giving the old list for search engines until it was started again (the app's own code

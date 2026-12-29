@@ -35,7 +35,7 @@ describe("a host's Available now, in English", () => {
     expect(cannotSaid(W, "paused", "website", "en")).toBe("You are not taking calls at the moment, so you cannot be available now.");
     expect(cannotSaid(W, "paused", "app", "en")).toBe(cannotSaid(W, "paused", "website", "en"));
     expect(cannotSaid(W, "notApproved", "app", "en")).toBe("To be available now, your profile must be approved and your calendar set up (at least one call length and some hours).");
-    expect(cannotSaid(W, "hidden", "website", "en", "Public")).toBe('Your page is hidden, so nobody can ask you for a call. To be available now, press "Public" on the Hosting page.');
+    expect(cannotSaid(W, "hidden", "website", "en", "Public")).toBe('Your page is hidden, so nobody can ask you for a call. To be available now, choose "Public" on the Hosting page.');
     // The button's name inside that sentence follows the sentence: English while it waits for its translation, the Hosting page's own word once it is translated.
     const theirs = { visPublic: "Öffentlich" } as unknown as typeof HOST_PROFILE_WORDS;
     expect(stopHidingInside(W, theirs, "de")).toBe("Public");

@@ -44,6 +44,10 @@ describe("the words of a host's profile, in English as before", () => {
     expect(english.stands({ status: "approved", hidden: true, unlisted: true })).toBe(HOST_PROFILE_WORDS.approvedHidden);
     expect(english.stands({ status: "pending", hidden: false, unlisted: true })).toBe(HOST_PROFILE_WORDS.pending);
     expect(english.visibilityChoices.map((one) => `${one.value}: ${one.label}`)).toEqual(["public: Public", "unlisted: Unlisted", "hidden: Hidden"]);
+    // One line says how her page stands, with a small "Change" that opens the three, each with what it does, and "Save" (the founder, 28 December 2026).
+    expect([english.visibilityStands("public"), english.visibilityStands("unlisted"), english.visibilityStands("hidden")]).toEqual(["My page: Public", "My page: Unlisted", "My page: Hidden"]);
+    expect(english.visibilityChoices.map((one) => one.line)).toEqual(["Anyone can find me in search.", "Only people with my link can find me. A search for my handle does not find me.", "Nobody can find my page. Calls already booked still happen."]);
+    expect([HOST_PROFILE_WORDS.visChange, HOST_PROFILE_WORDS.visSave]).toEqual(["Change", "Save"]);
     expect([english.visibilityNow("public"), english.visibilityNow("unlisted"), english.visibilityNow("hidden")]).toEqual(["Your page is now public.", "Your page is now unlisted. It opens with its link and is not in the search.", HOST_PROFILE_WORDS.nowHidden]);
     expect(english.reason("The page shows someone else's videos.")).toBe("The reason: The page shows someone else's videos.");
     expect(HOST_PROFILE_WORDS.reasonElsewhere).toBe("The reason is in the email we sent you, and on the website.");
