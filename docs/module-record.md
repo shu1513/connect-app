@@ -27275,7 +27275,9 @@ default", then "yes" to making it so in the code and on the live site.
 - **Checks.** `scripts/own-currency-check.ts`, new part 2b: with no row the switch reads open and Australia gives
   Australian dollars; a row just born holds "everyone".
 - **Astra's check (gpt-6.3-astra, medium): one point, taken.** Part 2b accepted any error once it had read its
-  values; it now accepts only the taking back it asked for. Astra found the database change, the snapshot, the
+  values; it now accepts only the taking back it asked for. (By the error's name, not by its class as Astra
+  proposed: the script runner loads the database library twice, so the class a script imports is not the one
+  that is thrown. The run after the fix showed it: the script stopped at part 2b.) Astra found the database change, the snapshot, the
   schema and the reading of a missing row in agreement, and nothing broken for a US host or for a host in
   Australia with a US-dollar price.
 - **CodeRabbit was at its review limit** (pull request 763), so the builder read the whole change line by line

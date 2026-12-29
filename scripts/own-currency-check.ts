@@ -44,7 +44,7 @@ async function main() {
   // (The database driver lets "?database=" in the address win over the name in it, so an address that carries one is refused.)
   if (!database.endsWith("_check") || address.searchParams.has("database")) throw new Error(`This script only runs against a database made for checking (a name ending in "_check"), not "${database}".`);
   const { db, schema } = await import("../src/db");
-  const { and, eq, inArray, isNull, like, sql, TransactionRollbackError } = await import("drizzle-orm");
+  const { and, eq, inArray, isNull, like, sql } = await import("drizzle-orm");
   const { addLedgerEntry } = await import("../src/lib/payments/operations");
   const now = new Date();
 
@@ -99,8 +99,10 @@ async function main() {
           tx.rollback();
         })
         .catch((error) => {
-          // Only the taking back that was asked for; anything else (a lost connection, say) is a fault.
-          if (!(error instanceof TransactionRollbackError)) throw error;
+          // Only the taking back that was asked for; anything else (a lost connection, say) is a fault. (By its name:
+          // the script runner loads the database library twice, so the error is not an instance of the class a
+          // script can import.)
+          if ((error as { constructor?: { name?: string } } | null)?.constructor?.name !== "TransactionRollbackError") throw error;
         });
       check("before anyone has saved a switch it is open: someone who applies from Australia gets Australian dollars", born.noRow === "everyone" && born.noRowMoney === JSON.stringify({ AU: "aud" }), born);
       check("a row of switches that is just born holds \"everyone\", and reads as open", born.row === "everyone" && born.rowReads === "everyone", born);
