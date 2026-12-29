@@ -66,9 +66,14 @@ export async function makeRequest(asked: RequestAsked): Promise<RequestAnswer> {
   // Her page as this person may open it: open to everyone, or hidden and he is her member or invited. (What she
   // offers him is asked again where the request is made: booking/bookings.ts, `offerFor`.)
   const profile = (await publicProfile(text(asked?.handle))) ?? (await hostForMemberByHandle(user.id, text(asked?.handle)));
-  if (!profile) return { ok: false, message: said.pageGone, unsure: false };
-
   const requestKey = text(asked.requestKey);
+  if (!profile) {
+    // Her page no longer opens for him (she hid it, or his invitation ran out). A request he already made with this
+    // key is opened all the same, not denied: the answer to his first press may have been lost on the way.
+    const made = await requestWithKey(user.id, requestKey).catch(() => null);
+    return made ? { ok: true, bookingId: made.id, clientSecret: null, sent: reachedHost(made.stage) } : { ok: false, message: said.pageGone, unsure: false };
+  }
+
   const kept = typeof asked.kept === "string" ? asked.kept : undefined;
   try {
     const { booking, clientSecret } = await askForCall({
