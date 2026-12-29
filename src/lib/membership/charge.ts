@@ -32,7 +32,7 @@ import { cardInUse, takeCardForMembership } from "./cards";
 import { queueJoinedEmail, queuePaymentFailedEmail, queueReceiptEmail } from "./emails";
 import { isCurrent, lockForMonth, monthOwner, type LockedMonth } from "./locks";
 import { openMonth, recordChargeOwedBack, recordOddCharge } from "./months";
-import { hostMinutes, keepsPlace, promisedMinutes } from "./room";
+import { keepsPlace, roomLeftForMonth } from "./room";
 import { giveUpAt, holdTiming, HOST_CALLS_PAUSE, monthEnd, monthTotalCents, nextTryAt, NO_MORE_OFFER } from "./rules";
 import { settleAfterGivenUp } from "./state";
 
@@ -349,10 +349,11 @@ async function whyNotAccept(tx: Tx, locked: LockedMonth, intent: Stripe.PaymentI
   if (kind === "renewal") {
     // The same one calculation that allowed the renewal to be written down, so the answer cannot
     // depend on whose renewal came first. (Months of other members that have started go on beside it.)
-    if (!(await keepsPlace(tx, membership))) return "no_room";
+    // (For the month as it starts, at the bank's own time of the hold: plans/191, rule 1.)
+    if (!(await keepsPlace(tx, membership, now, authorisedAt))) return "no_room";
   } else {
-    // Someone new (a joining or a resuming): the host's hours, less everything already promised.
-    const room = (await hostMinutes(tx, membership.hostId)) - (await promisedMinutes(tx, membership.hostId, now, membership.id));
+    // Someone new (a joining or a resuming): the hours of the month that starts with this hold, less everything already promised.
+    const room = await roomLeftForMonth(tx, membership.hostId, authorisedAt, now, membership.id);
     if (room < month.includedMinutes) return "no_room";
   }
   return null;

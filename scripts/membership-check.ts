@@ -359,6 +359,7 @@ async function main() {
       () => db.delete(schema.blocks).where(or(like(schema.blocks.blockerId, "mc-%"), like(schema.blocks.blockedId, "mc-%"))),
       () => db.delete(schema.adminActions).where(like(schema.adminActions.targetUserId, "mc-%")),
       () => db.delete(schema.weeklyHours).where(like(schema.weeklyHours.hostId, "mc-%")),
+      () => db.delete(schema.dayHours).where(like(schema.dayHours.hostId, "mc-%")),
       () => db.delete(schema.hostCalendars).where(like(schema.hostCalendars.userId, "mc-%")),
       () => db.delete(schema.membershipOffers).where(like(schema.membershipOffers.hostId, "mc-%")),
       () => db.delete(schema.hostSettings).where(like(schema.hostSettings.userId, "mc-%")),
@@ -2734,6 +2735,112 @@ async function main() {
   });
 
   // ========================================================================
+  // ========================================================================
+  journey("A month is only charged when its hours really stand on her calendar (plans/191, rule 1)", async () => {
+    const { Temporal } = await import("@js-temporal/polyfill");
+    const dayIn = (moment: Date) => Temporal.Instant.fromEpochMilliseconds(moment.getTime()).toZonedDateTimeISO("America/New_York").toPlainDate();
+    /** The Mondays of the month that starts at `start`, on her calendar: the ones strictly inside it, and the ones on its two end days (which count in part). */
+    const mondaysOf = (start: Date) => {
+      const first = dayIn(start);
+      const last = dayIn(monthEnd(start));
+      const inside: string[] = [];
+      const ends: string[] = [];
+      for (let day = first; Temporal.PlainDate.compare(day, last) <= 0; day = day.add({ days: 1 })) {
+        if (day.dayOfWeek === 1) (day.equals(first) || day.equals(last) ? ends : inside).push(day.toString());
+      }
+      return { inside, ends };
+    };
+    /** Every Monday of the 40 days from `start` on: more than any month that starts within the next days can hold. */
+    const mondaysFrom = (start: Date) => Array.from({ length: 40 }, (_, i) => dayIn(start).add({ days: i })).filter((day) => day.dayOfWeek === 1).map((day) => day.toString());
+    const takeOff = async (host: Person, days: string[]) => {
+      if (days.length > 0) await db.insert(schema.dayHours).values(days.map((day) => ({ hostId: host.id, day, hours: [] })));
+    };
+    const resumeAt = async (made: Made, now: Date) => J.resume({ customerId: made.member.id, membershipId: made.membershipId, requestId: randomUUID(), agreed: true, wordingVersion: WORDING, offerVersion: (await offerOf(made.host)).version, now });
+
+    // Maya is open every Monday for an hour: 4 hours in four weeks, room for two members with 2 hours each.
+    const host = await newHost({ weeklyMinutes: 60 });
+    const older = await running(host);
+    const newer = await running(host);
+    const end = (await M(newer.monthId)).endsAt!;
+    // She takes Mondays of the coming month off until three stay: 3 hours stand in it, not 4.
+    const coming = mondaysOf((await M(older.monthId)).endsAt!);
+    await takeOff(host, [...coming.ends, ...coming.inside.slice(3)]);
+    check("the coming month holds three hours on her calendar, her usual week four", (await Room.hostMinutesForMonth(db, host.id, end)) === 180 && (await Room.hostMinutes(db, host.id)) === 240, await Room.hostMinutesForMonth(db, host.id, end));
+    await closeMonth(newer.monthId, end);
+    const paused = await MS(newer.membershipId);
+    check("a date taken off in the coming month: the newest member's month is not charged, and they are paused for no room", paused.status === "paused" && paused.pausedReason === "no_room" && (await monthsOf(newer.membershipId)).length === 1 && (await emails(newer.member.email, "is paused")) === 1, `${paused.status} ${paused.pausedReason}`);
+    await closeMonth(older.monthId, end);
+    const kept = await monthsOf(older.membershipId);
+    check("the longer-standing member, who fits in what is left, is renewed", (await MS(older.membershipId)).status === "active" && kept.length === 2 && kept[1].status === "held", `${(await MS(older.membershipId)).status} ${kept[1]?.status} ${kept[1]?.endedHow}`);
+
+    // "Resume": refused while the month that would start has no room, and open once she adds an hour on another date.
+    // (Asked for the very moment the month ended: the month that would start is the one counted above.)
+    const noRoom = await refusal(resumeAt(newer, end));
+    check('"Resume" is refused while the month that would start now has no room', /no room for another member/.test(noRoom ?? "") && (await MS(newer.membershipId)).status === "paused", noRoom);
+    const tuesday = Temporal.PlainDate.from(coming.inside[0]).add({ days: 1 }).toString();
+    await db.insert(schema.dayHours).values({ hostId: host.id, day: tuesday, hours: [{ startMinute: 540, endMinute: 600, membersOnly: false }] });
+    check("an hour added on another date of that month makes up for the date taken off", (await Room.hostMinutesForMonth(db, host.id, end)) === 240);
+    const back = await refusal(resumeAt(newer, end));
+    check('and "Resume" goes through', back === null && (await MS(newer.membershipId)).status === "joining", back);
+    // Hours on single dates never make room for more members than her usual week carries.
+    const wednesday = Temporal.PlainDate.from(coming.inside[0]).add({ days: 2 }).toString();
+    await db.insert(schema.dayHours).values({ hostId: host.id, day: wednesday, hours: [{ startMinute: 540, endMinute: 900, membersOnly: false }] });
+    check("more hours on single dates than she took off: still her usual week's four hours, never more", (await Room.hostMinutesForMonth(db, host.id, end)) === 240);
+
+    // Two weeks off half a year from now touch no renewal of today.
+    const host2 = await newHost({ weeklyMinutes: 60 });
+    const a = await running(host2);
+    const b = await running(host2);
+    const end2 = (await M(b.monthId)).endsAt!;
+    const july = dayIn(new Date(end2.getTime() + 150 * DAY));
+    await takeOff(host2, Array.from({ length: 14 }, (_, i) => july.add({ days: i }).toString()));
+    for (const m of [a, b]) await closeMonth(m.monthId, end2);
+    const renewed = [(await monthsOf(a.membershipId))[1], (await monthsOf(b.membershipId))[1]];
+    check("time off in a later month stops no renewal now: both members are renewed, and both holds are accepted", (await MS(a.membershipId)).status === "active" && (await MS(b.membershipId)).status === "active" && renewed.every((month) => month?.status === "held"), renewed.map((month) => month?.status));
+
+    // The hole this closes: she takes every date of the coming month off, and her usual week still stands on paper.
+    const host3 = await newHost({ weeklyMinutes: 60 });
+    const only = await running(host3);
+    const end3 = (await M(only.monthId)).endsAt!;
+    await takeOff(host3, mondaysFrom(end3));
+    await closeMonth(only.monthId, end3);
+    const nobody = await MS(only.membershipId);
+    check("a host who takes the whole coming month off: no month is charged, though her usual week has room", nobody.status === "paused" && nobody.pausedReason === "no_room" && (await monthsOf(only.membershipId)).length === 1 && (await Room.hostMinutes(db, host3.id)) === 240, `${nobody.status} ${nobody.pausedReason}`);
+    await audit("after a renewal that the dates taken off stopped", only);
+
+    // Joining: an invitation is sent by her usual week, and "Join" is refused while the month that starts now has no hours.
+    const host4 = await newHost({ weeklyMinutes: 60 });
+    await takeOff(host4, mondaysFrom(new Date()));
+    const invitation = await invited(host4);
+    const joinNow = () => J.join({ customerId: invitation.member.id, inviteId: invitation.inviteId, requestId: randomUUID(), agreed: true, wordingVersion: WORDING, now: new Date() });
+    const noJoin = await refusal(joinNow());
+    check('"Join" is refused while she has taken the dates of the month off, and the invitation stays open', /no room for another member/.test(noJoin ?? "") && (await MS(invitation.membershipId)).status === "invited", noJoin);
+    await db.delete(schema.dayHours).where(eq(schema.dayHours.hostId, host4.id));
+    const nowJoined = await refusal(joinNow());
+    check('with the dates back, "Join" goes through', nowJoined === null && (await MS(invitation.membershipId)).status === "joining", nowJoined);
+
+    // The bank's hold counts the same, for the month as it starts with the hold. Someone is at the card step (there
+    // was room when they agreed); she takes the month's dates off; then the card is entered.
+    const host5 = await newHost({ weeklyMinutes: 60 });
+    const atStep = await atCardStep(host5);
+    await takeOff(host5, mondaysFrom(new Date()));
+    await pay(atStep.monthId);
+    const letGo = await M(atStep.monthId);
+    check("a joining's hold that arrives after she took the month's dates off is let go, and nothing starts", letGo.status === "given_up" && letGo.endedHow === "no_room" && (await intentOf(atStep.monthId)).status === "canceled" && (await MS(atStep.membershipId)).status === "invited", `${letGo.status} ${letGo.endedHow} ${(await MS(atStep.membershipId)).status}`);
+    // And a renewal whose saved card was refused: she takes the dates off, then the member pays with another card.
+    const host6 = await newHost({ weeklyMinutes: 60 });
+    const late = await running(host6);
+    await saveCard(late, "pm_card_chargeCustomerFail");
+    await closeMonth(late.monthId, (await M(late.monthId)).endsAt!);
+    const waiting = (await monthsOf(late.membershipId))[1];
+    check("(the renewal is written down and waits to be paid)", waiting?.status === "to_pay", waiting?.status);
+    await takeOff(host6, mondaysFrom(new Date()));
+    await pay(waiting.id);
+    const refusedHold = await M(waiting.id);
+    check("a renewal's hold that arrives after she took the month's dates off is let go, and the member is paused for no room", refusedHold.status === "given_up" && refusedHold.endedHow === "no_room" && (await intentOf(waiting.id)).status === "canceled" && (await MS(late.membershipId)).status === "paused" && (await MS(late.membershipId)).pausedReason === "no_room", `${refusedHold.status} ${refusedHold.endedHow} ${(await MS(late.membershipId)).status} ${(await MS(late.membershipId)).pausedReason}`);
+    for (const m of [atStep, late]) await audit("after a hold that the dates taken off stopped", m);
+  });
+
   if (process.argv.includes("--payouts")) {
     journey("Collecting: expired member time reaches the host only through \"Collect earnings\", from the month's own charge", async () => {
       const { collectEarnings, unsentEarnings } = await import("../src/lib/payments/collect");

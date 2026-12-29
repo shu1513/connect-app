@@ -5,9 +5,10 @@
  * cannot both get the last place and a place cannot be given while the hours are being cut.
  */
 import { createHash } from "node:crypto";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership } from "@/db/schema";
+import { minutesInMonth, monthSpan } from "./month-room";
 import { hostMinutesInFourWeeks, minutesHeld, moreTimeOpen, placesKept, priceFloorOf } from "./rules";
 
 type Reader = Pick<typeof db, "select">;
@@ -18,6 +19,33 @@ export async function hostMinutes(reader: Reader, hostId: string): Promise<numbe
   if (!calendar) return 0;
   const weekly = await reader.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId));
   return hostMinutesInFourWeeks(weekly);
+}
+
+/**
+ * What her hours hold for a month that starts at `startsAt`, in minutes (plans/191-members-when-dates-are-taken-off.md,
+ * rule 1): the smaller of what her usual week offers in four weeks and what really stands on her calendar on the
+ * dates of that month, from the minute it starts to the minute it ends, where a date with its own hours counts
+ * with those and a date taken off with nothing.
+ *
+ * Maya is open every Friday from 3:00 PM to 5:00 PM: 8 hours in four weeks. She takes Friday, January 15 off. A
+ * month that starts on January 10 holds 6 hours; one that starts on January 20 holds 8. Hours she adds on single
+ * dates make up for dates she took off, and never make room for more members than her usual week carries.
+ *
+ * With no date of its own in the month the usual week decides alone, as it always did: a month is never shorter
+ * than four weeks.
+ */
+export async function hostMinutesForMonth(reader: Reader, hostId: string, startsAt: Date): Promise<number> {
+  const [calendar] = await reader.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
+  if (!calendar) return 0;
+  const weekly = await reader.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId));
+  const usual = hostMinutesInFourWeeks(weekly);
+  const span = monthSpan(startsAt, calendar.timeZone);
+  const own = await reader
+    .select({ day: schema.dayHours.day, hours: schema.dayHours.hours })
+    .from(schema.dayHours)
+    .where(and(eq(schema.dayHours.hostId, hostId), gte(schema.dayHours.day, span.first), lte(schema.dayHours.day, span.end)));
+  if (own.length === 0) return usual;
+  return Math.min(usual, minutesInMonth(weekly, own, span));
 }
 
 /** One of a host's live memberships (invited, at the card step, active or unpaid), as the counts of room see it. */
@@ -91,21 +119,31 @@ export async function promisedMinutes(reader: Reader, hostId: string, now: Date,
   return (await standing(reader, hostId, now)).reduce((sum, row) => (row.id === except ? sum : sum + row.held), 0);
 }
 
-/** How many minutes are free for someone new (an invitation, a joining, a resuming). */
+/** How many minutes are free for someone new, by her usual week: for an invitation, which promises a place and starts no month. */
 export async function roomLeft(reader: Reader, hostId: string, now: Date, except?: string): Promise<number> {
   return (await hostMinutes(reader, hostId)) - (await promisedMinutes(reader, hostId, now, except));
 }
 
 /**
+ * How many minutes are free for a month that starts at `startsAt`, for someone who joins or resumes: the hours that
+ * really stand on her calendar in that month (hostMinutesForMonth), less everything already promised. So nobody
+ * starts a month, and pays for it, while she has taken its dates off.
+ */
+export async function roomLeftForMonth(reader: Reader, hostId: string, startsAt: Date, now: Date, except?: string): Promise<number> {
+  return (await hostMinutesForMonth(reader, hostId, startsAt)) - (await promisedMinutes(reader, hostId, now, except));
+}
+
+/**
  * Whether this member keeps their place for a next month: the one calculation of rules.ts
  * (placesKept), over every member of the host who wants a next month, with the host's hours as
- * they are now. A member whose renewal is stopped by either side does not want one. A member with
+ * they stand for the month that is about to start. A member whose renewal is stopped by either side does not want one. A member with
  * an open offer of less time counts with the smaller time, and one whose payment is being tried
  * keeps their turn. An offer of MORE time that was not accepted is no part of it: it never costs
  * anyone a place, and never the member it was made to.
  */
-export async function keepsPlace(reader: Reader, membership: Pick<Membership, "id" | "hostId">, now: Date = new Date()): Promise<boolean> {
-  const kept = placesKept({ hostMinutes: await hostMinutes(reader, membership.hostId), members: await wantingNextMonth(reader, membership.hostId, now) });
+export async function keepsPlace(reader: Reader, membership: Pick<Membership, "id" | "hostId">, now: Date = new Date(), startsAt: Date = now): Promise<boolean> {
+  // The month that is about to start (`startsAt`) is counted with the hours that really stand on her calendar in it (plans/191, rule 1).
+  const kept = placesKept({ hostMinutes: await hostMinutesForMonth(reader, membership.hostId, startsAt), members: await wantingNextMonth(reader, membership.hostId, now) });
   return kept.has(membership.id);
 }
 

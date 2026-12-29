@@ -24,7 +24,7 @@ import { writeDownMonth } from "./charge";
 import { ACCOUNT_PAUSE, queueInvitationOverEmail, queueInvitedEmail } from "./emails";
 import { agreedMoney, lockCalendar, lockMembership } from "./locks";
 import { MEMBERSHIP_REFUSALS } from "./refusal-words";
-import { roomLeft } from "./room";
+import { roomLeft, roomLeftForMonth } from "./room";
 import { afterTheWait, CARD_STEP_MS, INVITATION_MS, INVITATIONS_PER_PERSON, INVITATIONS_WINDOW_MS, lengthFor, MembershipError, resumeTerms } from "./rules";
 import { MEMBERSHIP_WORDING_VERSION } from "./wording";
 import { holdCounts } from "@/lib/safety/hold";
@@ -293,6 +293,9 @@ export async function join(input: { customerId: string; inviteId: string; reques
     if (!membership.inviteExpiresAt || membership.inviteExpiresAt <= now) throw new MembershipError(NO.invitationRanOut);
     // An invitation is for the membership as it stood. (A change takes open invitations back; this is the safety net.)
     if (offer.version !== membership.inviteOfferVersion) throw new MembershipError(NOT_OPEN);
+    // The invitation kept a place by her usual week. The month that starts now must have its hours too (plans/191,
+    // rule 1): nobody joins, and pays, while she has taken its dates off. (The invitation itself is left out of the count.)
+    if ((await roomLeftForMonth(tx, found.hostId, now, now, membership.id)) < offer.includedMinutes) throw new MembershipError(NO.noRoomToResume);
     const started = await agreeAndStart(tx, membership, offer, "joined", requestId, now);
     await tx.update(schema.membershipInvitations).set({ outcome: "accepted" }).where(eq(schema.membershipInvitations.inviteId, inviteId));
     return started;
@@ -348,7 +351,8 @@ export async function resume(input: {
     if (input.shown && (input.shown.pricePer15Cents !== terms.pricePer15Cents || input.shown.includedMinutes !== terms.includedMinutes)) {
       throw new MembershipError(NO.termsChanged);
     }
-    const room = await roomLeft(tx, found.hostId, now, membershipId);
+    // Room for a month that starts now, with the hours that really stand on her calendar in it (plans/191, rule 1).
+    const room = await roomLeftForMonth(tx, found.hostId, now, now, membershipId);
     if (room < terms.includedMinutes) throw new MembershipError(NO.noRoomToResume);
     return agreeAndStart(tx, membership, offer, "resumed", requestId, now, terms);
   });

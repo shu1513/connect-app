@@ -9268,3 +9268,24 @@ a call she then has no time in no longer counts as missed.
    if she comes, and nothing if she does not. **Is "less than told" enough, as in section 25?**
 3. A host is still paused after two booked calls she did not come to. With these two doors closed, is there
    anything else a host should be told about how "missed" is decided, beyond the Host Agreement's section on it?
+
+## 143. A member's month is not charged when the host's calendar has no room for it (new, 29 December 2026; plan 191, part 1; built on the server, no screen changed)
+
+What was wrong: a host could take every date off on her calendar while her usual week stayed on paper. The app
+counted room for members from the usual week only, so each member's month renewed and was charged although nothing
+could be booked, and the unused time became the host's money at the month's end.
+
+What is true now: before a month starts (a renewal, a "Resume", a "Join") the app counts the hours that really
+stand on her calendar in that month. If the member's time no longer fits, the month is not charged, and the member
+is paused with the words that exist already: "Paused, because the host's hours no longer have room for it." The
+longest-standing members who fit keep their place. A member never resumes by itself.
+
+What is still open: a month that has already started is not touched. If the host takes its dates off after it
+started, the member's unused time still expires to her at the month's end (time of a booked call she cancels is
+paid back, as before). Paying the unused part back in that case is a money rule the founder has not decided.
+
+1. The membership wording tells a member that unused time expires at the month's end. **Does it need a sentence
+   for the case that the host herself took the month's dates off after it started, or is that covered until the
+   founder decides the pay-back?**
+2. A member is paused, not ended, when the hours do not fit, and is told by email. **Is the existing sentence
+   enough, or must the member be told which dates were taken off?**

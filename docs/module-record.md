@@ -27753,3 +27753,47 @@ not enter, the record said he was there and she was not, and he paid nothing.
   again by the first look's clock, which cannot see a message that came after it; now by the second look's. After
   it: `missed-calls-check`, `end-now-check`, `app-room-check` and `safety-check` again, none failing; all unit tests.
 - **For the lawyer:** point 142 of `docs/for-the-lawyer.md`.
+
+## A month is only charged when its hours really stand on her calendar (plan 191, part 1, 29 December 2026)
+
+Found in the abuse review of the same day: a host with members takes every date off (plan 190 made that easy), her
+usual week still stands on paper, so each member's month renews and is charged although nothing can be booked, and
+the unused time becomes her money. The founder: "so members would be automatically paused yes? … memberships don't
+resume automatically right? members can choose to resume. once the host's available hours are back yes?" and "do
+the plan flow for this and then the build flow after to build it." The plan is
+`plans/191-members-when-dates-are-taken-off.md`, in three parts; this is the first (the server only, no screen
+changed).
+
+- **The rule.** Maya is open every Friday from 3:00 PM to 5:00 PM: 8 hours in four weeks. Mia has 6 hours a month,
+  Sam (the newer member) 2. Maya takes Friday, January 15 off. Sam's next month would run from January 10 to
+  February 9: without the 15th its Fridays hold 6 hours. Mia keeps her 6; Sam's month is not charged and he is
+  paused "because the host's hours no longer have room for it", with the email and the line that exist today.
+  The room of a month is the smaller of two numbers: her usual week times four (as before), and the hours that
+  stand on her calendar in that month, from the minute it starts to the minute it ends, where a date with its own
+  hours counts with those. With no date changed, nothing changes for anybody. Hours added on single dates make up
+  for dates taken off, and never make room for more members than her usual week carries.
+- **Where it counts:** at a renewal (`close.ts`), when the bank's hold arrives (`charge.ts`, for the month as it
+  starts at the bank's own time), at "Resume" and, new, at "Join" (`join.ts`; refused with the sentence a resuming
+  is refused with). Inviting, and the host's own steps for her usual week, count her usual week as before.
+- **The code:** `src/lib/membership/month-room.ts` (the plain count) and `hostMinutesForMonth`, `roomLeftForMonth`
+  in `room.ts`; `keepsPlace` takes the start of the month.
+- **A holiday in July does not touch February:** only the month a date falls in is counted.
+- **What it does not close (said to the founder):** a month that has already started is never touched, so a host
+  can still let a month start and take its dates off the next day. Closing that needs a money rule (paying back
+  the unused part), which waits for his word.
+- **Astra** (GPT-6.3 Astra, high) read the plan: thirteen points. Taken for this part: count from the minute the
+  month starts (hours of its first day that had passed count nothing), the bank's own time at the hold, and "Join"
+  refused at the button. Not taken, with the reasons in the plan: checking that a single call can really be
+  booked, a payment that replaces a lost hold, and the host's other steps that count her usual week.
+- **Astra then read the code:** five points. Taken: the real check now also plays the bank's hold for a joining
+  and for a renewal (dates taken off between the agreement and the hold: the hold is let go), asks "Resume" for the
+  very month it counted, and wants both later renewals held. Not taken, because they are corners of a corner: an
+  hour that does not exist on the night the clocks change counts as an hour; a change of her time zone in the same
+  second as a hold; and the helper's clock being a few minutes old at a renewal (the hold checks again by the
+  bank's own time).
+- **Checked:** type check; all unit tests of the website (5,138); on a private check database with Stripe's test
+  mode, the new journey 31 of `scripts/membership-check.ts` (a date taken off pauses the newest member and renews
+  the other, "Resume" refused and then open after an hour is added on another date, time off half a year ahead
+  stops nothing, a whole month off charges nobody, "Join" refused and then open, both holds let go), and the three
+  long membership checks (`membership-check`, `membership-more-time-check`, `member-calls-check`).
+- **For the lawyer:** point 143 of `docs/for-the-lawyer.md`.
