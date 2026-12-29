@@ -70,7 +70,7 @@ export function moneyAfter(country: string, priceCurrency: string): PriceCurrenc
  * she reads Sweden's fee in kronor, and nothing about an exchange. A host with a US-dollar price keeps US dollars
  * wherever she goes, and reads each country's US-dollar note as before.
  */
-export function moveCountryNotes<Note>(usd: Record<string, Note>, own: Record<string, Note>, priceCurrency: string): Record<string, Note> {
+export function moveCountryNotes(usd: Record<string, string>, own: Record<string, string>, priceCurrency: string): Record<string, string> {
   return Object.fromEntries(Object.keys(usd).map((country) => [country, (moneyAfter(country, priceCurrency) !== "usd" && own[country]) || usd[country]]));
 }
 

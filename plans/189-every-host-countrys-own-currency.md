@@ -237,11 +237,12 @@ Branch `feat/every-countrys-currency` (from main after pull request 763). **Buil
   exact whole numbers however large (`mulDivRound`).
 
 - **The note under the country is one line (29 December 2026).** The founder, with a picture of the paragraph under
-  "Belgium": "this text, way to long … no human should go through the torture to read through all that text".
-  Now one line, "At €20.00 per 15 minutes you get €19.05 with a card from the European Economic Area.", and a
-  closed fold "Fees and how I am paid" with the rest, a line each. Website (sign-up form and the two country
-  forms) and phone apps. The builder's choice: the fold stays, so that the fee can still be read before she
-  applies; the founder was told he can have it taken out (the Host Agreement states the fees).
+  "Belgium": "this text, way to long … no human should go through the torture to read through all that text"; and
+  about a first cut with "the European Economic Area" in it and a fold of six lines: "just a bit of our cut, the
+  Stripe's cut, so the host knows". Now: "For example, of €20.00 you get €19.05: Creator Blvd's fee for hosting is
+  2% and Stripe's payment processing fee is 1.5% plus €0.25. A card from another country can cost up to 1.65%
+  more." Website (sign-up form and the two country forms) and phone apps. No fold. The builder's choices: the last
+  sentence about other cards, and leaving the payout fee out of this line.
 
 ## What is not built, and why (kept up to date)
 

@@ -27559,18 +27559,21 @@ it for all the countries." The plan is `plans/189-every-host-countrys-own-curren
   apps' card now show the note of the currency her price will be in there (`moveCountryNotes`).
 - **The note under the country is one line** (the founder, 29 December 2026, with a picture of the paragraph that
   stood there: "this text, way to long … no human should go through the torture to read through all that text").
-  Under "Where are you based?", and where a host changes her country, there is now ONE quiet line, "At €20.00 per
-  15 minutes you get €19.05 with a card from the European Economic Area." (the sentence her profile's price field
-  already had), and under it a closed fold "Fees and how I am paid" with the rest, a line each: charged in her own
-  name, the fee's two parts, the cards that cost more, the payout fee, her name on the card statement, her
-  earnings waiting at Stripe, and for a US-dollar price abroad the currency line. The worked example for each kind
-  of card is gone from there (it stays under the price field of a host's profile). Hungary keeps its one currency
-  line and has no fold. No new sentence was written: every line is one the app already had, so nothing waits for
-  a translation. In code a note is `CountryNote` (`{ line, label, more }`, payments/fee-parts.ts); the apps get the
-  line where the paragraph was (`countryFees`, `countryChange.notes`) and the fold beside it (`countryMore`,
-  `countryChange.more`), so an app from before draws the line alone. The line is no longer a notice box on the
-  sign-up pages (`aria-live` in place of `role="status"`). Looked at in the browser for Belgium, Hungary and
-  Japan, fold closed and opened by a real click; not looked at on a phone. Lawyer file, section 141, point 13.
+  A first cut (one line "At €20.00 per 15 minutes you get €19.05 with a card from the European Economic Area." and
+  a fold "Fees and how I am paid" with six lines) was shown to him and turned down the same day: "why am I only
+  getting 19.05 and what does the European Economic Area even meant? … just a bit of our cut, the Stripe's cut, so
+  the host knows", and the fold was "long and confusing". Now, under "Where are you based?" and where a host
+  changes her country, website and phone apps: "For example, of €20.00 you get €19.05: Creator Blvd's fee for
+  hosting is 2% and Stripe's payment processing fee is 1.5% plus €0.25. A card from another country can cost up to
+  1.65% more." No kind of card is named, there is no fold, and it is a quiet line, not a notice box (`aria-live`
+  in place of `role="status"`). The last sentence stands only where some card costs more, with the most any adds
+  (the builder's sentence, so that "you get €19.05" does not promise too much). Japan, in US dollars, reads its
+  line and then the currency line; Hungary its currency line alone. Gone from there: the amount for each kind of
+  card, the payout fee (the founder's point of 27 December that she is told ahead of time: it is still on the
+  "Become a host" page and in the agreement), her name on the card statement and her earnings waiting at Stripe.
+  In code: `feeCountryLineSaid` (payments/fee-parts.ts) and the sentences `country` of the area "fee-terms", which
+  replace `six`; the worked example stays under the price field of a host's profile. Lawyer file, section 141,
+  point 13.
 - **Checks.** Website and phone-app type checks; 5,117 unit tests on the website and 740 in the phone apps; lint on
   the changed files. Real runs on a private check database with Stripe's test keys: `every-currency-check` (Belgium,
   the United Kingdom, Sweden, Switzerland) 69 points; `own-currency-check` 312; `host-way-call-check` 256;

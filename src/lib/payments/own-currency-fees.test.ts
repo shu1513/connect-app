@@ -3,7 +3,7 @@ import { HOST_COUNTRIES, SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { ownCurrencyWords, ownCurrencySaid } from "@/lib/profiles/currency-words";
 import { feeExampleWords, feeParts, feeRuleLinesSaid, feeRuleWords, feeShortWords } from "./fee-parts";
 import { FEE_TERMS } from "./fee-terms";
-import { exactTipTermsFor, feeTermsOnCard, feeWordsViewFor, hostWayFeeCents, hostWayTipTerms, ownCurrencyOf, paymentTermsFor, priceCurrenciesOf, signUpFeeNotes, signUpOwnMoneyNotesSaid } from "./pay-way";
+import { exactTipTermsFor, feeTermsOnCard, feeWordsViewFor, hostWayFeeCents, hostWayTipTerms, ownCurrencyOf, paymentTermsFor, priceCurrenciesOf, signUpOwnMoneyNotesSaid } from "./pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -177,33 +177,25 @@ describe("what a host is told ahead of time about a collection (the founder, 27 
     for (const { code } of [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES]) expect(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor(code)).join(" "), code).not.toContain("0.25%");
   });
 
-  it("under her country when she starts, once she chose its own money: her fee in that money, and the payout fee", () => {
+  it("under her country when she starts, in its own money: ONE line, what she gets of an example price and the two cuts", () => {
     const notes = signUpOwnMoneyNotesSaid(FEE_TERMS);
     // Every country with a money of its own (plans/189): all abroad but Japan and Hungary.
     expect(Object.keys(notes).sort()).toEqual([...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].map((country) => country.code).filter((code) => code !== "US" && code !== "JP" && code !== "HU").sort());
-    // Marie in Belgium: one short line at €20.00, and no long paragraph (the founder, 29 December 2026: "way to long").
-    expect(notes.BE.line).toBe("At €20.00 per 15 minutes you get €19.05 with a card from the European Economic Area.");
-    expect(notes.BE.label).toBe("Fees and how I am paid");
-    // Behind the fold, a line each: charged in her own name, her fee with the fixed amount written out, the cards
-    // that cost more, the payout fee, her name on the card statement, and her earnings waiting at Stripe.
-    expect(notes.BE.more).toHaveLength(6);
-    expect(notes.BE.more[0]).toBe("For hosts in Belgium the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's payment processing fee is Stripe's price in Belgium.");
-    expect(notes.BE.more.slice(1, 4)).toEqual(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("BE", "eur")));
-    expect(notes.BE.more[1]).toContain("a payment processing fee of 1.5% plus €0.25.");
-    expect(notes.BE.more[2]).toBe("A card from the United Kingdom costs another 1%, and a card from anywhere else outside the European Economic Area another 1.65%.");
-    expect(notes.BE.more[3]).toBe("In addition, a payout fee of 0.25% plus €0.10 is taken each time you collect to cover Stripe's charges to send money to your bank.");
-    expect(JSON.stringify(notes.BE)).not.toMatch(/¢|cents|convert/);
-    // Stockholm: the example is 200 kronor, not 20. London: pounds, the Area's cards near. Hungary has no note: it is
-    // still paid Connect's way and in US dollars (the plan, "What is not built").
-    expect(notes.SE.line).toBe("At SEK 200.00 per 15 minutes you get SEK 191.20 with a card from the European Economic Area.");
+    // Marie in Belgium: €20.00, the fixed amount written out, no cents sign, and no kind of card named (the founder,
+    // 29 December 2026: "what does the European Economic Area even meant?").
+    expect(notes.BE).toBe("For example, of €20.00 you get €19.05: Creator Blvd's fee for hosting is 2% and Stripe's payment processing fee is 1.5% plus €0.25. A card from another country can cost up to 1.65% more.");
+    // Stockholm: the example is 200 kronor, not 20. London: pounds. Hungary has no note: it is still paid Connect's
+    // way and in US dollars (the plan, "What is not built").
+    expect(notes.SE).toBe("For example, of SEK 200.00 you get SEK 191.20: Creator Blvd's fee for hosting is 2% and Stripe's payment processing fee is 1.5% plus SEK 1.80. A card from another country can cost up to 1.65% more.");
     expect(notes.HU).toBeUndefined();
-    expect(notes.GB.line).toBe("At £20.00 per 15 minutes you get £19.10 with a card from the United Kingdom.");
-    expect(notes.GB.more[2]).toBe("A card from the European Economic Area costs another 1%, and a card from anywhere else outside the United Kingdom another 1.65%.");
-    expect(notes.CH.more[2]).toMatch(/^A card from outside Switzerland costs another /);
-    expect(notes.AU.line).toBe("At A$20.00 per 15 minutes you get A$18.97 with a card from Australia.");
-    expect(notes.AU.more[3]).toBe("In addition, a payout fee of 0.25% plus 25¢ is taken each time you collect to cover Stripe's charges to send money to your bank.");
-    // Nothing is exchanged, so nothing says so; the US dollar note of the same country has the US dollar payout fee.
-    expect(JSON.stringify(notes.AU)).not.toMatch(/convert|turning dollars|US dollars/i);
-    expect(JSON.stringify(signUpFeeNotes().AU)).not.toContain("0.25%");
+    expect(notes.GB).toBe("For example, of £20.00 you get £19.10: Creator Blvd's fee for hosting is 2% and Stripe's payment processing fee is 1.5% plus £0.20. A card from another country can cost up to 1.65% more.");
+    expect(notes.CH).toMatch(/^For example, of CHF 20\.00 you get CHF \d+\.\d\d: .* plus CHF 0\.\d\d\. A card from another country can cost up to \d+(\.\d+)?% more\.$/);
+    // Tom in Australia, in Australian dollars: the fixed amount is counted in cents there, as in US dollars.
+    expect(notes.AU).toBe("For example, of A$20.00 you get A$18.97: Creator Blvd's fee for hosting is 2% and Stripe's payment processing fee is 1.65% plus 30 cents. A card from another country can cost up to 1.85% more.");
+    // Nothing is exchanged, so nothing says so; and no note names a kind of card or runs to a paragraph.
+    for (const note of Object.values(notes)) {
+      expect(note).not.toMatch(/convert|turning dollars|US dollars|European Economic Area|United Kingdom/i);
+      expect(note.split(". ").length).toBeLessThanOrEqual(2);
+    }
   });
 });

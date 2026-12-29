@@ -6,7 +6,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
-import { applyBody, asksPriceFor, changeBody, countryBody, countryNoteOf, moveNoteOf, type CountryNoteShown, guidedAfter, isHosting, isStripePayoutPage, moneyStartOf, priceInMoney, priceKeptOf, priceLabelOf, priceSignOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
+import { applyBody, asksPriceFor, changeBody, countryBody, countryNoteOf, guidedAfter, isHosting, isStripePayoutPage, moneyStartOf, priceInMoney, priceKeptOf, priceLabelOf, priceSignOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { PressLine } from "@/hosting/press-line";
@@ -35,31 +35,6 @@ import { say } from "../../../../src/lib/home/say";
  * founder, 27 December 2026). The server is asked a moment after she stops typing, and once for the handle the
  * field starts with; the word is the server's. A help only: applying checks the handle again.
  */
-/**
- * Under a country that is picked: ONE short line, what she gets of a call there, and a fold under it that keeps the
- * rest, a line each (the founder, 29 December 2026: the note was "way to long … no human should go through the
- * torture to read through all that text"). Every word is the server's. Closed again for the next country: the
- * screen gives it the country as its key.
- */
-function CountryNoteLines({ note }: { note: CountryNoteShown | null }) {
-  const signs = useSigns();
-  const [open, setOpen] = useState(false);
-  if (!note) return null;
-  return (
-    <>
-      <Words soft>{note.line}</Words>
-      {note.more ? <TextLink label={`${signs.fold(open)} ${note.more.label}`} onPress={() => setOpen(!open)} /> : null}
-      {note.more && open
-        ? note.more.lines.map((line) => (
-            <Words key={line} soft>
-              {line}
-            </Words>
-          ))
-        : null}
-    </>
-  );
-}
-
 export default function HostProfileScreen() {
   const signs = useSigns();
   const { refresh: askOpening } = useOpening();
@@ -375,7 +350,7 @@ export default function HostProfileScreen() {
                 <Words soft>{countryChange.hint}</Words>
                 <Words>{newCountry ? labelOf(countryChange.countries, newCountry) : countryChange.choose}</Words>
                 {/* The fee of one of the six countries, and the currency she is paid in, as soon as she picks (the server's sentence). */}
-                <CountryNoteLines key={newCountry} note={moveNoteOf(page, newCountry)} />
+                {newCountry && countryChange.notes?.[newCountry] ? <Words>{countryChange.notes[newCountry]}</Words> : null}
                 {/* A country that cannot be paid in the money of her price asks for her price in the money it brings (plans/189; US dollars with an older server): one field, the server's label (plans/182, part 11). */}
                 {asksPriceFor(page, newCountry) ? <Field label={countryChange.price?.byCountry?.[newCountry]?.label ?? countryChange.price?.label ?? ""} start={countryChange.price?.byCountry?.[newCountry]?.sign ?? countryChange.price?.sign} value={newPrice} onChangeText={(price) => (sending ? undefined : setNewPrice(price))} editable={!sending} keyboardType="decimal-pad" /> : null}
                 <TextLink label={open === "newCountry" ? closeList : own.choose} onPress={() => setOpen(open === "newCountry" ? null : "newCountry")} />
@@ -468,7 +443,7 @@ export default function HostProfileScreen() {
               ))
             : null}
           {/* A country whose hosts have a fee of their own: shown as soon as it is picked, before she applies (plans/78, part 6). */}
-          <CountryNoteLines key={form?.country ?? ""} note={countryNote} />
+          {countryNote ? <Words>{countryNote}</Words> : null}
         </Card>
       ) : null}
 

@@ -11,9 +11,7 @@
  */
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
-import { GETTING_PAID_WORDS } from "@/lib/home/getting-paid-words";
 import { say } from "@/lib/home/say";
-import type { CountryNote } from "@/lib/payments/fee-parts";
 import { FEE_TERMS, type FeeSentences } from "@/lib/payments/fee-terms";
 import { ownCurrencyOf, payWayOf, signUpFeeNotesSaid } from "@/lib/payments/pay-way";
 import { HOME_COUNTRY, hostCountries, type HOST_COUNTRIES, type SIX_HOST_COUNTRIES } from "./countries";
@@ -101,24 +99,19 @@ export function ownCurrencySaid(terms: FeeSentences, country: string, language: 
 export const ownCurrencyWords = (country: string): string | null => ownCurrencySaid(FEE_TERMS, country, ENGLISH);
 
 /**
- * What the sign-up form shows under "Where are you based?" once a country is picked, as one short line with the rest
- * folded (payments/fee-parts.ts, `CountryNote`). A country whose hosts are paid in their own name: what she gets of
- * a call, and behind the fold her fee and, last, the currency line (payments/pay-way.ts, `signUpFeeNotesSaid`). A
- * country abroad that is paid Connect's way (Hungary): the currency line alone, with no fold. By country, as two
- * capital letters. `label`: the fold's name.
+ * What the sign-up form shows under "Where are you based?" once a country is picked: for the six, their own fee
+ * (payments/pay-way.ts, `signUpFeeNotesSaid`); for every country abroad, the currency line. By country, as two capital letters.
  */
-export function signUpCountryNotesSaid(terms: FeeSentences, sixOpen: boolean, language: Language = ENGLISH, label: string = GETTING_PAID_WORDS.feesFold): Record<string, CountryNote> {
-  // (Since plans/189 every country abroad but Hungary has a fee of its own, not only the six; the list below is still the open countries.)
-  const fees = signUpFeeNotesSaid(terms, language, label);
+export function signUpCountryNotesSaid(terms: FeeSentences, sixOpen: boolean, language: Language = ENGLISH): Record<string, string> {
+  // (Since plans/189 every country abroad has a fee of its own, not only the six; the list below is still the open countries.)
+  const fees = signUpFeeNotesSaid(terms, language);
   return Object.fromEntries(
     hostCountries(sixOpen).flatMap((country) => {
       const currency = ownCurrencySaid(terms, country.code, language);
-      if (!currency) return [];
-      const fee = Object.hasOwn(fees, country.code) ? fees[country.code] : undefined;
-      return [[country.code, fee ? { ...fee, more: [...fee.more, currency] } : { line: currency, label, more: [] }]];
+      return currency ? [[country.code, fees[country.code] ? `${fees[country.code]} ${currency}` : currency]] : [];
     }),
   );
 }
 
 /** The same in English, to the letter as before: for the tests and the check scripts. */
-export const signUpCountryNotes = (sixOpen: boolean): Record<string, CountryNote> => signUpCountryNotesSaid(FEE_TERMS, sixOpen, ENGLISH);
+export const signUpCountryNotes = (sixOpen: boolean): Record<string, string> => signUpCountryNotesSaid(FEE_TERMS, sixOpen, ENGLISH);

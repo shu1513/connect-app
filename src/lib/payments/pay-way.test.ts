@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HOST_COUNTRIES, SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
-import { feeExampleWords, feeParts, feeRuleLinesSaid, feeRuleWords } from "./fee-parts";
+import { feeExampleWords, feeParts, feeRuleWords } from "./fee-parts";
 import { accountOf, canBePaidIn, cardFrom, homeCardsName, feeTermsOnCard, madeForHerPlaceNow, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, ownCurrencyOf, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, signUpFeeNotes, smallestPayoutIn, smallestPayoutOf, waitedLongEnough } from "./pay-way";
-import { FEE_TERMS } from "./fee-terms";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -79,18 +78,11 @@ describe("which way a host is paid", () => {
     const notes = signUpFeeNotes();
     expect(Object.keys(notes).sort()).toEqual([...HOST_WAY_COUNTRIES].sort());
     // Aiko in Japan: 5.6% for Stripe and 2% for Connect, with every card, and no fixed piece. Of $20.00 she gets $18.48.
-    // One short line says so; the rest is folded, a line each (the founder, 29 December 2026: "way to long").
-    expect(notes.JP.line).toBe("At $20.00 per 15 minutes you get $18.48 with a card from Japan.");
-    expect(notes.JP.more).toEqual([
-      "For hosts in Japan the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's payment processing fee is Stripe's price in Japan.",
-      ...feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("JP")),
-      "On the customer's card statement your display name stands in short after \"CONNECT*\", for example \"CONNECT* TOM T\" (in Latin letters; \"CALL\" if your name has none).",
-      "Your earnings wait in your own Stripe account, in your own money, until you collect them; once money has waited there 75 days, what is ready is paid to your bank without your asking.",
-    ]);
-    // Tom in Australia: the line is for an Australian card, and the fold names what any other card costs.
-    expect(notes.AU.line).toBe("At $20.00 per 15 minutes you get $18.67 with a card from Australia.");
-    expect(notes.AU.more.join(" ")).toContain("A card from outside Australia costs another");
-    for (const { code, name } of SIX_HOST_COUNTRIES) expect(notes[code].more[0]).toContain(`For hosts in ${name} the fee is different.`);
+    // ONE line says so, with both cuts (the founder, 29 December 2026); every card costs the same there, so nothing more.
+    expect(notes.JP).toBe("For example, of $20.00 you get $18.48: Creator Blvd's fee for hosting is 2% and Stripe's payment processing fee is 5.6%.");
+    // Tom in Australia: what he gets with an Australian card, and the most any other card adds.
+    expect(notes.AU).toBe("For example, of $20.00 you get $18.67: Creator Blvd's fee for hosting is 2% and Stripe's payment processing fee is 3.65% plus 20 cents. A card from another country can cost up to 1.85% more.");
+    for (const { code } of SIX_HOST_COUNTRIES) expect(notes[code]).toMatch(/^For example, of \$20\.00 you get \$/);
     // Nothing for a host of today: the example beside the price field is hers.
     expect(notes.US).toBeUndefined();
   });

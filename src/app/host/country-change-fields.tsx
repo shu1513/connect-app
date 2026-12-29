@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { PriceField } from "@/components/price-field";
-import type { CountryNote } from "@/lib/payments/fee-parts";
 import { CountryField } from "./country-field";
 
 /**
@@ -27,7 +26,7 @@ export function CountryChangeFields({
   label: string;
   choose: string;
   countries: readonly { code: string; name: string }[];
-  fees: Record<string, CountryNote>;
+  fees: Record<string, string>;
   /** The countries that ask for a new price, the money each of them brings (plans/189), the field's label by money and its limits. */
   price: { countries: readonly string[]; currency: string; byCountry: Record<string, string>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }> };
   className: string;

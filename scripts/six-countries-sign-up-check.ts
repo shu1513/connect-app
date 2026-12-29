@@ -81,13 +81,10 @@ async function main() {
     const fees = form.countryFees ?? {};
     // (Since hosts abroad are told which currency they are paid in, a country outside the six has a sentence too: about its currency, never about a fee.)
     const feeNotes = signUpFeeNotes();
-    // (One short line since 29 December 2026, with the rest folded under `countryMore`.)
-    const folds = form.countryMore ?? {};
-    const folded = (code: string) => (folds[code]?.lines ?? []).join(" ");
-    check("it carries the fee line of each of the six, the same the website's form shows, with its fold", six.every((code) => fees[code] === feeNotes[code].line && folded(code).startsWith(feeNotes[code].more.join(" "))), Object.keys(fees));
-    check("Japan's says in one line what she gets, before she applies, and her own fee behind the fold", fees.JP === "At $20.00 per 15 minutes you get $18.48 with a card from Japan." && /^For hosts in Japan the fee is different\./.test(folded("JP")) && folded("JP").includes("The fee is 7.6% per paid call"), fees.JP);
-    check("Australia's line is for an Australian card, and its fold names a card from anywhere else", fees.AU === "At $20.00 per 15 minutes you get $18.67 with a card from Australia." && folded("AU").includes("A card from outside Australia costs another"), fees.AU);
-    check("each fold says whose name is on the customer's card statement and where the earnings wait", six.every((code) => folded(code).includes('your display name stands in short after "CONNECT*"') && folded(code).includes("Your earnings wait in your own Stripe account") && folded(code).includes("75 days")));
+    // (ONE line with both cuts since 29 December 2026; every country paid in her own name has one since plans/189.)
+    check("it carries the fee line of each of the six, the same the website's form shows", six.every((code) => (fees[code] ?? "").startsWith(feeNotes[code])), Object.keys(fees));
+    check("Japan's says in one line what she gets and the two cuts, before she applies", (fees.JP ?? "").startsWith("For example, of $20.00 you get $18.48: Creator Blvd's fee for hosting is 2% and Stripe's payment processing fee is 5.6%."), fees.JP);
+    check("Australia's is for an Australian card, and says what any other card can add", (fees.AU ?? "").startsWith("For example, of $20.00 you get $18.67:") && (fees.AU ?? "").includes("A card from another country can cost up to 1.85% more."), fees.AU);
 
     await applyFrom(aiko, "JP");
     check("Aiko applies from Japan: her profile says Japan, and her customers' cards will be charged in her own name", (await countryOf(aiko)) === "JP" && payWayOf("JP") === "host");

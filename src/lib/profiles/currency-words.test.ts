@@ -29,12 +29,9 @@ describe("the line that names a host's own currency", () => {
   it("the sign-up form shows the line for every country abroad, after the country's own fee", () => {
     const open = signUpCountryNotes(true);
     expect(open.US).toBeUndefined();
-    // The country's own fee as one short line; the currency line is the last one behind the fold.
-    expect(open.DE).toEqual({ ...signUpFeeNotes().DE, more: [...signUpFeeNotes().DE.more, ownCurrencyWords("DE")] });
-    expect(signUpCountryNotes(false).DE).toEqual(open.DE);
-    expect(open.AU).toEqual({ ...signUpFeeNotes().AU, more: [...signUpFeeNotes().AU.more, ownCurrencyWords("AU")] });
-    // Hungary, paid Connect's way: its currency line alone, and nothing to fold.
-    expect(open.HU).toEqual({ line: ownCurrencyWords("HU"), label: "Fees and how I am paid", more: [] });
+    expect(open.DE).toBe(`${signUpFeeNotes().DE} ${ownCurrencyWords("DE")}`);
+    expect(signUpCountryNotes(false).DE).toBe(open.DE);
+    expect(open.AU).toBe(`${signUpFeeNotes().AU} ${ownCurrencyWords("AU")}`);
     expect(signUpCountryNotes(false).AU).toBeUndefined();
   });
 });

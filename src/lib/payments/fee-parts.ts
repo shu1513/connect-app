@@ -49,14 +49,6 @@ export function percentText(partCents: number, wholeCents: number): string {
  * turning dollars into the host's own money. `feeWordsViewFor` in pay-way.ts gives it for a
  * country; without one the sentences are those of the 33 countries of plan 27.
  */
-/**
- * What stands under a country once it is picked (the sign-up form, and where a host changes her country): ONE short
- * line, and the rest behind a fold named `label`, a line each. Until 29 December 2026 all of it stood there as one
- * paragraph (the founder: "this text, way to long … no human should go through the torture to read through all that
- * text"). `more` is empty for a country that has nothing more to say, and no fold is drawn then.
- */
-export type CountryNote = { line: string; label: string; more: string[] };
-
 export type FeeWordsView = {
   terms: FeeTerms;
   home: string;
@@ -204,6 +196,30 @@ export function feeExampleSaid(reader: FeeSentences, pricePer15Cents: number, op
         ? one("partsFixed", twoParts)
         : one("partsPlain", twoParts),
     ...others,
+  ].join(" ");
+}
+
+/**
+ * The ONE line under the list of countries (the sign-up form, and where a host changes her country), for a country
+ * whose hosts are paid in their own name: "For example, of €20.00 you get €19.05: Creator Blvd's fee for hosting is
+ * 2% and Stripe's payment processing fee is 1.5% plus €0.25. A card from another country can cost up to 1.65% more."
+ * What she gets is worked out for a card from home; the last sentence stands only where some card costs more, and
+ * names the most any of them adds. No kind of card is named (see `country` in fee-terms.ts for the founder's words).
+ */
+export function feeCountryLineSaid(terms: FeeSentences, pricePer15Cents: number, view: FeeWordsView = CONNECT_WAY_VIEW, language: Language = ENGLISH): string {
+  const charged = view.terms;
+  const home = splitCharge(pricePer15Cents, charged, false);
+  const money = (cents: number) => moneyText(cents, view.currency);
+  const one = <Key extends keyof FeeSentences["country"]>(key: Key, values: (inside: Language) => BlanksOf<FeeSentences["country"][Key]>) => filled(terms.country[key], FEE_TERMS.country[key], language, values);
+  const cuts = (inside: Language) => ({ price: money(pricePer15Cents), share: money(home.hostShareCents), app: APP_NAME, hosting: percentIn(CONNECT_PART_BPS, inside), stripe: percentIn(charged.percentBps - CONNECT_PART_BPS, inside) });
+  const most = Math.max(0, ...dearerCards(view).map((card) => card.bps));
+  return [
+    charged.fixedCents > 0 && amountsWritten(view)
+      ? one("lineAmount", (inside) => ({ ...cuts(inside), amount: money(charged.fixedCents) }))
+      : charged.fixedCents > 0
+        ? one("lineCents", (inside) => ({ ...cuts(inside), cents: charged.fixedCents }))
+        : one("linePlain", cuts),
+    ...(most > 0 ? [one("otherCards", (inside) => ({ more: percentIn(most, inside) }))] : []),
   ].join(" ");
 }
 

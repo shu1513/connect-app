@@ -87,14 +87,19 @@ export const FEE_TERMS = {
   shortHomeCard: "At {price} per 15 minutes you get {share} with a card from {home}.",
 
   /**
-   * What someone who picks one of the six countries of plans/78 reads under the list, around the example: that her
-   * fee is another one, what stands on the customer's card statement, and that her earnings wait in her own Stripe
-   * account. "CONNECT*" is what the card statement really says, in every language.
+   * The ONE line under the list of countries, for someone who picks a country whose hosts are paid in their own name
+   * (plans/78, part 6; plans/189): what she gets of an example price, and why, with both cuts by their rates. The
+   * founder, 29 December 2026, about the paragraph that stood there and the line "… with a card from the European
+   * Economic Area" that followed it: "why am I only getting 19.05 and what does the European Economic Area even
+   * meant? … just a bit of our cut, the Stripe's cut, so the host knows". So it names no kind of card.
+   * Three readings, by Stripe's fixed amount: counted in cents, written out ("€0.25"), or none. `otherCards`: one
+   * short sentence more where some cards cost more, with the most any of them adds.
    */
-  six: {
-    intro: "For hosts in {country} the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's payment processing fee is Stripe's price in {country}.",
-    statement: 'On the customer\'s card statement your display name stands in short after "CONNECT*", for example "CONNECT* TOM T" (in Latin letters; "CALL" if your name has none).',
-    wait: "Your earnings wait in your own Stripe account, in your own money, until you collect them; once money has waited there {days, plural, one {# day} other {# days}}, what is ready is paid to your bank without your asking.",
+  country: {
+    lineCents: "For example, of {price} you get {share}: {app}'s fee for hosting is {hosting}% and Stripe's payment processing fee is {stripe}% plus {cents, plural, one {# cent} other {# cents}}.",
+    lineAmount: "For example, of {price} you get {share}: {app}'s fee for hosting is {hosting}% and Stripe's payment processing fee is {stripe}% plus {amount}.",
+    linePlain: "For example, of {price} you get {share}: {app}'s fee for hosting is {hosting}% and Stripe's payment processing fee is {stripe}%.",
+    otherCards: "A card from another country can cost up to {more}% more.",
   },
 
   /**
