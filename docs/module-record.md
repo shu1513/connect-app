@@ -27091,3 +27091,22 @@ USA being the default if we don't know what the country is". Plan: `plans/187-cr
 - **Mine**: "4.4%" as one figure, the wording of the two new money answers, her country first in the row with no
   new sentence, the device before the saved time zone. Not built, with the reasons, in the plan.
 - For the lawyer: docs/for-the-lawyer.md, section 61.
+
+## The journey check knows that her hours come first (28 December 2026)
+
+One line of `scripts/journey-check.ts` failed on every copy of the app where no account can be connected (any
+copy at a plain `http://localhost…` address). The check was out of date; the Hosting page is right.
+
+- **What a new host sees**: Maya has sent her profile and has no hours yet. Her Hosting page shows the green
+  button "Set up my profile", which leads to `/start` and her hours. That is what plan 183 says, and since
+  27 December her hours come before connecting an account ("selecting prices and selecting available hours
+  should be right next to each other"), so `/start` has a screen for her whether or not an account can be
+  connected.
+- **What the check expected**: "Verify who I am" on such a copy. That was right for one day, while connecting an
+  account came first; the change of order did not bring this line along.
+- **The change**: the line now expects "Set up my profile" on every copy, and no button to verify beside it. A
+  comment on the Hosting page said "no network's sign-in is switched on" keeps the button away; it now says
+  that this holds only when an account is the one thing missing. No code of the app changed.
+- **Checked**: on a private database with all 169 migrations, at `http://localhost:3236`: `journey-check`
+  (57 ok lines, the Stripe part and the founder's pages skipped with their notes) and `two-steps-check`; type
+  check, eslint, all tests.
