@@ -27,7 +27,8 @@ import {
   ProfileError,
   removeSocialName,
   chooseHeading,
-  setProfileHidden,
+  isPageVisibility,
+  setPageVisibility,
   switchVideos,
   updateHostProfile,
 } from "@/lib/profiles/profiles";
@@ -369,12 +370,14 @@ export async function takeCallsAgainAction(formData: FormData) {
   redirect(withNotice(to, notice));
 }
 
-export async function setHidden(formData: FormData) {
+/** She chooses how her page stands: public, unlisted or hidden (plans/188-unlisted-page.md). Anything else changes nothing. */
+export async function setVisibility(formData: FormData) {
   const user = await requireActiveUser();
-  const hidden = formData.get("hidden") === "yes";
-  await setProfileHidden(user.id, hidden);
+  const to = formData.get("to");
+  if (!isPageVisibility(to)) back("", "profile");
+  await setPageVisibility(user.id, to);
   const mine = await hostProfileSaid();
-  back(hidden ? mine.said.nowHidden : mine.said.nowShown, "profile");
+  back(mine.visibilityNow(to), "profile");
 }
 
 /** The slide "Show my new videos on Connect" under a confirmed account (plans/103-new-videos-as-posts.md). */

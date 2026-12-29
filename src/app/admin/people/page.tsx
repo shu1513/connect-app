@@ -272,7 +272,7 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                   </td>
                   <td className="py-1.5 pr-3">
                     {STATUS_LABEL[profile.status] ?? profile.status}
-                    {profile.hidden ? ", hidden by the host" : ""}
+                    {profile.hidden ? ", hidden by the host" : profile.unlisted ? ", unlisted by the host" : ""}
                     {profile.status === "approved" && !identity.get(profile.userId)?.passed && (
                       <span className="block opacity-80" data-id-not-done>
                         ID check not done yet: she cannot accept a call.

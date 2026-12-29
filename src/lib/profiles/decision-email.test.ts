@@ -25,6 +25,13 @@ describe("the email a host gets about their profile", () => {
     expect(text).not.toContain("public:");
     expect(text).not.toContain("/@hana_host");
   });
+
+  it("approved while unlisted: says so, with her page's address (plans/188-unlisted-page.md)", () => {
+    const { text } = profileDecisionEmail("approved", { ...host, unlisted: true }, "https://connect.example");
+    expect(text).toContain("Your host page is approved and unlisted: https://connect.example/@" + host.handle);
+    // Hidden wins: the two are never written together, and a hidden page's address opens for nobody.
+    expect(profileDecisionEmail("approved", { ...host, hidden: true, unlisted: true }, "https://connect.example").text).not.toContain("unlisted");
+  });
   it("declined: says the page is not public and where to write, and no longer promises another look after an edit", () => {
     const { subject, text } = profileDecisionEmail("declined", host, "https://connect.example");
     expect(subject).toContain("not approved");

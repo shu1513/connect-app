@@ -36,6 +36,8 @@ export const PROFILE_EMAIL = {
   approvedSubject: "Your {app} page is approved",
   /** `{url}`: her page. */
   approvedPublic: "Your host page is approved and public: {url}",
+  /** `{url}`: her page. She chose "Unlisted" before it went live (plans/188-unlisted-page.md). */
+  approvedUnlisted: "Your host page is approved and unlisted: {url}",
   approvedHidden: "Your host profile is approved. Your page is hidden by you at the moment; you can show it again on your Hosting page.",
   approvedNext: "People can ask you for a call once your hours are set on your calendar. To accept a call you need your ID check and your payouts. Your Hosting page shows what is left to do:",
 

@@ -117,8 +117,8 @@ export type FollowerCard = {
   /** When the follow began. */
   since: Date;
   /**
-   * Their own host page, while it is open to everyone (approved and not hidden): its handle, for
-   * the link, and its name. Null for everyone else, also for a host whose page is hidden, waiting,
+   * Their own host page, while anyone can find it (approved, not hidden, not unlisted): its handle, for
+   * the link, and its name. Null for everyone else, also for a host whose page is hidden, unlisted, waiting,
    * declined or suspended: that someone is such a host stays theirs to tell.
    */
   hostPage: { handle: string; name: string } | null;
@@ -194,7 +194,7 @@ export async function followersOf(hostId: string, page: number, now: Date): Prom
         .select({ id: schema.follows.followerId, handle: schema.hostProfiles.handle, hostName: schema.hostProfiles.displayName })
         .from(schema.follows)
         .innerJoin(schema.user, eq(schema.user.id, schema.follows.followerId))
-        .leftJoin(schema.hostProfiles, and(eq(schema.hostProfiles.userId, schema.follows.followerId), eq(schema.hostProfiles.status, "approved"), eq(schema.hostProfiles.hidden, false)))
+        .leftJoin(schema.hostProfiles, and(eq(schema.hostProfiles.userId, schema.follows.followerId), eq(schema.hostProfiles.status, "approved"), eq(schema.hostProfiles.hidden, false), eq(schema.hostProfiles.unlisted, false)))
         .where(and(followerOf(hostId), inArray(schema.follows.followerId, ids)))
     ).map((row) => [row.id, row.handle !== null && row.hostName !== null ? { handle: row.handle, name: row.hostName } : null]),
   );

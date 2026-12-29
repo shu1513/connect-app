@@ -42,7 +42,7 @@ export type SearchResult = {
 const hostId = schema.hostProfiles.userId;
 
 /**
- * Who can be found at all: an approved page that is not hidden, an account neither closed nor paused, and no block
+ * Who can be found at all: an approved page that is neither hidden nor unlisted, an account neither closed nor paused, and no block
  * in either direction with the person looking. One piece, used by the search and by "Hosts to explore", so the two
  * can never differ. It is for a question that reads host profiles joined with their users.
  */
@@ -50,6 +50,8 @@ function canBeFound(viewerId: string | null): SQL | undefined {
   return and(
     eq(schema.hostProfiles.status, "approved"),
     eq(schema.hostProfiles.hidden, false),
+    // An unlisted page opens with its address only: she is in no search and no list (plans/188-unlisted-page.md).
+    eq(schema.hostProfiles.unlisted, false),
     isNull(schema.user.closedAt),
     isNull(schema.user.pausedAt),
     viewerId

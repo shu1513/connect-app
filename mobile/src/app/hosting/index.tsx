@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Share } from "react-native";
+import { Share, Text, View } from "react-native";
 import type { AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { firstMissing, isHosting, shownOf } from "@/lib/hosting-rules";
@@ -52,6 +52,10 @@ export default function HostingScreen() {
   const [pulling, setPulling] = useState(false);
   // What is chosen on the screen and not yet saved.
   const [seller, setSeller] = useState<string | null>(null);
+  // Which way her page should stand, while she has picked one and not saved it yet. Nothing is sent until "Save".
+  const [picked, setPicked] = useState<string | null>(null);
+  // Whether the three ways stand open: "Change" opens them, and a saved choice closes them.
+  const [choosing, setChoosing] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [minutes, setMinutes] = useState<number | null>(null);
   const [verified, setVerified] = useState<boolean | null>(null);
@@ -70,6 +74,7 @@ export default function HostingScreen() {
       setAgreed(false);
       setMinutes(null);
       setVerified(null);
+      setPicked(null);
       return true;
     }
     setProblem(answer.ok ? unreachable() : answer.message);
@@ -84,9 +89,9 @@ export default function HostingScreen() {
     }, [read]),
   );
 
-  /** Sends one step, says the server's sentence about it, and reads everything again. */
-  async function step(name: string, body: Record<string, unknown>) {
-    if (busy) return;
+  /** Sends one step, says the server's sentence about it, and reads everything again. Gives back whether the server did it: not when another step is still under way (nothing is sent then), and not when it refused or never answered. */
+  async function step(name: string, body: Record<string, unknown>): Promise<boolean> {
+    if (busy) return false;
     setBusy(name);
     setSaid(null);
     const answer = await ask<AppHostingDone>(`/api/app/hosting/${name}`, { body });
@@ -103,6 +108,7 @@ export default function HostingScreen() {
     // A profile's state decides what the rest of the app offers (a page goes live by itself, or is taken down).
     void askOpening();
     setBusy(null);
+    return answer.ok;
   }
 
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -149,6 +155,8 @@ export default function HostingScreen() {
       {/* Where her page stands, at the top and not inside a row that may be closed. A page anyone can open: its address, and "Share my link" into the phone's own share sheet ("Copy", Instagram, Messages and the rest). */}
       {profile?.shareUrl ? (
         <>
+          {/* An unlisted page says so before its address, as on the website; a public one shows the address alone. */}
+          {profile.visibility?.chosen === "unlisted" ? <Words>{profile.words}</Words> : null}
           <Words>{profile.shareUrl.replace(/^https?:\/\//, "")}</Words>
           <Button label={shareLabel} kind="plain" onPress={share} />
         </>
@@ -213,7 +221,40 @@ export default function HostingScreen() {
             <Row name={profileSaid.title}>
               <Words soft>{profile.summary ?? say(profileSaid.summary, { name: profile.displayName, app: APP_NAME, handle: profile.handle, country: profile.country }, language)}</Words>
               <Button label={profileSaid.change} kind="plain" onPress={() => router.push("/hosting/profile")} />
-              <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />
+              {/* How her page stands, in one line, with a small grey "Change" under it. "Change" opens the three ways: radio buttons, each with what it does, and nothing changes until "Save", which shows only while her choice is another than the saved one. A server from before it sends the one button. */}
+              {profile.visibility ? (
+                <View>
+                  {/* The line and its small "Change" beside each other; at large text "Change" goes under the line. */}
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12 }}>
+                    <Words>{profile.visibility.stands}</Words>
+                    {choosing ? null : <TextLink soft label={profile.visibility.change} name={`${profile.visibility.change}: ${profile.visibility.label}`} onPress={() => setChoosing(true)} />}
+                  </View>
+                  {choosing ? (
+                    <View accessibilityRole="radiogroup" accessibilityLabel={profile.visibility.label}>
+                      {profile.visibility.choices.map((one) => (
+                        <Tick key={one.value} radio label={`${one.label}. ${one.line}`} checked={(picked ?? profile.visibility?.chosen) === one.value} onChange={() => setPicked(one.value)}>
+                          <Text style={{ fontWeight: "600" }}>{one.label}</Text>
+                          {`\n${one.line}`}
+                        </Tick>
+                      ))}
+                      {picked !== null && picked !== profile.visibility.chosen ? (
+                        <Button
+                          label={profile.visibility.save}
+                          busy={busy === "visibility"}
+                          onPress={() =>
+                            // The three fold away only once the server has done it: a press that sent nothing (another step was under way) leaves her pick as it is.
+                            void step("visibility", { to: picked }).then((done) => {
+                              if (done) setChoosing(false);
+                            })
+                          }
+                        />
+                      ) : null}
+                    </View>
+                  ) : null}
+                </View>
+              ) : (
+                <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />
+              )}
             </Row>
             {page.accounts ? (
               <Row name={page.accounts.title} value={page.accounts.list.map((one) => one.name).join(", ")}>
