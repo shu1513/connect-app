@@ -84,7 +84,7 @@ export function PriceField({
       </span>
       {/* The field's own space above it moves to the line around it, so the mark stands at the middle of the field. (Left, not "start": an amount is written left to right in every language.) */}
       <span className="relative mt-1 block">
-        <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base text-[#57534e]" data-price-mark>
+        <span aria-hidden dir="ltr" className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base text-[#57534e]" data-price-mark>
           {mark}
         </span>
         <input id={id} dir="ltr" name="price" type="number" inputMode="decimal" min={within?.min} max={within?.max} step="0.01" defaultValue={price} required className={`${className ?? ""} mt-0!`} style={{ paddingLeft: `calc(${mark.length}ch + 1.5rem)` }} />

@@ -27143,5 +27143,11 @@ amount box? (or whatever currency sign depends on the country of the user)".
 - **Not built**: a mark in the other fields where an amount is typed (a member price, a refund, a thank-you):
   he asked about this field.
 - **Words**: `src/lib/profiles/host-terms-words.ts` (`sellerPrivate`, `sellerAboutRule`; `sellerAboutAlone` is gone).
+- **Checked**: type check, eslint, all tests (website and apps); `scripts/app-hosting-check.ts` and
+  `scripts/two-steps-check.ts` on a private check database; the real `/start` screen and "My host profile" in a
+  hidden Chrome at a computer's and a phone's width; the iPhone app in the simulator. Not looked at: the Android
+  phone, and a host with the "A$ | US$" bar (the switch is off).
+- **Astra's check** (GPT-6.3 Astra, effort medium): nothing serious. One point, taken: on a right-to-left page
+  the mark "A$" could be drawn "$A"; the mark is now always written left to right.
 - For the lawyer: docs/for-the-lawyer.md, sections 131 (question 11) and 132 (questions 5 to 7).
 
