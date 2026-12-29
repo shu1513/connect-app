@@ -27447,3 +27447,31 @@ url can see the host? the host is not searchable via the search", then "yes they
   (computer and phone width) and in the phone app on the iPhone simulator, as a test host who owes all three:
   "Three things we need from you", the question, the line by the button, no sentence. `scripts/stand-in-check.ts`
   was brought up to it by reading (see the entry above).
+
+## "My page is ready to share": the address is the link, and "Share my link" on her own page (28 December 2026)
+
+The founder, looking at pictures of the last screen of step 2: "My page is live" is "not a good way of saying
+it", the address should be the link in place of "Look at my page", and her own page should let her share "there
+and then". He asked what Astra and I think, and said "Yes, build them" to what we both proposed
+(`plans/181-steps-on-their-own-pages.md`, "The link screen, changed on 28 December 2026").
+
+- **The heading** (`hosting-frame-words.ts`, `screens.live`): "My page is ready to share". `screens.look` is gone.
+- **The address is the link** (`start/page.tsx`, the screen `live`): an underlined link in a tab of its own
+  (`data-live-address` is the `<a>` now; `data-live-look` is gone). In the apps (`mobile/src/app/hosting/live.tsx`)
+  the address is a `TextLink` that opens her page inside the app.
+- **"Share my link" on her own page** (`h/[handle]/page.tsx`, `data-own-share`): the same `ShareLink` as on her
+  Hosting page, for `viewer.id === profile.userId` and `profile.openToAll` only, beside her name in the name's
+  own row (he, after the first picture: "next to the name instead of on its own line"), not sticky. The row
+  wraps: on a phone the button stands under the name for nearly every name, because her photo is in that row.
+  In the apps (`mobile/src/app/h/[handle].tsx`) the small outlined button ("Follow"'s look) in the same place, for
+  `page.own` with a `shareUrl`; the small "Share" at the foot is for visitors only now, so she has one, not two.
+- **No database change, no new sentence**: the button's word is the one the Hosting page has.
+- **Checks**: `share-link.test.ts` (where the button stands, and for whom), `two-steps-check` (the heading, the
+  address as a link in a new tab, no "Look at my page").
+- **Astra's check of the code** (GPT-6.3 Astra, commit 173110b4): no fault in the screens; two points about the
+  checks, both taken. `two-steps-check` accepted any address that ended in her handle: it compares her whole
+  address now, shown without "http://" and linked with it. And the test's "not sticky" line looked only behind
+  the mark, where no class stands: the test pins the whole box instead.
+- **CodeRabbit** (pull request 766), one small point, taken: the steps check worked her expected address out from
+  `PUBLIC_APP_URL` or the address it was run against, while the app falls back on `BETTER_AUTH_URL` and then on
+  port 3000. The check follows the app's own rule now.

@@ -59,7 +59,7 @@ export async function provenCount(userId: string): Promise<number> {
 
 /**
  * Where a sign-in that was started on `/start` leads: back to "Connect and verify my accounts", whether it connected an
- * account or not. With one, the screen shows the account, her photo and "Continue" to "My page is live" (the founder,
+ * account or not. With one, the screen shows the account, her photo and "Continue" to "My page is ready to share" (the founder,
  * 27 December 2026); without one, the buttons again. What the sign-in has to say goes with her either way.
  */
 export function afterStartSignIn(said: string | null | undefined): string {

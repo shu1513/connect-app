@@ -66,7 +66,7 @@ describe("the screen `/start` shows (plans/181)", () => {
     expect(startAddress()).toBe("/start");
   });
 
-  it("\"My page is live\" ends step 2: only when asked for, only while her page is public and step 3 is open", () => {
+  it("\"My page is ready to share\" ends step 2: only when asked for, only while her page is public and step 3 is open", () => {
     const stepTwoDone: StartScreenFacts = { ...made, status: "approved", proven: true, hasHours: true, pageLive: true };
     // Never by itself: the screen she has not done yet is step 3.
     expect(nextStartScreen(stepTwoDone)).toBe("verify");

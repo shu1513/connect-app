@@ -255,11 +255,11 @@ async function main() {
     check("with her hours in, next is \"Connect and verify my accounts\" with its one line, and a way back to her hours, where the app has a network's sign-in switched on; otherwise her Hosting page", accountScreen.status === 200 ? screenOf(accountScreen.text) === "account" && words(accountScreen.text).includes("Connect and verify my accounts") && words(partOf(accountScreen.text, "data-account-why", "</p>")).includes("So your followers know it's really you.") && accountScreen.text.includes('data-start-back="hours"') && /name="from" value="start"/.test(accountScreen.text) : sentOn(accountScreen, "/host"), `${accountScreen.status} ${accountScreen.to}`);
     // (With no sign-in switched on, `/start` has no screen for her until an account is proven some other way.)
     const canConnect = accountScreen.status === 200;
-    // "My page is live" (the founder, 27 December 2026) is only for a page that is open to everyone.
+    // "My page is ready to share" (the founder, 27 December 2026) is only for a page that is open to everyone.
     const liveTooEarly = await send("/start?at=live", { jar: maya.jar });
     // Her photo stands on that screen only once she has connected an account (the founder, same day).
     if (canConnect) check("with no account yet, the screen has no photo and no \"Change photo\"", !accountScreen.text.includes("data-start-photo") && !words(accountScreen.text).includes("Change photo"));
-    check("asked for \"My page is live\" before her page is: the screen she is on, not that one", canConnect ? screenOf(liveTooEarly.text) === "account" : sentOn(liveTooEarly, "/host"), `${liveTooEarly.status} ${liveTooEarly.to}`);
+    check("asked for \"My page is ready to share\" before her page is: the screen she is on, not that one", canConnect ? screenOf(liveTooEarly.text) === "account" : sentOn(liveTooEarly, "/host"), `${liveTooEarly.status} ${liveTooEarly.to}`);
     const noAccount = await send("/host", { jar: maya.jar });
     // No "Getting started" box on the Hosting page since plans/183-hosting-rows-open-in-place.md: one green button for the step she is on.
     check(
@@ -275,19 +275,25 @@ async function main() {
     const verifyForm = formsOf(verifyScreen.text).find((form) => form.includes('data-accept-setup="both"')) ?? "";
     check("with her hours in, `/start` is on step 3: the one button, the line about the notice, and \"Do this later\" to her Hosting page", verifyScreen.status === 200 && screenOf(verifyScreen.text) === "verify" && words(verifyForm).includes("Confirm my ID and set up payouts") && AGREE.test(words(verifyForm)) && /data-start-later[^>]*href="\/host"|href="\/host"[^>]*data-start-later/.test(verifyScreen.text) && words(verifyScreen.text).includes("Do this later"), `${verifyScreen.status} ${screenOf(verifyScreen.text)}`);
     check("step 2 is ticked there, step 3 is the one she is on, and the way back leads to the screen before it", partOf(verifyScreen.text, 'data-start-step="page"', "</li>").includes('data-state="done"') && partOf(verifyScreen.text, 'data-start-step="accept"', "</li>").includes('data-state="now"') && verifyScreen.text.includes(`data-start-back="${canConnect ? "account" : "hours"}"`));
-    // "My page is live": the last screen of step 2, between her accounts and step 3.
+    // "My page is ready to share": the last screen of step 2, between her accounts and step 3.
     const liveScreen = await send("/start?at=live", { jar: maya.jar });
     const liveSaid = words(liveScreen.text);
+    // Where her page is: at the site's public address, by the app's own rule (`siteAddress` in src/lib/profiles/host-page.ts,
+    // which a script cannot read in: it is for the server only). So this script is run with the app's own addresses.
+    const livePage = `${(process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "")}/@${handle}`;
     check(
-      "with her page live, \"My page is live\" shows its address, \"Look at my page\" (her page, in a new tab), \"Share my link\" and \"Continue\" to step 3, with a way back to her accounts (to her hours where no network's sign-in is switched on)",
+      "with her page live, \"My page is ready to share\" shows its address as the link to her page (in a new tab), with no button \"Look at my page\", \"Share my link\" and \"Continue\" to step 3, with a way back to her accounts (to her hours where no network's sign-in is switched on)",
       liveScreen.status === 200 &&
         screenOf(liveScreen.text) === "live" &&
-        liveSaid.includes("My page is live") &&
-        words(partOf(liveScreen.text, "data-live-address", "</p>")).trim().endsWith(`/@${handle}`) &&
-        new RegExp(`<a[^>]*href="[^"]*/@${handle}"[^>]*data-live-look|<a[^>]*data-live-look[^>]*href="[^"]*/@${handle}"`).test(liveScreen.text) &&
-        /<a[^>]*target="_blank"[^>]*data-live-look/.test(liveScreen.text) &&
+        liveSaid.includes("My page is ready to share") &&
+        !liveSaid.includes("My page is live") &&
+        // Her whole address, at the site's own public address, shown without "http://" and linked with it (not only an ending that fits).
+        words(partOf(liveScreen.text, "data-live-address", "</a>")).trim().endsWith(`>${livePage.replace(/^https?:\/\//, "")}`) &&
+        (liveScreen.text.includes(`<a href="${livePage}" target="_blank" rel="noopener"`) && new RegExp(`<a href="${livePage}"[^>]*data-live-address`).test(liveScreen.text)) &&
+        /<a[^>]*target="_blank"[^>]*data-live-address/.test(liveScreen.text) &&
+        !liveScreen.text.includes("data-live-look") &&
         /data-live-share[^>]*>\s*(<!--[^>]*-->\s*)*<button[^>]*data-share-link/.test(liveScreen.text) &&
-        liveSaid.includes("Look at my page") &&
+        !liveSaid.includes("Look at my page") &&
         liveSaid.includes("Share my link") &&
         // (11) "Continue" really leads on to `/start`, which is on step 3 by then.
         /href="\/start"[^>]*data-start-continue="live"|data-start-continue="live"[^>]*href="\/start"/.test(liveScreen.text) &&
@@ -296,7 +302,7 @@ async function main() {
     );
     const accountAgain = await send("/start?at=account", { jar: maya.jar });
     check(
-      "back on her accounts, \"Continue\" leads to \"My page is live\" (where no network's sign-in is switched on there is no such screen: step 3)",
+      "back on her accounts, \"Continue\" leads to \"My page is ready to share\" (where no network's sign-in is switched on there is no such screen: step 3)",
       canConnect ? screenOf(accountAgain.text) === "account" && /href="\/start\?at=live"[^>]*data-start-continue="account"|data-start-continue="account"[^>]*href="\/start\?at=live"/.test(accountAgain.text) : screenOf(accountAgain.text) === "verify",
       `${accountAgain.status} ${screenOf(accountAgain.text)}`,
     );
@@ -321,7 +327,7 @@ async function main() {
     await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, maya.id));
     const hoursAgain = await send("/start?at=hours", { jar: maya.jar });
     check(
-      "back on her hours she can go on without changing anything: a plain \"Continue\", which leads to \"My page is live\" as a save does",
+      "back on her hours she can go on without changing anything: a plain \"Continue\", which leads to \"My page is ready to share\" as a save does",
       screenOf(hoursAgain.text) === "hours" && /href="\/start\?at=live"[^>]*data-start-continue="hours"|data-start-continue="hours"[^>]*href="\/start\?at=live"/.test(hoursAgain.text),
     );
 

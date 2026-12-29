@@ -236,7 +236,7 @@ describe("the form", () => {
     // A server from before the two steps says nothing about what is missing: back to the Hosting screen.
     expect(guidedAfter(hosting({ accounts }))).toBeNull();
   });
-  it("the guided way ends on \"My page is live\" only where her page is open to everyone", () => {
+  it("the guided way ends on \"My page is ready to share\" only where her page is open to everyone", () => {
     expect(guidedEnd(hosting({ profile: { ...profile, shareUrl: "https://creatorblvd.com/@hana_ito" } }))).toBe("/hosting/live");
     expect(guidedEnd(hosting({ profile: { ...profile, shareUrl: null } }))).toBe("/hosting");
     expect(guidedEnd(hosting({ profile: null }))).toBe("/hosting");

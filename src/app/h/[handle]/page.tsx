@@ -27,6 +27,7 @@ import { hasBlocked } from "@/lib/follows/follows";
 import { firstLength } from "@/lib/booking/rules";
 import { keptTimePath } from "@/lib/booking/kept-times";
 import { formatMoney } from "@/lib/payments/access";
+import { ShareLink } from "@/components/copy-link";
 import { HostPhoto } from "@/components/host-photo";
 import { WeTalkedLines } from "@/components/we-talked";
 import { photosTogether } from "@/lib/home/we-talked";
@@ -39,6 +40,7 @@ import { viewerLanguage } from "@/lib/language";
 import { roughFigureFor } from "@/lib/rates/reader";
 import { words } from "@/words/areas";
 import { gatherHostPage, hostPageAddress, hostProfileFor, ordinaryOffer, siteAddress } from "@/lib/profiles/host-page";
+import { shareLinkSaid } from "@/lib/share-link-said";
 import { canBeAsked, factsText, foundFacts, foundLine, foundTitle } from "@/lib/profiles/found-words";
 import { todayIn } from "@/lib/booking/slots";
 import { RESERVE, lengthChoiceIn, lengthPriceIn, memberUnusedBack, membershipLinkWords, membershipStateWords } from "@/lib/profiles/host-page-words";
@@ -268,9 +270,21 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               (she signed in there); the name is only typed, so the two stay together. Each link is 28 pixels tall:
               less than the 44 of the page's other links, because the founder wants little space between them. A
               page hidden from the public shows none of her accounts. */}
-          <h1 className={warm.title} data-host-heading>
-            {profile.displayName}
-          </h1>
+          {/* "Share my link" stands beside her name, for her alone, on her own page (the founder, 28 December 2026: she
+              looks at her page and can share it there and then; "next to the name instead of on its own line"). Where
+              the two do not fit side by side, on a narrow phone with a long name, the button goes under the name. Not
+              held to the foot of the screen, where it would lie over the booking buttons of a phone. Only on a page
+              that is open to everyone: the link to a hidden page opens for nobody but her members. */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className={warm.title} data-host-heading>
+              {profile.displayName}
+            </h1>
+            {viewer?.id === profile.userId && profile.openToAll && (
+              <span data-own-share>
+                <ShareLink address={hostPageAddress(profile.handle)} said={await shareLinkSaid()} />
+              </span>
+            )}
+          </div>
           {profile.socials.length > 0 && (
             <ul className="mt-0.5 text-sm" data-socials>
               {profile.socials.map((social) => (
