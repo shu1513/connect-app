@@ -27601,6 +27601,7 @@ it for all the countries." The plan is `plans/189-every-host-countrys-own-curren
   charge is not a "round number" amount; plan 127's button does not settle earnings; projects and Hungary). One
   was already gone (a sentence of the record about what that script compares). Not taken, 1: storing the currency
   with the price of a move under way (in the plan, "What is not built", with what it must be built before).
+- **"Fee details"** (the founder, 29 December 2026: 'instead of "How the fee is worked out", how about "Fee details"'): the fold under the price field of a host's profile on the Hosting page is named so.
 - **CodeRabbit could not read it a second time** (29 December 2026): its free plan reads at most 100 files and the
   pull request has 111 ("Review skipped: 111 files exceed the limit of 100"). So, as the build flow says for
   CodeRabbit at its limit, what changed after its first read was checked by Astra and by the builder.
