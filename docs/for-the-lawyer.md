@@ -3986,6 +3986,9 @@ No amount, no rate and no rule changed. Only the page's words and one picture di
   time you collect to cover Stripe's charges to send money to your bank." It is the sentence of
   her fee list, word for word (section 136, question 0), and no longer says Stripe "has" a
   fee each time she collects.
+  The same day "Stripe, the card payment company" became "Stripe, the payment company" here
+  and in her fee list (the founder's wish); the Host Agreement still says "the card payment
+  company" in section 6. Is the shorter name on screens fine beside the agreement's?
 - **Point 4 no longer applies:** the question "Do followers get my phone number?" and its
   answer are off the page.
 - **The steps.** The first sentence reads "You choose the hours you want to take a call and

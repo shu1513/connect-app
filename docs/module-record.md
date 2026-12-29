@@ -27053,3 +27053,16 @@ bank."
   AI read of the page (plan 165).
 - **Checked**: type check, eslint, all tests. A few lines of text in one place: no Astra, no CodeRabbit.
 - For the lawyer: docs/for-the-lawyer.md, section 61 and section 136, question 0. Also noted in plans/108.
+
+## "The payment company" in place of "the card payment company" (28 December 2026)
+
+The founder, after seeing the live page for creators: "payment company" is sufficient. Stripe is now "the
+payment company" in every sentence a host reads on a screen.
+
+- **Where**: the six fee sentences in `src/lib/payments/fee-terms.ts` (under "Fees and how I am paid", under a
+  country when she starts, the apps' earnings screen, and a call's fee in two parts) and the answer under "What
+  does it cost?" in `src/lib/profiles/become-words.ts`.
+- **Not changed**: the Host Agreement, which says "Stripe, the card payment company" once in section 6 of each
+  draft. The draft of 28 December is online, so a change there needs a new version. Nothing about the fee
+  changed, only the three words for Stripe on screens.
+- **Checked**: type check, eslint, all tests. A few lines of text: no Astra, no CodeRabbit.

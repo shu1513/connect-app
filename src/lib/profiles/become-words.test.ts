@@ -144,7 +144,7 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
     expect(becomeAnswers(BECOME, "en")).toEqual([
       {
         q: "What does it cost?",
-        a: "Joining is free and there is no monthly fee. Creator Blvd's fee for hosting is 2% of each payment. Stripe, the card payment company, has a payment processing fee of 2.9% plus 30 cents for a host and a card in the United States. In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
+        a: "Joining is free and there is no monthly fee. Creator Blvd's fee for hosting is 2% of each payment. Stripe, the payment company, has a payment processing fee of 2.9% plus 30 cents for a host and a card in the United States. In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
       },
       {
         q: "When do I get the money?",
