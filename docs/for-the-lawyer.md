@@ -9217,18 +9217,25 @@ which says in its first sentence that it is for every country other than the Uni
 12. **Stripe's own rules.** Charging "on behalf of" a host in each of these countries from a US platform, in her
     currency, worked for all 37 countries in Stripe's test mode on 28 December 2026. Stripe's written answer
     that it is allowed for real payments in each country is not in (plans/182, "What to ask Stripe").
-13. **What she reads about the fee before she applies is one line** (the founder, 29 December 2026, looking at
-    the paragraph that stood under the country: "this text, way to long … no human should go through the torture
-    to read through all that text", "I don't understand why people need to know all that information", and then
-    "just a bit of our cut, the Stripe's cut, so the host knows"). Under "Where are you based?" Marie now reads:
-    "For example, of €20.00 you get €19.05: Creator Blvd's fee for hosting is 2% and Stripe's payment processing
-    fee is 1.5% plus €0.25. A card from another country can cost up to 1.65% more." Nothing else stands there any
-    more: not the amount for each kind of card (a UK card adds 1%, a card from outside the European Economic Area
-    1.65%; the line says only "up to 1.65% more"), not the payout fee (0.25% plus €0.10 each time she collects),
-    not her short name on the customer's card statement, and not that her earnings wait in her own Stripe
-    account. The same on the form where a host changes her country, and in the phone apps. The Host Agreement
-    she accepts with the same button states all of it (section 21); the "Become a host" page names the payout
-    fee; and once she is a host the fee's lines stand behind "Fees and how I am paid" and the payout fee beside
-    "Collect earnings". Is one line, with the agreement behind the button, enough notice of the fee before she
+13. **What she reads about the fee before she applies is one line, for the price she typed** (the founder, 29
+    December 2026, looking at the paragraph that stood under the country: "this text, way to long … no human
+    should go through the torture to read through all that text", "I don't understand why people need to know
+    all that information"; then "just a bit of our cut, the Stripe's cut, so the host knows"; then "we use 20
+    because that was what the person typed. so this whole description shouldn't even appear if nothing was in
+    the money amount box", each cut with its amount, and 'should it be "plus €0.25 per call"?'). The form now
+    asks "Which country are you in?" first and her price second. While the price field is empty nothing is said
+    about a fee. Once Marie types 20 she reads under it: "If a 15-minute call costs €20.00, you get €19.05:
+    Creator Blvd's fee for hosting is 2% (€0.40) and Stripe's payment processing fee is 1.5% plus €0.25 per call
+    (€0.55). A card from another country can cost up to 1.65% more." The amounts follow the field as she types;
+    they are worked out on her device with the same arithmetic the server charges by (a test holds the two
+    together). Nothing else stands there any more: not the amount for each kind of card (a UK card adds 1%, a
+    card from outside the European Economic Area 1.65%; the line says only "up to 1.65% more"), not the payout
+    fee (0.25% plus €0.10 each time she collects), not her short name on the customer's card statement, and not
+    that her earnings wait in her own Stripe account. The same line stands on the form where a host changes her
+    country, under her price on her Hosting page, and in the phone apps. A host in the United States or Hungary
+    reads no such line when she applies, as before. The Host Agreement she accepts with the same button states
+    all of it (section 21); the "Become a host" page names the payout fee; and once she is a host the fee's
+    lines stand behind "Fees and how I am paid" and the payout fee beside "Collect earnings". Is one line, shown
+    only once a price is typed, with the agreement behind the button, enough notice of the fee before she
     applies (the Platform-to-Business Regulation's plain and intelligible terms; consumer law does not apply to
     her as a seller), and is "can cost up to 1.65% more" exact enough?

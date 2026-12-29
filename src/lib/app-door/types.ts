@@ -2755,6 +2755,13 @@ export type AppChoice = { value: string; label: string };
 /** `where`: where a step that is still to do is done. A screen of the app, or the website while the app has no screen for it; null for a step that is Connect's own. */
 /** `line`: the step's whole sentence with its place in the list, "1. Fill in your profile." (plans/171, piece 3c). `words` is the same in English without the number, for a copy of the app from before it; a server from before it sends no `line`. */
 export type AppHostingStep = { key: string; done: boolean; words: string; line?: string; note: string | null; where: "profile" | "identity" | "accounts" | "payouts" | "calendar" | "website" | null };
+/**
+ * The line under a price field that says what a host gets of the price she typed: the sentence with its four
+ * amounts left blank ({price}, {share}, {hostingFee}, {stripeFee}) and the numbers that fill them. The same shape as
+ * `FeeLine` in src/lib/home/fee-line.ts, which works the amounts out on the device.
+ */
+export type AppFeeLine = { text: string; percentBps: number; fixedCents: number; hostingBps: number; currency: string };
+
 /** A version of the Host Agreement that is announced and not yet in effect, in fixed words. */
 export type AppHostingComing = { name: string; version: string; words: string; link: string; href: string };
 export type AppHostingProfile = {
@@ -2789,7 +2796,7 @@ export type AppHostingProfile = {
    * screen says and the countries she can choose. Null once it is fixed; `countryFixed` is said then. Both are
    * absent from a server older than this.
    */
-  countryChange?: { open: string; hint: string; choose: string; button: string; sure: string; countries: AppChoice[]; /** For a country of the list, what she reads as soon as she picks it: its own fee (the six countries of plans/78) and the currency she is paid in. Absent from a server older than plan 83, part 3. */ notes?: Record<string, string>; /** Each country's name as the app's question "Your new country: {country}." writes it: English while that sentence still waits for its translation, the reader's after (plans/171, piece 3h). An app without it writes the list's own name. */ named?: Record<string, string>; /** The countries of the list that cannot be paid in the money of her price, and the label of the one field the card then shows: her price in US dollars, sent as `price` with the country (plans/182, part 11). Absent for a price in US dollars, and from a server older than this. */ price?: { countries: string[]; label: string; /** The mark inside the field, before the number: "$". Absent from a server older than 28 December 2026. */ sign?: string; /** For each country of `countries`, the label and the mark of the money that country brings ("My price for each 15 minutes, in euros", "€"): plans/189. Absent from an older server, which asks in US dollars: `label` and `sign`. */ byCountry?: Record<string, { label: string; sign: string }> } } | null;
+  countryChange?: { open: string; hint: string; choose: string; button: string; sure: string; countries: AppChoice[]; /** For a country of the list, what she reads as soon as she picks it: its own fee (the six countries of plans/78) and the currency she is paid in. Absent from a server older than plan 83, part 3. */ notes?: Record<string, string>; /** The line that says what she gets of her price in the country she picks, by country, as `feeLines` of the form; `priceNow` is her price as it stands ("25.00"), for a country that asks for no new one. Both absent from a server older than 29 December 2026, whose `notes` held the fee too. */ feeLines?: Record<string, AppFeeLine>; priceNow?: string; /** Each country's name as the app's question "Your new country: {country}." writes it: English while that sentence still waits for its translation, the reader's after (plans/171, piece 3h). An app without it writes the list's own name. */ named?: Record<string, string>; /** The countries of the list that cannot be paid in the money of her price, and the label of the one field the card then shows: her price in US dollars, sent as `price` with the country (plans/182, part 11). Absent for a price in US dollars, and from a server older than this. */ price?: { countries: string[]; label: string; /** The mark inside the field, before the number: "$". Absent from a server older than 28 December 2026. */ sign?: string; /** For each country of `countries`, the label and the mark of the money that country brings ("My price for each 15 minutes, in euros", "€"): plans/189. Absent from an older server, which asks in US dollars: `label` and `sign`. */ byCountry?: Record<string, { label: string; sign: string }> } } | null;
   countryFixed?: string;
   /**
    * A host whose move to another country is under way (plans/83, part 2): what the screen says (`countryFixed`
@@ -2872,6 +2879,13 @@ export type AppHosting = {
      * as that country is picked, by the country's value. Absent from a server older than this.
      */
     countryFees?: Record<string, string>;
+    /**
+     * The ONE line under the price field of someone who applies, by country, for a price in US dollars: what she
+     * gets of the price she typed, and the two cuts that explain it (the founder, 29 December 2026). The app fills
+     * in the amounts as she types (src/lib/home/fee-line.ts) and shows nothing while the field is empty. Since
+     * then `countryFees` is only the currency she is paid in. Absent from a server older than this.
+     */
+    feeLines?: Record<string, AppFeeLine>;
     countryHint: string;
     /**
      * The country the form shows first for someone who applies: a guess from their time zone or their network
@@ -2898,7 +2912,7 @@ export type AppHosting = {
        * sends none of this, and an app from before it sends no money: the price is then in US dollars.
        * `choices` and `byCountry` fed a bar of two words until 28 December 2026 and are always empty now.
        */
-      money?: { currency: string; choices: AppChoice[]; byCountry: Record<string, AppChoice[]>; own?: Record<string, string>; labels: Record<string, string>; countryFees: Record<string, string>; signs?: Record<string, string> };
+      money?: { currency: string; choices: AppChoice[]; byCountry: Record<string, AppChoice[]>; own?: Record<string, string>; labels: Record<string, string>; countryFees: Record<string, string>; /** The line under the price field for a price in the country's own money, as `feeLines` of the form; `countryFees` is empty since then. Absent from a server older than 29 December 2026. */ feeLines?: Record<string, AppFeeLine>; signs?: Record<string, string> };
     };
   };
   rules: {

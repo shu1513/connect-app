@@ -145,7 +145,7 @@ export default async function StartPage(props: PageProps<"/start">) {
       byCountry: field ? {} : fresh!.byCountry,
       labels: mine.priceLabels,
       limits: field ? field.limits : fresh!.limits,
-      countryFees: fees.countryNotesOwnMoney(),
+      feeLines: fees.countryLinesOwnMoney(),
     };
     const start = profile
       ? { displayName: profile.displayName, handle: profile.handle, about: profile.about ?? "", languages: [...profile.languages], price: (profile.pricePer15Cents / 100).toFixed(2), priceCurrency: field!.currency, country: profile.country, sellerKind: sellerKindOf(profile) ?? "" }
@@ -201,6 +201,7 @@ export default async function StartPage(props: PageProps<"/start">) {
           languageList={HOST_LANGUAGES.map(({ code, name }) => ({ code, name }))}
           countries={countryChoicesIn(hostCountries(sixOpen), mine.language)}
           countryFees={fees.countryNotes(sixOpen)}
+          feeLines={fees.countryLines()}
         >
           {!profile && (
             <>

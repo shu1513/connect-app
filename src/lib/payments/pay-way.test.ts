@@ -1,7 +1,8 @@
+import { feeLineAt } from "@/lib/home/fee-line";
 import { describe, expect, it } from "vitest";
 import { HOST_COUNTRIES, SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { feeExampleWords, feeParts, feeRuleWords } from "./fee-parts";
-import { accountOf, canBePaidIn, cardFrom, homeCardsName, feeTermsOnCard, madeForHerPlaceNow, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, ownCurrencyOf, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, signUpFeeNotes, smallestPayoutIn, smallestPayoutOf, waitedLongEnough } from "./pay-way";
+import { accountOf, canBePaidIn, cardFrom, homeCardsName, feeTermsOnCard, madeForHerPlaceNow, feeWordsViewFor, homeCardCountry, homeCardCountryName, HOST_WAY_COUNTRIES, hostWayFeeCents, ownCurrencyOf, paymentTermsFor, payWayOf, OWN_ACCOUNT_SEND_AFTER_DAYS, signUpFeeLines, smallestPayoutIn, smallestPayoutOf, waitedLongEnough } from "./pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -74,15 +75,15 @@ describe("which way a host is paid", () => {
     expect([paid("CA", "cad", "CA", 2000), paid("CA", "cad", "US", 2000)]).toEqual([88, 104]);
   });
 
-  it("the sign-up form tells someone who picks one of the six her own country's fee, with an example in cents, before she applies", () => {
-    const notes = signUpFeeNotes();
+  it("the sign-up form tells someone in a country paid in her own name her country's fee, for the price she typed, before she applies", () => {
+    const notes = signUpFeeLines();
     expect(Object.keys(notes).sort()).toEqual([...HOST_WAY_COUNTRIES].sort());
     // Aiko in Japan: 5.6% for Stripe and 2% for Connect, with every card, and no fixed piece. Of $20.00 she gets $18.48.
-    // ONE line says so, with both cuts (the founder, 29 December 2026); every card costs the same there, so nothing more.
-    expect(notes.JP).toBe("For example, of $20.00 you get $18.48: Creator Blvd's fee for hosting is 2% and Stripe's payment processing fee is 5.6%.");
+    // ONE line says so, with both cuts and their amounts (the founder, 29 December 2026); every card costs the same there, so nothing more.
+    expect(feeLineAt(notes.JP, 2000)).toBe("If a 15-minute call costs $20.00, you get $18.48: Creator Blvd's fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 5.6% ($1.12).");
     // Tom in Australia: what he gets with an Australian card, and the most any other card adds.
-    expect(notes.AU).toBe("For example, of $20.00 you get $18.67: Creator Blvd's fee for hosting is 2% and Stripe's payment processing fee is 3.65% plus 20 cents. A card from another country can cost up to 1.85% more.");
-    for (const { code } of SIX_HOST_COUNTRIES) expect(notes[code]).toMatch(/^For example, of \$20\.00 you get \$/);
+    expect(feeLineAt(notes.AU, 2000)).toBe("If a 15-minute call costs $20.00, you get $18.67: Creator Blvd's fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 3.65% plus 20 cents per call ($0.93). A card from another country can cost up to 1.85% more.");
+    for (const { code } of SIX_HOST_COUNTRIES) expect(feeLineAt(notes[code], 2000)).toMatch(/^If a 15-minute call costs \$20\.00, you get \$/);
     // Nothing for a host of today: the example beside the price field is hers.
     expect(notes.US).toBeUndefined();
   });

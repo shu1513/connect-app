@@ -1,9 +1,10 @@
+import { feeLineAt } from "@/lib/home/fee-line";
 import { describe, expect, it } from "vitest";
 import { HOST_COUNTRIES, SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { ownCurrencyWords, ownCurrencySaid } from "@/lib/profiles/currency-words";
 import { feeExampleWords, feeParts, feeRuleLinesSaid, feeRuleWords, feeShortWords } from "./fee-parts";
 import { FEE_TERMS } from "./fee-terms";
-import { exactTipTermsFor, feeTermsOnCard, feeWordsViewFor, hostWayFeeCents, hostWayTipTerms, ownCurrencyOf, paymentTermsFor, priceCurrenciesOf, signUpOwnMoneyNotesSaid } from "./pay-way";
+import { exactTipTermsFor, feeTermsOnCard, feeWordsViewFor, hostWayFeeCents, hostWayTipTerms, ownCurrencyOf, paymentTermsFor, priceCurrenciesOf, signUpOwnMoneyLinesSaid } from "./pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -177,25 +178,29 @@ describe("what a host is told ahead of time about a collection (the founder, 27 
     for (const { code } of [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES]) expect(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor(code)).join(" "), code).not.toContain("0.25%");
   });
 
-  it("under her country when she starts, in its own money: ONE line, what she gets of an example price and the two cuts", () => {
-    const notes = signUpOwnMoneyNotesSaid(FEE_TERMS);
+  it("under her price when she starts, in her country's own money: ONE line, what she gets of the price she typed and the two cuts with their amounts", () => {
+    const lines = signUpOwnMoneyLinesSaid(FEE_TERMS);
+    const at = (code: string, cents: number) => feeLineAt(lines[code], cents);
     // Every country with a money of its own (plans/189): all abroad but Japan and Hungary.
-    expect(Object.keys(notes).sort()).toEqual([...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].map((country) => country.code).filter((code) => code !== "US" && code !== "JP" && code !== "HU").sort());
-    // Marie in Belgium: €20.00, the fixed amount written out, no cents sign, and no kind of card named (the founder,
-    // 29 December 2026: "what does the European Economic Area even meant?").
-    expect(notes.BE).toBe("For example, of €20.00 you get €19.05: Creator Blvd's fee for hosting is 2% and Stripe's payment processing fee is 1.5% plus €0.25. A card from another country can cost up to 1.65% more.");
-    // Stockholm: the example is 200 kronor, not 20. London: pounds. Hungary has no note: it is still paid Connect's
-    // way and in US dollars (the plan, "What is not built").
-    expect(notes.SE).toBe("For example, of SEK 200.00 you get SEK 191.20: Creator Blvd's fee for hosting is 2% and Stripe's payment processing fee is 1.5% plus SEK 1.80. A card from another country can cost up to 1.65% more.");
-    expect(notes.HU).toBeUndefined();
-    expect(notes.GB).toBe("For example, of £20.00 you get £19.10: Creator Blvd's fee for hosting is 2% and Stripe's payment processing fee is 1.5% plus £0.20. A card from another country can cost up to 1.65% more.");
-    expect(notes.CH).toMatch(/^For example, of CHF 20\.00 you get CHF \d+\.\d\d: .* plus CHF 0\.\d\d\. A card from another country can cost up to \d+(\.\d+)?% more\.$/);
+    expect(Object.keys(lines).sort()).toEqual([...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].map((country) => country.code).filter((code) => code !== "US" && code !== "JP" && code !== "HU").sort());
+    // Marie in Belgium types 20: the fixed amount written out and "per call", no cents sign, and no kind of card
+    // named (the founder, 29 December 2026: "what does the European Economic Area even meant?").
+    expect(at("BE", 2000)).toBe("If a 15-minute call costs €20.00, you get €19.05: Creator Blvd's fee for hosting is 2% (€0.40) and Stripe's payment processing fee is 1.5% plus €0.25 per call (€0.55). A card from another country can cost up to 1.65% more.");
+    // She types 35 instead: every amount follows.
+    expect(at("BE", 3500)).toBe("If a 15-minute call costs €35.00, you get €33.52: Creator Blvd's fee for hosting is 2% (€0.70) and Stripe's payment processing fee is 1.5% plus €0.25 per call (€0.78). A card from another country can cost up to 1.65% more.");
+    // Stockholm, 200 kronor. London, pounds. Hungary has no line: it is still paid Connect's way and in US dollars
+    // (the plan, "What is not built").
+    expect(at("SE", 20000)).toBe("If a 15-minute call costs SEK 200.00, you get SEK 191.20: Creator Blvd's fee for hosting is 2% (SEK 4.00) and Stripe's payment processing fee is 1.5% plus SEK 1.80 per call (SEK 4.80). A card from another country can cost up to 1.65% more.");
+    expect(lines.HU).toBeUndefined();
+    expect(at("GB", 2000)).toBe("If a 15-minute call costs £20.00, you get £19.10: Creator Blvd's fee for hosting is 2% (£0.40) and Stripe's payment processing fee is 1.5% plus £0.20 per call (£0.50). A card from another country can cost up to 1.65% more.");
+    expect(at("CH", 2000)).toMatch(/^If a 15-minute call costs CHF 20\.00, you get CHF \d+\.\d\d: .* plus CHF 0\.\d\d per call \(CHF \d\.\d\d\)\. A card from another country can cost up to \d+(\.\d+)?% more\.$/);
     // Tom in Australia, in Australian dollars: the fixed amount is counted in cents there, as in US dollars.
-    expect(notes.AU).toBe("For example, of A$20.00 you get A$18.97: Creator Blvd's fee for hosting is 2% and Stripe's payment processing fee is 1.65% plus 30 cents. A card from another country can cost up to 1.85% more.");
-    // Nothing is exchanged, so nothing says so; and no note names a kind of card or runs to a paragraph.
-    for (const note of Object.values(notes)) {
-      expect(note).not.toMatch(/convert|turning dollars|US dollars|European Economic Area|United Kingdom/i);
-      expect(note.split(". ").length).toBeLessThanOrEqual(2);
+    expect(at("AU", 2000)).toBe("If a 15-minute call costs A$20.00, you get A$18.97: Creator Blvd's fee for hosting is 2% (A$0.40) and Stripe's payment processing fee is 1.65% plus 30 cents per call (A$0.63). A card from another country can cost up to 1.85% more.");
+    // Nothing is exchanged, so nothing says so; and no line names a kind of card or runs to a paragraph.
+    for (const [code, line] of Object.entries(lines)) {
+      expect(line.text, code).not.toMatch(/convert|turning dollars|US dollars|European Economic Area|United Kingdom/i);
+      expect(line.text.split(". ").length, code).toBeLessThanOrEqual(2);
+      expect(line.currency, code).toBe(ownCurrencyOf(code));
     }
   });
 });

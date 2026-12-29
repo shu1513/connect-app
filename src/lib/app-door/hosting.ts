@@ -15,11 +15,12 @@ import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, typ
 import { agreementsToAccept } from "@/legal/versions";
 import { hasHours } from "@/lib/booking/calendar";
 import { EXAMPLE_PRICE_PER_15_CENTS, examplePriceOf } from "@/lib/payments/fee-parts";
+import { feeLineAt } from "@/lib/home/fee-line";
 import { feeSaidIn } from "@/lib/payments/fee-said";
 import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { countrySaidIn } from "@/lib/profiles/country-said";
 import { asPriceCurrency, MIN_PRICE_PER_15_CENTS, PRICE_CURRENCIES, topPriceOf } from "@/lib/payments/pricing";
-import { moveCountryNotes, movePriceField, newPriceField, priceFieldOf } from "@/lib/profiles/price-currency";
+import { moveCountryNotes, moveCurrencyNotes, movePriceField, newPriceField, priceFieldOf } from "@/lib/profiles/price-currency";
 import { moneyMark, moneyText } from "@/lib/home/money";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { stripeConfigured } from "@/lib/payments/stripe";
@@ -106,6 +107,9 @@ export async function hostingFor(
     db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, person.id)).orderBy(schema.socialAccounts.network),
     hasHours(person.id, now),
   ]);
+  // Her own country's line under her price, in the money her price is in: none for a host paid Connect's way (the United States, Hungary).
+  const ownFeeLines = profile ? (profile.priceCurrency === "usd" ? fees.countryLines() : fees.countryLinesOwnMoney()) : {};
+  const ownFeeLine = profile && Object.hasOwn(ownFeeLines, profile.country) ? ownFeeLines[profile.country] : null;
   const sellerKind = profile ? sellerKindOf(profile) : null;
   // The six countries of plans/78 are on the list unless the founder closed them (safety/switches.ts).
   const sixOpen = await sixCountriesOpen();
@@ -228,9 +232,9 @@ export async function hostingFor(
           countryChange:
             countryWay.is === "at_once"
               ? // (One sentence opens the form and is its button: the apps tell a change at once from a move by that. Two whole sentences, one after the other, where the website has two paragraphs.)
-                { open: countrySaid.said.change, hint: sixOpen && !countryWay.anyWay ? `${countrySaid.changeHint} ${countrySaid.payoutsFirst}` : countrySaid.changeHint, choose: mine.said.countryChoose, button: countrySaid.said.change, sure: countrySaid.terms.changeSure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)), notes: moveCountryNotes(fees.countryNotes(sixOpen && countryWay.anyWay), fees.countryNotesOwnMoney(), profile.priceCurrency), named: namedInQuestion(hostCountries(sixOpen && countryWay.anyWay)), ...movePrice }
+                { open: countrySaid.said.change, hint: sixOpen && !countryWay.anyWay ? `${countrySaid.changeHint} ${countrySaid.payoutsFirst}` : countrySaid.changeHint, choose: mine.said.countryChoose, button: countrySaid.said.change, sure: countrySaid.terms.changeSure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)), notes: moveCurrencyNotes(fees.countryNotes(sixOpen && countryWay.anyWay), profile.priceCurrency), feeLines: moveCountryNotes(fees.countryLines(), fees.countryLinesOwnMoney(), profile.priceCurrency), priceNow: (profile.pricePer15Cents / 100).toFixed(2), named: namedInQuestion(hostCountries(sixOpen && countryWay.anyWay)), ...movePrice }
               : countryWay.is === "move"
-                ? { open: countrySaid.said.moveOpen, hint: countrySaid.terms.moveHint, choose: mine.said.countryChoose, button: countrySaid.said.moveButton, sure: countrySaid.terms.moveSure, countries: toChoices(moveCountries(profile.country, sixOpen)), notes: moveCountryNotes(fees.countryNotes(sixOpen), fees.countryNotesOwnMoney(), profile.priceCurrency), named: namedInQuestion(moveCountries(profile.country, sixOpen)), ...movePrice }
+                ? { open: countrySaid.said.moveOpen, hint: countrySaid.terms.moveHint, choose: mine.said.countryChoose, button: countrySaid.said.moveButton, sure: countrySaid.terms.moveSure, countries: toChoices(moveCountries(profile.country, sixOpen)), notes: moveCurrencyNotes(fees.countryNotes(sixOpen), profile.priceCurrency), feeLines: moveCountryNotes(fees.countryLines(), fees.countryLinesOwnMoney(), profile.priceCurrency), priceNow: (profile.pricePer15Cents / 100).toFixed(2), named: namedInQuestion(moveCountries(profile.country, sixOpen)), ...movePrice }
                 : null,
           // (Refused: the one reason there is, profiles/move.ts: she owes money back, or a bank dispute is open.)
           countryFixed: countryWay.is === "moving" ? countrySaid.underWay(profile.country, countryWay.toCountry) : countryWay.is === "refused" ? countrySaid.refusals.owes : countrySaid.said.fixed,
@@ -263,8 +267,10 @@ export async function hostingFor(
       handle: { min: HANDLE_MIN, max: HANDLE_MAX, hint: mine.said.handleHint, start: profile ? "" : ((await freeHandleFor(person.name)) ?? "") },
       about: { max: ABOUT_MAX },
       countries: countryChoicesIn(hostCountries(sixOpen), language).map((country) => ({ value: country.code, label: country.name })),
-      // Shown as soon as a country is picked, before she applies: the fee of the six (plans/78, part 6), and for every country abroad its currency.
+      // Shown as soon as a country abroad is picked: the currency she is paid in, for a price in US dollars. And under her
+      // price, once she has typed one: what she gets of it and the two cuts (the founder, 29 December 2026).
       countryFees: fees.countryNotes(sixOpen),
+      feeLines: fees.countryLines(),
       countryHint: mine.said.countryHint,
       countryStart: guessed,
       countryStartNote: mine.said.countryGuessed,
@@ -275,7 +281,7 @@ export async function hostingFor(
         // The money of her price (plans/182, part 4). `own`: for someone who applies, the money by the country she
         // picks. `choices` and `byCountry` stay, empty: no bar is drawn any more (the founder, 28 December 2026),
         // and a test copy of the app from before that asks for both.
-        money: { currency: priceField?.currency ?? "usd", choices: [], byCountry: {}, own: freshField?.byCountry ?? {}, labels: mine.priceLabels, countryFees: fees.countryNotesOwnMoney(), signs: Object.fromEntries(PRICE_CURRENCIES.map((one) => [one, moneyMark(one)])) },
+        money: { currency: priceField?.currency ?? "usd", choices: [], byCountry: {}, own: freshField?.byCountry ?? {}, labels: mine.priceLabels, countryFees: {}, feeLines: fees.countryLinesOwnMoney(), signs: Object.fromEntries(PRICE_CURRENCIES.map((one) => [one, moneyMark(one)])) },
         label: priceField ? mine.priceLabelIn(priceField.currency) : mine.priceLabel,
         // A new form starts at $20, or about as much in a round number of the money of the country it starts with
         // (200 kronor, 500 koruna: plans/189); a host from before free calls were taken away is shown the lowest price.
@@ -284,7 +290,9 @@ export async function hostingFor(
         notes: profile
           ? [
               // One line (the founder, 21 December 2026); the rates stand behind "Fees and how you are paid" on the earnings screen.
-              fees.short(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency))),
+              // A host paid in her own name reads what she gets of her price and the two cuts (the founder, 29 December 2026; no
+              // "card from the European Economic Area"): the line of the sign-up form, worked out here for her saved price.
+              ownFeeLine ? feeLineAt(ownFeeLine, Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS)) : fees.short(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency))),
               ...(fees.ownCurrency(profile.country, profile.priceCurrency) ? [fees.ownCurrency(profile.country, profile.priceCurrency)!] : []),
               ...(profile.topPricePer15Cents !== null ? [mine.topPrice(moneyText(topPriceOf(profile, asPriceCurrency(profile.priceCurrency)), profile.priceCurrency))] : []),
               ...(profile.pricePer15Cents === 0 ? [mine.freeNoMore] : []),

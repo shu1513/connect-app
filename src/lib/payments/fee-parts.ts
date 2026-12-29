@@ -12,6 +12,7 @@
 import { moneyText } from "@/lib/format";
 import { DEFAULT_FEE_TERMS, priceLimitsOf, splitCharge, type FeeTerms, type PriceCurrency } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
+import type { FeeLine } from "@/lib/home/fee-line";
 import { countryNameSaid } from "@/lib/home/country-names";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
@@ -200,27 +201,29 @@ export function feeExampleSaid(reader: FeeSentences, pricePer15Cents: number, op
 }
 
 /**
- * The ONE line under the list of countries (the sign-up form, and where a host changes her country), for a country
- * whose hosts are paid in their own name: "For example, of €20.00 you get €19.05: Creator Blvd's fee for hosting is
- * 2% and Stripe's payment processing fee is 1.5% plus €0.25. A card from another country can cost up to 1.65% more."
- * What she gets is worked out for a card from home; the last sentence stands only where some card costs more, and
- * names the most any of them adds. No kind of card is named (see `country` in fee-terms.ts for the founder's words).
+ * The ONE line under the price field (the sign-up form, and where a host changes her country), for a country whose
+ * hosts are paid in their own name: "If a 15-minute call costs €20.00, you get €19.05: Creator Blvd's fee for
+ * hosting is 2% (€0.40) and Stripe's payment processing fee is 1.5% plus €0.25 (€0.55). A card from another country
+ * can cost up to 1.65% more." It follows the field while she types, so what comes from here is the sentence with
+ * its four amounts left blank and the numbers that fill them (home/fee-line.ts). What she gets is worked out for a
+ * card from home; the last sentence stands only where some card costs more, and names the most any of them adds.
+ * No kind of card is named (see `country` in fee-terms.ts for the founder's words).
  */
-export function feeCountryLineSaid(terms: FeeSentences, pricePer15Cents: number, view: FeeWordsView = CONNECT_WAY_VIEW, language: Language = ENGLISH): string {
+export function feeCountryLineOf(terms: FeeSentences, view: FeeWordsView = CONNECT_WAY_VIEW, language: Language = ENGLISH): FeeLine {
   const charged = view.terms;
-  const home = splitCharge(pricePer15Cents, charged, false);
-  const money = (cents: number) => moneyText(cents, view.currency);
   const one = <Key extends keyof FeeSentences["country"]>(key: Key, values: (inside: Language) => BlanksOf<FeeSentences["country"][Key]>) => filled(terms.country[key], FEE_TERMS.country[key], language, values);
-  const cuts = (inside: Language) => ({ price: money(pricePer15Cents), share: money(home.hostShareCents), app: APP_NAME, hosting: percentIn(CONNECT_PART_BPS, inside), stripe: percentIn(charged.percentBps - CONNECT_PART_BPS, inside) });
+  // (The four amounts stay blank: each is handed its own name back.)
+  const cuts = (inside: Language) => ({ price: "{price}", share: "{share}", hostingFee: "{hostingFee}", stripeFee: "{stripeFee}", app: APP_NAME, hosting: percentIn(CONNECT_PART_BPS, inside), stripe: percentIn(charged.percentBps - CONNECT_PART_BPS, inside) });
   const most = Math.max(0, ...dearerCards(view).map((card) => card.bps));
-  return [
+  const text = [
     charged.fixedCents > 0 && amountsWritten(view)
-      ? one("lineAmount", (inside) => ({ ...cuts(inside), amount: money(charged.fixedCents) }))
+      ? one("lineAmount", (inside) => ({ ...cuts(inside), amount: moneyText(charged.fixedCents, view.currency) }))
       : charged.fixedCents > 0
         ? one("lineCents", (inside) => ({ ...cuts(inside), cents: charged.fixedCents }))
         : one("linePlain", cuts),
     ...(most > 0 ? [one("otherCards", (inside) => ({ more: percentIn(most, inside) }))] : []),
   ].join(" ");
+  return { text, percentBps: charged.percentBps, fixedCents: charged.fixedCents, hostingBps: CONNECT_PART_BPS, currency: view.currency ?? "usd" };
 }
 
 /**

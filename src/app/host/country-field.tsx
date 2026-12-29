@@ -3,12 +3,10 @@
 import { useState } from "react";
 
 /**
- * "Where are you based?" on the sign-up form. A plain list, and one thing more: when the country that is picked
- * has a fee of its own (plans/78, part 6; every country abroad but Hungary since plans/189), ONE quiet line under
- * the list says at once what she gets of an example price and the two cuts that explain it, so nobody applies from
- * there without having read it (the founder's point of 4 December 2026; one line and no paragraph since 29 December
- * 2026: "this text, way to long"). A country abroad whose price is in US dollars also reads the currency she is
- * paid in.
+ * "Which country are you in?" on the sign-up form. A plain list, and one thing more: when the country that is
+ * picked is abroad and her price is in US dollars there (Hungary and Japan today), ONE quiet line under the list
+ * names the currency she is paid in. Her fee is not here: it is the one line under her price, once she has typed
+ * one (components/price-field.tsx; the founder, 29 December 2026).
  * The sentences come from the server (profiles/currency-words.ts, `signUpCountryNotes`); nothing is worked out here.
  *
  * The same list is used where a host changes her country or starts a move (plans/83; `name` and `choose` are the

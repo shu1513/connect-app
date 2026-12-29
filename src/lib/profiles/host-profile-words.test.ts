@@ -83,7 +83,7 @@ describe("the words of a host's profile, in English as before", () => {
     expect(english.languagesChoose).toBe("Languages I speak (choose 1 to 5)");
     expect(say(HOST_PROFILE_WORDS.languagesOpen, { most: 5 }, "en")).toBe("Choose (up to 5)");
     expect(HOST_PROFILE_WORDS.languagesNone).toBe("You have not chosen your languages yet. Tick the ones you can hold a call in, so people know they can talk with you.");
-    expect(HOST_PROFILE_WORDS.countryAsk).toBe("Where are you based?");
+    expect(HOST_PROFILE_WORDS.countryAsk).toBe("Which country are you in?");
     expect(HOST_PROFILE_WORDS.countryChoose).toBe("Choose my country");
     // The lists of a change of country still say it from their own words, until their piece (3h).
     expect(HOST_PROFILE_WORDS.countryChoose).toBe(COUNTRY_WORDS.choose);

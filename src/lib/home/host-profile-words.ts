@@ -68,7 +68,7 @@ export const HOST_PROFILE_WORDS = {
   priceLabelOwn: "Price per 15 minutes, in {money} (at least {lowest})",
   /** Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */
   topPrice: "Your price can be up to {amount} per 15 minutes.",
-  countryAsk: "Where are you based?",
+  countryAsk: "Which country are you in?",
   /** The first line of the list of countries, while none is chosen. */
   countryChoose: "Choose my country",
   /**

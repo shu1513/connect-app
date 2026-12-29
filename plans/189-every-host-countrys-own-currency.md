@@ -236,13 +236,18 @@ Branch `feat/every-countrys-currency` (from main after pull request 763). **Buil
   phone apps clear a typed price when she picks another country; and a share after a refund is worked out with
   exact whole numbers however large (`mulDivRound`).
 
-- **The note under the country is one line (29 December 2026).** The founder, with a picture of the paragraph under
-  "Belgium": "this text, way to long … no human should go through the torture to read through all that text"; and
-  about a first cut with "the European Economic Area" in it and a fold of six lines: "just a bit of our cut, the
-  Stripe's cut, so the host knows". Now: "For example, of €20.00 you get €19.05: Creator Blvd's fee for hosting is
-  2% and Stripe's payment processing fee is 1.5% plus €0.25. A card from another country can cost up to 1.65%
-  more." Website (sign-up form and the two country forms) and phone apps. No fold. The builder's choices: the last
-  sentence about other cards, and leaving the payout fee out of this line.
+- **The fee is one line under her price, for the price she typed (29 December 2026).** The founder, with a picture
+  of the paragraph under "Belgium": "this text, way to long … no human should go through the torture to read
+  through all that text"; then "just a bit of our cut, the Stripe's cut, so the host knows"; then "this whole
+  description shouldn't even appear if nothing was in the money amount box", the amounts beside each cut, the
+  country asked first as "Which country are you in?", and "plus €0.25 per call". Built: "If a 15-minute call
+  costs €20.00, you get €19.05: Creator Blvd's fee for hosting is 2% (€0.40) and Stripe's payment processing fee
+  is 1.5% plus €0.25 per call (€0.55). A card from another country can cost up to 1.65% more.", following the
+  field as she types. Website (sign-up form, the two country forms, her profile's price field) and phone apps.
+  No fold. The builder's choices: the last sentence about other cards, leaving the payout fee out of this line,
+  and using the same line on her profile in place of the one that named "the European Economic Area".
+  Not built: the same line for a host in the United States or Hungary when she applies (they read none, as
+  before); the founder was told.
 
 ## What is not built, and why (kept up to date)
 

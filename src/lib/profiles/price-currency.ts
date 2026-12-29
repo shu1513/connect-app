@@ -70,7 +70,7 @@ export function moneyAfter(country: string, priceCurrency: string): PriceCurrenc
  * she reads Sweden's fee in kronor, and nothing about an exchange. A host with a US-dollar price keeps US dollars
  * wherever she goes, and reads each country's US-dollar note as before.
  */
-export function moveCountryNotes(usd: Record<string, string>, own: Record<string, string>, priceCurrency: string): Record<string, string> {
+export function moveCountryNotes<Note>(usd: Record<string, Note>, own: Record<string, Note>, priceCurrency: string): Record<string, Note> {
   return Object.fromEntries(Object.keys(usd).map((country) => [country, (moneyAfter(country, priceCurrency) !== "usd" && own[country]) || usd[country]]));
 }
 
@@ -113,4 +113,13 @@ export function movePriceField(
     byCountry,
     limits: Object.fromEntries(moneys.map((one) => [one, { min: priceLimitsOf(one).minPricePer15Cents / 100, max: priceLimitsOf(one).maxPricePer15Cents / 100 }])),
   };
+}
+
+/**
+ * The currency sentence under a country in the two country forms ("You'll be paid in your own currency, the
+ * Japanese yen. Stripe converts it …"): only for a country where her price will be in US dollars. In her own money
+ * nothing is converted, and nothing is said.
+ */
+export function moveCurrencyNotes(notes: Record<string, string>, priceCurrency: string): Record<string, string> {
+  return Object.fromEntries(Object.entries(notes).filter(([country]) => moneyAfter(country, priceCurrency) === "usd"));
 }

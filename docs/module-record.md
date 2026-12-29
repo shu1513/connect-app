@@ -27557,34 +27557,47 @@ it for all the countries." The plan is `plans/189-every-host-countrys-own-curren
 - **Found while looking, and fixed.** On the "Change my country" form Marie, with a price in euros, picked Sweden
   and read Sweden's US-dollar fee and "Stripe converts it" over a field in kronor. The two country forms and the
   apps' card now show the note of the currency her price will be in there (`moveCountryNotes`).
-- **The note under the country is one line** (the founder, 29 December 2026, with a picture of the paragraph that
-  stood there: "this text, way to long … no human should go through the torture to read through all that text").
-  A first cut (one line "At €20.00 per 15 minutes you get €19.05 with a card from the European Economic Area." and
-  a fold "Fees and how I am paid" with six lines) was shown to him and turned down the same day: "why am I only
-  getting 19.05 and what does the European Economic Area even meant? … just a bit of our cut, the Stripe's cut, so
-  the host knows", and the fold was "long and confusing". Now, under "Where are you based?" and where a host
-  changes her country, website and phone apps: "For example, of €20.00 you get €19.05: Creator Blvd's fee for
-  hosting is 2% and Stripe's payment processing fee is 1.5% plus €0.25. A card from another country can cost up to
-  1.65% more." No kind of card is named, there is no fold, and it is a quiet line, not a notice box (`aria-live`
-  in place of `role="status"`). The last sentence stands only where some card costs more, with the most any adds
-  (the builder's sentence, so that "you get €19.05" does not promise too much). Japan, in US dollars, reads its
-  line and then the currency line; Hungary its currency line alone. Gone from there: the amount for each kind of
-  card, the payout fee (the founder's point of 27 December that she is told ahead of time: it is still on the
-  "Become a host" page and in the agreement), her name on the card statement and her earnings waiting at Stripe.
-  In code: `feeCountryLineSaid` (payments/fee-parts.ts) and the sentences `country` of the area "fee-terms", which
-  replace `six`; the worked example stays under the price field of a host's profile. Lawyer file, section 141,
+- **The fee is one line under her price, for the price she typed** (the founder, 29 December 2026, in four steps
+  the same day). (1) With a picture of the paragraph under "Belgium": "this text, way to long … no human should go
+  through the torture to read through all that text". (2) About a first cut, "At €20.00 per 15 minutes you get
+  €19.05 with a card from the European Economic Area." with a fold of six lines: "why am I only getting 19.05 and
+  what does the European Economic Area even meant? … just a bit of our cut, the Stripe's cut, so the host knows";
+  the fold was "long and confusing". (3) About "For example, of €20.00 you get …": "we use 20 because that was
+  what the person typed. so this whole description shouldn't even appear if nothing was in the money amount box",
+  each cut with "{add actual money amount here}", and the country question first, as "Which country are you
+  in?". (4) 'should it be "plus €0.25 per call"?' Built: the form asks "Which country are you in?" and then her
+  price; nothing about a fee while the field is empty; once she types 20: "If a 15-minute call costs €20.00, you
+  get €19.05: Creator Blvd's fee for hosting is 2% (€0.40) and Stripe's payment processing fee is 1.5% plus €0.25
+  per call (€0.55). A card from another country can cost up to 1.65% more." It follows the field as she types.
+  No kind of card is named, there is no fold, and it is a quiet line, not a notice box. The last sentence stands
+  only where some card costs more, with the most any adds (the builder's sentence, so that "you get €19.05" does
+  not promise too much). Under the country only the currency sentence is left, for a price in US dollars abroad
+  (Japan, Hungary). The same line: where a host changes her country (for the new price once typed, otherwise for
+  the price she has), under the price field of her profile on the Hosting page in place of "At €20.00 per 15
+  minutes you get €19.05 with a card from the European Economic Area." (found while looking, and replaced; a host
+  paid Connect's way keeps her short line), and in the phone apps (the apply form with the country first, the
+  country card, and her profile's price note). A host in the United States or Hungary reads no line when she
+  applies, as before. Gone from the form: the amount for each kind of card, the payout fee (the founder's point of
+  27 December that she is told ahead of time: it is still on the "Become a host" page and in the agreement), her
+  name on the card statement and her earnings waiting at Stripe. In code: the sentences `country` of the area
+  "fee-terms" (they replace `six`), `feeCountryLineOf` (payments/fee-parts.ts) hands the sentence with four
+  amounts left blank and the fee's numbers, and `src/lib/home/fee-line.ts` fills them on the device, website and
+  apps alike; `payments/fee-line.test.ts` holds its arithmetic to the server's (`splitCharge`, `feeParts`) for
+  every country and many prices. Found while looking, and fixed: a field drawn anew for another money kept the
+  line of the number typed before. The phone app's bundle was proven (`expo export`). Lawyer file, section 141,
   point 13.
-- **Checks.** Website and phone-app type checks; 5,117 unit tests on the website and 740 in the phone apps; lint on
+- **Checks.** Website and phone-app type checks; 5,119 unit tests on the website and 740 in the phone apps; lint on
   the changed files. Real runs on a private check database with Stripe's test keys: `every-currency-check` (Belgium,
   the United Kingdom, Sweden, Switzerland) 69 points; `own-currency-check` 312; `host-way-call-check` 256;
   `host-way-member-check` 81; `host-way-account-check` 70; `country-change-check` 69; `abroad-check` 58;
   `payouts-ready-check` 23; `payout-came-back-check` 15; and against the running website `app-hosting-check` 142
-  (run again after the note became one line), `two-steps-check` 79, `rough-figure-check` 70, `app-earnings-check`
+  (run again after the fee became one line under her price), `two-steps-check` 79, `rough-figure-check` 70, `app-earnings-check`
   47, `creators-by-country-check` 19: no point failed. Not run: `payments-check` (it needs the seeded test host)
   and `six-countries-sign-up-check` (broken before this change; its points about the note were rewritten for the
-  one line without a run). Looked at in a real browser on a test site: a new host's "My price" (the mark, the
-  label, the limits, the note), a saved price of €20.00, and the move form for Sweden, Germany, the United
-  Kingdom, Switzerland, Hungary, Japan and the United States. The phone apps were checked by their tests and the
+  line under her price without a run). Looked at in a real browser on a test site: a new host's "My price" (the mark, the
+  label, the limits; the line appearing as 20 is typed, following 20.5, and gone when another country brings
+  another money), her profile's price field, and the country form for Germany (no new price: the line for her
+  €20.00), Sweden (the line once 200 is typed) and Japan (the currency sentence). The phone apps were checked by their tests and the
   server's answers, not on a phone.
   CodeRabbit read the pull request on 29 December 2026 (07:31 UTC), after its limit had reset; the founder chose
   to wait for it. Its points are in the pull request.

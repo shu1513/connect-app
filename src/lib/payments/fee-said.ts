@@ -10,7 +10,8 @@ import type { Language } from "@/lib/home/languages";
 import { ownCurrencySaid, signUpCountryNotesSaid } from "@/lib/profiles/currency-words";
 import { words } from "@/words/areas";
 import { feeExampleSaid, feeShortSaid, type FeeWordsView } from "./fee-parts";
-import { signUpOwnMoneyNotesSaid } from "./pay-way";
+import type { FeeLine } from "@/lib/home/fee-line";
+import { signUpFeeLinesSaid, signUpOwnMoneyLinesSaid } from "./pay-way";
 
 export function feeSaidIn(language: Language) {
   const terms = words(language, "fee-terms");
@@ -22,10 +23,12 @@ export function feeSaidIn(language: Language) {
     /** The money a host outside the United States is paid in, or null for a host there. */
     /** `priceCurrency`: the money her price is in; in her own money nothing is converted, and nothing is said. */
     ownCurrency: (country: string, priceCurrency: string = "usd"): string | null => ownCurrencySaid(terms, country, language, priceCurrency),
-    /** What a list of countries shows under itself once a country is picked, by the country's two letters. */
+    /** What a list of countries shows under itself once a country abroad is picked: the currency she is paid in, for a price in US dollars. By the country's two letters. */
     countryNotes: (sixOpen: boolean): Record<string, string> => signUpCountryNotesSaid(terms, sixOpen, language),
-    /** The note under a country for someone who chose its own money for her price (plans/182, part 4): her fee in that money, and what a collection costs. */
-    countryNotesOwnMoney: (): Record<string, string> => signUpOwnMoneyNotesSaid(terms, language),
+    /** The one line under the price field, by country, for a price in US dollars: what she gets of what she typed, and the two cuts (home/fee-line.ts fills in the amounts). */
+    countryLines: (): Record<string, FeeLine> => signUpFeeLinesSaid(terms, language),
+    /** The same for a price in the country's own money (plans/182, part 4). */
+    countryLinesOwnMoney: (): Record<string, FeeLine> => signUpOwnMoneyLinesSaid(terms, language),
   };
 }
 

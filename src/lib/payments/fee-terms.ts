@@ -87,18 +87,21 @@ export const FEE_TERMS = {
   shortHomeCard: "At {price} per 15 minutes you get {share} with a card from {home}.",
 
   /**
-   * The ONE line under the list of countries, for someone who picks a country whose hosts are paid in their own name
-   * (plans/78, part 6; plans/189): what she gets of an example price, and why, with both cuts by their rates. The
-   * founder, 29 December 2026, about the paragraph that stood there and the line "… with a card from the European
-   * Economic Area" that followed it: "why am I only getting 19.05 and what does the European Economic Area even
-   * meant? … just a bit of our cut, the Stripe's cut, so the host knows". So it names no kind of card.
-   * Three readings, by Stripe's fixed amount: counted in cents, written out ("€0.25"), or none. `otherCards`: one
-   * short sentence more where some cards cost more, with the most any of them adds.
+   * The ONE line under the price field of someone who applies from a country whose hosts are paid in their own name
+   * (plans/78, part 6; plans/189): what she gets of the price she typed, and why, with both cuts by their rates and
+   * their amounts. The founder, 29 December 2026: "just a bit of our cut, the Stripe's cut, so the host knows";
+   * "If a call costs 20 … Creator blvd's fee for hosting is 2% {add actual money amount here} … Stripe's payment
+   * processing fee is 1.5% {add actual money amount here too}"; and never "the European Economic Area", which "is so
+   * confusing for a normal human". So it names no kind of card.
+   * `{price}`, `{share}`, `{hostingFee}` and `{stripeFee}` follow the field while she types (home/fee-line.ts).
+   * Three readings, by Stripe's fixed amount: counted in cents, written out ("€0.25"), or none; it is "per call"
+   * (the founder, the same day: 'should it be "plus €0.25 per call"?'), since it is taken once for a paid call
+   * however long. `otherCards`: one short sentence more where some cards cost more, with the most any of them adds.
    */
   country: {
-    lineCents: "For example, of {price} you get {share}: {app}'s fee for hosting is {hosting}% and Stripe's payment processing fee is {stripe}% plus {cents, plural, one {# cent} other {# cents}}.",
-    lineAmount: "For example, of {price} you get {share}: {app}'s fee for hosting is {hosting}% and Stripe's payment processing fee is {stripe}% plus {amount}.",
-    linePlain: "For example, of {price} you get {share}: {app}'s fee for hosting is {hosting}% and Stripe's payment processing fee is {stripe}%.",
+    lineCents: "If a 15-minute call costs {price}, you get {share}: {app}'s fee for hosting is {hosting}% ({hostingFee}) and Stripe's payment processing fee is {stripe}% plus {cents, plural, one {# cent} other {# cents}} per call ({stripeFee}).",
+    lineAmount: "If a 15-minute call costs {price}, you get {share}: {app}'s fee for hosting is {hosting}% ({hostingFee}) and Stripe's payment processing fee is {stripe}% plus {amount} per call ({stripeFee}).",
+    linePlain: "If a 15-minute call costs {price}, you get {share}: {app}'s fee for hosting is {hosting}% ({hostingFee}) and Stripe's payment processing fee is {stripe}% ({stripeFee}).",
     otherCards: "A card from another country can cost up to {more}% more.",
   },
 

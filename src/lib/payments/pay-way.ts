@@ -19,7 +19,8 @@
  * No database and no network.
  */
 import { ENGLISH, type Language } from "@/lib/home/languages";
-import { CONNECT_PART_BPS, EXAMPLE_PRICE_PER_15_CENTS, examplePriceOf, feeCountryLineSaid, type FeeWordsView } from "./fee-parts";
+import type { FeeLine } from "@/lib/home/fee-line";
+import { CONNECT_PART_BPS, feeCountryLineOf, type FeeWordsView } from "./fee-parts";
 import { FEE_TERMS, type FeeSentences } from "./fee-terms";
 import { DEFAULT_FEE_TERMS, splitCharge, type FeeTerms, type PriceCurrency } from "./pricing";
 
@@ -396,35 +397,35 @@ export function feeWordsViewFor(hostCountry: string, currency: PriceCurrency = "
 }
 
 /**
- * For the sign-up form (plans/78, part 6; the founder's point of 4 December 2026): what someone who picks a country
- * whose hosts are paid in their own name reads before she applies. ONE line: what she gets of the example price, and
- * the two cuts that explain it (payments/fee-parts.ts, `feeCountryLineSaid`). By country, as two capital letters.
+ * For the sign-up form (plans/78, part 6; the founder's point of 4 December 2026): what someone who applies from a
+ * country whose hosts are paid in their own name reads before she applies. ONE line under her price, once she has
+ * typed one: what she gets of it, and the two cuts that explain it, each with its amount (payments/fee-parts.ts,
+ * `feeCountryLineOf`; home/fee-line.ts fills in the amounts as she types). By country, as two capital letters.
  *
- * Until 29 December 2026 a whole paragraph stood there: that her fee is different, the example worked out for each
- * kind of card, her name on the customer's card statement, and her earnings waiting in her own Stripe account. The
- * founder: "this text, way to long … no human should go through the torture to read through all that text". All of
- * that is in the Host Agreement she accepts with the same button (section 21), and the fee's lines stand behind
- * "Fees and how I am paid" once she is a host.
+ * Until 29 December 2026 a whole paragraph stood under the country: that her fee is different, an example at $20
+ * worked out for each kind of card, her name on the customer's card statement, and her earnings waiting in her own
+ * Stripe account. The founder: "this text, way to long … no human should go through the torture to read through
+ * all that text". All of that is in the Host Agreement she accepts with the same button (section 21), and the
+ * fee's lines stand behind "Fees and how I am paid" once she is a host.
  *
  * `terms`: the area "fee-terms" as handed out for the reader.
  */
-export function signUpFeeNotesSaid(terms: FeeSentences, language: Language = ENGLISH): Record<string, string> {
-  return Object.fromEntries(HOST_WAY_COUNTRIES.map((code) => [code, feeCountryLineSaid(terms, EXAMPLE_PRICE_PER_15_CENTS, feeWordsViewFor(code), language)]));
+export function signUpFeeLinesSaid(terms: FeeSentences, language: Language = ENGLISH): Record<string, FeeLine> {
+  return Object.fromEntries(HOST_WAY_COUNTRIES.map((code) => [code, feeCountryLineOf(terms, feeWordsViewFor(code), language)]));
 }
 
-/** The same in English, to the letter as before: for the tests and the check scripts. */
-export const signUpFeeNotes = (): Record<string, string> => signUpFeeNotesSaid(FEE_TERMS, ENGLISH);
+/** The same in English: for the tests and the check scripts. */
+export const signUpFeeLines = (): Record<string, FeeLine> => signUpFeeLinesSaid(FEE_TERMS, ENGLISH);
 
 /**
  * The same line for someone whose price is in her country's own money (plans/182, part 4; plans/189), by country:
- * the example price and her fee in that money, with no exchange in it. Only countries with a money of their own on
- * the fee list are in it.
+ * her fee in that money, with no exchange in it. Only countries with a money of their own on the fee list are in it.
  */
-export function signUpOwnMoneyNotesSaid(terms: FeeSentences, language: Language = ENGLISH): Record<string, string> {
+export function signUpOwnMoneyLinesSaid(terms: FeeSentences, language: Language = ENGLISH): Record<string, FeeLine> {
   return Object.fromEntries(
     HOST_WAY_COUNTRIES.flatMap((code) => {
       const own = ownCurrencyOf(code);
-      return own ? [[code, feeCountryLineSaid(terms, examplePriceOf(own), feeWordsViewFor(code, own), language)]] : [];
+      return own ? [[code, feeCountryLineOf(terms, feeWordsViewFor(code, own), language)]] : [];
     }),
   );
 }
