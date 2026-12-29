@@ -1293,7 +1293,30 @@ details[open] > .warm-partHead::after {
   display: flex;
   min-height: 44px;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   cursor: pointer;
+  list-style: none;
+}
+.warm-startLanguages > summary::-webkit-details-marker {
+  display: none;
+}
+/* The arrow at the end of that line (the founder, 28 December 2026: nothing showed that the list can be closed
+   again). Down while the list is folded, up while it is open; drawn as the arrow of a day part is (.warm-partHead). */
+.warm-startLanguages > summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -5px;
+  margin-inline: 4px 6px;
+  border-right: 2px solid #78716c;
+  border-bottom: 2px solid #78716c;
+  transform: rotate(45deg);
+}
+.warm-startLanguages[open] > summary::after {
+  margin-top: 5px;
+  transform: rotate(-135deg);
 }
 
 .warm-startLanguages label:has(input[type="checkbox"]) {

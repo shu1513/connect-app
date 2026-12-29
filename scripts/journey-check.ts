@@ -226,12 +226,11 @@ async function main() {
       // plans/82-id-check-before-the-first-call.md: a page goes live with a proven account alone; the ID check comes before the first call.
       // No "Getting started" box since plans/183-hosting-rows-open-in-place.md: one green button for the step she is on.
       const nextStep = (html: string) => /data-next-step="(page|accept)"/.exec(html)?.[1] ?? "none";
-      // Which button it is depends on this copy of the app: "Set up my profile" where an account can be connected (it leads to that screen), and
-      // otherwise the next thing she can do herself, "Verify who I am". The script reads the same switches as the app it asks.
-      const canConnect = (await import("../src/lib/profiles/tiktok")).tiktokSignInOn() || (await import("../src/lib/profiles/instagram")).instagramSignInOn() || (await import("../src/lib/profiles/youtube")).youtubeSignInOn();
+      // The button is "Set up my profile" on every copy of the app: her hours are missing, and they come before connecting an account (the founder,
+      // 27 December 2026), so `/start` has a screen for her whether or not an account can be connected here. (A host whose account is the one thing
+      // missing, where none can be connected, has no such button: `scripts/two-steps-check.ts` looks at her.)
       const setUpLink = (html: string) => /data-next-step="page"[^>]*><a[^>]*href="\/start"[^>]*>Set up my profile</.test(html);
-      const verifyButton = (html: string) => /data-next-step="accept"[\s\S]*?<form[^>]*data-accept-setup="identity"[\s\S]*?<button[^>]*type="submit"[^>]*>Verify who I am</.test(html);
-      check(`with the profile sent there is no "Getting started" box: one button for her next step (${canConnect ? '"Set up my profile"' : '"Verify who I am", as no account can be connected here'}), and the page says that it is not public yet`, (canConnect ? setUpLink(sent.text) && nextStep(sent.text) === "page" : verifyButton(sent.text) && !setUpLink(sent.text)) && !sent.words.includes("Getting started") && !sent.text.includes("data-start-step") && sent.words.includes("Your page is not public yet."), nextStep(sent.text));
+      check("with the profile sent there is no \"Getting started\" box: one button for her next step, \"Set up my profile\" (her hours come first), and the page says that it is not public yet", setUpLink(sent.text) && !sent.text.includes('data-next-step="accept"') && !sent.words.includes("Getting started") && !sent.text.includes("data-start-step") && sent.words.includes("Your page is not public yet."), nextStep(sent.text));
       check("a free host is not asked to set up payouts", !sent.words.includes("Confirm my ID and set up payouts") && !sent.words.includes("Verify who I am and set up payouts"));
       check("the page is not public yet", (await page(`/@${handle}`)).status === 404);
 
