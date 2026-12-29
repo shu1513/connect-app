@@ -75,6 +75,8 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   // "Verify who I am" is the request box's word (a sentence stands once).
   const confirmId = useWords("booking").confirmId.button;
   const talked = useWords("we-talked");
+  /** "Share my link", on her own page (the founder, 28 December 2026): the button's name, as on the Hosting screen. */
+  const shareMine = useWords("share-link").button;
   const way = useWords("on-the-way");
   const app = useWords("app");
   // What a screen reader says for "Message": "Message Hana", one sentence (plans/171, part 4, piece 4e; the area "home-host").
@@ -417,6 +419,10 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
           </View>
         </View>
 
+        {/* "Share my link", for her alone, right under her name and accounts (the founder, 28 December 2026), as on the
+            website's page. Only for a page that is open to everyone: the server sends its address only then. */}
+        {page.own && page.shareUrl ? <Button label={shareMine} kind="plain" onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
+
         {/* Her introduction video (plans/136-host-intro-video.md, part 3): right under her photo, name and accounts, before everything
             else. It starts by itself, without sound. A new box for another video. */}
         {page.intro ? <IntroVideo key={page.intro.videoKey} intro={page.intro} /> : null}
@@ -462,7 +468,8 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
           {typeof page.message === "string" && page.message !== "" ? <WriteTo label={page.message} says={messageToSaid(messageWords, page.name, language)} host={handle} quiet /> : null}
         </View>
 
-        {page.shareUrl ? <TextLink label={said.share} onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
+        {/* A visitor's "Share". She has her own button at the top, so here she gets none. */}
+        {page.shareUrl && !page.own ? <TextLink label={said.share} onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
 
         {/* A membership's sentences are the server's, whole, in the reader's language (plans/171, part 4, piece 4c). From a server from before that, they are the ones this screen had until then (lib/host-rules.ts). */}
         {membership && invite ? (

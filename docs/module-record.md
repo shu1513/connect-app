@@ -27356,3 +27356,22 @@ it's really you." Both are his words, taken as he wrote them.
   (`src/app/start/page.tsx`); "Become a host" and the Hosting page keep theirs. A sign-in in which Meta shared no
   account already comes back to this screen with "… It must be a Creator or Business account." He also asked
   whether she can be guided while she connects; that is not built, it waits for his answer.
+
+## "My page is ready to share": the address is the link, and "Share my link" on her own page (28 December 2026)
+
+The founder, looking at pictures of the last screen of step 2: "My page is live" is "not a good way of saying
+it", the address should be the link in place of "Look at my page", and her own page should let her share "there
+and then". He asked what Astra and I think, and said "Yes, build them" to what we both proposed
+(`plans/181-steps-on-their-own-pages.md`, "The link screen, changed on 28 December 2026").
+
+- **The heading** (`hosting-frame-words.ts`, `screens.live`): "My page is ready to share". `screens.look` is gone.
+- **The address is the link** (`start/page.tsx`, the screen `live`): an underlined link in a tab of its own
+  (`data-live-address` is the `<a>` now; `data-live-look` is gone). In the apps (`mobile/src/app/hosting/live.tsx`)
+  the address is a `TextLink` that opens her page inside the app.
+- **"Share my link" on her own page** (`h/[handle]/page.tsx`, `data-own-share`): the same `ShareLink` as on her
+  Hosting page, for `viewer.id === profile.userId` and `profile.openToAll` only, right under her name and
+  accounts, not sticky. In the apps (`mobile/src/app/h/[handle].tsx`) a plain button in the same place, for
+  `page.own` with a `shareUrl`; the small "Share" at the foot is for visitors only now, so she has one, not two.
+- **No database change, no new sentence**: the button's word is the one the Hosting page has.
+- **Checks**: `share-link.test.ts` (where the button stands, and for whom), `two-steps-check` (the heading, the
+  address as a link in a new tab, no "Look at my page").

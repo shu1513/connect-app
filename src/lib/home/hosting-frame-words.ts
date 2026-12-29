@@ -92,9 +92,12 @@ export const HOSTING_FRAME_WORDS = {
     /** The heading says whose it is, and one short line under it says what it is for. Both are the founder's own words (28 December 2026). */
     account: "Connect and verify my accounts",
     accountWhy: "So your followers know it's really you.",
-    /** The screen that ends step 2 (the founder, same day): her page's address, to look at and to share right there. */
-    live: "My page is live",
-    look: "Look at my page",
+    /**
+     * The screen that ends step 2 (the founder, 27 December 2026): her page's address, to look at and to share right
+     * there. Since 28 December 2026 it does not say "live" (the founder: "not a good way of saying it"), and the
+     * address itself is the link to her page, in place of a button "Look at my page".
+     */
+    live: "My page is ready to share",
     /** Beside her photo on "Connect and verify my accounts", once she has an account (the founder, same day). */
     changePhoto: "Change photo",
     hours: "My available hours",

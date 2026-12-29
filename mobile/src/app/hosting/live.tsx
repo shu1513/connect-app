@@ -6,13 +6,13 @@ import { ask, unreachable } from "@/lib/api";
 import { isHosting } from "@/lib/hosting-rules";
 import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
-import { BackLink, Button, Loading, Page, Problem, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Loading, Page, Problem, TextLink, Title } from "@/ui/pieces";
 
 /**
- * "My page is live": the last screen of the guided way after a new profile (the founder, 27 December 2026), as on
- * the website's `/start`. Her page's address, "Look at my page" (her page as a customer sees it, in the app),
- * "Share my link" into the phone's own share sheet, and "Continue" to the Hosting screen, where the button of
- * step 3 stands.
+ * "My page is ready to share": the last screen of the guided way after a new profile (the founder, 27 December 2026), as on
+ * the website's `/start`. Her page's address, which is the link to her page (as a customer sees it, in the app;
+ * the founder, 28 December 2026, in place of a button "Look at my page"), "Share my link" into the phone's own
+ * share sheet, and "Continue" to the Hosting screen, where the button of step 3 stands.
  *
  * Only for a page that is open to everyone: the server says so by sending its address to share. Someone whose
  * page is not (yet, or no longer) is led to the Hosting screen. Nothing is called live before the server has said
@@ -70,8 +70,7 @@ export default function PageIsLiveScreen() {
     <Page>
       <BackLink onBack={back} />
       <Title>{said.live}</Title>
-      <Words>{address.replace(/^https?:\/\//, "")}</Words>
-      <Button label={said.look} kind="plain" onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: profile.handle } })} />
+      <TextLink label={address.replace(/^https?:\/\//, "")} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: profile.handle } })} />
       <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: address }).catch(() => {})} />
       <Button label={goOn} onPress={() => router.dismissTo("/hosting")} />
     </Page>

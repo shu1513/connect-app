@@ -1368,7 +1368,7 @@ details[open] > .warm-partHead::after {
   color: #9a3412;
 }
 
-/* "My page is live" on /start: "Share my link" as wide as "Look at my page" above it, and looking the same. */
+/* "My page is ready to share" on /start: "Share my link" as wide as the card, and looking like its other plain buttons. */
 .warm-startShare [data-share-link] {
   display: flex;
   width: 100%;

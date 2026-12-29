@@ -60,7 +60,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * Steps 2 and 3 of starting out, on small screens of their own (plans/181-steps-on-their-own-pages.md): where
  * "Start" on "Become a host" and the link in the confirmation email lead. The three large steps stand at the left
  * (above, on a phone), and one card holds the screen she is on: "Set up my profile" and "My price" (one form),
- * "My available hours", "Connect and verify my accounts", "My page is live", then "Verify who I am and set up payouts".
+ * "My available hours", "Connect and verify my accounts", "My page is ready to share", then "Verify who I am and set up payouts".
  *
  * Which screen is worked out from what she has done (src/lib/profiles/start-screens.ts), read afresh every time
  * the page is made. Whoever these screens cannot help is sent to the Hosting page, which says what is the matter;
@@ -116,7 +116,7 @@ export default async function StartPage(props: PageProps<"/start">) {
     </Link>
   );
   const onwardLink = onwardTo("/start");
-  // What ends step 2 leads to "My page is live", which shows the screen she has not done yet while her page is not public.
+  // What ends step 2 leads to "My page is ready to share", which shows the screen she has not done yet while her page is not public.
   const toLive = startAddress("live");
 
   let card: React.ReactNode;
@@ -263,20 +263,21 @@ export default async function StartPage(props: PageProps<"/start">) {
       </>
     );
   } else if (screen === "live" && profile) {
-    // The end of step 2: her page is public. Its address, a way to look at it (in a tab of its own, so these
-    // screens stay where they are), the same "Share my link" her Hosting page has, and the way on to step 3.
+    // The end of step 2: her page is public. Its address, which is the link to it (in a tab of its own, so these
+    // screens stay where they are; the founder, 28 December 2026, in place of a button "Look at my page"), the same
+    // "Share my link" her Hosting page has, and the way on to step 3.
     const address = hostPageAddress(profile.handle);
     card = (
       <>
         {top(said.screens.live)}
         {status && <div className="mt-4">{status}</div>}
-        <p className="mt-4 text-sm break-all select-all" dir="ltr" data-live-address>
-          {address.replace(/^https?:\/\//, "")}
-        </p>
-        <div className="mt-6 space-y-3">
-          <a href={address} target="_blank" rel="noopener" className={`${warm.secondary} flex w-full items-center justify-center`} data-live-look>
-            {said.screens.look}
+        {/* (To copy it there is "Share my link": a press on the address opens her page.) */}
+        <p className="mt-2" dir="ltr">
+          <a href={address} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center font-semibold break-all underline decoration-[#c2410c] underline-offset-4" data-live-address>
+            {address.replace(/^https?:\/\//, "")}
           </a>
+        </p>
+        <div className="mt-4 space-y-3">
           <div className={warm.startShare} data-live-share>
             <ShareLink address={address} said={await shareLinkSaid()} />
           </div>
@@ -315,7 +316,7 @@ export default async function StartPage(props: PageProps<"/start">) {
           taken={keepWeek.taken}
           land={false}
           // Saved hours lead on, also when this screen was asked for by its address ("Back", or the Hosting page's link):
-          // to "My page is live" where her hours were the last thing of step 2, else to the screen she has not done yet.
+          // to "My page is ready to share" where her hours were the last thing of step 2, else to the screen she has not done yet.
           then={toLive}
           booking={{ noticeMinutes: Math.max(calendar.noticeMinutes, SHORTEST_NOTICE_MINUTES), horizonWeeks: calendar.horizonWeeks }}
         />

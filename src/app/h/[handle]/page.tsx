@@ -27,6 +27,7 @@ import { hasBlocked } from "@/lib/follows/follows";
 import { firstLength } from "@/lib/booking/rules";
 import { keptTimePath } from "@/lib/booking/kept-times";
 import { formatMoney } from "@/lib/payments/access";
+import { ShareLink } from "@/components/copy-link";
 import { HostPhoto } from "@/components/host-photo";
 import { WeTalkedLines } from "@/components/we-talked";
 import { photosTogether } from "@/lib/home/we-talked";
@@ -39,6 +40,7 @@ import { viewerLanguage } from "@/lib/language";
 import { roughFigureFor } from "@/lib/rates/reader";
 import { words } from "@/words/areas";
 import { gatherHostPage, hostPageAddress, hostProfileFor, ordinaryOffer, siteAddress } from "@/lib/profiles/host-page";
+import { shareLinkSaid } from "@/lib/share-link-said";
 import { canBeAsked, factsText, foundFacts, foundLine, foundTitle } from "@/lib/profiles/found-words";
 import { todayIn } from "@/lib/booking/slots";
 import { RESERVE, lengthChoiceIn, lengthPriceIn, memberUnusedBack, membershipLinkWords, membershipStateWords } from "@/lib/profiles/host-page-words";
@@ -292,6 +294,16 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           )}
         </div>
       </div>
+
+      {/* "Share my link", for her alone, on her own page (the founder, 28 December 2026: she looks at her page and
+          can share it there and then). Right under her name and accounts, and not held to the foot of the screen,
+          where it would lie over the booking buttons of a phone. Only on a page that is open to everyone: the link
+          to a hidden page opens for nobody but her members. */}
+      {viewer?.id === profile.userId && profile.openToAll && (
+        <div className="mt-4" data-own-share>
+          <ShareLink address={hostPageAddress(profile.handle)} said={await shareLinkSaid()} />
+        </div>
+      )}
 
       {/* Her introduction video (plans/136-host-intro-video.md): right under her photo, name and accounts, before
           everything else (the founder, 15 December 2026). It starts by itself, without sound. The picture's address
