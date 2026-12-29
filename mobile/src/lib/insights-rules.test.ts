@@ -4,7 +4,7 @@ const days = (numbers: number[]) => numbers.map((followers, at) => ({ label: `De
 const insights = {
   title: "Insights",
   followers: { title: "Followers · last 30 days", days: days([5, 5, 6]), line: "6 followers", said: "Followers, last 30 days: from 5 on Dec 1 to 6 on Dec 3.", none: null },
-  share: { label: "Share my link", url: "https://connect.example/h/ada" },
+  share: { label: "Share my link", url: "https://connect.example/@ada" },
   visits: null,
   requests: { title: "Requests · last 30 days", days: [{ label: "Dec 1", requests: 0, posts: 1 }, { label: "Dec 2", requests: 2, posts: 0 }], total: "2 requests", dot: "Post", said: "Last 30 days: 2 requests." },
   posts: [{ words: "My new video", day: "Dec 1", line: "320 views · 32 opened your page (10%) · 3 requests" }, { words: "Hello", day: "Dec 2", line: null }],
@@ -28,7 +28,7 @@ describe("the answer \"Insights\"", () => {
       { ...insights, followers: { ...insights.followers, days: days([5, 1.5]) } },
       { ...insights, followers: { title: "Followers", days: null, line: null, said: null, none: null } },
       { ...insights, share: { label: "Share my link", url: "javascript:alert(1)" } },
-      { ...insights, share: { label: "", url: "https://connect.example/h/ada" } },
+      { ...insights, share: { label: "", url: "https://connect.example/@ada" } },
       { ...insights, visits: [42] },
       { ...insights, requests: { ...insights.requests, days: [] } },
       { ...insights, requests: { ...insights.requests, days: [{ label: "Dec 1", requests: "2", posts: 0 }] } },

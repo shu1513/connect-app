@@ -258,7 +258,7 @@ async function keepInStep(tx: Tx, input: { offer: Offer; customerId: string; sta
 
 /** The address at which the person books a kept time. It carries the kept time's id and nothing else that counts (decision 7). */
 export function keptTimePath(handle: string, keptTimeId: string): string {
-  return `/h/${handle}/book?kept=${keptTimeId}`;
+  return `/@${handle}/book?kept=${keptTimeId}`;
 }
 
 /**
@@ -292,7 +292,7 @@ export async function removeKeptTime(input: { hostId: string; keptTimeId: string
     // Written in the language of the person the time was kept for.
     const language = await receiverLanguages(tx).of(to);
     const written = timesEmailFor(to, language).removed({ host: host.displayName, startsAt: removed.startsAt, minutes: removed.lengthMinutes });
-    const told = await tell(tx, { to, key: `kept-time:${removed.id}:removed`, subject: written.subject, text: written.text, path: `/h/${host.handle}`, emailExpiresAt: removed.startsAt, language });
+    const told = await tell(tx, { to, key: `kept-time:${removed.id}:removed`, subject: written.subject, text: written.text, path: `/@${host.handle}`, emailExpiresAt: removed.startsAt, language });
     if (told) await queueConnectWrote(tx, { to: removed.customerId, key: `kept-time:${removed.id}:removed`, cause: "kept_removed", aboutId: removed.id, expiresAt: removed.startsAt });
   });
 }

@@ -321,7 +321,7 @@ async function main() {
       const customerPage = await page(`/conversations/${talk}`, cory.jar);
       check("the host's page shows the conversation under the customer's own name, with the box", hostPage.status === 200 && hostPage.words.includes(cory.name) && hostPage.html.includes("data-composer") && hostPage.words.includes("Looking forward to it."));
       check("the customer's page shows it under her host name, never her account name", customerPage.status === 200 && customerPage.words.includes(hana.displayName) && !customerPage.words.includes(hana.name));
-      check("the customer has the Book a time button, to her page", customerPage.html.includes("data-book-a-time") && customerPage.html.includes(`href="/h/${hana.handle}"`));
+      check("the customer has the Book a time button, to her page", customerPage.html.includes("data-book-a-time") && customerPage.html.includes(`href="/@${hana.handle}"`));
       check("the host has no such button, and no switch", !hostPage.html.includes("data-book-a-time") && !hostPage.html.includes("data-mute"));
       check("nothing about calls and payments stands under the box", !customerPage.words.includes("Calls and payments") && !hostPage.words.includes("Calls and payments"));
       check("a web address in a message is plain text, not a link", (await say(talk, hana.id, "see https://example.test/x")).ok && !(await page(`/conversations/${talk}`, cory.jar)).html.includes('href="https://example.test/x"'));
@@ -485,7 +485,7 @@ async function main() {
       await say(quiet, hana.id, "Hello Olga");
       await hostWroteDaysAgo(quiet, 9);
       const closed = await page(`/conversations/${quiet}`, olga.jar);
-      check("a quiet conversation shows the customer Book a call to write to her again, with her page", closed.status === 200 && closed.html.includes("data-book-to-write") && closed.words.includes(`Book a call to write to ${hana.displayName} again`) && closed.html.includes(`href="/h/${hana.handle}"`) && !closed.html.includes("data-composer"));
+      check("a quiet conversation shows the customer Book a call to write to her again, with her page", closed.status === 200 && closed.html.includes("data-book-to-write") && closed.words.includes(`Book a call to write to ${hana.displayName} again`) && closed.html.includes(`href="/@${hana.handle}"`) && !closed.html.includes("data-composer"));
       check("the host still has her box there", (await page(`/conversations/${quiet}`, hana.jar)).html.includes("data-composer"));
     }
 
@@ -546,7 +546,7 @@ async function main() {
       const his = await page(`/conversations/${quiet}`, olga.jar);
       check("the host reads that he is not taking messages right now, and has no box", hers.words.includes(`${olga.name} is not taking messages right now.`) && !hers.html.includes("data-composer") && hers.html.includes('data-closed="not_taking"'));
       check("the customer sees his switch as on, with the way to switch it back", his.html.includes('data-mute="on"') && his.words.includes(`Allow messages from ${hana.displayName} again`));
-      check("and can still book her from there", his.html.includes("data-book-a-time") && his.html.includes(`href="/h/${hana.handle}"`));
+      check("and can still book her from there", his.html.includes("data-book-a-time") && his.html.includes(`href="/@${hana.handle}"`));
       await setMuted(olga.id, quiet, false, new Date());
     }
 

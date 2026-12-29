@@ -118,7 +118,7 @@ export function ProfileScreens(props: {
   made: boolean;
   /** Whose form this is: what the tab keeps is kept under it, so it is never shown to another account. */
   owner: string;
-  /** "creatorblvd.com/h/": what stands before the field of her page's address. */
+  /** "creatorblvd.com/@": what stands before the field of her page's address. */
   addressStart: string;
   limits: { nameMin: number; nameMax: number; aboutMax: number; handleMin: number; handleMax: number; languagesMost: number };
   /**

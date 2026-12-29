@@ -384,7 +384,7 @@ export const hostProfiles = pgTable("host_profiles", {
   userId: text("user_id")
     .primaryKey()
     .references(() => user.id),
-  /** The short address: /h/<handle>. Small letters, numbers and underscores. */
+  /** The short address: /@<handle>. Small letters, numbers and underscores. */
   handle: text("handle").notNull().unique(),
   /** The handle without underscores. Unique, so look-alikes cannot sit side by side. */
   handleKey: text("handle_key").notNull().unique(),

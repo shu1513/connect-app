@@ -369,7 +369,7 @@ async function main() {
       const section = home.html.match(/<section[^>]*data-followed-hosts[\s\S]*?<\/section>/)?.[0] ?? "";
       const row = (name: string) => section.match(new RegExp(`<li[^>]*data-followed="(\\w+)"(?:(?!<li)[\\s\\S])*?${name}`))?.[1] ?? "missing";
       check("the hosts a person follows are there", [online, blocker, anna].every((h) => section.includes(h.displayName)));
-      check("a host who is available now shows as available: \"Available now\" leads to her page, and there is no Call now", row(online.displayName) === "available" && (section.match(/<a\b[^>]*data-followed-available[^>]*>/)?.[0] ?? "").includes(`href="/h/${online.handle}"`) && !words(section).includes("Call now"), row(online.displayName));
+      check("a host who is available now shows as available: \"Available now\" leads to her page, and there is no Call now", row(online.displayName) === "available" && (section.match(/<a\b[^>]*data-followed-available[^>]*>/)?.[0] ?? "").includes(`href="/@${online.handle}"`) && !words(section).includes("Call now"), row(online.displayName));
       check("a host who has blocked the follower never shows as available to them", row(blocker.displayName) === "not", row(blocker.displayName));
       check("the available host comes first", section.indexOf(online.displayName) < section.indexOf(anna.displayName) && section.indexOf(online.displayName) < section.indexOf(blocker.displayName));
       check("there is one Available now, and a way to the whole list", count(words(section), "Available now") === 1 && section.includes('href="/following"'));
@@ -384,7 +384,7 @@ async function main() {
       try {
         const withWeek = (await page("/", cust.jar)).html.match(/<section[^>]*data-followed-hosts[\s\S]*?<\/section>/)?.[0] ?? "";
         const bars = withWeek.match(/<a[^>]*data-followed-week[\s\S]*?<\/a>/g) ?? [];
-        check("a followed host who is not available now and has times to book has her week: seven bars, the open days marked, leading to where she is booked", bars.length === 1 && bars[0].includes(`href="/h/${weekly.handle}#ask"`) && count(bars[0], "data-week-day=") === 7 && count(bars[0], 'data-week-day="open"') >= 5 && bars[0].includes('aria-label="Open times: '), `${bars.length} ${bars[0]?.slice(0, 200) ?? ""}`);
+        check("a followed host who is not available now and has times to book has her week: seven bars, the open days marked, leading to where she is booked", bars.length === 1 && bars[0].includes(`href="/@${weekly.handle}#ask"`) && count(bars[0], "data-week-day=") === 7 && count(bars[0], 'data-week-day="open"') >= 5 && bars[0].includes('aria-label="Open times: '), `${bars.length} ${bars[0]?.slice(0, 200) ?? ""}`);
         // A day is marked only when the call length her page opens with (30 of "15,30") fits: with 20 minutes a day, no day is open and she has no bars.
         await db.update(schema.weeklyHours).set({ startMinute: 600, endMinute: 620 }).where(eq(schema.weeklyHours.hostId, weekly.id));
         check("a day counts only when the call length her page opens with fits on it", !((await page("/", cust.jar)).html.match(/<section[^>]*data-followed-hosts[\s\S]*?<\/section>/)?.[0] ?? "data-followed-week").includes("data-followed-week"));
@@ -405,7 +405,7 @@ async function main() {
       const cardOf = (handle: string) => found.html.match(new RegExp(`<li[^>]*data-found-host="${handle}"[\\s\\S]*?</li>`))?.[0] ?? "";
       const headingOf = (handle: string) => cardOf(handle).match(/<a[^>]*data-host-heading[^>]*>([^<]*)</)?.[1] ?? "";
       const belowOf = (handle: string) => cardOf(handle).match(/data-host-account[^>]*>([^<]*)</)?.[1] ?? null;
-      check("the search finds both hosts who typed the same name, and each card's big line is that name, which leads to her Connect page", headingOf(online.handle) === online.displayName && headingOf(twin.handle) === online.displayName && cardOf(online.handle).includes(`href="/h/${online.handle}"`), `${headingOf(online.handle)} | ${headingOf(twin.handle)}`);
+      check("the search finds both hosts who typed the same name, and each card's big line is that name, which leads to her Connect page", headingOf(online.handle) === online.displayName && headingOf(twin.handle) === online.displayName && cardOf(online.handle).includes(`href="/@${online.handle}"`), `${headingOf(online.handle)} | ${headingOf(twin.handle)}`);
       check("they are told apart by the line below it, each her own confirmed account; the account proven later is listed, not put there", belowOf(online.handle) === `YouTube @hcolga${RUN}` && belowOf(twin.handle) === `Instagram @hctwin${RUN}` && words(cardOf(twin.handle)).includes(`TikTok: @hctwinlater${RUN}`), `${belowOf(online.handle)} | ${belowOf(twin.handle)}`);
       check("no card shows a Connect handle as \"@handle\"", !found.html.includes(`@${online.handle}`) && !found.html.includes(`@${twin.handle}`));
       // The list under the search box while someone types (the founder, 15 December 2026): what the typed words found leads.
@@ -425,7 +425,7 @@ async function main() {
       const annaCard = noAccount.html.match(new RegExp(`<li[^>]*data-found-host="${anna.handle}"[\\s\\S]*?</li>`))?.[0] ?? "";
       check("a host with no confirmed account keeps the name she typed as the big line, with nothing below it", annaCard.match(/data-host-heading[^>]*>([^<]*)</)?.[1] === anna.displayName && !annaCard.includes("data-host-account"));
       // Her own page: her name is the heading, and the account stands right below it, as a link to the account itself.
-      const own = await page(`/h/${online.handle}`);
+      const own = await page(`/@${online.handle}`);
       check("on her own page her name is the heading, the account right below it leads to the account itself, and the page's title names her with her account too (after \"Talk with\" when her page invites to book, plans/165)", new RegExp(`data-host-heading[^>]*>${online.displayName}<`).test(own.html) && new RegExp(`data-socials[^>]*><li[^>]*><a [^>]*href="https://example.test/youtube/hcolga${RUN}"[^>]*>YouTube @hcolga${RUN}</a>`).test(own.html) && new RegExp(`<title>(?:Talk with )?${online.displayName} \\(YouTube @hcolga${RUN}\\)`).test(own.html) && !own.html.includes(`@${online.handle}`));
       // The lists of hosts a person already follows keep the typed name (the plan's open point 2a).
       const followedNow = (await page("/", cust.jar)).html.match(/<section[^>]*data-followed-hosts[\s\S]*?<\/section>/)?.[0] ?? "";
@@ -468,7 +468,7 @@ async function main() {
 
       const { section, ids } = await news();
       check(`at most ${FOLLOW.newsPosts} posts, the newest first`, ids.join() === normal.slice(0, FOLLOW.newsPosts).map((p) => p.id).join(), `${ids.length} posts`);
-      check("with the host's name, the project and the way to the diary", words(section).includes(anna.displayName) && words(section).includes(`Album ${RUN}`) && section.includes(`href="/h/${anna.handle}/project/${project.id}"`));
+      check("with the host's name, the project and the way to the diary", words(section).includes(anna.displayName) && words(section).includes(`Album ${RUN}`) && section.includes(`href="/@${anna.handle}/project/${project.id}"`));
       const excerpt = firstLines(normal[0].text, HOME.newsLetters);
       const shownText = words(section.match(new RegExp(`data-news-post="${normal[0].id}"[\\s\\S]*?<p[^>]*data-news-text[^>]*>([\\s\\S]*?)</p>`))?.[1] ?? "").trim();
       check(`the first ${HOME.newsLetters} letters of a long post, and no more`, excerpt.length > 200 && excerpt.length <= HOME.newsLetters + 1 && shownText === excerpt, `${shownText.length} shown, ${excerpt.length} expected`);
@@ -616,7 +616,7 @@ async function main() {
       check("also when its customer is a real customer of hers too: not their note, nor their photo", !hers.text.includes(`A note about the tester ${RUN}`) && !hers.text.includes(testersPhoto.id));
       check("the photo of a real customer is asked for beside their call", hers.html.includes(`/host-photos/${regularsPhoto.id}`));
       check("a call she booked as a customer is on the same page, without details", listed(hers.html, sheBooked.id) && detailsOf(hers.html, sheBooked.id) === "" && !hers.text.includes(`Her own words as a customer ${RUN}`));
-      check("the shortcuts for a host are there, with her page", hers.html.includes("data-host-shortcuts") && hers.html.includes(`href="/h/${bri.handle}"`) && hers.html.includes('href="/host#paid"'));
+      check("the shortcuts for a host are there, with her page", hers.html.includes("data-host-shortcuts") && hers.html.includes(`href="/@${bri.handle}"`) && hers.html.includes('href="/host#paid"'));
       // "Available now" is a slide beside the greeting in the top bar of every page, with an "i" that opens what it is
       // (plans/89-available-now-everywhere.md; first plans/88-available-now-on-home.md). The home page has no greeting of its own.
       // (She has set up no calendar yet, so she cannot switch it on: the slide is drawn greyed, and the reason is behind the "i".)
@@ -632,10 +632,10 @@ async function main() {
       check('a question that names her is answered; one that names someone else is told "please sign in", for a look and for a sign of life', forHer.status === 200 && forAnother.status === 401 && hereForAnother.status === 401, `${forHer.status}, ${forAnother.status}, ${hereForAnother.status}`);
 
       // plans/164-we-talked.md, part 5: on her page her customer sees how often they talked; a visitor does not.
-      const herPageForHim = await page(`/h/${bri.handle}`, regular.jar);
+      const herPageForHim = await page(`/@${bri.handle}`, regular.jar);
       check('on her page her customer sees "We talked twice", since when, and "Last time"', herPageForHim.status === 200 && herPageForHim.html.includes('data-we-talked="2"') && words(herPageForHim.html).includes("We talked twice · Since ") && words(herPageForHim.html).includes("Last time "), herPageForHim.html.match(/data-we-talked="\d+"/)?.[0] ?? "none");
       check("never her note about him, and no photo of his on hers while either has none", !herPageForHim.text.includes(noteText) && !herPageForHim.html.includes("data-own-photo"));
-      const herPageForGuest = await page(`/h/${bri.handle}`);
+      const herPageForGuest = await page(`/@${bri.handle}`);
       check("someone not signed in sees her page without any of it", herPageForGuest.status === 200 && herPageForGuest.html.includes("data-host-heading") && !herPageForGuest.html.includes("data-we-talked"), String(herPageForGuest.status));
       const his = await page("/", regular.jar);
       check("the customer of that call gets none of it on their own home page", listed(his.html, withRegular.id) || his.html.includes(`data-next-call="${withRegular.id}"`) ? !his.text.includes("data-customer-") && !his.text.includes(noteText) && !words(his.text).includes("My member") && !/\d calls? before/.test(his.text) : false);
@@ -817,7 +817,7 @@ async function main() {
       // A host whose profile waits for approval again still has hosting to do.
       await db.update(schema.hostProfiles).set({ status: "pending" }).where(eq(schema.hostProfiles.userId, bri.id));
       const pending = await page("/", bri.jar);
-      check("a host waiting for approval again keeps the shortcuts and the details, without the link to a page nobody can open", pending.html.includes("data-host-shortcuts") && !pending.html.includes(`href="/h/${bri.handle}"`) && detailsOf(pending.html, withRegular.id) !== "");
+      check("a host waiting for approval again keeps the shortcuts and the details, without the link to a page nobody can open", pending.html.includes("data-host-shortcuts") && !pending.html.includes(`href="/@${bri.handle}"`) && detailsOf(pending.html, withRegular.id) !== "");
       check('and no slide for "Available now", which is only for a host whose profile is approved', !pending.html.includes("data-site-now"));
     }
 
@@ -1011,7 +1011,7 @@ async function main() {
           await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ hostId: firstTimer.id, weekday, startMinute: 0, endMinute: 1440 })));
           const [passed] = await db.insert(schema.identityChecks).values({ userId: guest.id, stripeSessionId: `vs_homecheck_${randomUUID()}`, status: "verified", adult: true, checkedAt: now }).returning({ id: schema.identityChecks.id });
           const [{ handle }] = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, firstTimer.id));
-          const link = `/h/${handle}/book?kept=${keptTime.id}`;
+          const link = `/@${handle}/book?kept=${keptTime.id}`;
           // For these two lines she has a confirmed account: it stands right under the page's title, which says her name (15 December 2026).
           await db.insert(schema.socialAccounts).values({ userId: firstTimer.id, network: "youtube", nameTyped: `hckept${RUN}`, nameKey: `hckept${RUN}`, url: `https://example.test/youtube/hckept${RUN}`, code: "check", codeExpiresAt: new Date(Date.now() + DAY), claimedAt: now, confirmedAt: now });
           const openLink = await page(link, guest.jar);
@@ -1019,8 +1019,8 @@ async function main() {
           check("the page that books a kept time shows her confirmed account right under its title, and does not write her name a second time", new RegExp(`</h1><p[^>]*data-host-account[^>]*>YouTube @hckept${RUN}</p>`).test(openLink.html) && !openLink.html.includes("data-host-heading"), openLink.html.match(/<h1[\s\S]{0,300}/)?.[0] ?? "");
           check("while the proposal is open, its link offers the customer the booking of that very time", openLink.html.includes('data-request-box="ok"') && words(openLink.html).includes("Book this call") && words(openLink.html).includes("kept for you") && !words(openLink.html).includes("That time is no longer open"), words(openLink.html).slice(0, 200));
           // The box on her page says until when a proposed time is kept (plans/69, part 6: the same sentence the phone apps are sent).
-          const hostPage = await page(`/h/${handle}`, guest.jar);
-          check('the box on her page says "Kept for me until" and the moment it expires, for him and for nobody signed out', hostPage.html.includes("data-kept-until") && words(hostPage.html).includes("Kept for me until") && !(await page(`/h/${handle}`)).html.includes("data-kept-until"), words(hostPage.html).slice(0, 200));
+          const hostPage = await page(`/@${handle}`, guest.jar);
+          check('the box on her page says "Kept for me until" and the moment it expires, for him and for nobody signed out', hostPage.html.includes("data-kept-until") && words(hostPage.html).includes("Kept for me until") && !(await page(`/@${handle}`)).html.includes("data-kept-until"), words(hostPage.html).slice(0, 200));
           await db.update(schema.keptTimes).set({ expiresAt: new Date(Date.now() - MINUTE) }).where(eq(schema.keptTimes.id, keptTime.id));
           const expiredLink = await page(link, guest.jar);
           check('once it has expired, the same link says "That time is no longer open", with no booking form and no button', words(expiredLink.html).includes("That time is no longer open") && !expiredLink.html.includes('data-request-box="ok"') && !expiredLink.html.includes("data-request-send") && !words(expiredLink.html).includes("Book this call"), words(expiredLink.html).slice(0, 200));
@@ -1173,7 +1173,7 @@ async function main() {
           check('times a host proposed are the top row of "My requests": her name, "Cannot do" with the time that was asked for, and the link "Proposed other times" to the page for choosing (plans/143, rule C3)', order[0] === "waiting-choice" && words(proposedRow).includes(asked.displayName) && /Cannot do <time dateTime="[^"]*"[^>]*>[^<]*<\/time>\./.test(unescape(proposedRow).replace(/<!--.*?-->/g, "")) && proposedRow.includes(`dateTime="${ended.startsAt.toISOString()}"`) && words(proposedRow).includes("Proposed other times") && !words(proposedRow).includes("See the times") && !words(proposedRow).includes("Choose a time") && proposedRow.includes(`href="/proposals/${proposal.id}"`), `${order.slice(0, 3).join()} | ${words(proposedRow).slice(0, 120)}`);
           check(
             'a time a host keeps for her is a row of its own above her calls and requests, not one of "My requests": her name, "set aside", the time, "just for you", and the whole row leads to its booking page',
-            words(keptRow).includes(asked.displayName) && words(keptRow).includes("set aside") && words(keptRow).includes("just for you") && keptRow.includes(`dateTime="${keptOpen.startsAt.toISOString()}"`) && keptRow.includes(`href="/h/${asked.handle}/book?kept=${keptOpen.id}"`) && !words(withChoices.html).includes("Book it") && !ownList.includes(keptOpen.id) && choiceRow(withChoices.html, keptOpen.id) === "" && count(withChoices.html, `data-set-aside="${keptOpen.id}"`) === 1 && ["data-upcoming-calls", "data-own-requests", "data-calendar-days"].every((mark) => !withChoices.html.includes(mark) || withChoices.html.indexOf(`data-set-aside="${keptOpen.id}"`) < withChoices.html.indexOf(mark)),
+            words(keptRow).includes(asked.displayName) && words(keptRow).includes("set aside") && words(keptRow).includes("just for you") && keptRow.includes(`dateTime="${keptOpen.startsAt.toISOString()}"`) && keptRow.includes(`href="/@${asked.handle}/book?kept=${keptOpen.id}"`) && !words(withChoices.html).includes("Book it") && !ownList.includes(keptOpen.id) && choiceRow(withChoices.html, keptOpen.id) === "" && count(withChoices.html, `data-set-aside="${keptOpen.id}"`) === 1 && ["data-upcoming-calls", "data-own-requests", "data-calendar-days"].every((mark) => !withChoices.html.includes(mark) || withChoices.html.indexOf(`data-set-aside="${keptOpen.id}"`) < withChoices.html.indexOf(mark)),
             words(keptRow).slice(0, 160),
           );
           // She chooses one of the proposed times and leaves at its card step: that request is in the list already.
@@ -1191,7 +1191,7 @@ async function main() {
           // A time she chose from it and never finished booking, with no request at its card step: still hers to book, so it has a row.
           const [left] = await db.insert(schema.keptTimes).values({ hostId: asked.id, customerId: asker.id, proposalId: proposal.id, startsAt: new Date(Math.floor((Date.now() + 8 * DAY) / 1000) * 1000), lengthMinutes: 30, expiresAt: new Date(Date.now() + 30 * MINUTE) }).returning();
           const leftRow = setAsideRow((await page("/", asker.jar)).html, left.id);
-          check("a chosen time with neither its proposal's row nor a request at the card step keeps a row of its own", words(leftRow).includes("set aside") && leftRow.includes(`/h/${asked.handle}/book?kept=${left.id}`), words(leftRow).slice(0, 120));
+          check("a chosen time with neither its proposal's row nor a request at the card step keeps a row of its own", words(leftRow).includes("set aside") && leftRow.includes(`/@${asked.handle}/book?kept=${left.id}`), words(leftRow).slice(0, 120));
           await db.delete(schema.keptTimes).where(eq(schema.keptTimes.id, left.id));
           // Someone whose list would be empty but for proposed times still gets the list, and no welcome box.
           const onlyChoice = await signUp("onlychoice");
@@ -1303,7 +1303,7 @@ async function main() {
         // Her name, the time left and the day, then "Book" and nothing after it (the founder, 23 December 2026: a row like one of "Upcoming calls", and "Book" for "Book a time").
         const line = new RegExp(`${club.displayName}\\s*45 minutes left until\\s*${monthEnds.toISOString().slice(0, 10)}\\s*Book\\s*$`);
         const shown = await memberTime();
-        check("a member with 45 minutes left has one line: the host by the name on her page, the minutes, the day the month ends, and the way to her page to book", count(shown.section, "data-member-line=") === 1 && shown.section.includes(`data-member-line="${club.handle}"`) && line.test(shown.said) && shown.section.includes(`href="/h/${club.handle}"`), shown.said.slice(0, 160));
+        check("a member with 45 minutes left has one line: the host by the name on her page, the minutes, the day the month ends, and the way to her page to book", count(shown.section, "data-member-line=") === 1 && shown.section.includes(`data-member-line="${club.handle}"`) && line.test(shown.said) && shown.section.includes(`href="/@${club.handle}"`), shown.said.slice(0, 160));
         check("it is under the calendar's place and has nothing of the host's account", !shown.home.text.includes(club.id) && !shown.home.text.includes(club.name));
         await setMonth({ status: "held", freeCents: 0, usedCents: 0 });
         check("a month whose money is only held shows all of its time", (await memberTime()).said.includes("2 hours left until"));

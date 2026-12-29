@@ -1455,7 +1455,7 @@ async function main() {
     await auth("/sign-out", {}, host.jar);
     check("right after she logs out, the same browser no longer gets it", (await get(waiting.id, oldJar)).status === 404 && (await get(waiting.id, host.jar)).status === 404);
 
-    const diary = await (await fetch(`${BASE}/h/${handle}/project`)).text();
+    const diary = await (await fetch(`${BASE}/@${handle}/project`)).text();
     check("the diary shows the shown picture from its address, and none of the waiting ones", diary.includes(`/pictures/${added.id}`) && !diary.includes(`/pictures/${waiting.id}`));
   });
 

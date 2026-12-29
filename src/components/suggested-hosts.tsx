@@ -27,7 +27,7 @@ function Card({ day, host, language }: { day: string; host: SuggestedHost; langu
       <div className="min-w-0 flex-1 text-sm">
         <p>
           {/* Opening a host's page from here is remembered: it keeps a host the person is interested in coming back (plans/41). */}
-          <SuggestedLink key={`${day}:${host.place}`} day={day} place={host.place} href={`/h/${host.handle}`} label={headingInOneLine(heading)} className="inline-flex min-h-11 items-center text-base font-bold underline decoration-[#c2410c] underline-offset-4">
+          <SuggestedLink key={`${day}:${host.place}`} day={day} place={host.place} href={`/@${host.handle}`} label={headingInOneLine(heading)} className="inline-flex min-h-11 items-center text-base font-bold underline decoration-[#c2410c] underline-offset-4">
             <span data-host-heading>{heading.main}</span>
           </SuggestedLink>
           {heading.below && (

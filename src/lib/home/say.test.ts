@@ -249,7 +249,7 @@ describe("what fills a sentence written from the right (plans/171, part 6, rule 
   });
 
   it("a web address is handed over bare, and so is nothing", () => {
-    expect(say("افتح {link}", { link: "https://creatorblvd.com/h/olive" }, "ar")).toBe("افتح https://creatorblvd.com/h/olive");
+    expect(say("افتح {link}", { link: "https://creatorblvd.com/@olive" }, "ar")).toBe("افتح https://creatorblvd.com/@olive");
     expect(say("ملاحظة: {note}", { note: "" }, "ar")).toBe("ملاحظة: ");
   });
 

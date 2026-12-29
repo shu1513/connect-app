@@ -2060,7 +2060,7 @@ and contributions as if they were offered. No version was changed and nobody is 
 
 ## 38. A host's link shows as a card with her photo, name and price (new, plan 71, 1 December 2026)
 
-**What changed.** When a host's link (`/h/<handle>`) is posted in a chat or on a social network,
+**What changed.** When a host's link (`/@<handle>`; `/h/<handle>` until 28 December 2026) is posted in a chat or on a social network,
 the app it is posted in now shows a card: a picture that Connect draws (her round photo, her
 confirmed account such as "YouTube @mayacooks", the name she typed, her price and the line "Book
 a video call with Maya."), and under it a title and a sentence with the same facts. Only a page
@@ -6946,7 +6946,7 @@ book a call with her on Creator Blvd, and to be handed her page. The plan
 - A page that is hidden, or whose account is closed or paused, is not in the list. A paused
   account's page still opens, as today.
 - A host is offered a ready sentence for her own channel: "Book a one-on-one video call with
-  me: https://creatorblvd.com/h/maya".
+  me: https://creatorblvd.com/@maya".
 
 Questions:
 

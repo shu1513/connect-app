@@ -360,7 +360,7 @@ export default async function HomePage(props: PageProps<"/">) {
             {/* The address itself is not written out any more (the founder, 21 December 2026: less to read): the words are the way to her page. */}
             {/* "Share my link" stood beside it until 22 December 2026: it has one place now, under her numbers (plans/161-post-results.md, part 5). */}
             {ownProfile && ownPageOpen && (
-              <Link href={`/h/${ownProfile.handle}`} className={plainLink}>
+              <Link href={`/@${ownProfile.handle}`} className={plainLink}>
                 {hostSaid.page}
               </Link>
             )}
@@ -453,7 +453,7 @@ export default async function HomePage(props: PageProps<"/">) {
         <ul className="mt-6 space-y-2" data-available-for-you>
           {nowForYou.map((host) => (
             <li key={host.hostId} className="flex items-center rounded-2xl border border-[#86efac] bg-[#dcfce7] text-sm">
-              <Link href={`/h/${host.handle}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 ps-4 font-bold" data-available-for-you-host={host.handle}>
+              <Link href={`/@${host.handle}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2 ps-4 font-bold" data-available-for-you-host={host.handle}>
                 <HostPhoto photoId={photos.get(host.hostId) ?? null} name={host.name} small />
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{say(said.availableNow, { name: host.name }, language)}</span>
                 {/* The small arrow of every row that is pressed whole (the founder, 24 December 2026: "is this clickable?"). Decoration: the link is read by its words. It points the way the page is read (plans/171, part 6, rule 3), here and on the three drawn ones below. */}
@@ -871,7 +871,7 @@ export default async function HomePage(props: PageProps<"/">) {
                   </p>
                 </div>
                 {/* (What a screen reader is told is a sentence that stands once: "Book a time with Maya", the area "messages".) */}
-                <Link href={`/h/${line.handle}`} className={`${plainLink} shrink-0`} aria-label={say(words(language, "messages").bookATime, { name: line.name }, language)}>
+                <Link href={`/@${line.handle}`} className={`${plainLink} shrink-0`} aria-label={say(words(language, "messages").bookATime, { name: line.name }, language)}>
                   {member.words.homeBook}
                 </Link>
               </li>
@@ -894,7 +894,7 @@ export default async function HomePage(props: PageProps<"/">) {
           page's next minute starts her an empty line, and words the first one typed are never posted as hers. */}
       {writeLine && (
         <section className={`${warm.card} mt-6`} data-home-write>
-          <WritePost key={user.id} owner={user.id} locked={false} name={writeLine.name} photoId={writeLine.photoId} page={`/h/${writeLine.handle}#videos`} said={postsSaid(language)} />
+          <WritePost key={user.id} owner={user.id} locked={false} name={writeLine.name} photoId={writeLine.photoId} page={`/@${writeLine.handle}#videos`} said={postsSaid(language)} />
         </section>
       )}
       </div>
@@ -909,7 +909,7 @@ export default async function HomePage(props: PageProps<"/">) {
                 <HostPhoto photoId={host.handle ? (photos.get(host.hostId) ?? null) : null} name={host.name} small />
                 <div className="min-w-0 flex-1">
                   {host.handle ? (
-                    <Link href={`/h/${host.handle}`} className="inline-flex min-h-11 items-center font-bold underline decoration-[#c2410c] underline-offset-4">
+                    <Link href={`/@${host.handle}`} className="inline-flex min-h-11 items-center font-bold underline decoration-[#c2410c] underline-offset-4">
                       {host.name}
                     </Link>
                   ) : (
@@ -981,7 +981,7 @@ export default async function HomePage(props: PageProps<"/">) {
                   )}
                   <p dir="auto" className="mt-3 text-[#44403c]" data-news-text>{firstLines(post.text, HOME.newsLetters)}</p>
                   <p className="text-sm">
-                    <Link href={`/h/${post.handle}/project/${post.projectId}`} className={plainLink}>
+                    <Link href={`/@${post.handle}/project/${post.projectId}`} className={plainLink}>
                       {words(language, "project-diary").read}
                     </Link>
                   </p>

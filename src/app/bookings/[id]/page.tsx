@@ -76,7 +76,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
   // A call now that was begun with a saved card and left while the bank was asked (plans/151, part 5): it has no
   // card form of its own. The box on her page is where it is asked again, and asking again replaces this one.
   if (role === "customer" && booking.stage === "card" && booking.source === "now" && booking.stripePaymentMethodId && hostHandle) {
-    redirect(`/h/${hostHandle}?call=now#call-now`);
+    redirect(`/@${hostHandle}?call=now#call-now`);
   }
   const price = requestPrice(booking, role, said);
 
@@ -107,7 +107,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
       <h1 className="mt-4 text-2xl font-semibold">{requestTitle(booking, role, otherName, said)}</h1>
       {/* The host, as the way to her page: her picture and name under the title (plans/120, decision 28, the founder). */}
       {hostHandle && otherName && hostPageOpen && (
-        <Link href={`/h/${hostHandle}`} data-host-link className="mt-3 inline-flex min-h-11 items-center gap-3 font-medium underline underline-offset-2">
+        <Link href={`/@${hostHandle}`} data-host-link className="mt-3 inline-flex min-h-11 items-center gap-3 font-medium underline underline-offset-2">
           <HostPhoto photoId={hostPhotoId} name={otherName} small />
           {otherName}
         </Link>
@@ -172,7 +172,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
       {(cardTooLate || cardTooSoon) && (
         <section className="mt-6 text-sm">
           <p>
-            <Link href={hostHandle ? `/h/${hostHandle}` : "/"} className="underline underline-offset-2">
+            <Link href={hostHandle ? `/@${hostHandle}` : "/"} className="underline underline-offset-2">
               {request.chooseAgain}
             </Link>
           </p>
@@ -187,7 +187,7 @@ export default async function BookingPage(props: PageProps<"/bookings/[id]">) {
               sentence={request.cardReload}
               marks={{
                 again: (text) => (
-                  <Link href={hostHandle ? `/h/${hostHandle}` : "/"} className="underline underline-offset-2">
+                  <Link href={hostHandle ? `/@${hostHandle}` : "/"} className="underline underline-offset-2">
                     {text}
                   </Link>
                 ),

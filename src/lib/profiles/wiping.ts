@@ -354,7 +354,7 @@ function filedUnder(key: AnyColumn, numbers: string[]): SQL {
 const MADE_UP_HANDLE = /^deleted_[0-9a-f]{32}$/;
 /** A host's own handle, while her page still has it. (A handle is small letters, numbers and underscores, so it can stand in a pattern as it is.) */
 const ownHandle = (profile: { handle: string } | undefined): string | null => (profile && !MADE_UP_HANDLE.test(profile.handle) ? profile.handle : null);
-const linkTo = (handle: string): SQL => sql`${schema.emailOutbox.body} ~ ${`/h/${handle}([^a-z0-9_]|$)`}`;
+const linkTo = (handle: string): SQL => sql`${schema.emailOutbox.body} ~ ${`/(@|h/)${handle}([^a-z0-9_]|$)`}`;
 
 /** The emails to this person or about them: to their address, filed under one of their numbers, or holding their address or the link to their page. */
 function emailsOf(numbers: string[], address: string, handle: string | null): SQL | undefined {
@@ -433,7 +433,7 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
     await tx
       .update(notes)
       .set({ subject: MESSAGE_REMOVED, body: MESSAGE_REMOVED, path: null })
-      .where(and(ne(notes.userId, me), ne(notes.body, MESSAGE_REMOVED), sql`${notes.key} like 'time-wait:%'`, eq(notes.path, `/h/${handle}`), notExists(tx.select({ one: sql`1` }).from(mail).where(and(eq(mail.dedupeKey, notes.key), inArray(mail.status, WAITING))))));
+      .where(and(ne(notes.userId, me), ne(notes.body, MESSAGE_REMOVED), sql`${notes.key} like 'time-wait:%'`, inArray(notes.path, [`/@${handle}`, `/h/${handle}`]), notExists(tx.select({ one: sql`1` }).from(mail).where(and(eq(mail.dedupeKey, notes.key), inArray(mail.status, WAITING))))));
   }
   // The person's own are deleted, each together with its email: a message and its email are a pair under one key
   // (messages.ts), so a message goes once its email no longer carries that key.

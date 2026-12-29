@@ -328,7 +328,7 @@ export default async function AdminProjectsPage(props: PageProps<"/admin/project
               {handle && projectsCover(current, project.hostId) && (
                 <>
                   {" · "}
-                  <Link href={`/h/${handle}/project/${project.id}`} className="underline underline-offset-2">
+                  <Link href={`/@${handle}/project/${project.id}`} className="underline underline-offset-2">
                     The diary as visitors see it
                   </Link>{" "}
                   <span className="opacity-70">(opens only while the host&apos;s page is public)</span>

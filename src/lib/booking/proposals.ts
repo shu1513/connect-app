@@ -299,7 +299,7 @@ export async function endProposal(input: { proposalId: string; personId: string;
       key,
       subject: written.subject,
       text: written.text,
-      path: ended.callId ? `/calls/${ended.callId}` : toId === ended.hostId ? "/host/requests" : `/h/${host.handle}`,
+      path: ended.callId ? `/calls/${ended.callId}` : toId === ended.hostId ? "/host/requests" : `/@${host.handle}`,
       // Worth telling for a day from the answer itself, not until the proposal's own end: an answer given in its
       // last minute would otherwise never be sent.
       emailExpiresAt: new Date(now.getTime() + DAY),

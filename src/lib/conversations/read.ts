@@ -168,7 +168,7 @@ export async function viewFor(userId: string, conversationId: string, now: Date,
   const known = (await namesOf([otherId])).get(otherId);
   // No way to book is offered across a block, or after an old "End call and report" (decision 21; never after an "End call now", plans/51).
   const bookWay = role === "customer" && !facts.stopped && !facts.blockedByMe && !facts.blockedByOther ? await bookWayFor(conversation, now) : null;
-  const bookHref = bookWay ? `/h/${bookWay.handle}` : null;
+  const bookHref = bookWay ? `/@${bookWay.handle}` : null;
 
   let shown: ConversationMessage[] = [];
   let hasLater = false;

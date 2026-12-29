@@ -1232,7 +1232,7 @@ details[open] > .warm-partHead::after {
   cursor: pointer;
 }
 
-/* Her page's address: what stands before the field ("creatorblvd.com/h/"), and the field, on one line. */
+/* Her page's address: what stands before the field ("creatorblvd.com/@"), and the field, on one line. */
 .warm-startAddress {
   display: flex;
   align-items: center;

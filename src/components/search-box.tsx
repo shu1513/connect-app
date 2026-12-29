@@ -78,7 +78,7 @@ export function SearchBox({
 
   function go(host: SearchSuggestion) {
     setOpen(false);
-    router.push(`/h/${host.handle}`);
+    router.push(`/@${host.handle}`);
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {

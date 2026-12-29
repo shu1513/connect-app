@@ -209,7 +209,7 @@ async function main() {
     for (const step of steps) await step().catch((error) => check("clean-up: each step could remove what it is for", false, error instanceof Error ? error.message.split("\n")[0] : String(error)));
   }
 
-  const page = (handle: string, options: { agent?: string; jar?: Jar } = {}) => send(`/h/${handle}`, options);
+  const page = (handle: string, options: { agent?: string; jar?: Jar } = {}) => send(`/@${handle}`, options);
   /** The picture at an address a page named, fetched from the running app (which may sit on another address than the public one). */
   const pictureAt = (address: string, options: { jar?: Jar } = {}) => send(address.replace(/^https?:\/\/[^/]+/, ""), options);
   const isCardPicture = async (reply: Reply) => {
@@ -229,7 +229,7 @@ async function main() {
     // The page's plain description is the line for search engines (plans/165, rules 7 and 8), no longer the card's
     // sentence. Maya has no open hours here, so it does not invite to book and names no price.
     const foundLine = `${title} on ${APP_NAME}, for private one-on-one video calls.`;
-    const publicAddress = `${PUBLIC}/h/${maya.handle}`;
+    const publicAddress = `${PUBLIC}/@${maya.handle}`;
     let pictureAddress = "";
     for (const [reader, agent] of Object.entries(READERS)) {
       const reply = await page(maya.handle, { agent });
@@ -255,9 +255,9 @@ async function main() {
     const mayaPicture = await isCardPicture(withPhoto);
     check("with a photo: 200, a JPEG of 1200 by 630 under 300 kilobytes, kept by a browser for five minutes at most", mayaPicture.ok, mayaPicture.seen);
     const bensAddress = tagsOf(headOf((await page(noPhoto.handle, { agent: READERS.Facebook })).text)).get("og:image") ?? "";
-    const bensPicture = await isCardPicture(await pictureAt(bensAddress || `/h/${noPhoto.handle}/preview`));
+    const bensPicture = await isCardPicture(await pictureAt(bensAddress || `/@${noPhoto.handle}/preview`));
     check("without a photo: the same", bensAddress !== "" && bensPicture.ok, bensPicture.seen);
-    check("the address without its code answers the same picture", (await send(`/h/${maya.handle}/preview`)).bytes.equals(withPhoto.bytes));
+    check("the address without its code answers the same picture", (await send(`/@${maya.handle}/preview`)).bytes.equals(withPhoto.bytes));
 
     console.log("\n3. A page that cannot be shown");
     const cannot: Array<[string, Host | null]> = [
@@ -282,7 +282,7 @@ async function main() {
         const given = [one?.displayName, one?.account, "per 15 minutes"].filter((fact) => fact && reply.text.includes(fact));
         check(`${kind}, read by ${reader}: a title that names nobody, the site's general description, and nothing of the host in the page`, pageTitle !== "" && tagsOf(reply.text).get("description") === GENERAL_DESCRIPTION && given.length === 0, { title: pageTitle, description: tagsOf(reply.text).get("description"), given });
       }
-      const picture = await send(`/h/${handle}/preview`);
+      const picture = await send(`/@${handle}/preview`);
       answers.add(`${picture.status} ${picture.cache} ${picture.type} ${picture.text}`);
       check(`${kind}: the picture's address answers the plain "Not found.", never to be kept`, isNotFound(picture), { status: picture.status, cache: picture.cache, text: picture.text.slice(0, 80) });
     }
@@ -345,7 +345,7 @@ async function main() {
     try {
       for (const [label, one] of [["a Korean name with a photo", korean], ["a Korean name without a photo", koreanPlain], ["a name with an emoji", emoji]] as const) {
         asked.length = 0;
-        const answer = await pictureRoute(new Request(`${BASE}/h/${one.handle}/preview`), { params: Promise.resolve({ handle: one.handle }) });
+        const answer = await pictureRoute(new Request(`${BASE}/@${one.handle}/preview`), { params: Promise.resolve({ handle: one.handle }) });
         const bytes = Buffer.from(await answer.arrayBuffer());
         const { format, width, height } = answer.status === 200 ? await sharp(bytes).metadata() : { format: undefined, width: undefined, height: undefined };
         check(`${label}: the picture is made, and nothing was fetched from outside`, answer.status === 200 && format === "jpeg" && width === 1200 && height === 630 && asked.length === 0, { status: answer.status, format, asked });
@@ -362,7 +362,7 @@ async function main() {
     for (const [label, one] of [["the Korean name with a photo", korean], ["the Korean name without one", koreanPlain], ["the name with an emoji", emoji]] as const) {
       const reply = await page(one.handle, { agent: READERS.Facebook });
       const tags = tagsOf(headOf(reply.text));
-      const picture = await isCardPicture(await pictureAt(tags.get("og:image") ?? `/h/${one.handle}/preview`));
+      const picture = await isCardPicture(await pictureAt(tags.get("og:image") ?? `/@${one.handle}/preview`));
       check(`${label}: the text under the picture still has the full name, and the running app makes the picture`, tags.get("og:title") === `${one.displayName} (YouTube @${one.account})` && tags.get("og:description") === `Book a video call with ${one.displayName}. $20.00 per 15 minutes.` && picture.ok, { title: tags.get("og:title"), picture: picture.seen });
     }
 
@@ -391,7 +391,7 @@ async function main() {
     // The whole title: nothing stands after it, not the site's name either.
     const norasTitle = `Talk with ${norasName} one-on-one`;
     const norasStart = `Book a private one-on-one video call with ${norasName} on ${APP_NAME}. $40.00 for 30 minutes. I teach beginners`;
-    const norasAddress = `${PUBLIC}/h/${nora.handle}`;
+    const norasAddress = `${PUBLIC}/@${nora.handle}`;
     for (const [reader, agent] of Object.entries({ ...FINDERS, "a browser": BROWSER })) {
       const reply = await page(nora.handle, { agent });
       const head = headOf(reply.text);
@@ -457,8 +457,8 @@ async function main() {
       if (reply.status !== 200) check("the list answers", false, `${reply.status} ${reply.text.slice(0, 120)}`);
       return { reply, addresses: [...reply.text.matchAll(/<loc>([^<]*)<\/loc>/g)].map((one) => unescape(one[1])) };
     };
-    const isHostPage = (address: string) => address.startsWith(`${PUBLIC}/h/`) && /^[^/?#]+$/.test(address.slice(`${PUBLIC}/h/`.length));
-    const ours = (addresses: string[]) => addresses.filter((address) => address.startsWith(`${PUBLIC}/h/lp${RUN}`));
+    const isHostPage = (address: string) => address.startsWith(`${PUBLIC}/@`) && /^[^/?#]+$/.test(address.slice(`${PUBLIC}/@`.length));
+    const ours = (addresses: string[]) => addresses.filter((address) => address.startsWith(`${PUBLIC}/@lp${RUN}`));
     const list = await listed();
     // The framework sends its own line for such a file: "public, max-age=0, must-revalidate". A copy may be stored, and must be asked for anew before every use.
     check("the list answers as XML, and no copy of it may be used without asking again", list.reply.status === 200 && /xml/.test(list.reply.type) && (/no-store/.test(list.reply.cache) || (/max-age=0/.test(list.reply.cache) && /must-revalidate/.test(list.reply.cache) && !/s-maxage|stale-/.test(list.reply.cache))), { status: list.reply.status, type: list.reply.type, cache: list.reply.cache });
@@ -470,11 +470,11 @@ async function main() {
       check(`the old address ${old} leads on to ${now}, for good`, answer.status === 308 && to !== null && new URL(to, BASE).origin === new URL(BASE).origin && new URL(to, BASE).pathname === now, { status: answer.status, to });
       check(`${now} answers`, (await send(now)).status === 200);
     }
-    check("it names Maya and Nora, by their pages' main addresses", list.addresses.includes(`${PUBLIC}/h/${maya.handle}`) && list.addresses.includes(norasAddress), ours(list.addresses));
+    check("it names Maya and Nora, by their pages' main addresses", list.addresses.includes(`${PUBLIC}/@${maya.handle}`) && list.addresses.includes(norasAddress), ours(list.addresses));
     // Said once more here, apart from the app's own rule: approved, not hidden, the account neither closed nor paused.
     const open = await db.select({ handle: schema.hostProfiles.handle }).from(schema.hostProfiles).innerJoin(schema.user, eq(schema.user.id, schema.hostProfiles.userId)).where(and(like(schema.hostProfiles.handle, `lp${RUN}%`), eq(schema.hostProfiles.status, "approved"), eq(schema.hostProfiles.hidden, false), isNull(schema.user.closedAt), isNull(schema.user.pausedAt)));
-    check("of this run's hosts it names every one whose page is open to all, and no other", open.length >= 2 && JSON.stringify(ours(list.addresses).sort()) === JSON.stringify(open.map((one) => `${PUBLIC}/h/${one.handle}`).sort()), { listed: ours(list.addresses), open: open.map((one) => one.handle) });
-    const mustNot = cannot.flatMap(([kind, one]) => (one ? [[kind, `${PUBLIC}/h/${one.handle}`]] : []));
+    check("of this run's hosts it names every one whose page is open to all, and no other", open.length >= 2 && JSON.stringify(ours(list.addresses).sort()) === JSON.stringify(open.map((one) => `${PUBLIC}/@${one.handle}`).sort()), { listed: ours(list.addresses), open: open.map((one) => one.handle) });
+    const mustNot = cannot.flatMap(([kind, one]) => (one ? [[kind, `${PUBLIC}/@${one.handle}`]] : []));
     check("and none of the five whose page cannot be shown: the hidden one, the two not approved, the suspended one, the closed account", mustNot.length === 5 && mustNot.every(([, address]) => !list.addresses.includes(address)), mustNot.filter(([, address]) => list.addresses.includes(address)));
     check("every address in it is the home page, \"Become a host\" or a host's page, and none is named twice", list.addresses.every((address, at) => at < 2 || isHostPage(address)) && new Set(list.addresses).size === list.addresses.length, list.addresses.filter((address, at) => at >= 2 && !isHostPage(address)).slice(0, 5));
     check("it gives no dates and no ranks: we hold none that would be true", !/<lastmod>|<priority>|<changefreq>/.test(list.reply.text));
@@ -484,11 +484,11 @@ async function main() {
     await db.delete(schema.blocks).where(eq(schema.blocks.blockerId, maya.id));
     await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, nora.id));
     const afterHiding = (await listed()).addresses;
-    check("Nora hides her page: she is gone from the very next list, and Maya is still in it", !afterHiding.includes(norasAddress) && afterHiding.includes(`${PUBLIC}/h/${maya.handle}`), ours(afterHiding));
+    check("Nora hides her page: she is gone from the very next list, and Maya is still in it", !afterHiding.includes(norasAddress) && afterHiding.includes(`${PUBLIC}/@${maya.handle}`), ours(afterHiding));
     await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, nora.id));
     await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, nora.id));
     const whilePaused = (await listed()).addresses;
-    check("her account is paused: not in the list either, and Maya still is (rule 3)", !whilePaused.includes(norasAddress) && whilePaused.includes(`${PUBLIC}/h/${maya.handle}`), ours(whilePaused));
+    check("her account is paused: not in the list either, and Maya still is (rule 3)", !whilePaused.includes(norasAddress) && whilePaused.includes(`${PUBLIC}/@${maya.handle}`), ours(whilePaused));
     await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, nora.id));
     check("afterwards she is back", ours((await listed()).addresses).includes(norasAddress));
     // The same people our own search finds, for someone who is not signed in.

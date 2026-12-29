@@ -844,7 +844,7 @@ async function main() {
     await copyLink();
     await until(async () => (await inPage<number>("window.__copied.length")) === 1);
     const copied = JSON.parse(await inPage<string>("JSON.stringify(window.__copied)")) as string[];
-    check('a press on it and on "Copy link" copies her page\'s full address', copied.length === 1 && new RegExp(`^https?://[^/]+/h/hb${RUN}maria$`).test(copied[0]), JSON.stringify(copied));
+    check('a press on it and on "Copy link" copies her page\'s full address', copied.length === 1 && new RegExp(`^https?://[^/]+/@hb${RUN}maria$`).test(copied[0]), JSON.stringify(copied));
     // Her calls are back: the checks further down count them.
     if (setAside.length > 0) await db.update(schema.calls).set({ cancelledAt: null }).where(inArray(schema.calls.id, setAside.map((call) => call.id)));
 
