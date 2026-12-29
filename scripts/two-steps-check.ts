@@ -278,8 +278,9 @@ async function main() {
     // "My page is ready to share": the last screen of step 2, between her accounts and step 3.
     const liveScreen = await send("/start?at=live", { jar: maya.jar });
     const liveSaid = words(liveScreen.text);
-    // Where her page is: at the public address the app was started with, which is the app's own address on a test computer.
-    const livePage = `${(process.env.PUBLIC_APP_URL || BASE).replace(/\/$/, "")}/@${handle}`;
+    // Where her page is: at the site's public address, by the app's own rule (`siteAddress` in src/lib/profiles/host-page.ts,
+    // which a script cannot read in: it is for the server only). So this script is run with the app's own addresses.
+    const livePage = `${(process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "")}/@${handle}`;
     check(
       "with her page live, \"My page is ready to share\" shows its address as the link to her page (in a new tab), with no button \"Look at my page\", \"Share my link\" and \"Continue\" to step 3, with a way back to her accounts (to her hours where no network's sign-in is switched on)",
       liveScreen.status === 200 &&

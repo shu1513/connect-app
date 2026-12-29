@@ -27381,3 +27381,6 @@ and then". He asked what Astra and I think, and said "Yes, build them" to what w
   checks, both taken. `two-steps-check` accepted any address that ended in her handle: it compares her whole
   address now, shown without "http://" and linked with it. And the test's "not sticky" line looked only behind
   the mark, where no class stands: the test pins the whole box instead.
+- **CodeRabbit** (pull request 766), one small point, taken: the steps check worked her expected address out from
+  `PUBLIC_APP_URL` or the address it was run against, while the app falls back on `BETTER_AUTH_URL` and then on
+  port 3000. The check follows the app's own rule now.
