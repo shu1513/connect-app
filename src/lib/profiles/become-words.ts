@@ -18,9 +18,11 @@ import { ENGLISH, type Language } from "@/lib/home/languages";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { percentIn } from "@/lib/home/percent";
 import { say } from "@/lib/home/say";
+import { countryNameSaid } from "@/lib/home/country-names";
 import { CONNECT_PART_BPS } from "@/lib/payments/fee-parts";
+import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { DEFAULT_FEE_TERMS, MIN_PRICE_PER_15_CENTS, PAYOUT_FEE_CENTS } from "@/lib/payments/pricing";
-import { countryNamesIn, HOME_COUNTRY, type HostCountry } from "./countries";
+import { countryNamesIn, HOME_COUNTRY, hostCountryName, inSentence, type HostCountry } from "./countries";
 
 /**
  * The page's address (the founder, 28 December 2026: "/creators"; he no longer wants the word "host" in it). It was
@@ -107,12 +109,26 @@ export const BECOME = {
       // The founder's (26 December 2026): each of the two fees with its own rate and no total, and what collecting costs named as Stripe's fee.
       // Since 28 December 2026 what collecting costs is said with the sentence of her fee list (`collection` in fee-terms.ts), also his: Stripe charges
       // for each payment to a bank, not for each collection, so it is no longer called a fee Stripe "has" each time she collects.
-      // `{hostingPercent}`: Connect's own part of the fee. `{stripePercent}` and `{cents}`: the rest of it, for a host and a card from the United States. `{payoutCents}`: what collecting costs.
-      a: "Joining is free and there is no monthly fee. {app}'s fee for hosting is {hostingPercent}% of each payment. Stripe, the payment company, has a payment processing fee of {stripePercent}% plus {cents, plural, one {# cent} other {# cents}} for a host and a card in the United States. In addition, a {payoutCents}¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
+      // `{hostingPercent}`: Connect's own part of the fee. `{stripePercent}` and `{cents}`: the rest of it, for a host and a card from `{country}`. `{payoutCents}`: what collecting costs.
+      // `{country}` (the founder, 28 December 2026: the fees of where the reader is, the United States when that is not known): the country as it stands
+      // inside a sentence, "the United States", "Germany". For the United States the answer reads as it did before the blank.
+      a: "Joining is free and there is no monthly fee. {app}'s fee for hosting is {hostingPercent}% of each payment. Stripe, the payment company, has a payment processing fee of {stripePercent}% plus {cents, plural, one {# cent} other {# cents}} for a host and a card in {country}. In addition, a {payoutCents}¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
+      /** The same where Stripe's fee has no fixed amount (Japan): "… a payment processing fee of 5.6% for a host and a card in Japan." */
+      aNoCents: "Joining is free and there is no monthly fee. {app}'s fee for hosting is {hostingPercent}% of each payment. Stripe, the payment company, has a payment processing fee of {stripePercent}% for a host and a card in {country}. In addition, a {payoutCents}¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
     },
     {
       q: "When do I get the money?",
       a: "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet, asks for a refund, or his bank disputes the payment. In some countries Stripe itself makes new money available only after some days. You can collect whenever money is ready. Then Stripe pays your bank on its own schedule; for a host in the United States a first payout typically takes 7 to 14 days.",
+      /**
+       * The same for a reader in another country (the founder, 28 December 2026), by how a host there is paid. Neither says "in some countries":
+       * the reader's own is named. What each says of Stripe is what her Hosting page says after she collects (src/lib/payments/earnings-box-words.ts).
+       * `aAbroad`: paid through the site's own account, in US dollars (plans/27). No days are named: Stripe's 7 to 14 were only ever said for the United States.
+       */
+      aAbroad:
+        "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet, asks for a refund, or his bank disputes the payment. You can collect whenever money is ready. Then Stripe pays your bank on its own schedule; for a host in {country} it first turns your earnings from US dollars into your own money.",
+      /** `aOwnAccount`: one of the six countries where the card is charged in her own name (plans/78): there Stripe itself makes new money wait some days. */
+      aOwnAccount:
+        "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet, asks for a refund, or his bank disputes the payment. For a host in {country}, Stripe itself makes new money available only after some days. You can collect whenever money is ready. Then Stripe pays your bank in your own money; a payment usually arrives within a few working days, and your first one can take longer.",
     },
     {
       q: "Who can book me?",
@@ -212,19 +228,62 @@ export function afterSaid(words: BecomeWords, viewer: BecomeViewer, on: Networks
   return viewer === "member" ? say(words.afterMember, { networks: networksInside(words, on, words.afterMember, BECOME.afterMember, language) }, language) : null;
 }
 
-/** The five questions with their answers, each amount and rate taken from the terms the code charges by. */
-export function becomeAnswers(words: BecomeWords, language: string): { q: string; a: string }[] {
+/** A country's name for the inside of `sentence`: as English says it there ("the United States"), or in the reader's language once the sentence is translated. */
+function countryInside(code: string, sentence: string, english: string, language: string): string {
+  const inside = sentenceLanguage(sentence, english, language as Language);
+  return inside === ENGLISH ? inSentence(hostCountryName(code)) : countryNameSaid(code, hostCountryName(code), inside);
+}
+
+/**
+ * The two answers that are not the same everywhere, for a host in one country (the founder, 28 December 2026: "show
+ * what the fee structure is based on where the user is viewing it"): what it costs and when the money comes.
+ *
+ * The cost is Stripe's fee for a card from that same country, as the code charges it. In a country that is paid
+ * through the site's own account every card from outside the United States costs more, so a host in Germany with a
+ * card from Germany reads 4.4% (2.9% and the 1.5% for such a card); in one of the six countries of plans/78 it is
+ * that country's own rate. For the United States both answers read as they always did.
+ */
+export function becomeCountryAnswers(words: BecomeWords, language: string, country: string = HOME_COUNTRY): { cost: string; money: string } {
+  const [cost, money] = words.answers;
+  const [costEnglish, moneyEnglish] = BECOME.answers;
+  const own = feeWordsViewFor(country);
+  const terms = own?.terms ?? DEFAULT_FEE_TERMS;
+  // Stripe's part for a card from her own country: with the extra for a card from elsewhere, where "home" is another country than hers.
+  const stripeBps = terms.percentBps - CONNECT_PART_BPS + ((own?.homeCode ?? HOME_COUNTRY) === country ? 0 : terms.foreignCardBps);
+  const costSentence = terms.fixedCents > 0 ? cost.a : cost.aNoCents;
+  const costSaid = say(
+    costSentence,
+    {
+      app: APP_NAME,
+      hostingPercent: percentIn(CONNECT_PART_BPS, language),
+      stripePercent: percentIn(stripeBps, language),
+      cents: terms.fixedCents,
+      payoutCents: PAYOUT_FEE_CENTS,
+      country: countryInside(country, costSentence, terms.fixedCents > 0 ? costEnglish.a : costEnglish.aNoCents, language),
+    },
+    language,
+  );
+  if (country === HOME_COUNTRY) return { cost: costSaid, money: money.a };
+  const [moneySentence, english] = own ? [money.aOwnAccount, moneyEnglish.aOwnAccount] : [money.aAbroad, moneyEnglish.aAbroad];
+  return { cost: costSaid, money: say(moneySentence, { country: countryInside(country, moneySentence, english, language) }, language) };
+}
+
+/** Those two answers for each of these countries, by its two letters: what the page hands the browser, which knows where the reader is. */
+export function becomeAnswersByCountry(words: BecomeWords, language: string, countries: readonly HostCountry[]): { cost: Record<string, string>; money: Record<string, string> } {
+  const said = countries.map((country) => [country.code, becomeCountryAnswers(words, language, country.code)] as const);
+  return { cost: Object.fromEntries(said.map(([code, one]) => [code, one.cost])), money: Object.fromEntries(said.map(([code, one]) => [code, one.money])) };
+}
+
+/**
+ * The five questions with their answers, each amount and rate taken from the terms the code charges by. `country`:
+ * where the host lives, for the two answers that follow it (`by` names which); the United States when it is not said.
+ */
+export function becomeAnswers(words: BecomeWords, language: string, country: string = HOME_COUNTRY): { q: string; a: string; by?: "cost" | "money" }[] {
   const [cost, money, who, badly, price] = words.answers;
-  const rates = {
-    app: APP_NAME,
-    hostingPercent: percentIn(CONNECT_PART_BPS, language),
-    stripePercent: percentIn(DEFAULT_FEE_TERMS.percentBps - CONNECT_PART_BPS, language),
-    cents: DEFAULT_FEE_TERMS.fixedCents,
-    payoutCents: PAYOUT_FEE_CENTS,
-  };
+  const there = becomeCountryAnswers(words, language, country);
   return [
-    { q: cost.q, a: say(cost.a, rates, language) },
-    { q: money.q, a: money.a },
+    { q: cost.q, a: there.cost, by: "cost" },
+    { q: money.q, a: there.money, by: "money" },
     { q: who.q, a: say(who.a, { app: APP_NAME }, language) },
     { q: badly.q, a: badly.a },
     { q: price.q, a: say(price.a, { price: moneyText(MIN_PRICE_PER_15_CENTS) }, language) },
@@ -236,14 +295,16 @@ export function becomeAnswers(words: BecomeWords, language: string): { q: string
  * 2026), then the others in the order of their names. In English that is the order they were given in; in another
  * language they are put in the order of their names there.
  *
- * `list`: two names in a row, as a host's card says it (the area "host-card").
+ * `list`: two names in a row, as a host's card says it (the area "host-card"). `first`: the reader's own country,
+ * which then stands before all the others, the United States too (the founder, 28 December 2026): she finds hers at once.
  */
-export function countriesLine(words: BecomeWords, list: typeof HOST_CARD_WORDS.list, countries: readonly HostCountry[], language: Language): string {
+export function countriesLine(words: BecomeWords, list: typeof HOST_CARD_WORDS.list, countries: readonly HostCountry[], language: Language, first: string = HOME_COUNTRY): string {
   const named = countryNamesIn(countries, language);
+  const own = named.filter((country) => country.code === first && first !== HOME_COUNTRY);
   const home = named.filter((country) => country.code === HOME_COUNTRY);
-  const others = named.filter((country) => country.code !== HOME_COUNTRY);
+  const others = named.filter((country) => country.code !== HOME_COUNTRY && country.code !== first);
   if (language !== ENGLISH) others.sort((a, b) => a.name.localeCompare(b.name, language));
-  const names = [...home, ...others].map((country) => country.name);
+  const names = [...own, ...home, ...others].map((country) => country.name);
   const row = names.slice(1).reduce((before, next) => say(list, { before, next }, language), names[0] ?? "");
   return say(words.countries, { countries: row }, language);
 }

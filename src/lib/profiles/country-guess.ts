@@ -14,7 +14,7 @@
  * No database and no network of its own. A wrong guess is hers to correct on the form, and after applying she
  * can change a wrong country herself (country-change.ts).
  */
-import { isHostCountry } from "./countries";
+import { HOME_COUNTRY, isHostCountry } from "./countries";
 
 /** Zones whose whole group is one country. */
 const GROUPS: readonly (readonly [string, string])[] = [
@@ -95,4 +95,19 @@ export function guessHostCountry(input: { timeZone: string | null; network: stri
   const fromZone = countryOfZone(input.timeZone);
   if (fromZone && isHostCountry(fromZone, input.sixOpen)) return fromZone;
   return input.network && isHostCountry(input.network, input.sixOpen) ? input.network : null;
+}
+
+/**
+ * Whose country a sentence that follows the reader's country is shown for (the page for creators, plans/187), or
+ * null for the United States' own, which is also what is shown when nothing is known.
+ *
+ * `device`: the country of the time zone of the reader's own device, when it names one. `guess`: the server's
+ * guess, from a saved time zone or the network. `has`: whether there is a sentence for a country. The device is
+ * believed first: a device in the United States shows the United States, whatever was saved before. The guess
+ * counts only when the device names no country there is a sentence for.
+ */
+export function shownCountry(input: { device: string | null; guess: string | null; has: (country: string) => boolean }): string | null {
+  if (input.device === HOME_COUNTRY) return null;
+  if (input.device && input.has(input.device)) return input.device;
+  return input.guess && input.guess !== HOME_COUNTRY && input.has(input.guess) ? input.guess : null;
 }

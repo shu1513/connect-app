@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hostCountries } from "./countries";
-import { countryOfZone, guessHostCountry, networkCountry } from "./country-guess";
+import { countryOfZone, guessHostCountry, networkCountry, shownCountry } from "./country-guess";
 
 const headers = (values: Record<string, string>) => ({ get: (name: string) => values[name] ?? null });
 
@@ -52,5 +52,33 @@ describe("the country shown first on the host form", () => {
     expect(networkCountry(headers({ "cf-ipcountry": "T1" }))).toBeNull();
     expect(networkCountry(headers({ "x-country": "CA" }))).toBeNull();
     expect(networkCountry(headers({}))).toBeNull();
+  });
+});
+
+describe("whose country a sentence that follows the reader's country is shown for (plans/187)", () => {
+  const has = (country: string) => ["DE", "FR", "AU"].includes(country);
+  const shown = (device: string | null, guess: string | null) => shownCountry({ device, guess, has });
+
+  it("the device's country, when there is a sentence for it", () => {
+    expect(shown("DE", null)).toBe("DE");
+    expect(shown("DE", "FR")).toBe("DE");
+    expect(shown("AU", "US")).toBe("AU");
+  });
+
+  it("a device in the United States shows the United States, whatever was saved before", () => {
+    expect(shown("US", "FR")).toBeNull();
+    expect(shown("US", null)).toBeNull();
+  });
+
+  it("the server's guess only when the device names no country there is a sentence for", () => {
+    expect(shown(null, "FR")).toBe("FR");
+    // (Japan while the six are closed: on no list, so the guess is asked.)
+    expect(shown("JP", "FR")).toBe("FR");
+    expect(shown(null, "US")).toBeNull();
+    expect(shown(null, "JP")).toBeNull();
+  });
+
+  it("nothing known: the United States", () => {
+    expect(shown(null, null)).toBeNull();
   });
 });
