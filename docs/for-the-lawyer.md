@@ -9048,19 +9048,24 @@ A host in the United States, or in a country the plan has not reached, has her p
 founder's switch is "off" or "on for everyone"; it is off, so today every price is in US dollars. No host has
 signed up yet: the app is still in development.
 
-1. **The Host Agreement still describes a choice.** Section 21.8b of the draft of 28 December 2026, which is
-   online, says: "We may let you set your prices in the currency of your own country in place of US dollars
-   … and only where we have switched this on for you; we are not obliged to offer it. You have the choice
-   only while nothing that carries an amount stands with you on Connect … and you cannot choose while a change
-   of country is under way. Everything you sell follows that one choice". There is no choice any more. The
-   section was not reworded in this change, because a draft that was online gets a new version, and the
-   section applies to nobody while the switch is off. It has to be reworded before the founder switches it
-   on. A proposal: "Your prices are in the currency of your own country where we have opened it for that
-   country, and in US dollars otherwise. Today that currency can only be the Australian dollar, for a host
-   who applies from Australia after we opened it; we are not obliged to open it. You cannot choose the
-   currency of your prices, and it stays as it is unless you change your country (below). Everything you
-   sell is in that one currency". Is that right, and does "we are not obliged to offer it" in today's words
-   cover the time until then?
+1. **The Host Agreement's section 21.8b has new words** (the founder, 28 December 2026: "Reword it now";
+   a new draft of 29 December 2026, because the draft of 28 December was online; only this paragraph
+   differs). Before, it said: "We may let you set your prices in the currency of your own country … You have
+   the choice only while nothing that carries an amount stands with you on Connect … Everything you sell
+   follows that one choice". Now: "Your prices are in US dollars, unless they are in the currency of your own
+   country. They are in the currency of your own country where we had opened that currency for your country
+   when you made your host profile. Today that currency can only be the Australian dollar, for a host in
+   Australia; we are not obliged to open it, and we may close it again for hosts who start later. You do not
+   choose the currency of your prices, and you cannot change it: it stays as it is, unless you change your
+   country (below). The form shows you the currency before you set your first price. Everything you sell is
+   in that one currency". The words are the builder's, not the founder's. Are they right? In particular: (a)
+   "where we had opened that currency for your country when you made your host profile" ties the currency to
+   one moment; is that clear enough for a host who made her profile a day before we opened it and stays in US
+   dollars? (b) "we may close it again for hosts who start later": a host whose prices are already in
+   Australian dollars keeps them (the app does that); should the section say so in as many words? (c) The
+   Payment Terms, section 1.3a, still say "We may let a host set their prices in the currency of the host's
+   own country". They were left as they are, because they promise a customer nothing about a host's choice.
+   Should they follow?
 2. Does any rule require that a host can choose the currency she sells in, or can keep US dollars? An
    Australian creator whose fans are mostly in the United States can no longer list her calls in US dollars.
    (Astra, the second reviewer, raised this as a business point when the founder had it asked.)

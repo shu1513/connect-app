@@ -27238,3 +27238,22 @@ part 4 of plans/182-a-hosts-own-currency.md and the switch of its part 14.
   the hosts named below": it says "on for everyone" now, and names the new words for section 21.8b first.
   Tried for real after these: the three on the real screen in a hidden Chrome, with the switch on.
 - For the lawyer: docs/for-the-lawyer.md, section 137.
+
+## The Host Agreement no longer speaks of a choice of currency (29 December 2026 by the version's day)
+
+The change before this one took the "A$ | US$" bar away, and left section 21.8b of the Host Agreement saying "You
+have the choice only while…". The founder: "Reword it now".
+
+- **A new draft, of 29 December 2026** (`src/legal/documents/host-agreement/2026-12-29.ts`,
+  `NO_CURRENCY_CHOICE_HOST_AGREEMENT` in `src/legal/versions.ts`): the draft of 28 December was online, so it was
+  not edited. Only the first paragraph of section 21.8b differs: her prices are in the currency of her own
+  country where it was open for her country when she made her host profile, in US dollars otherwise; "You do
+  not choose the currency of your prices, and you cannot change it", unless she changes her country.
+- **A draft follows a draft**: nothing was in force, nobody is emailed. A host accepts it by the form's button,
+  as before. There is no host yet.
+- **Not changed**: the Payment Terms (section 1.3a, "We may let a host set their prices in the currency of the
+  host's own country"): they promise a customer nothing about a host's choice.
+- **The words are the builder's**, for the lawyer: docs/for-the-lawyer.md, section 137, question 1.
+- **Tests**: `src/legal/registry.test.ts` (the new version is the newest; its words; nothing else differs from
+  the version before; no clause number twice). `scripts/own-currency-check.ts`, part g, reads the page of the
+  version of 29 December and the earlier one under its own address.

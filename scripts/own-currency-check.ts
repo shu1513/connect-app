@@ -1035,23 +1035,25 @@ async function main() {
 
           // g. The two agreements, as the running website shows them to anyone: the new sections, and the version
           // before each still under its own address, the way an older version is reached ("?version=").
-          for (const [name, section, heading] of [
-            ["payment-terms", "1.3a", "A price in the host's own currency"],
-            ["host-agreement", "21.8b", "Where your prices are in your own currency"],
+          // (The Host Agreement's newest is of 29 December: section 21.8b no longer speaks of a choice of currency.)
+          // `fresh`: words only the newest version has (the version before the Host Agreement's has the section too, with the choice in it).
+          for (const [name, section, heading, newest, fresh] of [
+            ["payment-terms", "1.3a", "A price in the host's own currency", "2026-12-28", "A price in the host's own currency"],
+            ["host-agreement", "21.8b", "Where your prices are in your own currency", "2026-12-29", "You do not choose the currency of your prices"],
           ] as const) {
             const versions = versionsOf(name);
             const current = currentVersion(name, new Date());
             const earlier = versions[versions.indexOf(current) - 1];
             const page = await pageFor(null, documents[name].path);
             check(
-              `g. /${name} shows its version of 2026-12-28 with section ${section}, "${heading}"`,
-              current.version === "2026-12-28" && page.status === 200 && page.text.includes('data-legal-version="2026-12-28"') && page.said.includes(section) && page.said.includes(heading),
-              { version: current.version, status: page.status, section: page.said.includes(section), heading: page.said.includes(heading) },
+              `g. /${name} shows its version of ${newest} with section ${section}, "${heading}"`,
+              current.version === newest && page.status === 200 && page.text.includes(`data-legal-version="${newest}"`) && page.said.includes(section) && page.said.includes(heading) && page.said.includes(fresh),
+              { version: current.version, status: page.status, section: page.said.includes(section), heading: page.said.includes(heading), fresh: page.said.includes(fresh) },
             );
             const older = earlier ? await pageFor(null, versionHref(name, earlier.version)) : null;
             check(
-              `the version before it (${earlier?.version}) is still there under the address the page links to: marked as an earlier version, and without that section`,
-              Boolean(earlier && older && page.text.includes(`href="${versionHref(name, earlier.version).replace(/&/g, "&amp;")}"`) && older.status === 200 && older.text.includes(`data-legal-version="${earlier.version}"`) && older.said.includes("This is an earlier version.") && !older.said.includes(heading)),
+              `the version before it (${earlier?.version}) is still there under the address the page links to: marked as an earlier version, and without the new words`,
+              Boolean(earlier && older && page.text.includes(`href="${versionHref(name, earlier.version).replace(/&/g, "&amp;")}"`) && older.status === 200 && older.text.includes(`data-legal-version="${earlier.version}"`) && older.said.includes("This is an earlier version.") && !older.said.includes(fresh)),
               { status: older?.status, linked: earlier ? page.text.includes(`href="${versionHref(name, earlier.version)}"`) : false, earlier: older?.said.includes("This is an earlier version.") },
             );
           }

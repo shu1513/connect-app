@@ -71,10 +71,11 @@ describe("the list of legal documents", () => {
   // part 1, the Service decides the money of a call reported as taken by someone else: sections 7.4 and 8.3; the
   // one of 26 December, plans/181, part 2, no box is ticked for the agreement: section 1.3; the one of 28 December,
   // plans/182, part 14, a host's own currency: sections 6.1, 6.3, 7.2, 7.5, 10.5, 10.8 and 21, where 21.8b gives the
-  // payout fee for earnings in another currency than US dollars.)
+  // payout fee for earnings in another currency than US dollars; the one of 29 December, no choice of that
+  // currency: the first paragraph of section 21.8b.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the payout fee", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-28");
+    expect(newest.version).toBe("2026-12-29");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the payout fee of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -814,10 +815,12 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
   const flat = (name: keyof typeof BEFORE, version = "2026-12-28") => textOf(name, version)!.replace(/\s+/g, " ");
   const aud = (cents: number) => moneyText(cents, "aud");
 
-  it("both are the newest, drafts added and in effect that day, and say what changed", () => {
+  it("both are drafts added and in effect that day, and say what changed (the Payment Terms' is still the newest)", () => {
+    expect(versionsOf("payment-terms").at(-1)!.version).toBe("2026-12-28");
     for (const name of ["payment-terms", "host-agreement"] as const) {
-      expect(versionsOf(name).at(-1), name).toMatchObject({ version: "2026-12-28", effectiveFrom: "2026-12-28", addedOn: "2026-12-28", draft: true });
-      expect(versionsOf(name).at(-1)!.summary, name).toMatch(/the Australian dollar, for a host in Australia/);
+      const one = versionsOf(name).find((version) => version.version === "2026-12-28");
+      expect(one, name).toMatchObject({ version: "2026-12-28", effectiveFrom: "2026-12-28", addedOn: "2026-12-28", draft: true });
+      expect(one!.summary, name).toMatch(/the Australian dollar, for a host in Australia/);
     }
   });
 
@@ -927,7 +930,7 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
     expect(flat("host-agreement")).toContain("You can collect whenever more than 25 cents is ready. Each collection carries the payout fee (section 6.4).");
     expect(flat("host-agreement")).not.toContain("once in any 24 hours");
     expect(flat("host-agreement", BEFORE["host-agreement"])).toContain("You can collect once in any 24 hours, when more than 25 cents is ready.");
-    expect(versionsOf("host-agreement").at(-1)!.summary).toContain("Section 7.1: you can collect whenever more than 25 cents is ready");
+    expect(versionsOf("host-agreement").find((one) => one.version === "2026-12-28")!.summary).toContain("Section 7.1: you can collect whenever more than 25 cents is ready");
   });
 
   it("nothing else changed: each differs from the version before in the lines of this change only", () => {
@@ -946,5 +949,44 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
       const numbers = [...textOf(name, "2026-12-28")!.matchAll(/^(?:\*\*)?(\d+a?\.\d+[a-z]?) \*\*/gm)].map((found) => found[1]);
       expect(numbers.filter((one, i) => numbers.indexOf(one) !== i), name).toEqual([]);
     }
+  });
+});
+
+// The founder, 28 December 2026: "do native currency only", "No switch at all". A host is never asked which currency
+// her prices are in and cannot change it (plans/182-a-hosts-own-currency.md, "No choice of a currency"). The draft
+// of 28 December said "You have the choice only while…" and was online, so the new words are a new version.
+describe("the Host Agreement of 29 December 2026: a host does not choose the currency of her prices", () => {
+  const flat = (version: string) => textOf("host-agreement", version)!.replace(/\s+/g, " ");
+
+  it("is the newest, a draft added and in effect that day, and says what changed", () => {
+    const newest = versionsOf("host-agreement").at(-1)!;
+    expect(newest).toMatchObject({ version: "2026-12-29", effectiveFrom: "2026-12-29", addedOn: "2026-12-29", draft: true });
+    expect(newest.summary).toContain("Section 21.8b: you do not choose the currency of your prices.");
+    // The Payment Terms needed no new words: they never promised a host a choice.
+    expect(versionsOf("payment-terms").at(-1)!.version).toBe("2026-12-28");
+  });
+
+  it("section 21.8b: her country's currency where it was open when she made her profile, US dollars otherwise, and no way to change it", () => {
+    const now = flat("2026-12-29");
+    expect(now).toContain("21.8b **Where your prices are in your own currency.** Your prices are in US dollars, unless they are in the currency of your own country.");
+    expect(now).toContain("They are in the currency of your own country where we had opened that currency for your country when you made your host profile.");
+    expect(now).toContain("Today that currency can only be the Australian dollar, for a host in Australia; we are not obliged to open it, and we may close it again for hosts who start later.");
+    expect(now).toContain("You do not choose the currency of your prices, and you cannot change it: it stays as it is, unless you change your country (below).");
+    expect(now).toContain("Everything you sell is in that one currency: a call booked for a later time, a call now, time added during a call, your member price, and a tip.");
+    // Nothing promises a choice any more.
+    for (const gone of ["We may let you set your prices", "You have the choice", "you cannot choose while", "that one choice", "switched this on for you"]) expect(now, gone).not.toContain(gone);
+    // The draft before keeps its words: a shown version is never edited.
+    expect(flat("2026-12-28")).toContain("You have the choice only while nothing that carries an amount stands with you on Connect");
+  });
+
+  it("nothing else changed: only the lines of that paragraph differ from the version before, and no clause number stands twice", () => {
+    const [old, now] = [textOf("host-agreement", "2026-12-28")!.split("\n"), textOf("host-agreement", "2026-12-29")!.split("\n")];
+    const [gone, added] = [old.filter((line) => !now.includes(line)), now.filter((line) => !old.includes(line))];
+    expect([gone.length, added.length]).toEqual([12, 11]);
+    expect(old.indexOf(gone[0])).toBe(now.indexOf(added[0]));
+    expect(gone[0]).toMatch(/^21\.8b \*\*Where your prices are in your own currency\.\*\*/);
+    expect(now.slice(now.indexOf(added[0]) + added.length)).toEqual(old.slice(old.indexOf(gone[0]) + gone.length));
+    const numbers = [...textOf("host-agreement", "2026-12-29")!.matchAll(/^(?:\*\*)?(\d+a?\.\d+[a-z]?) \*\*/gm)].map((found) => found[1]);
+    expect(numbers.filter((one, i) => numbers.indexOf(one) !== i)).toEqual([]);
   });
 });
