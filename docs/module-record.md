@@ -27311,13 +27311,41 @@ at the moment" (while he could book her with member time just above). Asked whic
   part 12 (its header says so now), and its `--demo` was refused by "you can invite people you have already had
   a call with", because it wrote a call without the request it came from.
 
+## A host's own currency is on from the start (28 December 2026)
+
+The founder: ""own currency" setting is the newest change we made right? it shouldn't be off, it should be on by
+default", then "yes" to making it so in the code and on the live site.
+
+- **Where it starts.** `site_switches.own_currency` is born "everyone" (`src/db/schema.ts`; database change 0169
+  sets the column's start and opens a row that was saved before, because such a row held "off" only as the
+  column's start: nobody had closed it on purpose). `switches()` reads no row as open
+  (`src/lib/safety/switches.ts`). "Off" on the founder's settings page still closes it, for new hosts only.
+- **What that brings.** Someone who applies from Australia has her price in Australian dollars, by itself. The
+  rough "about" figure (part 13) is shown, since it hangs on the same switch. The phone apps needed no change:
+  they are told the currency by the server.
+- **Not waited for** (the founder's decision; noted for before launch in plan 182 and in docs/for-the-lawyer.md,
+  section 138): Stripe's written answers, the lawyer, the apps 1.2.0 in the stores.
+- **Checks.** `scripts/own-currency-check.ts`, new part 2b: with no row the switch reads open and Australia gives
+  Australian dollars; a row just born holds "everyone".
+- **Astra's check (gpt-6.3-astra, medium): one point, taken.** Part 2b accepted any error once it had read its
+  values; it now accepts only the taking back it asked for. (By the error's name, not by its class as Astra
+  proposed: the script runner loads the database library twice, so the class a script imports is not the one
+  that is thrown. The run after the fix showed it: the script stopped at part 2b.) Astra found the database change, the snapshot, the
+  schema and the reading of a missing row in agreement, and nothing broken for a US host or for a host in
+  Australia with a US-dollar price.
+- **CodeRabbit was at its review limit** (pull request 763), so the builder read the whole change line by line
+  instead: the column's start, the database change with its one UPDATE, the journal, the snapshot (it differs from
+  the one before in this one default only), the reading of a missing row, and the comments. Nothing found.
+- **Found on the way, not from this change:** `scripts/six-countries-sign-up-check.ts` no longer starts
+  ("createContext is not a function": something it imports now needs the browser's side of React).
+
 ## A host's page can be "Unlisted" (plan 188, 28 December 2026)
 
 The founder: "should we add the unlisted status also for the hosts? so only people with the link of the host's
 url can see the host? the host is not searchable via the search", then "yes they can follow, call it
 "unlisted"". The plan, with what is his and what is mine: plans/188-unlisted-page.md.
 
-- **The rule**: a new field `host_profiles.unlisted` (migration 0169), which only says something while `hidden`
+- **The rule**: a new field `host_profiles.unlisted` (migration 0170), which only says something while `hidden`
   is false. `setPageVisibility` in `src/lib/profiles/profiles.ts` writes the two together ("public", "unlisted",
   "hidden"); `setProfileHidden` stays for an installed copy of the apps and means "hidden" or "public".
 - **Unchanged on purpose**: every place that asks "is her page open to everyone" (`hidden` false). An unlisted
@@ -27334,7 +27362,7 @@ url can see the host? the host is not searchable via the search", then "yes they
   draws it with `TwoWords`, a press sends `POST /api/app/hosting/visibility { to }`. The old `hidden` and `hide`
   stay in the answer for a copy of the app from before.
 - **Staff**: "unlisted by the host" on the two admin pages.
-- **Lawyer**: docs/for-the-lawyer.md, section 138 (the Host Agreement names only hiding).
+- **Lawyer**: docs/for-the-lawyer.md, section 139 (the Host Agreement names only hiding).
 - **Checked**: `scripts/unlisted-page-check.ts` (new), `scripts/app-hosting-check.ts`,
   `scripts/look-around-check.ts`, `scripts/suggestions-check.ts`, each on a private database; the real word
   pressed on the Hosting page in a hidden Chrome at computer and phone width (the page then read "Your page is

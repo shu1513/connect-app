@@ -79,7 +79,7 @@ server, so an unlisted host is in none of them there either.
 - **Nothing new for members.** A member of an unlisted host is treated as a member of a public one.
 - **No change to the Host Agreement.** It says "You can stop it by hiding your page" about being handed to search
   engines. That stays true. That "Unlisted" stops it too is a point for the lawyer (docs/for-the-lawyer.md,
-  section 138).
+  section 139).
 - **We do not ask search engines to drop a page** when she goes unlisted. Her page says "do not list", which a
   search engine follows the next time it reads the page; that can take days or weeks.
 - **No translation yet.** The new words are English until the founder says "translate" (plan 171).

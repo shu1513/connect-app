@@ -1188,8 +1188,15 @@
     {
       "idx": 169,
       "version": "7",
-      "when": 1798520900937,
-      "tag": "0169_unlisted_page",
+      "when": 1798518754230,
+      "tag": "0169_own_currency_on_by_default",
+      "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1798522344936,
+      "tag": "0170_unlisted_page",
       "breakpoints": true
     }
   ]

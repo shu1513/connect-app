@@ -1437,6 +1437,10 @@ database held the same rows before and after). No fault of the code was found.
   now waits until the call and its screens are left.)*
 - **The switch and its line in the staff record are two database steps,** as for every other switch.
 
+*(Since 28 December 2026 the switch is on from the start, by the founder's decision: see "What is not built, and
+why", "The opening itself". The steps below were the plan until then, and are what is still open before
+launch.)*
+
 *The day of opening (the founder's steps, in order).* Stripe's written answers ("What to ask Stripe"). The
 lawyer on the two new versions. The phone apps 1.2.0 in both stores. The website and the helper on this
 code. (The new words for section 21.8b of the Host Agreement are written: its draft of 29 December 2026.) Then
@@ -1487,10 +1491,16 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
 
 ## What is not built, and why (kept up to date)
 
-- **The opening itself.** All 14 parts are built (the founder, 27 December 2026: "build part by part and
-  finish it"). The switch is off: every host's price is in US dollars, and no price or payment is in Australian
-  dollars. Opening is the founder's, on his settings page, after the steps under "The day of opening" above
-  (Stripe's written answers, the lawyer, the apps 1.2.0 in the stores).
+- **The opening itself: done, the switch is on from the start** (the founder, 28 December 2026: "it shouldn't be
+  off, it should be on by default", and "yes" to "make it on by default in the code and switch it on at the live
+  site"). All 14 parts are built. The switch is born "on for everyone" (`site_switches.own_currency`, database
+  change 0169, which also opens a row saved before; no row reads as open): someone who applies from Australia
+  has her price in Australian dollars, and a reader abroad sees the rough "about" figure of part 13. "Off" on the
+  founder's settings page is now his own closing. The steps under "The day of opening" above were NOT waited
+  for: Stripe's written answers, the lawyer on the two new versions, the apps 1.2.0 in the stores. The founder
+  knew them when he decided ("we don't have any real hosts", "the app is still in development"); they stand as
+  notes for before launch, and in docs/for-the-lawyer.md, section 138. Not done either: the first Australian
+  host's first charge, fee, refund and collection compared with Stripe's records (there is no such host yet).
 - **Charging Sam in US dollars for Tom's Australian price.** Stripe's own tool for this (Adaptive Pricing) does
   not work with a card that is held first and charged later, nor with our card form (Stripe's page, read 27
   December 2026). Doing the exchange ourselves would leave Connect with the risk of the rate. Stripe's newer

@@ -1,5 +1,5 @@
 {
-  "id": "87a3c727-174e-40d4-9c54-37041be1f3d6",
+  "id": "16719ab0-b041-44fb-952d-f6514849aa75",
   "prevId": "63b989b5-cf43-4499-b97b-e7be71879e80",
   "version": "7",
   "dialect": "postgresql",
@@ -7307,13 +7307,6 @@
           "notNull": true,
           "default": false
         },
-        "unlisted": {
-          "name": "unlisted",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "status": {
           "name": "status",
           "type": "text",
@@ -14357,7 +14350,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'off'"
+          "default": "'everyone'"
         },
         "own_currency_hosts": {
           "name": "own_currency_hosts",
