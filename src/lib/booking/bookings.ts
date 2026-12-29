@@ -15,6 +15,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "d
 import Stripe from "stripe";
 import { db, schema } from "@/db";
 import type { Booking, DayBlock, KeptTime } from "@/db/schema";
+import { hostForMember } from "@/lib/membership/access";
 import { bookingCardRemoved, bookingCardSeen } from "@/lib/membership/cards";
 import { lockPartMonth, lockPartRows, MEMBER_TIME_GONE, otherPartWaiting, PART_NO_LONGER, PART_WORDS, PartGoneError, partOfferFor, writeMemberPart, type PartOffer } from "@/lib/membership/part-call";
 import { createPaymentForCall, NoPlaceForMoneyError, stripeCustomerFor } from "@/lib/payments/hold";
@@ -258,6 +259,20 @@ export async function offerOf(hostId: string, reader: Pick<typeof db, "select"> 
     availableSeenAt: row.calendar.availableSeenAt,
     availablePeriod: row.calendar.availablePeriod,
   };
+}
+
+/**
+ * What a host offers this one person the ordinary way (a request at her regular price), or null. A page she has
+ * hidden from the public does not stand in the way of someone it still opens for: her member, or a person she has
+ * invited (membership/access.ts, `hostForMember`). She hid her page from strangers, not from them (the founder,
+ * 28 December 2026: a member may pay for more time than his member time). Everything else is refused exactly as for
+ * anyone. "Call now" does not ask this: a host whose page is hidden cannot say she is available now.
+ */
+export async function offerFor(personId: string | null, hostId: string, reader: Pick<typeof db, "select"> = db): Promise<Offer | null> {
+  const open = await offerOf(hostId, reader);
+  if (open || !personId) return open;
+  // (Asked of the same reader: inside a step that makes a request, no second connection is waited for.)
+  return (await hostForMember(personId, hostId, new Date(), reader)) ? offerOf(hostId, reader, { forMember: true }) : null;
 }
 
 /** Whether this person has an approved host profile, hidden or not: the sentences "you are a host too" are for them (plans/42). */
@@ -818,8 +833,9 @@ export async function askForCall(input: {
       // an app's key that has grown too old must not find a way in through the form.
       if (!input.fromApp && requestKeyMadeAt(input.requestKey) !== null) throw new BookingError(NO.formOutOfDate);
       await lockCalendars(tx, [input.hostId, customer.id]);
-      // What the host offers, read with the calendars locked: nothing about it can change under this request now.
-      const current = await offerOf(input.hostId, tx);
+      // What the host offers this person, read with the calendars locked: nothing about it can change under this request now.
+      // (Her member, or a person she has invited, is not stopped by a page she has hidden from the public: `offerFor`.)
+      const current = await offerFor(customer.id, input.hostId, tx);
       let { startsAt, lengthMinutes } = input;
       let keptTimeId = input.keptTimeId;
       if (current && input.proposalId !== undefined && keptTimeId === undefined) {
@@ -1272,7 +1288,8 @@ export async function finishCardStep(input: { bookingId: string; customerId: str
         // A card that still owes for such a call, on this account or any other, is not taken for another (decision 10).
         if (await cardOwes(tx, savedCard.fingerprint)) return end(CARD_OWES);
       }
-      const offer = await offerOf(booking.hostId, tx);
+      // (As this person may ask her: her member's request is not stopped by a page she has hidden from the public.)
+      const offer = await offerFor(booking.customerId, booking.hostId, tx);
       // A request whose card step is finished must reach her, also before Stripe has approved her (plans/176, part 2).
       if (!offer || !(isOrdinaryRequest(booking) ? offer.takesRequests : offer.canTakePaid)) return end("the host can no longer be booked");
       // Nor in another money than her price is in now (plans/182, part 11): she changed her country while this card

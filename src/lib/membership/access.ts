@@ -64,8 +64,8 @@ export async function unusedGoesBackAt(viewerId: string, hostId: string, now: Da
  * (The public reader, `publicProfile`, is not loosened: it still shows a hidden page to nobody.)
  * Null for anyone who is neither, for a suspended or declined host, and for a closed account.
  */
-export async function hostForMember(viewerId: string, hostId: string, now: Date = new Date()): Promise<HostForMember | null> {
-  const [link] = await db
+export async function hostForMember(viewerId: string, hostId: string, now: Date = new Date(), /** The step that asks, when it asks inside one (so it needs no second connection). */ reader: Pick<typeof db, "select"> = db): Promise<HostForMember | null> {
+  const [link] = await reader
     .select({ status: schema.memberships.status, since: schema.memberships.since, inviteExpiresAt: schema.memberships.inviteExpiresAt, cardStepExpiresAt: schema.membershipMonths.cardStepExpiresAt })
     .from(schema.memberships)
     .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.memberships.currentMonthId))
@@ -76,7 +76,7 @@ export async function hostForMember(viewerId: string, hostId: string, now: Date 
   // for its card step, also when the helper has not closed either yet.
   if (link.status === "invited" && !(link.inviteExpiresAt && link.inviteExpiresAt > now)) return null;
   if (link.status === "joining" && !link.since && !(link.cardStepExpiresAt && link.cardStepExpiresAt > now)) return null;
-  const [row] = await db
+  const [row] = await reader
     .select({ userId: schema.hostProfiles.userId, handle: schema.hostProfiles.handle, displayName: schema.hostProfiles.displayName, about: schema.hostProfiles.about, pricePer15Cents: schema.hostProfiles.pricePer15Cents, priceCurrency: schema.hostProfiles.priceCurrency, status: schema.hostProfiles.status, callsPausedAt: schema.hostProfiles.callsPausedAt, languages: schema.hostProfiles.languages, freeCancelMinutes: schema.hostSettings.freeCancelMinutes })
     .from(schema.hostProfiles)
     .innerJoin(schema.user, eq(schema.user.id, schema.hostProfiles.userId))

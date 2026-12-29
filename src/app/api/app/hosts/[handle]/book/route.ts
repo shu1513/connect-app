@@ -1,12 +1,11 @@
 import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
-import { bookSummaryFor } from "@/lib/app-door/booking";
+import { bookSummaryFor, hostToAsk } from "@/lib/app-door/booking";
 import { roughFigureFor } from "@/lib/rates/reader";
 import { mayInApp } from "@/lib/app-door/rules";
 import { switchesForApps } from "@/lib/app-door/start";
-import type { AppBookSent } from "@/lib/app-door/types";
+import type { AppBookSent, AppSwitches } from "@/lib/app-door/types";
 import { askForCall, BookingError, requestWithKey, requestWithKeySettled } from "@/lib/booking/bookings";
 import type { Language } from "@/lib/home/languages";
-import { publicProfile } from "@/lib/profiles/profiles";
 
 /**
  * Asking a host for a call at a time, from the phone app
@@ -40,7 +39,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/hosts/[h
   // With member time (plans/169): only where the apps may book from a paid month, the one rule the address for a
   // member's own booking asks too (rules.ts, mayInApp).
   if (query.get("part") !== null && !mayInApp(switchesForApps(asked.switches).memberships, "book_paid")) return refuse("switched_off", undefined, undefined, asked.language);
-  const summary = await bookSummaryFor(asked.person!, handle, { start: query.get("start"), length: query.get("length"), kept: query.get("kept"), proposal: query.get("proposal"), part: query.get("part") }, new Date(), asked.language, await roughFigureFor({ timeZone: asked.person!.timeZone ?? null, headers: request.headers }, new Date(), asked.switches.ownCurrency !== "off"));
+  const summary = await bookSummaryFor(asked.person!, handle, { start: query.get("start"), length: query.get("length"), kept: query.get("kept"), proposal: query.get("proposal"), part: query.get("part") }, new Date(), asked.language, await roughFigureFor({ timeZone: asked.person!.timeZone ?? null, headers: request.headers }, new Date(), asked.switches.ownCurrency !== "off"), switchesForApps(asked.switches).memberships);
   return summary ? answer(summary) : refuse("not_found", undefined, undefined, asked.language);
 }
 
@@ -76,8 +75,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   // A tick always says which words it was given for: a tick without them is no tick.
   if (given.cardTerms === true && typeof given.cardTermsVersion !== "string") return refuse("not_valid", undefined, undefined, asked.language);
 
-  const partOff = part !== null && !mayInApp(switchesForApps(asked.switches).memberships, "book_paid");
-  return send(me, handle, asked.language, { partOff, savedCardId: typeof given.savedCardId === "string" ? given.savedCardId : null, kept: typeof given.kept === "string" ? given.kept : null, proposal: typeof given.proposal === "string" ? given.proposal : null, start: given.start, length: given.length, note: typeof given.note === "string" ? given.note : "", requestKey: given.requestKey, cardTerms: given.cardTerms === true, cardTermsVersion: typeof given.cardTermsVersion === "string" ? given.cardTermsVersion : null, seen: { price: seen.price, freeCancel: seen.freeCancel, ...(seen.currency !== undefined ? { currency: seen.currency } : {}) }, part: part && whole(part.memberMinutes) && whole(part.cardCents) ? { memberMinutes: part.memberMinutes, cardCents: part.cardCents } : null });
+  const memberships = switchesForApps(asked.switches).memberships;
+  const partOff = part !== null && !mayInApp(memberships, "book_paid");
+  return send(me, handle, asked.language, { memberships, partOff, savedCardId: typeof given.savedCardId === "string" ? given.savedCardId : null, kept: typeof given.kept === "string" ? given.kept : null, proposal: typeof given.proposal === "string" ? given.proposal : null, start: given.start, length: given.length, note: typeof given.note === "string" ? given.note : "", requestKey: given.requestKey, cardTerms: given.cardTerms === true, cardTermsVersion: typeof given.cardTermsVersion === "string" ? given.cardTermsVersion : null, seen: { price: seen.price, freeCancel: seen.freeCancel, ...(seen.currency !== undefined ? { currency: seen.currency } : {}) }, part: part && whole(part.memberMinutes) && whole(part.cardCents) ? { memberMinutes: part.memberMinutes, cardCents: part.cardCents } : null });
 }
 
 /**
@@ -95,7 +95,7 @@ async function send(
   handle: string,
   /** The asker's language, for the door's own refusals and for booking's. */
   language: Language,
-  given: { savedCardId: string | null; kept: string | null; /** A proposal of other times the start was chosen out of (plans/131). */ proposal?: string | null; start: string; length: number; note: string; requestKey: string; cardTerms: boolean; cardTermsVersion: string | null; seen: { price: number; freeCancel: number; currency?: string }; /** `part` was sent where the apps may not book with member time. */ partOff?: boolean; /** With member time and the rest by card (plans/169): what the member was shown. */ part?: { memberMinutes: number; cardCents: number } | null },
+  given: { /** The apps' own switch for memberships: with it off a page hidden from the public opens for nobody. */ memberships: AppSwitches["memberships"]; savedCardId: string | null; kept: string | null; /** A proposal of other times the start was chosen out of (plans/131). */ proposal?: string | null; start: string; length: number; note: string; requestKey: string; cardTerms: boolean; cardTermsVersion: string | null; seen: { price: number; freeCancel: number; currency?: string }; /** `part` was sent where the apps may not book with member time. */ partOff?: boolean; /** With member time and the rest by card (plans/169): what the member was shown. */ part?: { memberMinutes: number; cardCents: number } | null },
 ): Promise<Response> {
   // A request this person already made with this key is answered as it was made, before anything is looked at as it
   // stands now: the answer to the first sending may have been lost on the way, and since then the host may have
@@ -110,7 +110,8 @@ async function send(
   if (again) return answer<AppBookSent>({ id: again.id });
   // Member time where the apps may not book with it: refused, after a request already made with this key was answered as made.
   if (given.partOff) return refuse("switched_off", undefined, undefined, language);
-  const profile = await publicProfile(handle);
+  // Her page as this person may open it in the app: open to everyone, or hidden and he is her member or invited.
+  const profile = await hostToAsk(me, handle, given.memberships);
   if (!profile) {
     // Her page is not there now. It may have been a moment ago, when an earlier sending with this key was let in:
     // that one is waited for before "not found" is said.

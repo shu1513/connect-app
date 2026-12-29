@@ -10,7 +10,7 @@
 import "server-only";
 import { and, asc, eq, or } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { customerTakenThen, keptOpenAt, keptTimeToBook, offerOf, type Offer } from "./bookings";
+import { customerTakenThen, keptOpenAt, keptTimeToBook, offerFor, offerOf, type Offer } from "./bookings";
 import { keptTimePath } from "./kept-times";
 import { proposalOpenAt, proposalPage, proposalPath } from "./proposals";
 
@@ -28,7 +28,7 @@ export type WaitingChoice = { id: string; kind: "proposal" | "kept"; name: strin
  * `atCardStep`: the kept times this person has a request at its card step for, which is in "My requests" already
  * ("Finish"). Neither that kept time nor the proposal it was chosen from is listed a second time.
  */
-export async function choicesWaitingFor(personId: string, now: Date, atCardStep: ReadonlySet<string> = new Set()): Promise<{ own: WaitingChoice[]; asHost: WaitingChoice[]; /** For each of the person's own rows, the host it is about: for her small picture beside her name. Never handed to a page. */ hostOf: Map<string, string> }> {
+export async function choicesWaitingFor(personId: string, now: Date, atCardStep: ReadonlySet<string> = new Set(), /** False for the phone apps while their memberships are switched off: a hidden page opens for nobody there, so no row leads to one. */ hiddenPages = true): Promise<{ own: WaitingChoice[]; asHost: WaitingChoice[]; /** For each of the person's own rows, the host it is about: for her small picture beside her name. Never handed to a page. */ hostOf: Map<string, string> }> {
   const proposals = schema.timeProposals;
   const [proposed, kept] = await Promise.all([
     // The one who chooses is the one who did not propose: the customer for a host's proposal, the host for a customer's.
@@ -64,7 +64,8 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
     // A time chosen out of a proposal is that proposal's row above, or the request at its card step. With neither (she
     // chose it and never got through the card step, and nothing else is left to choose), it is a row of its own.
     if (atCardStep.has(one.id) || (one.proposalId && stands.has(one.proposalId))) continue;
-    if (!offers.has(one.hostId)) offers.set(one.hostId, await offerOf(one.hostId));
+    // (What she offers this person: a time she set aside for her member stays on his Home after she hides her page.)
+    if (!offers.has(one.hostId)) offers.set(one.hostId, hiddenPages ? await offerFor(personId, one.hostId) : await offerOf(one.hostId));
     const offer = offers.get(one.hostId);
     if (!offer || !(await keptTimeToBook(db, { keptTimeId: one.id, customerId: personId, offer, now }))) continue;
     // The person has a request or a call of their own then: the booking page would say so and have no button (book-page.ts, `ownTaken`).
