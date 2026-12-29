@@ -31,7 +31,7 @@ import {
 } from "./operations";
 import { owedFor } from "./owed";
 import { ownPaymentOf } from "./own";
-import { MIN_CHARGE_CENTS } from "./pricing";
+import { minChargeOf } from "./pricing";
 import { moneyTiming, takeDecision } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -209,7 +209,7 @@ export async function settleOrdinaryCharges(callId: string, now: Date): Promise<
           tx,
           call,
           payment,
-          amountCents < MIN_CHARGE_CENTS
+          amountCents < minChargeOf(payment.currency)
             ? // (A member who ended the call before its start, while cancelling was free: the time comes back as it was booked, like a cancellation in time.)
               { usedCents: 0, note: nothingNote, lowered, what: "settled", hostCaused: owed.customerLeftFree && !lowered ? "as_booked" : "all" }
             : { usedCents: amountCents, reason: owed.reason, frozen: totals, pricedThroughEventId: owed.pricedThroughEventId, lowered, what: "settled", hostCaused: "all" },
@@ -218,8 +218,8 @@ export async function settleOrdinaryCharges(callId: string, now: Date): Promise<
         continue;
       }
 
-      if (amountCents < MIN_CHARGE_CENTS) {
-        // Under 50 cents nothing is taken and the hold is let go: the rule for every call.
+      if (amountCents < minChargeOf(payment.currency)) {
+        // Under 50 cents (or the smallest charge of the payment's money) nothing is taken and the hold is let go: the rule for every call.
         const note = nothingNote;
         const step = await writeDown(tx, releasePlan({ paymentId: payment.id, note, lowered }));
         if (step) steps.push(step);

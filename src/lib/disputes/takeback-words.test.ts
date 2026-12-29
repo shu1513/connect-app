@@ -987,7 +987,8 @@ describe("a take-back of a payment in Australian dollars", () => {
     expect(typedMoneyName("usd")).toBe("dollars");
     expect(typedMoneyName("USD")).toBe("dollars");
     expect(typedMoneyName("aud")).toBe("Australian dollars");
-    expect(typedMoneyName("eur")).toBe("EUR");
+    expect(typedMoneyName("eur")).toBe("euros");
+    expect(typedMoneyName("xyz")).toBe("XYZ");
     // The two forms of a take-back's page and the two refusals of what was typed read it; a US-dollar one is to the letter what it was.
     const page = readFileSync("src/app/debts/[id]/page.tsx", "utf8");
     expect(page).toContain("{`The part of it, in ${typedMoneyName(debt.currency)}`}");

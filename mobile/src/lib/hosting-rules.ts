@@ -66,6 +66,8 @@ function isCountryChange(value: unknown): boolean {
   // (Her price in US dollars, for a country that cannot be paid in the money of her price, came with plans/182, part 11: a server from before it sends none.)
   const { price } = isThing(value) ? value : { price: undefined };
   if (price !== undefined && !(isThing(price) && isTexts(price.countries) && isText(price.label) && (price.sign === undefined || isText(price.sign)))) return false;
+  // (By country since plans/188: the label and the mark of the money each country brings. A server from before it sends none.)
+  if (isThing(price) && price.byCountry !== undefined && !(isThing(price.byCountry) && Object.values(price.byCountry).every((one) => isThing(one) && isText(one.label) && isText(one.sign)))) return false;
   return isThing(value) && isText(value.open) && isText(value.hint) && isText(value.choose) && isText(value.button) && isText(value.sure) && isChoices(value.countries) && isTextsByKeyOrAbsent(value.notes) && isTextsByKeyOrAbsent(value.named);
 }
 

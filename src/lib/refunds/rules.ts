@@ -8,7 +8,7 @@ import { ENDED_REFUSALS } from "@/lib/call-page/ended-refusals";
 import { moneyText } from "@/lib/home/money";
 import { Refusal } from "@/lib/home/refusal";
 import { say } from "@/lib/home/say";
-import { MIN_CHARGE_CENTS } from "@/lib/payments/pricing";
+import { minChargeOf } from "@/lib/payments/pricing";
 import { REFUND_REFUSALS, type RefundRefusals } from "./refusal-words";
 
 /**
@@ -56,7 +56,7 @@ export const AMOUNT_CHANGED = REFUND_REFUSALS.amountChanged;
 const dollars = (cents: number, currency: string = "usd") => (currency === "usd" ? `$${(cents / 100).toFixed(2)}` : moneyText(cents, currency));
 
 /** The most a partial refund of this charge can be: what is left to charge must be 50 cents or more (no card takes less). */
-export const partialMostCents = (fullCents: number): number => fullCents - MIN_CHARGE_CENTS;
+export const partialMostCents = (fullCents: number, currency?: string | null): number => fullCents - minChargeOf(currency);
 
 /**
  * The red line under a partial refund that is too large, in the reader's language (`said`: the area
@@ -106,11 +106,11 @@ export function checkedAnswer(payment: Pick<Payment, "id" | "kind" | "bookedCent
     if (recordCents === null) throw new RequestError(PARTIAL_NOT_YET);
     const fullCents = recordCents;
     // And only off the amount she was shown: a record that changed since (a late message from the video service) is shown again first.
-    if (typeof given.mostCents === "number" && given.mostCents !== partialMostCents(fullCents)) throw new RequestError(AMOUNT_CHANGED);
+    if (typeof given.mostCents === "number" && given.mostCents !== partialMostCents(fullCents, payment.currency)) throw new RequestError(AMOUNT_CHANGED);
     const refundCents = given.refundCents ?? NaN;
     // An amount is never rounded.
     if (!Number.isInteger(refundCents) || refundCents < 1) throw new RequestError(REFUND_REFUSALS.typeAmount);
-    if (refundCents > partialMostCents(fullCents)) throw partialTooMuchRefusal(partialMostCents(fullCents), payment.currency);
+    if (refundCents > partialMostCents(fullCents, payment.currency)) throw partialTooMuchRefusal(partialMostCents(fullCents, payment.currency), payment.currency);
     maxCents = fullCents - refundCents;
   }
   return { choice, maxCents };

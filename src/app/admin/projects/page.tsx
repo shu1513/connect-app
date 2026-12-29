@@ -518,7 +518,7 @@ function ContributionRow({ row, master }: { row: FounderRow; master: boolean }) 
       ? money(Math.min(wasSent, Math.max(0, currentSplit(share).hostShareCents - splitAfterRefunds({ chargeCents: share.chargedCents, refundedCents: Math.min(share.chargedCents, share.refundedCents + row.refundableCents), originalHostShareCents: share.originalHostShareCents }).hostShareCents)))
       : money(0);
   // The most this member of staff gives back of it: for support nothing once her share was sent, and up to $100 of one payment (levels.ts): the same number in the payment's own money.
-  const mine = master ? row.refundableCents : sent ? 0 : Math.min(row.refundableCents, supportRefundLeftCents(payment.refundedCents + row.refundUnderWayCents));
+  const mine = master ? row.refundableCents : sent ? 0 : Math.min(row.refundableCents, supportRefundLeftCents(payment.refundedCents + row.refundUnderWayCents, payment.currency));
   return (
     <li className="rounded border border-neutral-400 p-3" data-payment={state}>
       <p>

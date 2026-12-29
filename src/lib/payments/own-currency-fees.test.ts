@@ -11,13 +11,15 @@ import { APP_NAME } from "@/lib/home/app-name";
 const fee = (terms: ReturnType<typeof paymentTermsFor>, cardCountry: string | null, amount: number) => hostWayFeeCents({ ...terms, cardCountry, currency: "aud" }, amount);
 
 describe("the money a host may price in (plans/182, decision 3)", () => {
-  it("a host in Australia: US dollars or Australian dollars; every other host: US dollars only", () => {
+  it("a host in Australia: US dollars or Australian dollars; every country abroad has its own money (plans/188) but Japan; the United States: US dollars only", () => {
     expect(ownCurrencyOf("AU")).toBe("aud");
     expect(priceCurrenciesOf("AU")).toEqual(["usd", "aud"]);
+    const own: Record<string, string> = { CA: "cad", CZ: "czk", DK: "dkk", HU: "huf", LI: "chf", NO: "nok", PL: "pln", RO: "ron", SE: "sek", CH: "chf", GB: "gbp", AU: "aud", GI: "gbp", HK: "hkd", NZ: "nzd", SG: "sgd" };
     for (const { code } of [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES]) {
-      if (code === "AU") continue;
-      expect(ownCurrencyOf(code), code).toBeNull();
-      expect(priceCurrenciesOf(code), code).toEqual(["usd"]);
+      // (The yen is counted whole and waits for its own part: the plan, "What is not built".)
+      const money = code === "US" || code === "JP" ? null : (own[code] ?? "eur");
+      expect(ownCurrencyOf(code), code).toBe(money);
+      expect(priceCurrenciesOf(code), code).toEqual(money ? ["usd", money] : ["usd"]);
     }
     for (const none of [null, undefined, "", "XX", "constructor", "toString"]) expect(priceCurrenciesOf(none), String(none)).toEqual(["usd"]);
   });
@@ -107,8 +109,8 @@ describe("a tip's exact card fee (plans/182, decision 12): Stripe's price for th
     expect(terms).toEqual({ sellerCountry: null, feePercentBps: 290, feeFixedCents: 30, feeForeignCardBps: 150, feeNearCardBps: null });
     expect(reaches(terms, "US", 1000)).toBe(941);
     expect(reaches(terms, "GB", 1000)).toBe(926);
-    // Every host who is paid Connect's way: the card is charged by Connect in the United States.
-    for (const { code } of HOST_COUNTRIES) expect(exactTipTermsFor(code), code).toEqual(terms);
+    // (Only a host in the United States is paid Connect's way since plans/188: every other host's tip is charged in her own name.)
+    expect(exactTipTermsFor("DE").sellerCountry).toBe("DE");
     // Stripe's price there is the fee of a call less Connect's 2%, as the two stand today.
     expect(terms.feePercentBps + 200).toBe(DEFAULT_FEE_TERMS.percentBps);
     expect(terms.feeFixedCents).toBe(DEFAULT_FEE_TERMS.fixedCents);
@@ -177,7 +179,20 @@ describe("what a host is told ahead of time about a collection (the founder, 27 
 
   it("under her country when she starts, once she chose its own money: her fee in that money, and the payout fee", () => {
     const notes = signUpOwnMoneyNotesSaid(FEE_TERMS);
-    expect(Object.keys(notes)).toEqual(["AU"]);
+    // Every country with a money of its own (plans/188): all abroad but Japan.
+    expect(Object.keys(notes).sort()).toEqual([...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].map((country) => country.code).filter((code) => code !== "US" && code !== "JP").sort());
+    // Marie in Belgium: €20.00, every card of the Area alike, the fixed amounts written out, and no cents sign.
+    expect(notes.BE).toContain("For example, of a 15-minute call at €20.00, paid with a card from the European Economic Area, you get €19.05 (95.3%).");
+    expect(notes.BE).toContain("a payment processing fee of €0.55 (1.5% plus €0.25): 4.8% in total.");
+    expect(notes.BE).toContain("With a card from the United Kingdom, Stripe's fee is €0.75 (another 1% of the payment)");
+    expect(notes.BE).toContain("With a card from anywhere else, Stripe's fee is €0.88 (another 1.65% of the payment)");
+    expect(notes.BE).toContain("In addition, a payout fee of 0.25% plus €0.10 is taken each time you collect to cover Stripe's charges to send money to your bank.");
+    expect(notes.BE).not.toMatch(/¢|cents|convert/);
+    // Budapest: the example is 8,000 forints, not 20. London: pounds, the Area's cards near.
+    expect(notes.HU).toContain("of a 15-minute call at HUF 8,000.00,");
+    expect(notes.GB).toContain("of a 15-minute call at £20.00, paid with a card from the United Kingdom, you get £19.10");
+    expect(notes.GB).toContain("With a card from the European Economic Area, Stripe's fee is £0.70");
+    expect(notes.CH).toContain("With a card from outside Switzerland, Stripe's fee is CHF 0.95");
     expect(notes.AU).toContain("of a 15-minute call at A$20.00, paid with a card from Australia, you get A$18.97");
     expect(notes.AU).toContain("In addition, a payout fee of 0.25% plus 25¢ is taken each time you collect to cover Stripe's charges to send money to your bank.");
     // Nothing is exchanged, so nothing says so; the US dollar note of the same country is left as it was.

@@ -9,7 +9,7 @@
  * test. Nothing here is about a project, a contribution, a diary or a tip.
  */
 
-import { inSentence, SIX_NAMES_OR } from "./countries";
+import { ABROAD_SAID, inSentence } from "./countries";
 import { APP_NAME } from "@/lib/home/app-name";
 import { HOSTING_FRAME_WORDS, startPlan, withoutStretches, type StartFacts, type StartKey, type StartMissing, type StartOpen } from "@/lib/home/hosting-frame-words";
 import { FOLLOWING_WORDS } from "@/lib/home/following-words";
@@ -130,8 +130,9 @@ export const MOVE_WORDS = {
    * A host with no payout account for whom Connect holds earnings, or to whom a payment is on its way (part 3 of
    * the plan, piece 3c): into one of the six countries only once she has a payout account where she is.
    */
-  payoutsFirstHint: say(CHANGE.payoutsFirst, { app: APP_NAME, countries: SIX_NAMES_OR }, "en"),
-  payoutsFirst: say(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: SIX_NAMES_OR }, "en"),
+  // (Until plans/188 these named the six countries; now every country abroad is paid in the host's own name.)
+  payoutsFirstHint: say(CHANGE.payoutsFirst, { app: APP_NAME, countries: ABROAD_SAID }, "en"),
+  payoutsFirst: say(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: ABROAD_SAID }, "en"),
   waiting: CHANGE.waiting,
   notChecked: CHANGE.notChecked,
   notStarted: PAYOUT_REFUSALS.notStarted,

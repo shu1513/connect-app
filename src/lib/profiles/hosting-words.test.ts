@@ -176,7 +176,7 @@ describe("the words of a move to another country (plans/83, parts 2 and 3)", () 
     );
   });
   it("a host with no payout account for whom Connect holds money reads which countries have to wait", () => {
-    expect(MOVE_WORDS.payoutsFirstHint).toBe(`${APP_NAME} holds earnings for you, or a payment to you is on its way. Before you can change to Australia, Gibraltar, Hong Kong, Japan, New Zealand or Singapore, set up payouts for the country you are in now.`);
+    expect(MOVE_WORDS.payoutsFirstHint).toBe(`${APP_NAME} holds earnings for you, or a payment to you is on its way. Before you can change to a country outside the United States, set up payouts for the country you are in now.`);
     expect(MOVE_WORDS.payoutsFirst).toBe(`${MOVE_WORDS.payoutsFirstHint} Nothing was changed.`);
   });
   it("says nothing about a project, a contribution, a diary or a tip (the phone apps show these words)", () => {

@@ -12,6 +12,7 @@ import { ENGLISH } from "@/lib/home/languages";
 import { gapIn } from "@/lib/home/row-gap";
 import { say, type Values } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
+import { worthIn } from "@/lib/payments/pricing";
 import { MAX_TIP_CENTS, TIP, wholeMoney, type TipChoice, type TipSaid } from "./tip-rules";
 import { TIP_WORDS } from "./tip-words";
 import type { PaymentState } from "./views";
@@ -29,7 +30,7 @@ export function askWords(said: TipSaid, hostName: string, more: { currency?: str
     title: say(tip.askTitle, { host: hostName }, language),
     youPay: tip.youPay,
     // The smallest and the largest tip, in whole dollars: "$2", "$500".
-    other: say(tip.other, { smallest: wholeMoney(TIP.minCents, more.currency), largest: wholeMoney(MAX_TIP_CENTS, more.currency) }, language),
+    other: say(tip.other, { smallest: wholeMoney(worthIn(TIP.minCents, more.currency), more.currency), largest: wholeMoney(worthIn(MAX_TIP_CENTS, more.currency), more.currency) }, language),
     goOn: said.goOn,
     nextPage: say(more.byCard ? tip.nextPageByCard : tip.nextPage, { host: hostName }, language),
   };

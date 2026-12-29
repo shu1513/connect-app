@@ -176,7 +176,8 @@ describe("a tip for a host in one of the six countries (plans/78, part 4)", () =
   const terms = (country: string) => hostWayTipTerms(country)!;
   it("leaves what the card payment in the host's country leaves: of $5 for a host in Australia, $4.52", () => {
     expect(hostWayTipTerms("US")).toBeNull();
-    expect(hostWayTipTerms("DE")).toBeNull();
+    // (Germany is paid in the host's own name since plans/188: Stripe's price there, with the exchange, and nothing of Connect's.)
+    expect(hostWayTipTerms("DE")).toEqual({ percentBps: 515, fixedCents: 27, foreignCardBps: 0 });
     expect([200, 500, 1000].map((paid) => reachesHost(paid, terms("AU")))).toEqual([169, 452, 925]);
     expect([200, 500, 1000].map((paid) => reachesHost(paid, terms("JP")))).toEqual([189, 472, 944]);
     expect([200, 500, 1000].map((paid) => reachesHost(paid, terms("SG")))).toEqual([149, 431, 902]);

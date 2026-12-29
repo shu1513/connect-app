@@ -27,8 +27,8 @@ export function CountryChangeFields({
   choose: string;
   countries: readonly { code: string; name: string }[];
   fees: Record<string, string>;
-  /** The countries that ask for a price in US dollars, the field's label by money and its limits. */
-  price: { countries: readonly string[]; currency: string; labels: Record<string, string>; limits: Record<string, { min: number; max: number }> };
+  /** The countries that ask for a new price, the money each of them brings (plans/188), the field's label by money and its limits. */
+  price: { countries: readonly string[]; currency: string; byCountry: Record<string, string>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }> };
   className: string;
 }) {
   const [picked, setPicked] = useState("");
@@ -39,7 +39,7 @@ export function CountryChangeFields({
         {/* The fee of one of the six countries, and the currency she is paid in, are shown as soon as she picks. */}
         <CountryField name="newCountry" choose={choose} countries={countries} start="" fees={fees} className={className} onPick={setPicked} />
       </label>
-      {price.countries.includes(picked) && <PriceField labels={price.labels} currency={price.currency} price="" limits={price.limits} className={className} sendsMoney={false} />}
+      {price.countries.includes(picked) && <PriceField labels={price.labels} currency={price.byCountry[picked] ?? price.currency} price="" limits={price.limits} className={className} sendsMoney={false} />}
     </>
   );
 }

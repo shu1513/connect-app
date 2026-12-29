@@ -123,8 +123,13 @@ export async function hostingFor(
   const namedInQuestion = (countries: readonly { code: string }[]) => Object.fromEntries(countries.map((country) => [country.code, countryNameIn(country.code, questionIn)]));
   // A country that cannot be paid in the money of her price asks for her price in US dollars, in the card where she
   // changes her country (plans/182, part 11): which countries, and the field's label. Nothing for a price in US dollars.
-  const needPrice = profile ? movePriceField(hostCountries(sixOpen), profile.priceCurrency).countries : [];
-  const movePrice = needPrice.length > 0 ? { price: { countries: needPrice, label: mine.priceLabels.usd, sign: moneyMark("usd") } } : {};
+  const moveField = profile ? movePriceField(hostCountries(sixOpen), profile.priceCurrency) : null;
+  const needPrice = moveField?.countries ?? [];
+  // `label` and `sign`: US dollars, for an app from before plans/188. `byCountry`: the label and the mark of the money each country brings.
+  const movePrice =
+    needPrice.length > 0
+      ? { price: { countries: needPrice, label: mine.priceLabels.usd, sign: moneyMark("usd"), byCountry: Object.fromEntries(needPrice.map((code) => [code, { label: mine.priceLabels[moveField!.byCountry[code]], sign: moneyMark(moveField!.byCountry[code]) }])) } }
+      : {};
   const holdsAgreement = profile ? await holdsHostAgreement(person.id, now) : true;
   // What is accepted with a tick: by someone who applies, the Host Agreement; in a host's box, also the Identity
   // Check Notice in effect if she passed the check under an earlier one (plans/62-stand-in-hosts.md, decision 19).

@@ -52,7 +52,7 @@ export function wayOf(choices: MoreTimeChoices, minutes: number): "free" | "memb
 
 /** Whether these minutes can be asked for at all: not when they would be paid by card and cost less than a card can be charged. */
 export function canBeAsked(choices: MoreTimeChoices, minutes: number): boolean {
-  return !(wayOf(choices, minutes) === "card" && tooSmallForCard(choices.pricePer15Cents, minutes));
+  return !(wayOf(choices, minutes) === "card" && tooSmallForCard(choices.pricePer15Cents, minutes, choices.currency));
 }
 
 /** What goes back to the server with the press, for a call booked with a membership; nothing for any other call. */

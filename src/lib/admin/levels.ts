@@ -5,6 +5,7 @@
  * themselves. No database, no React.
  */
 import { moneyText } from "@/lib/home/money";
+import { worthIn } from "@/lib/payments/pricing";
 
 export type AdminRole = "master" | "support";
 
@@ -37,18 +38,25 @@ export function supportRefundRefusal(input: { role: AdminRole; collected: boolea
   const dollars = (cents: number) => moneyText(cents, input.currency);
   if (input.role === "master") return null;
   if (input.collected) return "The host has collected this money, so only a master can refund it. Nothing was given back.";
-  const left = Math.max(0, SUPPORT_REFUND_LIMIT_CENTS - Math.max(0, input.alreadyRefundedCents));
+  // (As many times as much in a money whose unit is worth far less than a dollar: 1,000 kronor, 40,000 forints. plans/188.)
+  const limit = supportRefundLimitCents(input.currency);
+  const left = Math.max(0, limit - Math.max(0, input.alreadyRefundedCents));
   if (input.amountCents > left) {
     return left > 0
-      ? `Up to ${dollars(SUPPORT_REFUND_LIMIT_CENTS)} of one payment can be given back here, and ${dollars(left)} of that is left. A larger refund goes to a master. Nothing was given back.`
-      : `${dollars(SUPPORT_REFUND_LIMIT_CENTS)} of this payment has been given back already. A larger refund goes to a master. Nothing was given back.`;
+      ? `Up to ${dollars(limit)} of one payment can be given back here, and ${dollars(left)} of that is left. A larger refund goes to a master. Nothing was given back.`
+      : `${dollars(limit)} of this payment has been given back already. A larger refund goes to a master. Nothing was given back.`;
   }
   return null;
 }
 
 /** The most a support person can still give back of a payment, for the form's own limit: in cents of the payment's own money, as what was given back of it is. */
-export function supportRefundLeftCents(alreadyRefundedCents: number): number {
-  return Math.max(0, SUPPORT_REFUND_LIMIT_CENTS - Math.max(0, alreadyRefundedCents));
+export function supportRefundLeftCents(alreadyRefundedCents: number, currency?: string): number {
+  return Math.max(0, supportRefundLimitCents(currency) - Math.max(0, alreadyRefundedCents));
+}
+
+/** The limit in the money of a payment: $100.00, A$100.00, 1,000 kronor (plans/188, `worthIn`). */
+export function supportRefundLimitCents(currency?: string): number {
+  return worthIn(SUPPORT_REFUND_LIMIT_CENTS, currency);
 }
 
 /**

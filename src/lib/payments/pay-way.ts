@@ -287,19 +287,6 @@ export function paymentTermsFor(hostCountry: string, currency: PriceCurrency = "
 }
 
 /**
- * Whether the account of a host in this country takes her share of a payment that was made Connect's way (Connect
- * charged the card and sends her share). Every country but the six of plans/78, which were never paid that way.
- *
- * Why this is not `payWayOf` (plans/188): until 28 December 2026 a host in the United Kingdom or in Europe was paid
- * Connect's way, and a share earned then (only test hosts have one: there was no real host yet) must still find
- * an account. Hers took such shares all along. Only an account in one of the six cannot take one.
- */
-const NEVER_CONNECT_WAY = new Set(["AU", "GI", "HK", "JP", "NZ", "SG"]);
-export function takesConnectWayShares(country: string | null): boolean {
-  return country === null || !NEVER_CONNECT_WAY.has(country);
-}
-
-/**
  * What is written on a payment about its way (plan 83, part 3, piece 3a): the host's country, and the Stripe
  * account of hers the payment is made into, for a payment made in the host's name; nothing for Connect's way.
  * A payment keeps the account it was made for, also after the host has moved to another country.

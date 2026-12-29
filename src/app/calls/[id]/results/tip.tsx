@@ -40,7 +40,7 @@ const drawn = (parts: SentencePart[]) => parts.map((part, at) => (typeof part ==
  * button then name the card step.
  */
 export function TipAsk({ callId, hostName, callCents, currency, byCard, said }: { callId: string; hostName: string; callCents: number; currency: string; byCard: boolean; said: TipSaid }) {
-  const choices = tipChoices(callCents);
+  const choices = tipChoices(callCents, currency);
   const words = askWords(said, hostName, { currency, byCard });
   return (
     <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-tip-ask>

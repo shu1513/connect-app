@@ -5,7 +5,9 @@ import { MAX_LENGTH_MINUTES } from "@/lib/booking/rules";
 import { MEMBERSHIP } from "@/lib/membership/rules";
 import {
   attendanceChargeCents,
+  bankAmountOf,
   bookedTotalCents,
+  minChargeOf,
   collectionAmounts,
   DEFAULT_FEE_TERMS,
   HIGHEST_TOP_PRICE_PER_15_CENTS,
@@ -370,20 +372,37 @@ describe("what a host paid in her own name is short of after a refund that faile
 
 
 describe("a price in a money of its own (plans/182, part 1)", () => {
-  it("a price can be in US dollars or Australian dollars, and in nothing else yet", () => {
-    expect([...PRICE_CURRENCIES]).toEqual(["usd", "aud"]);
+  it("a price can be in US dollars, Australian dollars and the money of every other host country but the yen (plans/188)", () => {
+    expect([...PRICE_CURRENCIES]).toEqual(["usd", "aud", "eur", "gbp", "cad", "chf", "czk", "dkk", "huf", "nok", "pln", "ron", "sek", "hkd", "nzd", "sgd"]);
     // The lowest amount a card can be charged is the same number in every money a price can be in today (50 US
     // cents, 50 Australian cents). The steps that take a call's money read the one number (`MIN_CHARGE_CENTS`:
     // payments/actions.ts, take.ts, call-page/results.ts, extend/rules.ts, membership, refunds). A money with
     // another lowest charge (4 Hong Kong dollars, 50 yen) must first make them read `priceLimitsOf`.
-    for (const money of PRICE_CURRENCIES) expect(priceLimitsOf(money).minChargeCents).toBe(MIN_CHARGE_CENTS);
+    // Since plans/188 they do: the lowest charge is Stripe's for each money (docs.stripe.com/currencies, 28 December 2026).
+    expect(Object.fromEntries(PRICE_CURRENCIES.map((money) => [money, priceLimitsOf(money).minChargeCents]))).toEqual({ usd: 50, aud: 50, eur: 50, gbp: 30, cad: 50, chf: 50, czk: 1500, dkk: 250, huf: 17_500, nok: 300, pln: 200, ron: 200, sek: 300, hkd: 400, nzd: 50, sgd: 50 });
+    expect(minChargeOf()).toBe(MIN_CHARGE_CENTS);
+    expect(minChargeOf(null)).toBe(50);
+    expect(minChargeOf("gbp")).toBe(30);
+    expect(minChargeOf("huf")).toBe(17_500);
+    expect(() => minChargeOf("jpy")).toThrow(/not a money a price can be in/);
+    // Every price can be charged: the lowest price is never under the lowest charge, and the highest fits Stripe's largest.
+    for (const money of PRICE_CURRENCIES) {
+      const limits = priceLimitsOf(money);
+      expect(limits.minPricePer15Cents, money).toBeGreaterThanOrEqual(limits.minChargeCents);
+      expect(limits.highestTopPricePer15Cents, money).toBeGreaterThanOrEqual(limits.maxPricePer15Cents);
+    }
+    // A bank is paid forints only whole; every other money in full.
+    expect(bankAmountOf(3_751_238, "huf")).toBe(3_751_200);
+    expect(bankAmountOf(99, "huf")).toBe(0);
+    expect(bankAmountOf(3_751_238, "eur")).toBe(3_751_238);
     expect(isPriceCurrency("usd")).toBe(true);
     expect(isPriceCurrency("aud")).toBe(true);
-    for (const other of ["AUD", "gbp", "jpy", "", null, undefined, 5, {}]) expect(isPriceCurrency(other), String(other)).toBe(false);
+    expect(isPriceCurrency("gbp")).toBe(true);
+    for (const other of ["AUD", "jpy", "", null, undefined, 5, {}]) expect(isPriceCurrency(other), String(other)).toBe(false);
     // What is written on a row is taken as it is, or refused.
     expect(asPriceCurrency("usd")).toBe("usd");
     expect(asPriceCurrency("aud")).toBe("aud");
-    for (const other of ["AUD", "gbp", "", "constructor"]) expect(() => asPriceCurrency(other), other).toThrow(/not a money a price can be in/);
+    for (const other of ["AUD", "jpy", "", "constructor"]) expect(() => asPriceCurrency(other), other).toThrow(/not a money a price can be in/);
   });
 
   it("the limits in US dollars are the numbers the code has always read by name, and nobody who names no money gets others", () => {
@@ -401,11 +420,11 @@ describe("a price in a money of its own (plans/182, part 1)", () => {
     // Not even a word that every table of JavaScript answers to.
     for (const word of ["constructor", "toString", "__proto__", "AUD"]) expect(() => priceLimitsOf(word as never), word).toThrow(/No price limits/);
     // Every rule that takes a money refuses it, also for a host with a top price of her own.
-    expect(() => hostPriceProblem(2000, undefined, "gbp" as never)).toThrow(/No price limits/);
-    expect(() => hostPriceProblem(2000, 175_050, "gbp" as never)).toThrow(/No price limits/);
-    expect(() => topPriceOf({ topPricePer15Cents: 175_050 }, "gbp" as never)).toThrow(/No price limits/);
-    expect(() => topPriceProblem(200_000, "gbp" as never)).toThrow(/No price limits/);
-    expect(() => attendanceChargeCents({ pricePer15Cents: 4000, bookedSeconds: 1800, countedSeconds: 900, currency: "gbp" as never })).toThrow(/No price limits/);
+    expect(() => hostPriceProblem(2000, undefined, "jpy" as never)).toThrow(/No price limits/);
+    expect(() => hostPriceProblem(2000, 175_050, "jpy" as never)).toThrow(/No price limits/);
+    expect(() => topPriceOf({ topPricePer15Cents: 175_050 }, "jpy" as never)).toThrow(/No price limits/);
+    expect(() => topPriceProblem(200_000, "jpy" as never)).toThrow(/No price limits/);
+    expect(() => attendanceChargeCents({ pricePer15Cents: 4000, bookedSeconds: 1800, countedSeconds: 900, currency: "jpy" as never })).toThrow(/No price limits/);
     expect(() => collectionAmounts([{ id: "a", shareCents: 500 }], { currency: "constructor" as never })).toThrow(/No price limits/);
   });
 

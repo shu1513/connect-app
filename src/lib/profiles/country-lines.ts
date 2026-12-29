@@ -20,7 +20,7 @@ import { ENGLISH, type Language } from "@/lib/home/languages";
 import { LIST_WORDS, type ListWords } from "@/lib/home/list-words";
 import { isRefusal, type Refusal } from "@/lib/home/refusal";
 import { say } from "@/lib/home/say";
-import { countryNameIn, hostCountryName, inSentence, SIX_HOST_COUNTRIES } from "./countries";
+import { ABROAD_SAID, countryNameIn, hostCountryName, inSentence, SIX_HOST_COUNTRIES } from "./countries";
 import { COUNTRY_REFUSALS } from "./country-refusals";
 import { COUNTRY_TERMS } from "./country-terms";
 
@@ -61,7 +61,9 @@ export function countryLines(said: CountryChangeWords, terms: typeof COUNTRY_TER
     return inside === ENGLISH ? orSaid(COUNTRY_CHANGE_WORDS.orLast, LIST_WORDS, names, inside) : orSaid(said.orLast, lists, names, inside);
   };
   const payoutsFirstRefused = (): string =>
-    say(refusals.payoutsFirst, { app: APP_NAME, countries: six(sentenceLanguage(refusals.payoutsFirst, COUNTRY_REFUSALS.payoutsFirst, language)) }, language);
+    // (Until plans/188 the sentence named the six countries; now every country abroad is paid in the host's own name.
+    // The words for that exist in English only so far, so the sentence is said whole in English until it is translated anew.)
+    say(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: ABROAD_SAID }, ENGLISH);
   return {
     language,
     /** Those six in a row, for a sentence of another area that names them (her project's, which only the website says: plans/171, piece 4k). */
@@ -78,7 +80,8 @@ export function countryLines(said: CountryChangeWords, terms: typeof COUNTRY_TER
       return say(said[key], { country: running(country, sentenceLanguage(said[key], COUNTRY_CHANGE_WORDS[key], language)) }, language);
     },
     /** For a host with no payout account for whom we hold earnings: the six only after payout setup where she is. */
-    payoutsFirst: say(said.payoutsFirst, { app: APP_NAME, countries: six(sentenceLanguage(said.payoutsFirst, COUNTRY_CHANGE_WORDS.payoutsFirst, language)) }, language),
+    // (As the refusal above: whole in English, with "a country outside the United States", until it is translated anew.)
+    payoutsFirst: say(COUNTRY_CHANGE_WORDS.payoutsFirst, { app: APP_NAME, countries: ABROAD_SAID }, ENGLISH),
     /** While a move is under way. */
     underWay: (from: string, to: string): string => {
       const inside = sentenceLanguage(said.underWay, COUNTRY_CHANGE_WORDS.underWay, language);

@@ -4,7 +4,7 @@
  * plans/19-memberships.md; this file is how they are worked out.
  */
 import { DEADLINE_CUSHION_MS, TAKE_BEFORE_EXPIRY_MS } from "@/lib/payments/rules";
-import { bookedTotalCents, MIN_CHARGE_CENTS, MIN_PRICE_PER_15_CENTS, type FeeTerms } from "@/lib/payments/pricing";
+import { bookedTotalCents, minChargeOf, MIN_PRICE_PER_15_CENTS, worthIn, type FeeTerms } from "@/lib/payments/pricing";
 import { moneyText } from "@/lib/format";
 import { weekMinutes } from "@/lib/home/invite-hours";
 import { Refusal } from "@/lib/home/refusal";
@@ -93,8 +93,10 @@ type OfferFacts = { pricePer15Cents: number; includedMinutes: number; regularPri
 /** What is wrong with a member price and a time included, as the sentence for the host with its blanks, or null. */
 export function offerWhy(input: OfferFacts): Why | null {
   const { pricePer15Cents, includedMinutes, regularPricePer15Cents } = input;
-  if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < MEMBERSHIP.minPricePer15Cents) {
-    return why(NO.priceTooLow, { price: moneyText(MEMBERSHIP.minPricePer15Cents, input.currency) });
+  // (The lowest price of the money the offer is in: 10 kronor, 400 forints. plans/188.)
+  const lowest = worthIn(MEMBERSHIP.minPricePer15Cents, input.currency);
+  if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < lowest) {
+    return why(NO.priceTooLow, { price: moneyText(lowest, input.currency) });
   }
   if (regularPricePer15Cents <= 0) return why(NO.callsFree);
   if (pricePer15Cents > regularPricePer15Cents) return why(NO.priceAboveRegular);
@@ -158,7 +160,7 @@ export type PartCall = {
  * and less than her shortest call: a rest that covers a call is booked the member's own way.
  * Neither part may be under the smallest amount that is ever charged.
  */
-export function partCallOf(input: { freeCents: number; memberPricePer15Cents: number; regularPricePer15Cents: number; shortestMinutes: number | null }): PartCall | null {
+export function partCallOf(input: { freeCents: number; memberPricePer15Cents: number; regularPricePer15Cents: number; shortestMinutes: number | null; currency?: string | null }): PartCall | null {
   const { freeCents, memberPricePer15Cents, regularPricePer15Cents, shortestMinutes } = input;
   if (!shortestMinutes || memberPricePer15Cents <= 0 || regularPricePer15Cents <= 0 || freeCents <= 0) return null;
   const memberMinutes = minutesCovered(freeCents, memberPricePer15Cents);
@@ -166,7 +168,7 @@ export function partCallOf(input: { freeCents: number; memberPricePer15Cents: nu
   const memberCents = memberCallCents(memberPricePer15Cents, memberMinutes);
   const cardMinutes = shortestMinutes - memberMinutes;
   const cardCents = bookedTotalCents(regularPricePer15Cents, cardMinutes * 60);
-  if (memberCents < MIN_CHARGE_CENTS || cardCents < MIN_CHARGE_CENTS) return null;
+  if (memberCents < minChargeOf(input.currency) || cardCents < minChargeOf(input.currency)) return null;
   return { lengthMinutes: shortestMinutes, memberMinutes, memberCents, cardMinutes, cardCents };
 }
 

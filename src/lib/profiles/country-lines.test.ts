@@ -13,7 +13,7 @@ import { sentencesOf, translated } from "@/lib/home/translated";
 import { PAYOUT_REFUSALS } from "@/lib/payments/payout-refusals";
 import { PAYOUT_WORDS } from "@/lib/payments/payout-words";
 import { AREAS, type Area } from "@/words/areas";
-import { countryNameIn, inSentence, SIX_HOST_COUNTRIES, SIX_NAMES_OR } from "./countries";
+import { ABROAD_SAID, countryNameIn, inSentence, SIX_HOST_COUNTRIES, SIX_NAMES_OR } from "./countries";
 import { countryLines, switchedKey } from "./country-lines";
 import { COUNTRY_REFUSALS } from "./country-refusals";
 import { COUNTRY_TERMS } from "./country-terms";
@@ -40,7 +40,7 @@ describe("changing a country and moving, in English as before", () => {
     expect(english.changed("NL", true)).toBe('Your country is now the Netherlands. Your payout setup starts again for it: press "Set up payouts" below.');
     expect(english.changed("GB", true, "app")).toBe('Your country is now the United Kingdom. Your payout setup starts again for it, under "Getting started".');
     expect(english.payoutsFirst).toBe(
-      `${APP_NAME} holds earnings for you, or a payment to you is on its way. Before you can change to Australia, Gibraltar, Hong Kong, Japan, New Zealand or Singapore, set up payouts for the country you are in now.`,
+      `${APP_NAME} holds earnings for you, or a payment to you is on its way. Before you can change to a country outside the United States, set up payouts for the country you are in now.`,
     );
     // The apps' own two sentences, as they were glued there.
     expect(say(COUNTRY_CHANGE_WORDS.sureCountry, { country: "Canada" }, "en")).toBe("Your new country: Canada.");
@@ -108,7 +108,7 @@ describe("changing a country and moving, in English as before", () => {
     expect(already.message).toBe("You have already started a move to the United Kingdom. Finish it or cancel it first. Nothing was changed.");
     expect(already.message).toBe(moveAlready("United Kingdom"));
     expect(english.refused(already)).toBe(already.message);
-    const first = new Refusal(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: SIX_NAMES_OR });
+    const first = new Refusal(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: ABROAD_SAID });
     expect(first.message).toBe(MOVE_WORDS.payoutsFirst);
     expect(english.refused(first)).toBe(first.message);
     // Every other refusal is said as it is, by whoever says refusals.
@@ -184,8 +184,9 @@ describe("in a reader's language", () => {
     expect(german.changeHint).toBe(`Bei ${APP_NAME} wurdest du noch nicht bezahlt, deshalb geht das sofort.`);
     expect(german.changed("GB", false)).toBe("Vereinigtes Königreich ist jetzt dein Land.");
     expect(german.changed("DE", true, "app")).toBe('Unter „Erste Schritte" beginnt die Einrichtung neu, für Deutschland.');
-    // The six in a row: the last two by this area's "or", the ones before as every list joins them. Never the list's "and".
-    expect(german.payoutsFirst).toBe(`Richte zuerst die Auszahlung ein, bevor du nach ${sixInARow} wechselst: ${APP_NAME} hält Einnahmen für dich.`);
+    // Since plans/188 the sentence about payouts first names every country abroad, in words that exist in English only: said whole in English.
+    expect(german.payoutsFirst).toBe(english.payoutsFirst);
+    // The six in a row, for a sentence that still names them: the last two by this area's "or", the ones before as every list joins them. Never the list's "and".
     expect(sixInARow.startsWith("Australien, Gibraltar, ")).toBe(true);
     expect(sixInARow.endsWith(", Japan, Neuseeland oder Singapur")).toBe(true);
     expect(german.underWay("GB", "US")).toBe("Auf deiner Seite steht weiter Vereinigtes Königreich; du ziehst nach Vereinigte Staaten.");
@@ -197,9 +198,7 @@ describe("in a reader's language", () => {
 
   it("a refusal that names a country is said again with the country in that language", () => {
     expect(german.refused(new Refusal(COUNTRY_REFUSALS.moveAlready, { country: "the United Kingdom", to: "GB" }))).toBe("Der Umzug nach Vereinigtes Königreich läuft schon.");
-    expect(german.refused(new Refusal(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: SIX_NAMES_OR }))).toBe(
-      `Nichts wurde geändert: erst die Auszahlung, dann ${sixInARow}. (${APP_NAME})`,
-    );
+    expect(german.refused(new Refusal(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: ABROAD_SAID }))).toBe(MOVE_WORDS.payoutsFirst);
     expect(german.refused(new Refusal(COUNTRY_REFUSALS.owes))).toBeNull();
   });
 

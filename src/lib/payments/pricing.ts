@@ -391,3 +391,27 @@ export function collectionAmounts(
 export function bankAmountOf(amount: number, currency: string): number {
   return currency.toLowerCase() === "huf" ? amount - (amount % 100) : amount;
 }
+
+/**
+ * The smallest amount a card can be charged in the money of a payment (plans/188): 50 US cents, 30 pence, 175
+ * forints. Every step that lets a small amount go, or refuses to ask a card for it, reads it by the money of that
+ * payment. With no money said: US dollars. A money a price cannot be in is refused, never judged by another's number.
+ */
+export function minChargeOf(currency?: string | null): number {
+  return priceLimitsOf(currency ? asPriceCurrency(currency) : undefined).minChargeCents;
+}
+
+/**
+ * About how many of a money are worth one US dollar, as a round number (plans/188). The amounts the app sets in US
+ * dollars for everyone (a tip is from $2 to $500, a price is at least $1, an example price is $20) are these many
+ * times as much in a money whose unit is worth far less than a dollar: a tip in Swedish kronor is from 20 to 5,000
+ * kronor, in forints from 800 to 200,000. One for the moneys whose unit is worth about a dollar (the euro, the
+ * pound, the franc, every dollar): there the number stays what it is, as plans/182 decided for Australian dollars.
+ * Round numbers chosen on 28 December 2026, not an exchange rate: nothing is ever converted with them.
+ */
+const ROUND_WORTH: Record<PriceCurrency, number> = { usd: 1, aud: 1, eur: 1, gbp: 1, cad: 1, chf: 1, nzd: 1, sgd: 1, pln: 5, ron: 5, dkk: 10, nok: 10, sek: 10, hkd: 10, czk: 25, huf: 400 };
+
+/** An amount the app sets in US cents for everyone, as the same rule's amount in this money (see `ROUND_WORTH`). US dollars when no money is said. */
+export function worthIn(usdCents: number, currency?: string | null): number {
+  return usdCents * ROUND_WORTH[currency ? asPriceCurrency(currency) : "usd"];
+}

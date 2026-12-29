@@ -5,7 +5,7 @@ import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
 import { Refusal } from "@/lib/home/refusal";
 import { say } from "@/lib/home/say";
 import { sentencesOf } from "@/lib/home/translated";
-import { hostPriceProblem, MIN_PRICE_PER_15_CENTS } from "@/lib/payments/pricing";
+import { hostPriceProblem, MIN_PRICE_PER_15_CENTS, PRICE_CURRENCIES } from "@/lib/payments/pricing";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
 import { countryChoicesIn, countryNameIn, countryNamesIn, hostCountries } from "./countries";
 import { handleProblem, HANDLE_MAX, HANDLE_MIN } from "./handles";
@@ -103,7 +103,14 @@ describe("the words of a host's profile, in English as before", () => {
     expect(lowestPriceSaid()).toBe("$1");
     expect(english.priceLabel).toBe("Price per 15 minutes, in US dollars (at least $1)");
     // The label by the money of her price (plans/182, part 4): US dollars to the letter as before.
-    expect(english.priceLabels).toEqual({ usd: "Price per 15 minutes, in US dollars (at least $1)", aud: "Price per 15 minutes, in Australian dollars (at least A$1)" });
+    expect(english.priceLabels.usd).toBe("Price per 15 minutes, in US dollars (at least $1)");
+    expect(english.priceLabels.aud).toBe("Price per 15 minutes, in Australian dollars (at least A$1)");
+    // Every other money of a host country by its name, with its own lowest price (plans/188).
+    expect(english.priceLabels.eur).toBe("Price per 15 minutes, in euros (at least €1)");
+    expect(english.priceLabels.gbp).toBe("Price per 15 minutes, in British pounds (at least £1)");
+    expect(english.priceLabels.sek).toBe("Price per 15 minutes, in Swedish kronor (at least SEK 10)");
+    expect(english.priceLabels.huf).toBe("Price per 15 minutes, in Hungarian forint (at least HUF 400)");
+    expect(Object.keys(english.priceLabels)).toEqual([...PRICE_CURRENCIES]);
     expect(english.priceLabelIn("usd")).toBe(english.priceLabel);
     expect(english.topPrice("$40.00")).toBe("Your price can be up to $40.00 per 15 minutes.");
     expect(english.freeNoMore).toBe("You can no longer set a price of zero. Saving this form sets your price for new requests to at least $1 per 15 minutes. Requests and calls already made keep their price.");

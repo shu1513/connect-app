@@ -50,14 +50,18 @@ export async function newPriceField(countries: readonly { code: string }[], read
 
 /**
  * The money of a host's price once she is based in `country` (plans/182, part 11). The rule: the money of her price
- * is always one her country can be paid in. So it stays the money it is while that country can be paid in it, and is
- * US dollars otherwise: Tom's price is in Australian dollars and he moves to London, where only US dollars can be
- * paid. Never the new country's own money: a host with a US-dollar price who moves INTO Australia keeps US
- * dollars, because everything she has promised is in them (decision 7).
+ * is always one her country can be paid in. So it stays the money it is while that country can be paid in it: Marie's
+ * price is in euros and she moves from Belgium to France. Where it cannot, it becomes the new country's own money
+ * (plans/188; the founder, 28 December 2026: the currency follows the country): Tom's price is in Australian dollars
+ * and he moves to London, so he types a price in pounds. US dollars only where the new country has no money of its
+ * own on the fee list (the United States, and Japan until the yen is built).
+ *
+ * A host with a US-dollar price keeps US dollars wherever she moves, because everything she has promised is in
+ * them (decision 7): the money changes only when it must.
  */
 export function moneyAfter(country: string, priceCurrency: string): PriceCurrency {
   const now = asPriceCurrency(priceCurrency);
-  return canBePaidIn(country, now) ? now : "usd";
+  return canBePaidIn(country, now) ? now : (ownCurrencyOf(country) ?? "usd");
 }
 
 /** What a change of country writes over her price, in the step that writes the country: the price she typed, its money, and no top price of her own. */
@@ -82,13 +86,21 @@ export function priceAfterMove(toCountry: string, priceCurrency: string, typedPe
 /**
  * For the two small forms where a host changes her country or starts a move, and the phone apps' card (plans/182,
  * part 11): the countries of the list that cannot be paid in the money of her price. Picking one of them shows one
- * field, her price in US dollars, with the limits everyone has. Empty for a price in US dollars: nothing is asked.
+ * field, her price in the money that country brings (`byCountry`, plans/188: pounds for London, US dollars for the
+ * United States), with the limits everyone has in it. Empty for a price in US dollars: nothing is asked.
+ * `currency`: US dollars, for a reader that knows no `byCountry` (a phone app from before plans/188).
  */
-export function movePriceField(countries: readonly { code: string }[], priceCurrency: string): { countries: string[]; currency: PriceCurrency; limits: Record<string, { min: number; max: number }> } {
-  const limits = priceLimitsOf("usd");
+export function movePriceField(
+  countries: readonly { code: string }[],
+  priceCurrency: string,
+): { countries: string[]; currency: PriceCurrency; byCountry: Record<string, PriceCurrency>; limits: Record<string, { min: number; max: number }> } {
+  const changing = countries.filter(({ code }) => moneyAfter(code, priceCurrency) !== priceCurrency).map(({ code }) => code);
+  const byCountry = Object.fromEntries(changing.map((code) => [code, moneyAfter(code, priceCurrency)]));
+  const moneys = [...new Set<PriceCurrency>(["usd", ...Object.values(byCountry)])];
   return {
-    countries: countries.filter(({ code }) => moneyAfter(code, priceCurrency) !== priceCurrency).map(({ code }) => code),
+    countries: changing,
     currency: "usd",
-    limits: { usd: { min: limits.minPricePer15Cents / 100, max: limits.maxPricePer15Cents / 100 } },
+    byCountry,
+    limits: Object.fromEntries(moneys.map((one) => [one, { min: priceLimitsOf(one).minPricePer15Cents / 100, max: priceLimitsOf(one).maxPricePer15Cents / 100 }])),
   };
 }

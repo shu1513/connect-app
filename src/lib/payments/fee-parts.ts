@@ -93,6 +93,8 @@ const homeIn = (view: FeeWordsView, inside: Language): string => (inside === ENG
 
 /** The sentences a view is said with: the reader's, or the English ones where her home is the whole Area (see `homeIsArea`). */
 const sentencesFor = (terms: FeeSentences, view: FeeWordsView): FeeSentences => (view.homeIsArea ? FEE_TERMS : terms);
+/** And the language their numbers are written in: English with the English sentences. */
+const languageFor = (language: Language, view: FeeWordsView): Language => (view.homeIsArea ? ENGLISH : language);
 
 /**
  * Whether the fixed amounts of this view are written out ("€0.25") and not counted in cents: every money but US and
@@ -123,8 +125,9 @@ export function feeCollectionSaid(terms: FeeSentences, view: FeeWordsView = CONN
  * sentence each. The numbers are read from the terms the code charges by, so a sentence cannot drift from them.
  * `terms`: the area "fee-terms" as handed out for the reader.
  */
-export function feeRuleLinesSaid(reader: FeeSentences, view: FeeWordsView = CONNECT_WAY_VIEW, language: Language = ENGLISH): string[] {
+export function feeRuleLinesSaid(reader: FeeSentences, view: FeeWordsView = CONNECT_WAY_VIEW, readerLanguage: Language = ENGLISH): string[] {
   const terms = sentencesFor(reader, view);
+  const language = languageFor(readerLanguage, view);
   const charged = view.terms;
   const dearer = dearerCards(view);
   const one = <Key extends keyof FeeSentences["rule"]>(key: Key, values: (inside: Language) => BlanksOf<FeeSentences["rule"][Key]>) => filled(terms.rule[key], FEE_TERMS.rule[key], language, values);
@@ -142,7 +145,7 @@ export function feeRuleLinesSaid(reader: FeeSentences, view: FeeWordsView = CONN
     ...(dearer.length === 2
       ? [one(view.homeIsArea ? "cardsUkAndElsewhere" : "cardsNearAndElsewhere", (inside) => ({ home: homeIn(view, inside), near: percentIn(dearer[0].bps, inside), far: percentIn(dearer[1].bps, inside) }))]
       : []),
-    feeCollectionSaid(terms, view, language),
+    feeCollectionSaid(reader, view, readerLanguage),
   ];
 }
 
@@ -152,9 +155,10 @@ export function feeRuleLinesSaid(reader: FeeSentences, view: FeeWordsView = CONN
  * home and with each kind of card that costs more. It stands on the sign-up form too, so nobody
  * applies without having read the rates. Whole sentences, one after the other.
  */
-export function feeExampleSaid(reader: FeeSentences, pricePer15Cents: number, options: { example?: boolean; view?: FeeWordsView } = {}, language: Language = ENGLISH): string {
+export function feeExampleSaid(reader: FeeSentences, pricePer15Cents: number, options: { example?: boolean; view?: FeeWordsView } = {}, readerLanguage: Language = ENGLISH): string {
   const view = options.view ?? CONNECT_WAY_VIEW;
   const terms = sentencesFor(reader, view);
+  const language = languageFor(readerLanguage, view);
   const charged = view.terms;
   const home = splitCharge(pricePer15Cents, charged, false);
   const parts = feeParts({ paidCents: pricePer15Cents, feeCents: home.feeCents, percentBps: charged.percentBps });
@@ -200,8 +204,9 @@ export function feeExampleSaid(reader: FeeSentences, pricePer15Cents: number, op
  * she gets of a 15-minute call, with a card from home. It names the card where another card would leave her less.
  * The whole example stands folded under it, and on the sign-up form in full.
  */
-export function feeShortSaid(reader: FeeSentences, pricePer15Cents: number, view: FeeWordsView = CONNECT_WAY_VIEW, language: Language = ENGLISH): string {
+export function feeShortSaid(reader: FeeSentences, pricePer15Cents: number, view: FeeWordsView = CONNECT_WAY_VIEW, readerLanguage: Language = ENGLISH): string {
   const terms = sentencesFor(reader, view);
+  const language = languageFor(readerLanguage, view);
   const home = splitCharge(pricePer15Cents, view.terms, false);
   const amounts = { price: moneyText(pricePer15Cents, view.currency), share: moneyText(home.hostShareCents, view.currency) };
   const namesCard = dearerCards(view).length > 0 || view.exchangeIncluded;
