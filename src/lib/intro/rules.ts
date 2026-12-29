@@ -128,7 +128,7 @@ export const PLAYER_CANNOT_PLAY = [2, 100, 101, 150] as const;
  * Whether her own page offers her "Add my intro video" (the founder, 28 December 2026), which leads to the part
  * "My intro video" on her Hosting page. Only while she has no video, and only while that part has something she
  * can do right now: paste a link, or sign in with YouTube and then paste one. A link that led to "Not open yet."
- * would be a dead end, so it is not drawn.
+ * would be a dead end, so it is not drawn. (Nor for a paused account, which can save nothing: `canAddIntroVideo`.)
  *
  * `open`: intro videos can be saved (Connect's own YouTube key is set). `channel`: her connected YouTube channel, and
  * whether Connect holds its lasting number (without it she signs in with YouTube once more). `youtubeOn`: whether

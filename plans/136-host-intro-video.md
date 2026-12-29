@@ -668,6 +668,9 @@ from the days of a code in the bio, it is drawn only while the YouTube sign-in i
 is her next step. This is narrower than the Hosting row, which is also drawn to say "Connect your YouTube channel
 first." while saving is closed.
 
+A paused account gets no link either (Astra's point): it can save nothing, and every step on its Hosting page
+ends at the page that says it is paused.
+
 So on the live site it does not show yet: the YouTube sign-in and the key are both off there. It appears by
 itself the day they are switched on.
 

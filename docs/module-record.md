@@ -27491,4 +27491,8 @@ and then". He asked what Astra and I think, and said "Yes, build them" to what w
 - **Checks**: `rules.test.ts` (the rule, the words, where the link stands), `intro-video-check` (the rule
   against a real database with the switches on and off).
 - **Live site**: nothing shows until the YouTube sign-in and Connect's YouTube key are switched on.
+- **Astra's check of the code** (GPT-6.3 Astra, commit 9ff229f1), three points, all taken. A host whose account
+  is paused got the link although she can save nothing: she gets none now (`canAddIntroVideo`). And two lines of
+  `app-intro-video-check` accepted either answer for her: each expects one exact answer now, worked out from
+  what her accounts screen says (the box for a link, and whether YouTube can be connected).
 

@@ -219,6 +219,11 @@ async function main() {
     check("saved again", (await save(anna, 7)) === "saved" && (await shownTo(null, "anna")) === video(7));
     check('"Remove" takes it off', (await I.removeIntroVideo(anna)) === true && (await shownTo(null, "anna")) === null && (await savedOf(anna)).channel === null);
     check("a second press changes nothing", (await I.removeIntroVideo(anna)) === false);
+    check('without a video, her own page offers "Add my intro video" again', await offered(anna, { key: true, signIn: false }));
+    await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, anna));
+    check("but not while her account is paused: a paused account can save nothing", !(await offered(anna, { key: true, signIn: true })));
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna));
+    check("afterwards it is offered again", await offered(anna, { key: true, signIn: false }));
 
     console.log("\nTen questions an hour");
     const ben = await host("ben");

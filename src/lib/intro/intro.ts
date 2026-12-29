@@ -204,6 +204,9 @@ export async function introVideoForHosting(userId: string): Promise<{ channel: {
 export async function canAddIntroVideo(userId: string): Promise<boolean> {
   // (Asked first, so that nothing is read while intro videos are switched off.)
   if (!introVideoOpen()) return false;
+  // Not for a paused account: it can save nothing, and every step on its Hosting page ends at "/paused".
+  const [person] = await db.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, userId));
+  if (!person || person.pausedAt) return false;
   return introToAdd({ open: true, ...(await introVideoForHosting(userId)), youtubeOn: youtubeSignInOn() });
 }
 

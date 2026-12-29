@@ -190,8 +190,11 @@ async function main() {
     const noChannel = await save(anna, `https://youtu.be/${videoKey}`);
     check("a link she sends is refused with the website's sentence", refusal(noChannel) === "not_valid" && (said(noChannel) === INTRO_WORDS.outcome("no_channel", "") || said(noChannel) === INTRO_WORDS.outcome("not_open", "")), said(noChannel));
     check("her page has no intro video", (await page(null))?.intro === null);
+    // What her own page gives her now, with no channel: looked at further down, once this script knows whether intro
+    // videos can be saved at all (it cannot see the app's switches, only what her screens say).
     const offeredFirst = (await page(anna))?.addIntro ?? null;
-    check('"Add my intro video" is given to nobody but her', (await page(null))?.addIntro == null && (await page(sam))?.addIntro == null && [null, ADD].includes(offeredFirst), JSON.stringify(offeredFirst));
+    const signInOn = !partBefore?.note?.includes(INTRO_WORDS.connectNotOpen);
+    check('"Add my intro video" is given to no visitor', (await page(null))?.addIntro == null && (await page(sam))?.addIntro == null);
 
     console.log("\nHer video is set");
     await db.insert(schema.socialAccounts).values({ userId: anna.id, network: "youtube", nameTyped: `ai${RUN}yt`, nameKey: `ai${RUN}yt`, url: "https://example.test/yt", code: "", codeExpiresAt: now, confirmedAt: now, providerAccountId: channelId, hasPublicVideo: true, publicVideoLookAt: new Date(now.getTime() + DAY) });
@@ -229,11 +232,15 @@ async function main() {
     const removed = await asApp("/api/app/hosting/intro/remove", { who: anna, body: {} });
     check('her own "Remove" says so', removed.status === 200 && said(removed) === INTRO_WORDS.removed);
     check("and it is off her page and her accounts screen", (await page(null))?.intro === null && (await hosting(anna))?.accounts?.introVideo?.set === null);
-    // Where her accounts screen has the box for a link, she can add one right away, so her page says so. (Without the
-    // box it depends on the YouTube sign-in, which this script cannot see.)
+    // She has a channel with its lasting number now. So her accounts screen has the box for a link exactly while
+    // intro videos can be saved, and exactly then her page gives her the link.
     const canPaste = (await hosting(anna))?.accounts?.introVideo?.form != null;
     const offeredAgain = (await page(anna))?.addIntro ?? null;
-    check('without a video, her own page gives her "Add my intro video" again where she can paste a link, and still nobody else', (canPaste ? offeredAgain === ADD : [null, ADD].includes(offeredAgain)) && (await page(sam))?.addIntro == null && (await page(null))?.addIntro == null, JSON.stringify({ canPaste, offeredAgain }));
+    check('without a video, her own page gives her "Add my intro video" again exactly where she can paste a link, and still no visitor', offeredAgain === (canPaste ? ADD : null) && (await page(sam))?.addIntro == null && (await page(null))?.addIntro == null, JSON.stringify({ canPaste, offeredAgain }));
+    check("and before she had a channel, exactly where she could also sign in with YouTube", offeredFirst === (canPaste && signInOn ? ADD : null), JSON.stringify({ canPaste, signInOn, offeredFirst }));
+    await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, anna.id));
+    check("a paused account is not given it", (await page(anna))?.addIntro == null);
+    await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, anna.id));
     const picture = await asBrowser(`/h/${handle}/intro-picture`);
     check("there is no picture any more", picture.status === 404);
 
