@@ -33,8 +33,8 @@ import { requireLocalDatabase } from "./local-only";
 import { APP_NAME } from "../src/lib/home/app-name";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
-/** Whether a page shows a handle as a bare "@handle", the way a social media account is written. Her page's own address, "/@handle" (since 28 December 2026), does not count. */
-const bareAt = (html: string, handle: string) => new RegExp(`(?<!/)@${handle}`).test(html);
+/** Whether a page shows a handle as a bare "@handle", the way a social media account is written. Her page's own address, "/@handle" (since 28 December 2026), does not count, nor does what the framework keeps in its own script blocks (the address of the page itself). */
+const bareAt = (html: string, handle: string) => new RegExp(`(?<!/)@${handle}`).test(html.replace(/<script[\s\S]*?<\/script>/g, ""));
 const RUN = randomUUID().slice(0, 8);
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;

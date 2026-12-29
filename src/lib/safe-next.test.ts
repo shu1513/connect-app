@@ -20,6 +20,11 @@ describe("safeNext", () => {
     expect(safeNext("/x/../@hana_host")).toBe("/@hana_host");
     expect(safeNext("/bookings/3f1c#top")).toBe("/bookings/3f1c#top");
   });
+  it("an address written like a host's page (/@name) cannot lead to another site or to the app's machine addresses", () => {
+    for (const bad of ["//@evil.example", "/\\@evil.example", "https://evil.example/@hana_host", "https://creatorblvd.com@evil.example/", "//creatorblvd.com@evil.example", "/@/../..//evil.example", "/@hana_host/..//evil.example", "/@hana_host/../../api/auth/sign-out", "/@hana_host/%2e%2e/%2e%2e/api/x", "/@hana_host\r\nSet-Cookie: x=1", " /@hana_host", "javascript:alert(1)//@hana_host"]) expect(safeNext(bad), bad).toBe("/");
+    // These stay on this site, where they are simply pages that do not exist.
+    for (const here of ["/@evil.example", "/@%2F%2Fevil.example", "/@../api/auth/sign-out"]) expect(safeNext(here)).toBe(here);
+  });
   it("sends anything else to the home page", () => {
     for (const bad of ["https://evil.example/x", "//evil.example", "/\\evil.example", "javascript:alert(1)", "h/hana", "/a b", "", undefined, null, 5, ["/a"]]) {
       expect(safeNext(bad)).toBe("/");

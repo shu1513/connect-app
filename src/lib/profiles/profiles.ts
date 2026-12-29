@@ -17,7 +17,7 @@ import { RULES } from "@/lib/terms";
 import { sixCountriesOpen, switches } from "@/lib/safety/switches";
 import { HOME_COUNTRY, isHostCountry } from "./countries";
 import { queueAccountTakenOffEmail, queueProfileDecisionEmail, queueTopPriceEmail } from "./emails";
-import { HANDLE_MAX, HANDLE_MIN, handleKey, handleProblem, suggestedHandle, tidyHandle } from "./handles";
+import { HANDLE_MAX, HANDLE_MIN, handleKey, handleProblem, handleShapeProblem, suggestedHandle, tidyHandle } from "./handles";
 import { noteHostActive } from "./last-active";
 import { chooseAccount, type SharedAccount } from "./instagram";
 import { chosenLanguages } from "./languages";
@@ -637,7 +637,7 @@ export type PublicProfile = {
  */
 export async function publicProfile(typedHandle: string): Promise<PublicProfile | null> {
   const handle = tidyHandle(typedHandle);
-  if (handleProblem(handle)) return null;
+  if (handleShapeProblem(handle)) return null;
   // Only the columns that are public are ever read here.
   const [row] = await db
     .select({

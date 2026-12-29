@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
-import { handleProblem, tidyHandle } from "@/lib/profiles/handles";
+import { handleShapeProblem, tidyHandle } from "@/lib/profiles/handles";
 import { stopWait } from "@/lib/waits/waits";
 import { words } from "@/words/areas";
 
@@ -20,7 +20,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/hosts/[
   // What it answers is said in the language the app asked in (plans/171, piece 2f).
   const said = words(asked.language, "notify");
   try {
-    const [host] = handleProblem(handle) ? [] : await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.handle, handle));
+    const [host] = handleShapeProblem(handle) ? [] : await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.handle, handle));
     if (host) await stopWait({ customerId: asked.person!.id, hostId: host.userId });
   } catch (error) {
     console.error(`[time waits] could not stop from the app (${error instanceof Error ? error.name : "unknown error"})`);

@@ -8,7 +8,7 @@
 import { and, desc, eq, gt, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership, MembershipMonth, MembershipOffer } from "@/db/schema";
-import { handleProblem, tidyHandle } from "@/lib/profiles/handles";
+import { handleShapeProblem, tidyHandle } from "@/lib/profiles/handles";
 import { membershipsOnFor } from "@/lib/safety/switches";
 
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -93,7 +93,7 @@ export async function hostForMember(viewerId: string, hostId: string, now: Date 
  */
 export async function hostForMemberByHandle(viewerId: string, typedHandle: string, now: Date = new Date()): Promise<HostForMember | null> {
   const handle = tidyHandle(typedHandle);
-  if (handleProblem(handle)) return null;
+  if (handleShapeProblem(handle)) return null;
   const [found] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.handle, handle));
   return found ? hostForMember(viewerId, found.userId, now) : null;
 }
@@ -136,7 +136,7 @@ export async function oldInvitationFor(viewerId: string, inviteId: string): Prom
  */
 export async function ownMembershipByHandle(viewerId: string, typedHandle: string): Promise<{ membership: Membership; hostName: string; handle: string } | null> {
   const handle = tidyHandle(typedHandle);
-  if (handleProblem(handle)) return null;
+  if (handleShapeProblem(handle)) return null;
   const [found] = await db
     .select({ membership: schema.memberships, hostName: schema.hostProfiles.displayName, handle: schema.hostProfiles.handle })
     .from(schema.memberships)

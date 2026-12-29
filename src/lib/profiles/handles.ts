@@ -25,6 +25,13 @@ const BLOCKED = new Set(
     "press", "privacy", "refund", "refunds", "root", "safety", "security", "settings", "signin", "signup", "staff",
     "status", "stripe", "support", "system", "team", "terms", "test", "tiktok", "trust", "twitter", "undefined",
     "user", "users", "verified", "verify", "welcome", "www", "youtube",
+    // The names of the site's own pages, and "signout" (the founder, 28 December 2026). A host's page is at
+    // /@<handle>, so such a handle could never take a page over; it could only look like a part of the site.
+    "calendar", "contacts", "contributions", "conversations", "copyright", "creator", "creators", "debts", "disputes",
+    "followers", "following", "hosting", "identity", "language", "membership", "memberships", "message", "messages",
+    "paused", "photo", "pictures", "posts", "proposals", "report", "rules", "search", "signout", "start",
+    "suggestions", "tips", "unsubscribe",
+    "checkemail", "facecheck", "forgotpassword", "moderation", "resetpassword", "trustandsafety", "verification",
   ],
 );
 
@@ -42,12 +49,26 @@ export function handleKey(handle: string): string {
 }
 
 /**
- * Says what is wrong with a tidied handle, or null when it is fine. Does not check whether it is taken.
+ * Says what is wrong with a tidied handle that someone wants to TAKE, or null when it is fine: its shape, and the
+ * names nobody can take. Does not check whether it is taken.
  *
  * What is wrong comes back as a refusal that knows its sentence (the area "host-profile-refusals", plans/171, piece
  * 3d); its message is the English it always was. Many places only ask whether there is one.
  */
 export function handleProblem(handle: string): Refusal | null {
+  const shape = handleShapeProblem(handle);
+  if (shape) return shape;
+  // Nor one that holds the app's own name anywhere ("creatorblvd_support", "official_creatorblvd"): it would pass for the site's own staff.
+  if (BLOCKED.has(handleKey(handle)) || handleKey(handle).includes(OWN_NAME)) return new Refusal(HOST_PROFILE_REFUSALS.handleTaken);
+  return null;
+}
+
+/**
+ * Says what is wrong with the SHAPE of a tidied handle (its length and its letters), or null when it could be one.
+ * This is what an address is checked with before a host is looked up. A name on the blocked list still passes: the
+ * list only stops a name being taken, so a host who took one before it was blocked keeps her page.
+ */
+export function handleShapeProblem(handle: string): Refusal | null {
   if (handle.length < HANDLE_MIN || handle.length > HANDLE_MAX) {
     return new Refusal(HOST_PROFILE_REFUSALS.handleLength, { min: HANDLE_MIN, max: HANDLE_MAX });
   }
@@ -57,7 +78,6 @@ export function handleProblem(handle: string): Refusal | null {
     return new Refusal(HOST_PROFILE_REFUSALS.handleLetters);
   }
   if (handleKey(handle).length < HANDLE_MIN) return new Refusal(HOST_PROFILE_REFUSALS.handleTooFew, { min: HANDLE_MIN });
-  if (BLOCKED.has(handleKey(handle))) return new Refusal(HOST_PROFILE_REFUSALS.handleTaken);
   return null;
 }
 
