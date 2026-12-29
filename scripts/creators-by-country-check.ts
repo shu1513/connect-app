@@ -106,8 +106,9 @@ async function main() {
     let lea = await page();
     check("Paris: all three places are France's", lea.marks.join() === "FR,FR,FR", lea.marks);
     check("Paris: France stands first among the countries", lea.row.startsWith("France, United States, Australia, "), lea.row.slice(0, 60));
-    check("Paris: a card from France costs what a card from outside the United States costs", lea.cost.includes("a payment processing fee of 4.4% plus 30 cents for a host and a card in France."), lea.cost);
-    check("Paris: her money is turned from dollars, and no days are promised", lea.money.endsWith("for a host in France it first turns your earnings from US dollars into your own money.") && !lea.money.includes("7 to 14"), lea.money.slice(-140));
+    // (plans/189: France is paid in her own name and in euros, so her fee is France's own, in euros.)
+    check("Paris: a card from France costs France's own rate, in euros, with the payout fee in euros", lea.cost.includes("a payment processing fee of 1.5% plus €0.25 for a host and a card in France. In addition, a payout fee of 0.25% plus €0.10 is taken"), lea.cost);
+    check("Paris: her bank is paid in her own money, nothing is turned from dollars", lea.money.endsWith("Then Stripe pays your bank in your own money; a payment usually arrives within a few working days, and your first one can take longer.") && !lea.money.includes("from US dollars"), lea.money.slice(-140));
     await zone("Asia/Kolkata");
     lea = await page();
     check("a time zone of a country hosts cannot apply from: the United States, as for a visitor", lea.marks.join() === ",," && lea.cost.includes("in the United States."), lea);
@@ -119,12 +120,12 @@ async function main() {
     await db.insert(schema.hostProfiles).values({ userId: id, handle: `lea${RUN}`, handleKey: `lea${RUN}`, displayName: "Lea", about: "Made up for a check.", pricePer15Cents: 2000, status: "approved", sellerKind: "private", languages: ["en"], country: "DE", usConfirmedAt: now });
     const html = (await send(BECOME_PATH, { jar })).text;
     lea = placesOf(html);
-    check("a host in Germany whose device says Chicago reads Germany's rate", lea.cost.includes("a payment processing fee of 4.4% plus 30 cents for a host and a card in Germany."), lea.cost);
+    check("a host in Germany whose device says Chicago reads Germany's rate", lea.cost.includes("a payment processing fee of 1.5% plus €0.25 for a host and a card in Germany."), lea.cost);
     check("and Germany first among the countries", lea.row.startsWith("Germany, United States, "), lea.row.slice(0, 60));
     check("the browser is handed no other country to change it to", lea.marks.join() === ",," && !html.includes("for a host and a card in France") && !html.includes("for a host and a card in the United States"), lea.marks);
     await db.update(schema.hostProfiles).set({ country: "AU" }).where(eq(schema.hostProfiles.userId, id));
     lea = await page();
-    check("a host in Australia reads Australia's own rate", lea.cost.includes("a payment processing fee of 3.65% plus 20 cents for a host and a card in Australia."), lea.cost);
+    check("a host in Australia reads Australia's own rate, in Australian dollars", lea.cost.includes("a payment processing fee of 1.65% plus A$0.30 for a host and a card in Australia."), lea.cost);
     check("and that Stripe makes new money wait there", lea.money.includes("For a host in Australia, Stripe itself makes new money available only after some days."), lea.money);
     await db.update(schema.hostProfiles).set({ country: "JP" }).where(eq(schema.hostProfiles.userId, id));
     lea = await page();
