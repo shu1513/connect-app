@@ -5,7 +5,7 @@ import { readChoices } from "@/lib/app-door/people";
 import type { AppBlockDone, AppFollowDone } from "@/lib/app-door/types";
 import { saveChoices } from "@/lib/follows/emails";
 import { follow, FollowError, unfollow } from "@/lib/follows/follows";
-import { handleProblem, tidyHandle } from "@/lib/profiles/handles";
+import { handleShapeProblem, tidyHandle } from "@/lib/profiles/handles";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { blockAfterSaid } from "@/lib/safety/block-words";
 import { blockSaidIn } from "@/lib/safety/said";
@@ -15,7 +15,7 @@ import { words } from "@/words/areas";
 /** The host a handle belongs to, whatever the state of her page: only ever used to end or adjust the asker's own following. */
 async function hostOf(typed: string): Promise<string | null> {
   const handle = tidyHandle(typed);
-  if (handleProblem(handle)) return null;
+  if (handleShapeProblem(handle)) return null;
   const [found] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.handle, handle));
   return found?.userId ?? null;
 }

@@ -20,7 +20,7 @@ import { photosOf } from "./photo";
 import type { ShownAverage } from "@/lib/ratings/rules";
 import { containsPattern, dailyDraw, drawDay, exploreOrder, keyUsable, orderResults, SEARCH, searchTerms } from "./search-rules";
 import { FIRST_PROVEN, SHOWN_TO_OTHERS, shownToOthersAs } from "./profiles";
-import { handleProblem, tidyHandle } from "./handles";
+import { handleShapeProblem, tidyHandle } from "./handles";
 import { isNetwork, NETWORKS, type Network } from "./social";
 
 export type SearchResult = {
@@ -77,7 +77,7 @@ export async function findableHandles(): Promise<string[]> {
     .where(canBeFound(null))
     .orderBy(schema.hostProfiles.handleKey)
     .limit(LISTED_HOSTS_MAX);
-  return rows.map((row) => row.handle).filter((handle) => !handleProblem(tidyHandle(handle)));
+  return rows.map((row) => row.handle).filter((handle) => !handleShapeProblem(tidyHandle(handle)));
 }
 
 /** What a card says about a host, as the database has it. */

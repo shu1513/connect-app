@@ -11,7 +11,7 @@ import { join, resume } from "@/lib/membership/join";
 import { payCurrentMonth } from "@/lib/membership/member-steps";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
-import { handleProblem, tidyHandle } from "@/lib/profiles/handles";
+import { handleShapeProblem, tidyHandle } from "@/lib/profiles/handles";
 import { requireActiveUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
@@ -35,7 +35,7 @@ function problem(error: unknown, language: Language): string {
 /** The page of a host's membership. The handle comes from a form, so it is tidied before it becomes part of an address. */
 function pageOf(typedHandle: unknown): string {
   const handle = tidyHandle(String(typedHandle ?? ""));
-  return handleProblem(handle) ? "/" : `/@${handle}/membership`;
+  return handleShapeProblem(handle) ? "/" : `/@${handle}/membership`;
 }
 
 /**
