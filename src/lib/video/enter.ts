@@ -6,6 +6,7 @@
 import "server-only";
 import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { inTheCallNow, otherIsInCall } from "@/lib/attendance/load";
 import { canJoin, roomState } from "@/lib/calls";
 import { callForParticipant } from "@/lib/payments/access";
 import { ownHoldMustReach } from "@/lib/membership/part-call";
@@ -66,6 +67,11 @@ export type EntryPass = {
   endsAt: string;
   /** The server's clock, read just before the answer is sent. */
   serverNow: string;
+  /**
+   * Whether the other person is in this call, by the room's own record: in its room right now, or in it since the
+   * booked start. "End call now, for both" is offered only then, or once they come in (src/lib/safety/calls.ts).
+   */
+  otherCame: boolean;
 };
 
 /**
@@ -221,5 +227,8 @@ export async function enterCall(user: { id: string; name: string; paused: boolea
     return failed();
   }
 
-  return { token, serverUrl: videoServerUrl(), role: decision.role, endsAt: endsAt.toISOString(), serverNow: new Date().toISOString() };
+  // (Read after the pass is made, and never a reason to refuse it: the screen then waits to see them come in.)
+  const room = await inTheCallNow(call, new Date()).catch(() => null);
+  const otherCame = room !== null && otherIsInCall(room, decision.role);
+  return { token, serverUrl: videoServerUrl(), role: decision.role, endsAt: endsAt.toISOString(), serverNow: new Date().toISOString(), otherCame };
 }

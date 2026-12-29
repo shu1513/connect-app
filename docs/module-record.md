@@ -27670,7 +27670,7 @@ requests; this is the first (the website and the phone apps together).
 
 **The second pull request: time off leaves the code.** After the first nothing could make a time off any more, and
 what was saved was hidden and still closed those hours (CodeRabbit's one point on the first, answered by this).
-Migration `0172_time_off_leaves` drops the table `time_off`; saved time off is deleted with it, which the plan says
+Migration `0173_time_off_leaves` drops the table `time_off`; saved time off is deleted with it, which the plan says
 and which costs nobody anything while only we use the app. Gone with it: `addTimeOff`, `removeTimeOff`, the five
 refusals of the old part, the two reads in `offerOf` and the `timeOff` handed to the rule for open times
 (`openStarts`, `fitsHours`, `openHoursAhead`), and the line in the wiping of a closed account. `hoursAndTimeOff` is
@@ -27686,3 +27686,60 @@ table while the version still online reads it, so for the minutes of a deploy th
 fail where they read a host's open times. That costs nobody anything today; once real hosts exist, a drop like this
 goes one deploy after the code that stops reading the table.
 
+## "End call now" ends a call only while the other person is in it; a block cannot make a host look absent (29 December 2026)
+
+The founder named the problem: "Making an honest host look absent. Bob joins at the start and presses 'End call
+now' before Alice is in. Twice, and Alice is paused as a host." It was true in the code: the room closed, she could
+not enter, the record said he was there and she was not, and he paid nothing.
+
+- **The founder's rule.** "It would only count against the user if the user is in the call"; "we shouldn't even
+  have the rating/report since we know that the other person was not there"; "maybe the 'End the call for both'
+  button shouldn't even appear if the other person is not in the room". And: nothing new on the screen during a
+  call, the controls stay out of sight as they are. The full text is in `plans/51-end-call-now.md` (the section of
+  this day) and `plans/99-host-misses-calls.md`.
+- **Astra's opinion before building** (GPT-6.3 Astra, medium, read-only). It confirmed the problem on the website
+  and in the apps, and that a person waiting alone already has "Step out. You can come back." It rejected a rule
+  of "he must have waited N minutes" (the shortest call is 5 minutes; and he could come late and press at once).
+  Its own fix was only in the judgement: a call the customer ended with zero host seconds counts neither way; its
+  weak point, which it named itself, is that a host who really was absent escapes the miss whenever her customer
+  presses the button. The founder's rule has no such weak point, because the room stays open. Astra's rule was
+  kept as a safety net behind it. It also found the second door: a customer who comes in and then blocks her.
+- **Built.** The choice under the red button is offered only once the other person is in the call (website and
+  phone apps): in its room right now, or in it since the booked start. The server ends nothing for a press alone,
+  and the person is back at "Join call"; the entry pass says whether the other person is in the call
+  (`otherCame`); a block by the customer of a call under way is written on the call (`calls.host_kept_out_at`,
+  migration 0172), and a call she then has no time in counts neither way; the judgement's safety net for a call
+  he ended. No sentence was added or changed on any screen, so there is nothing to translate.
+- **My own choices** (in the plan): "in the room now, or in the call since its start", not only "in the room
+  right now"; one second look at the video service when the record says "not in it"; a press before the booked
+  start with nobody else in the room now does nothing.
+- **Not built** (in the two plans, with why): anything for a copy of the app from before this change; a change to
+  the money rules; a customer whose account is closed or paused in those minutes; a face check that fails for a
+  technical reason; the screen following the booked start for someone who only looked in early.
+- **The automatic security check of the first commit:** two points, both taken. "In the room at any time since it
+  opened" was too wide: a host who only looked in before the start could still be shut out by a block, and an
+  absent host who looked in early escaped a miss if her customer pressed the button. Closed by the definition
+  above.
+- **Astra's check of the code** (GPT-6.3 Astra, medium, commit cd2e4f0e): five points, all taken. (1) The same
+  block case. (2) A block judged the call on the spot and so wiped out a call she then came to; now the block is
+  only written down and the finished record decides. (3) The video service failing was read as "nobody there";
+  now the screen says the call could not be ended, with "Try again". (4) A press confirmed by the second look was
+  dated at the first look; now at the moment it is known. (5) The block wrote the call before the memberships,
+  against the order member calls lock in; now after.
+- **Checks.** Website and phone-app type checks and lint clean; 5,121 unit tests on the website; the phone apps'
+  `room-rules.test.ts` (33). On a private copy of the database, after the last fix: `missed-calls-check` (131),
+  `end-now-check` (110), `app-room-check` (90), `app-calls-check` (129), `app-during-check` (67), `safety-check`
+  (94), `extend-check` (143), `pay-after-check` (223), `member-calls-check` (407), none failing. One old check in
+  `missed-calls-check` had been wrong since plan 176 (it expected a host who cannot be paid yet not to be paused for
+  being away) and was put right.
+- **Tried with two people in a real call** (a hidden Chrome with a pretend camera, both signed in, the real video
+  service): alone in the room, the red button offers only "Step out. You can come back."; a press sent by hand
+  answers "nobody" and he stays in the room; once the host is in, both people's red button also offers "End call
+  now, for both."; his press takes both to the page after the call. (No attendance messages reach a local
+  computer, so this ran on the second look at the video service.)
+- **Not tried on a phone.** The phone apps' part is checked by their type check and tests only.
+- **CodeRabbit was at its limit** ("Review limit reached", pull request 771), so I read the whole change myself,
+  line by line. One point: when the video service says the other person is not in the room, the record was read
+  again by the first look's clock, which cannot see a message that came after it; now by the second look's. After
+  it: `missed-calls-check`, `end-now-check`, `app-room-check` and `safety-check` again, none failing; all unit tests.
+- **For the lawyer:** point 142 of `docs/for-the-lawyer.md`.

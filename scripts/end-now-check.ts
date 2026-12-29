@@ -20,6 +20,7 @@ import { readFileSync } from "node:fs";
 import { and, eq, inArray, isNotNull, like, or } from "drizzle-orm";
 import { CARD_CONSENT_VERSION } from "../src/lib/booking/rules";
 import { TERMS_VERSION } from "../src/lib/terms";
+import { cameEarly, cameIn, inTheRoomNow } from "./room-visits";
 import { requireLocalDatabase } from "./local-only";
 
 const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
@@ -66,7 +67,10 @@ async function main() {
   const { db, schema } = await import("../src/db");
   const B = await import("../src/lib/booking/bookings");
   const R = await import("../src/lib/safety/reports");
-  const { endCallNow } = await import("../src/lib/safety/calls");
+  const { endCallNow: endForBoth } = await import("../src/lib/safety/calls");
+  // The other person is in the call, for every press this script makes itself (its calls have no room). Part 1b
+  // asks that question for real, with `endForBoth`.
+  const endCallNow = (input: { call: Parameters<typeof endForBoth>[0]["call"]; by: string; now: Date }) => endForBoth({ ...input, otherWasIn: true });
   const { askBy } = await import("../src/lib/refunds/requests");
   const { block } = await import("../src/lib/safety/blocks");
   const { isBlockedEitherWay } = await import("../src/lib/safety/block-check");
@@ -194,6 +198,44 @@ async function main() {
       await db.update(schema.calls).set({ safetyEndedAt: new Date(old.startsAt.getTime() + MIN), safetyEndedBy: host.id }).where(eq(schema.calls.id, old.id));
       const onOld = await endCallNow({ call: old, by: cust.id, now: new Date(old.startsAt.getTime() + 2 * MIN) });
       check('a call ended with the earlier "End call and report" stays as it is', onOld.state === "ended" && onOld.old && onOld.by === "host" && !onOld.byMe && (await callOf(old.id)).endedNowBy === null, JSON.stringify(onOld));
+    }
+
+    // ----------------------------------------------------------------------
+    console.log("\n1b. Only a call the other person is in is ended for both");
+    {
+      const host = await hostPerson("h1b");
+      const cust = await person("c1b");
+      // The host has not come: his press ends nothing, the room stays open for her, and he can press again. That
+      // she looked into the room minutes before the start, and left, does not make her "in the call".
+      const empty = await newCall(host, cust, { startsIn: -1, price: 0 });
+      await cameIn(empty, "customer");
+      const alone = await endForBoth({ call: empty, by: cust.id, now: new Date() });
+      await cameEarly(empty, "host");
+      const stillAlone = await endForBoth({ call: empty, by: cust.id, now: new Date() });
+      const untouched = await callOf(empty.id);
+      check("the customer presses before the host is in the call: nothing is ended and nothing is written", alone.state === "alone" && !alone.closed && untouched.safetyEndedAt === null && untouched.safetyEndedBy === null && untouched.endedNowBy === null && untouched.closedAt === null, JSON.stringify(alone));
+      check("also when she had looked into the room before the booked start, and left", stillAlone.state === "alone", JSON.stringify(stillAlone));
+      // The same for a host whose customer has not come.
+      const host2 = await hostPerson("h1c");
+      const hers = await newCall(host2, await person("c1c"), { startsIn: -1, price: 0 });
+      await cameIn(hers, "host");
+      const hostAlone = await endForBoth({ call: hers, by: host2.id, now: new Date() });
+      check("the host presses before her customer is in the call: nothing is ended either", hostAlone.state === "alone" && (await callOf(hers.id)).safetyEndedAt === null, JSON.stringify(hostAlone));
+      // She has been in the call since its start (and left again): now his press ends it.
+      await cameIn(empty, "host");
+      const withHer = await endForBoth({ call: empty, by: cust.id, now: new Date() });
+      check("once she has been in the call since its start, his press ends it for both", withHer.state === "ended" && withHer.byMe && withHer.by === "customer" && (await callOf(empty.id)).safetyEndedBy === cust.id, JSON.stringify(withHer));
+      await cameIn(hers, "customer");
+      const withHim = await endForBoth({ call: hers, by: host2.id, now: new Date() });
+      check("and hers once he has been in it", withHim.state === "ended" && withHim.by === "host" && (await callOf(hers.id)).endedNowBy === "host", JSON.stringify(withHim));
+      // Before the booked start, with her in the room right now: the call can be ended (she is there to be safe from).
+      const host3 = await hostPerson("h1d");
+      const cust3 = await person("c1d");
+      const ahead = await newCall(host3, cust3, { startsIn: 2, price: 0 });
+      const before = await endForBoth({ call: ahead, by: cust3.id, now: new Date() });
+      await inTheRoomNow(ahead, "host");
+      const withHerNow = await endForBoth({ call: ahead, by: cust3.id, now: new Date() });
+      check("before the booked start: nothing with nobody else in the room, ended once she is in it", before.state === "alone" && withHerNow.state === "ended" && (await callOf(ahead.id)).safetyEndedBy === cust3.id, `${JSON.stringify(before)} ${JSON.stringify(withHerNow)}`);
     }
 
     // ----------------------------------------------------------------------
@@ -481,6 +523,8 @@ async function main() {
         const startsAt = new Date(Math.ceil((Date.now() + startsIn * MIN) / 1000) * 1000);
         const [row] = await db.insert(schema.calls).values({ hostId: hana.id, customerId: cory.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), roomName: `endnow-${randomUUID()}`, pricePer15Cents: price }).returning();
         madeHere.push(row.id);
+        // (Both have been in the call since its start: the button, pressed through the website, ends a call only while the other person is in it.)
+        await cameIn(row);
         // Its booking, as one made today carries it: with the version of the words that say what "End call now" costs.
         await db.insert(schema.bookings).values({ hostId: hana.id, customerId: cory.id, startsAt, endsAt: row.endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: price, totalCents: price * 2, freeCancelMinutes: 0, note: "", stage: "accepted", source: "admin", requestKey: randomUUID(), requestedAt: new Date(), decidedAt: new Date(), callId: row.id, cardConsentVersion: price > 0 ? CARD_CONSENT_VERSION : null });
         if (price > 0) {

@@ -9242,3 +9242,29 @@ which says in its first sentence that it is for every country other than the Uni
     only once a price is typed, with the agreement behind the button, enough notice of the fee before she
     applies (the Platform-to-Business Regulation's plain and intelligible terms; consumer law does not apply to
     her as a seller), and is "can cost up to 1.65% more" exact enough?
+
+## 142. "End call now" ends a call for both only while the other person is in it (new, 29 December 2026; the founder's decision; built on the website and in the phone apps)
+
+What was wrong: a customer came in at the start of a booked call and pressed "End call now" a few seconds later,
+before the host was in. The room closed, she could not enter, the record showed him there and her not, and the
+call counted as one she had missed. Two such calls paused her as a host (section on plan 99), and the money of her
+members' running months went back to them.
+
+What is true now (the founder: "the 'End the call for both' button shouldn't even appear if the other person is
+not in the room"): the choice is offered, and works, only while the other person is in the call (in its room
+right now, or in it at some time since the booked start). A person alone in the room can only step out; the room
+stays open for the other person until the booked end. A call now ("End call") is as before. Also new: when a
+customer blocks the host of a call under way, that is kept on the call's record (also after he unblocks her), and
+a call she then has no time in no longer counts as missed.
+
+1. The Community Rules say: "On a call: press 'End call now'. The call ends for both of you at once, and nobody
+   can come back in." The Host Agreement (4.7) says to end a call that breaks the rules with that button. Both
+   speak of a call the other person is in, where this is still exactly so. **Do the two texts need "once the other
+   person has joined", or do they stand?** (Not changed: a new version of the Host Agreement asks every host to
+   accept again.)
+2. The booking words tell a customer that ending the call himself costs his whole booked time, and that a press
+   before the booked start costs what cancelling at that moment costs. A press before the host has come in now
+   does nothing at all, so he pays less than those words say, never more: he pays for the host's time in the room
+   if she comes, and nothing if she does not. **Is "less than told" enough, as in section 25?**
+3. A host is still paused after two booked calls she did not come to. With these two doors closed, is there
+   anything else a host should be told about how "missed" is decided, beyond the Host Agreement's section on it?

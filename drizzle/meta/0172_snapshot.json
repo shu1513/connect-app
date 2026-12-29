@@ -1,5 +1,5 @@
 {
-  "id": "3eeb20a7-b5cf-4e8c-b740-9e588896f36e",
+  "id": "e26d9c2a-e859-4ca4-a5fa-dd85eaa31062",
   "prevId": "e15d825f-1262-44ad-accb-8cf67624b547",
   "version": "7",
   "dialect": "postgresql",
@@ -2219,6 +2219,12 @@
         "host_missed": {
           "name": "host_missed",
           "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "host_kept_out_at": {
+          "name": "host_kept_out_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -15228,6 +15234,74 @@
           "value": "\"text_posts\".\"state\" in ('shown', 'waiting', 'withdrawn', 'cleared', 'taken_down')"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.time_off": {
+      "name": "time_off",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "host_id": {
+          "name": "host_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "time_off_host_idx": {
+          "name": "time_off_host_idx",
+          "columns": [
+            {
+              "expression": "host_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "time_off_host_id_user_id_fk": {
+          "name": "time_off_host_id_user_id_fk",
+          "tableFrom": "time_off",
+          "tableTo": "user",
+          "columnsFrom": [
+            "host_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.time_proposal_stretches": {

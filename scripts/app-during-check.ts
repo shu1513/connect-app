@@ -37,6 +37,7 @@ import { extensionPriceCents } from "../src/lib/extend/rules";
 import { asksSaid, choiceSaid, endedSaid, ENGLISH_MORE_TIME as ENGLISH_BAR, MORE_TIME_WORDS, otherRangeSaid, shownFor, smallSaid, waitingSaid, type MoreTimeChoices } from "../src/lib/extend/words";
 import { NOT_ASKED_IN_APP } from "../src/lib/app-door/more-time";
 import { TERMS_VERSION } from "../src/lib/terms";
+import { cameIn } from "./room-visits";
 import { requireLocalDatabase } from "./local-only";
 import { whileDisputed } from "./stopped-customer";
 
@@ -501,6 +502,7 @@ async function main() {
       await askAs(id, cust.jar, { minutes: 5, shown: null });
       const [request] = await requestsOf(id);
       check("a request waits for the host", request?.status === "open" && (await live(id, host.jar)).more?.answer?.id === request.id);
+      await cameIn(await callRow(id));
       const ended = await step(id, "end-now", cust.jar);
       check("the customer ends the call for both", ended.status === 200 && (await callRow(id)).safetyEndedAt !== null, `${ended.status} ${ended.text.slice(0, 120)}`);
       const late = await step(id, "more-time-answer", host.jar, { extensionId: request.id, accept: true });
