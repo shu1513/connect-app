@@ -22,7 +22,9 @@ Mia in Sydney reads Australia's own rate ("3.65% plus 20 cents for a host and a 
 "For a host in Australia, Stripe itself makes new money available only after some days."
 
 Someone whose country is not known, or is not one a host can apply from, reads the United States' text exactly
-as it was. So does a browser without scripts, and whatever reads the page for a search engine.
+as it was. So does a visitor's browser without scripts, and whatever reads the page for a search engine: the
+server itself writes another country only for a signed-in person (her profile's country, or her saved time
+zone), or where the hosting service names the network's country, which Render does not.
 
 ## The three kinds of country
 
@@ -38,7 +40,8 @@ as it was. So does a browser without scripts, and whatever reads the page for a 
 ## How the country is known
 
 - **A host** (anyone with a host profile): the country of her profile, wherever she is. The server writes it,
-  and the browser changes nothing.
+  and the browser changes nothing. A host in a country that is on none of our lists any more reads the United
+  States.
 - **Anyone else:** the time zone of their own device ("Europe/Berlin" is Germany), as the country on the
   sign-up form is guessed (`src/lib/profiles/country-guess.ts`). A device in the United States shows the United
   States. Only when the device names no country of the list is the server's own guess used: a signed-in
@@ -55,7 +58,12 @@ as it was. So does a browser without scripts, and whatever reads the page for a 
 - The page: `src/app/creators/page.tsx` writes the United States' text (or a host's own country) and hands the
   browser the sentences of every other country on the list. `src/app/creators/by-country.tsx` picks one.
 - Tests: `become-words.test.ts`, `country-guess.test.ts`. Real check: `scripts/creators-by-country-check.ts`
-  (18 checks: a visitor, a signed-in person by her saved time zone, a host by her profile's country).
+  (19 checks: a visitor, a signed-in person by her saved time zone, a host by her profile's country).
+- Astra's check of the code (GPT-6.3 Astra, effort medium): every country's rate is what the code charges for a
+  card from that same country. Taken: a host in a country taken off the lists was shown the country of her
+  device (she now reads the United States); the sentence above about a browser without scripts was too wide;
+  the real check refuses an app that is not on this computer and removes its confirmation email. Not taken:
+  the check empties the table of sign-in limits, as the other tools do, in a database made for checking.
 - Looked at in a hidden Chrome at phone width with the device's time zone set to UTC, Chicago, Berlin, London,
   Sydney, Tokyo and Kolkata.
 

@@ -98,6 +98,7 @@ export default async function BecomeAHostPage() {
   // Who is looking. Someone whose address is not confirmed yet is a visitor here: the button takes them through sign-up or sign-in.
   let viewer: BecomeViewer = "visitor";
   // A host's own country, once she has a profile: the page then speaks of that one, wherever she happens to be.
+  let hasProfile = false;
   let hostCountry: string | null = null;
   if (person && !person.closed && person.emailVerified) {
     // How far she has come, as the screens of `/start` read it (plans/181), from what was last known (Stripe is not asked for this page).
@@ -105,7 +106,8 @@ export default async function BecomeAHostPage() {
     // A declined or suspended profile is changed by staff only: she is sent to Hosting, which says so, and is not told to continue.
     // A page can be live with no hours and no payouts yet: she has not finished, and the button leads her on.
     viewer = !profile ? "member" : profile.status === "approved" ? (nextStartScreen(facts) === "hosting" ? "live" : "started") : profile.status === "pending" ? "started" : "stopped";
-    // (Only a country we have a name for: anything else reads as the United States, like a country that is not known.)
+    // (Only a country we have a name for. A host in a country taken off our lists reads the United States, and the browser does not guess for her.)
+    hasProfile = Boolean(profile);
     hostCountry = profile && hostCountryName(profile.country) !== profile.country ? profile.country : null;
   }
   // The page in the language of whoever reads it, signed in or not (plans/171, piece 3b), as the front page asks it.
@@ -124,11 +126,11 @@ export default async function BecomeAHostPage() {
   // else the browser picks by the time zone of the device (by-country.tsx), from the sentences for every country on
   // the list; what is written here is the United States, for when no country is known.
   const answers = becomeAnswers(said, language, hostCountry ?? HOME_COUNTRY);
-  const elsewhere = hostCountry ? [] : countries.filter((country) => country.code !== HOME_COUNTRY);
+  const elsewhere = hasProfile ? [] : countries.filter((country) => country.code !== HOME_COUNTRY);
   const byCountry = becomeAnswersByCountry(said, language, elsewhere);
   const list = words(language, "host-card").list;
   const rows = Object.fromEntries(elsewhere.map((country) => [country.code, countriesLine(said, list, countries, language, country.code)]));
-  const guess = hostCountry ? "" : (guessHostCountry({ timeZone: person?.timeZone ?? null, network: networkCountry(await headers()), sixOpen }) ?? "");
+  const guess = hasProfile ? "" : (guessHostCountry({ timeZone: person?.timeZone ?? null, network: networkCountry(await headers()), sixOpen }) ?? "");
   const languageChoice = language !== ENGLISH || (await anyLanguageOpen());
   const focus = warm.focus;
   const big = `inline-flex min-h-12 items-center justify-center rounded-full px-7 py-3 text-[17px] font-semibold ${GREEN} ${focus}`;

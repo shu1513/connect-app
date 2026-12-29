@@ -27080,10 +27080,12 @@ USA being the default if we don't know what the country is". Plan: `plans/187-cr
   guess (`shownCountry`, `src/lib/profiles/country-guess.ts`).
 - **Code**: `src/lib/profiles/become-words.ts` (`becomeCountryAnswers`), `src/app/creators/by-country.tsx`,
   `src/app/creators/page.tsx`.
-- **Checked**: type check, eslint, all tests; `scripts/creators-by-country-check.ts` (new, 18 checks); a hidden
+- **Checked**: type check, eslint, all tests; `scripts/creators-by-country-check.ts` (new, 19 checks); a hidden
   Chrome at phone width in seven time zones.
 - **Found while checking my own work and fixed**: a device in the United States with an older saved time zone
   of another country was shown that other country.
+- **Astra's check** (GPT-6.3 Astra, effort medium): every country's rate matches what the code charges. Four of
+  its five points taken; they are in the plan.
 - **Mine**: "4.4%" as one figure, the wording of the two new money answers, her country first in the row with no
   new sentence, the device before the saved time zone. Not built, with the reasons, in the plan.
 - For the lawyer: docs/for-the-lawyer.md, section 61.

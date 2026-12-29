@@ -51,6 +51,8 @@ function placesOf(html: string): { marks: string[]; row: string; cost: string; m
 
 async function main() {
   requireLocalDatabase();
+  // The person signs up through the app, so the app must be one on this computer too: never a site that is online.
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(BASE).hostname)) throw new Error(`This check signs a made-up person up, so it only runs against the app on this computer, not "${BASE}".`);
   const database = new URL(process.env.DATABASE_URL ?? "").pathname.slice(1);
   if (!database.endsWith("_check")) throw new Error(`This check puts a made-up person into the database, so it only runs against one made for checking (a name ending in "_check"), not "${database}".`);
   const { db, schema } = await import("../src/db");
@@ -60,6 +62,7 @@ async function main() {
 
   const email = `creators-${RUN}@example.test`;
   const remove = async () => {
+    await db.delete(schema.emailOutbox).where(eq(schema.emailOutbox.to, email));
     const [person] = await db.select().from(schema.user).where(eq(schema.user.email, email));
     if (!person) return;
     await db.delete(schema.hostSettings).where(eq(schema.hostSettings.userId, person.id));
@@ -126,6 +129,12 @@ async function main() {
     await db.update(schema.hostProfiles).set({ country: "JP" }).where(eq(schema.hostProfiles.userId, id));
     lea = await page();
     check("a host in Japan reads a rate with no fixed amount", lea.cost.includes("a payment processing fee of 5.6% for a host and a card in Japan."), lea.cost);
+    // A country that was taken off our lists since: she reads the United States, and the browser is given nothing to guess with.
+    await db.update(schema.hostProfiles).set({ country: "BR" }).where(eq(schema.hostProfiles.userId, id));
+    await zone("Europe/Paris");
+    const off = (await send(BECOME_PATH, { jar })).text;
+    lea = placesOf(off);
+    check("a host in a country that is on no list reads the United States, whatever her time zone", lea.marks.join() === ",," && lea.cost.includes("for a host and a card in the United States.") && !off.includes("for a host and a card in France"), lea.marks);
   } finally {
     await remove();
   }
