@@ -9075,3 +9075,19 @@ signed up yet: the app is still in development.
    typed her number. The other way round is refused: a number is never read in a currency the form did not
    show. On the website a form whose currency is not her country's makes no profile: she is back on the form
    in her country's currency and types her price again. Is that the right side to err on?
+
+## 138. A host's page can be "Unlisted" (new, plan 188, 28 December 2026; the founder's decision; built on the website and in the phone apps)
+
+A host's page stood one of two ways, public or hidden. The founder added a third, in his word "Unlisted":
+Jordan's page opens for anyone who has its address (they can book her and follow her), but she is in no search
+and no suggestion of ours, her page is not in the list we give to search engines, and it tells a search engine
+not to list it. No host has signed up yet: the app is still in development.
+
+1. The Host Agreement (the part on being found by search engines and AI services) says "**You can stop it** by
+   hiding your page." Choosing "Unlisted" stops the same handing over, and her page keeps working for the people
+   she sends its address to. The agreement was not changed. Should it name "Unlisted" beside hiding?
+2. An unlisted page still gives a chat app the small card it draws from a link (her name, her photo, one line),
+   when someone pastes her address into a message. That is the builder's choice: she sends the link herself. Is
+   that covered by what the agreement says about "the other channels", or should it be said?
+3. We do not ask a search engine to drop a page that was public and is now unlisted. The page says "do not list"
+   from then on, and the agreement already says "it can take some time until that shows everywhere". Enough?

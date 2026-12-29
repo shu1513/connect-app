@@ -42,6 +42,8 @@ export type HostFacts = {
   about: string;
   status: string;
   hidden: boolean;
+  /** Her own choice "Unlisted": her page opens with its address and is in no search (plans/188-unlisted-page.md). */
+  unlisted: boolean;
   country: string;
   lastActiveAt: Date | null;
   /** Paused from taking calls, for missed calls or for being away (plans/99, plans/155). */
@@ -90,6 +92,7 @@ export async function personFacts(id: string, now: Date): Promise<PersonFacts | 
       about: profile.about,
       status: profile.status,
       hidden: profile.hidden,
+      unlisted: profile.unlisted,
       country: profile.country,
       lastActiveAt: person.hostLastActiveAt,
       callsPausedAt: profile.callsPausedAt,

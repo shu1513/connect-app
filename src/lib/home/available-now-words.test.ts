@@ -35,12 +35,12 @@ describe("a host's Available now, in English", () => {
     expect(cannotSaid(W, "paused", "website", "en")).toBe("You are not taking calls at the moment, so you cannot be available now.");
     expect(cannotSaid(W, "paused", "app", "en")).toBe(cannotSaid(W, "paused", "website", "en"));
     expect(cannotSaid(W, "notApproved", "app", "en")).toBe("To be available now, your profile must be approved and your calendar set up (at least one call length and some hours).");
-    expect(cannotSaid(W, "hidden", "website", "en", "Stop hiding my profile")).toBe('Your page is hidden, so nobody can ask you for a call. To be available now, press "Stop hiding my profile" on the Hosting page.');
+    expect(cannotSaid(W, "hidden", "website", "en", "Public")).toBe('Your page is hidden, so nobody can ask you for a call. To be available now, press "Public" on the Hosting page.');
     // The button's name inside that sentence follows the sentence: English while it waits for its translation, the Hosting page's own word once it is translated.
-    const theirs = { stopHiding: "Mein Profil wieder zeigen" } as unknown as typeof HOST_PROFILE_WORDS;
-    expect(stopHidingInside(W, theirs, "de")).toBe("Stop hiding my profile");
-    expect(stopHidingInside({ pageHidden: "Drücke auf der Hosting-Seite „{button}“: deine Seite ist verborgen." } as unknown as typeof W, theirs, "de")).toBe("Mein Profil wieder zeigen");
-    expect(stopHidingInside(W, HOST_PROFILE_WORDS, "en")).toBe(HOST_PROFILE_WORDS.stopHiding);
+    const theirs = { visPublic: "Öffentlich" } as unknown as typeof HOST_PROFILE_WORDS;
+    expect(stopHidingInside(W, theirs, "de")).toBe("Public");
+    expect(stopHidingInside({ pageHidden: "Drücke auf der Hosting-Seite „{button}“: deine Seite ist verborgen." } as unknown as typeof W, theirs, "de")).toBe("Öffentlich");
+    expect(stopHidingInside(W, HOST_PROFILE_WORDS, "en")).toBe(HOST_PROFILE_WORDS.visPublic);
     expect(cannotSaid(W, "noPayout", "website", "en")).toBe("Finish your payout setup on the Hosting page first.");
     expect(cannotSaid(W, "noPayout", "app", "en")).toBe("Finish your payout setup before you can be available now.");
   });

@@ -27310,3 +27310,37 @@ at the moment" (while he could book her with member time just above). Asked whic
 - **Found on the way and corrected**: `member-calls-check` needs `--conditions=react-server` since plan 182,
   part 12 (its header says so now), and its `--demo` was refused by "you can invite people you have already had
   a call with", because it wrote a call without the request it came from.
+
+## A host's page can be "Unlisted" (plan 188, 28 December 2026)
+
+The founder: "should we add the unlisted status also for the hosts? so only people with the link of the host's
+url can see the host? the host is not searchable via the search", then "yes they can follow, call it
+"unlisted"". The plan, with what is his and what is mine: plans/188-unlisted-page.md.
+
+- **The rule**: a new field `host_profiles.unlisted` (migration 0169), which only says something while `hidden`
+  is false. `setPageVisibility` in `src/lib/profiles/profiles.ts` writes the two together ("public", "unlisted",
+  "hidden"); `setProfileHidden` stays for an installed copy of the apps and means "hidden" or "public".
+- **Unchanged on purpose**: every place that asks "is her page open to everyone" (`hidden` false). An unlisted
+  page is a public page there: booking, "Call now", following, posts, members, thank-yous, messages, her link.
+- **Where she is left out**: `canBeFound` (the search, "Hosts to explore", /sitemap.xml), `candidates` (suggested
+  hosts and their posts), the link to a follower's own host page (`followersOf`). Her page says "noindex,
+  nofollow" and carries no facts for machines (`listed` on what `hostProfileFor` gives), and keeps its card for a
+  chat app.
+- **Her Hosting page**: "My page" and one bar of three words, "Public | Unlisted | Hidden", in place of the text
+  button "Hide my profile" (`TWO_WORD_BAR.part` for a bar of more than two; the action `setVisibility`). The line
+  at the top says "Your page is unlisted:" before her address. The email when her page goes live says
+  "approved and unlisted". "Available now" names the word "Public" where it named the old button.
+- **Phone apps**: the Hosting answer carries `profile.visibility` (label, chosen, three choices), the screen
+  draws it with `TwoWords`, a press sends `POST /api/app/hosting/visibility { to }`. The old `hidden` and `hide`
+  stay in the answer for a copy of the app from before.
+- **Staff**: "unlisted by the host" on the two admin pages.
+- **Lawyer**: docs/for-the-lawyer.md, section 138 (the Host Agreement names only hiding).
+- **Checked**: `scripts/unlisted-page-check.ts` (new), `scripts/app-hosting-check.ts`,
+  `scripts/look-around-check.ts`, `scripts/suggestions-check.ts`, each on a private database; the real word
+  pressed on the Hosting page in a hidden Chrome at computer and phone width (the page then read "Your page is
+  unlisted:", a visitor who was not signed in opened her page, and the search did not find her). Not tried: the
+  phone apps on a phone.
+- **Found on the way and corrected**: `look-around-check` still expected a host who charges and has no payouts
+  yet to be left out of "Hosts to explore"; since plans/176, part 2, she fits. A test site that had run since
+  before the change kept giving the old list for search engines until it was started again (the app's own code
+  was right: the check script read it directly).

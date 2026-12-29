@@ -276,6 +276,8 @@ async function main() {
       };
       await add("a host with no open time at all", host("notime", "never"));
       await add("a host whose page is hidden", host("hidden", "week", { hidden: true }));
+      // Her page opens with its address and she is suggested to nobody (plans/188-unlisted-page.md).
+      await add("a host whose page is unlisted", host("unlisted", "week", { unlisted: true }));
       await add("a host who is not approved", host("pending", "week", { status: "pending" }));
       await add("a host who is suspended", host("suspended", "week", { status: "suspended" }));
       await add("a host whose account is paused", host("pausedh", "week", {}, { pausedAt: now }));

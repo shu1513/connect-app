@@ -39,6 +39,12 @@ describe("the words of a host's profile, in English as before", () => {
     expect(english.stands({ status: "suspended", hidden: false })).toBe(HOST_PROFILE_WORDS.suspended);
     expect(english.stands({ status: "approved", hidden: true })).toBe(HOST_PROFILE_WORDS.approvedHidden);
     expect(english.stands({ status: "approved", hidden: false })).toBe(HOST_PROFILE_WORDS.approvedPublic);
+    // The third way her page can stand (plans/188-unlisted-page.md): "unlisted" is the founder's word.
+    expect(english.stands({ status: "approved", hidden: false, unlisted: true })).toBe("Your page is unlisted:");
+    expect(english.stands({ status: "approved", hidden: true, unlisted: true })).toBe(HOST_PROFILE_WORDS.approvedHidden);
+    expect(english.stands({ status: "pending", hidden: false, unlisted: true })).toBe(HOST_PROFILE_WORDS.pending);
+    expect(english.visibilityChoices.map((one) => `${one.value}: ${one.label}`)).toEqual(["public: Public", "unlisted: Unlisted", "hidden: Hidden"]);
+    expect([english.visibilityNow("public"), english.visibilityNow("unlisted"), english.visibilityNow("hidden")]).toEqual(["Your page is now public.", "Your page is now unlisted. It opens with its link and is not in the search.", HOST_PROFILE_WORDS.nowHidden]);
     expect(english.reason("The page shows someone else's videos.")).toBe("The reason: The page shows someone else's videos.");
     expect(HOST_PROFILE_WORDS.reasonElsewhere).toBe("The reason is in the email we sent you, and on the website.");
   });

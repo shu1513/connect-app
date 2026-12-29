@@ -36,8 +36,16 @@ export function hostProfileLines(said: typeof HOST_PROFILE_WORDS, terms: typeof 
     said,
     terms,
     /** Where a profile stands. For a public page its address follows the sentence. */
-    stands: (profile: { status: string; hidden: boolean }): string =>
-      profile.status === "pending" ? said.pending : profile.status === "declined" ? said.declined : profile.status === "suspended" ? said.suspended : profile.hidden ? said.approvedHidden : said.approvedPublic,
+    stands: (profile: { status: string; hidden: boolean; unlisted?: boolean }): string =>
+      profile.status === "pending" ? said.pending : profile.status === "declined" ? said.declined : profile.status === "suspended" ? said.suspended : profile.hidden ? said.approvedHidden : profile.unlisted ? said.approvedUnlisted : said.approvedPublic,
+    /** The bar of the three ways her page can stand (plans/188-unlisted-page.md): each with its word, in this order. */
+    visibilityChoices: [
+      { value: "public", label: said.visPublic },
+      { value: "unlisted", label: said.visUnlisted },
+      { value: "hidden", label: said.visHidden },
+    ] as const,
+    /** What choosing one of the three answers with. */
+    visibilityNow: (to: "public" | "unlisted" | "hidden"): string => (to === "hidden" ? said.nowHidden : to === "unlisted" ? said.nowUnlisted : said.nowPublic),
     /** What a person on staff typed when a profile was declined or suspended, as they typed it. */
     reason: (reason: string): string => say(said.reason, { reason }, language),
     /** Her own handle, as an address. */

@@ -128,6 +128,11 @@ describe("the server's answer for the Hosting screens", () => {
     expect(isHosting({ error: { code: "paused" } })).toBe(false);
     expect(isHosting({ ...hosting(), agreements: [{ name: "host-agreement" }] })).toBe(false);
     expect(isHosting({ ...hosting(), profile: { ...profile, hidden: "no" } })).toBe(false);
+    // The bar of the three ways her page can stand: taken whole, or not at all (a server from before it sends none).
+    const visibility = { label: "My page", chosen: "unlisted", choices: [{ value: "public", label: "Public" }, { value: "unlisted", label: "Unlisted" }, { value: "hidden", label: "Hidden" }] };
+    expect(isHosting({ ...hosting(), profile: { ...profile, visibility } })).toBe(true);
+    expect(isHosting({ ...hosting(), profile: { ...profile, visibility: { ...visibility, choices: [{ value: "public" }] } } })).toBe(false);
+    expect(isHosting({ ...hosting(), profile: { ...profile, visibility: { ...visibility, chosen: 2 } } })).toBe(false);
     expect(isHosting({ ...hosting(), start: { ...hosting().start, steps: [{ key: "x", done: false, words: "…", note: null, where: "elsewhere" }] } })).toBe(false);
     expect(isHosting({ ...hosting(), rules: { cancel: hosting().rules.cancel } })).toBe(false);
     expect(isHosting({ ...hosting(), form: { ...hosting().form, price: { label: "Price" } } })).toBe(false);

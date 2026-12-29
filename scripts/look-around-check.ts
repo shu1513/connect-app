@@ -2,8 +2,8 @@
  * Testing tool: checks "Hosts to explore", the short list of hosts a visitor sees before typing anything
  * (plans/75-easier-to-use.md, part 7), against the app running on this computer and its database:
  *
- *   - a host whose page is hidden, waiting, declined or suspended, or whose account is paused or closed, or who has
- *     no weekly hours, or only hours for members, or who charges and has not set up getting paid, is never in it;
+ *   - a host whose page is hidden, unlisted, waiting, declined or suspended, or whose account is paused or closed, or who has
+ *     no weekly hours, or only hours for members, is never in it (a host who charges fits before her payouts are set up: plans/176, part 2);
  *   - a host who is paused drops out of it at once, on the front page too;
  *   - a host who is available now stands before one who is not; with the apps' switch off nobody is marked, and
  *     neither on the website while the founder has stopped new requests (that switch is put back at once);
@@ -67,10 +67,10 @@ async function main() {
     return id;
   };
   /** A host. Left to itself: an approved page open to everyone, free calls, hours on every day that are open to everyone. */
-  const host = async (name: string, opts: { status?: string; hidden?: boolean; paused?: boolean; closed?: boolean; price?: number; payouts?: boolean; hours?: "everyone" | "members" | "none" } = {}) => {
+  const host = async (name: string, opts: { status?: string; hidden?: boolean; unlisted?: boolean; paused?: boolean; closed?: boolean; price?: number; payouts?: boolean; hours?: "everyone" | "members" | "none" } = {}) => {
     const id = await person(name, opts);
     const handle = `la${RUN}${name.toLowerCase()}`;
-    await db.insert(schema.hostProfiles).values({ userId: id, handle, handleKey: handle, displayName: `${name} Look ${RUN}`, about: `About ${name}, which a short card leaves out.`, languages: ["en"], pricePer15Cents: opts.price ?? 0, status: opts.status ?? "approved", hidden: opts.hidden ?? false, usConfirmedAt: now });
+    await db.insert(schema.hostProfiles).values({ userId: id, handle, handleKey: handle, displayName: `${name} Look ${RUN}`, about: `About ${name}, which a short card leaves out.`, languages: ["en"], pricePer15Cents: opts.price ?? 0, status: opts.status ?? "approved", hidden: opts.hidden ?? false, unlisted: opts.unlisted ?? false, usConfirmedAt: now });
     await db.insert(schema.hostSettings).values({ userId: id, payoutsReady: opts.payouts ?? false }).onConflictDoNothing();
     if (opts.hours !== "none") {
       await db.insert(schema.hostCalendars).values({ userId: id, timeZone: "America/New_York", lengths: "15,30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
@@ -101,6 +101,8 @@ async function main() {
     const paidReady = await host("PaidReady", { price: 2000, payouts: true });
     const never = {
       "a hidden page": await host("Hidden", { hidden: true }),
+      // Her page opens with its address and is in no list (plans/188-unlisted-page.md).
+      "an unlisted page": await host("Unlisted", { unlisted: true }),
       "a page waiting for approval": await host("Pending", { status: "pending" }),
       "a declined page": await host("Declined", { status: "declined" }),
       "a suspended page": await host("Suspended", { status: "suspended" }),
@@ -108,14 +110,16 @@ async function main() {
       "a closed account": await host("Closed", { closed: true }),
       "no weekly hours": await host("NoHours", { hours: "none" }),
       "only hours for members": await host("MembersOnly", { hours: "members" }),
-      "charges, and getting paid is not set up": await host("PaidNotReady", { price: 2000, payouts: false }),
     };
+    // People can ask her before her payouts are set up (plans/176-two-steps-to-start.md, part 2): she fits.
+    const paidNotReady = await host("PaidNotReady", { price: 2000, payouts: false });
     // Eight more good hosts, so there are more than six whatever else the database holds.
     const more = [];
     for (let i = 1; i <= 8; i++) more.push(await host(`More${i}`));
     const fit = new Set(await hostsWhoFit(null));
     check("a host with an open page and weekly hours for everyone fits", fit.has(good.id) && more.every((one) => fit.has(one.id)));
     check(stripeConfigured() ? "a host who charges and has getting paid set up fits" : "with no Stripe key set, a host who charges does not fit (her page says she takes no calls)", fit.has(paidReady.id) === stripeConfigured());
+    check(stripeConfigured() ? "and so does one who charges and has not set up getting paid yet: people can ask her before that" : "nor one who has not set up getting paid", fit.has(paidNotReady.id) === stripeConfigured());
     for (const [why, one] of Object.entries(never)) check(`never in it: ${why}`, !fit.has(one.id));
 
     // ----------------------------------------------------------------------

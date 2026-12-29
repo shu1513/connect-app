@@ -2773,8 +2773,14 @@ export type AppHostingProfile = {
   about: string;
   languages: string[];
   languageNames: string[];
+  /**
+   * The three ways her page can stand, "Public", "Unlisted" and "Hidden", as one small bar (plans/188-unlisted-page.md):
+   * `chosen` is one of the choices' values, and a press sends it to the step "visibility". A server from before 28
+   * December 2026 sends none, and the app shows the one button below.
+   */
+  visibility?: { label: string; chosen: string; choices: AppChoice[] };
   hidden: boolean;
-  /** The label of the button that hides or shows the page. */
+  /** The label of the button that hides or shows the page: for a copy of the app from before `visibility`. */
   hide: string;
   /**
    * A host who may still change her country herself (plans/83-a-host-changes-her-country.md, part 1): what the

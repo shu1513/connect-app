@@ -33,7 +33,8 @@ import { countryWayOf, earlierAccountsOf, lastSwitchOf, moveCountries, projectNo
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
-import { ABOUT_MAX, countsForLive, isShownToOthers, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
+import { TWO_WORD_BAR } from "@/components/two-word-bar";
+import { ABOUT_MAX, countsForLive, isShownToOthers, NAME_MAX, NAME_MIN, pageVisibilityOf, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
 import { agreementsToAccept } from "@/legal/versions";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
@@ -76,7 +77,7 @@ import {
   saveCancelRule,
   saveProfile,
   saveVerifiedOnly,
-  setHidden,
+  setVisibility,
   setVideos,
   startPayoutSetup,
 } from "./actions";
@@ -302,6 +303,8 @@ export default async function HostPage(props: PageProps<"/host">) {
           {profile.status === "approved" && profile.hidden && mine.said.approvedHidden}
           {profile.status === "approved" && !profile.hidden && (
             <>
+              {/* An unlisted page says so before its address (plans/188-unlisted-page.md); a public one shows the address alone. */}
+              {profile.unlisted && <span data-page-unlisted>{mine.said.approvedUnlisted}</span>}
               <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
                 {hostPageAddress(profile.handle).replace(/^https?:\/\//, "")}
               </Link>
@@ -523,11 +526,16 @@ export default async function HostPage(props: PageProps<"/host">) {
                 {mine.said.save}
               </button>
             </form>
-            <form action={setHidden} className="mt-3">
-              <input type="hidden" name="hidden" value={profile.hidden ? "no" : "yes"} />
-              <button type="submit" className="text-sm underline underline-offset-2">
-                {profile.hidden ? mine.said.stopHiding : mine.said.hide}
-              </button>
+            {/* The three ways her page can stand, as one small bar (plans/188-unlisted-page.md). A press on a word chooses it. */}
+            <form action={setVisibility} className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" data-page-visibility={pageVisibilityOf(profile)}>
+              <span id="page-visibility-label">{mine.said.visLabel}</span>
+              <span className={TWO_WORD_BAR.bar} role="group" aria-labelledby="page-visibility-label">
+                {mine.visibilityChoices.map((one, at) => (
+                  <button key={one.value} type="submit" name="to" value={one.value} aria-pressed={pageVisibilityOf(profile) === one.value} className={TWO_WORD_BAR.part(pageVisibilityOf(profile) === one.value, at, mine.visibilityChoices.length)} data-visibility={one.value}>
+                    {one.label}
+                  </button>
+                ))}
+              </span>
             </form>
           </>
       </FoldPart>

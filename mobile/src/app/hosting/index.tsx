@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Share } from "react-native";
+import { Share, View } from "react-native";
 import type { AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { firstMissing, isHosting, shownOf } from "@/lib/hosting-rules";
@@ -17,6 +17,7 @@ import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
 import { Photo } from "@/ui/photo";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Row, Rows } from "@/ui/rows";
+import { TwoWords } from "@/ui/two-words";
 import { APP_NAME } from "../../../../src/lib/home/app-name";
 import { say } from "../../../../src/lib/home/say";
 
@@ -213,7 +214,15 @@ export default function HostingScreen() {
             <Row name={profileSaid.title}>
               <Words soft>{profile.summary ?? say(profileSaid.summary, { name: profile.displayName, app: APP_NAME, handle: profile.handle, country: profile.country }, language)}</Words>
               <Button label={profileSaid.change} kind="plain" onPress={() => router.push("/hosting/profile")} />
-              <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />
+              {/* The three ways her page can stand, as one small bar: a press on a word chooses it. A server from before it sends the one button. */}
+              {profile.visibility ? (
+                <View accessibilityLabel={profile.visibility.label}>
+                  <Words soft>{profile.visibility.label}</Words>
+                  <TwoWords choices={profile.visibility.choices.map((one) => [one.value, one.label] as const)} chosen={profile.visibility.chosen} onChoose={(to) => void (to === profile.visibility?.chosen ? undefined : step("visibility", { to }))} />
+                </View>
+              ) : (
+                <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />
+              )}
             </Row>
             {page.accounts ? (
               <Row name={page.accounts.title} value={page.accounts.list.map((one) => one.name).join(", ")}>

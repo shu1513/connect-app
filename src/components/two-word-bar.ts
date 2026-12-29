@@ -17,4 +17,10 @@ export const TWO_WORD_BAR = {
    */
   half: (chosen: boolean, second: boolean): string =>
     `relative inline-flex min-h-8! items-center px-3 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] ${second ? "rounded-e-full border-s border-[#a8a29e]" : "rounded-s-full"} ${chosen ? "font-semibold text-[#1c1917]" : "bg-[#e7e5e4] text-[#57534e]"}`,
+  /**
+   * One word of a bar that holds more than two (the three ways a host's page can stand, plans/188-unlisted-page.md):
+   * the same looks, with the line before every word but the first and the bar's round ends on the first and the last.
+   */
+  part: (chosen: boolean, at: number, count: number): string =>
+    `relative inline-flex min-h-8! items-center px-3 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] ${at === 0 ? "rounded-s-full" : "border-s border-[#a8a29e]"} ${at === count - 1 ? "rounded-e-full" : ""} ${chosen ? "font-semibold text-[#1c1917]" : "bg-[#e7e5e4] text-[#57534e]"}`,
 } as const;

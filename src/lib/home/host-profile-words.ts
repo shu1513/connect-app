@@ -26,6 +26,8 @@ export const HOST_PROFILE_WORDS = {
   declined: "Your profile was not approved and is not public. Contact support if you think this is a mistake.",
   suspended: "Your profile has been suspended and is not public. Contact support if you think this is a mistake.",
   approvedHidden: "Your page is ready, but hidden by you. Nobody can find it.",
+  /** Her page's address follows, as a link, as after `approvedPublic` (plans/188-unlisted-page.md; "unlisted" is the founder's word). */
+  approvedUnlisted: "Your page is unlisted:",
   /** Her page's address follows, as a link: written out, so that what she reads is what the link gives. */
   approvedPublic: "Your page is public:",
   /** On the website, under a declined or suspended profile. `{reason}`: what a person on staff typed, as they typed it. */
@@ -95,7 +97,14 @@ export const HOST_PROFILE_WORDS = {
   rowAnyone: "Anyone",
   rowConfirmed: "ID confirmed only",
 
-  // Hiding her page.
+  // The three ways her page can stand, as one small bar of three words (plans/188-unlisted-page.md). "Unlisted" is
+  // the founder's word (28 December 2026): her page opens with its address, and she is in no search.
+  /** Before the bar. */
+  visLabel: "My page",
+  visPublic: "Public",
+  visUnlisted: "Unlisted",
+  visHidden: "Hidden",
+  // The button from before the bar: only an installed copy of the phone apps from before 28 December 2026 shows it.
   hide: "Hide my profile (calls already booked still happen)",
   stopHiding: "Stop hiding my profile",
 
@@ -103,6 +112,8 @@ export const HOST_PROFILE_WORDS = {
   saved: "Your host profile was saved.",
   nowHidden: "Your profile is now hidden. Calls already booked still happen.",
   nowShown: "Your profile is no longer hidden.",
+  nowPublic: "Your page is now public.",
+  nowUnlisted: "Your page is now unlisted. It opens with its link and is not in the search.",
   cancelRuleSaved: "Your cancelling rule was saved. It applies to calls created from now on.",
   verifiedOn: "Saved. From now on, only people who have confirmed their ID can ask you for a call.",
   verifiedOff: "Saved. Anyone can ask you for a call again.",
