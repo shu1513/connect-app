@@ -89,7 +89,7 @@ export async function earlierAccountsOf(userId: string, reader: Reader = db): Pr
 export async function connectWayAccountOf(reader: Reader, hostId: string): Promise<{ accountId: string; country: string; linked: boolean } | null> {
   const place = await placeOf(reader, hostId);
   if (place.country === null || payWayOf(place.country) === "connect") return place.accountId ? { accountId: place.accountId, country: place.country ?? "US", linked: true } : null;
-  // (Since plans/188 only the United States is paid Connect's way. A share Connect held for a host in Europe or the
+  // (Since plans/189 only the United States is paid Connect's way. A share Connect held for a host in Europe or the
   // UK from before that day finds no account here: only test hosts have one, there was no real host yet. It is not
   // sent to her account of today, which pays her bank only when a collection of its own asks: the money would sit
   // there with no payment to her bank. The plan, "What is not built".)

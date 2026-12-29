@@ -423,7 +423,7 @@ describe("the limits are the same numbers in every money, written in the money o
 
   it("the lowest member price and the dearest month, for an offer", () => {
     expect(offerProblem({ ...ok, pricePer15Cents: 99, currency: "aud" })).toMatch(/at least A\$1\.00/);
-    // A money whose unit is worth far less than a dollar has its own lowest price: 10 kronor, 25 koruna (plans/188).
+    // A money whose unit is worth far less than a dollar has its own lowest price: 10 kronor, 25 koruna (plans/189).
     expect(offerProblem({ pricePer15Cents: 999, includedMinutes: 120, regularPricePer15Cents: 20_000, currency: "sek" })).toMatch(/at least SEK 10\.00/);
     expect(offerProblem({ pricePer15Cents: 1000, includedMinutes: 120, regularPricePer15Cents: 20_000, currency: "sek" })).toBeNull();
     expect(offerProblem({ pricePer15Cents: 2_499, includedMinutes: 120, regularPricePer15Cents: 50_000, currency: "czk" })).toMatch(/at least CZK 25\.00/);

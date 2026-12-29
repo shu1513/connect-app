@@ -52,7 +52,7 @@ export async function newPriceField(countries: readonly { code: string }[], read
  * The money of a host's price once she is based in `country` (plans/182, part 11). The rule: the money of her price
  * is always one her country can be paid in. So it stays the money it is while that country can be paid in it: Marie's
  * price is in euros and she moves from Belgium to France. Where it cannot, it becomes the new country's own money
- * (plans/188; the founder, 28 December 2026: the currency follows the country): Tom's price is in Australian dollars
+ * (plans/189; the founder, 28 December 2026: the currency follows the country): Tom's price is in Australian dollars
  * and he moves to London, so he types a price in pounds. US dollars only where the new country has no money of its
  * own on the fee list (the United States, and Japan until the yen is built).
  *
@@ -86,9 +86,9 @@ export function priceAfterMove(toCountry: string, priceCurrency: string, typedPe
 /**
  * For the two small forms where a host changes her country or starts a move, and the phone apps' card (plans/182,
  * part 11): the countries of the list that cannot be paid in the money of her price. Picking one of them shows one
- * field, her price in the money that country brings (`byCountry`, plans/188: pounds for London, US dollars for the
+ * field, her price in the money that country brings (`byCountry`, plans/189: pounds for London, US dollars for the
  * United States), with the limits everyone has in it. Empty for a price in US dollars: nothing is asked.
- * `currency`: US dollars, for a reader that knows no `byCountry` (a phone app from before plans/188).
+ * `currency`: US dollars, for a reader that knows no `byCountry` (a phone app from before plans/189).
  */
 export function movePriceField(
   countries: readonly { code: string }[],

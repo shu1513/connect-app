@@ -61,7 +61,7 @@ export function countryLines(said: CountryChangeWords, terms: typeof COUNTRY_TER
     return inside === ENGLISH ? orSaid(COUNTRY_CHANGE_WORDS.orLast, LIST_WORDS, names, inside) : orSaid(said.orLast, lists, names, inside);
   };
   const payoutsFirstRefused = (): string =>
-    // (Until plans/188 the sentence named the six countries; now every country abroad is paid in the host's own name.
+    // (Until plans/189 the sentence named the six countries; now every country abroad is paid in the host's own name.
     // The words for that exist in English only so far, so the sentence is said whole in English until it is translated anew.)
     say(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: ABROAD_SAID }, ENGLISH);
   return {

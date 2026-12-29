@@ -260,13 +260,29 @@ describe('the button and its menu in a reader\'s language (the area "share-link"
     expect(shareSentence(LINK, shareSaid(SHARE_LINK_WORDS, SIGN_IN_WORDS.copyLink, "en", SHARE_WORDS.sentence))).toBe("Book a one-on-one video call with me: https://connect.example/@maya");
   });
 
+  it("on her own public page it stands for her alone, and only while the page is open to everyone (the founder, 28 December 2026)", () => {
+    const code = read("../app/h/[handle]/page.tsx");
+    // Once, behind both questions: a visitor never gets it, and a hidden page's link would open for almost nobody.
+    expect(code.match(/<ShareLink /g)?.length).toBe(1);
+    // Beside her name, in the name's own row ("next to the name instead of on its own line"), in a box with no class
+    // at all: it is not held to the foot of the screen, where it would lie over the booking buttons of a phone.
+    expect(code).toMatch(/<h1 className=\{warm\.title\} data-host-heading>\s*\{profile\.displayName\}\s*<\/h1>\s*\{viewer\?\.id === profile\.userId && profile\.openToAll && \(\s*<span data-own-share>\s*<ShareLink address=\{hostPageAddress\(profile\.handle\)\} said=\{await shareLinkSaid\(\)\} \/>/);
+  });
+
+  it("the last screen of step 2 has no button to look at her page: its address is the link, in a tab of its own", () => {
+    const code = read("../app/start/page.tsx");
+    expect(code).toMatch(/<a href=\{address\} target="_blank" rel="noopener"[^>]*data-live-address>/);
+    expect(code).not.toContain("data-live-look");
+    expect(code).not.toContain("screens.look");
+  });
+
   it("the button says nothing by itself: every page that draws it hands it the reader's words, and the copy-only button has no English of its own", () => {
     const code = read("../components/copy-link.tsx");
     expect(code).not.toContain("SHARE_LINK_WORDS");
     // (Until piece 3b the copy-only button fell back on English when a page handed it no word for "Copied".)
     expect(code).not.toContain('copied = "Copied"');
     expect(code).toContain("copied: string }");
-    for (const page of ["../components/home-numbers.tsx", "../app/host/page.tsx", "../app/host/insights/page.tsx"]) {
+    for (const page of ["../components/home-numbers.tsx", "../app/host/page.tsx", "../app/host/insights/page.tsx", "../app/start/page.tsx", "../app/h/[handle]/page.tsx"]) {
       expect(read(page)).toContain("said={await shareLinkSaid()} />");
     }
     expect(read("./share-link-said.ts")).toContain('shareSaid(words(language, "share-link"), words(language, "sign-in").copyLink, language, words(language, "share").sentence)');

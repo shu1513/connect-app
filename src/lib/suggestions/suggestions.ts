@@ -45,6 +45,8 @@ async function candidates(viewerId: string, only?: string[]): Promise<Candidate[
         only ? inArray(hostId, only) : undefined,
         eq(schema.hostProfiles.status, "approved"),
         eq(schema.hostProfiles.hidden, false),
+        // Never an unlisted host: she is found by her address only (plans/188-unlisted-page.md).
+        eq(schema.hostProfiles.unlisted, false),
         isNull(schema.user.closedAt),
         isNull(schema.user.pausedAt),
         sql`${hostId} <> ${viewerId}`,

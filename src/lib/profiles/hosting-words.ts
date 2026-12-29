@@ -130,7 +130,7 @@ export const MOVE_WORDS = {
    * A host with no payout account for whom Connect holds earnings, or to whom a payment is on its way (part 3 of
    * the plan, piece 3c): into one of the six countries only once she has a payout account where she is.
    */
-  // (Until plans/188 these named the six countries; now every country abroad is paid in the host's own name.)
+  // (Until plans/189 these named the six countries; now every country abroad is paid in the host's own name.)
   payoutsFirstHint: say(CHANGE.payoutsFirst, { app: APP_NAME, countries: ABROAD_SAID }, "en"),
   payoutsFirst: say(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: ABROAD_SAID }, "en"),
   waiting: CHANGE.waiting,

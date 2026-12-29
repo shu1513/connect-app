@@ -8455,6 +8455,13 @@ are **not** on the new screens:
   proven one Instagram, TikTok or YouTube account. …";
 - under the buttons that connect an account: the sentences about what connecting does.
 
+**Since 28 December 2026 (the founder, who found it "oddly placed"):** the one line that had stayed
+under the Instagram button, "Instagram needs a Creator or Business account. Switching is free.",
+is not on this screen either. She still reads it on "Become a host", which she comes from, and at
+more length beside her accounts on the Hosting page; the Host Agreement names it; and a sign-in in
+which Meta shared no account brings her back to this screen with "Meta did not share an Instagram
+account with us. Nothing was changed. It must be a Creator or Business account."
+
 **The phone apps follow since 27 December 2026 (asked for by the founder, who saw the old long
 form in the app):** the app's form for a new host no longer shows the top paragraph, the line
 under her handle ("3 to 30 letters, numbers and underscores. Choose carefully: only support can
@@ -8913,7 +8920,7 @@ has no place for them, so the "i" says nothing about it until a lawyer has answe
 **What the founder asked for.** A new host should not have to upload a photo. "Take the picture from the
 Instagram, YouTube or TikTok account she connects", and show it "after the host links a social".
 
-**What is live in the build.** After she connects an account, the screen "Connect one of my accounts" shows her
+**What is live in the build.** After she connects an account, the screen "Connect and verify my accounts" shows her
 letter beside a button "Use my Instagram photo" (or YouTube, TikTok). One press takes that account's public
 profile picture, as the same button on her Hosting page has done since plan 29: our copy is sent to the checking
 services (as the privacy page names them) before anyone sees it, and it is shown only if it passes. Nothing new
@@ -9097,7 +9104,44 @@ dollars. A reader abroad sees a rough "about" figure in their own currency besid
 3. The rough "about" figure: it is marked as rough and the charge is always in the host's currency. Is that
    marking enough where a consumer law asks for the price a person will pay (the EU, the UK, Australia)?
 
-## 139. Every host outside the United States is paid in her own name and in her own currency (new, plan 188, 28 December 2026; the founder's decision; built on the website and in the phone apps)
+## 139. A host's page can be "Unlisted" (new, plan 188, 28 December 2026; the founder's decision; built on the website and in the phone apps)
+
+A host's page stood one of two ways, public or hidden. The founder added a third, in his word "Unlisted":
+Jordan's page opens for anyone who has its address (they can book her and follow her), but she is in no search
+and no suggestion of ours, her page is not in the list we give to search engines, and it tells a search engine
+not to list it. No host has signed up yet: the app is still in development.
+
+1. The Host Agreement (the part on being found by search engines and AI services) says "**You can stop it** by
+   hiding your page." Choosing "Unlisted" stops the same handing over, and her page keeps working for the people
+   she sends its address to. The agreement was not changed. Should it name "Unlisted" beside hiding?
+2. An unlisted page still gives a chat app the small card it draws from a link (her name, her photo, one line),
+   when someone pastes her address into a message. That is the builder's choice: she sends the link herself. Is
+   that covered by what the agreement says about "the other channels", or should it be said?
+3. We do not ask a search engine to drop a page that was public and is now unlisted. The page says "do not list"
+   from then on, and the agreement already says "it can take some time until that shows everywhere". Enough?
+
+## 140. The box on the Hosting page no longer says what the Identity Check Notice changed (new, 28 December 2026; the founder's decision; built)
+
+**What it is.** A host who passed the identity check under an earlier Identity Check Notice accepts the notice in
+effect with one button on her Hosting page (point 62, decision 19). When she owed something else as well (the Host
+Agreement, or the answer to "How do you offer paid calls?"), the box said: "The Identity Check Notice has a new
+version too. It says that our team may look at your ID picture at Stripe when a customer reports that someone else
+took one of your calls. You accept both together below." The founder had that sentence removed on 28 December 2026,
+as he had the other sentences of this box removed the day before. The box now has its title ("Three things we need
+from you" where it counts them), the question, and the line by the button: "By pressing "Save" you agree to the
+Host Agreement and the Identity Check Notice.", with each name a link to the version in effect.
+
+**What stays.** A host who owes the notice alone still reads the sentence about her ID picture in the box. The
+notice itself says it.
+
+**Questions.**
+
+1. Staff looking at a host's ID picture is a new use of it. Is a link to the notice beside the button enough for
+   her agreement to that, or must the screen itself say it in a sentence, as it did?
+2. If it must be said: is one short line enough ("New: our team may look at your ID picture after a report."), so
+   that the box stays short?
+
+## 141. Every host outside the United States is paid in her own name and in her own currency (new, plan 189, 28 December 2026; the founder's decision; built on the website and in the phone apps)
 
 The founder, looking at the "My price" form with Belgium picked and a price still in US dollars: "the logical
 simple thing to do is when I change "country" here, the currency also changes with my country selection", then

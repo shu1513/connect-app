@@ -98,7 +98,7 @@ export async function owedFor(call: Call, payment: Pick<Payment, "coversFrom" | 
   const { seconds, outOf } = chargedSeconds({ countedSeconds: counted, countedLength: attendance.bookedSeconds, fullLength: full.end - full.start, restCharged });
   return {
     is: "amount",
-    // (The smallest charge is the one of the payment's own money: 30 pence, not 50 cents. plans/188.)
+    // (The smallest charge is the one of the payment's own money: 30 pence, not 50 cents. plans/189.)
     cents: attendanceChargeCents({ pricePer15Cents: payment.pricePer15Cents, bookedSeconds: outOf, countedSeconds: seconds, currency: asPriceCurrency(payment.currency) }),
     reason: seconds > counted ? "customer_ended" : "attendance",
     totals,

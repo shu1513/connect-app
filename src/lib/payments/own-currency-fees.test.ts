@@ -11,7 +11,7 @@ import { APP_NAME } from "@/lib/home/app-name";
 const fee = (terms: ReturnType<typeof paymentTermsFor>, cardCountry: string | null, amount: number) => hostWayFeeCents({ ...terms, cardCountry, currency: "aud" }, amount);
 
 describe("the money a host may price in (plans/182, decision 3)", () => {
-  it("a host in Australia: US dollars or Australian dollars; every country abroad has its own money (plans/188) but Japan; the United States: US dollars only", () => {
+  it("a host in Australia: US dollars or Australian dollars; every country abroad has its own money (plans/189) but Japan; the United States: US dollars only", () => {
     expect(ownCurrencyOf("AU")).toBe("aud");
     expect(priceCurrenciesOf("AU")).toEqual(["usd", "aud"]);
     const own: Record<string, string> = { CA: "cad", CZ: "czk", DK: "dkk", LI: "chf", NO: "nok", PL: "pln", RO: "ron", SE: "sek", CH: "chf", GB: "gbp", AU: "aud", GI: "gbp", HK: "hkd", NZ: "nzd", SG: "sgd" };
@@ -109,7 +109,7 @@ describe("a tip's exact card fee (plans/182, decision 12): Stripe's price for th
     expect(terms).toEqual({ sellerCountry: null, feePercentBps: 290, feeFixedCents: 30, feeForeignCardBps: 150, feeNearCardBps: null });
     expect(reaches(terms, "US", 1000)).toBe(941);
     expect(reaches(terms, "GB", 1000)).toBe(926);
-    // (Only a host in the United States is paid Connect's way since plans/188: every other host's tip is charged in her own name.)
+    // (Only a host in the United States is paid Connect's way since plans/189: every other host's tip is charged in her own name.)
     expect(exactTipTermsFor("DE").sellerCountry).toBe("DE");
     // Stripe's price there is the fee of a call less Connect's 2%, as the two stand today.
     expect(terms.feePercentBps + 200).toBe(DEFAULT_FEE_TERMS.percentBps);
@@ -179,7 +179,7 @@ describe("what a host is told ahead of time about a collection (the founder, 27 
 
   it("under her country when she starts, once she chose its own money: her fee in that money, and the payout fee", () => {
     const notes = signUpOwnMoneyNotesSaid(FEE_TERMS);
-    // Every country with a money of its own (plans/188): all abroad but Japan and Hungary.
+    // Every country with a money of its own (plans/189): all abroad but Japan and Hungary.
     expect(Object.keys(notes).sort()).toEqual([...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].map((country) => country.code).filter((code) => code !== "US" && code !== "JP" && code !== "HU").sort());
     // Marie in Belgium: €20.00, every card of the Area alike, the fixed amounts written out, and no cents sign.
     expect(notes.BE).toContain("For example, of a 15-minute call at €20.00, paid with a card from the European Economic Area, you get €19.05 (95.3%).");

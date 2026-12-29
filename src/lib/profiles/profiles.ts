@@ -313,7 +313,7 @@ export async function createHostProfile(
       // of the list) and the founder has it open at this moment. Asked inside this step, so a switch closed a
       // moment ago holds. (US dollars are taken from a form that names no money: one from before, which showed
       // her a price in US dollars.)
-      // A form that names US dollars is held to the same (plans/188): it is taken only where the country gives no
+      // A form that names US dollars is held to the same (plans/189): it is taken only where the country gives no
       // money of its own at this moment, so nobody sets a US-dollar price in a country whose form shows euros.
       const given = (await newHostCurrencies([{ code: country }], tx))[country] ?? "usd";
       if ((priceCurrency !== "usd" || input.priceCurrency !== undefined) && given !== priceCurrency) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
@@ -477,9 +477,27 @@ export async function answerHostBox(userId: string, input: { sellerKind: string;
   }
 }
 
-/** The host's own switch. Hiding stops people finding the profile; calls already booked still happen. */
+/** The three ways a host's page can stand, by her own choice (plans/188-unlisted-page.md). */
+export const PAGE_VISIBILITIES = ["public", "unlisted", "hidden"] as const;
+export type PageVisibility = (typeof PAGE_VISIBILITIES)[number];
+export const isPageVisibility = (value: unknown): value is PageVisibility => typeof value === "string" && (PAGE_VISIBILITIES as readonly string[]).includes(value);
+
+/** Which of the three a profile stands at. */
+export const pageVisibilityOf = (profile: { hidden: boolean; unlisted: boolean }): PageVisibility => (profile.hidden ? "hidden" : profile.unlisted ? "unlisted" : "public");
+
+/**
+ * The host's own choice. "Public": anyone finds her. "Unlisted": her page opens for anyone who has its address
+ * (they can book and follow her), but she is in no search, no suggestion and no list for search engines.
+ * "Hidden": nobody finds the profile and its address says "not found", except to her members and the people she
+ * invited. Calls already booked still happen, whichever she chooses.
+ */
+export async function setPageVisibility(userId: string, to: PageVisibility): Promise<void> {
+  await db.update(schema.hostProfiles).set({ hidden: to === "hidden", unlisted: to === "unlisted", updatedAt: new Date() }).where(eq(schema.hostProfiles.userId, userId));
+}
+
+/** The switch as an installed copy of the phone apps from before "Unlisted" sends it: hidden, or public. */
 export async function setProfileHidden(userId: string, hidden: boolean): Promise<void> {
-  await db.update(schema.hostProfiles).set({ hidden, updatedAt: new Date() }).where(eq(schema.hostProfiles.userId, userId));
+  await setPageVisibility(userId, hidden ? "hidden" : "public");
 }
 
 /**
@@ -628,6 +646,8 @@ export type PublicProfile = {
   freeCancelMinutes: number;
   /** The codes of the languages the host can hold a call in (languages.ts). Empty for a host who has not chosen yet. */
   languages: string[];
+  /** Her own choice "Unlisted" (plans/188-unlisted-page.md): her page says so to search engines. Never shown to a person. */
+  unlisted: boolean;
   /** Her confirmed accounts, in the order of `FIRST_PROVEN`: the one at the front is the page's heading. */
   /** `lasting`: the account's address that cannot change hands, where we hold one (`lastingAddress` in social.ts). For the facts for machines and for the link under her name on the website (plans/165, rules 11 and 14); the phone apps are handed `url`. */
   socials: Array<{ network: Network; label: string; name: string; url: string; lasting: string | null }>;
@@ -651,6 +671,7 @@ export async function publicProfile(typedHandle: string): Promise<PublicProfile 
       pricePer15Cents: schema.hostProfiles.pricePer15Cents,
       priceCurrency: schema.hostProfiles.priceCurrency,
       languages: schema.hostProfiles.languages,
+      unlisted: schema.hostProfiles.unlisted,
       freeCancelMinutes: schema.hostSettings.freeCancelMinutes,
     })
     .from(schema.hostProfiles)
@@ -680,6 +701,7 @@ export async function publicProfile(typedHandle: string): Promise<PublicProfile 
     priceCurrency: row.priceCurrency,
     freeCancelMinutes: row.freeCancelMinutes ?? 0,
     languages: row.languages,
+    unlisted: row.unlisted,
     socials: socials
       .filter((s) => isNetwork(s.network))
       .map((s) => ({ network: s.network as Network, label: NETWORKS[s.network as Network].label, name: s.nameKey, url: s.url, lasting: lastingAddress(s.network, s.providerAccountId) })),

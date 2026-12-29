@@ -509,7 +509,7 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
       // says nothing about where the card is from, because nobody knows.)
       const dearer = paid > 0 && onCard.foreignCard && payment.cardCountry !== null && onCard.terms.foreignCardBps > 0;
       const extra = onCard.terms.foreignCardBps / 100;
-      // For a host in the European Economic Area every card of the Area is a card from home (plans/188): the label
+      // For a host in the European Economic Area every card of the Area is a card from home (plans/189): the label
       // names the Area, and a UK card, which has a rate of its own there, by its country.
       const areaHome = payment.sellerCountry !== null && homeIsTheArea(payment.sellerCountry);
       row(

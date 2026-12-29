@@ -114,7 +114,7 @@ export const BECOME = {
       // inside a sentence, "the United States", "Germany". For the United States the answer reads as it did before the blank.
       a: "Joining is free and there is no monthly fee. {app}'s fee for hosting is {hostingPercent}% of each payment. Stripe, the payment company, has a payment processing fee of {stripePercent}% plus {cents, plural, one {# cent} other {# cents}} for a host and a card in {country}. In addition, a {payoutCents}¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
       /**
-       * The same for a country whose hosts price in its own money (plans/188): the fixed amounts as written in that
+       * The same for a country whose hosts price in its own money (plans/189): the fixed amounts as written in that
        * money, `{amount}` "€0.25" and `{payoutAmount}` "€0.10", and the payout fee's percentage, `{payoutPercent}`.
        */
       aOwnMoney: "Joining is free and there is no monthly fee. {app}'s fee for hosting is {hostingPercent}% of each payment. Stripe, the payment company, has a payment processing fee of {stripePercent}% plus {amount} for a host and a card in {country}. In addition, a payout fee of {payoutPercent}% plus {payoutAmount} is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
@@ -251,7 +251,7 @@ function countryInside(code: string, sentence: string, english: string, language
 export function becomeCountryAnswers(words: BecomeWords, language: string, country: string = HOME_COUNTRY, ownMoney = true): { cost: string; money: string } {
   const [cost, money] = words.answers;
   const [costEnglish, moneyEnglish] = BECOME.answers;
-  // A country whose hosts price in its own money (plans/188; `ownMoney`: the founder's switch for it is open): its
+  // A country whose hosts price in its own money (plans/189; `ownMoney`: the founder's switch for it is open): its
   // fee in that money, with nothing exchanged. For a host and a card in Belgium: 1.5% plus €0.25.
   const currency = ownMoney ? ownCurrencyOf(country) : null;
   if (currency) {

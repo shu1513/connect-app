@@ -2773,15 +2773,21 @@ export type AppHostingProfile = {
   about: string;
   languages: string[];
   languageNames: string[];
+  /**
+   * The three ways her page can stand, "Public", "Unlisted" and "Hidden", as radio buttons (plans/188-unlisted-page.md):
+   * `chosen` is one of the choices' values, and "Save" sends her choice to the step "visibility". A server from before 28
+   * December 2026 sends none, and the app shows the one button below.
+   */
+  visibility?: { label: string; /** How her page stands now, in one line: "My page: Public". */ stands: string; /** The small grey word beside it, which opens the choices. */ change: string; chosen: string; choices: (AppChoice & { /** What this choice does, in one short line. */ line: string })[]; /** The button that makes her choice so. */ save: string };
   hidden: boolean;
-  /** The label of the button that hides or shows the page. */
+  /** The label of the button that hides or shows the page: for a copy of the app from before `visibility`. */
   hide: string;
   /**
    * A host who may still change her country herself (plans/83-a-host-changes-her-country.md, part 1): what the
    * screen says and the countries she can choose. Null once it is fixed; `countryFixed` is said then. Both are
    * absent from a server older than this.
    */
-  countryChange?: { open: string; hint: string; choose: string; button: string; sure: string; countries: AppChoice[]; /** For a country of the list, what she reads as soon as she picks it: its own fee (the six countries of plans/78) and the currency she is paid in. Absent from a server older than plan 83, part 3. */ notes?: Record<string, string>; /** Each country's name as the app's question "Your new country: {country}." writes it: English while that sentence still waits for its translation, the reader's after (plans/171, piece 3h). An app without it writes the list's own name. */ named?: Record<string, string>; /** The countries of the list that cannot be paid in the money of her price, and the label of the one field the card then shows: her price in US dollars, sent as `price` with the country (plans/182, part 11). Absent for a price in US dollars, and from a server older than this. */ price?: { countries: string[]; label: string; /** The mark inside the field, before the number: "$". Absent from a server older than 28 December 2026. */ sign?: string; /** For each country of `countries`, the label and the mark of the money that country brings ("My price for each 15 minutes, in euros", "€"): plans/188. Absent from an older server, which asks in US dollars: `label` and `sign`. */ byCountry?: Record<string, { label: string; sign: string }> } } | null;
+  countryChange?: { open: string; hint: string; choose: string; button: string; sure: string; countries: AppChoice[]; /** For a country of the list, what she reads as soon as she picks it: its own fee (the six countries of plans/78) and the currency she is paid in. Absent from a server older than plan 83, part 3. */ notes?: Record<string, string>; /** Each country's name as the app's question "Your new country: {country}." writes it: English while that sentence still waits for its translation, the reader's after (plans/171, piece 3h). An app without it writes the list's own name. */ named?: Record<string, string>; /** The countries of the list that cannot be paid in the money of her price, and the label of the one field the card then shows: her price in US dollars, sent as `price` with the country (plans/182, part 11). Absent for a price in US dollars, and from a server older than this. */ price?: { countries: string[]; label: string; /** The mark inside the field, before the number: "$". Absent from a server older than 28 December 2026. */ sign?: string; /** For each country of `countries`, the label and the mark of the money that country brings ("My price for each 15 minutes, in euros", "€"): plans/189. Absent from an older server, which asks in US dollars: `label` and `sign`. */ byCountry?: Record<string, { label: string; sign: string }> } } | null;
   countryFixed?: string;
   /**
    * A host whose move to another country is under way (plans/83, part 2): what the screen says (`countryFixed`

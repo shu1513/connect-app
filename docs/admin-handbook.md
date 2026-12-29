@@ -323,7 +323,7 @@ Kingdom, kronor in Sweden; Japan and Hungary stay in US dollars until the yen an
 rough "about" figure beside a price. Off: every new host's price is in US dollars. A host who already has a price
 in her own currency keeps it either way. Every host outside the United States and Hungary is paid in her own name: the short
 name of her page stands on the customer's card statement, and her earnings wait in her own Stripe account until
-she collects (plan 188).
+she collects (plan 189).
 
 **Amounts in other currencies.** What support may refund of one payment ($100) is the same number in euros,
 pounds, francs and the Canadian, Australian, New Zealand and Singapore dollar; 500 in zloty and lei; 1,000 in

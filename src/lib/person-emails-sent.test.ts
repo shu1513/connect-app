@@ -228,7 +228,7 @@ describe("a page's decision and an account taken off: in the host's language, no
 describe("a host's country has changed after a move: the message and its email, written once in her language", () => {
   it("German: the subject from this piece's area, the words her Hosting page says, with the country named in German", () => {
     expect(switchedSaid("GB", "DE", "de").subject).toBe(`Dein Land bei ${APP_NAME} hat sich geändert`);
-    // Between two countries where she is paid in her own name (every country abroad since plans/188) the sentence is
+    // Between two countries where she is paid in her own name (every country abroad since plans/189) the sentence is
     // another one, which waits for its translation: English whole, the country too.
     expect(switchedSaid("GB", "DE", "de").text).toBe(moveSwitched("Germany", { from: "United Kingdom", fromWay: "host", toWay: "host" }));
     expect(switchedSaid("US", "AU", "de").text).toBe(moveSwitched("Australia", { from: "United States", fromWay: "connect", toWay: "host" }));

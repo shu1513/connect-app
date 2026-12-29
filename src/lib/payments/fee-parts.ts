@@ -55,7 +55,7 @@ export type FeeWordsView = {
   homeCode: string;
   nearCardBps: number | null;
   /**
-   * Her home is the whole European Economic Area, not one country (plans/188: a host in the Area, for whom every
+   * Her home is the whole European Economic Area, not one country (plans/189: a host in the Area, for whom every
    * card of the Area costs the same): `home` is then "the European Economic Area", and the dearer "near" card, where
    * there is one, is a UK card. The Area has no name in the other languages here yet, so its sentences are said in
    * English until they are translated with it.
@@ -98,7 +98,7 @@ const languageFor = (language: Language, view: FeeWordsView): Language => (view.
 
 /**
  * Whether the fixed amounts of this view are written out ("€0.25") and not counted in cents: every money but US and
- * Australian dollars, whose sentences stay as they were (plans/188).
+ * Australian dollars, whose sentences stay as they were (plans/189).
  */
 const amountsWritten = (view: FeeWordsView): boolean => view.currency !== undefined && view.currency !== "usd" && view.currency !== "aud";
 
@@ -226,7 +226,7 @@ export const feeShortWords = (pricePer15Cents: number, view: FeeWordsView = CONN
 export const EXAMPLE_PRICE_PER_15_CENTS = 2000;
 
 /**
- * The same in a money of a host's country (plans/188): about the same worth, in a round number of that money. 20 for
+ * The same in a money of a host's country (plans/189): about the same worth, in a round number of that money. 20 for
  * the euro, the pound, the franc and every dollar; 200 kronor or Hong Kong dollars; 100 zloty or lei; 500 Czech
  * koruna.
  */

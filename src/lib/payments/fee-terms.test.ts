@@ -74,7 +74,7 @@ describe("the fee in words, one whole sentence a line", () => {
     expect(signUpFeeNotesSaid(FEE_TERMS).JP).toBe(
       `For hosts in Japan the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's payment processing fee is Stripe's price in Japan. For example, of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the payment company, Stripe, has a payment processing fee of $1.12 (5.6%): 7.6% in total. On the customer's card statement your display name stands in short after "CONNECT*", for example "CONNECT* TOM T" (in Latin letters; "CALL" if your name has none). Your earnings wait in your own Stripe account, in your own money, until you collect them; once money has waited there 75 days, what is ready is paid to your bank without your asking.`,
     );
-    // (A host in Germany with a US-dollar price: paid in her own name since plans/188, so changed when a call is paid.)
+    // (A host in Germany with a US-dollar price: paid in her own name since plans/189, so changed when a call is paid.)
     expect(ownCurrencySaid(FEE_TERMS, "DE")).toBe("You'll be paid in your own currency, the euro. Stripe converts it at the rate on the day a call is paid.");
     expect(ownCurrencySaid(FEE_TERMS, "JP")).toBe("You'll be paid in your own currency, the Japanese yen. Stripe converts it at the rate on the day a call is paid.");
     expect(ownCurrencySaid(FEE_TERMS, "US")).toBeNull();

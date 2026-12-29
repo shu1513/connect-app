@@ -107,7 +107,7 @@ export type TipChoice = { cents: number; percent: number | null };
  * tip stands alone.
  */
 export function tipChoices(callCents: number, currency: string = "usd"): TipChoice[] {
-  // (In the money of the call: the same amounts as many times as that money's unit is worth less than a dollar, plans/188.)
+  // (In the money of the call: the same amounts as many times as that money's unit is worth less than a dollar, plans/189.)
   const largest = worthIn(MAX_TIP_CENTS, currency);
   if (!Number.isInteger(callCents) || callCents < worthIn(TIP.percentFromCents, currency)) return TIP.suggestedCents.map((cents) => ({ cents: worthIn(cents, currency), percent: null }));
   const shares = TIP.percents.map((percent) => ({ cents: Math.floor((callCents * percent + 50) / 100), percent })).filter((choice) => choice.cents <= largest);
@@ -158,7 +158,7 @@ export const sureWords = (tipCents: number, hostName: NameIn, said: Pick<TipSaid
  */
 export function readTip(typed: string, currency: string = "usd"): number {
   // Each refusal knows its sentence (./tip-refusals.ts), so that a page can say it in the reader's language.
-  // (In a money whose unit is worth far less than a dollar the two limits are as many times as much: 20 and 5,000 kronor. plans/188.)
+  // (In a money whose unit is worth far less than a dollar the two limits are as many times as much: 20 and 5,000 kronor. plans/189.)
   const [smallest, largest] = [worthIn(TIP.minCents, currency), worthIn(MAX_TIP_CENTS, currency)];
   const tooLarge = () => new ContributionError(TIP_REFUSALS.largest, { amount: wholeMoney(largest, currency) });
   const tip = readSum(typed, tooLarge);

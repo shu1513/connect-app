@@ -351,7 +351,7 @@ export default function HostProfileScreen() {
                 <Words>{newCountry ? labelOf(countryChange.countries, newCountry) : countryChange.choose}</Words>
                 {/* The fee of one of the six countries, and the currency she is paid in, as soon as she picks (the server's sentence). */}
                 {newCountry && countryChange.notes?.[newCountry] ? <Words>{countryChange.notes[newCountry]}</Words> : null}
-                {/* A country that cannot be paid in the money of her price asks for her price in the money it brings (plans/188; US dollars with an older server): one field, the server's label (plans/182, part 11). */}
+                {/* A country that cannot be paid in the money of her price asks for her price in the money it brings (plans/189; US dollars with an older server): one field, the server's label (plans/182, part 11). */}
                 {asksPriceFor(page, newCountry) ? <Field label={countryChange.price?.byCountry?.[newCountry]?.label ?? countryChange.price?.label ?? ""} start={countryChange.price?.byCountry?.[newCountry]?.sign ?? countryChange.price?.sign} value={newPrice} onChangeText={(price) => (sending ? undefined : setNewPrice(price))} editable={!sending} keyboardType="decimal-pad" /> : null}
                 <TextLink label={open === "newCountry" ? closeList : own.choose} onPress={() => setOpen(open === "newCountry" ? null : "newCountry")} />
                 {open === "newCountry"
@@ -362,7 +362,7 @@ export default function HostProfileScreen() {
                         checked={newCountry === one.value}
                         onChange={() => {
                           if (sending) return;
-                          // (A price typed for one country is not left standing under another country's money: plans/188.)
+                          // (A price typed for one country is not left standing under another country's money: plans/189.)
                           if (one.value !== newCountry) setNewPrice("");
                           setNewCountry(one.value);
                           setOpen(null);

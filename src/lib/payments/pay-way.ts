@@ -47,7 +47,7 @@ const HOST_WAY: Record<string, { name: string; homeBps: number; otherBps: number
   JP: { name: "Japan", homeBps: 560, otherBps: 560, fixedCents: 0 },
   NZ: { name: "New Zealand", homeBps: 465, otherBps: 550, fixedCents: 16 },
   SG: { name: "Singapore", homeBps: 540, otherBps: 590, fixedCents: 39 },
-  // The other 26 countries (plans/188-every-host-countrys-own-currency.md): since 28 December 2026 every host outside
+  // The other 26 countries (plans/189-every-host-countrys-own-currency.md): since 28 December 2026 every host outside
   // the United States is paid in her own name, because only such a charge can be in her own money. A US-dollar
   // payment for one of them is rare (her price is in her country's money while the founder's switch is open): it
   // carries Stripe's price there from its pages of that day, 2% for the exchange, and the fixed amount in US cents
@@ -63,7 +63,7 @@ const HOST_WAY: Record<string, { name: string; homeBps: number; otherBps: number
   ),
   CZ: { name: "Czechia", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 29 },
   DK: { name: "Denmark", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 26 },
-  // (Hungary is not here: it stays paid Connect's way and in US dollars, as before plans/188. The forint is counted in
+  // (Hungary is not here: it stays paid Connect's way and in US dollars, as before plans/189. The forint is counted in
   // hundredths of a unit worth a quarter of a US cent, so its amounts outgrow the whole numbers the database and
   // Stripe's payouts take: see that plan, "What is not built".)
   RO: { name: "Romania", homeBps: 350, nearBps: 450, otherBps: 515, fixedCents: 20 },
@@ -86,7 +86,7 @@ const HOST_WAY: Record<string, { name: string; homeBps: number; otherBps: number
  */
 const OWN_MONEY: Record<string, { currency: PriceCurrency; homeBps: number; otherBps: number; nearBps?: number; fixedCents: number }> = {
   AU: { currency: "aud", homeBps: 165, otherBps: 350, fixedCents: 30 },
-  // Every other host country but Japan (plans/188-every-host-countrys-own-currency.md): Stripe's price there from
+  // Every other host country but Japan (plans/189-every-host-countrys-own-currency.md): Stripe's price there from
   // its page "stripe.com/en-<country>/payments/pricing", read on 28 December 2026, and seen to the smallest unit in
   // its test mode that day, with a card from the country, from Germany, from the UK and from the United States.
   // Which cards are "from home" and which are "near" is `cardFrom` below. (A "premium" card costs Stripe's 2.8% in
@@ -151,7 +151,7 @@ function ratesOf(hostCountry: string, currency: PriceCurrency): { homeBps: numbe
 /**
  * The smallest amount Stripe pays to a bank in a host-way country, in the smallest unit of that country's money
  * (Stripe's page "Minimum payout amounts per country", docs.stripe.com/payouts, read again on 28 December 2026 for
- * plans/188): 1 euro in every country of the euro, 1 pound in the United Kingdom and Gibraltar, 5 francs in
+ * plans/189): 1 euro in every country of the euro, 1 pound in the United Kingdom and Gibraltar, 5 francs in
  * Switzerland and Liechtenstein, 30 Czech koruna, 20 Danish, Norwegian or Swedish kronor, 5 zloty,
  * 5 lei, 1 Singapore dollar, and one unit (a cent, a yen) in Australia, Canada, Hong Kong, Japan and New Zealand.
  */
@@ -200,7 +200,7 @@ export const HOST_WAY_COUNTRIES: readonly string[] = Object.keys(HOST_WAY);
 const EEA = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO"]);
 
 /**
- * Where a card is from, as Stripe's price list of the host's country sees it (plans/188; its pages of 28 December
+ * Where a card is from, as Stripe's price list of the host's country sees it (plans/189; its pages of 28 December
  * 2026, and its test mode that day):
  *
  * - For a host in the European Economic Area every card of the Area is a card "from home" (Stripe's "European
@@ -275,7 +275,7 @@ export function exactTipTermsFor(hostCountry: string, currency: PriceCurrency = 
 const US_CARD = { homeBps: 290, otherBps: 440, fixedCents: 30 };
 
 /**
- * Which way a host in this country is paid. Since 28 December 2026 (plans/188) the host's way for every country
+ * Which way a host in this country is paid. Since 28 December 2026 (plans/189) the host's way for every country
  * outside the United States: only a charge in her own name can be in her own money. Connect's way for the United
  * States (and for a country the app has no fee list for).
  */

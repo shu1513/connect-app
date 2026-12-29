@@ -91,19 +91,21 @@ describe("what a host agrees to when she applies (the area \"host-terms\", plans
     expect(box({ agreementOnly: true, acceptedBefore: true })).toEqual({ title: "The Host Agreement has a new version", text: `Please read the new version and accept it below. ${KEPT}` });
     expect(box({ agreementOnly: true, acceptedBefore: false })).toEqual({ title: "One thing we need from you", text: `Hosts on ${APP_NAME} accept the Host Agreement. Please read it and accept it below. ${KEPT}` });
     expect(box({ agreementOnly: false, acceptedBefore: true, notice: "only" })).toEqual({ title: "The Identity Check Notice has a new version", text: `${NOTICE} Please read the new version and accept it below. ${KEPT}` });
-    const too = `The Identity Check Notice has a new version too. ${NOTICE} You accept both together below.`;
-    expect(box({ agreementOnly: true, acceptedBefore: true, notice: "also" })).toEqual({ title: "The Host Agreement has a new version", text: `Please read the new version and accept it below. ${KEPT} ${too}` });
-    // Both, and the notice too: the notice's sentence alone.
-    expect(box({ agreementOnly: false, acceptedBefore: false, notice: "also" }).text).toBe(too);
-    expect(box({ agreementOnly: true, acceptedBefore: false, notice: "also" }).title).toBe("One thing we need from you");
+    // The notice owed as well adds no sentence (the founder, 28 December 2026): a title that counts, counts it.
+    expect(box({ agreementOnly: true, acceptedBefore: true, notice: "also" })).toEqual({ title: "The Host Agreement has a new version", text: `Please read the new version and accept it below. ${KEPT}` });
+    expect(box({ agreementOnly: false, acceptedBefore: false, notice: "also" })).toEqual({ title: "Three things we need from you", text: "" });
+    expect(box({ agreementOnly: true, acceptedBefore: false, notice: "also" })).toEqual({ title: "Two things we need from you", text: `Hosts on ${APP_NAME} accept the Host Agreement. Please read it and accept it below. ${KEPT}` });
+    for (const agreementOnly of [true, false]) for (const acceptedBefore of [true, false]) expect(box({ agreementOnly, acceptedBefore, notice: "also" }).text).not.toContain("ID picture");
     // The English copy the check scripts read is the same thing.
     for (const agreementOnly of [true, false]) for (const acceptedBefore of [true, false]) for (const notice of [undefined, "also", "only"] as const) expect(hostBoxWords({ agreementOnly, acceptedBefore, notice })).toEqual(box({ agreementOnly, acceptedBefore, notice }));
   });
 
   it("the box in a made-up translation: the site's name goes where the translation puts it", () => {
     // (The box that asks for one thing: the box that asks for both has no sentence under its title any more.)
-    const other = { ...HOST_TERMS, box: { ...HOST_TERMS.box, one: { title: "Eine Sache", text: "Bitte annehmen: so ist es bei {app}." }, noticeToo: "Auch der Hinweis ist neu." } } as unknown as HostTerms;
-    expect(hostBoxSaid({ agreementOnly: true, acceptedBefore: false, notice: "also" }, other, APP_NAME, "de")).toEqual({ title: "Eine Sache", text: `Bitte annehmen: so ist es bei ${APP_NAME}. Auch der Hinweis ist neu.` });
+    const other = { ...HOST_TERMS, box: { ...HOST_TERMS.box, one: { title: "Eine Sache", text: "Bitte annehmen: so ist es bei {app}." }, both: { title: "Zwei Sachen" } } } as unknown as HostTerms;
+    expect(hostBoxSaid({ agreementOnly: true, acceptedBefore: false }, other, APP_NAME, "de")).toEqual({ title: "Eine Sache", text: `Bitte annehmen: so ist es bei ${APP_NAME}.` });
+    // With the notice owed as well: the title that counts two, and no sentence more.
+    expect(hostBoxSaid({ agreementOnly: true, acceptedBefore: false, notice: "also" }, other, APP_NAME, "de")).toEqual({ title: "Zwei Sachen", text: `Bitte annehmen: so ist es bei ${APP_NAME}.` });
   });
 
   it("says nothing about a project, a contribution, a diary or a tip (the phone apps are sent these words)", () => {

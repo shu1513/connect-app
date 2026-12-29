@@ -44,7 +44,7 @@ export const PROJECT_TERMS = {
   moveNote:
     "Projects are not offered for hosts based in {countries}. While you are based in one of them, your project is not shown and its monthly contributions are not charged. Nothing is deleted: if you move back, your project is shown again and the monthly contributions go on.",
   /**
-   * The same since every host outside the United States is paid in her own name (plans/188): for a host in the
+   * The same since every host outside the United States is paid in her own name (plans/189): for a host in the
    * United States with a project, before she changes her country or starts a move.
    */
   moveNoteAbroad:

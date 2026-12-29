@@ -246,7 +246,7 @@ export async function startMove(userId: string, toCountry: string, pricePer15Cen
       // tip on its way to her, is sent to a payout account in one of the 33 countries: without one she cannot
       // change into one of the six, where her account would be of the other kind. She sets up payouts where she
       // is first, and then moves. (Read with her page's line held, which a tip that is being written waits for.)
-      // (Since plans/188 that is every country abroad, so the sentence no longer names the six.)
+      // (Since plans/189 that is every country abroad, so the sentence no longer names the six.)
       if (payWayOf(toCountry) === "host" && (await waitsAtConnect(userId, tx))) throw new ProfileError(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: ABROAD_SAID });
       // The money of her price is one her new country can be paid in (plans/182, part 11): where it is not, the
       // price she typed in US dollars is written with the country, and her own top price, an amount in the old

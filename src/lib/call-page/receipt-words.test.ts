@@ -464,7 +464,7 @@ describe("what only a host reads of her money (plans/171, part 3, piece 3k)", ()
     expect(label({ cardCountry: "FR" })).toBe("Stripe's payment processing fee (includes 1.5% for a card from outside the US)");
     expect(label({ sellerCountry: "AU", cardCountry: "US", feePercentBps: 365, feeForeignCardBps: 185 })).toBe("Stripe's payment processing fee (includes 1.85% for a card from outside Australia)");
     expect(label({ sellerCountry: "GI", cardCountry: "FR", feePercentBps: 350, feeForeignCardBps: 175, feeNearCardBps: 100 })).toBe("Stripe's payment processing fee (includes 1% for a card from the European Economic Area)");
-    // A host in the European Economic Area (plans/188): a card of the Area is a card from home, a UK card has a rate of its own, any other names the Area.
+    // A host in the European Economic Area (plans/189): a card of the Area is a card from home, a UK card has a rate of its own, any other names the Area.
     const belgian = { sellerCountry: "BE", feePercentBps: 350, feeForeignCardBps: 165, feeNearCardBps: 100 };
     expect(label({ ...belgian, cardCountry: "DE" })).toBe("Stripe's payment processing fee");
     expect(label({ ...belgian, cardCountry: "GB" })).toBe("Stripe's payment processing fee (includes 1% for a card from the United Kingdom)");

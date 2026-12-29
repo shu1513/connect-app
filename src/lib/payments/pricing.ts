@@ -160,7 +160,7 @@ const US_DOLLAR_LIMITS: PriceLimits = {
 const LIMITS: Readonly<Record<PriceCurrency, PriceLimits>> = Object.freeze({
   usd: Object.freeze(US_DOLLAR_LIMITS),
   aud: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25, payoutFeeBps: 25 }),
-  // The other host countries' moneys (plans/188-every-host-countrys-own-currency.md, 28 December 2026). The smallest
+  // The other host countries' moneys (plans/189-every-host-countrys-own-currency.md, 28 December 2026). The smallest
   // charge is Stripe's (docs.stripe.com/currencies, read that day); the payout fee is Stripe's "0.25% + … per payout
   // sent" on its Connect price page of the country (read that day); the lowest and highest price are round numbers
   // of each money near the US dollar ones (the builder's, for the founder to change). Each in hundredths, the
@@ -199,7 +199,7 @@ function roundDiv(numerator: number, denominator: number): number {
 
 /**
  * `a` times `b`, divided by `by`, rounding halves up, for non-negative whole numbers whose product may be larger than
- * JavaScript counts exactly (plans/188: a six-hour call at 40,000 Czech koruna per quarter hour is 96,000,000
+ * JavaScript counts exactly (plans/189: a six-hour call at 40,000 Czech koruna per quarter hour is 96,000,000
  * hundredths, and two such numbers multiplied are past 2^53).
  */
 function mulDivRound(a: number, b: number, by: number): number {
@@ -391,7 +391,7 @@ export function collectionAmounts(
 }
 
 /**
- * The smallest amount a card can be charged in the money of a payment (plans/188): 50 US cents, 30 pence, 175
+ * The smallest amount a card can be charged in the money of a payment (plans/189): 50 US cents, 30 pence, 175
  * forints. Every step that lets a small amount go, or refuses to ask a card for it, reads it by the money of that
  * payment. With no money said: US dollars. A money a price cannot be in is refused, never judged by another's number.
  */
@@ -400,7 +400,7 @@ export function minChargeOf(currency?: string | null): number {
 }
 
 /**
- * About how many of a money are worth one US dollar, as a round number (plans/188). The amounts the app sets in US
+ * About how many of a money are worth one US dollar, as a round number (plans/189). The amounts the app sets in US
  * dollars for everyone (a tip is from $2 to $500, a price is at least $1, an example price is $20) are these many
  * times as much in a money whose unit is worth far less than a dollar: a tip in Swedish kronor is from 20 to 5,000
  * kronor. One for the moneys whose unit is worth about a dollar (the euro, the

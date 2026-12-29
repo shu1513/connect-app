@@ -47,13 +47,13 @@ export const TEST_HOSTS: Record<string, TestHost> = {
     bankOnlyByForm: true,
     homeCard: "pm_card_sg",
   },
-  // Paid in her own name since plans/188 (every country outside the United States), with Stripe's test bank accounts
+  // Paid in her own name since plans/189 (every country outside the United States), with Stripe's test bank accounts
   // for each country (docs.stripe.com/connect/testing, "Bank numbers").
   GB: { currency: "gbp", phone: "+442071234567", address: { city: "London", postal_code: "SW1A 1AA" }, bank: { routing_number: "108800", account_number: "00012345" }, homeCard: "pm_card_gb" },
   BE: { currency: "eur", phone: "0000000000", address: { city: "Brussels", postal_code: "1000" }, bank: { account_number: "BE62510007547061" }, homeCard: "pm_card_be" },
   SE: { currency: "sek", phone: "0000000000", address: { city: "Stockholm", postal_code: "111 20" }, bank: { account_number: "SE3550000000054910000003" }, homeCard: "pm_card_se" },
   CH: { currency: "chf", phone: "0000000000", address: { city: "Zurich", postal_code: "8001" }, bank: { account_number: "CH9300762011623852957" }, homeCard: "pm_card_ch" },
-  // (Hungary is paid Connect's way, in US dollars: plans/188, "What is not built". Its test values are here for the
+  // (Hungary is paid Connect's way, in US dollars: plans/189, "What is not built". Its test values are here for the
   // account of a host who moves there: scripts/own-currency-check.ts.)
   HU: { currency: "huf", phone: "0000000000", address: { city: "Budapest", postal_code: "1051" }, bank: { account_number: "HU42117730161111101800000000" }, homeCard: "pm_card_hu" },
 };

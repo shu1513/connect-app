@@ -1,5 +1,5 @@
 /**
- * Testing tool for plans/188-every-host-countrys-own-currency.md: a call paid in the host's own currency, in the
+ * Testing tool for plans/189-every-host-countrys-own-currency.md: a call paid in the host's own currency, in the
  * host's own name, for hosts in countries that were paid Connect's way and in US dollars before that plan.
  * Against Stripe's test mode and a check database. No real money moves.
  *

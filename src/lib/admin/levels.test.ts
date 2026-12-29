@@ -26,7 +26,7 @@ describe("the two levels of an admin (plans/178, part 3)", () => {
     expect(supportRefundRefusal({ role: "support", collected: false, alreadyRefundedCents: 10_000, amountCents: 1 })).toBe("$100.00 of this payment has been given back already. A larger refund goes to a master. Nothing was given back.");
     expect(supportRefundLeftCents(6_000)).toBe(4_000);
     expect(supportRefundLeftCents(25_000)).toBe(0);
-    // In the money of the payment (plans/188): 100 euros, 1,000 kronor, 2,500 koruna.
+    // In the money of the payment (plans/189): 100 euros, 1,000 kronor, 2,500 koruna.
     expect([supportRefundLimitCents("eur"), supportRefundLimitCents("sek"), supportRefundLimitCents("czk"), supportRefundLimitCents()]).toEqual([10_000, 100_000, 250_000, 10_000]);
     expect(supportRefundLeftCents(60_000, "sek")).toBe(40_000);
     expect(supportRefundRefusal({ role: "support", collected: false, alreadyRefundedCents: 0, amountCents: 100_000, currency: "sek" })).toBeNull();

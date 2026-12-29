@@ -184,7 +184,7 @@ describe("in a reader's language", () => {
     expect(german.changeHint).toBe(`Bei ${APP_NAME} wurdest du noch nicht bezahlt, deshalb geht das sofort.`);
     expect(german.changed("GB", false)).toBe("Vereinigtes Königreich ist jetzt dein Land.");
     expect(german.changed("DE", true, "app")).toBe('Unter „Erste Schritte" beginnt die Einrichtung neu, für Deutschland.');
-    // Since plans/188 the sentence about payouts first names every country abroad, in words that exist in English only: said whole in English.
+    // Since plans/189 the sentence about payouts first names every country abroad, in words that exist in English only: said whole in English.
     expect(german.payoutsFirst).toBe(english.payoutsFirst);
     // The six in a row, for a sentence that still names them: the last two by this area's "or", the ones before as every list joins them. Never the list's "and".
     expect(sixInARow.startsWith("Australien, Gibraltar, ")).toBe(true);

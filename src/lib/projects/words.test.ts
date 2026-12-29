@@ -206,7 +206,7 @@ describe("the sentences of a host's project pages", () => {
     expect(say(T.contribute, { host: "Jordan Lee" }, "en")).toBe(
       "A contribution supports Jordan Lee's project. It does not buy a call or any promised reward, and it is not a donation to a charity. The amount is first only held on your card and normally taken three days later; until then you can cancel and pay nothing.",
     );
-    // Since plans/188 projects stop for every country abroad: the note names the United States, not the six.
+    // Since plans/189 projects stop for every country abroad: the note names the United States, not the six.
     expect(moveNoteSaid(T)).toBe(
       "Projects are offered only for hosts based in the United States. While you are based elsewhere, your project is not shown and its monthly contributions are not charged. Nothing is deleted: if you move back, your project is shown again and the monthly contributions go on.",
     );

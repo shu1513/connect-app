@@ -118,7 +118,7 @@ export async function saveProjectsSwitch(input: { adminId: string; values: Pick<
     await setSwitches(input.values, tx);
     await recordAdminAction({ adminId: input.adminId, action: "projects switch set", detail: input.detail }, tx);
     const current = await switches(tx);
-    // A host based in a country where she is paid in her own name (since plans/188: every country but the United
+    // A host based in a country where she is paid in her own name (since plans/189: every country but the United
     // States and Hungary; before, the six) is not covered, whatever the switch says (projectsOnFor): her
     // contributions were marked when she moved there (stopFor), and stay marked until she moves back (startAgainFor).
     // (A move between the two kinds of country waits for this step's lock, so nobody changes sides meanwhile.)

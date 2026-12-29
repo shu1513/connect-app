@@ -125,7 +125,7 @@ export default async function BecomeAHostPage() {
   // stands first among the countries (the founder, 28 December 2026). For a host they are her country's. For anyone
   // else the browser picks by the time zone of the device (by-country.tsx), from the sentences for every country on
   // the list; what is written here is the United States, for when no country is known.
-  // (In the money of the country where its hosts price in it, while the founder's switch for that is open: plans/188.)
+  // (In the money of the country where its hosts price in it, while the founder's switch for that is open: plans/189.)
   const ownMoney = await ownCurrencyOn();
   const answers = becomeAnswers(said, language, hostCountry ?? HOME_COUNTRY, ownMoney);
   const elsewhere = hasProfile ? [] : countries.filter((country) => country.code !== HOME_COUNTRY);

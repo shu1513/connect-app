@@ -47,7 +47,7 @@ describe("what Stripe is asked for when a host's payout account is opened", () =
       identity: { country: "gb" },
       configuration: {
         recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
-        // (Since plans/188 her customers' cards are charged in her name, so the name on card statements is set too.)
+        // (Since plans/189 her customers' cards are charged in her name, so the name on card statements is set too.)
         merchant: { mcc: "8999", capabilities: { card_payments: { requested: true } }, statement_descriptor: { descriptor: "CONNECT CALL", prefix: "CONNECT" } },
       },
     });
@@ -64,9 +64,9 @@ describe("what Stripe is asked for when a host's payout account is opened", () =
   it("sets no name for card statements for a host in the United States: her account never takes a card payment", () => {
     const merchant = (payoutAccountRequest(jo, "US", null).params.configuration as { merchant?: Record<string, unknown> }).merchant;
     expect(merchant?.statement_descriptor).toBeUndefined();
-    // Nor for a host in Hungary, who is paid Connect's way too (plans/188, "What is not built").
+    // Nor for a host in Hungary, who is paid Connect's way too (plans/189, "What is not built").
     expect((payoutAccountRequest(jo, "HU", null).params.configuration as { merchant?: Record<string, unknown> }).merchant?.statement_descriptor).toBeUndefined();
-    // Every other country of the list is paid in the host's own name (plans/188).
+    // Every other country of the list is paid in the host's own name (plans/189).
     for (const { code } of HOST_COUNTRIES.filter((one) => one.code !== "US" && one.code !== "HU")) {
       const abroad = (payoutAccountRequest(jo, code, null).params.configuration as { merchant?: Record<string, unknown> }).merchant;
       expect(abroad?.statement_descriptor, code).toEqual({ descriptor: "CONNECT CALL", prefix: "CONNECT" });

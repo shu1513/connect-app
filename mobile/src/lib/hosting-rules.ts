@@ -66,7 +66,7 @@ function isCountryChange(value: unknown): boolean {
   // (Her price in US dollars, for a country that cannot be paid in the money of her price, came with plans/182, part 11: a server from before it sends none.)
   const { price } = isThing(value) ? value : { price: undefined };
   if (price !== undefined && !(isThing(price) && isTexts(price.countries) && isText(price.label) && (price.sign === undefined || isText(price.sign)))) return false;
-  // (By country since plans/188: the label and the mark of the money each country brings. A server from before it sends none.)
+  // (By country since plans/189: the label and the mark of the money each country brings. A server from before it sends none.)
   if (isThing(price) && price.byCountry !== undefined && !(isThing(price.byCountry) && Object.values(price.byCountry).every((one) => isThing(one) && isText(one.label) && isText(one.sign)))) return false;
   return isThing(value) && isText(value.open) && isText(value.hint) && isText(value.choose) && isText(value.button) && isText(value.sure) && isChoices(value.countries) && isTextsByKeyOrAbsent(value.notes) && isTextsByKeyOrAbsent(value.named);
 }
@@ -138,6 +138,9 @@ export function isHosting(value: unknown): value is AppHosting {
     if (!isThing(profile) || !isText(profile.status) || !isText(profile.words) || !isTextOrNull(profile.reason) || !isTextOrNull(profile.page) || !isTextOrAbsent(profile.shareUrl)) return false;
     if (!isCountryChange(profile.countryChange) || !(profile.countryFixed === undefined || isText(profile.countryFixed)) || !isMove(profile.move)) return false;
     if (!isText(profile.handle) || !isText(profile.country) || !isTextOrAbsent(profile.summary) || !isText(profile.displayName) || !isText(profile.about) || !isTexts(profile.languages) || !isTexts(profile.languageNames) || typeof profile.hidden !== "boolean" || !isText(profile.hide)) return false;
+    // (The bar "Public | Unlisted | Hidden" came on 28 December 2026: a server from before it sends none, and the one button stays.)
+    const { visibility } = profile;
+    if (visibility !== undefined && !(isThing(visibility) && isText(visibility.label) && isText(visibility.chosen) && isText(visibility.save) && isText(visibility.stands) && isText(visibility.change) && isChoices(visibility.choices) && visibility.choices.every((one) => isText((one as { line?: unknown }).line)) && visibility.choices.length > 1 && visibility.choices.some((one) => one.value === visibility.chosen))) return false;
   }
   if (!isThing(form) || !isText(form.intro) || !isText(form.tick) || !isText(form.forGood) || !isChoices(form.countries) || !isTextsByKeyOrAbsent(form.countryFees) || !isText(form.countryHint) || !isTextOrAbsent(form.countryStart) || !(form.countryStartNote === undefined || isText(form.countryStartNote)) || !isChoices(form.languages) || !isLimit(form.languagesMost) || !isText(form.languagesNone)) return false;
   if (!isThing(form.name) || !isLimit(form.name.max) || !isText(form.name.hint) || !isText(form.name.start) || !isThing(form.handle) || !isLimit(form.handle.max) || !isText(form.handle.hint) || !isThing(form.about) || !isLimit(form.about.max)) return false;
@@ -256,7 +259,7 @@ export function guidedAfter(hosting: AppHosting): "/hosting/accounts" | "/hostin
  * accounts first; Astra's check). An account only where there is an accounts part to open. Null: nothing to open.
  */
 /**
- * Where the guided way ends: on "My page is live" when her page is open to everyone (the server then sends its
+ * Where the guided way ends: on "My page is ready to share" when her page is open to everyone (the server then sends its
  * address to share), and on the Hosting screen when it is not yet.
  */
 export function guidedEnd(hosting: AppHosting): "/hosting/live" | "/hosting" {

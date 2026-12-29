@@ -405,7 +405,7 @@ describe("which version is in effect", () => {
     expect(generalStamp(at("2026-12-27T23:59:59Z"))).toBe("terms-of-service@2026-12-26|payment-terms@2026-12-25|community-rules@2026-12-23");
     // (And the Payment Terms one of 28 December 2026: plans/182, part 14, a price in the host's own currency.)
     expect(generalStamp(at("2026-12-28T00:00:00Z"))).toBe("terms-of-service@2026-12-26|payment-terms@2026-12-28|community-rules@2026-12-23");
-    // (And the Payment Terms one of 30 December 2026: plans/188, every host country's own currency.)
+    // (And the Payment Terms one of 30 December 2026: plans/189, every host country's own currency.)
     const last = generalStamp(at("2026-12-30T00:00:00Z"));
     expect(last).toBe("terms-of-service@2026-12-26|payment-terms@2026-12-30|community-rules@2026-12-23");
     withExtra(extra({}), () => {
@@ -875,7 +875,7 @@ describe("the versions of 28 December 2026: a price in the host's own currency (
     expect(flat("payment-terms")).toContain("Today that currency can only be the Australian dollar, for a host in Australia, and only where we have switched this on for that host; we are not obliged to offer it.");
     expect(flat("host-agreement")).toContain("Today that currency can only be the Australian dollar, for a host in Australia, and only where we have switched this on for you; we are not obliged to offer it.");
     expect(ownCurrencyOf("AU")).toBe("aud");
-    // (That was the whole list then. Since plans/188 every country but Japan has its own: the drafts of 30 December.)
+    // (That was the whole list then. Since plans/189 every country but Japan has its own: the drafts of 30 December.)
     expect(HOST_WAY_COUNTRIES.filter((country) => ownCurrencyOf(country) === null)).toEqual(["JP"]);
     // (Hungary is not among them at all: it is still paid Connect's way and in US dollars.)
     expect(HOST_WAY_COUNTRIES).not.toContain("HU");
@@ -995,10 +995,10 @@ describe("the Host Agreement of 29 December 2026: a host does not choose the cur
   });
 });
 
-// plans/188-every-host-countrys-own-currency.md (the founder, 28 December 2026: "build it for all the countries"):
+// plans/189-every-host-countrys-own-currency.md (the founder, 28 December 2026: "build it for all the countries"):
 // every host outside the United States is paid in her own name and in her own country's currency. The drafts
 // before named six countries and the Australian dollar only, and were online, so the new words are new versions.
-describe("the versions of 30 December 2026: every host country's own currency (plans/188)", () => {
+describe("the versions of 30 December 2026: every host country's own currency (plans/189)", () => {
   const flat = (name: "payment-terms" | "host-agreement", version = "2026-12-30") => textOf(name, version)!.replace(/\s+/g, " ");
   const OWN = HOST_WAY_COUNTRIES.filter((country) => ownCurrencyOf(country) !== null);
 

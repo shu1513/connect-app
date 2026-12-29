@@ -774,7 +774,7 @@ async function main() {
     // (The reading of a host's page is shared by the website's page and the phone app's address: src/lib/profiles/host-page.ts.)
     const hostPage = readFileSync("src/lib/profiles/host-page.ts", "utf8");
     check("the photo's address counts a founder only with the second login step, as the diary's does, and asks photoFor and nothing else", route.includes("admin = Boolean(row) && (await isAdminSession(await getSignedIn()));") && route.includes("const found = await photoFor(user ? { id: user.id, admin } : null, id);") && !route.includes("hostPhotos"));
-    check("the host's page hands a member's view of a hidden page no photo", hostPage.includes('return forMember ? { ...forMember, socials: [] as PublicProfile["socials"], photoId: null, openToAll: false } : null;'));
+    check("the host's page hands a member's view of a hidden page no photo", hostPage.includes('return forMember ? { ...forMember, socials: [] as PublicProfile["socials"], photoId: null, openToAll: false, listed: false } : null;'));
 
     // Through the running app, as a browser would.
     const shownHost = await newHost();

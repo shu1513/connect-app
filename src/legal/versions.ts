@@ -814,7 +814,7 @@ const NO_CURRENCY_CHOICE_HOST_AGREEMENT: DocumentVersion = {
 };
 /**
  * The drafts of 30 December 2026 of the Host Agreement and the Payment Terms: every host country's own currency
- * (the founder, 28 December 2026: "build it for all the countries"; plans/188-every-host-countrys-own-currency.md).
+ * (the founder, 28 December 2026: "build it for all the countries"; plans/189-every-host-countrys-own-currency.md).
  * Every host outside the United States and Hungary is now paid in her own name, which is what lets a payment be in
  * her own currency, so section 21 of the Host Agreement is for every country but those two and names every
  * country's fee, and the amounts of both documents are given for every currency. Both drafts before were online,

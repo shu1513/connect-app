@@ -198,6 +198,8 @@ switch their own membership back on, and a paused member can resume.
 **Paused members** stay in the member list, marked "paused", with the same "End membership"
 button. A host who does not want someone to come back ends that membership.
 
+(A page can also be "Unlisted" since plans/188-unlisted-page.md: for a member that is a public page.)
+
 **A hidden host page.** A host who hides their page from the public keeps their members: members
 can still open the page and book. While a host's page is waiting to be approved again (after a
 change of name, for example), members cannot make new bookings until it is approved.

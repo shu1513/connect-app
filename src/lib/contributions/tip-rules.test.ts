@@ -101,8 +101,8 @@ describe("the box before the card step of a large tip (plans/118, decision 8: fr
   });
 });
 
-// plans/188: a krona or a koruna is worth far less than a dollar, so the same numbers would be a tip of 20 cents.
-describe("a tip in a money whose unit is worth far less than a dollar (plans/188)", () => {
+// plans/189: a krona or a koruna is worth far less than a dollar, so the same numbers would be a tip of 20 cents.
+describe("a tip in a money whose unit is worth far less than a dollar (plans/189)", () => {
   it("offers 50, 100 and 200 kronor after a short call, and 125, 250 and 500 koruna", () => {
     expect(tipChoices(0, "sek").map((choice) => choice.cents)).toEqual([5000, 10_000, 20_000]);
     expect(tipChoices(0, "czk").map((choice) => choice.cents)).toEqual([12_500, 25_000, 50_000]);
@@ -202,7 +202,7 @@ describe("a tip for a host in one of the six countries (plans/78, part 4)", () =
   const terms = (country: string) => hostWayTipTerms(country)!;
   it("leaves what the card payment in the host's country leaves: of $5 for a host in Australia, $4.52", () => {
     expect(hostWayTipTerms("US")).toBeNull();
-    // (Germany is paid in the host's own name since plans/188: Stripe's price there, with the exchange, and nothing of Connect's.)
+    // (Germany is paid in the host's own name since plans/189: Stripe's price there, with the exchange, and nothing of Connect's.)
     expect(hostWayTipTerms("DE")).toEqual({ percentBps: 515, fixedCents: 27, foreignCardBps: 0 });
     expect([200, 500, 1000].map((paid) => reachesHost(paid, terms("AU")))).toEqual([169, 452, 925]);
     expect([200, 500, 1000].map((paid) => reachesHost(paid, terms("JP")))).toEqual([189, 472, 944]);

@@ -128,6 +128,16 @@ describe("the server's answer for the Hosting screens", () => {
     expect(isHosting({ error: { code: "paused" } })).toBe(false);
     expect(isHosting({ ...hosting(), agreements: [{ name: "host-agreement" }] })).toBe(false);
     expect(isHosting({ ...hosting(), profile: { ...profile, hidden: "no" } })).toBe(false);
+    // The three ways her page can stand, with the line and its words: taken whole, or not at all (a server from before it sends none).
+    const visibility = { label: "My page", stands: "My page: Unlisted", change: "Change", chosen: "unlisted", save: "Save", choices: [{ value: "public", label: "Public", line: "a" }, { value: "unlisted", label: "Unlisted", line: "b" }, { value: "hidden", label: "Hidden", line: "c" }] };
+    expect(isHosting({ ...hosting(), profile: { ...profile, visibility } })).toBe(true);
+    expect(isHosting({ ...hosting(), profile: { ...profile, visibility: { ...visibility, choices: [{ value: "public" }] } } })).toBe(false);
+    expect(isHosting({ ...hosting(), profile: { ...profile, visibility: { ...visibility, chosen: 2 } } })).toBe(false);
+    // The chosen one is one of the three choices, or none would show as chosen.
+    expect(isHosting({ ...hosting(), profile: { ...profile, visibility: { ...visibility, chosen: "private" } } })).toBe(false);
+    // The line, "Change", "Save" and each choice's own line are all there, or the screen could not be drawn.
+    for (const gone of ["stands", "change", "save"]) expect(isHosting({ ...hosting(), profile: { ...profile, visibility: { ...visibility, [gone]: undefined } } })).toBe(false);
+    expect(isHosting({ ...hosting(), profile: { ...profile, visibility: { ...visibility, choices: visibility.choices.map((one) => ({ value: one.value, label: one.label })) } } })).toBe(false);
     expect(isHosting({ ...hosting(), start: { ...hosting().start, steps: [{ key: "x", done: false, words: "…", note: null, where: "elsewhere" }] } })).toBe(false);
     expect(isHosting({ ...hosting(), rules: { cancel: hosting().rules.cancel } })).toBe(false);
     expect(isHosting({ ...hosting(), form: { ...hosting().form, price: { label: "Price" } } })).toBe(false);
@@ -226,7 +236,7 @@ describe("the form", () => {
     // A server from before the two steps says nothing about what is missing: back to the Hosting screen.
     expect(guidedAfter(hosting({ accounts }))).toBeNull();
   });
-  it("the guided way ends on \"My page is live\" only where her page is open to everyone", () => {
+  it("the guided way ends on \"My page is ready to share\" only where her page is open to everyone", () => {
     expect(guidedEnd(hosting({ profile: { ...profile, shareUrl: "https://creatorblvd.com/@hana_ito" } }))).toBe("/hosting/live");
     expect(guidedEnd(hosting({ profile: { ...profile, shareUrl: null } }))).toBe("/hosting");
     expect(guidedEnd(hosting({ profile: null }))).toBe("/hosting");

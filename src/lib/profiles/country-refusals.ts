@@ -24,6 +24,6 @@ export const COUNTRY_REFUSALS = {
   /** A host with no payout account for whom we hold earnings presses for one of the six countries. */
   payoutsFirst: "{app} holds earnings for you, or a payment to you is on its way. Before you can change to {countries}, set up payouts for the country you are in now. Nothing was changed.",
   /** Her new country cannot be paid in the money of her price, and no price in US dollars came with the change (plans/182, part 11). */
-  // (Until plans/188 it said "in US dollars": the new price is in the money the new country brings.)
+  // (Until plans/189 it said "in US dollars": the new price is in the money the new country brings.)
   priceNeeded: "Enter your price in your new country's currency.",
 } as const;

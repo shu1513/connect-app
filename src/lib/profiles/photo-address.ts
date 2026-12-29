@@ -6,7 +6,7 @@ import { withNotice } from "@/lib/notice";
  * photo that did not pass is spoken of), and the person simply sees their new photo. `at=photo` tells the page to
  * show the sentence in the photo part, where the page opens, and not at its top, which is out of sight by then.
  *
- * `/start`: her photo on "Connect one of my accounts" (the founder, 27 December 2026). She comes back to that
+ * `/start`: her photo on "Connect and verify my accounts" (the founder, 27 December 2026). She comes back to that
  * screen, which says the sentence at its top; it is small enough to be in sight.
  */
 export type PhotoPage = "/host" | "/account" | "/start";

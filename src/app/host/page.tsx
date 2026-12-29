@@ -33,7 +33,7 @@ import { countryWayOf, earlierAccountsOf, lastSwitchOf, moveCountries, projectNo
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
-import { ABOUT_MAX, countsForLive, isShownToOthers, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
+import { ABOUT_MAX, countsForLive, isShownToOthers, NAME_MAX, NAME_MIN, pageVisibilityOf, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
 import { agreementsToAccept } from "@/legal/versions";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
@@ -76,7 +76,7 @@ import {
   saveCancelRule,
   saveProfile,
   saveVerifiedOnly,
-  setHidden,
+  setVisibility,
   setVideos,
   startPayoutSetup,
 } from "./actions";
@@ -302,6 +302,8 @@ export default async function HostPage(props: PageProps<"/host">) {
           {profile.status === "approved" && profile.hidden && mine.said.approvedHidden}
           {profile.status === "approved" && !profile.hidden && (
             <>
+              {/* An unlisted page says so before its address (plans/188-unlisted-page.md); a public one shows the address alone. */}
+              {profile.unlisted && <span data-page-unlisted>{mine.said.approvedUnlisted}</span>}
               <Link href={hostPageAddress(profile.handle)} className="underline underline-offset-2">
                 {hostPageAddress(profile.handle).replace(/^https?:\/\//, "")}
               </Link>
@@ -523,12 +525,36 @@ export default async function HostPage(props: PageProps<"/host">) {
                 {mine.said.save}
               </button>
             </form>
-            <form action={setHidden} className="mt-3">
-              <input type="hidden" name="hidden" value={profile.hidden ? "no" : "yes"} />
-              <button type="submit" className="text-sm underline underline-offset-2">
-                {profile.hidden ? mine.said.stopHiding : mine.said.hide}
-              </button>
-            </form>
+            {/* How her page stands, in one line, with a small grey "Change" beside it (the founder, 28 December 2026).
+                "Change" opens the three ways (plans/188-unlisted-page.md): radio buttons, each with what it does, and
+                nothing changes until "Save". The button shows only while her choice is another than the saved one:
+                the page's style reads that from the radio buttons (`group-has-`), so it needs no script. (With "!":
+                the warm look's own rule for a rounded button would win over it otherwise.) */}
+            <details className="mt-4 text-sm" data-page-visibility={pageVisibilityOf(profile)}>
+              <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 [&::-webkit-details-marker]:hidden">
+                <span id="page-visibility-label" data-page-visibility-stands>{mine.visibilityStands(pageVisibilityOf(profile))}</span>
+                <span className="text-xs underline underline-offset-2 opacity-70" data-page-visibility-change>{mine.said.visChange}</span>
+              </summary>
+              <form action={setVisibility} className="group">
+                <fieldset aria-labelledby="page-visibility-label">
+                  {mine.visibilityChoices.map((one) => {
+                    const saved = pageVisibilityOf(profile) === one.value;
+                    return (
+                      <label key={one.value} className="mt-2 flex items-start gap-2" data-visibility={one.value}>
+                        <input type="radio" name="to" value={one.value} defaultChecked={saved} data-saved={saved ? "" : undefined} className="mt-1" />
+                        <span>
+                          <span className="block font-medium">{one.label}</span>
+                          <span className="block opacity-70">{one.line}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+                <button type="submit" className={`${smallButton} mt-3 group-has-[input[data-saved]:checked]:hidden!`} data-visibility-save>
+                  {mine.said.visSave}
+                </button>
+              </form>
+            </details>
           </>
       </FoldPart>
       )}

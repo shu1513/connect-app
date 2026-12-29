@@ -55,9 +55,11 @@ export async function hostProfileFor(viewer: { id: string } | null, handle: stri
   const open = await publicProfile(handle);
   // The host's photo is shown only on a page that is open to everyone (plans/29): a member or an invited person
   // who can open a hidden page sees the letter.
-  if (open) return { ...open, photoId: (await photosOf([open.userId])).get(open.userId) ?? null, openToAll: true };
+  // `listed`: anyone can find her, not only someone who has her address (plans/188-unlisted-page.md). An unlisted
+  // page is open to all and listed nowhere: the page tells a search engine so, and is otherwise a public one.
+  if (open) return { ...open, photoId: (await photosOf([open.userId])).get(open.userId) ?? null, openToAll: true, listed: !open.unlisted };
   const forMember = viewer ? await hostForMemberByHandle(viewer.id, handle) : null;
-  return forMember ? { ...forMember, socials: [] as PublicProfile["socials"], photoId: null, openToAll: false } : null;
+  return forMember ? { ...forMember, socials: [] as PublicProfile["socials"], photoId: null, openToAll: false, listed: false } : null;
 }
 export type HostProfileShown = NonNullable<Awaited<ReturnType<typeof hostProfileFor>>>;
 

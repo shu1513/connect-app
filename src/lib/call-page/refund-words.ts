@@ -119,7 +119,7 @@ const typedIn = (refund: RefundSaid["refund"], currency: string | undefined, lan
   const upTo = (sentence: string) => (amount: string) => say(sentence, { amount }, language);
   if (currency === "aud") return { partialField: refund.partialFieldAud, dollars: refund.dollarsAud, giveBackLabel: upTo(refund.giveBackLabelAud), refundLabel: upTo(refund.refundLabelAud) };
   if (!currency || currency === "usd") return { partialField: refund.partialField, dollars: refund.dollars, giveBackLabel: upTo(refund.giveBackLabel), refundLabel: upTo(refund.refundLabel) };
-  // Any other money of a host's country (plans/188) is named inside the sentence: "Partial refund, in euros".
+  // Any other money of a host's country (plans/189) is named inside the sentence: "Partial refund, in euros".
   const money = moneyNameIn(currency, language);
   return {
     partialField: say(refund.partialFieldOwn, { money }, language),

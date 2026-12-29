@@ -5,7 +5,7 @@ import { FEE_TERMS } from "@/lib/payments/fee-terms";
 import { ownCurrencySaid, ownCurrencyWords, signUpCountryNotes } from "./currency-words";
 
 describe("the line that names a host's own currency", () => {
-  it("a host in Germany with a US-dollar price is paid in euros, changed when a call is paid: she is paid in her own name since plans/188", () => {
+  it("a host in Germany with a US-dollar price is paid in euros, changed when a call is paid: she is paid in her own name since plans/189", () => {
     expect(ownCurrencyWords("DE")).toBe("You'll be paid in your own currency, the euro. Stripe converts it at the rate on the day a call is paid.");
     expect(ownCurrencyWords("GB")).toBe("You'll be paid in your own currency, the British pound. Stripe converts it at the rate on the day a call is paid.");
   });

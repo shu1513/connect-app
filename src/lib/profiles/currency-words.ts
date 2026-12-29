@@ -103,7 +103,7 @@ export const ownCurrencyWords = (country: string): string | null => ownCurrencyS
  * (payments/pay-way.ts, `signUpFeeNotesSaid`); for every country abroad, the currency line. By country, as two capital letters.
  */
 export function signUpCountryNotesSaid(terms: FeeSentences, sixOpen: boolean, language: Language = ENGLISH): Record<string, string> {
-  // (Since plans/188 every country abroad has a fee of its own, not only the six; the list below is still the open countries.)
+  // (Since plans/189 every country abroad has a fee of its own, not only the six; the list below is still the open countries.)
   const fees = signUpFeeNotesSaid(terms, language);
   return Object.fromEntries(
     hostCountries(sixOpen).flatMap((country) => {

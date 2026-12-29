@@ -33,7 +33,7 @@ export default function HostAccountsScreen() {
   // Opened by "Continue" after a new profile (plans/181): her accounts are the last of its screens (since 27 December 2026), so "Continue" at the foot leads to the Hosting screen.
   const { guided } = useLocalSearchParams<{ guided?: string }>();
   const goOn = useWords("sign-in").goOn;
-  // On that way, while she has no account yet, the screen is headed as the website's is: "Connect one of my accounts", with the one line under it.
+  // On that way, while she has no account yet, the screen is headed as the website's is: "Connect and verify my accounts", with the one line under it.
   const screens = useWords("hosting").screens;
   /** Said when a step's answer cannot be read: it may have been done or not. */
   const NOT_KNOWN = own.notKnown;
@@ -114,7 +114,7 @@ export default function HostAccountsScreen() {
     if (!answer.ok || !isHosting(answer.data)) return setProblem(answer.ok ? unreachable() : answer.message);
     setPage(answer.data);
     setProblem(null);
-    // "My page is live" where her page is open to everyone; the Hosting screen, where the button of step 3 stands, where not.
+    // "My page is ready to share" where her page is open to everyone; the Hosting screen, where the button of step 3 stands, where not.
     if (guidedEnd(answer.data) === "/hosting/live") router.push("/hosting/live");
     else router.dismissTo("/hosting");
   };
@@ -244,7 +244,7 @@ export default function HostAccountsScreen() {
         </Card>
       ) : null}
 
-      {/* The guided way: her accounts are its last screen. On to "My page is live" or to the Hosting screen (`leadOn`). */}
+      {/* The guided way: her accounts are its last screen. On to "My page is ready to share" or to the Hosting screen (`leadOn`). */}
       {guided ? <Button label={goOn} busy={busy === "lead"} disabled={busy !== null} onPress={() => void leadOn()} /> : null}
     </Page>
   );

@@ -93,7 +93,7 @@ type OfferFacts = { pricePer15Cents: number; includedMinutes: number; regularPri
 /** What is wrong with a member price and a time included, as the sentence for the host with its blanks, or null. */
 export function offerWhy(input: OfferFacts): Why | null {
   const { pricePer15Cents, includedMinutes, regularPricePer15Cents } = input;
-  // (The lowest price of the money the offer is in: 10 kronor, 25 koruna. plans/188.)
+  // (The lowest price of the money the offer is in: 10 kronor, 25 koruna. plans/189.)
   const lowest = worthIn(MEMBERSHIP.minPricePer15Cents, input.currency);
   if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < lowest) {
     return why(NO.priceTooLow, { price: moneyText(lowest, input.currency) });

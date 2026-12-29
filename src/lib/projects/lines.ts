@@ -86,6 +86,6 @@ export function wrongLine(canReport: boolean, supportEmail: string, said: Projec
  * that it is never half one language and half another.
  */
 export function moveNoteSaid(terms: ProjectTerms): string {
-  // (Until plans/188 the sentence named the six countries, `moveNote`; now projects stop for every country abroad.)
+  // (Until plans/189 the sentence named the six countries, `moveNote`; now projects stop for every country abroad.)
   return terms.moveNoteAbroad;
 }

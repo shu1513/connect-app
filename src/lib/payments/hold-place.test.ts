@@ -124,7 +124,7 @@ describe("everything else is written for where she is today, as it always was", 
 
   it("a US dollar call after the move: London's own terms, never the account he left", async () => {
     stand({ call: { currency: "usd" }, place: IN_LONDON, earlier: [SYDNEY] });
-    // (London is paid in the host's own name since plans/188: the payment is made into his London account.)
+    // (London is paid in the host's own name since plans/189: the payment is made into his London account.)
     expect(await paymentTermsOfCall(tx, "call-1")).toEqual({ ...paymentTermsFor("GB", "usd"), sellerAccountId: IN_LONDON.accountId, currency: "usd" });
     expect(world.asked).not.toContain(schema.hostCountryChanges);
   });

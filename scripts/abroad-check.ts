@@ -68,7 +68,7 @@ function check(label: string, ok: boolean, detail: unknown = "") {
 const TEST_HOSTS: Record<string, { currency: string; account_number: string; routing_number?: string; city: string; postal_code: string; state?: string; phone: string; title?: string; extra?: Record<string, string> }> = {
   US: { currency: "usd", account_number: "000123456789", routing_number: "110000000", city: "San Francisco", postal_code: "94103", state: "CA", phone: "+14155550123", extra: { ssn_last_4: "0000", id_number: "000000000" } },
   GB: { currency: "gbp", account_number: "00012345", routing_number: "108800", city: "London", postal_code: "SW1A 1AA", phone: "+442071234567" },
-  // (Since plans/188 Hungary is the one country abroad still paid Connect's way: in US dollars, exchanged by Stripe.)
+  // (Since plans/189 Hungary is the one country abroad still paid Connect's way: in US dollars, exchanged by Stripe.)
   HU: { currency: "huf", account_number: "HU42117730161111101800000000", city: "Budapest", postal_code: "1051", phone: "+3612345678" },
   DE: { currency: "eur", account_number: "DE89370400440532013000", city: "Berlin", postal_code: "10115", phone: "+4930123456" },
   CH: { currency: "chf", account_number: "CH9300762011623852957", city: "Zurich", postal_code: "8001", phone: "+41446681800" },
@@ -462,7 +462,7 @@ async function main() {
     const next = await M.countryWayOf({ id: tom.id, paused: false }, "US");
     check("a later move is offered in the same way", next.is === "move", next);
 
-    // Plan 83, part 3, piece 3c: a host who comes back from one of the six countries into a country that is paid Connect's way (since plans/188: Hungary or the United States) has her
+    // Plan 83, part 3, piece 3c: a host who comes back from one of the six countries into a country that is paid Connect's way (since plans/189: Hungary or the United States) has her
     // monthly contributions started again, in the step that switches her. As Mia, based in Australia, with a project
     // and one monthly contributor from before she lived there. (The move between the two kinds of country with calls
     // before and after, and both collected, is in host-way-call-check.ts, where accounts of the other kind are made.)
@@ -664,7 +664,7 @@ async function main() {
     const collectAt = (host: Person, now: Date) => collectEarnings({ collectionId: randomUUID(), hostId: host.id, startedBy: host.id, now }).then(() => null, (error: unknown) => error as Error);
     // (The two accounts are opened and filled in side by side: Stripe takes about a minute to check each.)
     const collecting: Array<{ country: string; host: Person }> = [];
-    // (Hungary: the one country abroad still paid Connect's way, plans/188. The others are in every-currency-check.ts.)
+    // (Hungary: the one country abroad still paid Connect's way, plans/189. The others are in every-currency-check.ts.)
     for (const country of ["HU", "US"]) {
       const host = await person(`collecting-${country.toLowerCase()}`);
       await applyFrom(host, country);

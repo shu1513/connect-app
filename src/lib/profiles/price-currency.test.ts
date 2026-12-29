@@ -16,7 +16,7 @@ import { moneyAfter, movePriceField, newHostCurrencies, newPriceField, priceAfte
  * country can be paid in. Tom in Sydney has a price in Australian dollars and moves to London.
  */
 describe("the money of her price after a change of country", () => {
-  it("Australian dollars leave with Australia: the price is in the new country's own money after (plans/188)", () => {
+  it("Australian dollars leave with Australia: the price is in the new country's own money after (plans/189)", () => {
     expect(moneyAfter("GB", "aud")).toBe("gbp");
     expect(moneyAfter("NZ", "aud")).toBe("nzd");
     expect(moneyAfter("DE", "aud")).toBe("eur");
@@ -62,7 +62,7 @@ describe("the price a change of country writes", () => {
     expect(priceAfterMove("US", "aud", 100)).toEqual({ set: { pricePer15Cents: 100, priceCurrency: "usd", topPricePer15Cents: null } });
     expect(priceAfterMove("US", "aud", 100_000)).toEqual({ set: { pricePer15Cents: 100_000, priceCurrency: "usd", topPricePer15Cents: null } });
   });
-  it("to London: the typed price in pounds, judged by the limits of pounds (plans/188)", () => {
+  it("to London: the typed price in pounds, judged by the limits of pounds (plans/189)", () => {
     expect(priceAfterMove("GB", "aud", 3000)).toEqual({ set: { pricePer15Cents: 3000, priceCurrency: "gbp", topPricePer15Cents: null } });
     expect(problemOf(priceAfterMove("GB", "aud", 99))?.sentence).toBe(HOST_PROFILE_REFUSALS.priceAtLeast);
     // To Stockholm: kronor, whose lowest price is 10 kronor.
@@ -100,7 +100,7 @@ describe("which countries ask for a price in the two country forms", () => {
     expect(field.countries).toEqual(HOST_COUNTRIES.map((country) => country.code).filter((code) => code !== "AU"));
     expect(field.countries).toContain("GB");
     expect(field.currency).toBe("usd");
-    // The money each country brings (plans/188), and the limits of every one of them.
+    // The money each country brings (plans/189), and the limits of every one of them.
     expect(field.byCountry.GB).toBe("gbp");
     expect(field.byCountry.DE).toBe("eur");
     expect(field.byCountry.US).toBe("usd");
@@ -122,7 +122,7 @@ describe("the money of a new host's price is her country's, with no choice", () 
     expect(await newHostCurrencies(countries)).toEqual({});
     expect(await newPriceField(countries)).toEqual({ byCountry: {}, limits: { usd: { min: 1, max: 1000 } } });
   });
-  it("with it on, every country has its own money (plans/188); the United States, and Japan until the yen is built, are left out: US dollars", async () => {
+  it("with it on, every country has its own money (plans/189); the United States, and Japan until the yen is built, are left out: US dollars", async () => {
     ownCurrencyOn.mockResolvedValue(true);
     expect(await newHostCurrencies(countries)).toEqual({ AU: "aud", GB: "gbp" });
     expect(await newHostCurrencies([{ code: "US" }, { code: "JP" }, { code: "constructor" }])).toEqual({});

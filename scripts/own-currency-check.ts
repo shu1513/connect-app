@@ -126,7 +126,7 @@ async function main() {
       console.log("\n4. Open for everyone: someone who applies gets the money of her country, by itself (part 4)");
       await setSwitches({ ownCurrency: "everyone", ownCurrencyHosts: [] });
       const fresh = await newHostCurrencies([{ code: "AU" }, { code: "US" }, { code: "GB" }, { code: "BE" }, { code: "JP" }, { code: "HU" }]);
-      check("every country has its own money (plans/188): Australian dollars, pounds, euros; the United States, Japan and Hungary are US dollars", JSON.stringify(fresh) === JSON.stringify({ AU: "aud", GB: "gbp", BE: "eur" }), fresh);
+      check("every country has its own money (plans/189): Australian dollars, pounds, euros; the United States, Japan and Hungary are US dollars", JSON.stringify(fresh) === JSON.stringify({ AU: "aud", GB: "gbp", BE: "eur" }), fresh);
       const freshField = await newPriceField([{ code: "AU" }, { code: "US" }]);
       check("the form of someone who applies knows the limits of both moneys: $1 to $1,000 and A$1 to A$1,000", JSON.stringify(freshField.byCountry) === JSON.stringify({ AU: "aud" }) && freshField.limits.usd?.min === 1 && freshField.limits.usd.max === 1000 && freshField.limits.aud?.min === 1 && freshField.limits.aud.max === 1000, freshField);
       const tom = await person("tom");
@@ -1424,7 +1424,7 @@ async function main() {
         // A top price of his own from the founder, in the money he has: A$1,500.00 (as in section 4).
         await db.update(schema.hostProfiles).set({ topPricePer15Cents: 150_000 }).where(eq(schema.hostProfiles.userId, tom));
 
-        // 1. A change to Hungary, the one country abroad where only US dollars can be paid (plans/188), needs his price in US dollars.
+        // 1. A change to Hungary, the one country abroad where only US dollars can be paid (plans/189), needs his price in US dollars.
         const priceAsked = movePriceField([{ code: "AU" }, { code: "HU" }, { code: "US" }], "aud");
         const cardInSydney = (await hostingFor(inApp(tom, "tom"))).profile?.countryChange;
         check(

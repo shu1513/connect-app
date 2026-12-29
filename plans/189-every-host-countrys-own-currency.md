@@ -1,4 +1,6 @@
-# Plan 188: every host country's own currency
+# Plan 189: every host country's own currency
+
+(Begun as plan 188. Another change, "Unlisted page", was merged under that number first, so this is 189.)
 
 **The founder, 28 December 2026** (with a picture of "My price", Belgium picked, the price still in US dollars and
 the line "You'll be paid in your own currency, the euro. Stripe converts it at the rate on the day you collect."):
@@ -157,7 +159,7 @@ Stripe's smallest charge is in brackets.
 
 The koruna's last column is lower than "2,500 times the round worth": the longest call (six hours, 24 quarter
 hours) at that price must still be an amount Stripe can charge (999,999.99 koruna). The database's own limit on a
-host's top price was "up to 2,500.00" and is now "up to 40,000.00" (migration 0170); which amount her currency
+host's top price was "up to 2,500.00" and is now "up to 40,000.00" (migration 0171); which amount her currency
 allows is the app's rule.
 
 ### Other amounts, in each currency (the builder's numbers)
@@ -219,7 +221,7 @@ Branch `feat/every-countrys-currency` (from main after pull request 763). **Buil
   (`money.own`, `countryChange.price.byCountry`); the new form's starting price follows the guessed country.
 - **Agreements.** New drafts of 30 December 2026 of the Host Agreement (section 21 for every host outside the
   United States and Hungary; fee lists for every country in US dollars and in her own currency; payout fees; amounts per
-  currency; a move) and the Payment Terms (1.1a, 1.3a, 11.5). Lawyer file section 139.
+  currency; a move) and the Payment Terms (1.1a, 1.3a, 11.5). Lawyer file section 141.
 - **Checks.** Website and phone-app type checks, unit tests, phone-app tests; the check scripts on a private
   check database (see the module record for what was run). `scripts/every-currency-check.ts` is new: real
   test-mode calls and a real "Collect earnings" in euros, pounds, kronor and francs.
@@ -228,7 +230,7 @@ Branch `feat/every-countrys-currency` (from main after pull request 763). **Buil
   a collection; products past what JavaScript counts exactly), and were answered by leaving Hungary as it was.
   The other seven were fixed: the smallest card charge of the payment's own currency when the time in a call is
   worked out (`owedFor`), on the staff's payments page and in a member's charge by staff; the database's limit on
-  a top price (migration 0170); monthly contributions of a host in any host-way country stay stopped, not only in
+  a top price (migration 0171); monthly contributions of a host in any host-way country stay stopped, not only in
   the six (`contributions/switch.ts`); a new host cannot name US dollars in a country whose form shows another
   currency (`createHostProfile`); a payout that came back is not tried again below Stripe's smallest payout; the
   phone apps clear a typed price when she picks another country; and a share after a refund is worked out with

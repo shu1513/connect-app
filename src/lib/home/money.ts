@@ -46,7 +46,7 @@ export function moneyNameOf(currency: string): string {
 }
 
 /**
- * The moneys a price can be in, as an English sentence names an amount of them (plans/188): "in euros", "in Swedish
+ * The moneys a price can be in, as an English sentence names an amount of them (plans/189): "in euros", "in Swedish
  * kronor". Also what a field says an amount is typed in.
  */
 const MONEY_NAMES = new Map([

@@ -27338,3 +27338,140 @@ default", then "yes" to making it so in the code and on the live site.
   the one before in this one default only), the reading of a missing row, and the comments. Nothing found.
 - **Found on the way, not from this change:** `scripts/six-countries-sign-up-check.ts` no longer starts
   ("createContext is not a function": something it imports now needs the browser's side of React).
+
+
+## "Connect and verify my accounts" (28 December 2026)
+
+The founder, looking at pictures of the end of step 2: instead of "Connect one of my accounts" say "Connect and
+verify my accounts", and instead of "This helps your followers know it's really you." say "So your followers know
+it's really you." Both are his words, taken as he wrote them.
+
+- **Where** (`hosting-frame-words.ts`, `screens.account` and `screens.accountWhy`): the account screen of `/start`,
+  and the apps' guided accounts screen, which reads the same two names. Nothing else changed: one account is
+  still enough, and the screen comes right after her hours, as before.
+- **The checks that name the two lines** say the new ones: `two-steps-check` and `youtube-sign-in-check`.
+- **Translations**: the area "hosting" has none yet, so nothing waits to be translated again.
+- **Nothing under the Instagram button** (the founder, the same evening: the line "Instagram needs a Creator or
+  Business account. Switching is free." "just seems oddly placed"). It is gone from this screen only
+  (`src/app/start/page.tsx`); "Become a host" and the Hosting page keep theirs. A sign-in in which Meta shared no
+  account already comes back to this screen with "… It must be a Creator or Business account." He also asked
+  whether she can be guided while she connects; that is not built, it waits for his answer.
+
+## A host's page can be "Unlisted" (plan 188, 28 December 2026)
+
+The founder: "should we add the unlisted status also for the hosts? so only people with the link of the host's
+url can see the host? the host is not searchable via the search", then "yes they can follow, call it
+"unlisted"". The plan, with what is his and what is mine: plans/188-unlisted-page.md.
+
+- **The rule**: a new field `host_profiles.unlisted` (migration 0170), which only says something while `hidden`
+  is false. `setPageVisibility` in `src/lib/profiles/profiles.ts` writes the two together ("public", "unlisted",
+  "hidden"); `setProfileHidden` stays for an installed copy of the apps and means "hidden" or "public".
+- **Unchanged on purpose**: every place that asks "is her page open to everyone" (`hidden` false). An unlisted
+  page is a public page there: booking, "Call now", following, posts, members, thank-yous, messages, her link.
+- **Where she is left out**: `canBeFound` (the search, "Hosts to explore", /sitemap.xml), `candidates` (suggested
+  hosts and their posts), the link to a follower's own host page (`followersOf`). Her page says "noindex,
+  nofollow" and carries no facts for machines (`listed` on what `hostProfileFor` gives), and keeps its card for a
+  chat app.
+- **Her Hosting page**: "My page" and one bar of three words, "Public | Unlisted | Hidden", in place of the text
+  button "Hide my profile" (`TWO_WORD_BAR.part` for a bar of more than two; the action `setVisibility`). The line
+  at the top says "Your page is unlisted:" before her address. The email when her page goes live says
+  "approved and unlisted". "Available now" names the word "Public" where it named the old button.
+- **Phone apps**: the Hosting answer carries `profile.visibility` (label, chosen, three choices), the screen
+  draws it with `TwoWords`, a press sends `POST /api/app/hosting/visibility { to }`. The old `hidden` and `hide`
+  stay in the answer for a copy of the app from before.
+- **Staff**: "unlisted by the host" on the two admin pages.
+- **Lawyer**: docs/for-the-lawyer.md, section 139 (the Host Agreement names only hiding).
+- **Checked**: `scripts/unlisted-page-check.ts` (new), `scripts/app-hosting-check.ts`,
+  `scripts/look-around-check.ts`, `scripts/suggestions-check.ts`, each on a private database; the real word
+  pressed on the Hosting page in a hidden Chrome at computer and phone width (the page then read "Your page is
+  unlisted:", a visitor who was not signed in opened her page, and the search did not find her). The phone app
+  on the iPhone simulator: the bar under "My host profile", a press on "Public" and one on "Unlisted", each with
+  its sentence, and "Your page is unlisted:" above her address. Not tried: an Android phone.
+- **Astra's check** (GPT-6.3 Astra, effort medium): no way found to come across an unlisted host. Eight smaller
+  points, seven taken. Closing an account wrote `hidden` without clearing `unlisted` (both set, on a closed
+  account): it clears it now. The phone app's top line showed an unlisted page's address with nothing before it,
+  like a public one: it says "Your page is unlisted:" first, as the website does. The apps' rule check took a
+  chosen word that is not on the bar: refused now. `scripts/photo-check.ts` looked for a line of
+  `host-page.ts` word for word, which this change had altered: brought up to it. Two of the new checks could
+  mislead (the explore check without a Stripe key; the follower check when her card is missing): tightened. And
+  `scripts/suggestions-check.ts` stops at once while suggested hosts are switched off, so its new line proved
+  nothing: it was run once with `SUGGESTIONS_ON` true for that run only ("never a host whose page is unlisted":
+  ok), and the switch put back. Not taken: the website's step answers "done" to an account with no profile that
+  forges the form; nothing is written, and such an account's Hosting page leads to "Start" anyway.
+- **The founder's design, the same day**: he rejected the bar ("it makes it easy to switch") and asked for radio
+  buttons with an explanation each and a confirmation; then, on pictures of that, for one line "My page: Public"
+  with a small grey underlined "Change" that opens them. Built so: on the website a fold (`details`) whose summary
+  is the line and "Change", with a form of three radio buttons and "Save" inside; "Save" is hidden by the page's
+  style while the saved radio button is the picked one (`group-has-[input[data-saved]:checked]:hidden!`; the "!"
+  because the warm look's own rule for a rounded button is not in a layer and would win). In the apps the answer
+  carries `stands`, `change`, `save` and a `line` for each choice; the screen keeps her pick in its own state and
+  sends the step only on "Save". `TWO_WORD_BAR.part` and the note in `TwoWords` are taken back. New words:
+  `visStands`, `visChange`, `visSave` and the three lines. The line for "Hidden" first said "Only my members and
+  people I invite can open my page."; the test that the apps' words name no membership refused it, and it reads
+  "Nobody can find my page. Calls already booked still happen." "Available now" for a hidden page says "choose
+  "Public"" where it said "press". Astra's view was asked before building: the same design.
+- **Astra's check of the design** (GPT-6.3 Astra, effort medium; CodeRabbit had reached its review limit, so the
+  builder reviewed the change itself as well): five points, three taken. In the apps a press on "Save" while
+  another step was under way sent nothing and still folded the choices away with her pick gone: `step` now gives
+  back whether the server did it, and the choices fold only then. A pick she had not saved outlived a fresh
+  reading of the screen (her page changed on another device, the old pick still stood ready to save): a reading
+  clears it, as it clears the other unsaved choices. `scripts/stand-in-check.ts` still expected the box's sentence
+  about the ID picture for a host who owes the agreement and the notice: brought up to the box (read against the
+  code, not run: it needs a prepared staff account that the private check database has not). Not taken: an app
+  from this branch would refuse a server that sends the choices without the new words (no such server was ever
+  online); and no script proves "nothing changes until Save" (it was pressed for real on the website and in the
+  app).
+- **Tried for real after that**: on the website in a hidden Chrome at computer and phone width, "Change", a pick,
+  the saved one picked again ("Save" goes), "Save"; in the phone app on the iPhone simulator, "Change", "Public",
+  "Save": "Your page is now public.", and the choices folded back to "My page: Public".
+- **Found on the way and corrected**: `look-around-check` still expected a host who charges and has no payouts
+  yet to be left out of "Hosts to explore"; since plans/176, part 2, she fits. A test site that had run since
+  before the change kept giving the old list for search engines until it was started again (the app's own code
+  was right: the check script read it directly).
+
+## The box "things we need from you" says no sentence about the notice, and counts right (28 December 2026)
+
+- **Asked**: the founder saw the box in a picture of the phone app's Hosting screen and asked what it was. It read
+  "Two things we need from you" over a paragraph about the Identity Check Notice, and asked for three things. He
+  said to remove the paragraph and correct the title.
+- **What changed**: `hostBoxSaid` (src/lib/profiles/host-terms-words.ts) adds no sentence when the notice is owed
+  beside something else; the word `noticeToo` is gone. The title counts the notice: "Three things we need from
+  you" (new word `box.three`) for the question, the Host Agreement and the notice; "Two things" where only the
+  agreement and the notice are owed for the first time. "The Host Agreement has a new version" stays as it is. A
+  host who owes the notice alone keeps her box and its sentence. Website and phone apps read the same function, so
+  both follow.
+- **Who sees it**: only a host who passed the identity check under an earlier notice. There is none yet.
+- **Lawyer**: docs/for-the-lawyer.md, section 140 (the screen no longer says in a sentence that staff may look at
+  her ID picture).
+- **Checked**: the two word tests, to the letter; the whole unit run; the box looked at for real on the website
+  (computer and phone width) and in the phone app on the iPhone simulator, as a test host who owes all three:
+  "Three things we need from you", the question, the line by the button, no sentence. `scripts/stand-in-check.ts`
+  was brought up to it by reading (see the entry above).
+
+## "My page is ready to share": the address is the link, and "Share my link" on her own page (28 December 2026)
+
+The founder, looking at pictures of the last screen of step 2: "My page is live" is "not a good way of saying
+it", the address should be the link in place of "Look at my page", and her own page should let her share "there
+and then". He asked what Astra and I think, and said "Yes, build them" to what we both proposed
+(`plans/181-steps-on-their-own-pages.md`, "The link screen, changed on 28 December 2026").
+
+- **The heading** (`hosting-frame-words.ts`, `screens.live`): "My page is ready to share". `screens.look` is gone.
+- **The address is the link** (`start/page.tsx`, the screen `live`): an underlined link in a tab of its own
+  (`data-live-address` is the `<a>` now; `data-live-look` is gone). In the apps (`mobile/src/app/hosting/live.tsx`)
+  the address is a `TextLink` that opens her page inside the app.
+- **"Share my link" on her own page** (`h/[handle]/page.tsx`, `data-own-share`): the same `ShareLink` as on her
+  Hosting page, for `viewer.id === profile.userId` and `profile.openToAll` only, beside her name in the name's
+  own row (he, after the first picture: "next to the name instead of on its own line"), not sticky. The row
+  wraps: on a phone the button stands under the name for nearly every name, because her photo is in that row.
+  In the apps (`mobile/src/app/h/[handle].tsx`) the small outlined button ("Follow"'s look) in the same place, for
+  `page.own` with a `shareUrl`; the small "Share" at the foot is for visitors only now, so she has one, not two.
+- **No database change, no new sentence**: the button's word is the one the Hosting page has.
+- **Checks**: `share-link.test.ts` (where the button stands, and for whom), `two-steps-check` (the heading, the
+  address as a link in a new tab, no "Look at my page").
+- **Astra's check of the code** (GPT-6.3 Astra, commit 173110b4): no fault in the screens; two points about the
+  checks, both taken. `two-steps-check` accepted any address that ended in her handle: it compares her whole
+  address now, shown without "http://" and linked with it. And the test's "not sticky" line looked only behind
+  the mark, where no class stands: the test pins the whole box instead.
+- **CodeRabbit** (pull request 766), one small point, taken: the steps check worked her expected address out from
+  `PUBLIC_APP_URL` or the address it was run against, while the app falls back on `BETTER_AUTH_URL` and then on
+  port 3000. The check follows the app's own rule now.

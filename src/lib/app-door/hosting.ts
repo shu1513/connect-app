@@ -49,7 +49,7 @@ import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { photoPartSaid } from "@/lib/profiles/photo-said";
 import { HOST_LANGUAGES, languageNames, MAX_LANGUAGES } from "@/lib/profiles/languages";
-import { ABOUT_MAX, countsForLive, freeHandleFor, isShownToOthers, NAME_MAX, NAME_MIN, sellerKindOf } from "@/lib/profiles/profiles";
+import { ABOUT_MAX, countsForLive, freeHandleFor, isShownToOthers, NAME_MAX, NAME_MIN, pageVisibilityOf, sellerKindOf } from "@/lib/profiles/profiles";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { youtubeSignInOn } from "@/lib/profiles/youtube";
@@ -124,7 +124,7 @@ export async function hostingFor(
   // changes her country (plans/182, part 11): which countries, and the field's label. Nothing for a price in US dollars.
   const moveField = profile ? movePriceField(hostCountries(sixOpen), profile.priceCurrency) : null;
   const needPrice = moveField?.countries ?? [];
-  // `label` and `sign`: US dollars, for an app from before plans/188. `byCountry`: the label and the mark of the money each country brings.
+  // `label` and `sign`: US dollars, for an app from before plans/189. `byCountry`: the label and the mark of the money each country brings.
   const movePrice =
     needPrice.length > 0
       ? { price: { countries: needPrice, label: mine.priceLabels.usd, sign: moneyMark("usd"), byCountry: Object.fromEntries(needPrice.map((code) => [code, { label: mine.priceLabels[moveField!.byCountry[code]], sign: moneyMark(moveField!.byCountry[code]) }])) } }
@@ -239,6 +239,9 @@ export async function hostingFor(
           about: profile.about,
           languages: profile.languages,
           languageNames: languageNames(profile.languages),
+          // The three ways her page can stand, for the apps: the line, "Change", the three choices and "Save" (plans/188-unlisted-page.md).
+          visibility: { label: mine.said.visLabel, stands: mine.visibilityStands(pageVisibilityOf(profile)), change: mine.said.visChange, chosen: pageVisibilityOf(profile), choices: mine.visibilityChoices.map((one) => ({ value: one.value, label: one.label, line: one.line })), save: mine.said.visSave },
+          // (For an installed copy from before that bar: its one button.)
           hidden: profile.hidden,
           hide: profile.hidden ? mine.said.stopHiding : mine.said.hide,
         }
@@ -275,7 +278,7 @@ export async function hostingFor(
         money: { currency: priceField?.currency ?? "usd", choices: [], byCountry: {}, own: freshField?.byCountry ?? {}, labels: mine.priceLabels, countryFees: fees.countryNotesOwnMoney(), signs: Object.fromEntries(PRICE_CURRENCIES.map((one) => [one, moneyMark(one)])) },
         label: priceField ? mine.priceLabelIn(priceField.currency) : mine.priceLabel,
         // A new form starts at $20, or about as much in a round number of the money of the country it starts with
-        // (200 kronor, 500 koruna: plans/188); a host from before free calls were taken away is shown the lowest price.
+        // (200 kronor, 500 koruna: plans/189); a host from before free calls were taken away is shown the lowest price.
         start: profile ? (Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2) : (examplePriceOf(asPriceCurrency(freshField?.byCountry[guessed ?? ""] ?? "usd")) / 100).toFixed(2),
         // The fee in its two parts comes first (plans/78, part 1), for the price the field starts with: her saved price, or an example.
         notes: profile

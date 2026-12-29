@@ -177,7 +177,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(earningsRules(feeWordsViewFor("AU"))).toContain("The money for a member's month is ready one day after the month ends at the earliest; its fee is taken once, on the month's payment.");
     expect(EARNINGS_WORDS.rules).not.toContain("member's month");
     expect(earningsRulesAbroad(true, feeWordsViewFor("AU"))).toBe(EARNINGS_WORDS.rulesOwnAccount);
-    // (A host in Germany is paid in her own name too since plans/188; the paragraph for abroad is said where there is no such view.)
+    // (A host in Germany is paid in her own name too since plans/189; the paragraph for abroad is said where there is no such view.)
     expect(earningsRulesAbroad(true, feeWordsViewFor("DE"))).toBe(EARNINGS_WORDS.rulesOwnAccount);
     expect(earningsRulesAbroad(true, undefined)).toBe(EARNINGS_WORDS.rulesAbroad);
     expect(earningsRulesAbroad(false)).toBeNull();

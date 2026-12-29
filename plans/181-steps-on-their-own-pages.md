@@ -49,7 +49,7 @@ later and is put where she left off:
 | --- | --- |
 | no profile yet | "Set up my profile", then "My price" |
 | a profile, no available hours | "My available hours" |
-| hours, no connected account that counts | "Connect one of my accounts" |
+| hours, no connected account that counts | "Connect and verify my accounts" |
 | all of step 2, step 3 still open | "Verify who I am and set up payouts" |
 | everything | the Hosting page (`/start` forwards there) |
 
@@ -62,27 +62,46 @@ before her hours, as before.) The Hosting page's one
 green button and the apps' guided way after a new profile follow the same order (apps: her hours, then her
 accounts, then the Hosting screen).
 
-**The heading, the small "i" and "My page is live"** (the founder, 27 December 2026: "Build all four"; these are
+**The heading, the small "i" and "My page is ready to share"** (the founder, 27 December 2026: "Build all four"; these are
 three of the four, her photo after connecting an account is the fourth and comes on its own).
 
-- The account screen is headed "Connect one of my accounts", with one line under it: "This helps your followers
-  know it's really you." (The founder had proposed "Connect and verify my socials"; "verify" is step 3's word
-  and "socials" is not said anywhere else in the app.)
+- The account screen is headed "Connect and verify my accounts", with one line under it: "So your followers know
+  it's really you." Both are the founder's own words (28 December 2026). Before that day it read "Connect one of
+  my accounts" and "This helps your followers know it's really you.", which were mine: he had first proposed
+  "Connect and verify my socials", and I had left out "verify" (step 3's word) and "socials" (said nowhere else).
 - Beside "How do you offer paid calls?" stands a small "i". Pressed, it opens two lines in place and greys out
   nothing: "EU rules require us to tell customers how you offer paid calls." and "You can be a business even if
   you work alone." On "My price", in the box on the Hosting page, and in the apps.
-- "My page is live" is the last screen of step 2: her page's address, "Look at my page" (her page as a customer
-  sees it, in a new tab), "Share my link" (the Hosting page's own button), and "Continue" to step 3. She comes
+- "My page is ready to share" is the last screen of step 2: her page's address, which is the link to her page (as
+  a customer sees it, in a new tab), "Share my link" (the Hosting page's own button), and "Continue" to step 3.
+  (Until 28 December 2026 it was headed "My page is live" and had a button "Look at my page": see below.) She comes
   to it from "Continue" on the account screen, and from "Continue" on her hours when she has an account already.
   (A sign-in that connected an account leads back to the account screen, where her photo now is: see below.) "Back" leads to her accounts. Only for a page that is open to
   everyone: asked for it before that (or with her page hidden) she gets the screen she is on. It is never where
   `/start` opens by itself: someone who comes back later lands on step 3, as before.
-- Apps: the "i" is the same. On the guided way after a new profile, the accounts screen is headed "Connect one
-  of my accounts" with the line while she has no account, and its "Continue" (and the hours screen's, when
-  nothing is missing) leads to a screen "My page is live" where her page is open to everyone: its address,
-  "Look at my page" (her page inside the app), "Share my link" (the phone's own share sheet), "Continue" to the
+- Apps: the "i" is the same. On the guided way after a new profile, the accounts screen is headed "Connect and
+  verify my accounts" with the line while she has no account, and its "Continue" (and the hours screen's, when
+  nothing is missing) leads to a screen "My page is ready to share" where her page is open to everyone: its address,
+  which is the link to her page inside the app, "Share my link" (the phone's own share sheet), "Continue" to the
   Hosting screen. An account is still connected on the website only, so in the apps she reaches that screen
   only if she has connected one there, or had one as a customer.
+- **The link screen, changed on 28 December 2026.** The founder, looking at pictures of it: "My page is live" is
+  "not a good way of saying it"; "instead of 'Look at my page' I think somehow making the link clickable is
+  better"; and on her own page, signed in, "a 'Share my link now' on the one pager (maybe as a sticky)". He asked
+  for my view and Astra's, and said "Yes, build them" to this:
+  - The heading is "My page is ready to share" (Astra's pick of five, and mine: it says what comes next and does
+    not sound as if she could already take paid calls; step 3 is still open).
+  - The address is the link, underlined, in a tab of its own on the website, so the screen with "Continue" is
+    still there; in the apps it opens her page inside the app. The button "Look at my page" is gone, and so is
+    its word (`screens.look`). The address is no longer picked whole by one press; "Share my link" copies it.
+  - Her own page (`/@name`) shows "Share my link" to her alone, beside her name (the founder, after the first
+    picture, which had it on a line of its own under her accounts: "next to the name instead of on its own
+    line"). Where name and button do not fit side by side the button goes under the name: on a phone that is so
+    for nearly every name, because her photo stands in the same row. Not held to the foot of the screen: there
+    it would lie over the booking buttons of a phone (Astra's point, and mine; he had said "maybe"). Only while
+    her page is open to everyone, hidden-from-search included: the link to a hidden page opens for nobody but
+    her members. In the apps her own page has the same small button in the same place, and the small "Share" at
+    the foot stays for visitors only.
 - Not built: a longer "i" that also says what a host who is a business owes her customers (lawyer file, section
   132); "(most common)" beside "Privately"; another wording of the question itself. The words of the "i" and of
   the new screen are English until the founder says "translate".
@@ -92,7 +111,7 @@ the profile picture thing appears. (before linking at least 1 social, maybe not 
 appear)"; the fourth of "Build all four").
 
 - Before she has an account, the account screen has nothing about a photo.
-- After a sign-in she is back on "Connect one of my accounts" (before this change: straight on to "My page is
+- After a sign-in she is back on "Connect and verify my accounts" (before this change: straight on to "My page is
   live"). The screen now shows her account, her photo's place, and "Continue".
 - With no photo yet: her letter beside one button for each connected account that can give a photo ("Use my
   Instagram photo", "Use my YouTube photo", "Use my TikTok photo"), so one press gives her a photo, and a small
@@ -170,8 +189,8 @@ Each screen after the first has "‹ Back" at the top.
   on her Hosting page, where her country is changed, plan 83). The line about the Host Agreement is not shown a
   second time: she has accepted.
 - "Back" from "My available hours" shows "My price" (since 27 December 2026; before, "Connect one account").
-- "Back" from "Connect one of my accounts" shows "My available hours".
-- "Back" from "My page is live" and from step 3 shows "Connect one of my accounts" with the account she
+- "Back" from "Connect and verify my accounts" shows "My available hours".
+- "Back" from "My page is ready to share" and from step 3 shows "Connect and verify my accounts" with the account she
   connected and the buttons for the others ("My available hours" where no network's sign-in is switched on).
 
 A step at the left stays words, never a button (plan 180).
@@ -275,9 +294,10 @@ Built as written above, with these differences and choices of mine (Fable's), fo
   the opening sentence ("Fill this in to become a host. …"), the line under the address ("3 to 30 letters …
   only support can change it later", which was not true), the fee example under the price, the two lines under
   the country ("We guessed your country …" and the paragraph about payout countries and US dollars), the line
-  under "business or private person", the explanations under the buttons that connect an account (only "Instagram
-  needs a Creator or Business account. Switching is free." stays, because without it a personal account simply
-  fails), and the calendar's sentence that names her time zone (it stands right above, to choose). A country with
+  under "business or private person", the explanations under the buttons that connect an account (at first "Instagram
+  needs a Creator or Business account. Switching is free." stayed, because without it a personal account simply
+  fails; the founder took it out on 28 December 2026 as "oddly placed": a try with a personal account comes back
+  to the screen and says so), and the calendar's sentence that names her time zone (it stands right above, to choose). A country with
   a fee of its own still shows that fee when it is picked. All of this is in `docs/for-the-lawyer.md`, point 128.
 - **After her profile is made, the two profile screens show neither her address nor her country.** Both stand
   on her Hosting page.

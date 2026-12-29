@@ -42,7 +42,7 @@ export async function queueAccountTakenOffEmail(tx: Writer, input: { userId: str
  */
 export async function queueProfileDecisionEmail(tx: Writer, input: { userId: string; decision: "approved" | "declined" | "suspended"; /** For "declined" and "suspended": why, as saved with the decision. */ reason?: string | null }): Promise<void> {
   const [host] = await tx
-    .select({ name: schema.user.name, email: schema.user.email, language: schema.user.language, closedAt: schema.user.closedAt, handle: schema.hostProfiles.handle, hidden: schema.hostProfiles.hidden })
+    .select({ name: schema.user.name, email: schema.user.email, language: schema.user.language, closedAt: schema.user.closedAt, handle: schema.hostProfiles.handle, hidden: schema.hostProfiles.hidden, unlisted: schema.hostProfiles.unlisted })
     .from(schema.hostProfiles)
     .innerJoin(schema.user, eq(schema.user.id, schema.hostProfiles.userId))
     .where(eq(schema.hostProfiles.userId, input.userId));

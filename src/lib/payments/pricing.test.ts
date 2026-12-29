@@ -156,7 +156,7 @@ describe("the split after a refund", () => {
   });
   it("halves both parts after a half refund", () => {
     expect(splitAfterRefunds({ ...original, refundedCents: 4000 })).toEqual({ feeCents: 211, hostShareCents: 3789 });
-    // The largest call there is (plans/188): six hours at 40,000 Czech koruna per quarter hour, 96,000,000 hundredths.
+    // The largest call there is (plans/189): six hours at 40,000 Czech koruna per quarter hour, 96,000,000 hundredths.
     // Share times what is still paid is past the whole numbers JavaScript counts exactly; the answer is exact all the same.
     const large = { chargeCents: 96_000_000, originalHostShareCents: 93_999_999 };
     expect(large.originalHostShareCents * 95_999_999).toBeGreaterThan(Number.MAX_SAFE_INTEGER);
@@ -324,7 +324,7 @@ describe("a top price of a host's own (plans/48)", () => {
     expect(range.name).toBe("host_profiles_top_price_range");
     const said = new PgDialect().sqlToQuery(range.value).sql;
     expect(said).toContain(`> ${MAX_PRICE_PER_15_CENTS} `);
-    // Up to the highest any money allows (plans/188: 40,000 Czech koruna); which amount her own money allows is
+    // Up to the highest any money allows (plans/189: 40,000 Czech koruna); which amount her own money allows is
     // the app's rule.
     const highest = Math.max(...PRICE_CURRENCIES.map((money) => priceLimitsOf(money).highestTopPricePer15Cents));
     expect(highest).toBe(4_000_000);
@@ -383,13 +383,13 @@ describe("what a host paid in her own name is short of after a refund that faile
 
 
 describe("a price in a money of its own (plans/182, part 1)", () => {
-  it("a price can be in US dollars, Australian dollars and the money of every other host country but the yen (plans/188)", () => {
+  it("a price can be in US dollars, Australian dollars and the money of every other host country but the yen (plans/189)", () => {
     expect([...PRICE_CURRENCIES]).toEqual(["usd", "aud", "eur", "gbp", "cad", "chf", "czk", "dkk", "nok", "pln", "ron", "sek", "hkd", "nzd", "sgd"]);
     // The lowest amount a card can be charged is the same number in every money a price can be in today (50 US
     // cents, 50 Australian cents). The steps that take a call's money read the one number (`MIN_CHARGE_CENTS`:
     // payments/actions.ts, take.ts, call-page/results.ts, extend/rules.ts, membership, refunds). A money with
     // another lowest charge (4 Hong Kong dollars, 50 yen) must first make them read `priceLimitsOf`.
-    // Since plans/188 they do: the lowest charge is Stripe's for each money (docs.stripe.com/currencies, 28 December 2026).
+    // Since plans/189 they do: the lowest charge is Stripe's for each money (docs.stripe.com/currencies, 28 December 2026).
     expect(Object.fromEntries(PRICE_CURRENCIES.map((money) => [money, priceLimitsOf(money).minChargeCents]))).toEqual({ usd: 50, aud: 50, eur: 50, gbp: 30, cad: 50, chf: 50, czk: 1500, dkk: 250, nok: 300, pln: 200, ron: 200, sek: 300, hkd: 400, nzd: 50, sgd: 50 });
     expect(minChargeOf()).toBe(MIN_CHARGE_CENTS);
     expect(minChargeOf(null)).toBe(50);

@@ -12,7 +12,7 @@ import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { youtubePhotoOn } from "@/lib/profiles/youtube-photo";
 
 /**
- * Her photo on "Connect one of my accounts" (the founder, 27 December 2026): shown only once she has connected an
+ * Her photo on "Connect and verify my accounts" (the founder, 27 December 2026): shown only once she has connected an
  * account, so this is drawn by that screen for a host with an account that counts, and never before.
  *
  * With a photo: the photo, and a small "Change photo" that opens the ways to get another one in place. Without one,

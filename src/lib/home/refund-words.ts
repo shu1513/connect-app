@@ -151,7 +151,7 @@ export const REFUND_WORDS = {
   /** The same two for a payment in Australian dollars (plans/182, part 10). */
   partialFieldAud: "Partial refund, in Australian dollars",
   dollarsAud: "Australian dollars",
-  /** The same for a payment in any other money of a host's country (plans/188): `{money}` is "euros". */
+  /** The same for a payment in any other money of a host's country (plans/189): `{money}` is "euros". */
   partialFieldOwn: "Partial refund, in {money}",
   messageTo: "Message to {customer} (optional)",
   send: "Send answer",
@@ -171,7 +171,7 @@ export const REFUND_WORDS = {
   /** The same two for a payment in Australian dollars (plans/182, part 10): `{amount}` is "A$35.00". */
   giveBackLabelAud: "Give back to the member (Australian dollars, up to {amount})",
   refundLabelAud: "Refund to the customer (Australian dollars, up to {amount})",
-  /** The same two for a payment in any other money of a host's country (plans/188): `{money}` is "euros", `{amount}` "€35.00". */
+  /** The same two for a payment in any other money of a host's country (plans/189): `{money}` is "euros", `{amount}` "€35.00". */
   giveBackLabelOwn: "Give back to the member ({money}, up to {amount})",
   refundLabelOwn: "Refund to the customer ({money}, up to {amount})",
 
