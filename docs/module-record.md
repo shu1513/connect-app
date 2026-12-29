@@ -27089,3 +27089,10 @@ back to it.
 - **Checked**: type check, eslint, all tests; `journey-check` has a new line for the page loaded again; tried in a
   real browser with a new account (both ways). In the built-in browser a tab in the background still counts as
   "in sight", so the "she came back" signal was sent by hand there.
+- **Astra's check** (gpt-6.3-astra, high): no loop, no way to another site, no stale answer about who is signed
+  in. Two points. *Taken*: a question still on its way from before she pressed the link could swallow her coming
+  back; every coming back now asks afresh. *Not taken*: someone who has two sign-up forms open in one browser,
+  confirms address A, and then sends the form for address B is moved on as A, without being told to look for B's
+  email. The page goes by "this browser is signed in with a confirmed address", as "Create my account" and the
+  log-in page do; tying the page to one sign-up would need a record of its own for a case that takes two forms
+  and two addresses at once. She is signed in as A and can use the site; B stays unconfirmed.

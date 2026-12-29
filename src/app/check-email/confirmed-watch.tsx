@@ -13,10 +13,10 @@ import { authClient } from "@/lib/auth-client";
 export function ConfirmedWatch({ onward }: { onward: string }) {
   useEffect(() => {
     let left = false;
-    let asking = false;
+    // Every coming back asks afresh, also while an earlier question is still on its way: that one may have been
+    // asked before she pressed the link, and its "not yet" must not be the last word.
     const look = async () => {
-      if (asking || document.visibilityState !== "visible") return;
-      asking = true;
+      if (left || document.visibilityState !== "visible") return;
       try {
         const { data } = await authClient.getSession();
         if (!left && data?.user.emailVerified) {
@@ -25,8 +25,6 @@ export function ConfirmedWatch({ onward }: { onward: string }) {
         }
       } catch {
         // The next time she comes back asks again.
-      } finally {
-        asking = false;
       }
     };
     const back = () => void look();
