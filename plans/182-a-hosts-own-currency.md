@@ -371,10 +371,13 @@ anywhere" then": "we don't have any real hosts", "the app is still in developmen
   plan, or a screen that was open while he switched it on, and she saw "$" when she typed. (b) A host who applied in US dollars while
   the switch was off stays in US dollars when it is switched on. There is no such host: the app is still in
   development. (c) The columns `own_currency_hosts` and the value "named" stay in the database, unread.
-- *Not built.* A way to change the currency later, and a trial with one named host: the founder's decision. The
-  Host Agreement's section 21.8b still describes a choice ("You have the choice only while…"): its draft of 28
-  December 2026 is online, so new words need a new version. It must be reworded before the switch is switched
-  on (docs/for-the-lawyer.md, section 137).
+- *Not built.* A way to change the currency later, and a trial with one named host: the founder's decision.
+- *The Host Agreement* (the founder, 28 December 2026: "Reword it now"). Section 21.8b said "You have the choice
+  only while…". Its draft of 28 December was online, so the new words are a new draft, of 29 December 2026
+  (`src/legal/documents/host-agreement/2026-12-29.ts`, `NO_CURRENCY_CHOICE_HOST_AGREEMENT`): "You do not choose
+  the currency of your prices, and you cannot change it". Only that paragraph differs. The words are the
+  builder's; the lawyer's questions are in docs/for-the-lawyer.md, section 137. The Payment Terms were left as
+  they are: they never promised a host a choice.
 
 **Part 4. Tom chooses and types his price.** *(As first built; the choice was taken away on 28 December 2026,
 see the paragraph above.)* One small bar with two words, "A$" and "US$", at the price field:
@@ -1436,8 +1439,8 @@ database held the same rows before and after). No fault of the code was found.
 
 *The day of opening (the founder's steps, in order).* Stripe's written answers ("What to ask Stripe"). The
 lawyer on the two new versions. The phone apps 1.2.0 in both stores. The website and the helper on this
-code. New words for section 21.8b of the Host Agreement, which still describes a choice. Then Settings, "A
-host's own currency", "on for everyone" (since 28 December 2026 no host can be named: before that day this step
+code. (The new words for section 21.8b of the Host Agreement are written: its draft of 29 December 2026.) Then
+Settings, "A host's own currency", "on for everyone" (since 28 December 2026 no host can be named: before that day this step
 read "on for the hosts named below", one Australian host). From then on everyone who applies from Australia has
 her prices in Australian dollars. The first such host's first charge, fee, refund and collection are compared
 with Stripe's records. If something is wrong: "off". That ends Australian dollars for new hosts; what was
@@ -1494,8 +1497,6 @@ Recorded as point 130 in `docs/for-the-lawyer.md`. New dated versions; the old o
   "FX Quotes" is a preview; look again if customers abroad turn away from foreign prices.
 - **Any choice of a currency, at sign-up or later, and a trial with one named host** (the founder, 28 December
   2026: "do native currency only", "No switch at all"). A host's currency is her country's.
-- **New words for the Host Agreement's section 21.8b,** which still describes a choice. Its draft is online, so
-  they need a new version; to be done before the switch is switched on.
 - **A switch of currency after Tom has customers** (decision 7). It needs members and booked calls in two
   currencies side by side. A host who already has promises in US dollars stays in US dollars in the first version.
 - **The other five countries.** Each needs its own fee list, limits and bank trial; Japan also needs prices in
