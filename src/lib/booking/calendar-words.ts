@@ -65,8 +65,6 @@ export const CALENDAR_WORDS = {
   midnight: HOURS_WORDS.midnight,
   membersHint: HOURS_TERMS.membersHint,
   ownTitle: HOURS_WORDS.ownTitle,
-  offTitle: HOURS_WORDS.offTitle,
-  addOff: HOURS_WORDS.addOff,
   choicesTitle: HOURS_WORDS.choicesTitle,
   zoneLabel: HOURS_WORDS.zoneLabel,
   lengthsLabel: HOURS_WORDS.lengthsLabel,
@@ -96,8 +94,6 @@ export const CALENDAR_WORDS = {
   dayTooFar: HOURS_REFUSALS.dayTooFar,
   membersNotYetAdd: HOURS_REFUSALS.membersNotYetAdd,
   membersNotYetKeep: HOURS_REFUSALS.membersNotYetKeep,
-  offAdded: HOURS_TERMS.offAdded,
-  offRemoved: HOURS_WORDS.offRemoved,
   cutSaved: HOURS_TERMS.cutSaved,
   wentWrong: HOURS_REFUSALS.wentWrong,
 

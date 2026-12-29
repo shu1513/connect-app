@@ -13,7 +13,7 @@ type Blocks = Record<string, Array<{ startMinute: number; endMinute: number }>>;
 /** 10 in the morning in Los Angeles on a day. */
 const morning = (day: string) => new Date(`${day}T18:00:00Z`);
 
-function spots(over: { now?: Date; weeks?: number; notice?: number; blocks?: Blocks; taken?: Array<{ day: string; from: number; to: number }>; off?: Array<{ day: string; from: number; to: number }>; waiting?: Record<number, number> | Record<string, number> } = {}) {
+function spots(over: { now?: Date; weeks?: number; notice?: number; blocks?: Blocks; taken?: Array<{ day: string; from: number; to: number }>; waiting?: Record<number, number> | Record<string, number> } = {}) {
   const now = over.now ?? morning(TODAY);
   const today = now.toISOString().slice(0, 10);
   const found = waitSpots({
@@ -22,7 +22,6 @@ function spots(over: { now?: Date; weeks?: number; notice?: number; blocks?: Blo
     earliest: earliestStart(now, over.notice ?? 10, LA),
     blocksOn: (day) => over.blocks?.[day] ?? [],
     taken: over.taken ?? [],
-    off: over.off ?? [],
   });
   return { filled: [...found.filled].sort(), first: found.first };
 }
@@ -58,10 +57,6 @@ describe("the people who wait, on her hours calendar (plans/162)", () => {
 
   it("a date she closed has no hours, so its number can be filled", () => {
     expect(spots({ blocks: { [TODAY]: [] } }).first).toEqual({ day: TODAY, hour: 14 });
-  });
-
-  it("time off from 2:50 to 3:10 takes both hours", () => {
-    expect(spots({ off: [{ day: TODAY, from: 890, to: 910 }] }).filled).toEqual(["2026-12-29:14", "2026-12-29:15"]);
   });
 
   it("taken until 2:05, her break included: 2 to 3 PM is not one to open, 3 to 4 PM is", () => {
@@ -100,11 +95,10 @@ describe("the people who wait, on her hours calendar (plans/162)", () => {
     expect(spots({ waiting: { "38": 2 } }).first).toEqual({ day: TODAY, hour: 14 });
   });
 
-  it("what stands in an hour: taken first, then time off, then her open hours", () => {
-    const on = { blocks: [block(840, 900)], taken: [{ from: 850, to: 860 }], off: [{ from: 840, to: 900 }] };
+  it("what stands in an hour: taken first, then her open hours", () => {
+    const on = { blocks: [block(840, 900)], taken: [{ from: 850, to: 860 }] };
     expect(standsIn(14, on)).toBe("taken");
-    expect(standsIn(14, { ...on, taken: [] })).toBe("off");
-    expect(standsIn(14, { ...on, taken: [], off: [] })).toBe("open");
+    expect(standsIn(14, { ...on, taken: [] })).toBe("open");
     expect(standsIn(15, on)).toBe(null);
   });
 
@@ -118,7 +112,6 @@ describe("the people who wait, on her hours calendar (plans/162)", () => {
     expect(spotWords("2026-12-29", 14, 3, "add")).toBe("Tuesday, December 29, 2 PM to 3 PM. 3 people waiting. Add hours.");
     expect(spotWords("2026-12-29", 23, 1, "open")).toBe("Tuesday, December 29, 11 PM to 12 AM. 1 person waiting. Open.");
     expect(spotWords("2026-12-29", 14, 2, "taken")).toBe("Tuesday, December 29, 2 PM to 3 PM. 2 people waiting. Busy.");
-    expect(spotWords("2026-12-29", 14, 2, "off")).toBe("Tuesday, December 29, 2 PM to 3 PM. 2 people waiting. Time off.");
     expect(spotWords("2026-12-29", 14, 2, null)).toBe("Tuesday, December 29, 2 PM to 3 PM. 2 people waiting.");
     expect(spotKey("2026-12-29", 14)).toBe("2026-12-29:14");
   });

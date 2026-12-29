@@ -11,7 +11,7 @@ import { ownDaysOf } from "@/lib/booking/own-days";
 import { todayIn } from "@/lib/booking/slots";
 import { addDays } from "@/lib/home/calendar";
 import { AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, DEFAULT_LENGTHS, firstLength, HORIZON_CHOICES_WEEKS, NOTICE_CHOICES_MINUTES, readLengths, SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
-import { offLineSaid, ownLineParts } from "@/lib/home/hours-words";
+import { ownLineParts } from "@/lib/home/hours-words";
 import type { Language } from "@/lib/home/languages";
 import { lengthSaid, noticeSaid } from "@/lib/home/length-words";
 import { weeksSaid } from "@/lib/home/time-words";
@@ -21,7 +21,7 @@ import { keepWeekFor, keptTimesOfHost, peopleToKeepFor } from "@/lib/booking/kep
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { timeZones } from "@/lib/time-zones";
-import { addOff, removeOff, saveChoices } from "./actions";
+import { saveChoices } from "./actions";
 import { KeptPart } from "./kept-part";
 import { SitePage } from "@/components/site-page";
 import { waitNumbersOf } from "@/lib/waits/numbers";
@@ -35,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * "Available hours". The page's own sentences are said in the reader's language (plans/171, part 3, piece 3l): its
- * frame, her own bookings, her time off and "My choices" from the area "hours", a length and a number of weeks by
+ * frame, her own bookings and "My choices" from the area "hours", a length and a number of weeks by
  * the writers of the areas "lengths" and "time", her time zone's list from "zones". A notice arrives already said
  * (./actions.ts). The calendar she paints on and "A time for one person" say their own words.
  */
@@ -47,7 +47,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
   const said = words(language, "hours");
   const lengthsSaid = words(language, "lengths");
   const calendar = await calendarOf(user.id, user.timeZone);
-  const { hours, off } = await hoursAndTimeOff(user.id, new Date());
+  const { hours } = await hoursAndTimeOff(user.id, new Date());
   // The dates that have their own hours, and today's date: both in her calendar's time zone, as everything on this page is.
   const ownDays = await ownDaysOf(db, user.id);
   const today = todayIn(calendar.timeZone, new Date());
@@ -101,7 +101,6 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
         weekly={hours.map((h) => ({ id: h.id, weekday: h.weekday, startMinute: h.startMinute, endMinute: h.endMinute, membersOnly: h.membersOnly }))}
         // The days of this week that have passed are drawn too, so a date's own hours are sent from a week back.
         dates={ownDays.filter((date) => date.day >= addDays(today, -7))}
-        off={off.map((t) => ({ startsAt: t.startsAt.toISOString(), endsAt: t.endsAt.toISOString() }))}
         forMembers={forMembers}
         // From "Add hours just for members" on her Hosting page: what she paints on the calendar now is for members only.
         startMembers={params.members === "1"}
@@ -134,38 +133,6 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
           </ul>
         </section>
       )}
-
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold">{said.offTitle}</h2>
-        {off.length > 0 && (
-          <ul className="mt-3 space-y-1 text-sm">
-            {off.map((t) => (
-              <li key={t.id} className="flex flex-wrap items-center gap-3">
-                <span>{offLineSaid(said, t, language, written)}</span>
-                <form action={removeOff}>
-                  <input type="hidden" name="id" value={t.id} />
-                  <button type="submit" className="underline underline-offset-2">
-                    {said.remove}
-                  </button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        )}
-        <form action={addOff} className="mt-4 flex flex-wrap items-end gap-2 text-sm">
-          <label>
-            {said.from}
-            <input name="from" type="datetime-local" required className={`${field} block`} />
-          </label>
-          <label>
-            {said.to}
-            <input name="to" type="datetime-local" required className={`${field} block`} />
-          </label>
-          <button type="submit" className={button}>
-            {said.addOff}
-          </button>
-        </form>
-      </section>
 
       {/* "A time for one person" (plans/56, plans/97): a part of its own, which says its sentences in the reader's language (plans/171, part 3, piece 3n). */}
       <KeptPart owner={user.id} timeZone={calendar.timeZone} today={today} lengths={lengths} firstLength={firstLength(lengths)} keepFor={keepFor} keptTimes={keptTimes} keepWeek={keepWeek} />

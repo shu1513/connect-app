@@ -219,9 +219,9 @@ async function main() {
     const first = await read(maya);
     check("a host who never opened her calendar is shown what it starts with: her own time zone, calls of 15 minutes, 30 minutes and 1 hour, 10 minutes' notice (plans/101), 4 weeks ahead, a 5-minute break", first.choices.zone.saved === "America/New_York" && first.choices.lengths.offered?.join(",") === "15,30,60" && first.choices.lengths.shortest === 15 && first.choices.lengths.longest === 60 && first.choices.notice.saved === 10 && first.choices.horizon.saved === 4 && first.choices.break.saved === 5 && first.hours.zoneWords === zoneWords("America/New_York"));
     check("reading wrote nothing: no calendar was made", (await calendarOf(maya)) === undefined);
-    check("no hours yet is said; no time off; none of her own bookings", first.hours.none === CALENDAR_WORDS.noHours && first.hours.list.length === 0 && first.off.list.length === 0 && first.own === null && first.paused === null);
-    check("every list of choices is the server's: 72 call lengths in 5-minute steps, six notices in minutes, three horizons, five breaks, the time zones", first.choices.lengths.choices.length === 72 && first.choices.lengths.choices.every((one, index) => one.value === (index + 1) * 5) && first.choices.lengths.choices[0].words === "5 minutes" && first.choices.lengths.choices[71].words === "6 hours" && first.choices.notice.choices.map((one) => one.words).join(",") === "10 minutes,1 hour,4 hours,1 day,2 days,3 days" && first.choices.notice.choices.map((one) => one.value).join(",") === "10,60,240,1440,2880,4320" && first.choices.notice.label === CALENDAR_WORDS.noticeLabel && first.choices.notice.hint === "" && first.choices.zone.hint === "" && first.choices.break.hint === "" && first.off.words === "" && first.choices.horizon.choices.map((one) => one.value).join(",") === "2,4,8" && first.choices.break.choices.map((one) => one.value).join(",") === "2,5,10,15,30" && first.choices.zone.zones.length > 300 && first.choices.zone.zones.includes("UTC") && first.hours.days.join(",") === "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday");
-    check("the answer has these parts and no other; nobody she can keep a time for yet, which is said", Object.keys(first).sort().join(",") === "choices,grid,hours,intro,kept,off,own,paused,title" && first.kept.none === KEPT_WORDS.noPeople && first.kept.people.length === 0 && first.kept.list.length === 0 && first.kept.title === KEPT_WORDS.title);
+    check("no hours yet is said; none of her own bookings", first.hours.none === CALENDAR_WORDS.noHours && first.hours.list.length === 0 && first.own === null && first.paused === null);
+    check("every list of choices is the server's: 72 call lengths in 5-minute steps, six notices in minutes, three horizons, five breaks, the time zones", first.choices.lengths.choices.length === 72 && first.choices.lengths.choices.every((one, index) => one.value === (index + 1) * 5) && first.choices.lengths.choices[0].words === "5 minutes" && first.choices.lengths.choices[71].words === "6 hours" && first.choices.notice.choices.map((one) => one.words).join(",") === "10 minutes,1 hour,4 hours,1 day,2 days,3 days" && first.choices.notice.choices.map((one) => one.value).join(",") === "10,60,240,1440,2880,4320" && first.choices.notice.label === CALENDAR_WORDS.noticeLabel && first.choices.notice.hint === "" && first.choices.zone.hint === "" && first.choices.break.hint === "" && first.choices.horizon.choices.map((one) => one.value).join(",") === "2,4,8" && first.choices.break.choices.map((one) => one.value).join(",") === "2,5,10,15,30" && first.choices.zone.zones.length > 300 && first.choices.zone.zones.includes("UTC") && first.hours.days.join(",") === "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday");
+    check("the answer has these parts and no other; nobody she can keep a time for yet, which is said", Object.keys(first).sort().join(",") === "choices,grid,hours,intro,kept,own,paused,title" && first.kept.none === KEPT_WORDS.noPeople && first.kept.people.length === 0 && first.kept.list.length === 0 && first.kept.title === KEPT_WORDS.title);
     check("no \"Members only\" tick for a host who offers no membership", first.hours.membersTick === null);
 
     // ----------------------------------------------------------------------
@@ -332,7 +332,7 @@ async function main() {
       check("a person who waits is sent as a number on the hour of her week, never as a name, together with what she is taken for", JSON.stringify(waited.grid.waiting) === '{"38":1}' && waited.kept.week !== undefined && !JSON.stringify(waited.grid).includes(ben.id), JSON.stringify(waited.grid.waiting));
       check(
         "the screen is sent her usual week in minutes, today as her calendar's zone has it, no date with its own hours, and nothing locked",
-        grid.timeZone === "Europe/Berlin" && grid.today === new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date()) && JSON.stringify(grid.weekly) === JSON.stringify([{ id: tuesday.id, weekday: 2, startMinute: 1320, endMinute: 1440, membersOnly: false }]) && grid.dates.length === 0 && grid.off.length === 0 && grid.membersLocked === null,
+        grid.timeZone === "Europe/Berlin" && grid.today === new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date()) && JSON.stringify(grid.weekly) === JSON.stringify([{ id: tuesday.id, weekday: 2, startMinute: 1320, endMinute: 1440, membersOnly: false }]) && grid.dates.length === 0 && !("off" in grid) && grid.membersLocked === null,
         JSON.stringify(grid).slice(0, 200),
       );
       const whole = await sendSet({ remove: [tuesday.id], add: [{ weekday: 1, startMinute: 540, endMinute: 720 }], dates: [{ day: plus(3), hours: [{ startMinute: 600, endMinute: 660 }] }, { day: plus(4), hours: [] }] });
@@ -358,20 +358,12 @@ async function main() {
     }
 
     // ----------------------------------------------------------------------
-    console.log("\n4. Time off, and her own bookings");
+    console.log("\n4. No time off any more (plans/190), and her own bookings");
+    // Time off is taken on the calendar she paints on: a date's own hours, saved by the step "set". The two old steps are no steps.
     const year = new Date().getUTCFullYear() + 1;
     const offFrom = `${year}-03-10T13:00`;
     const offTo = `${year}-03-10T17:30`;
-    check("time off for part of a day: the website's sentence", said(await post(maya, "off", { from: offFrom, to: offTo })) === CALENDAR_WORDS.offAdded);
-    const [savedOff] = await offOf(maya);
-    const withOff = await read(maya);
-    check("the times typed are read in her calendar's zone (Berlin), not the server's or the phone's, and listed in it", savedOff?.startsAt.getTime() === momentIn("Europe/Berlin", offFrom)?.getTime() && savedOff.endsAt.getTime() === momentIn("Europe/Berlin", offTo)?.getTime() && withOff.off.list.length === 1 && withOff.off.list[0].words === `${inZone("Europe/Berlin", savedOff.startsAt)} to ${inZone("Europe/Berlin", savedOff.endsAt)}` && /1:00 PM/.test(withOff.off.list[0].words), withOff.off.list[0]?.words);
-    check("an end before the start, time off already over, a field missing: each refused", said(await post(maya, "off", { from: offTo, to: offFrom })) === "refused: The end must be later than the start." && said(await post(maya, "off", { from: "2020-01-01T10:00", to: "2020-01-02T10:00" })) === "refused: That time off is already over." && said(await post(maya, "off", { from: offFrom })) === `refused: ${CALENDAR_WORDS.needsAll}` && said(await post(maya, "off", { from: "soon", to: "later" })) === "refused: Enter when your time off starts and ends." && (await offOf(maya)).length === 1);
-    // Olga has time off too. Maya cannot remove it.
-    const [olgasOff] = await db.insert(schema.timeOff).values({ hostId: olga.id, startsAt: new Date(Date.now() + DAY), endsAt: new Date(Date.now() + 2 * DAY) }).returning();
-    await post(maya, "off-remove", { id: olgasOff.id });
-    check("another host's time off cannot be removed", (await offOf(olga)).length === 1);
-    check("her own is removed: the website's sentence", said(await post(maya, "off-remove", { id: savedOff.id })) === CALENDAR_WORDS.offRemoved && (await offOf(maya)).length === 0 && said(await post(maya, "off-remove", {})) === `refused: ${CALENDAR_WORDS.needsAll}`);
+    check('the old steps "off" and "off-remove" are not found, and nothing is saved by them', refusal(await post(maya, "off", { from: offFrom, to: offTo })) === "not_found" && refusal(await post(maya, "off-remove", { id: randomUUID() })) === "not_found" && (await offOf(maya)).length === 0);
     // Maya has asked Olga for a call: a request that waits takes Maya's own time (written straight into the database).
     {
       const startsAt = new Date(Math.floor((Date.now() + 3 * DAY) / 60_000) * 60_000);
@@ -386,8 +378,10 @@ async function main() {
     console.log("\n5. A paused account");
     await db.update(schema.user).set({ pausedAt: new Date(), pausedReason: "a check" }).where(eq(schema.user.id, maya.id));
     const pausedPage = await get(maya);
-    const pausedSteps = [await post(maya, "choices", good), await add(4, "09:00", "10:00"), await post(maya, "off", { from: offFrom, to: offTo }), await post(maya, "off-remove", { id: randomUUID() })];
-    check("can read her calendar, is told so, and every step is refused; nothing changed", pausedPage.status === 200 && (pausedPage.json as AppCalendar).paused === CALENDAR_WORDS.paused && pausedSteps.every((reply) => refusal(reply) === "paused") && (await hoursOf(maya)).length === 1 && (await offOf(maya)).length === 0);
+    // (Taking a date off is the step "set" since plans/190: a paused host is refused that too.)
+    const dayOff = new Date(Date.now() + 5 * DAY).toISOString().slice(0, 10);
+    const pausedSteps = [await post(maya, "choices", good), await add(4, "09:00", "10:00"), await post(maya, "set", { remove: [], add: [], dates: [{ day: dayOff, hours: [] }] })];
+    check("can read her calendar, is told so, and every step is refused; nothing changed", pausedPage.status === 200 && (pausedPage.json as AppCalendar).paused === CALENDAR_WORDS.paused && pausedSteps.every((reply) => refusal(reply) === "paused") && (await hoursOf(maya)).length === 1 && (await db.select().from(schema.dayHours).where(eq(schema.dayHours.hostId, maya.id))).length === 0);
     await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, maya.id));
 
     // ----------------------------------------------------------------------

@@ -17,7 +17,6 @@ export const HOURS_TERMS = {
   hoursSaved: "Your hours are saved. Calls already booked still happen.",
   hoursRemoved: "Those hours were removed. Calls already booked in them still happen.",
   hoursChanged: "Those hours were changed. Calls already booked in the old hours still happen.",
-  offAdded: "Your time off was added. Calls already booked in it still happen; cancel them yourself if you need to.",
   /** Said after the step "Fewer hours: what happens to my members", when her hours and her choices for them were saved together. */
   cutSaved: "Your hours were changed, and your members were told what you chose for them. Months that have started go on as they are.",
   /** Beside the tick "Members only", in the list of weekly hours of a phone app installed before the calendar. */

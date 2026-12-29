@@ -14,7 +14,7 @@
  * fewer hours" (the area "notify"), "Remove" (the area "cards"), "Saving…" (the area "sign-in"), and the comma
  * between the earlier stretches of a list (the area "lists"). What the page "Available hours" says too is that
  * page's (the area "hours", ./hours-words.ts): "Add hours", "Change these hours", "Day", "From", "To", the line
- * about midnight, "Members only", "Time off", and a day of her week with its hours on one line. What "Members
+ * about midnight, "Members only", and a day of her week with its hours on one line. What "Members
  * only" hours are booked with is the area "hours-terms", which only the server says: the website's calendar is
  * handed it, and the apps are sent it by the server.
  *
@@ -23,7 +23,7 @@
 import { hourSaid, plainDaySaid, sentenceLanguage, weekdaySaid } from "./day-names";
 import { ENGLISH, type Language } from "./languages";
 import { type ListSentences, listSaid } from "./list-words";
-import { say } from "./say";
+import { partsOf, say } from "./say";
 import { sentenceParts, type SentencePart } from "./sentence-parts";
 import { clockSaid, TIME_WORDS, type TimeWords } from "./time-words";
 import { ZONE_WORDS, zoneSaid } from "./zone-list";
@@ -44,6 +44,13 @@ export const HOURS_GRID_WORDS = {
   every: "Every {weekday}",
   /** "Only Monday, December 21": the choice that gives one date its own hours. */
   only: "Only {day}",
+  /**
+   * "For 3 weeks": the choice between the two, for a block that is there (plans/190-time-off-on-the-calendar.md).
+   * The date she pressed and the same weekday of the weeks after it. The mark is where the number field stands.
+   */
+  forWeeks: "For <n></n> weeks",
+  /** What a screen reader calls that number field. */
+  weeksNumber: "Number of weeks",
   alsoOn: "On these days",
   /** Above the calendar for a host who came by "Add hours just for members": what she adds now is for members, until she saves. */
   membersNow: "Hours you add now are for your members only, shown in blue.",
@@ -51,7 +58,6 @@ export const HOURS_GRID_WORDS = {
   whoTitle: "Who can book",
   everyone: "Everyone",
   done: "Done",
-  closed: "Closed on this date",
   backToUsual: "Back to my usual hours",
   /** On a block of a date's own hours, and beside its look in the calendar's key. */
   onlyMark: "Only this date",
@@ -76,7 +82,6 @@ export const HOURS_GRID_WORDS = {
   isClosed: "You are closed on this date, whatever your usual week says.",
   closeDate: "Close this date",
   ownShort: "Own hours",
-  closedShort: "Closed",
   notSent: "That could not be sent. Check your connection, then press Save again.",
   needsScripts: "The calendar you set your hours on appears here in a moment. If it does not, scripts (JavaScript) are switched off in your browser, and the calendar needs them.",
   usualTitle: "My usual week",
@@ -86,9 +91,7 @@ export const HOURS_GRID_WORDS = {
   leaveAsk: "Leave this page without saving them?",
 
   /**
-   * A stretch of hours inside a line of words: "9:00 AM to 12:00 PM", "9:00 AM to midnight". (Two times of day.
-   * A time off, which runs from one dated moment to another, is a sentence of its own in the area "hours": a
-   * language may join two hours with other words than two dates.)
+   * A stretch of hours inside a line of words: "9:00 AM to 12:00 PM", "9:00 AM to midnight". (Two times of day.)
    */
   span: "{from} to {to}",
   /** The same as a block of the calendar shows it: "9:00 AM – 12:00 PM". */
@@ -135,7 +138,6 @@ export const HOURS_GRID_WORDS = {
   spot: "{day}, {from} to {to}. {people, plural, one {# person waiting} other {# people waiting}}.",
   spotAdd: "{day}, {from} to {to}. {people, plural, one {# person waiting} other {# people waiting}}. Add hours.",
   spotBusy: "{day}, {from} to {to}. {people, plural, one {# person waiting} other {# people waiting}}. Busy.",
-  spotOff: "{day}, {from} to {to}. {people, plural, one {# person waiting} other {# people waiting}}. Time off.",
   spotOpen: "{day}, {from} to {to}. {people, plural, one {# person waiting} other {# people waiting}}. Open.",
   /**
    * On her home page, the way to her hours, where the numbers stand (plans/162: the number is people). "<b>…</b>":
@@ -186,6 +188,22 @@ export function everyWords(weekday: number, said: GridSaid = GRID_ENGLISH): stri
 /** "Only Monday, December 21": the choice that gives one date its own hours. */
 export function onlyWords(day: string, said: GridSaid = GRID_ENGLISH): string {
   return say(said.words.only, { day: dayIn(said, inside(said, "only"), day) }, said.language);
+}
+
+/**
+ * "For 3 weeks" cut where its number stands (plans/190): the words before the number and the words after it. The
+ * website puts a number field between the two; the app says the sentence with the number in it (`forWeeksSaid`).
+ */
+export function forWeeksParts(said: GridSaid = GRID_ENGLISH): { before: string; after: string } {
+  const parts = partsOf(said.words.forWeeks);
+  const at = parts.findIndex((part) => typeof part !== "string");
+  const text = (some: typeof parts) => some.map((part) => (typeof part === "string" ? part : part.text)).join("");
+  return at < 0 ? { before: text(parts), after: "" } : { before: text(parts.slice(0, at)), after: text(parts.slice(at + 1)) };
+}
+/** "For 3 weeks". */
+export function forWeeksSaid(weeks: number, said: GridSaid = GRID_ENGLISH): string {
+  const { before, after } = forWeeksParts(said);
+  return `${before}${weeks}${after}`;
 }
 
 /** "9:00 AM to 12:00 PM". */
@@ -271,8 +289,8 @@ export function tooManyWords(on: { weekday: number } | { day: string }, said: Gr
  * What an hour's number of waiting people says aloud: one whole sentence for each thing that can stand there.
  * `stands`: "add" for a number she can press, what is in the hour already for one she cannot, null for neither.
  */
-export function spotSaid(day: string, hour: number, people: number, stands: "add" | "taken" | "off" | "open" | null, said: GridSaid = GRID_ENGLISH): string {
-  const name = stands === "add" ? "spotAdd" : stands === "taken" ? "spotBusy" : stands === "off" ? "spotOff" : stands === "open" ? "spotOpen" : "spot";
+export function spotSaid(day: string, hour: number, people: number, stands: "add" | "taken" | "open" | null, said: GridSaid = GRID_ENGLISH): string {
+  const name = stands === "add" ? "spotAdd" : stands === "taken" ? "spotBusy" : stands === "open" ? "spotOpen" : "spot";
   const language = inside(said, name);
   return say(said.words[name], { day: dayIn(said, language, day), from: hourSaid(hour, language, false, said.own), to: hourSaid((hour + 1) % 24, language, false, said.own), people }, said.language);
 }
