@@ -267,7 +267,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   // "Getting started" is not drawn here any more (plans/183): the steps stand on the small screens of `/start`
   // (plans/181). What is left of it on this page is one green button, for the step she is on. While her account or her
   // hours are missing it leads to `/start`, which shows the screen she has not done yet. (Not where `/start` has no
-  // screen for her: her account is paused, no network's sign-in is switched on, or her page is declined or suspended.)
+  // screen for her: her account is paused, an account is the one thing missing and no network's sign-in is switched
+  // on, or her page is declined or suspended.)
   const guided = !user.paused && nextStartScreen({ ...startFacts, moving: countryWay.is === "moving", canConnect: tiktokOn || instagramOn || youtubeOn }) !== "hosting";
   const pageStep = steps.find((step) => step.key === "page");
   const acceptStep = steps.find((step) => step.key === "accept");

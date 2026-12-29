@@ -263,10 +263,10 @@ async function main() {
     const noAccount = await send("/host", { jar: maya.jar });
     // No "Getting started" box on the Hosting page since plans/183-hosting-rows-open-in-place.md: one green button for the step she is on.
     check(
-      "her account is still missing: where one can be connected, her Hosting page has the one button \"Set up my profile\", which leads to the screens of starting out, and no button to verify yet; where none can, no such button",
+      "her account is still missing: where one can be connected, her Hosting page has the one button \"Set up my profile\", which leads to the screens of starting out, and no button to verify yet; where none can, the button to verify stands in its place",
       (canConnect
         ? partOf(noAccount.text, 'data-next-step="page"', "</p>").includes('href="/start"') && words(partOf(noAccount.text, 'data-next-step="page"', "</p>")).includes("Set up my profile") && !noAccount.text.includes('data-next-step="accept"')
-        : !noAccount.text.includes('data-next-step="page"')) && !noAccount.text.includes("data-start-step"),
+        : !noAccount.text.includes('data-next-step="page"') && noAccount.text.includes('data-next-step="accept"')) && !noAccount.text.includes("data-start-step"),
       canConnect ? words(partOf(noAccount.text, 'data-next-step="page"', "</p>")) : "no sign-in switched on",
     );
     await db.insert(schema.socialAccounts).values({ userId: maya.id, network: "youtube", nameTyped: handle, nameKey: handle, url: `https://example.test/youtube/${handle}`, code: "check", codeExpiresAt: new Date(Date.now() + 86_400_000), claimedAt: started, confirmedAt: started });

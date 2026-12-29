@@ -27122,6 +27122,32 @@ back to it.
   log-in page do; tying the page to one sign-up would need a record of its own for a case that takes two forms
   and two addresses at once. She is signed in as A and can use the site; B stays unconfirmed.
 
+## The journey check knows that her hours come first (28 December 2026)
+
+One line of `scripts/journey-check.ts` failed on every copy of the app where no account can be connected (no
+network's sign-in switched on). The check was out of date; the Hosting page is right.
+
+- **What a new host sees**: Maya has sent her profile and has no hours yet. Her Hosting page shows the green
+  button "Set up my profile", which leads to `/start` and her hours. That is what plan 183 says, and since
+  27 December her hours come before connecting an account ("selecting prices and selecting available hours
+  should be right next to each other"), so `/start` has a screen for her whether or not an account can be
+  connected.
+- **What the check expected**: "Verify who I am" on such a copy. That was right only briefly on 27 December,
+  while connecting an account came first; the change of order, a quarter of an hour later, did not bring this
+  line along.
+- **The change**: the line now expects "Set up my profile" on every copy, and no button to verify beside it. A
+  comment on the Hosting page said "no network's sign-in is switched on" keeps the button away; it now says
+  that this holds only when an account is the one thing missing. No code of the app changed.
+- **Checked**: on a private database with all 169 migrations, at `http://localhost:3236`: `journey-check`
+  (58 ok lines, the Stripe part and the founder's pages skipped with their notes) and `two-steps-check`; type
+  check, eslint, all tests.
+- **Astra's check** (GPT-6.3 Astra, effort medium): the diagnosis and the change are right. Three small points,
+  all taken: two wordings in this record, and `two-steps-check` now also looks for the button to verify on the
+  Hosting page of a host with hours whose account is missing where none can be connected (before, only that
+  "Set up my profile" is not there).
+- **CodeRabbit** (PR 756) was at its review limit, so the review of the pull request is mine: the whole change
+  read line by line, nothing more to fix.
+
 ## "As an individual (most common)", one line behind the "i", and the money's mark in the price field (28 December 2026)
 
 The founder, looking at "My price" on `/start`: "I thought that we were going to do "As an individual (most
