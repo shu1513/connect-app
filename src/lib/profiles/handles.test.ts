@@ -34,11 +34,19 @@ describe("handleProblem", () => {
     ["jаne", "Cyrillic look-alike letter"],
     ["jane​", "invisible character"],
     ["ｊａｎｅ", "full-width letters"],
+    // Sent straight to the server with no screen in between (the founder, 28 December 2026): nothing that could steer an address.
+    ["../signout", "a way up a folder"],
+    ["sign/out", "slash"],
+    ["sign\\out", "backslash"],
+    ["%2e%2e", "percent sign"],
+    ["jane@doe", "an @ inside"],
+    ["jane?x=1", "question mark"],
+    ["jane#x", "hash sign"],
   ])("refuses %s (%s)", (handle) => {
     expect(handleProblem(handle)).not.toBeNull();
   });
 
-  it.each(["admin", "support", "ad_min", "sup_port", "connect", "creatorblvd", "creator_blvd", "creatorblvdapp", "official", "stripe"])("blocks %s", (handle) => {
+  it.each(["admin", "support", "ad_min", "sup_port", "connect", "creatorblvd", "creator_blvd", "creatorblvdapp", "official", "stripe", "signout", "sign_out", "search", "messages", "creators"])("blocks %s", (handle) => {
     expect(handleProblem(handle)?.message).toBe("That handle is not available.");
   });
 });

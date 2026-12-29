@@ -25,6 +25,12 @@ const BLOCKED = new Set(
     "press", "privacy", "refund", "refunds", "root", "safety", "security", "settings", "signin", "signup", "staff",
     "status", "stripe", "support", "system", "team", "terms", "test", "tiktok", "trust", "twitter", "undefined",
     "user", "users", "verified", "verify", "welcome", "www", "youtube",
+    // The names of the site's own pages, and "signout" (the founder, 28 December 2026). A host's page is at
+    // /@<handle>, so such a handle could never take a page over; it could only look like a part of the site.
+    "calendar", "contacts", "contributions", "conversations", "copyright", "creator", "creators", "debts", "disputes",
+    "followers", "following", "hosting", "identity", "language", "membership", "memberships", "message", "messages",
+    "paused", "photo", "pictures", "posts", "proposals", "report", "rules", "search", "signout", "start",
+    "suggestions", "tips", "unsubscribe",
   ],
 );
 

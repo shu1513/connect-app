@@ -34,12 +34,15 @@ const nextConfig: NextConfig = {
   // from before this change ask for the picture at the old one.
   redirects: async () => [
     { source: "/become-a-host/:rest*", destination: "/creators/:rest*", permanent: true },
-    { source: "/h/:handle", destination: "/@:handle", permanent: true },
-    { source: "/h/:handle/:page(book|membership|now|project)/:rest*", destination: "/@:handle/:page/:rest*", permanent: true },
+    { source: "/h/:handle([A-Za-z0-9_]+)", destination: "/@:handle", permanent: true },
+    { source: "/h/:handle([A-Za-z0-9_]+)/:page(book|membership|now|project)/:rest*", destination: "/@:handle/:page/:rest*", permanent: true },
     // Some chat apps and link checkers write the "@" as "%40". That is the same address: it leads on to the plain one.
-    { source: "/%40:handle/:rest*", destination: "/@:handle/:rest*", permanent: true },
+    { source: "/%40:handle([A-Za-z0-9_]+)/:rest*", destination: "/@:handle/:rest*", permanent: true },
   ],
-  rewrites: async () => [{ source: "/@:handle/:rest*", destination: "/h/:handle/:rest*" }],
+  // Only what a handle can be made of (letters, numbers, underscores) is taken for one, in the rules above and in this
+  // one: an address such as "/@../admin" or "/%40%2F%2Fother.example" is no host's page and is never passed on, so
+  // nothing a stranger writes after the "@" can steer where a rule leads.
+  rewrites: async () => [{ source: "/@:handle([A-Za-z0-9_]+)/:rest*", destination: "/h/:handle/:rest*" }],
   turbopack: {
     rules: {
       "*.css": {

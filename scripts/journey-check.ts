@@ -493,6 +493,9 @@ async function main() {
     await walk("a visitor", undefined, [
       ["/", 200], ["/search", 200], [`/search?q=Jo+Journey+${RUN}`, 200], [`/@${handle}`, 200], ["/login", 200], ["/signup", 200], ["/forgot-password", 200], ["/check-email", 200],
       ["/rules", 200], ["/terms", 200], ["/privacy", 200], ["/unsubscribe", 200], ["/reset-password", 200], ["/@nobody_here_at_all", 404],
+      // Nothing a stranger writes after the "@" is passed on by the rules in next.config.ts unless it could be a handle: no way up to
+      // another page, and no forwarding to something that looks like another site.
+      ["/@../admin", 404], ["/@../api/auth/sign-out", 404], ["/@..%2Fadmin", 404], ["/@evil.example", 404], ["/%40%2F%2Fevil.example", 404], ["/h/%2F%2Fevil.example", 404], ["/%40evil.example", 404],
       // "Call now" opens in the box on her page (plans/151, part 5): the old address forwards there, and a visitor signs up first.
       // Her page was at /h/<handle> until 28 December 2026. An old address, of her page or of a page under it, leads on to the new one with what was asked.
       [`/h/${handle}`, `/@${handle}`], [`/h/${handle}?length=30`, `/@${handle}?length=30`], [`/h/${handle}/book?length=30`, `/@${handle}/book?length=30`], [`/h/${handle}/now?length=15`, `/@${handle}/now?length=15`],
