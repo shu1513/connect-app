@@ -8455,6 +8455,13 @@ are **not** on the new screens:
   proven one Instagram, TikTok or YouTube account. …";
 - under the buttons that connect an account: the sentences about what connecting does.
 
+**Since 28 December 2026 (the founder, who found it "oddly placed"):** the one line that had stayed
+under the Instagram button, "Instagram needs a Creator or Business account. Switching is free.",
+is not on this screen either. She still reads it on "Become a host", which she comes from, and at
+more length beside her accounts on the Hosting page; the Host Agreement names it; and a sign-in in
+which Meta shared no account brings her back to this screen with "Meta did not share an Instagram
+account with us. Nothing was changed. It must be a Creator or Business account."
+
 **The phone apps follow since 27 December 2026 (asked for by the founder, who saw the old long
 form in the app):** the app's form for a new host no longer shows the top paragraph, the line
 under her handle ("3 to 30 letters, numbers and underscores. Choose carefully: only support can
@@ -8913,7 +8920,7 @@ has no place for them, so the "i" says nothing about it until a lawyer has answe
 **What the founder asked for.** A new host should not have to upload a photo. "Take the picture from the
 Instagram, YouTube or TikTok account she connects", and show it "after the host links a social".
 
-**What is live in the build.** After she connects an account, the screen "Connect one of my accounts" shows her
+**What is live in the build.** After she connects an account, the screen "Connect and verify my accounts" shows her
 letter beside a button "Use my Instagram photo" (or YouTube, TikTok). One press takes that account's public
 profile picture, as the same button on her Hosting page has done since plan 29: our copy is sent to the checking
 services (as the privacy page names them) before anyone sees it, and it is shown only if it passes. Nothing new

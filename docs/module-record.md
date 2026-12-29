@@ -27339,6 +27339,24 @@ default", then "yes" to making it so in the code and on the live site.
 - **Found on the way, not from this change:** `scripts/six-countries-sign-up-check.ts` no longer starts
   ("createContext is not a function": something it imports now needs the browser's side of React).
 
+
+## "Connect and verify my accounts" (28 December 2026)
+
+The founder, looking at pictures of the end of step 2: instead of "Connect one of my accounts" say "Connect and
+verify my accounts", and instead of "This helps your followers know it's really you." say "So your followers know
+it's really you." Both are his words, taken as he wrote them.
+
+- **Where** (`hosting-frame-words.ts`, `screens.account` and `screens.accountWhy`): the account screen of `/start`,
+  and the apps' guided accounts screen, which reads the same two names. Nothing else changed: one account is
+  still enough, and the screen comes right after her hours, as before.
+- **The checks that name the two lines** say the new ones: `two-steps-check` and `youtube-sign-in-check`.
+- **Translations**: the area "hosting" has none yet, so nothing waits to be translated again.
+- **Nothing under the Instagram button** (the founder, the same evening: the line "Instagram needs a Creator or
+  Business account. Switching is free." "just seems oddly placed"). It is gone from this screen only
+  (`src/app/start/page.tsx`); "Become a host" and the Hosting page keep theirs. A sign-in in which Meta shared no
+  account already comes back to this screen with "… It must be a Creator or Business account." He also asked
+  whether she can be guided while she connects; that is not built, it waits for his answer.
+
 ## A host's page can be "Unlisted" (plan 188, 28 December 2026)
 
 The founder: "should we add the unlisted status also for the hosts? so only people with the link of the host's

@@ -60,7 +60,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * Steps 2 and 3 of starting out, on small screens of their own (plans/181-steps-on-their-own-pages.md): where
  * "Start" on "Become a host" and the link in the confirmation email lead. The three large steps stand at the left
  * (above, on a phone), and one card holds the screen she is on: "Set up my profile" and "My price" (one form),
- * "My available hours", "Connect one of my accounts", "My page is live", then "Verify who I am and set up payouts".
+ * "My available hours", "Connect and verify my accounts", "My page is live", then "Verify who I am and set up payouts".
  *
  * Which screen is worked out from what she has done (src/lib/profiles/start-screens.ts), read afresh every time
  * the page is made. Whoever these screens cannot help is sent to the Hosting page, which says what is the matter;
@@ -254,8 +254,8 @@ export default async function StartPage(props: PageProps<"/start">) {
                 <button type="submit" className={`${warm.startChoice} w-full`} data-connect={button.network}>
                   {accountsMine.connect(NETWORKS[button.network].label)}
                 </button>
-                {/* Meta's rule, in the one short line "Become a host" has for it: a personal account cannot sign in. */}
-                {button.network === "instagram" && <p className="mt-1 text-sm opacity-70">{words(language, "become").instagramKind}</p>}
+                {/* Nothing stands under a button (the founder, 28 December 2026: the line about Instagram's Creator or Business
+                    accounts "seems oddly placed" here). A sign-in Meta shared no account in comes back here and says so. */}
               </form>
             ))}
         </div>

@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
   if (isPhotoReturn(note)) redirect(photoAddress(photoPage, await finishTikTokPhoto({ ...back, language })));
   const host = await isHost(user.id);
   const said = await finishTikTokLogin({ ...back, quiet: !host, language });
-  // Started on `/start` by a host: back to "Connect one of my accounts", which shows the account, her photo and the way on.
+  // Started on `/start` by a host: back to "Connect and verify my accounts", which shows the account, her photo and the way on.
   // (TikTok gives no picture at this sign-in: "Use my TikTok photo" there is a sign-in of its own.)
   if (fromStart && host) redirect(afterStartSignIn(said));
   // Where to is decided afterwards: someone who became a host while TikTok was answering finds the account in the list
