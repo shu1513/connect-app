@@ -27139,7 +27139,7 @@ network's sign-in switched on). The check was out of date; the Hosting page is r
   comment on the Hosting page said "no network's sign-in is switched on" keeps the button away; it now says
   that this holds only when an account is the one thing missing. No code of the app changed.
 - **Checked**: on a private database with all 169 migrations, at `http://localhost:3236`: `journey-check`
-  (57 ok lines, the Stripe part and the founder's pages skipped with their notes) and `two-steps-check`; type
+  (58 ok lines, the Stripe part and the founder's pages skipped with their notes) and `two-steps-check`; type
   check, eslint, all tests.
 - **Astra's check** (GPT-6.3 Astra, effort medium): the diagnosis and the change are right. Three small points,
   all taken: two wordings in this record, and `two-steps-check` now also looks for the button to verify on the
