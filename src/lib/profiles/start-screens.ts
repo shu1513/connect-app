@@ -4,7 +4,7 @@
  *
  * The screen is worked out from what she has done already, so she can leave and is put where she left off:
  * no profile yet, "Set up my profile" and "My price" (one form in two parts); a profile and no hours, "My available
- * hours"; hours and no account that counts, "Connect one of my accounts"; all of that and step 3 open, "Verify who
+ * hours"; hours and no account that counts, "Connect and verify my accounts"; all of that and step 3 open, "Verify who
  * I am and set up payouts". Someone who has finished, or whom these screens cannot help, belongs on the Hosting page.
  *
  * "My page is live" ends step 2 (the founder, 27 December 2026: "after they finish step 2, we should right there
@@ -50,7 +50,7 @@ export function startScreen(facts: StartScreenFacts, asked?: string): StartScree
   const next = nextStartScreen(facts);
   if (next === "hosting" || facts.status === null) return next;
   const at = START_SCREENS.indexOf(asked as StartScreen);
-  // (No "Connect one of my accounts" to go back to while no network can be connected; no "My page is live" while it is not.)
+  // (No "Connect and verify my accounts" to go back to while no network can be connected; no "My page is live" while it is not.)
   if (at < 0 || at >= START_SCREENS.indexOf(next) || (asked === "account" && !facts.canConnect) || (asked === "live" && !facts.pageLive)) return next;
   return START_SCREENS[at];
 }

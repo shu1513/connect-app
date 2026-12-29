@@ -27310,3 +27310,16 @@ at the moment" (while he could book her with member time just above). Asked whic
 - **Found on the way and corrected**: `member-calls-check` needs `--conditions=react-server` since plan 182,
   part 12 (its header says so now), and its `--demo` was refused by "you can invite people you have already had
   a call with", because it wrote a call without the request it came from.
+
+
+## "Connect and verify my accounts" (28 December 2026)
+
+The founder, looking at pictures of the end of step 2: instead of "Connect one of my accounts" say "Connect and
+verify my accounts", and instead of "This helps your followers know it's really you." say "So your followers know
+it's really you." Both are his words, taken as he wrote them.
+
+- **Where** (`hosting-frame-words.ts`, `screens.account` and `screens.accountWhy`): the account screen of `/start`,
+  and the apps' guided accounts screen, which reads the same two names. Nothing else changed: one account is
+  still enough, and the screen comes right after her hours, as before.
+- **The checks that name the two lines** say the new ones: `two-steps-check` and `youtube-sign-in-check`.
+- **Translations**: the area "hosting" has none yet, so nothing waits to be translated again.

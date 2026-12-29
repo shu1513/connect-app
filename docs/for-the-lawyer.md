@@ -8913,7 +8913,7 @@ has no place for them, so the "i" says nothing about it until a lawyer has answe
 **What the founder asked for.** A new host should not have to upload a photo. "Take the picture from the
 Instagram, YouTube or TikTok account she connects", and show it "after the host links a social".
 
-**What is live in the build.** After she connects an account, the screen "Connect one of my accounts" shows her
+**What is live in the build.** After she connects an account, the screen "Connect and verify my accounts" shows her
 letter beside a button "Use my Instagram photo" (or YouTube, TikTok). One press takes that account's public
 profile picture, as the same button on her Hosting page has done since plan 29: our copy is sent to the checking
 services (as the privacy page names them) before anyone sees it, and it is shown only if it passes. Nothing new

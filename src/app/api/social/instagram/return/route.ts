@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
   // Where to is decided afterwards: someone who became a host while Meta was answering finds the account in the list
   // on the Hosting page (the Account page of a host has no such list).
   if (photoToo) await photoAfterConnecting({ userId: user.id, network: "instagram", before: provenBefore, after: await provenCount(user.id) });
-  // Started on `/start` by a host: back to "Connect one of my accounts", which shows the account, her photo's place and the way on.
+  // Started on `/start` by a host: back to "Connect and verify my accounts", which shows the account, her photo's place and the way on.
   if (fromStart && host) redirect(afterStartSignIn(notice));
   redirect(host || (await isHost(user.id)) ? hostPartAddress("social", notice) : photoAddress("/account", notice));
 }

@@ -49,7 +49,7 @@ later and is put where she left off:
 | --- | --- |
 | no profile yet | "Set up my profile", then "My price" |
 | a profile, no available hours | "My available hours" |
-| hours, no connected account that counts | "Connect one of my accounts" |
+| hours, no connected account that counts | "Connect and verify my accounts" |
 | all of step 2, step 3 still open | "Verify who I am and set up payouts" |
 | everything | the Hosting page (`/start` forwards there) |
 
@@ -65,9 +65,10 @@ accounts, then the Hosting screen).
 **The heading, the small "i" and "My page is live"** (the founder, 27 December 2026: "Build all four"; these are
 three of the four, her photo after connecting an account is the fourth and comes on its own).
 
-- The account screen is headed "Connect one of my accounts", with one line under it: "This helps your followers
-  know it's really you." (The founder had proposed "Connect and verify my socials"; "verify" is step 3's word
-  and "socials" is not said anywhere else in the app.)
+- The account screen is headed "Connect and verify my accounts", with one line under it: "So your followers know
+  it's really you." Both are the founder's own words (28 December 2026). Before that day it read "Connect one of
+  my accounts" and "This helps your followers know it's really you.", which were mine: he had first proposed
+  "Connect and verify my socials", and I had left out "verify" (step 3's word) and "socials" (said nowhere else).
 - Beside "How do you offer paid calls?" stands a small "i". Pressed, it opens two lines in place and greys out
   nothing: "EU rules require us to tell customers how you offer paid calls." and "You can be a business even if
   you work alone." On "My price", in the box on the Hosting page, and in the apps.
@@ -92,7 +93,7 @@ the profile picture thing appears. (before linking at least 1 social, maybe not 
 appear)"; the fourth of "Build all four").
 
 - Before she has an account, the account screen has nothing about a photo.
-- After a sign-in she is back on "Connect one of my accounts" (before this change: straight on to "My page is
+- After a sign-in she is back on "Connect and verify my accounts" (before this change: straight on to "My page is
   live"). The screen now shows her account, her photo's place, and "Continue".
 - With no photo yet: her letter beside one button for each connected account that can give a photo ("Use my
   Instagram photo", "Use my YouTube photo", "Use my TikTok photo"), so one press gives her a photo, and a small
@@ -170,8 +171,8 @@ Each screen after the first has "‹ Back" at the top.
   on her Hosting page, where her country is changed, plan 83). The line about the Host Agreement is not shown a
   second time: she has accepted.
 - "Back" from "My available hours" shows "My price" (since 27 December 2026; before, "Connect one account").
-- "Back" from "Connect one of my accounts" shows "My available hours".
-- "Back" from "My page is live" and from step 3 shows "Connect one of my accounts" with the account she
+- "Back" from "Connect and verify my accounts" shows "My available hours".
+- "Back" from "My page is live" and from step 3 shows "Connect and verify my accounts" with the account she
   connected and the buttons for the others ("My available hours" where no network's sign-in is switched on).
 
 A step at the left stays words, never a button (plan 180).
