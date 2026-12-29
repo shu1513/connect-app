@@ -137,7 +137,7 @@ describe("Tom's fee in his own words and money (plans/182, part 3)", () => {
     expect(view).toMatchObject({ currency: "aud", exchangeIncluded: false, home: "Australia", homeCode: "AU" });
     const example = feeExampleWords(4000, { view });
     expect(example).toBe(
-      `Of a 15-minute call at A$40.00, paid with a card from Australia, you get A$38.24 (95.6%). ${APP_NAME}'s fee for hosting is A$0.80 (2%), and the card payment company, Stripe, has a payment processing fee of A$0.96 (1.65% plus 30 cents): 4.4% in total. With a card from outside Australia, Stripe's fee is A$1.70 (another 1.85% of the payment), so 6.3% in total, and you get A$37.50.`,
+      `Of a 15-minute call at A$40.00, paid with a card from Australia, you get A$38.24 (95.6%). ${APP_NAME}'s fee for hosting is A$0.80 (2%), and the payment company, Stripe, has a payment processing fee of A$0.96 (1.65% plus 30 cents): 4.4% in total. With a card from outside Australia, Stripe's fee is A$1.70 (another 1.85% of the payment), so 6.3% in total, and you get A$37.50.`,
     );
     expect(example).not.toMatch(/(^|[^A])\$\d/);
     const rules = feeRuleWords(view);

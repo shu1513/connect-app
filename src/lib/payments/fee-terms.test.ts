@@ -19,31 +19,31 @@ import { feeWordsViewFor, signUpFeeNotes, signUpFeeNotesSaid } from "./pay-way";
 describe("the fee in words, one whole sentence a line", () => {
   it("in English as before, for a host in one of the 33 countries", () => {
     expect(feeRuleLinesSaid(FEE_TERMS)).toEqual([
-      `The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents.`,
+      `The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents.`,
       "A card from outside the United States costs another 1.5%.",
       "In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.",
     ]);
     expect(feeShortSaid(FEE_TERMS, 2500)).toBe("At $25.00 per 15 minutes you get $23.47 with a card from the United States.");
     expect(feeExampleSaid(FEE_TERMS, 2000)).toBe(
-      `Of a 15-minute call at $20.00 you get $18.72 (93.6%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the card payment company, Stripe, has a payment processing fee of $0.88 (2.9% plus 30 cents): 6.4% in total. With a card from outside the United States, Stripe's fee is $1.18 (another 1.5% of the payment), so 7.9% in total, and you get $18.42.`,
+      `Of a 15-minute call at $20.00 you get $18.72 (93.6%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the payment company, Stripe, has a payment processing fee of $0.88 (2.9% plus 30 cents): 6.4% in total. With a card from outside the United States, Stripe's fee is $1.18 (another 1.5% of the payment), so 7.9% in total, and you get $18.42.`,
     );
   });
 
   it("in English as before, for the six countries: every reading is a sentence of its own", () => {
     expect(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU"))).toEqual([
-      `The fee is 5.65% plus 20 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 3.65% plus 20 cents.`,
+      `The fee is 5.65% plus 20 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 3.65% plus 20 cents.`,
       "Stripe's fee includes its 2% for turning dollars into your own money.",
       "A card from outside Australia costs another 1.85%.",
       "In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.",
     ]);
     // Japan: no fixed amount, and every card costs the same.
     expect(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("JP"))[0]).toBe(
-      `The fee is 7.6% per paid call, whatever card the customer pays with: ${APP_NAME}'s fee for hosting is 2%, and the card payment company, Stripe, has a payment processing fee of 5.6%.`,
+      `The fee is 7.6% per paid call, whatever card the customer pays with: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 5.6%.`,
     );
     // Gibraltar: two kinds of card cost more.
     expect(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("GI"))[2]).toBe("A card from the European Economic Area costs another 1%, and a card from anywhere else outside Gibraltar another 1.75%.");
     expect(feeExampleSaid(FEE_TERMS, 2000, { view: feeWordsViewFor("AU") })).toBe(
-      `Of a 15-minute call at $20.00, paid with a card from Australia, you get $18.67 (93.4%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the card payment company, Stripe, has a payment processing fee of $0.93 (3.65% plus 20 cents): 6.7% in total. With a card from outside Australia, Stripe's fee is $1.30 (another 1.85% of the payment), so 8.5% in total, and you get $18.30.`,
+      `Of a 15-minute call at $20.00, paid with a card from Australia, you get $18.67 (93.4%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the payment company, Stripe, has a payment processing fee of $0.93 (3.65% plus 20 cents): 6.7% in total. With a card from outside Australia, Stripe's fee is $1.30 (another 1.85% of the payment), so 8.5% in total, and you get $18.30.`,
     );
     const gibraltar = feeExampleSaid(FEE_TERMS, 2000, { example: true, view: feeWordsViewFor("GI") });
     expect(gibraltar.startsWith("For example, of a 15-minute call at $20.00, paid with a card from Gibraltar, you get ")).toBe(true);
@@ -72,7 +72,7 @@ describe("the fee in words, one whole sentence a line", () => {
 
   it("what the six read before they apply: four whole sentences around the example, and the money they are paid in", () => {
     expect(signUpFeeNotesSaid(FEE_TERMS).JP).toBe(
-      `For hosts in Japan the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's payment processing fee is Stripe's price in Japan. For example, of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the card payment company, Stripe, has a payment processing fee of $1.12 (5.6%): 7.6% in total. On the customer's card statement your display name stands in short after "CONNECT*", for example "CONNECT* TOM T" (in Latin letters; "CALL" if your name has none). Your earnings wait in your own Stripe account, in your own money, until you collect them; once money has waited there 75 days, what is ready is paid to your bank without your asking.`,
+      `For hosts in Japan the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's payment processing fee is Stripe's price in Japan. For example, of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the payment company, Stripe, has a payment processing fee of $1.12 (5.6%): 7.6% in total. On the customer's card statement your display name stands in short after "CONNECT*", for example "CONNECT* TOM T" (in Latin letters; "CALL" if your name has none). Your earnings wait in your own Stripe account, in your own money, until you collect them; once money has waited there 75 days, what is ready is paid to your bank without your asking.`,
     );
     expect(ownCurrencySaid(FEE_TERMS, "DE")).toBe("You'll be paid in your own currency, the euro. Stripe converts it at the rate on the day you collect.");
     expect(ownCurrencySaid(FEE_TERMS, "JP")).toBe("You'll be paid in your own currency, the Japanese yen. Stripe converts it at the rate on the day a call is paid.");

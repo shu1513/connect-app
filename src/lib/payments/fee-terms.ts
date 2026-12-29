@@ -30,12 +30,12 @@ export const FEE_TERMS = {
    */
   rule: {
     fixed:
-      "The fee is {percent}% plus {cents, plural, one {# cent} other {# cents}} per paid call: {app}'s fee for hosting is {hosting}%, and the card payment company, Stripe, has a payment processing fee of {stripe}% plus {cents, plural, one {# cent} other {# cents}}.",
+      "The fee is {percent}% plus {cents, plural, one {# cent} other {# cents}} per paid call: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}% plus {cents, plural, one {# cent} other {# cents}}.",
     fixedAnyCard:
-      "The fee is {percent}% plus {cents, plural, one {# cent} other {# cents}} per paid call, whatever card the customer pays with: {app}'s fee for hosting is {hosting}%, and the card payment company, Stripe, has a payment processing fee of {stripe}% plus {cents, plural, one {# cent} other {# cents}}.",
-    plain: "The fee is {percent}% per paid call: {app}'s fee for hosting is {hosting}%, and the card payment company, Stripe, has a payment processing fee of {stripe}%.",
+      "The fee is {percent}% plus {cents, plural, one {# cent} other {# cents}} per paid call, whatever card the customer pays with: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}% plus {cents, plural, one {# cent} other {# cents}}.",
+    plain: "The fee is {percent}% per paid call: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}%.",
     plainAnyCard:
-      "The fee is {percent}% per paid call, whatever card the customer pays with: {app}'s fee for hosting is {hosting}%, and the card payment company, Stripe, has a payment processing fee of {stripe}%.",
+      "The fee is {percent}% per paid call, whatever card the customer pays with: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}%.",
     /** For a host who is paid in her own name (plans/78). */
     exchange: "Stripe's fee includes its 2% for turning dollars into your own money.",
     /** `{more}`: how much more such a card costs. */
@@ -61,8 +61,8 @@ export const FEE_TERMS = {
     forExample: "For example, of a 15-minute call at {price} you get {share} ({percent}%).",
     forExampleHomeCard: "For example, of a 15-minute call at {price}, paid with a card from {home}, you get {share} ({percent}%).",
     partsFixed:
-      "{app}'s fee for hosting is {hostingFee} ({hosting}%), and the card payment company, Stripe, has a payment processing fee of {stripeFee} ({stripe}% plus {cents, plural, one {# cent} other {# cents}}): {total}% in total.",
-    partsPlain: "{app}'s fee for hosting is {hostingFee} ({hosting}%), and the card payment company, Stripe, has a payment processing fee of {stripeFee} ({stripe}%): {total}% in total.",
+      "{app}'s fee for hosting is {hostingFee} ({hosting}%), and the payment company, Stripe, has a payment processing fee of {stripeFee} ({stripe}% plus {cents, plural, one {# cent} other {# cents}}): {total}% in total.",
+    partsPlain: "{app}'s fee for hosting is {hostingFee} ({hosting}%), and the payment company, Stripe, has a payment processing fee of {stripeFee} ({stripe}%): {total}% in total.",
     cardOutside: "With a card from outside {home}, Stripe's fee is {stripeFee} (another {more}% of the payment), so {total}% in total, and you get {share}.",
     cardNear: "With a card from the European Economic Area, Stripe's fee is {stripeFee} (another {more}% of the payment), so {total}% in total, and you get {share}.",
     cardElsewhere: "With a card from anywhere else, Stripe's fee is {stripeFee} (another {more}% of the payment), so {total}% in total, and you get {share}.",

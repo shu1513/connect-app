@@ -108,7 +108,7 @@ export const BECOME = {
       // Since 28 December 2026 what collecting costs is said with the sentence of her fee list (`collection` in fee-terms.ts), also his: Stripe charges
       // for each payment to a bank, not for each collection, so it is no longer called a fee Stripe "has" each time she collects.
       // `{hostingPercent}`: Connect's own part of the fee. `{stripePercent}` and `{cents}`: the rest of it, for a host and a card from the United States. `{payoutCents}`: what collecting costs.
-      a: "Joining is free and there is no monthly fee. {app}'s fee for hosting is {hostingPercent}% of each payment. Stripe, the card payment company, has a payment processing fee of {stripePercent}% plus {cents, plural, one {# cent} other {# cents}} for a host and a card in the United States. In addition, a {payoutCents}¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
+      a: "Joining is free and there is no monthly fee. {app}'s fee for hosting is {hostingPercent}% of each payment. Stripe, the payment company, has a payment processing fee of {stripePercent}% plus {cents, plural, one {# cent} other {# cents}} for a host and a card in the United States. In addition, a {payoutCents}¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
     },
     {
       q: "When do I get the money?",
