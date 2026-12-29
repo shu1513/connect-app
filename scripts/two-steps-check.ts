@@ -278,14 +278,17 @@ async function main() {
     // "My page is ready to share": the last screen of step 2, between her accounts and step 3.
     const liveScreen = await send("/start?at=live", { jar: maya.jar });
     const liveSaid = words(liveScreen.text);
+    // Where her page is: at the public address the app was started with, which is the app's own address on a test computer.
+    const livePage = `${(process.env.PUBLIC_APP_URL || BASE).replace(/\/$/, "")}/@${handle}`;
     check(
       "with her page live, \"My page is ready to share\" shows its address as the link to her page (in a new tab), with no button \"Look at my page\", \"Share my link\" and \"Continue\" to step 3, with a way back to her accounts (to her hours where no network's sign-in is switched on)",
       liveScreen.status === 200 &&
         screenOf(liveScreen.text) === "live" &&
         liveSaid.includes("My page is ready to share") &&
         !liveSaid.includes("My page is live") &&
-        words(partOf(liveScreen.text, "data-live-address", "</a>")).trim().endsWith(`/@${handle}`) &&
-        new RegExp(`<a[^>]*href="[^"]*/@${handle}"[^>]*data-live-address|<a[^>]*data-live-address[^>]*href="[^"]*/@${handle}"`).test(liveScreen.text) &&
+        // Her whole address, at the site's own public address, shown without "http://" and linked with it (not only an ending that fits).
+        words(partOf(liveScreen.text, "data-live-address", "</a>")).trim().endsWith(`>${livePage.replace(/^https?:\/\//, "")}`) &&
+        (liveScreen.text.includes(`<a href="${livePage}" target="_blank" rel="noopener"`) && new RegExp(`<a href="${livePage}"[^>]*data-live-address`).test(liveScreen.text)) &&
         /<a[^>]*target="_blank"[^>]*data-live-address/.test(liveScreen.text) &&
         !liveScreen.text.includes("data-live-look") &&
         /data-live-share[^>]*>\s*(<!--[^>]*-->\s*)*<button[^>]*data-share-link/.test(liveScreen.text) &&

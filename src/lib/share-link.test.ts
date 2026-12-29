@@ -264,9 +264,9 @@ describe('the button and its menu in a reader\'s language (the area "share-link"
     const code = read("../app/h/[handle]/page.tsx");
     // Once, behind both questions: a visitor never gets it, and a hidden page's link would open for almost nobody.
     expect(code.match(/<ShareLink /g)?.length).toBe(1);
-    expect(code).toMatch(/\{viewer\?\.id === profile\.userId && profile\.openToAll && \(\s*<div className="mt-4" data-own-share>\s*<ShareLink address=\{hostPageAddress\(profile\.handle\)\} said=\{await shareLinkSaid\(\)\} \/>/);
-    // Not held to the foot of the screen, where it would lie over the booking buttons of a phone.
-    expect(code).not.toMatch(/data-own-share[^>]*(sticky|fixed)/);
+    // Beside her name, in the name's own row ("next to the name instead of on its own line"), in a box with no class
+    // at all: it is not held to the foot of the screen, where it would lie over the booking buttons of a phone.
+    expect(code).toMatch(/<h1 className=\{warm\.title\} data-host-heading>\s*\{profile\.displayName\}\s*<\/h1>\s*\{viewer\?\.id === profile\.userId && profile\.openToAll && \(\s*<span data-own-share>\s*<ShareLink address=\{hostPageAddress\(profile\.handle\)\} said=\{await shareLinkSaid\(\)\} \/>/);
   });
 
   it("the last screen of step 2 has no button to look at her page: its address is the link, in a tab of its own", () => {

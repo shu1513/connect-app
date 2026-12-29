@@ -403,9 +403,15 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
           <View style={styles.headWords}>
             {/* Her name is the big line, and all her accounts stand right under it, one under the other, each leading to that account (the
                 founder, 15 December 2026). Never the Connect handle as "@handle" (plans/62-stand-in-hosts.md, decision 28). */}
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.name, { color: colors.text }]}>
-              {page.name}
-            </Text>
+            {/* "Share my link" stands beside her name, for her alone (the founder, 28 December 2026), as on the website's page;
+                where the two do not fit side by side it goes under the name. Only for a page that is open to everyone: the
+                server sends its address only then. */}
+            <View style={styles.nameRow}>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.name, styles.nameInRow, { color: colors.text }]}>
+                {page.name}
+              </Text>
+              {page.own && page.shareUrl ? <QuietButton label={shareMine} onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
+            </View>
             {page.socials.map((social) => (
               <Pressable key={`${social.label}:${social.name}`} accessibilityRole="link" accessibilityLabel={`${social.label} @${social.name}`} onPress={() => void Linking.openURL(social.url).catch(() => {})} style={styles.social}>
                 <Text style={[styles.small, { color: colors.text, textDecorationLine: "underline", textDecorationColor: colors.accent }]}>
@@ -418,10 +424,6 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
             {page.together ? <WeTalkedLines talked={page.together} name={null} said={talked} language={language} /> : null}
           </View>
         </View>
-
-        {/* "Share my link", for her alone, right under her name and accounts (the founder, 28 December 2026), as on the
-            website's page. Only for a page that is open to everyone: the server sends its address only then. */}
-        {page.own && page.shareUrl ? <Button label={shareMine} kind="plain" onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
 
         {/* Her introduction video (plans/136-host-intro-video.md, part 3): right under her photo, name and accounts, before everything
             else. It starts by itself, without sound. A new box for another video. */}
@@ -468,7 +470,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
           {typeof page.message === "string" && page.message !== "" ? <WriteTo label={page.message} says={messageToSaid(messageWords, page.name, language)} host={handle} quiet /> : null}
         </View>
 
-        {/* A visitor's "Share". She has her own button at the top, so here she gets none. */}
+        {/* A visitor's "Share". She has her own button beside her name, so here she gets none. */}
         {page.shareUrl && !page.own ? <TextLink label={said.share} onPress={() => void Share.share({ message: page.shareUrl! }).catch(() => {})} /> : null}
 
         {/* A membership's sentences are the server's, whole, in the reader's language (plans/171, part 4, piece 4c). From a server from before that, they are the ones this screen had until then (lib/host-rules.ts). */}
@@ -696,6 +698,10 @@ const styles = StyleSheet.create({
   photos: { marginEnd: 10, marginBottom: 6 },
   ownPhoto: { position: "absolute", end: -10, bottom: -6, borderWidth: 2, borderRadius: 999 },
   name: { fontSize: type.title, fontWeight: "700", lineHeight: 32, letterSpacing: -0.3 },
+  /** Her name with "Share my link" beside it; the button goes under the name where the two do not fit. */
+  nameRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 4 },
+  /** A long name breaks inside the row instead of pushing the row wider than the screen. */
+  nameInRow: { flexShrink: 1 },
   small: { fontSize: type.small, lineHeight: 20 },
   bold: { fontWeight: "700" },
   followLine: { flexDirection: "row", alignItems: "center", gap: 16 },

@@ -94,11 +94,14 @@ three of the four, her photo after connecting an account is the fourth and comes
   - The address is the link, underlined, in a tab of its own on the website, so the screen with "Continue" is
     still there; in the apps it opens her page inside the app. The button "Look at my page" is gone, and so is
     its word (`screens.look`). The address is no longer picked whole by one press; "Share my link" copies it.
-  - Her own page (`/@name`) shows "Share my link" to her alone, right under her name and accounts. Not held to
-    the foot of the screen: there it would lie over the booking buttons of a phone (Astra's point, and mine; he
-    had said "maybe"). Only while her page is open to everyone, hidden-from-search included: the link to a hidden
-    page opens for nobody but her members. In the apps her own page has the same button in the same place, and
-    the small "Share" at the foot stays for visitors only.
+  - Her own page (`/@name`) shows "Share my link" to her alone, beside her name (the founder, after the first
+    picture, which had it on a line of its own under her accounts: "next to the name instead of on its own
+    line"). Where name and button do not fit side by side the button goes under the name: on a phone that is so
+    for nearly every name, because her photo stands in the same row. Not held to the foot of the screen: there
+    it would lie over the booking buttons of a phone (Astra's point, and mine; he had said "maybe"). Only while
+    her page is open to everyone, hidden-from-search included: the link to a hidden page opens for nobody but
+    her members. In the apps her own page has the same small button in the same place, and the small "Share" at
+    the foot stays for visitors only.
 - Not built: a longer "i" that also says what a host who is a business owes her customers (lawyer file, section
   132); "(most common)" beside "Privately"; another wording of the question itself. The words of the "i" and of
   the new screen are English until the founder says "translate".

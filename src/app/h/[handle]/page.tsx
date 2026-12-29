@@ -266,9 +266,21 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
               (she signed in there); the name is only typed, so the two stay together. Each link is 28 pixels tall:
               less than the 44 of the page's other links, because the founder wants little space between them. A
               page hidden from the public shows none of her accounts. */}
-          <h1 className={warm.title} data-host-heading>
-            {profile.displayName}
-          </h1>
+          {/* "Share my link" stands beside her name, for her alone, on her own page (the founder, 28 December 2026: she
+              looks at her page and can share it there and then; "next to the name instead of on its own line"). Where
+              the two do not fit side by side, on a narrow phone with a long name, the button goes under the name. Not
+              held to the foot of the screen, where it would lie over the booking buttons of a phone. Only on a page
+              that is open to everyone: the link to a hidden page opens for nobody but her members. */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className={warm.title} data-host-heading>
+              {profile.displayName}
+            </h1>
+            {viewer?.id === profile.userId && profile.openToAll && (
+              <span data-own-share>
+                <ShareLink address={hostPageAddress(profile.handle)} said={await shareLinkSaid()} />
+              </span>
+            )}
+          </div>
           {profile.socials.length > 0 && (
             <ul className="mt-0.5 text-sm" data-socials>
               {profile.socials.map((social) => (
@@ -294,16 +306,6 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           )}
         </div>
       </div>
-
-      {/* "Share my link", for her alone, on her own page (the founder, 28 December 2026: she looks at her page and
-          can share it there and then). Right under her name and accounts, and not held to the foot of the screen,
-          where it would lie over the booking buttons of a phone. Only on a page that is open to everyone: the link
-          to a hidden page opens for nobody but her members. */}
-      {viewer?.id === profile.userId && profile.openToAll && (
-        <div className="mt-4" data-own-share>
-          <ShareLink address={hostPageAddress(profile.handle)} said={await shareLinkSaid()} />
-        </div>
-      )}
 
       {/* Her introduction video (plans/136-host-intro-video.md): right under her photo, name and accounts, before
           everything else (the founder, 15 December 2026). It starts by itself, without sound. The picture's address

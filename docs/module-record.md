@@ -27369,9 +27369,15 @@ and then". He asked what Astra and I think, and said "Yes, build them" to what w
   (`data-live-address` is the `<a>` now; `data-live-look` is gone). In the apps (`mobile/src/app/hosting/live.tsx`)
   the address is a `TextLink` that opens her page inside the app.
 - **"Share my link" on her own page** (`h/[handle]/page.tsx`, `data-own-share`): the same `ShareLink` as on her
-  Hosting page, for `viewer.id === profile.userId` and `profile.openToAll` only, right under her name and
-  accounts, not sticky. In the apps (`mobile/src/app/h/[handle].tsx`) a plain button in the same place, for
+  Hosting page, for `viewer.id === profile.userId` and `profile.openToAll` only, beside her name in the name's
+  own row (he, after the first picture: "next to the name instead of on its own line"), not sticky. The row
+  wraps: on a phone the button stands under the name for nearly every name, because her photo is in that row.
+  In the apps (`mobile/src/app/h/[handle].tsx`) the small outlined button ("Follow"'s look) in the same place, for
   `page.own` with a `shareUrl`; the small "Share" at the foot is for visitors only now, so she has one, not two.
 - **No database change, no new sentence**: the button's word is the one the Hosting page has.
 - **Checks**: `share-link.test.ts` (where the button stands, and for whom), `two-steps-check` (the heading, the
   address as a link in a new tab, no "Look at my page").
+- **Astra's check of the code** (GPT-6.3 Astra, commit 173110b4): no fault in the screens; two points about the
+  checks, both taken. `two-steps-check` accepted any address that ended in her handle: it compares her whole
+  address now, shown without "http://" and linked with it. And the test's "not sticky" line looked only behind
+  the mark, where no class stands: the test pins the whole box instead.
