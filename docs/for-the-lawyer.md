@@ -9096,3 +9096,73 @@ dollars. A reader abroad sees a rough "about" figure in their own currency besid
    does, and who carries an exchange. Is there a legal risk in a first real payment before those answers?
 3. The rough "about" figure: it is marked as rough and the charge is always in the host's currency. Is that
    marking enough where a consumer law asks for the price a person will pay (the EU, the UK, Australia)?
+
+## 139. Every host outside the United States is paid in her own name and in her own currency (new, plan 188, 28 December 2026; the founder's decision; built on the website and in the phone apps)
+
+The founder, looking at the "My price" form with Belgium picked and a price still in US dollars: "the logical
+simple thing to do is when I change "country" here, the currency also changes with my country selection", then
+"build it for all the countries."
+
+What is true now: Marie signs up as a host and picks "Belgium". Her price is in euros. Sam books her and his card
+is charged in euros, **in Marie's own name**: on his statement the short name of her page stands after the app's
+name, the money is in Marie's own Stripe account from the moment it is taken, and it waits there until she
+collects. This is how the six countries of sections 78 onward already worked; it now holds for **every country
+but the United States** (the United Kingdom, the countries of the European Economic Area, Switzerland, Canada and
+the six). It was chosen because only a charge in the host's name can be in her currency at Stripe. Japan is the
+one country whose hosts still have US-dollar prices (the yen is not built).
+
+Before this day a host in the United Kingdom, Europe, Switzerland or Canada was paid "Connect's way": Connect
+charged the card in its own name and sent her share. There has been no real host, so nobody is moved from one
+way to the other.
+
+The new drafts are the Host Agreement of 30 December 2026 (section 21, now "Hosts outside the United States";
+21.3, 21.5, 21.8b, 21.9; 3.8 and 10.8 follow) and the Payment Terms of 30 December 2026 (1.1a, 1.3a, 11.5).
+
+1. **Who the seller is, in Europe and the United Kingdom.** The host is now the named seller on the card
+   statement and at Stripe ("merchant of record") in the EU, the EEA, Switzerland, the UK and Canada, not only in
+   the six. Does that change what Connect must tell a consumer there about who they contract with and who is
+   liable (the EU's rules for online marketplaces, the UK's Digital Markets, Competition and Consumers Act)? The
+   Terms of Service already say the call is the host's service; is that enough, or must the booking page name the
+   host as seller in so many words?
+2. **VAT.** With the host as seller of record in the EU and the UK, who must account for VAT on the call (a
+   digital or a live service; a private host under the threshold; a host who is a business), and who on Connect's
+   2% fee to the host (a service from a US company to a host abroad: reverse charge for a business, and for a
+   private person)? Does being "merchant of record" at Stripe change the answer compared with Connect charging in
+   its own name?
+3. **The host's details shown by Stripe.** Section 21.2 of the Host Agreement says Stripe may show the customer
+   the name, the address and the phone number of the host's Stripe account, "as its rules for your country
+   require". For a private host in the EU or the UK that can be her home address. Connect itself never shows a
+   private host's name or address (sections 74 and 131). Is the warning in 21.2 enough, and must it stand on the form before she sets up payouts, not
+   only in the agreement?
+4. **Money waiting in her own account.** Her earnings wait in her own Stripe account with automatic payouts
+   switched off, until she presses "Collect" or 75 days have passed. Does holding back a payout she is entitled
+   to at Stripe raise a point under the EU's or the UK's payment rules (PSD2, the UK's Payment Services
+   Regulations), given that Stripe, not Connect, holds the money? Is the 75-day automatic send a sound answer?
+5. **The fee list by country and card** (21.3 and 21.8b). The fee depends on where the customer's card is from:
+   for Marie 1.5% plus €0.25 with a card from the European Economic Area, 2.5% with a UK card, 3.15% with any
+   other, each with Connect's 2% on top. Under the EU's Platform-to-Business Regulation and the Digital Services
+   Act, is a list like this clear enough, and is "a change of these rates is a change of our fees" (30 days'
+   notice, section 6.7) the right rule when Stripe changes its price?
+6. **Premium cards.** Stripe charges Connect 2.8%, not 1.5%, for a "premium" European or UK card, and the app
+   cannot know that before it charges. The host's fee stays the written one and Connect carries the difference;
+   21.8b says so. May Connect later change to charging the host the real cost, and what notice would that need?
+7. **Amounts "in round numbers".** The limits (the lowest and highest price, a tip from 2 to 500, the 1,000 of
+   the 30-day rule, the smallest charge) are not exchanged from US dollars: they are the same number in euros,
+   pounds and francs, 5 times as large in zloty and lei, 10 times in kronor and Hong Kong dollars, 25 times in
+   koruna and 400 times in forints. Both drafts say "round numbers we chose, not an exchange rate". Is it a
+   problem that hosts in different countries have limits of different real worth?
+8. **Whole forints.** A bank is paid only whole forints, so a part of a forint stays in her Stripe account until
+   her next collection (21.8b). Fine as written?
+9. **A move changes her currency.** Marie moves from Belgium to Sweden: she types a new price in kronor, her
+   membership is switched off, and calls booked before keep their euros (21.8b, "If you change your country";
+   10.8). A host with a US-dollar price keeps US dollars wherever she moves. Is ending a membership because of
+   the host's move fair to the member as worded (10.8), in the EU and the UK?
+10. **Projects closed abroad.** A host outside the United States cannot run a project or take contributions
+    (21.4, 21.9), because those are built for Connect charging in its own name. Is "for now" in the agreement
+    enough, and is treating hosts differently by country a point under the EU's rules against unjustified
+    geo-blocking or the Platform-to-Business Regulation?
+11. **Japan.** A host in Japan still has a US-dollar price and is charged in her own name with an exchange.
+    Section 21.10 (her duty to give her details) is unchanged.
+12. **Stripe's own rules.** Charging "on behalf of" a host in each of these countries from a US platform, in her
+    currency, worked for all 37 countries in Stripe's test mode on 28 December 2026. Stripe's written answer
+    that it is allowed for real payments in each country is not in (plans/182, "What to ask Stripe").

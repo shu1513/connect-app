@@ -317,9 +317,18 @@ have no Messages; reports still go through, and the website is untouched.
 **Languages.** A ticked language is open to everybody. "Look at the site in a language" shows a language that is not
 open yet to the person who presses it.
 
-**A host's own currency.** On for everyone is where it starts: someone who applies from Australia has her prices in
-Australian dollars, by itself, and a reader abroad sees a rough "about" figure beside a price. Off: every new host's
-price is in US dollars. A host who already has a price in Australian dollars keeps it either way.
+**A host's own currency.** On for everyone is where it starts: someone who applies from a country outside the
+United States has her prices in that country's currency, by itself (euros in Belgium, pounds in the United
+Kingdom, kronor in Sweden; Japan alone stays in US dollars until the yen is built), and a reader abroad sees a
+rough "about" figure beside a price. Off: every new host's price is in US dollars. A host who already has a price
+in her own currency keeps it either way. Every host outside the United States is paid in her own name: the short
+name of her page stands on the customer's card statement, and her earnings wait in her own Stripe account until
+she collects (plan 188).
+
+**Amounts in other currencies.** What support may refund of one payment ($100) is the same number in euros,
+pounds, francs and the Canadian, Australian, New Zealand and Singapore dollar; 500 in zloty and lei; 1,000 in
+kronor and Hong Kong dollars; 2,500 in Czech koruna; 40,000 in forints. The refund page shows the limit in the
+payment's own currency.
 
 **Deleting an account.** On: a person can delete their own account, for good, on the website (at /account/delete) and
 in the apps. Off: nobody sees "Delete my account", and the server refuses a press. Keep this off until settling money

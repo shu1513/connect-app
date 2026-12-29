@@ -1050,8 +1050,8 @@ describe("the versions of 30 December 2026: every host country's own currency (p
       expect(priceLimitsOf(money).payoutFeeCents, money).toBe(fixed[money]);
       expect(priceLimitsOf(money).minChargeCents, money).toBe(smallest[money]);
     }
-    expect(now).toContain("The fixed amount is A$0.25, C$0.25, NZ$0.25, S$0.50, HK$5.00, 0.10 euros, 10 pence, 0.55 Swiss francs, 8 Czech koruna, 5 Danish, Norwegian or Swedish kronor, 100 forints, 1.35 zloty or 1.50 lei");
-    expect(now).toContain("A$0.50, C$0.50, NZ$0.50, S$0.50, 0.50 euros, 0.50 Swiss francs, 30 pence, HK$4.00, 2.00 zloty, 2.00 lei, 2.50 Danish kroner, 3.00 Norwegian or Swedish kronor, 15 Czech koruna and 175 forints.");
+    expect(now).toContain("The fixed amount is A$0.25, CA$0.25, NZ$0.25, S$0.50, HK$5.00, 0.10 euros, 10 pence, 0.55 Swiss francs, 8 Czech koruna, 5 Danish, Norwegian or Swedish kronor, 100 forints, 1.35 zloty or 1.50 lei");
+    expect(now).toContain("A$0.50, CA$0.50, NZ$0.50, S$0.50, 0.50 euros, 0.50 Swiss francs, 30 pence, HK$4.00, 2.00 zloty, 2.00 lei, 2.50 Danish kroner, 3.00 Norwegian or Swedish kronor, 15 Czech koruna and 175 forints.");
     // "5 times that number in zloty and lei; 10 times in kronor and Hong Kong dollars; 40,000 and 25,000 koruna; 400,000 forints each."
     for (const money of ["aud", "cad", "nzd", "sgd", "eur", "gbp", "chf"] as const) expect([priceLimitsOf(money).highestTopPricePer15Cents, worthIn(100_000, money)], money).toEqual([250_000, 100_000]);
     for (const money of ["pln", "ron"] as const) expect([priceLimitsOf(money).highestTopPricePer15Cents, worthIn(100_000, money)], money).toEqual([1_250_000, 500_000]);

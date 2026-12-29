@@ -147,10 +147,25 @@ Stripe's smallest charge is in brackets.
 | euro, pound, Swiss franc, Canadian, NZ, Singapore dollar | 1 | 1,000 | 2,500 |
 | Swedish, Danish, Norwegian krone (3.00, 2.50, 3.00) | 10 | 10,000 | 25,000 |
 | Polish zloty (2.00), Romanian leu (2.00) | 5 | 5,000 | 12,500 |
-| Czech koruna (15.00) | 25 | 25,000 | 60,000 |
+| Czech koruna (15.00) | 25 | 25,000 | 40,000 |
 | Hong Kong dollar (4.00) | 10 | 10,000 | 25,000 |
-| Hungarian forint (175) | 400 | 400,000 | 1,000,000 |
-| Japanese yen (50), whole yen | 150 | 150,000 | 400,000 |
+| Hungarian forint (175) | 400 | 400,000 | 400,000 |
+| Japanese yen (50), whole yen (not built) | 150 | 150,000 | 400,000 |
+
+The koruna's and the forint's last column is lower than "2,500 times the round worth": the longest call (six
+hours, 24 quarter hours) at that price must still be an amount Stripe can charge (999,999.99 koruna; 9,999,999.99
+forints).
+
+### Other amounts, in each currency (the builder's numbers)
+
+Every amount the app has as a fixed number of US dollars is the same number in Australian, Canadian, New Zealand
+and Singapore dollars, euros, pounds and Swiss francs, 5 times as large in zloty and lei, 10 times in Danish,
+Norwegian and Swedish kronor and Hong Kong dollars, 25 times in Czech koruna and 400 times in forints
+(`worthIn` in `payments/pricing.ts`). These are round numbers, not an exchange rate. They are: a tip (2 to 500,
+asked once more from 100, the three suggestions 5, 10, 20, percentages from a call of 50), the lowest member
+price (1), what support staff may refund of one payment (100), the line of the 30-day rule for tips (1,000),
+and the price a new form starts with (20; 500 koruna and 8,000 forints, as rounder numbers).
+The smallest card charge is Stripe's own for each currency (`minChargeOf`).
 
 ## The work, in order
 
@@ -174,49 +189,35 @@ Stripe's smallest charge is in brackets.
 
 ## Where the build stands (kept up to date)
 
-Branch `feat/every-countrys-currency` (from main after pull request 763).
+Branch `feat/every-countrys-currency` (from main after pull request 763). **Built, 28 December 2026:**
 
-**Done (28 December 2026):**
-
-- `payments/pricing.ts`: 14 more currencies in `PRICE_CURRENCIES` with their limits (euro, pound, Canadian dollar,
-  Swiss franc, Czech koruna, Danish krone, forint, Norwegian krone, zloty, leu, Swedish krona, Hong Kong, New
-  Zealand and Singapore dollar). The forint's largest charge is nine digits.
-- `payments/pay-way.ts`: every country outside the United States in `HOST_WAY` (US-dollar payments in her name;
-  the fixed amount in US cents at the European Central Bank's rates of 28 December 2026: €0.25 = 27, 20p = 26,
-  C$0.30 = 21, CHF 0.30 = 35, 6.50 Kč = 29, 1.80 Danish kr = 26, 85 Ft = 25, 2.00 Norwegian kr = 21, 1.00 zł = 24,
-  1.00 leu = 20, 1.80 Swedish kr = 18) and every country but Japan in `OWN_MONEY`; `cardFrom(host, card)` says
-  whether a card is "home", "near" or "elsewhere"; `feeTermsOnCard` reads it; `homeCardsName`, `nearCardsName`.
-  Gibraltar's US-dollar list was left as plan 78 wrote it (3.25% for a card from elsewhere; Stripe's page now
-  says 3.15%).
-
-**Still to do, as found while reading the code:**
-
-- 29 unit tests in 15 files describe the old rule (the UK and Europe on Connect's way; "US dollars or Australian
-  dollars and nothing else"): bring each up to date, and add tests for `cardFrom` and the new lists.
-- Words that name the Australian dollar by hand need a general form with the money's name: the price label
-  (`home/host-profile-words.ts` `priceLabelAud`, `profiles/host-profile-lines.ts`), the tip's "Give back, in …"
-  (`contributions/tip-words.ts`, `app/calls/[id]/results/tip.tsx`), the refund fields (`home/refund-words.ts`,
-  `call-page/refund-words.ts`), `moneyNameOf` in `home/money.ts` (English plural names: "euros", "British
-  pounds", "Swedish kronor" …).
-- Sentences that count "cents" are wrong for pence, kronor and forint: the fee rule (`fee-terms.ts` `fixed`,
-  `fixedAnyCard`, `collection`, `collectionWithPercent`; `fee-parts.ts`), and the "Become a host" page's answer
-  by country (`profiles/become-words.ts`, which also still reads the US-dollar list of a country). They need a
-  form that takes a written amount ("€0.25", "SEK 1.80").
-- Sentences that name where a card is from: "a card from outside {home}" and "a card from the European Economic
-  Area" (`fee-terms.ts`, `fee-parts.ts` `dearerCards`/`homeIn`, `call-page/results-words.ts` around line 507).
-  For a host in the Area "home" is the whole Area and "near" is the United Kingdom.
-- The sign-up form's notice for "the six" (`fee-terms.ts` `six`, `profiles/country-lines.ts`, `currency-words.ts`:
-  the line "You'll be paid in your own currency … Stripe converts it" must not show for a price in her own money),
-  the lists `SIX_HOST_COUNTRIES` / `SIX_NAMES_OR` (`profiles/countries.ts`, `hosting-words.ts`, `move.ts`), and the
-  switch that closes the six: what still means the six, and what now means every country abroad.
-- `payments/place.ts`, `madeForHerPlaceNow`, `payout-came-back.ts`: a share earned Connect's way before this plan
-  by a host in one of the 26 countries (the security check's point, under "The work, in order", 6).
-- The forint: Stripe pays a bank only whole forints (amounts divisible by 100): `own-account-collect.ts`.
-- The phone apps: the server tells them the currency (`app-door/hosting.ts`, `money.own`); look for a place that
-  names "aud" or assumes two kinds of money (`mobile/src/lib/hosting-rules.ts`).
-- Check scripts that take the UK for Connect's way: `abroad-check.ts`, `country-change-check.ts`,
-  `own-currency-check.ts` (part 13, Sydney to London), `payout-came-back-check.ts`, `host-way-*.ts`.
-- A new Host Agreement draft and Payment Terms, the lawyer file, the handbook, the record.
+- **Which way and which currency.** Every country outside the United States is the host's way (`payWayOf`), with
+  its US-dollar fee list (`HOST_WAY`) and, for every country but Japan, its own currency and fee list
+  (`OWN_MONEY`). `cardFrom(host, card)` says whether a card is from home, near or elsewhere: for a host in the
+  European Economic Area every card of the Area is from home and a UK card is near; for a host in the UK or
+  Gibraltar a card of the Area is near; everywhere else only her own country is home. The fees per card are
+  pinned in tests to what Stripe charged in the trial.
+- **Limits** per currency (`LIMITS`), the smallest card charge per currency (`minChargeOf`), the round amounts
+  (`worthIn`, above), whole forints to a bank (`bankAmountOf`), and Stripe's smallest payout for every country
+  (`smallestPayoutOf`, read from Stripe's page again on 28 December 2026).
+- **Words.** The label and the mark of each currency, the names of the currencies ("in euros", "in Swedish
+  kronor"), the fee sentences with a written amount ("1.5% plus €0.25") and with the Area as home, the payout fee
+  sentence ("0.25% plus €0.10"), the "Become a host" page by country, the receipt's card label ("a card from the
+  United Kingdom", "from outside the European Economic Area"), the note on her project ("Projects are offered only
+  for hosts based in the United States").
+- **The form.** Picking a country changes the mark, the label, the limits and the fee note at once; the line
+  "Stripe converts it at the rate on the day you collect" no longer shows for a price in her own currency. A new
+  form starts at about 20 US dollars in her currency.
+- **A move.** A host who moves gets the currency of her new country when she cannot be paid in the one she has
+  (`moneyAfter`), and types her new price in it; between two euro countries her price stays. A host with a
+  US-dollar price keeps US dollars. The refusal reads "Enter your price in your new country's currency."
+- **The phone apps.** The server tells them the currency, the mark and the label for each country
+  (`money.own`, `countryChange.price.byCountry`); the new form's starting price follows the guessed country.
+- **Agreements.** New drafts of 30 December 2026 of the Host Agreement (section 21 for every host outside the
+  United States; fee lists for every country in US dollars and in her own currency; payout fees; amounts per
+  currency; a move) and the Payment Terms (1.1a, 1.3a, 11.5). Lawyer file section 139.
+- **Checks.** Website and phone-app type checks, unit tests, phone-app tests; the check scripts on a private
+  check database (see the module record for what was run).
 
 ## What is not built, and why (kept up to date)
 
@@ -225,3 +226,26 @@ Branch `feat/every-countrys-currency` (from main after pull request 763).
   charge a hundred times too much, so the yen gets its own part with its own checks. Until then a host in Japan
   keeps a US-dollar price. Its numbers are ready: ¥150 to ¥150,000 (the founder may allow ¥400,000), smallest
   charge ¥50, 3.6% for every card with no fixed amount, a payout 0.25% and ¥250.
+- **A share earned Connect's way, before this plan, by a host in Europe, the UK or Canada.** Until this plan
+  Connect held such a share and sent it to her. Now her country is paid in her own name, and the code that looks
+  for where a Connect-held share goes (`connectWayAccountOf`, `payments/place.ts`) finds no account for it. Sending
+  it to her new account would leave it there with no bank payout (the automatic security check's second point), so
+  it is left as it is. Only test hosts have such a share: the live site has had no host. Before a real host could
+  have one, nothing needs doing; if one of the test hosts matters, pay it by hand (the founder's button of plan
+  127).
+- **Premium cards at their real price.** In Europe and the UK a "premium" card costs Stripe 2.8% instead of 1.5%.
+  The app cannot know that before it charges. The host is charged the standard rate and Connect carries the
+  difference (26 cents of €20.00, out of its own 40). The agreement says so (21.8b). Taking the exact fee after
+  the charge would be a larger change of how a fee is written on a payment.
+- **The Area's name in other languages.** For a host in the European Economic Area the fee sentences that name
+  where a card is from are said in English also to a reader of another language, until they are translated
+  (translations are made only when the founder says "translate"). The same holds for "set up payouts first …
+  a country outside the United States".
+- **An older build of the phone apps** shows the US-dollar label on the price field of a move. No such build is
+  in anyone's hands (the apps are not in the stores).
+- **Projects and contributions for hosts abroad.** They are built for Connect's way only, so they are closed for
+  every host outside the United States (before: for the six). Opening them needs contributions in the host's own
+  name, a part of its own.
+- **A rough figure for the reader** ("about $21.50") is shown beside a price in another currency as plan 182
+  built it; nothing was changed there, and the exchange rates it uses already cover these currencies (the
+  European Central Bank's list).

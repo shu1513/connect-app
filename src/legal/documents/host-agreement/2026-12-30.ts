@@ -1672,7 +1672,7 @@ because none takes place. Today it is:
 
 - **Australia** (Australian dollars): 1.65% and A$0.30 with an Australian card; 3.5% and A$0.30
   with any other.
-- **Canada** (Canadian dollars): 2.9% and C$0.30 with a Canadian card; 3.7% and C$0.30 with any
+- **Canada** (Canadian dollars): 2.9% and CA$0.30 with a Canadian card; 3.7% and CA$0.30 with any
   other.
 - **Gibraltar** (British pounds): 1.5% and 20 pence with a Gibraltar card; 2.5% and 20 pence
   with a card from the European Economic Area; 3.15% and 20 pence with any other.
@@ -1714,7 +1714,7 @@ receive A$9.53 with an Australian card and A$9.35 with any other.
 **Collecting.** For earnings in your own currency the payout fee is not the 25 cents of
 section 6.4. It is set at what Stripe charges for paying your bank: 0.25% of what you
 collect, rounded up to the smallest unit of your currency, plus a fixed amount. The fixed
-amount is A$0.25, C$0.25, NZ$0.25, S$0.50, HK$5.00, 0.10 euros, 10 pence, 0.55 Swiss francs,
+amount is A$0.25, CA$0.25, NZ$0.25, S$0.50, HK$5.00, 0.10 euros, 10 pence, 0.55 Swiss francs,
 8 Czech koruna, 5 Danish, Norwegian or Swedish kronor, 100 forints, 1.35 zloty or 1.50 lei
 (collecting A$75.30 costs 44 Australian cents). Forints are paid to a bank only in whole
 forints: a part of a forint stays in your Stripe account and goes with your next collection.
@@ -1733,7 +1733,7 @@ section 7.2 are the same number in Australian, Canadian, New Zealand and Singapo
 euros, pounds and Swiss francs (A$2,500.00 and A$1,000); 5 times that number in zloty and lei;
 and 10 times that number in Danish, Norwegian and Swedish kronor and in Hong Kong dollars. In
 Czech koruna they are 40,000 and 25,000 koruna, and in forints 400,000 forints each. The
-smallest charge is the smallest amount Stripe charges a card in your currency: A$0.50, C$0.50,
+smallest charge is the smallest amount Stripe charges a card in your currency: A$0.50, CA$0.50,
 NZ$0.50, S$0.50, 0.50 euros, 0.50 Swiss francs, 30 pence, HK$4.00, 2.00 zloty, 2.00 lei, 2.50
 Danish kroner, 3.00 Norwegian or Swedish kronor, 15 Czech koruna and 175 forints. These are
 round numbers we chose, not an exchange rate. A higher top price we allowed you ends when the

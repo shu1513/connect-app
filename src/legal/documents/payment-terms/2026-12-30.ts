@@ -56,7 +56,7 @@ and may charge you for it.
 
 The amounts this document gives in US dollars then apply in the host's currency. The smallest
 charge (section 4.3) is the smallest amount Stripe charges a card in that currency: A$0.50,
-C$0.50, NZ$0.50, S$0.50, 0.50 euros, 0.50 Swiss francs, 30 pence, HK$4.00, 2.00 zloty, 2.00
+CA$0.50, NZ$0.50, S$0.50, 0.50 euros, 0.50 Swiss francs, 30 pence, HK$4.00, 2.00 zloty, 2.00
 lei, 2.50 Danish kroner, 3.00 Norwegian or Swedish kronor, 15 Czech koruna and 175 forints. A
 tip (section 11.5) is from 2 to 500, and is confirmed once more from 100, in Australian,
 Canadian, New Zealand and Singapore dollars, euros, pounds and Swiss francs. Those three
