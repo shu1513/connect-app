@@ -81,10 +81,13 @@ async function main() {
     const fees = form.countryFees ?? {};
     // (Since hosts abroad are told which currency they are paid in, a country outside the six has a sentence too: about its currency, never about a fee.)
     const feeNotes = signUpFeeNotes();
-    check("it carries the fee sentences for exactly the six, the same the website's form shows", Object.keys(feeNotes).sort().join(",") === [...six].sort().join(",") && six.every((code) => (fees[code] ?? "").startsWith(feeNotes[code])) && Object.entries(fees).every(([code, words]) => six.includes(code as (typeof six)[number]) || !/the fee is different/.test(words)), Object.keys(fees));
-    check("Japan's says her own fee with an example in cents, before she applies", /^For hosts in Japan the fee is different\./.test(fees.JP ?? "") && (fees.JP ?? "").includes("of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%)") && (fees.JP ?? "").includes("7.6% in total"), fees.JP);
-    check("Australia's says both: with an Australian card, and with a card from anywhere else", (fees.AU ?? "").includes("you get $18.67 (93.4%)") && (fees.AU ?? "").includes("With a card from outside Australia") && (fees.AU ?? "").includes("you get $18.30"), fees.AU);
-    check("each says whose name is on the customer's card statement and where the earnings wait", six.every((code) => (fees[code] ?? "").includes('your display name stands in short after "CONNECT*"') && (fees[code] ?? "").includes("Your earnings wait in your own Stripe account") && (fees[code] ?? "").includes("75 days")));
+    // (One short line since 29 December 2026, with the rest folded under `countryMore`.)
+    const folds = form.countryMore ?? {};
+    const folded = (code: string) => (folds[code]?.lines ?? []).join(" ");
+    check("it carries the fee line of each of the six, the same the website's form shows, with its fold", six.every((code) => fees[code] === feeNotes[code].line && folded(code).startsWith(feeNotes[code].more.join(" "))), Object.keys(fees));
+    check("Japan's says in one line what she gets, before she applies, and her own fee behind the fold", fees.JP === "At $20.00 per 15 minutes you get $18.48 with a card from Japan." && /^For hosts in Japan the fee is different\./.test(folded("JP")) && folded("JP").includes("The fee is 7.6% per paid call"), fees.JP);
+    check("Australia's line is for an Australian card, and its fold names a card from anywhere else", fees.AU === "At $20.00 per 15 minutes you get $18.67 with a card from Australia." && folded("AU").includes("A card from outside Australia costs another"), fees.AU);
+    check("each fold says whose name is on the customer's card statement and where the earnings wait", six.every((code) => folded(code).includes('your display name stands in short after "CONNECT*"') && folded(code).includes("Your earnings wait in your own Stripe account") && folded(code).includes("75 days")));
 
     await applyFrom(aiko, "JP");
     check("Aiko applies from Japan: her profile says Japan, and her customers' cards will be charged in her own name", (await countryOf(aiko)) === "JP" && payWayOf("JP") === "host");

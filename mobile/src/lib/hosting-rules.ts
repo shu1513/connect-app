@@ -7,7 +7,7 @@
  * The app shows what it is sent, and the server says what is wrong with what was typed.
  */
 import { isHostingIntro } from "./intro-rules";
-import type { AppAgreement, AppChoice, AppHosting, AppHostingPayouts, AppHostingPhoto, AppPart } from "../../../src/lib/app-door/types";
+import type { AppAgreement, AppChoice, AppCountryFold, AppHosting, AppHostingPayouts, AppHostingPhoto, AppPart } from "../../../src/lib/app-door/types";
 import { isAcceptSetup, isIdNeeded } from "./book-rules";
 import { isCallsPauseOrNone, isHoldOrNone } from "./home-rules";
 import { isVideosSlide } from "./post-rules";
@@ -30,6 +30,8 @@ const isSentences = (value: unknown): value is AppPart[][] => Array.isArray(valu
 const isTextOrAbsent = (value: unknown): boolean => value === undefined || isTextOrNull(value);
 /** For the fee of a picked country (plans/78, part 6): sentences by country, or nothing from a server older than them. */
 const isTextsByKeyOrAbsent = (value: unknown): boolean => value === undefined || (isThing(value) && Object.values(value).every(isText));
+/** What a country's note keeps folded, by country: the fold's name and its lines. Absent from a server older than 29 December 2026. */
+const isFoldsByKeyOrAbsent = (value: unknown): boolean => value === undefined || (isThing(value) && Object.values(value).every((one) => isThing(one) && isText(one.label) && isTexts(one.lines)));
 
 /** A person's own slide "Show my newest videos to hosts I book" (plans/166, part 2): a server from before it sends none. */
 const isHostVideosOrAbsent = (value: unknown): boolean => value === undefined || value === null || (isThing(value) && isText(value.label) && value.label !== "" && typeof value.on === "boolean" && isText(value.channel));
@@ -68,7 +70,7 @@ function isCountryChange(value: unknown): boolean {
   if (price !== undefined && !(isThing(price) && isTexts(price.countries) && isText(price.label) && (price.sign === undefined || isText(price.sign)))) return false;
   // (By country since plans/189: the label and the mark of the money each country brings. A server from before it sends none.)
   if (isThing(price) && price.byCountry !== undefined && !(isThing(price.byCountry) && Object.values(price.byCountry).every((one) => isThing(one) && isText(one.label) && isText(one.sign)))) return false;
-  return isThing(value) && isText(value.open) && isText(value.hint) && isText(value.choose) && isText(value.button) && isText(value.sure) && isChoices(value.countries) && isTextsByKeyOrAbsent(value.notes) && isTextsByKeyOrAbsent(value.named);
+  return isThing(value) && isText(value.open) && isText(value.hint) && isText(value.choose) && isText(value.button) && isText(value.sure) && isChoices(value.countries) && isTextsByKeyOrAbsent(value.notes) && isFoldsByKeyOrAbsent(value.more) && isTextsByKeyOrAbsent(value.named);
 }
 
 /** Whether the country that is picked in the card for a change of country asks for her price in US dollars (plans/182, part 11). */
@@ -142,12 +144,12 @@ export function isHosting(value: unknown): value is AppHosting {
     const { visibility } = profile;
     if (visibility !== undefined && !(isThing(visibility) && isText(visibility.label) && isText(visibility.chosen) && isText(visibility.save) && isText(visibility.stands) && isText(visibility.change) && isChoices(visibility.choices) && visibility.choices.every((one) => isText((one as { line?: unknown }).line)) && visibility.choices.length > 1 && visibility.choices.some((one) => one.value === visibility.chosen))) return false;
   }
-  if (!isThing(form) || !isText(form.intro) || !isText(form.tick) || !isText(form.forGood) || !isChoices(form.countries) || !isTextsByKeyOrAbsent(form.countryFees) || !isText(form.countryHint) || !isTextOrAbsent(form.countryStart) || !(form.countryStartNote === undefined || isText(form.countryStartNote)) || !isChoices(form.languages) || !isLimit(form.languagesMost) || !isText(form.languagesNone)) return false;
+  if (!isThing(form) || !isText(form.intro) || !isText(form.tick) || !isText(form.forGood) || !isChoices(form.countries) || !isTextsByKeyOrAbsent(form.countryFees) || !isFoldsByKeyOrAbsent(form.countryMore) || !isText(form.countryHint) || !isTextOrAbsent(form.countryStart) || !(form.countryStartNote === undefined || isText(form.countryStartNote)) || !isChoices(form.languages) || !isLimit(form.languagesMost) || !isText(form.languagesNone)) return false;
   if (!isThing(form.name) || !isLimit(form.name.max) || !isText(form.name.hint) || !isText(form.name.start) || !isThing(form.handle) || !isLimit(form.handle.max) || !isText(form.handle.hint) || !isThing(form.about) || !isLimit(form.about.max)) return false;
   if (!isThing(form.price) || !isText(form.price.label) || !isText(form.price.start) || !isTexts(form.price.notes)) return false;
   // The money of her price (plans/182, part 4): a server from before it sends none.
   const money = form.price.money;
-  if (money !== undefined && !(isThing(money) && isText(money.currency) && isChoices(money.choices) && isThing(money.byCountry) && Object.values(money.byCountry).every(isChoices) && isThing(money.labels) && Object.values(money.labels).every(isText) && isThing(money.countryFees) && Object.values(money.countryFees).every(isText) && (money.signs === undefined || (isThing(money.signs) && Object.values(money.signs).every(isText))) && (money.own === undefined || (isThing(money.own) && Object.values(money.own).every(isText))))) return false;
+  if (money !== undefined && !(isThing(money) && isText(money.currency) && isChoices(money.choices) && isThing(money.byCountry) && Object.values(money.byCountry).every(isChoices) && isThing(money.labels) && Object.values(money.labels).every(isText) && isThing(money.countryFees) && Object.values(money.countryFees).every(isText) && isFoldsByKeyOrAbsent(money.countryMore) && (money.signs === undefined || (isThing(money.signs) && Object.values(money.signs).every(isText))) && (money.own === undefined || (isThing(money.own) && Object.values(money.own).every(isText))))) return false;
   if (!isThing(rules) || !isThing(rules.cancel) || !isThing(rules.verified)) return false;
   const { cancel, verified } = rules;
   if (!isText(cancel.title) || !isText(cancel.intro) || !isText(cancel.save) || !isLimit(cancel.chosen) || !Array.isArray(cancel.choices) || !cancel.choices.every((one) => isThing(one) && isLimit(one.minutes) && isText(one.label))) return false;
@@ -215,11 +217,24 @@ export function priceSignOf(hosting: AppHosting, priceCurrency: string | null): 
 }
 
 /** The note under the country that is picked: its own money's note where the price is in that money, otherwise the country's usual one. */
-export function countryNoteOf(hosting: AppHosting, country: string, priceCurrency: string | null): string | null {
+/** One short line, and what it keeps folded (the founder, 29 December 2026: the note was "way to long"): null where the server sends no fold, or an older server none at all. */
+export function countryNoteOf(hosting: AppHosting, country: string, priceCurrency: string | null): CountryNoteShown | null {
   if (country === "") return null;
-  const own = priceCurrency && priceCurrency !== "usd" ? hosting.form.price.money?.countryFees[country] : undefined;
-  return own ?? hosting.form.countryFees?.[country] ?? null;
+  const money = priceCurrency && priceCurrency !== "usd" ? hosting.form.price.money : undefined;
+  const own = money && Object.hasOwn(money.countryFees, country) ? money.countryFees[country] : undefined;
+  if (own !== undefined) return { line: own, more: foldOf(money?.countryMore, country) };
+  const usual = hosting.form.countryFees && Object.hasOwn(hosting.form.countryFees, country) ? hosting.form.countryFees[country] : undefined;
+  return usual === undefined ? null : { line: usual, more: foldOf(hosting.form.countryMore, country) };
 }
+
+/** The note under the country she moves to, on the card where she changes her country: the same shape. */
+export function moveNoteOf(hosting: AppHosting, country: string): CountryNoteShown | null {
+  const notes = hosting.profile?.countryChange?.notes;
+  return country !== "" && notes && Object.hasOwn(notes, country) ? { line: notes[country], more: foldOf(hosting.profile?.countryChange?.more, country) } : null;
+}
+
+export type CountryNoteShown = { line: string; more: AppCountryFold | null };
+const foldOf = (folds: Record<string, AppCountryFold> | undefined, country: string): AppCountryFold | null => (folds && Object.hasOwn(folds, country) && folds[country].lines.length > 0 ? folds[country] : null);
 
 /**
  * The country the form shows first for someone who applies: the server's guess of her own country, if it is one of

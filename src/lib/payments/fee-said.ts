@@ -9,11 +9,13 @@
 import type { Language } from "@/lib/home/languages";
 import { ownCurrencySaid, signUpCountryNotesSaid } from "@/lib/profiles/currency-words";
 import { words } from "@/words/areas";
-import { feeExampleSaid, feeShortSaid, type FeeWordsView } from "./fee-parts";
+import { feeExampleSaid, feeShortSaid, type CountryNote, type FeeWordsView } from "./fee-parts";
 import { signUpOwnMoneyNotesSaid } from "./pay-way";
 
 export function feeSaidIn(language: Language) {
   const terms = words(language, "fee-terms");
+  // The name of the fold a country's note keeps its lines behind: "Fees and how I am paid", as on her Hosting page.
+  const fold = words(language, "payouts").feesFold;
   return {
     /** The fee worked out for one price. `example`: it starts with "For example". */
     example: (pricePer15Cents: number, options: { example?: boolean; view?: FeeWordsView } = {}): string => feeExampleSaid(terms, pricePer15Cents, options, language),
@@ -23,9 +25,9 @@ export function feeSaidIn(language: Language) {
     /** `priceCurrency`: the money her price is in; in her own money nothing is converted, and nothing is said. */
     ownCurrency: (country: string, priceCurrency: string = "usd"): string | null => ownCurrencySaid(terms, country, language, priceCurrency),
     /** What a list of countries shows under itself once a country is picked, by the country's two letters. */
-    countryNotes: (sixOpen: boolean): Record<string, string> => signUpCountryNotesSaid(terms, sixOpen, language),
+    countryNotes: (sixOpen: boolean): Record<string, CountryNote> => signUpCountryNotesSaid(terms, sixOpen, language, fold),
     /** The note under a country for someone who chose its own money for her price (plans/182, part 4): her fee in that money, and what a collection costs. */
-    countryNotesOwnMoney: (): Record<string, string> => signUpOwnMoneyNotesSaid(terms, language),
+    countryNotesOwnMoney: (): Record<string, CountryNote> => signUpOwnMoneyNotesSaid(terms, language, fold),
   };
 }
 

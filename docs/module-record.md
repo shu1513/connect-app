@@ -27557,12 +27557,31 @@ it for all the countries." The plan is `plans/189-every-host-countrys-own-curren
 - **Found while looking, and fixed.** On the "Change my country" form Marie, with a price in euros, picked Sweden
   and read Sweden's US-dollar fee and "Stripe converts it" over a field in kronor. The two country forms and the
   apps' card now show the note of the currency her price will be in there (`moveCountryNotes`).
-- **Checks.** Website and phone-app type checks; 5,109 unit tests on the website and 740 in the phone apps, all
-  passing; lint with no finding in the changed files. `scripts/every-currency-check.ts` against Stripe's test
-  mode on a private check database, for Belgium, the United Kingdom, Sweden and Switzerland: 69 points, all
-  right (a hold and a charge in her currency and her name, the fee by the card's country, Stripe's own fee
-  figure equal to the books, her share arriving with nothing exchanged, and a real payout to her test bank less
-  the payout fee). Looked at in a real browser on a test site: a new host's "My price" for every country (the
-  mark, the label, the limits, the note), a saved price of €20.00, and the move form for Sweden, Germany, the
-  United Kingdom, Switzerland, Hungary, Japan and the United States. The phone apps were checked by their tests
-  and by the server's answers to them, not looked at on a phone.
+- **The note under the country is one line** (the founder, 29 December 2026, with a picture of the paragraph that
+  stood there: "this text, way to long … no human should go through the torture to read through all that text").
+  Under "Where are you based?", and where a host changes her country, there is now ONE quiet line, "At €20.00 per
+  15 minutes you get €19.05 with a card from the European Economic Area." (the sentence her profile's price field
+  already had), and under it a closed fold "Fees and how I am paid" with the rest, a line each: charged in her own
+  name, the fee's two parts, the cards that cost more, the payout fee, her name on the card statement, her
+  earnings waiting at Stripe, and for a US-dollar price abroad the currency line. The worked example for each kind
+  of card is gone from there (it stays under the price field of a host's profile). Hungary keeps its one currency
+  line and has no fold. No new sentence was written: every line is one the app already had, so nothing waits for
+  a translation. In code a note is `CountryNote` (`{ line, label, more }`, payments/fee-parts.ts); the apps get the
+  line where the paragraph was (`countryFees`, `countryChange.notes`) and the fold beside it (`countryMore`,
+  `countryChange.more`), so an app from before draws the line alone. The line is no longer a notice box on the
+  sign-up pages (`aria-live` in place of `role="status"`). Looked at in the browser for Belgium, Hungary and
+  Japan, fold closed and opened by a real click; not looked at on a phone. Lawyer file, section 141, point 13.
+- **Checks.** Website and phone-app type checks; 5,117 unit tests on the website and 740 in the phone apps; lint on
+  the changed files. Real runs on a private check database with Stripe's test keys: `every-currency-check` (Belgium,
+  the United Kingdom, Sweden, Switzerland) 69 points; `own-currency-check` 312; `host-way-call-check` 256;
+  `host-way-member-check` 81; `host-way-account-check` 70; `country-change-check` 69; `abroad-check` 58;
+  `payouts-ready-check` 23; `payout-came-back-check` 15; and against the running website `app-hosting-check` 142
+  (run again after the note became one line), `two-steps-check` 79, `rough-figure-check` 70, `app-earnings-check`
+  47, `creators-by-country-check` 19: no point failed. Not run: `payments-check` (it needs the seeded test host)
+  and `six-countries-sign-up-check` (broken before this change; its points about the note were rewritten for the
+  one line without a run). Looked at in a real browser on a test site: a new host's "My price" (the mark, the
+  label, the limits, the note), a saved price of €20.00, and the move form for Sweden, Germany, the United
+  Kingdom, Switzerland, Hungary, Japan and the United States. The phone apps were checked by their tests and the
+  server's answers, not on a phone.
+  CodeRabbit read the pull request on 29 December 2026 (07:31 UTC), after its limit had reset; the founder chose
+  to wait for it. Its points are in the pull request.

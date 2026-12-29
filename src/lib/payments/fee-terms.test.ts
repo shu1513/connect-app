@@ -70,10 +70,20 @@ describe("the fee in words, one whole sentence a line", () => {
     expect(signUpCountryNotes(false)).toEqual(signUpCountryNotesSaid(FEE_TERMS, false));
   });
 
-  it("what the six read before they apply: four whole sentences around the example, and the money they are paid in", () => {
-    expect(signUpFeeNotesSaid(FEE_TERMS).JP).toBe(
-      `For hosts in Japan the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's payment processing fee is Stripe's price in Japan. For example, of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the payment company, Stripe, has a payment processing fee of $1.12 (5.6%): 7.6% in total. On the customer's card statement your display name stands in short after "CONNECT*", for example "CONNECT* TOM T" (in Latin letters; "CALL" if your name has none). Your earnings wait in your own Stripe account, in your own money, until you collect them; once money has waited there 75 days, what is ready is paid to your bank without your asking.`,
-    );
+  it("what a host paid in her own name reads before she applies: one short line, and the rest folded, a line each", () => {
+    // (The founder, 29 December 2026: the one paragraph it was is "way to long".)
+    expect(signUpFeeNotesSaid(FEE_TERMS).JP).toEqual({
+      line: "At $20.00 per 15 minutes you get $18.48 with a card from Japan.",
+      label: "Fees and how I am paid",
+      more: [
+        "For hosts in Japan the fee is different. The customer's card is charged in your own name, through your own Stripe account, so Stripe's payment processing fee is Stripe's price in Japan.",
+        ...feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("JP")),
+        'On the customer\'s card statement your display name stands in short after "CONNECT*", for example "CONNECT* TOM T" (in Latin letters; "CALL" if your name has none).',
+        "Your earnings wait in your own Stripe account, in your own money, until you collect them; once money has waited there 75 days, what is ready is paid to your bank without your asking.",
+      ],
+    });
+    // The fold's name is the reader's: whoever asks hands it in.
+    expect(signUpFeeNotesSaid(FEE_TERMS, "en", "Gebühren").JP.label).toBe("Gebühren");
     // (A host in Germany with a US-dollar price: paid in her own name since plans/189, so changed when a call is paid.)
     expect(ownCurrencySaid(FEE_TERMS, "DE")).toBe("You'll be paid in your own currency, the euro. Stripe converts it at the rate on the day a call is paid.");
     expect(ownCurrencySaid(FEE_TERMS, "JP")).toBe("You'll be paid in your own currency, the Japanese yen. Stripe converts it at the rate on the day a call is paid.");
@@ -115,15 +125,16 @@ describe("the fee in a reader's language", () => {
       `Du bekommst $18.72 (93,6 %) von einem Anruf von 15 Minuten zu $20.00. Insgesamt 6,4 %: $0.40 (2 %) für ${APP_NAME}, $0.88 (2,9 % + 30 Cent) für Stripe. Du bekommst $18.42 mit einer Karte von außerhalb von Vereinigte Staaten: Stripe nimmt $1.18 (1,5 % mehr), zusammen 7,9 %.`,
     );
     expect(feeRuleLinesSaid(MADE_UP, feeWordsViewFor("AU"), "de")[2]).toBe("Plus 1,85 % für eine Karte von außerhalb von Australien.");
-    expect(signUpFeeNotesSaid(MADE_UP, "de").NZ.startsWith("In Neuseeland gilt eine andere Gebühr. ")).toBe(true);
-    expect(signUpFeeNotesSaid(MADE_UP, "de").NZ.endsWith(" Nach 75 Tagen wird ausgezahlt.")).toBe(true);
+    expect(signUpFeeNotesSaid(MADE_UP, "de").NZ.more[0]).toBe("In Neuseeland gilt eine andere Gebühr.");
+    expect(signUpFeeNotesSaid(MADE_UP, "de").NZ.more.at(-1)).toBe("Nach 75 Tagen wird ausgezahlt.");
+    expect(signUpFeeNotesSaid(MADE_UP, "de").NZ.line).toMatch(/^Mit einer Karte aus Neuseeland bekommst du /);
     // The name of a money comes from the server's own knowledge of them: nobody translates it.
     const money = (code: string) => new Intl.DisplayNames("de", { type: "currency" }).of(code);
     expect(ownCurrencySaid(MADE_UP, "DE", "de")).toBe(`Ausgezahlt wird in deiner Währung (${money("EUR")}), zum Kurs des Tages der Zahlung.`);
     expect(ownCurrencySaid(MADE_UP, "JP", "de")).toBe(`Ausgezahlt wird in deiner Währung (${money("JPY")}), zum Kurs des Tages der Zahlung.`);
     expect(money("JPY")).toMatch(/Yen/);
     expect(money("JPY")).not.toBe("the Japanese yen");
-    expect(signUpCountryNotesSaid(MADE_UP, true, "de").NZ.endsWith(` Ausgezahlt wird in deiner Währung (${money("NZD")}), zum Kurs des Tages der Zahlung.`)).toBe(true);
+    expect(signUpCountryNotesSaid(MADE_UP, true, "de").NZ.more.at(-1)).toBe(`Ausgezahlt wird in deiner Währung (${money("NZD")}), zum Kurs des Tages der Zahlung.`);
   });
 
   it("a sentence that still waits for its translation stays English through and through: number, country and money", () => {

@@ -9217,3 +9217,16 @@ which says in its first sentence that it is for every country other than the Uni
 12. **Stripe's own rules.** Charging "on behalf of" a host in each of these countries from a US platform, in her
     currency, worked for all 37 countries in Stripe's test mode on 28 December 2026. Stripe's written answer
     that it is allowed for real payments in each country is not in (plans/182, "What to ask Stripe").
+13. **What she reads about the fee before she applies is one line, with the rest folded** (the founder, 29
+    December 2026, looking at the paragraph that stood under the country: "this text, way to long … no human
+    should go through the torture to read through all that text", and "I don't understand why people need to
+    know all that information"). Under "Where are you based?" Marie now reads one line, "At €20.00 per 15
+    minutes you get €19.05 with a card from the European Economic Area.", and under it a closed fold "Fees and
+    how I am paid" that holds, a line each: that the card is charged in her own name, the fee (3.5% plus €0.25:
+    2% for hosting, 1.5% plus €0.25 for the payment company), the cards that cost more, the payout fee, her
+    short name on the customer's card statement, and that her earnings wait in her own Stripe account. The
+    worked example for each kind of card is no longer shown there. The same on the form where a host changes
+    her country, and in the phone apps. The Host Agreement she accepts with the same button states all of it
+    (section 21). Is one line plus a closed fold, with the agreement behind the button, enough notice of the
+    fee before she applies (the Platform-to-Business Regulation's plain and intelligible terms; consumer law
+    does not apply to her as a seller)?

@@ -49,6 +49,14 @@ export function percentText(partCents: number, wholeCents: number): string {
  * turning dollars into the host's own money. `feeWordsViewFor` in pay-way.ts gives it for a
  * country; without one the sentences are those of the 33 countries of plan 27.
  */
+/**
+ * What stands under a country once it is picked (the sign-up form, and where a host changes her country): ONE short
+ * line, and the rest behind a fold named `label`, a line each. Until 29 December 2026 all of it stood there as one
+ * paragraph (the founder: "this text, way to long … no human should go through the torture to read through all that
+ * text"). `more` is empty for a country that has nothing more to say, and no fold is drawn then.
+ */
+export type CountryNote = { line: string; label: string; more: string[] };
+
 export type FeeWordsView = {
   terms: FeeTerms;
   home: string;

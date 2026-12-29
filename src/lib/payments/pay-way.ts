@@ -21,8 +21,9 @@
 import { countryNameSaid } from "@/lib/home/country-names";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { GETTING_PAID_WORDS } from "@/lib/home/getting-paid-words";
 import { say } from "@/lib/home/say";
-import { CONNECT_PART_BPS, EXAMPLE_PRICE_PER_15_CENTS, examplePriceOf, feeCollectionSaid, feeExampleSaid, type FeeWordsView } from "./fee-parts";
+import { CONNECT_PART_BPS, EXAMPLE_PRICE_PER_15_CENTS, examplePriceOf, feeRuleLinesSaid, feeShortSaid, type CountryNote, type FeeWordsView } from "./fee-parts";
 import { FEE_TERMS, type FeeSentences } from "./fee-terms";
 import { DEFAULT_FEE_TERMS, splitCharge, type FeeTerms, type PriceCurrency } from "./pricing";
 
@@ -399,60 +400,53 @@ export function feeWordsViewFor(hostCountry: string, currency: PriceCurrency = "
 }
 
 /**
- * For the sign-up form (plans/78, part 6; the founder's point of 4 December 2026): what someone who picks one of
- * the six countries reads before she applies. Her fee is not the one of the example beside the price field, so
- * the form says so and works her own country's fee out for the same price, in cents, with a card from her country
- * and with each kind of card that costs more. And the two things that are different for her: her name is on the
- * customer's card statement, and her earnings wait in her own Stripe account. By country, as two capital letters.
+ * For the sign-up form (plans/78, part 6; the founder's point of 4 December 2026): what someone who picks a country
+ * whose hosts are paid in their own name reads before she applies. One short line, what she gets of a 15-minute call
+ * at the example price with a card from home; and behind the fold `label` the rest, a line each: that the card is
+ * charged in her own name, her fee, the cards that cost more, what a collection costs, her name on the customer's
+ * card statement, and her earnings waiting in her own Stripe account. By country, as two capital letters.
  *
- * Whole sentences, one after the other (the area "fee-terms", plans/171, piece 3h). `terms`: that area as handed
- * out for the reader. Her country's name stands inside a sentence, so it follows that sentence's language.
+ * Until 29 December 2026 all of this stood under the country as one paragraph, with the example worked out for each
+ * kind of card; the founder: "way to long". The worked example stays under the price field of a host's profile.
+ *
+ * Whole sentences of the area "fee-terms" (plans/171, piece 3h). `terms`: that area as handed out for the reader.
+ * Her country's name stands inside a sentence, so it follows that sentence's language. `currency`: the money the
+ * amounts are written in, US dollars when it is not said.
  */
-export function signUpFeeNotesSaid(terms: FeeSentences, language: Language = ENGLISH): Record<string, string> {
-  return Object.fromEntries(
-    HOST_WAY_COUNTRIES.map((code) => {
-      const inside = sentenceLanguage(terms.six.intro, FEE_TERMS.six.intro, language);
-      return [
-        code,
-        [
-          say(terms.six.intro, { country: inside === ENGLISH ? HOST_WAY[code].name : countryNameSaid(code, HOST_WAY[code].name, inside) }, language),
-          feeExampleSaid(terms, EXAMPLE_PRICE_PER_15_CENTS, { example: true, view: feeWordsViewFor(code) }, language),
-          terms.six.statement,
-          say(terms.six.wait, { days: OWN_ACCOUNT_SEND_AFTER_DAYS }, language),
-        ].join(" "),
-      ];
-    }),
-  );
+function countryFeeNote(terms: FeeSentences, code: string, currency: PriceCurrency | undefined, label: string, language: Language): CountryNote {
+  const inside = sentenceLanguage(terms.six.intro, FEE_TERMS.six.intro, language);
+  const view = feeWordsViewFor(code, currency);
+  return {
+    line: feeShortSaid(terms, currency ? examplePriceOf(currency) : EXAMPLE_PRICE_PER_15_CENTS, view, language),
+    label,
+    more: [
+      say(terms.six.intro, { country: inside === ENGLISH ? HOST_WAY[code].name : countryNameSaid(code, HOST_WAY[code].name, inside) }, language),
+      ...feeRuleLinesSaid(terms, view, language),
+      terms.six.statement,
+      say(terms.six.wait, { days: OWN_ACCOUNT_SEND_AFTER_DAYS }, language),
+    ],
+  };
+}
+
+/** The note of every country whose hosts are paid in their own name, for a price in US dollars. `label`: the fold's name, "Fees and how I am paid" (the area "payouts"). */
+export function signUpFeeNotesSaid(terms: FeeSentences, language: Language = ENGLISH, label: string = GETTING_PAID_WORDS.feesFold): Record<string, CountryNote> {
+  return Object.fromEntries(HOST_WAY_COUNTRIES.map((code) => [code, countryFeeNote(terms, code, undefined, label, language)]));
 }
 
 /** The same in English, to the letter as before: for the tests and the check scripts. */
-export const signUpFeeNotes = (): Record<string, string> => signUpFeeNotesSaid(FEE_TERMS, ENGLISH);
+export const signUpFeeNotes = (): Record<string, CountryNote> => signUpFeeNotesSaid(FEE_TERMS, ENGLISH);
 
 /**
- * The same note for someone who chose her own money for her price (plans/182, part 4), by country: her fee worked
- * out in that money, with no exchange in it, and what a collection costs her, which is not the 25 cents of a US
+ * The same note for someone whose price is in her country's own money (plans/182, part 4; plans/189), by country:
+ * her fee in that money, with no exchange in it, and what a collection costs her, which is not the 25 cents of a US
  * dollar host (the founder, 27 December 2026: she is told ahead of time). Only countries with a money of their own
  * on the fee list are in it.
  */
-export function signUpOwnMoneyNotesSaid(terms: FeeSentences, language: Language = ENGLISH): Record<string, string> {
+export function signUpOwnMoneyNotesSaid(terms: FeeSentences, language: Language = ENGLISH, label: string = GETTING_PAID_WORDS.feesFold): Record<string, CountryNote> {
   return Object.fromEntries(
     HOST_WAY_COUNTRIES.flatMap((code) => {
       const own = ownCurrencyOf(code);
-      if (!own) return [];
-      const inside = sentenceLanguage(terms.six.intro, FEE_TERMS.six.intro, language);
-      const view = feeWordsViewFor(code, own);
-      return [
-        [
-          code,
-          [
-            say(terms.six.intro, { country: inside === ENGLISH ? HOST_WAY[code].name : countryNameSaid(code, HOST_WAY[code].name, inside) }, language),
-            feeExampleSaid(terms, examplePriceOf(own), { example: true, view }, language),
-            feeCollectionSaid(terms, view, language),
-            terms.six.statement,
-            say(terms.six.wait, { days: OWN_ACCOUNT_SEND_AFTER_DAYS }, language),
-          ].join(" "),
-        ],
-      ];
+      return own ? [[code, countryFeeNote(terms, code, own, label, language)]] : [];
     }),
   );
 }

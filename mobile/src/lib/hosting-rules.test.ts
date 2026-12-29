@@ -336,8 +336,18 @@ describe("the form", () => {
     expect(priceSignOf(withMoney({ signs }), null)).toBe("$");
     expect(priceSignOf(withMoney({ signs }), "constructor")).toBe("");
     expect(priceSignOf(withMoney(), "usd")).toBe("");
-    expect(countryNoteOf(withMoney(), "AU", "aud")).toBe("In Australian dollars the fee is…");
-    expect(countryNoteOf(withMoney(), "AU", "usd")).toBe("Stripe converts it.");
+    // (An older server sends the lines alone: there is nothing to fold.)
+    expect(countryNoteOf(withMoney(), "AU", "aud")).toEqual({ line: "In Australian dollars the fee is…", more: null });
+    expect(countryNoteOf(withMoney(), "AU", "usd")).toEqual({ line: "Stripe converts it.", more: null });
+    // One short line, and the rest behind a fold (the founder, 29 December 2026: the note was "way to long"): the
+    // fold of her own money's note with that note, the usual one with the usual note; a fold with no lines is none.
+    const fold = { label: "Fees and how I am paid", lines: ["The fee is 3.65% plus 30 cents.", "A payout fee is taken."] };
+    const folded = withMoney({ countryMore: { AU: fold } });
+    expect(isHosting(folded)).toBe(true);
+    expect(countryNoteOf(folded, "AU", "aud")).toEqual({ line: "In Australian dollars the fee is…", more: fold });
+    expect(countryNoteOf(folded, "AU", "usd")).toEqual({ line: "Stripe converts it.", more: null });
+    expect(countryNoteOf(withMoney({ countryMore: { AU: { label: "Fees", lines: [] } } }), "AU", "aud")?.more).toBeNull();
+    expect(isHosting(withMoney({ countryMore: { AU: { label: "Fees", lines: "one" } } as never }))).toBe(false);
     expect(countryNoteOf(withMoney(), "US", null)).toBeNull();
     expect(countryNoteOf(withMoney(), "", "aud")).toBeNull();
     // What is sent: the money the field showed, with the price.

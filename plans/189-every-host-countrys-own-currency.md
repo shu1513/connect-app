@@ -236,6 +236,13 @@ Branch `feat/every-countrys-currency` (from main after pull request 763). **Buil
   phone apps clear a typed price when she picks another country; and a share after a refund is worked out with
   exact whole numbers however large (`mulDivRound`).
 
+- **The note under the country is one line (29 December 2026).** The founder, with a picture of the paragraph under
+  "Belgium": "this text, way to long … no human should go through the torture to read through all that text".
+  Now one line, "At €20.00 per 15 minutes you get €19.05 with a card from the European Economic Area.", and a
+  closed fold "Fees and how I am paid" with the rest, a line each. Website (sign-up form and the two country
+  forms) and phone apps. The builder's choice: the fold stays, so that the fee can still be read before she
+  applies; the founder was told he can have it taken out (the Host Agreement states the fees).
+
 ## What is not built, and why (kept up to date)
 
 - **The forint (Hungary).** Built first, then taken out again after the review. The forint is counted in

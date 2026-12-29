@@ -14,7 +14,7 @@ import { db, schema } from "@/db";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, type Shown } from "@/legal/accept";
 import { agreementsToAccept } from "@/legal/versions";
 import { hasHours } from "@/lib/booking/calendar";
-import { EXAMPLE_PRICE_PER_15_CENTS, examplePriceOf } from "@/lib/payments/fee-parts";
+import { EXAMPLE_PRICE_PER_15_CENTS, examplePriceOf, type CountryNote } from "@/lib/payments/fee-parts";
 import { feeSaidIn } from "@/lib/payments/fee-said";
 import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { countrySaidIn } from "@/lib/profiles/country-said";
@@ -60,7 +60,7 @@ import { shownFrom } from "./shown";
 import { callsPauseFor } from "./calls-pause";
 import { holdBoxFor } from "./hold";
 import { videoSlidesFor } from "./posts";
-import type { AppHosting, AppHostingAccounts, AppHostingIntro, AppHostingPhoto, AppHostingStep, AppHostVideosSlide, AppVideosSlide } from "./types";
+import type { AppCountryFold, AppHosting, AppHostingAccounts, AppHostingIntro, AppHostingPhoto, AppHostingStep, AppHostVideosSlide, AppVideosSlide } from "./types";
 import { canShowVideos, saidYes } from "@/lib/customer-videos/shown";
 import { introVideoForHosting, introVideoOpen } from "@/lib/intro/intro";
 import { INTRO } from "@/lib/intro/rules";
@@ -75,6 +75,18 @@ type SocialAccount = typeof schema.socialAccounts.$inferSelect;
 const WHERE: Record<string, AppHostingStep["where"]> = { profile: "profile", identity: "identity", account: "accounts", approval: null, payouts: "payouts", calendar: "calendar" };
 /** The screen each thing that step 1 still lacks is done on (plans/176, part 1). */
 const MISSING_SCREEN = { profile: "profile", account: "accounts", calendar: "calendar" } as const;
+
+/**
+ * A country's notes as the apps get them: the short lines under one name, as they always were (an app from before
+ * 29 December 2026 draws the line alone), and under another name what each keeps folded, for the countries that
+ * have something more to say.
+ */
+function countryNotesFor<Line extends string, More extends string>(notes: Record<string, CountryNote>, line: Line, more: More) {
+  return {
+    [line]: Object.fromEntries(Object.entries(notes).map(([country, note]) => [country, note.line])),
+    [more]: Object.fromEntries(Object.entries(notes).flatMap(([country, note]) => (note.more.length > 0 ? [[country, { label: note.label, lines: note.more }]] : []))),
+  } as Record<Line, Record<string, string>> & Record<More, Record<string, AppCountryFold>>;
+}
 
 export async function hostingFor(
   person: { id: string; name: string; paused: boolean; timeZone?: string | null },
@@ -228,9 +240,9 @@ export async function hostingFor(
           countryChange:
             countryWay.is === "at_once"
               ? // (One sentence opens the form and is its button: the apps tell a change at once from a move by that. Two whole sentences, one after the other, where the website has two paragraphs.)
-                { open: countrySaid.said.change, hint: sixOpen && !countryWay.anyWay ? `${countrySaid.changeHint} ${countrySaid.payoutsFirst}` : countrySaid.changeHint, choose: mine.said.countryChoose, button: countrySaid.said.change, sure: countrySaid.terms.changeSure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)), notes: moveCountryNotes(fees.countryNotes(sixOpen && countryWay.anyWay), fees.countryNotesOwnMoney(), profile.priceCurrency), named: namedInQuestion(hostCountries(sixOpen && countryWay.anyWay)), ...movePrice }
+                { open: countrySaid.said.change, hint: sixOpen && !countryWay.anyWay ? `${countrySaid.changeHint} ${countrySaid.payoutsFirst}` : countrySaid.changeHint, choose: mine.said.countryChoose, button: countrySaid.said.change, sure: countrySaid.terms.changeSure, countries: toChoices(hostCountries(sixOpen && countryWay.anyWay).filter((country) => country.code !== profile.country)), ...countryNotesFor(moveCountryNotes(fees.countryNotes(sixOpen && countryWay.anyWay), fees.countryNotesOwnMoney(), profile.priceCurrency), "notes", "more"), named: namedInQuestion(hostCountries(sixOpen && countryWay.anyWay)), ...movePrice }
               : countryWay.is === "move"
-                ? { open: countrySaid.said.moveOpen, hint: countrySaid.terms.moveHint, choose: mine.said.countryChoose, button: countrySaid.said.moveButton, sure: countrySaid.terms.moveSure, countries: toChoices(moveCountries(profile.country, sixOpen)), notes: moveCountryNotes(fees.countryNotes(sixOpen), fees.countryNotesOwnMoney(), profile.priceCurrency), named: namedInQuestion(moveCountries(profile.country, sixOpen)), ...movePrice }
+                ? { open: countrySaid.said.moveOpen, hint: countrySaid.terms.moveHint, choose: mine.said.countryChoose, button: countrySaid.said.moveButton, sure: countrySaid.terms.moveSure, countries: toChoices(moveCountries(profile.country, sixOpen)), ...countryNotesFor(moveCountryNotes(fees.countryNotes(sixOpen), fees.countryNotesOwnMoney(), profile.priceCurrency), "notes", "more"), named: namedInQuestion(moveCountries(profile.country, sixOpen)), ...movePrice }
                 : null,
           // (Refused: the one reason there is, profiles/move.ts: she owes money back, or a bank dispute is open.)
           countryFixed: countryWay.is === "moving" ? countrySaid.underWay(profile.country, countryWay.toCountry) : countryWay.is === "refused" ? countrySaid.refusals.owes : countrySaid.said.fixed,
@@ -264,7 +276,7 @@ export async function hostingFor(
       about: { max: ABOUT_MAX },
       countries: countryChoicesIn(hostCountries(sixOpen), language).map((country) => ({ value: country.code, label: country.name })),
       // Shown as soon as a country is picked, before she applies: the fee of the six (plans/78, part 6), and for every country abroad its currency.
-      countryFees: fees.countryNotes(sixOpen),
+      ...countryNotesFor(fees.countryNotes(sixOpen), "countryFees", "countryMore"),
       countryHint: mine.said.countryHint,
       countryStart: guessed,
       countryStartNote: mine.said.countryGuessed,
@@ -275,7 +287,7 @@ export async function hostingFor(
         // The money of her price (plans/182, part 4). `own`: for someone who applies, the money by the country she
         // picks. `choices` and `byCountry` stay, empty: no bar is drawn any more (the founder, 28 December 2026),
         // and a test copy of the app from before that asks for both.
-        money: { currency: priceField?.currency ?? "usd", choices: [], byCountry: {}, own: freshField?.byCountry ?? {}, labels: mine.priceLabels, countryFees: fees.countryNotesOwnMoney(), signs: Object.fromEntries(PRICE_CURRENCIES.map((one) => [one, moneyMark(one)])) },
+        money: { currency: priceField?.currency ?? "usd", choices: [], byCountry: {}, own: freshField?.byCountry ?? {}, labels: mine.priceLabels, ...countryNotesFor(fees.countryNotesOwnMoney(), "countryFees", "countryMore"), signs: Object.fromEntries(PRICE_CURRENCIES.map((one) => [one, moneyMark(one)])) },
         label: priceField ? mine.priceLabelIn(priceField.currency) : mine.priceLabel,
         // A new form starts at $20, or about as much in a round number of the money of the country it starts with
         // (200 kronor, 500 koruna: plans/189); a host from before free calls were taken away is shown the lowest price.

@@ -5,6 +5,7 @@ import { type FormEvent, type ReactNode, useEffect, useId, useLayoutEffect, useR
 import { useFormStatus } from "react-dom";
 import { CountryField } from "@/app/host/country-field";
 import { PriceField } from "@/components/price-field";
+import type { CountryNote } from "@/lib/payments/fee-parts";
 import { warm } from "@/components/warm-ui";
 import { addressStand, checkFirstPart, createFromStart, saveFromStart } from "./actions";
 
@@ -125,10 +126,10 @@ export function ProfileScreens(props: {
    * The money of her price (plans/182, part 4): the money by the country she picks (a country that is not in it
    * is US dollars), the label and the limits by money, and under her country the fee note of her own money.
    */
-  money: { byCountry: Record<string, string>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }>; countryFees: Record<string, string> };
+  money: { byCountry: Record<string, string>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }>; countryFees: Record<string, CountryNote> };
   languageList: readonly { code: string; name: string }[];
   countries: readonly { code: string; name: string }[];
-  countryFees: Record<string, string>;
+  countryFees: Record<string, CountryNote>;
   children?: ReactNode;
 }) {
   const key = `start-profile:${props.owner}`;
