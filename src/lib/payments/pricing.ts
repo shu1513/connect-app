@@ -93,7 +93,7 @@ export const PAYOUT_FEE_CENTS = 25;
  * dollars, and Australian dollars for the first country of that plan. Until the parts of the plan that let a
  * host choose are built, every price is in US dollars, and whoever names no money here gets US dollars.
  */
-export const PRICE_CURRENCIES = ["usd", "aud"] as const;
+export const PRICE_CURRENCIES = ["usd", "aud", "eur", "gbp", "cad", "chf", "czk", "dkk", "huf", "nok", "pln", "ron", "sek", "hkd", "nzd", "sgd"] as const;
 export type PriceCurrency = (typeof PRICE_CURRENCIES)[number];
 
 /** Whether these letters name a money a price can be in. */
@@ -160,6 +160,27 @@ const US_DOLLAR_LIMITS: PriceLimits = {
 const LIMITS: Readonly<Record<PriceCurrency, PriceLimits>> = Object.freeze({
   usd: Object.freeze(US_DOLLAR_LIMITS),
   aud: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25, payoutFeeBps: 25 }),
+  // The other host countries' moneys (plans/188-every-host-countrys-own-currency.md, 28 December 2026). The smallest
+  // charge is Stripe's (docs.stripe.com/currencies, read that day); the payout fee is Stripe's "0.25% + … per payout
+  // sent" on its Connect price page of the country (read that day); the lowest and highest price are round numbers
+  // of each money near the US dollar ones (the builder's, for the founder to change). Each in hundredths, the
+  // smallest unit Stripe counts these in. (The yen, counted whole, is not here yet: the plan, "What is not built".)
+  eur: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 10, payoutFeeBps: 25 }),
+  gbp: Object.freeze({ minChargeCents: 30, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 10, payoutFeeBps: 25 }),
+  cad: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25, payoutFeeBps: 25 }),
+  chf: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 55, payoutFeeBps: 25 }),
+  czk: Object.freeze({ minChargeCents: 1_500, minPricePer15Cents: 2_500, maxPricePer15Cents: 2_500_000, highestTopPricePer15Cents: 6_000_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 800, payoutFeeBps: 25 }),
+  dkk: Object.freeze({ minChargeCents: 250, minPricePer15Cents: 1_000, maxPricePer15Cents: 1_000_000, highestTopPricePer15Cents: 2_500_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 500, payoutFeeBps: 25 }),
+  // The forint is counted in hundredths, and a call at the highest price is more than eight digits of them: nine,
+  // the fewest any card allows (American Express; the same page).
+  huf: Object.freeze({ minChargeCents: 17_500, minPricePer15Cents: 40_000, maxPricePer15Cents: 40_000_000, highestTopPricePer15Cents: 100_000_000, stripeMaxChargeCents: 999_999_999, payoutFeeCents: 10_000, payoutFeeBps: 25 }),
+  nok: Object.freeze({ minChargeCents: 300, minPricePer15Cents: 1_000, maxPricePer15Cents: 1_000_000, highestTopPricePer15Cents: 2_500_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 500, payoutFeeBps: 25 }),
+  pln: Object.freeze({ minChargeCents: 200, minPricePer15Cents: 500, maxPricePer15Cents: 500_000, highestTopPricePer15Cents: 1_250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 135, payoutFeeBps: 25 }),
+  ron: Object.freeze({ minChargeCents: 200, minPricePer15Cents: 500, maxPricePer15Cents: 500_000, highestTopPricePer15Cents: 1_250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 150, payoutFeeBps: 25 }),
+  sek: Object.freeze({ minChargeCents: 300, minPricePer15Cents: 1_000, maxPricePer15Cents: 1_000_000, highestTopPricePer15Cents: 2_500_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 500, payoutFeeBps: 25 }),
+  hkd: Object.freeze({ minChargeCents: 400, minPricePer15Cents: 1_000, maxPricePer15Cents: 1_000_000, highestTopPricePer15Cents: 2_500_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 500, payoutFeeBps: 25 }),
+  nzd: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 25, payoutFeeBps: 25 }),
+  sgd: Object.freeze({ minChargeCents: 50, minPricePer15Cents: 100, maxPricePer15Cents: 100_000, highestTopPricePer15Cents: 250_000, stripeMaxChargeCents: 99_999_999, payoutFeeCents: 50, payoutFeeBps: 25 }),
 });
 
 /** The limits of a price in this money. In US dollars they are the constants above, which most of the code still reads by name. */
