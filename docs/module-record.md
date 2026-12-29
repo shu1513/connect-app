@@ -27203,6 +27203,9 @@ part 4 of plans/182-a-hosts-own-currency.md and the switch of its part 14.
   a test copy of the app from before asks for both.
 - **The founder's settings page**: "A host's own currency is" off / on for everyone. "On for the hosts named
   below" and the list of handles are gone; a "named" still stored reads as "off".
+- **A typed number does not change its currency**: when another country brings another currency while she
+  applies, the price field empties and she types her price again (website: the field is drawn anew; apps:
+  `priceInMoney`).
 - **The builder's own choices**: a form that names no currency, or US dollars, is saved in US dollars also for
   Australia with the switch on (she saw "$"); a host who applied in US dollars before the switch was on stays in
   US dollars (there is none); the column `own_currency_hosts` stays, unread.
@@ -27214,4 +27217,16 @@ part 4 of plans/182-a-hosts-own-currency.md and the switch of its part 14.
   private check database with the website running; the real "My price" screen in a hidden Chrome at a
   computer's and a phone's width, with the switch on in that database: Australia gives "in Australian dollars
   (at least A$1)" and "A$", the United States "in US dollars (at least $1)" and "$", and there is no bar.
+  The iPhone app in the simulator, same database: "My host profile" of someone who applies starts "in US
+  dollars", and with "Australia" picked reads "in Australian dollars (at least A$1)" with "A$" in the field,
+  no bar. Not looked at: the Android phone.
+- **Astra's check** (GPT-6.3 Astra, effort medium), five points. Taken: a number typed under one currency stayed
+  when another country brought another currency ("100" in US dollars became A$100), also for a kept draft after
+  the switch changed: the field empties now. Taken: the check script proves that a stored "named" reads as
+  "off", and that an application from Australia with no currency or with US dollars named is saved in US
+  dollars; the rough figure's test no longer speaks of "named". Not taken: an app from before plan 182 names no
+  currency when it saves a price, so a save that was on its way while a change of country wrote her a new price
+  in another currency could write the old number; that was so before this change, and only test copies of such
+  an app exist. Not taken: the check script puts a stored "named" back as "off" in a check database, which
+  reads the same.
 - For the lawyer: docs/for-the-lawyer.md, section 137.

@@ -98,6 +98,7 @@ async function main() {
       check("a save that names the money his price is in, or none, goes through", (await said(() => save(ned, 4000, "usd"))) === null && (await said(() => save(ned, 4000))) === null);
       // "named" is what the switch could be set to before 28 December 2026: it opens nothing for a price.
       await setSwitches({ ownCurrency: "named", ownCurrencyHosts: [ned] });
+      check("a switch still stored as \"named\" reads as \"off\"", (await db.select({ stored: schema.siteSwitches.ownCurrency }).from(schema.siteSwitches))[0]?.stored === "named" && (await switches()).ownCurrency === "off");
       check("a switch still on \"named\" opens nothing: no money for someone who applies, and Ned stays in US dollars", Object.keys(await newHostCurrencies([{ code: "AU" }])).length === 0 && (await said(() => save(ned, 4000, "aud"))) === cannot && (await profileOf(ned)).priceCurrency === "usd");
 
       console.log("\n4. Open for everyone: someone who applies gets the money of her country, by itself (part 4)");
@@ -118,6 +119,11 @@ async function main() {
       check("Tom's too, at A$45.00, and his price field is the Australian dollar one", (await profileOf(tom)).priceCurrency === "aud" && (await profileOf(tom)).pricePer15Cents === 4500 && priceFieldOf(await profileOf(tom)).currency === "aud" && Object.keys(priceFieldOf(await profileOf(tom)).limits).join(",") === "aud");
       await apply(ben, "US");
       check("Ben's, from a form that names no money (an app from before the plan), in US dollars", (await profileOf(ben)).priceCurrency === "usd");
+      const olda = await person("olda");
+      const usda = await person("usda");
+      await apply(olda, "AU");
+      await apply(usda, "AU", "usd");
+      check("from Australia with no money named (an app from before the plan), or with US dollars named (a page open since before the switch): US dollars, the money she saw", (await profileOf(olda)).priceCurrency === "usd" && (await profileOf(usda)).priceCurrency === "usd");
       check("Ned, who applied while the switch was closed, stays in US dollars: there is no way to change the money of a price", (await said(() => save(ned, 4000, "aud"))) === cannot && (await profileOf(ned)).priceCurrency === "usd" && priceFieldOf(await profileOf(ned)).currency === "usd");
 
       console.log("\n5. The money of Tom's price stays, and his price is his to change (part 4)");

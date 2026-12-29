@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, countryStartOf, guidedAfter, guidedEnd, priceKeptOf, moneyStartOf, priceLabelOf, priceSignOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
+import { applyBody, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, countryStartOf, guidedAfter, guidedEnd, priceInMoney, priceKeptOf, moneyStartOf, priceLabelOf, priceSignOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -347,6 +347,11 @@ describe("the form", () => {
     const moved = withMoney({ currency: "usd", own: {} }, { profile });
     expect(priceKeptOf(hers, moved, "40")).toBe(moved.form.price.start);
     expect(moneyStartOf(moved, "")).toBe("usd");
+    // Someone who applies and picks another country: her number stays under the same money, and goes under another.
+    expect(priceInMoney("40", "usd", "usd")).toBe("40");
+    expect(priceInMoney("40", "usd", "aud")).toBe("");
+    expect(priceInMoney("40", "aud", "usd")).toBe("");
+    expect(priceInMoney("40", null, null)).toBe("40");
     // A server from before plan 182: the one label, nothing sent.
     expect(moneyStartOf(hosting(), "AU")).toBeNull();
     expect(startOf(hosting()).priceCurrency).toBeNull();

@@ -188,6 +188,14 @@ export function priceKeptOf(before: AppHosting | null, fresh: AppHosting, typed:
   return before !== null && money(before) !== money(fresh) ? fresh.form.price.start : typed;
 }
 
+/**
+ * The price of someone who applies, when the money of the field may have changed (another country picked, or the
+ * answer read anew after the founder's switch changed): what she typed while the money is the same, and nothing
+ * under another money. A number belongs to the money she typed it in (plans/182, rule 2: US$40 never silently
+ * becomes A$40), so she types her price again.
+ */
+export const priceInMoney = (typed: ProfileForm["price"], was: string | null, now: string | null): ProfileForm["price"] => (was === now ? typed : "");
+
 /** The price field's label in the money the field is in; the server's one label where it names no money. */
 export const priceLabelOf = (hosting: AppHosting, priceCurrency: string | null): string => (priceCurrency && hosting.form.price.money?.labels[priceCurrency]) || hosting.form.price.label;
 

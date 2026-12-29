@@ -356,6 +356,11 @@ anywhere" then": "we don't have any real hosts", "the app is still in developmen
   apps are sent `form.price.money.own` (the currency by country); `choices` and `byCountry` stay, empty, because
   a test copy of the app from before asks for both. `mobile/src/lib/hosting-rules.ts`: `moneyStartOf`;
   `moneyChoicesOf`, `moneyKeptOf` and `notesFitMoney` are gone.
+- *A typed number does not change its currency* (Astra's check; rule 2). Someone who applies types "100" under
+  "in US dollars" and then picks Australia: the price field is drawn anew and empty, under "in Australian
+  dollars", and she types her price again. Back on a country with the first currency, the field shows the price
+  the form started with. The same in the apps (`priceInMoney`), and for a number a tab or the app kept under
+  another currency than its country has now.
 - *The builder's own choices, not the founder's words.* (a) A form that names no currency, or US dollars, is
   saved in US dollars also for Australia with the switch on: that is an app from before the plan, or a page that
   was open while he switched it on, and she saw "$" when she typed. (b) A host who applied in US dollars while

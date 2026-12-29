@@ -150,7 +150,13 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
   // The money of her price follows the country she picks, by itself: she is never asked for one (the founder, 28
   // December 2026). A host there is keeps the money her price is in.
   const moneyOf = (code: string) => (Object.hasOwn(money.byCountry, code) ? money.byCountry[code] : "usd");
-  const [currency, setCurrency] = useState(made ? start.priceCurrency : moneyOf(start.country));
+  const firstMoney = made ? start.priceCurrency : moneyOf(start.country);
+  const [currency, setCurrency] = useState(firstMoney);
+  // A number belongs to the money she typed it in (plans/182, rule 2: US$40 never silently becomes A$40). When
+  // another country brings another money, the field is drawn anew and empty, and she types her price in it. The
+  // same for a number this tab kept under another money than its country has now (the founder's switch changed
+  // in between).
+  const priceShown = currency === firstMoney && start.priceCurrency === firstMoney ? start.price : "";
   // (What the tab keeps reads the money from here, not from the form: the form's own change is told to `keep`
   // before the field is drawn anew for another country.)
   const moneyNow = useRef(currency);
@@ -368,7 +374,7 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
 
       <div ref={second} className="space-y-4" style={hide("price")}>
         {!scripted && <h2 className={warm.title}>{said.priceTitle}</h2>}
-        <PriceField labels={money.labels} currency={currency} price={start.price} limits={money.limits} />
+        <PriceField labels={money.labels} currency={currency} price={priceShown} limits={money.limits} />
         {/* Her country is asked once: afterwards it is changed on the Hosting page (plans/83). */}
         {!made && (
           <label className="block text-sm">
