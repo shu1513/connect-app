@@ -11,7 +11,7 @@ import { sentenceLanguage } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { PICTURE, PROJECT } from "./rules";
-import { PROJECT_TERMS, type ProjectTerms } from "./terms";
+import { type ProjectTerms } from "./terms";
 import { PROJECT_WORDS, type ProjectDiaryWords, type ProjectWords } from "./words";
 
 /**
@@ -85,6 +85,7 @@ export function wrongLine(canReport: boolean, supportEmail: string, said: Projec
  * the language it is asked for (`six` of src/lib/profiles/country-lines.ts): the language of this sentence, so
  * that it is never half one language and half another.
  */
-export function moveNoteSaid(terms: ProjectTerms, six: (inside: Language) => string, language: Language): string {
-  return say(terms.moveNote, { countries: six(sentenceLanguage(terms.moveNote, PROJECT_TERMS.moveNote, language)) }, language);
+export function moveNoteSaid(terms: ProjectTerms): string {
+  // (Until plans/188 the sentence named the six countries, `moveNote`; now projects stop for every country abroad.)
+  return terms.moveNoteAbroad;
 }

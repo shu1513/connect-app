@@ -33,6 +33,12 @@ export const FEE_TERMS = {
       "The fee is {percent}% plus {cents, plural, one {# cent} other {# cents}} per paid call: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}% plus {cents, plural, one {# cent} other {# cents}}.",
     fixedAnyCard:
       "The fee is {percent}% plus {cents, plural, one {# cent} other {# cents}} per paid call, whatever card the customer pays with: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}% plus {cents, plural, one {# cent} other {# cents}}.",
+    /**
+     * The same where the fixed amount is not counted in cents (plans/188: pence, kronor, forints …): `{amount}` is it
+     * as written, "€0.25", "SEK 1.80".
+     */
+    fixedAmount:
+      "The fee is {percent}% plus {amount} per paid call: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}% plus {amount}.",
     plain: "The fee is {percent}% per paid call: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}%.",
     plainAnyCard:
       "The fee is {percent}% per paid call, whatever card the customer pays with: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}%.",
@@ -42,12 +48,16 @@ export const FEE_TERMS = {
     cardOutside: "A card from outside {home} costs another {more}%.",
     /** Gibraltar: two kinds of card cost more. */
     cardsNearAndElsewhere: "A card from the European Economic Area costs another {near}%, and a card from anywhere else outside {home} another {far}%.",
+    /** A host in the European Economic Area (plans/188): every card of the Area is a card from home, and a UK card costs less than a card from elsewhere. */
+    cardsUkAndElsewhere: "A card from the United Kingdom costs another {near}%, and a card from anywhere else outside {home} another {far}%.",
     // The founder's sentence of 28 December 2026. It names the "payout fee", as her earnings box does just below this list, and says what it is
     // for. It does not say that Stripe charges 25 cents for each collection: Stripe charges for each payment to her bank ("0.25% + 25¢ per
     // payout sent"), a host in the United States is paid by Stripe once a business day however often she collects, and the app pays the 0.25%.
     collection: "In addition, a {cents}¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.",
     /** Where Stripe's charge for a payment to a bank grows with the amount (plans/182, decision 9): `{percent}` of what is collected, and the fixed amount. */
     collectionWithPercent: "In addition, a payout fee of {percent}% plus {cents}¢ is taken each time you collect to cover Stripe's charges to send money to your bank.",
+    /** The same in a money whose fixed amount is not counted in cents (plans/188): `{amount}` is "€0.10", "SEK 5.00". */
+    collectionAmount: "In addition, a payout fee of {percent}% plus {amount} is taken each time you collect to cover Stripe's charges to send money to your bank.",
   },
 
   /**
@@ -62,9 +72,13 @@ export const FEE_TERMS = {
     forExampleHomeCard: "For example, of a 15-minute call at {price}, paid with a card from {home}, you get {share} ({percent}%).",
     partsFixed:
       "{app}'s fee for hosting is {hostingFee} ({hosting}%), and the payment company, Stripe, has a payment processing fee of {stripeFee} ({stripe}% plus {cents, plural, one {# cent} other {# cents}}): {total}% in total.",
+    /** The same with the fixed amount as written (plans/188): "(1.5% plus €0.25)". */
+    partsFixedAmount: "{app}'s fee for hosting is {hostingFee} ({hosting}%), and the payment company, Stripe, has a payment processing fee of {stripeFee} ({stripe}% plus {amount}): {total}% in total.",
     partsPlain: "{app}'s fee for hosting is {hostingFee} ({hosting}%), and the payment company, Stripe, has a payment processing fee of {stripeFee} ({stripe}%): {total}% in total.",
     cardOutside: "With a card from outside {home}, Stripe's fee is {stripeFee} (another {more}% of the payment), so {total}% in total, and you get {share}.",
     cardNear: "With a card from the European Economic Area, Stripe's fee is {stripeFee} (another {more}% of the payment), so {total}% in total, and you get {share}.",
+    /** For a host in the European Economic Area (plans/188), whose "near" card is a UK card. */
+    cardNearUk: "With a card from the United Kingdom, Stripe's fee is {stripeFee} (another {more}% of the payment), so {total}% in total, and you get {share}.",
     cardElsewhere: "With a card from anywhere else, Stripe's fee is {stripeFee} (another {more}% of the payment), so {total}% in total, and you get {share}.",
   },
 

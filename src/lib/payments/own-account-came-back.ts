@@ -33,6 +33,7 @@ import { emailOnlyText } from "./payout-email-in";
 import { payoutEmailSaid } from "./payout-email-said";
 import { stripe } from "./stripe";
 import { receiverLanguages } from "@/lib/receiver-language";
+import { bankAmountOf } from "./pricing";
 
 const collections = schema.collections;
 
@@ -139,7 +140,7 @@ async function lookAtOne(collectionId: string, now: Date, inTime: () => Promise<
     if ((await unansweredCollectionsOf(db, collection.hostId)).length > 0) return;
     const gone = await goneOfReturned({ hostId: collection.hostId, account, currency: collection.ownCurrency, returned: collection.ownAmount });
     if (gone === null) return;
-    const amount = collection.ownAmount - gone;
+    const amount = bankAmountOf(collection.ownAmount - gone, collection.ownCurrency);
     await inTime();
     if (amount <= 0) {
       // Nothing of it is left: all of it covered money that had been taken back. Nothing goes to the bank.

@@ -22,7 +22,7 @@ import { countryNameSaid } from "@/lib/home/country-names";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
-import { CONNECT_PART_BPS, EXAMPLE_PRICE_PER_15_CENTS, feeCollectionSaid, feeExampleSaid, type FeeWordsView } from "./fee-parts";
+import { CONNECT_PART_BPS, EXAMPLE_PRICE_PER_15_CENTS, examplePriceOf, feeCollectionSaid, feeExampleSaid, type FeeWordsView } from "./fee-parts";
 import { FEE_TERMS, type FeeSentences } from "./fee-terms";
 import { DEFAULT_FEE_TERMS, splitCharge, type FeeTerms, type PriceCurrency } from "./pricing";
 
@@ -287,6 +287,19 @@ export function paymentTermsFor(hostCountry: string, currency: PriceCurrency = "
 }
 
 /**
+ * Whether the account of a host in this country takes her share of a payment that was made Connect's way (Connect
+ * charged the card and sends her share). Every country but the six of plans/78, which were never paid that way.
+ *
+ * Why this is not `payWayOf` (plans/188): until 28 December 2026 a host in the United Kingdom or in Europe was paid
+ * Connect's way, and a share earned then (only test hosts have one: there was no real host yet) must still find
+ * an account. Hers took such shares all along. Only an account in one of the six cannot take one.
+ */
+const NEVER_CONNECT_WAY = new Set(["AU", "GI", "HK", "JP", "NZ", "SG"]);
+export function takesConnectWayShares(country: string | null): boolean {
+  return country === null || !NEVER_CONNECT_WAY.has(country);
+}
+
+/**
  * What is written on a payment about its way (plan 83, part 3, piece 3a): the host's country, and the Stripe
  * account of hers the payment is made into, for a payment made in the host's name; nothing for Connect's way.
  * A payment keeps the account it was made for, also after the host has moved to another country.
@@ -360,8 +373,10 @@ export function feeWordsViewFor(hostCountry: string, currency: PriceCurrency = "
   const written = paymentTermsFor(hostCountry, currency);
   return {
     terms: { percentBps: written.feePercentBps, fixedCents: written.feeFixedCents, foreignCardBps: written.feeForeignCardBps },
-    home: HOST_WAY[hostCountry].name,
+    // Whose cards are "from home": her country's, or for a host in the European Economic Area the whole Area's (`cardFrom`).
+    home: homeCardsName(hostCountry),
     homeCode: hostCountry,
+    homeIsArea: EEA.has(hostCountry),
     nearCardBps: written.feeNearCardBps,
     // In her own money nothing is exchanged, so the sentence about the exchange is not said, and every amount is in that money.
     exchangeIncluded: currency === "usd",
@@ -417,7 +432,7 @@ export function signUpOwnMoneyNotesSaid(terms: FeeSentences, language: Language 
           code,
           [
             say(terms.six.intro, { country: inside === ENGLISH ? HOST_WAY[code].name : countryNameSaid(code, HOST_WAY[code].name, inside) }, language),
-            feeExampleSaid(terms, EXAMPLE_PRICE_PER_15_CENTS, { example: true, view }, language),
+            feeExampleSaid(terms, examplePriceOf(own), { example: true, view }, language),
             feeCollectionSaid(terms, view, language),
             terms.six.statement,
             say(terms.six.wait, { days: OWN_ACCOUNT_SEND_AFTER_DAYS }, language),

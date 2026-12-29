@@ -32,6 +32,7 @@ import { inOwnMoney } from "./own-money";
 import { smallestPayoutOf } from "./pay-way";
 import { placeOf } from "./place";
 import { stripe } from "./stripe";
+import { bankAmountOf } from "./pricing";
 
 type Share = { operationId: string; payment: Payment; params: TransferParams };
 
@@ -379,8 +380,9 @@ async function payFromOwnAccount(collectionId: string, inTime: () => Promise<voi
       missing = seenNow.missing;
     }
     // What is missing in the account is filled first, out of these earnings; the rest goes to the bank.
-    const kept = Math.min(missing, total);
-    const amount = total - kept;
+    // (Only what a bank can be paid: of forints the part of a forint stays in the account too, `bankAmountOf`.)
+    const amount = bankAmountOf(total - Math.min(missing, total), currency);
+    const kept = total - amount;
     await inTime();
     if (amount > 0) {
       const payout = await stripe().payouts.create({ amount, currency, metadata: { collectionId, feeAmount: String(feeAmount), keptAmount: String(kept) } }, { stripeAccount: account, idempotencyKey: `payout:${collectionId}`, ...HELD });

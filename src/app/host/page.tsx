@@ -221,7 +221,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   // A host with a project who could move into one of the six reads what that does to her project (website only).
   const projectNote = profile && sixOpen && (countryWay.is === "move" || (countryWay.is === "at_once" && countryWay.anyWay)) ? await projectNoteFor(user.id, profile.country) : false;
   // One of her project's sentences (the area "project-terms", plans/171, piece 4k), with the six countries named in its own language.
-  const moveProjectNote = projectNote ? moveNoteSaid(words(language, "project-terms"), countrySaid.six, language) : null;
+  const moveProjectNote = projectNote ? moveNoteSaid(words(language, "project-terms")) : null;
   // The payout accounts she had before a move: they stay open, and she can still put their bank details right.
   // (Not for a paused account, which gets no button that leads to Stripe; the app's screen does the same.)
   const earlierAccounts = profile && !user.paused && stripeConfigured() ? await earlierAccountsOf(user.id) : [];

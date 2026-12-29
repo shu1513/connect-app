@@ -25,6 +25,7 @@ import { hoursGridSaid } from "@/lib/hours-grid-said";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice, withNotice } from "@/lib/notice";
 import { shareLinkSaid } from "@/lib/share-link-said";
+import { examplePriceOf } from "@/lib/payments/fee-parts";
 import { feeSaidIn } from "@/lib/payments/fee-said";
 import { newPriceField, priceFieldOf } from "@/lib/profiles/price-currency";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
@@ -155,7 +156,8 @@ export default async function StartPage(props: PageProps<"/start">) {
           about: "",
           // The language she reads the app in is ticked to begin with; she sees it named, and can change it.
           languages: ownLanguage,
-          price: sentBack ? "" : "20",
+          // (20 US dollars, or about as much in a round number of her own money: 200 kronor, 8,000 forints. plans/188.)
+          price: sentBack ? "" : String(examplePriceOf(fresh!.byCountry[guessed] ?? "usd") / 100),
           // The money of her own country, where it has one.
           priceCurrency: fresh!.byCountry[guessed] ?? "usd",
           // Her own country first, as far as it can be guessed from her time zone or her network (profiles/country-guess.ts).

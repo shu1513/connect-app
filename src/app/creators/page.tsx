@@ -14,7 +14,7 @@ import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { PREVIEW_SIZE } from "@/lib/profiles/preview-words";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { youtubeSignInOn } from "@/lib/profiles/youtube";
-import { sixCountriesOpen } from "@/lib/safety/switches";
+import { ownCurrencyOn, sixCountriesOpen } from "@/lib/safety/switches";
 import { getSignedIn } from "@/lib/session";
 import { APP_NAME } from "@/lib/home/app-name";
 import { dayOf } from "@/lib/home/rules";
@@ -125,9 +125,11 @@ export default async function BecomeAHostPage() {
   // stands first among the countries (the founder, 28 December 2026). For a host they are her country's. For anyone
   // else the browser picks by the time zone of the device (by-country.tsx), from the sentences for every country on
   // the list; what is written here is the United States, for when no country is known.
-  const answers = becomeAnswers(said, language, hostCountry ?? HOME_COUNTRY);
+  // (In the money of the country where its hosts price in it, while the founder's switch for that is open: plans/188.)
+  const ownMoney = await ownCurrencyOn();
+  const answers = becomeAnswers(said, language, hostCountry ?? HOME_COUNTRY, ownMoney);
   const elsewhere = hasProfile ? [] : countries.filter((country) => country.code !== HOME_COUNTRY);
-  const byCountry = becomeAnswersByCountry(said, language, elsewhere);
+  const byCountry = becomeAnswersByCountry(said, language, elsewhere, ownMoney);
   const list = words(language, "host-card").list;
   const rows = Object.fromEntries(elsewhere.map((country) => [country.code, countriesLine(said, list, countries, language, country.code)]));
   const guess = hasProfile ? "" : (guessHostCountry({ timeZone: person?.timeZone ?? null, network: networkCountry(await headers()), sixOpen }) ?? "");

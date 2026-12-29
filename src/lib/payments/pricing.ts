@@ -381,3 +381,13 @@ export function collectionAmounts(
     return { id: share.id, amountCents: share.shareCents - payoutFeeCents, payoutFeeCents };
   });
 }
+
+/**
+ * What of an amount Stripe can pay to a bank (plans/188). Forints are paid only whole: Stripe refuses a payout whose
+ * amount is not divisible by 100 (docs.stripe.com/currencies, "Special cases", read on 28 December 2026), though a
+ * card can be charged a part of a forint. What is left over, less than one forint, stays in the host's Stripe account
+ * and goes with her next collection. Every other money: all of it.
+ */
+export function bankAmountOf(amount: number, currency: string): number {
+  return currency.toLowerCase() === "huf" ? amount - (amount % 100) : amount;
+}

@@ -94,6 +94,8 @@ export const TIP_WORDS = {
   giveBack: "Give back, in dollars",
   /** The same for a tip in Australian dollars (plans/182, part 10). */
   giveBackAud: "Give back, in Australian dollars",
+  /** The same for a tip in any other money of a host's country (plans/188): `{money}` is "euros". */
+  giveBackOwn: "Give back, in {money}",
   refund: "Refund",
   refundNote: "The customer paid {amount} (the tip; its payment fee came out of it). What you give back goes to their card, and your share gets smaller in the same proportion.",
   collectedOnly: "You have collected this tip, so only {app} can refund it now. If {app} does, you owe your share of it back.",

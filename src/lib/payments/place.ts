@@ -16,7 +16,7 @@
 import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { accountOfPlaceKey, AT_CONNECT } from "./collect-place";
-import { paymentTermsFor, payWayOf, type MadeFor, type PaymentTerms } from "./pay-way";
+import { paymentTermsFor, payWayOf, takesConnectWayShares, type MadeFor, type PaymentTerms } from "./pay-way";
 import type { PriceCurrency } from "./pricing";
 
 type Reader = Pick<typeof db, "select">;
@@ -88,9 +88,15 @@ export async function earlierAccountsOf(userId: string, reader: Reader = db): Pr
  */
 export async function connectWayAccountOf(reader: Reader, hostId: string): Promise<{ accountId: string; country: string; linked: boolean } | null> {
   const place = await placeOf(reader, hostId);
-  if (place.country === null || payWayOf(place.country) === "connect") return place.accountId ? { accountId: place.accountId, country: place.country ?? "US", linked: true } : null;
-  const earlier = (await earlierAccountsOf(hostId, reader)).find((one) => payWayOf(one.country) === "connect");
-  return earlier ? { accountId: earlier.accountId, country: earlier.country, linked: false } : null;
+  const linked = place.accountId ? { accountId: place.accountId, country: place.country ?? "US", linked: true } : null;
+  if (place.country === null || payWayOf(place.country) === "connect") return linked;
+  // She is paid in her own name now: the share goes to the account she left, the newest that takes such a share.
+  // (By `takesConnectWayShares`, not by the way a country is paid today: plans/188.)
+  const earlier = (await earlierAccountsOf(hostId, reader)).find((one) => takesConnectWayShares(one.country));
+  if (earlier) return { accountId: earlier.accountId, country: earlier.country, linked: false };
+  // No account left behind: a share from before 28 December 2026, when her country was still paid Connect's way.
+  // The account linked to her took such shares then, and takes this one.
+  return takesConnectWayShares(place.country) ? linked : null;
 }
 
 /** An account of a host's that money is paid to or from: the country it was opened for, and whether it is the one linked to her today. */

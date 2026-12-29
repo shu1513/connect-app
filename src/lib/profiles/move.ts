@@ -50,7 +50,7 @@ import { hasShareAtConnect } from "@/lib/payments/collect";
 import { fillOwnAccount } from "@/lib/payments/place";
 import { accountReadyFor, openAccountIn, payoutSetupLink } from "@/lib/payments/hosts";
 import type { HostUser } from "@/lib/payments/host-account";
-import { payWayOf } from "@/lib/payments/pay-way";
+import { payWayOf, takesConnectWayShares } from "@/lib/payments/pay-way";
 import { projectsOnFor, sixCountriesOpen } from "@/lib/safety/switches";
 import { stripe, stripeConfigured } from "@/lib/payments/stripe";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -246,7 +246,8 @@ export async function startMove(userId: string, toCountry: string, pricePer15Cen
       // tip on its way to her, is sent to a payout account in one of the 33 countries: without one she cannot
       // change into one of the six, where her account would be of the other kind. She sets up payouts where she
       // is first, and then moves. (Read with her page's line held, which a tip that is being written waits for.)
-      if (payWayOf(toCountry) === "host" && (await waitsAtConnect(userId, tx))) throw new ProfileError(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: SIX_NAMES_OR });
+      // (Only the six: an account in any other country takes what Connect holds, plans/188, `takesConnectWayShares`.)
+      if (!takesConnectWayShares(toCountry) && (await waitsAtConnect(userId, tx))) throw new ProfileError(COUNTRY_REFUSALS.payoutsFirst, { app: APP_NAME, countries: SIX_NAMES_OR });
       // The money of her price is one her new country can be paid in (plans/182, part 11): where it is not, the
       // price she typed in US dollars is written with the country, and her own top price, an amount in the old
       // money, goes. No line for her price graph, as when she changes the money herself.

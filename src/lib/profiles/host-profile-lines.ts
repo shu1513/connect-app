@@ -14,7 +14,7 @@ import { sentenceLanguage } from "@/lib/home/day-names";
 import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
 import type { Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
-import { moneyText } from "@/lib/home/money";
+import { moneyNameIn, moneyText } from "@/lib/home/money";
 import { MIN_PRICE_PER_15_CENTS, PRICE_CURRENCIES, priceLimitsOf, type PriceCurrency } from "@/lib/payments/pricing";
 import { countryNameIn } from "./countries";
 import type { HOST_PROFILE_TERMS } from "./host-profile-terms";
@@ -29,7 +29,12 @@ export const lowestPriceIn = (currency: PriceCurrency): string => (currency === 
 export function hostProfileLines(said: typeof HOST_PROFILE_WORDS, terms: typeof HOST_PROFILE_TERMS, language: Language) {
   const lowest = lowestPriceSaid();
   /** The price field's label in the money of the price. */
-  const priceLabelIn = (currency: PriceCurrency): string => say(currency === "aud" ? said.priceLabelAud : said.priceLabel, { lowest: lowestPriceIn(currency) }, language);
+  // (US and Australian dollars keep the sentences they had; every other money is named inside one sentence, in that
+  // sentence's language: English while it still waits for its translation.)
+  const priceLabelIn = (currency: PriceCurrency): string =>
+    currency === "usd" || currency === "aud"
+      ? say(currency === "aud" ? said.priceLabelAud : said.priceLabel, { lowest: lowestPriceIn(currency) }, language)
+      : say(said.priceLabelOwn, { money: moneyNameIn(currency, sentenceLanguage(said.priceLabelOwn, HOST_PROFILE_WORDS.priceLabelOwn, language)), lowest: lowestPriceIn(currency) }, language);
   return {
     language,
     /** The sentences with nothing to put in, as they are. */
