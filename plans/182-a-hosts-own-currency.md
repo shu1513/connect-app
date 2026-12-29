@@ -361,9 +361,14 @@ anywhere" then": "we don't have any real hosts", "the app is still in developmen
   dollars", and she types her price again. Back on a country with the first currency, the field shows the price
   the form started with. The same in the apps (`priceInMoney`), and for a number a tab or the app kept under
   another currency than its country has now.
-- *The builder's own choices, not the founder's words.* (a) A form that names no currency, or US dollars, is
-  saved in US dollars also for Australia with the switch on: that is an app from before the plan, or a page that
-  was open while he switched it on, and she saw "$" when she typed. (b) A host who applied in US dollars while
+- *A form whose currency is not her country's* (CodeRabbit's review). A browser without scripts cannot let the
+  price field follow the list of countries, and a page may have been open while the founder changed the switch.
+  The website then makes no profile: she is back on "My price" with her country picked, its currency in the
+  field, and "The currency of your price follows your country. Please type your price again."
+  (`createFromStart`, `src/app/start/actions.ts`; the country goes along in the address as `country`).
+- *The builder's own choices, not the founder's words.* (a) From the phone apps, a form that names no currency,
+  or US dollars, is saved in US dollars also for Australia with the switch on: that is an app from before the
+  plan, or a screen that was open while he switched it on, and she saw "$" when she typed. (b) A host who applied in US dollars while
   the switch was off stays in US dollars when it is switched on. There is no such host: the app is still in
   development. (c) The columns `own_currency_hosts` and the value "named" stay in the database, unread.
 - *Not built.* A way to change the currency later, and a trial with one named host: the founder's decision. The
@@ -1309,7 +1314,9 @@ not.*
 currency in their amounts; **no new email**). The phone apps are released first, and `app-door/gate.ts` turns
 away a copy too old to know currencies. Then one named Australian host; her first charges, fees, refund and
 collection are compared with Stripe's records before a second host. If something is wrong, new Australian-dollar
-offers are closed, and every promise already made is still served in Australian dollars.
+offers are closed, and every promise already made is still served in Australian dollars. *(Since 28 December
+2026 no host is named: the switch is on for everyone or off, see "No choice of a currency" above and "The day
+of opening" below.)*
 
 *Part 14 as built (28 December 2026).* The plan is finished: all 14 parts are built, and both of its
 switches are closed. Two things change for people on the day this goes online: everybody is asked once to
@@ -1340,7 +1347,8 @@ more switches.
     `means.networkOtherMoney`, `means.lostBankOtherMoney`, `giveBackWordsBankOtherMoney` and
     `host.lostShareBankOtherMoney`.
 - **The two switches on the founder's settings page.** "A host's own currency": off, on for the hosts named
-  below, on for everyone, with the field of handles, exactly as the memberships switch. "US-dollar tip fee
+  below, on for everyone, with the field of handles, exactly as the memberships switch *(since 28 December
+  2026 only off and on for everyone, with no field of handles)*. "US-dollar tip fee
   by the card": on or off. Only a master can save them; each save is written to the staff record. Until now
   only a script could set them.
 - **Older copies of the phone app.** The apps are version 1.2.0. A copy from before it writes a host's own
@@ -1428,9 +1436,12 @@ database held the same rows before and after). No fault of the code was found.
 
 *The day of opening (the founder's steps, in order).* Stripe's written answers ("What to ask Stripe"). The
 lawyer on the two new versions. The phone apps 1.2.0 in both stores. The website and the helper on this
-code. Then Settings, "A host's own currency", "on for the hosts named below", one Australian host. Her first
-charge, fee, refund and collection are compared with Stripe's records before a second host. If something is
-wrong: "off". That ends new choices; what was promised in Australian dollars is still served in them.
+code. New words for section 21.8b of the Host Agreement, which still describes a choice. Then Settings, "A
+host's own currency", "on for everyone" (since 28 December 2026 no host can be named: before that day this step
+read "on for the hosts named below", one Australian host). From then on everyone who applies from Australia has
+her prices in Australian dollars. The first such host's first charge, fee, refund and collection are compared
+with Stripe's records. If something is wrong: "off". That ends Australian dollars for new hosts; what was
+promised in Australian dollars is still served in them, and a host who has a price in them keeps it.
 
 *Astra's check of part 14 (gpt-6.3-astra, high; 28 December 2026): "not ready, 21 findings". Eight taken,
 thirteen not.*

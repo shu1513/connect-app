@@ -9064,8 +9064,9 @@ signed up yet: the app is still in development.
 2. Does any rule require that a host can choose the currency she sells in, or can keep US dollars? An
    Australian creator whose fans are mostly in the United States can no longer list her calls in US dollars.
    (Astra, the second reviewer, raised this as a business point when the founder had it asked.)
-3. The builder's own choice, not the founder's words: a form that names no currency, or US dollars, is saved
-   in US dollars also for a host in Australia with the switch on. That is a phone app from before the plan,
-   or a page that was open while the founder switched it on: the host saw "$" when she typed her number. The
-   other way round is refused: a number is never read in a currency the form did not show. Is that the right
-   side to err on?
+3. The builder's own choice, not the founder's words: from the phone apps, a form that names no currency, or
+   US dollars, is saved in US dollars also for a host in Australia with the switch on. That is an app from
+   before the plan, or a screen that was open while the founder switched it on: the host saw "$" when she
+   typed her number. The other way round is refused: a number is never read in a currency the form did not
+   show. On the website a form whose currency is not her country's makes no profile: she is back on the form
+   in her country's currency and types her price again. Is that the right side to err on?

@@ -29,7 +29,7 @@ import { feeSaidIn } from "@/lib/payments/fee-said";
 import { newPriceField, priceFieldOf } from "@/lib/profiles/price-currency";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
 import { accountsSaid } from "@/lib/profiles/accounts-said";
-import { countryChoicesIn, hostCountries } from "@/lib/profiles/countries";
+import { countryChoicesIn, hostCountries, isHostCountry } from "@/lib/profiles/countries";
 import { guessHostCountry, networkCountry } from "@/lib/profiles/country-guess";
 import { HANDLE_MAX, HANDLE_MIN } from "@/lib/profiles/handles";
 import { hostPageAddress } from "@/lib/profiles/host-page";
@@ -136,7 +136,10 @@ export default async function StartPage(props: PageProps<"/start">) {
     const fees = feeSaidIn(language);
     const field = profile ? priceFieldOf(profile) : null;
     const fresh = profile ? null : await newPriceField(hostCountries(sixOpen));
-    const guessed = profile ? "" : (guessHostCountry({ timeZone: user.timeZone, network: networkCountry(await headers()), sixOpen }) ?? "");
+    // A form that came back because its price was in another money than her country's names that country
+    // (actions.ts, `createFromStart`): it is picked, in place of the guess, and the price field starts empty.
+    const sentBack = !profile && typeof query.country === "string" && isHostCountry(query.country, sixOpen) ? query.country : null;
+    const guessed = profile ? "" : (sentBack ?? guessHostCountry({ timeZone: user.timeZone, network: networkCountry(await headers()), sixOpen }) ?? "");
     const money = {
       byCountry: field ? {} : fresh!.byCountry,
       labels: mine.priceLabels,
@@ -152,7 +155,7 @@ export default async function StartPage(props: PageProps<"/start">) {
           about: "",
           // The language she reads the app in is ticked to begin with; she sees it named, and can change it.
           languages: ownLanguage,
-          price: "20",
+          price: sentBack ? "" : "20",
           // The money of her own country, where it has one.
           priceCurrency: fresh!.byCountry[guessed] ?? "usd",
           // Her own country first, as far as it can be guessed from her time zone or her network (profiles/country-guess.ts).

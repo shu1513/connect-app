@@ -156,11 +156,15 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
   // another country brings another money, the field is drawn anew and empty, and she types her price in it. The
   // same for a number this tab kept under another money than its country has now (the founder's switch changed
   // in between).
-  const priceShown = currency === firstMoney && start.priceCurrency === firstMoney ? start.price : "";
+  // Once the money has changed, the price the form started with is not put back either, also on the way back
+  // to the first money: every change of money leaves the field empty (CodeRabbit's review).
+  const [moneyChanged, setMoneyChanged] = useState(false);
+  const priceShown = !moneyChanged && start.priceCurrency === firstMoney ? start.price : "";
   // (What the tab keeps reads the money from here, not from the form: the form's own change is told to `keep`
   // before the field is drawn anew for another country.)
   const moneyNow = useRef(currency);
   function pickCountry(code: string) {
+    if (moneyOf(code) !== moneyNow.current) setMoneyChanged(true);
     moneyNow.current = moneyOf(code);
     setCurrency(moneyNow.current);
   }
@@ -220,8 +224,10 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
 
   function keep(next: Part = part) {
     if (made || !form.current) return;
+    // (The price is kept only while the field on the page is the one of the money that is kept with it: right
+    // after another country brought another money, the field still holds the old number until it is drawn anew.)
     const sent = new FormData(form.current);
-    const kept: Kept = { displayName: text(sent.get("displayName")), handle: text(sent.get("handle")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text), price: text(sent.get("price")), priceCurrency: moneyNow.current, country: text(sent.get("country")), sellerKind: text(sent.get("sellerKind")), part: next };
+    const kept: Kept = { displayName: text(sent.get("displayName")), handle: text(sent.get("handle")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text), price: moneyNow.current === currency ? text(sent.get("price")) : "", priceCurrency: moneyNow.current, country: text(sent.get("country")), sellerKind: text(sent.get("sellerKind")), part: next };
     read = { key: storeKey, kept };
     try {
       window.sessionStorage.setItem(storeKey, JSON.stringify(kept));

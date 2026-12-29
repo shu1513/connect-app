@@ -27229,4 +27229,12 @@ part 4 of plans/182-a-hosts-own-currency.md and the switch of its part 14.
   in another currency could write the old number; that was so before this change, and only test copies of such
   an app exist. Not taken: the check script puts a stored "named" back as "off" in a check database, which
   reads the same.
+- **CodeRabbit** (PR 760), four points, all taken. A browser without scripts whose first guess was Australia
+  sent "aud" with any country and was refused again and again: such a form now comes back on "My price" with
+  her country picked, its currency in the field and one sentence (`createFromStart`). The price the form
+  started with came back on the way back to the first currency: every change of currency now leaves the field
+  empty. The tab's kept draft could hold the old number under the new currency for a moment: the price is
+  kept only while the field is the one of the kept currency. The plan's "day of opening" still said "on for
+  the hosts named below": it says "on for everyone" now, and names the new words for section 21.8b first.
+  Tried for real after these: the three on the real screen in a hidden Chrome, with the switch on.
 - For the lawyer: docs/for-the-lawyer.md, section 137.
