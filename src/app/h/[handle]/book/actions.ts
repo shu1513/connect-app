@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { askForCall, BookingError, requestWithKey } from "@/lib/booking/bookings";
+import { hostForMemberByHandle } from "@/lib/membership/access";
 import { bookAsMember } from "@/lib/membership/book";
 import { hostToBookAsMember } from "@/lib/membership/member-steps";
 import { memberBookSaidIn } from "@/lib/membership/book-said";
@@ -62,10 +63,17 @@ export async function makeRequest(asked: RequestAsked): Promise<RequestAnswer> {
   const text = (value: unknown) => (typeof value === "string" ? value : "");
   const language = await viewerLanguage();
   const said = words(language, "booking");
-  const profile = await publicProfile(text(asked?.handle));
-  if (!profile) return { ok: false, message: said.pageGone, unsure: false };
-
+  // Her page as this person may open it: open to everyone, or hidden and he is her member or invited. (What she
+  // offers him is asked again where the request is made: booking/bookings.ts, `offerFor`.)
+  const profile = (await publicProfile(text(asked?.handle))) ?? (await hostForMemberByHandle(user.id, text(asked?.handle)));
   const requestKey = text(asked.requestKey);
+  if (!profile) {
+    // Her page no longer opens for him (she hid it, or his invitation ran out). A request he already made with this
+    // key is opened all the same, not denied: the answer to his first press may have been lost on the way.
+    const made = await requestWithKey(user.id, requestKey).catch(() => null);
+    return made ? { ok: true, bookingId: made.id, clientSecret: null, sent: reachedHost(made.stage) } : { ok: false, message: said.pageGone, unsure: false };
+  }
+
   const kept = typeof asked.kept === "string" ? asked.kept : undefined;
   try {
     const { booking, clientSecret } = await askForCall({

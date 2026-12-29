@@ -6,9 +6,10 @@
  * script turns the founder's switch on in the local database, and off again at the end. Calls are
  * "attended" by writing the attendance record. A pretend "now" is used so nothing has to wait.
  *
- * Usage: npx tsx scripts/member-calls-check.ts            (everything)
- *        npx tsx scripts/member-calls-check.ts --only=3   (one journey)
- *        npx tsx scripts/member-calls-check.ts --payouts  (also collecting; needs the test host's payout account)
+ * Usage: npx tsx --conditions=react-server scripts/member-calls-check.ts            (everything)
+ *        npx tsx --conditions=react-server scripts/member-calls-check.ts --only=3   (one journey)
+ *        npx tsx --conditions=react-server scripts/member-calls-check.ts --payouts  (also collecting; needs the test host's payout account)
+ * (`--conditions=react-server`: journey 1 reads a post's results, and that file is the website's own.)
  *
  * Never run two check scripts at the same time: their jobs act on every row in the local database.
  */
@@ -54,7 +55,7 @@ async function main() {
   const { giveTimeBack } = await import("../src/lib/membership/give-back");
   const { MembershipError } = await import("../src/lib/membership/rules");
   const { MEMBERSHIP_WORDING_VERSION: WORDING } = await import("../src/lib/membership/wording");
-  const { askForCall, offerOf, openTimes, instantOffer, BookingError, requestsOfCustomer } = await import("../src/lib/booking/bookings");
+  const { askForCall, finishCardStep, offerFor, offerOf, openTimes, instantOffer, BookingError, requestsOfCustomer } = await import("../src/lib/booking/bookings");
   const { mayKeepMemberHours, addWeeklyHours } = await import("../src/lib/booking/calendar");
   const { block } = await import("../src/lib/safety/blocks");
   const { closeAccount } = await import("../src/lib/profiles/closing");
@@ -521,6 +522,24 @@ async function main() {
     const whileHidden = hidden.length > 0 ? await book(m, hidden.filter((at) => hourInNewYork(at) < 13)[6]) : null;
     check("a member can still book with a host whose page is hidden, from the times shown to the booking", whileHidden?.outcome === "booked", whileHidden?.outcome);
     check("someone who is not a member cannot (as today)", (await offerOf(host.id)) === null);
+    // The ordinary way too, at her regular price (the founder, 28 December 2026: a member may pay for more time than
+    // his member time while her page is hidden). Only someone her hidden page opens for: a stranger is still refused.
+    const outsider = await person("outsider");
+    const toMember = await offerFor(m.member.id, host.id);
+    check("while her page is hidden her member is still offered the ordinary way; a stranger and a visitor are not", toMember !== null && (await offerFor(outsider.id, host.id)) === null && (await offerFor(null, host.id)) === null);
+    const hiddenTime = toMember ? (await openTimes(toMember, 30, new Date())).at(-2)! : new Date();
+    const askHidden = (customer: Person) => askForCall({ customer, hostId: host.id, startsAt: hiddenTime, lengthMinutes: 30, note: "", requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: 1000, freeCancelMinutes: 0 }, now: new Date() });
+    check("a stranger's ordinary request to a hidden host is refused", (await refused(askHidden(outsider))) !== null);
+    const paidWhileHidden = await askHidden(m.member).then((made) => made.booking, (error: Error) => error.message);
+    check("her member's ordinary request is made, and stands at its card step", typeof paidWhileHidden !== "string" && paidWhileHidden.stage === "card", typeof paidWhileHidden === "string" ? paidWhileHidden : paidWhileHidden.stage);
+    if (typeof paidWhileHidden !== "string") {
+      await stripe().setupIntents.confirm(paidWhileHidden.stripeSetupIntentId!, { payment_method: "pm_card_visa", return_url: "https://example.com/return" });
+      const sentWhileHidden = await finishCardStep({ bookingId: paidWhileHidden.id, customerId: m.member.id, now: new Date() });
+      check("and with its card saved it reaches her, while her page is still hidden", sentWhileHidden.stage === "waiting", `${sentWhileHidden.stage} ${sentWhileHidden.endedReason ?? ""}`);
+      // Taken away again: the checks below count this member's requests and times.
+      await db.delete(schema.busyEntries).where(eq(schema.busyEntries.bookingId, paidWhileHidden.id));
+      await db.delete(schema.bookings).where(eq(schema.bookings.id, paidWhileHidden.id));
+    }
     await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, host.id));
 
     await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, m.member.id));
@@ -2498,6 +2517,8 @@ async function main() {
       for (const weekday of [1, 2, 3, 4, 5, 6, 7]) hours.push((await db.insert(schema.weeklyHours).values({ hostId: host.id, weekday, startMinute: 20 * 60, endMinute: 22 * 60, membersOnly: true }).returning({ id: schema.weeklyHours.id }))[0].id);
       const startsAt = new Date(Date.now() - 2 * DAY);
       const [call] = await db.insert(schema.calls).values({ hostId: host.id, customerId: customer.id, startsAt, endsAt: new Date(startsAt.getTime() + 30 * MIN), roomName: `membercalls-demo-${randomUUID()}`, pricePer15Cents: 1000, closedAt: new Date(startsAt.getTime() + 31 * MIN) }).returning();
+      // (The request that call came from: "she has had a call with him" is asked of a call with its request, join.ts, `hadACall`. --demo-off takes it away with the call.)
+      await db.insert(schema.bookings).values({ hostId: host.id, customerId: customer.id, startsAt, endsAt: call.endsAt, lengthMinutes: 30, breakMinutes: 5, pricePer15Cents: 1000, totalCents: 2000, freeCancelMinutes: 0, stage: "accepted", requestKey: randomUUID(), callId: call.id });
       for (const who of [host.id, customer.id]) {
         await db.insert(schema.attendanceEvents).values({ provider: "livekit", providerEventId: `EV_${randomUUID()}`, callId: call.id, type: "participant_joined", roomSessionId: "RM_membercalls_demo", participantIdentity: who, participantSessionId: `PA_${randomUUID().slice(0, 8)}`, providerTime: startsAt, payload: "{}" });
       }

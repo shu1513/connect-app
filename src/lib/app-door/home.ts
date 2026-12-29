@@ -114,7 +114,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   // The line a host writes a post in: only for someone who may post right now, as on the website's home page.
   const writeLine = texts ? await writeLineOnHome(person.id) : null;
   // Never the diary: projects are not in the apps, and nothing of one is read for them.
-  const home = await gatherHome(person, dayAsked, { diary: false, weeksForAvailable: !switches.availableNow, language });
+  // (With the apps' memberships off a hidden page opens for nobody here: no row for a time set aside leads to one.)
+  const home = await gatherHome(person, dayAsked, { diary: false, weeksForAvailable: !switches.availableNow, language, hiddenPages: switches.memberships !== "off" });
   const said = words(language, "home");
   // What is said of member time and of a member's booking (plans/171, part 4, piece 4c): sent filled in, never carried by the apps.
   const member = memberTimeSaid(language);

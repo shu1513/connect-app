@@ -12,7 +12,7 @@ import { identityState } from "@/lib/safety/identity";
 import { otherPartWaiting, partOfferFor } from "@/lib/membership/part-call";
 import type { PartCall } from "@/lib/membership/rules";
 import { bookedTotalCents } from "@/lib/payments/pricing";
-import { customerTakenThen, isHostToo, keptTimeToBook, keptTooSoon, offerOf, openTimes, tooSoonToAsk, type Offer } from "./bookings";
+import { customerTakenThen, isHostToo, keptTimeToBook, keptTooSoon, offerFor, openTimes, tooSoonToAsk, type Offer } from "./bookings";
 import { proposalToChoose, proposedStartOffered } from "./proposals";
 import { answerDeadline, payByAtAsking } from "./rules";
 
@@ -89,7 +89,7 @@ async function hasAskedBefore(customerId: string): Promise<boolean> {
 }
 
 export async function gatherBookPage(person: { id: string }, host: { userId: string }, asked: { start: unknown; length: unknown; kept?: unknown; proposal?: unknown; /** With the person's member time and the rest by card (plans/169): anything but undefined. */ part?: unknown }, now: Date): Promise<BookPage> {
-  const offer = await offerOf(host.userId);
+  const offer = await offerFor(person.id, host.userId);
   const forKept = asked.kept !== undefined;
   const kept = forKept && offer ? await keptTimeToBook(db, { keptTimeId: String(asked.kept), customerId: person.id, offer, now }) : null;
   // A start chosen out of a proposal (`asked.proposal`, with `asked.start`): the length is the proposal's own, and
