@@ -10,7 +10,7 @@
 import "server-only";
 import { and, asc, eq, or } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { customerTakenThen, keptOpenAt, keptTimeToBook, offerOf, type Offer } from "./bookings";
+import { customerTakenThen, keptOpenAt, keptTimeToBook, offerFor, type Offer } from "./bookings";
 import { keptTimePath } from "./kept-times";
 import { proposalOpenAt, proposalPage, proposalPath } from "./proposals";
 
@@ -64,7 +64,8 @@ export async function choicesWaitingFor(personId: string, now: Date, atCardStep:
     // A time chosen out of a proposal is that proposal's row above, or the request at its card step. With neither (she
     // chose it and never got through the card step, and nothing else is left to choose), it is a row of its own.
     if (atCardStep.has(one.id) || (one.proposalId && stands.has(one.proposalId))) continue;
-    if (!offers.has(one.hostId)) offers.set(one.hostId, await offerOf(one.hostId));
+    // (What she offers this person: a time she set aside for her member stays on his Home after she hides her page.)
+    if (!offers.has(one.hostId)) offers.set(one.hostId, await offerFor(personId, one.hostId));
     const offer = offers.get(one.hostId);
     if (!offer || !(await keptTimeToBook(db, { keptTimeId: one.id, customerId: personId, offer, now }))) continue;
     // The person has a request or a call of their own then: the booking page would say so and have no button (book-page.ts, `ownTaken`).

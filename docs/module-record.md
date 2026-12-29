@@ -27275,6 +27275,13 @@ at the moment" (while he could book her with member time just above). Asked whic
   "Request to book", and Home says "Your request was sent" with the request "Pending"; a visitor gets "not
   found" for the same address. With 4 member minutes left the page offers "15 minutes: your 4 member minutes +
   $14.67" and the ordinary way below it. Not tried: the phone apps on a phone.
+- **Astra's check** (GPT-6.3 Astra, effort medium), three points, all taken. `offerFor` asked "is he her
+  member" on a second database connection while the request's own step held one, so ten requests at once could
+  have waited on each other: `hostForMember` takes the step's own reader now. A time she had set aside for her
+  member left his Home, and its phone notice was held back, once she hid her page, though her page still let him
+  book it: both ask `offerFor` now (tried for real: one row with her page open, one row with it hidden). The
+  apps' new check only looked at "200", which a summary that says "gone" also answers: it reads the kind now.
+  Tried again after these: both check scripts.
 - **Found on the way and corrected**: `member-calls-check` needs `--conditions=react-server` since plan 182,
   part 12 (its header says so now), and its `--demo` was refused by "you can invite people you have already had
   a call with", because it wrote a call without the request it came from.

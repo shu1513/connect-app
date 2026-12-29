@@ -365,7 +365,10 @@ async function main() {
       const hiddenAsk = forMember.body?.ask;
       const hiddenSummary = (jar: Jar) => asApp(`/api/app/hosts/${hidden.handle}/book?length=${hiddenAsk?.chosen ?? 30}&start=${encodeURIComponent(hiddenAsk?.starts[0] ?? now.toISOString())}`, { jar });
       check("and is offered the ordinary way there: her open times, nothing says she takes no calls, and no call now", hiddenAsk?.closed === null && (hiddenAsk.starts.length ?? 0) > 0 && forMember.body?.now === null, JSON.stringify(hiddenAsk).slice(0, 160));
-      check("the summary of such a request opens for her member, and is 'not found' for a stranger", (await hiddenSummary(member.jar)).status === 200 && refusal(await hiddenSummary(cust.jar)) === "not_found");
+      // (Her calls are free in this script, so the summary may ask for the ID check first: either way the time is there to ask for, never "gone".)
+      const memberSummary = await hiddenSummary(member.jar);
+      const summaryKind = (memberSummary.json as { kind?: string } | null)?.kind;
+      check("the summary of such a request opens for her member with the time still there to ask for, and is 'not found' for a stranger", memberSummary.status === 200 && (summaryKind === "ok" || summaryKind === "confirm_id") && refusal(await hiddenSummary(cust.jar)) === "not_found", `${memberSummary.status} ${summaryKind}`);
       check("without her photo and her social accounts, and it cannot be shared", forMember.body?.photoId === null && forMember.body.socials.length === 0 && forMember.body.shareUrl === null && !forMember.reply.text.includes(hiddenPhoto));
       check("its heading is the name she typed alone, with no account and no link, and her account's name is nowhere in the answer", forMember.body?.heading.main === hidden.displayName && forMember.body.heading.below === null && forMember.body.heading.url === null && !forMember.reply.text.includes(`hidden${RUN}/`) && !forMember.reply.text.includes(`@hidden${RUN}`), JSON.stringify(forMember.body?.heading));
       check("and with no new following offered on a page that is not open to everyone", forMember.body?.follow === null);

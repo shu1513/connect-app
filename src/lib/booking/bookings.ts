@@ -271,7 +271,8 @@ export async function offerOf(hostId: string, reader: Pick<typeof db, "select"> 
 export async function offerFor(personId: string | null, hostId: string, reader: Pick<typeof db, "select"> = db): Promise<Offer | null> {
   const open = await offerOf(hostId, reader);
   if (open || !personId) return open;
-  return (await hostForMember(personId, hostId)) ? offerOf(hostId, reader, { forMember: true }) : null;
+  // (Asked of the same reader: inside a step that makes a request, no second connection is waited for.)
+  return (await hostForMember(personId, hostId, new Date(), reader)) ? offerOf(hostId, reader, { forMember: true }) : null;
 }
 
 /** Whether this person has an approved host profile, hidden or not: the sentences "you are a host too" are for them (plans/42). */
