@@ -369,7 +369,7 @@ export default function HostCalendarScreen() {
     // Her hours are missing after all (taken away elsewhere since): the screen is read again, and she stays.
     if (next === "/hosting/calendar") return void read();
     if (next) router.replace({ pathname: next, params: { guided: "1" } });
-    // Nothing is missing: "My page is ready to share" where her page is open to everyone, the Hosting screen where not.
+    // Nothing is missing: "My page is ready:" where her page is open to everyone, the Hosting screen where not.
     // (Put on top of this screen, so that "Back" there shows her hours again.)
     else if (guidedEnd(answer.data) === "/hosting/live") router.push("/hosting/live");
     else router.dismissTo("/hosting");

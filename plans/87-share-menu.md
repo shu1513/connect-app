@@ -148,6 +148,23 @@ screen and greys out the rest", like Apple's list had been. Changed in a second 
 - **Logos** (choice B).
 - **A ready-made picture of the host's page for Stories and Reels** (an idea from plan 74).
 
+## Changed on 29 December 2026 (the founder, looking at the menu on the steps screen)
+
+His words: "'Copy link with a sentence' is confusing (maybe it should just be removed), also instead of just
+'Instagram', 'Tiktok', etc, how about 'Share on Instagram', 'Share on Tiktok', (instagram should come first then
+tiktok then x then linktree then youtube then facebook)". Then: "Yes, build both". Built so:
+
+- The line "Copy link with a sentence" is gone (it came with plan 165, rule 21). Every line that copies, copies
+  her address alone.
+- Each service's line reads "Share on …": one sentence with a blank, "Share on {place}", so another language can
+  put the name where it belongs. The small grey line under each stays ("Copies my link, then opens Instagram",
+  "Write a post with my link"), because four of the six cannot take a ready-made post: she pastes the link there.
+- The order is his: Copy link, Instagram, TikTok, X, Linktree, YouTube, Facebook.
+- **Mine, told to him with the picture: "X (Twitter)" became "Share on X".** He can have "(Twitter)" back.
+- The list is shorter than before (394 dots high), so it fits under the button on the steps screen without
+  scrolling; before, its last line was cut off there.
+- The phone apps are not changed: their button opens the phone's own share list (see "What is not built").
+
 ## For the lawyer
 
 Nothing new is collected or kept. One point was added to `docs/for-the-lawyer.md`: Connect

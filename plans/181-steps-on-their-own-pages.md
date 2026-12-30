@@ -90,7 +90,12 @@ three of the four, her photo after connecting an account is the fourth and comes
   better"; and on her own page, signed in, "a 'Share my link now' on the one pager (maybe as a sticky)". He asked
   for my view and Astra's, and said "Yes, build them" to this:
   - The heading is "My page is ready to share" (Astra's pick of five, and mine: it says what comes next and does
-    not sound as if she could already take paid calls; step 3 is still open).
+    not sound as if she could already take paid calls; step 3 is still open). **Since 29 December 2026 it is
+    "My page is ready:"**, the founder's own words, with the heading and the address in the middle of the card and
+    the address blue ("so the user would know that it is clickable"). I had leaned to keeping the address on the
+    left; he chose the middle, and asked for the heading in the middle too. It is the one blue link of the app
+    (every other link is black on an orange line; in the apps orange): told to him, and he kept it. The apps
+    show the same, in a lighter blue on a dark screen. The mouse already became a hand over the address.
   - The address is the link, underlined, in a tab of its own on the website, so the screen with "Continue" is
     still there; in the apps it opens her page inside the app. The button "Look at my page" is gone, and so is
     its word (`screens.look`). The address is no longer picked whole by one press; "Share my link" copies it.

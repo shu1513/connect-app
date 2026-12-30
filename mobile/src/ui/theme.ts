@@ -41,6 +41,8 @@ export type Colors = {
   goodDeep: string;
   /** A day with a time to book, in a followed host's week bars (plans/154): the website's teal. */
   open: string;
+  /** Her page's address on "My page is ready:": the blue everyone reads as a link to press. Every other link is `accent`. */
+  address: string;
 };
 
 const light: Colors = {
@@ -65,6 +67,7 @@ const light: Colors = {
   good: "#15803d",
   goodDeep: "#166534",
   open: "#0f766e",
+  address: "#2563eb",
 };
 
 /** The website has no dark look of its own (only the call screen is dark). These keep its warmth and its contrast. */
@@ -89,6 +92,8 @@ const dark: Colors = {
   good: "#86efac",
   goodDeep: "#bbf7d0",
   open: "#5eead4",
+  // Lighter than the website's blue, which is too dark to read on a dark card.
+  address: "#60a5fa",
 };
 
 export function useColors(): Colors {

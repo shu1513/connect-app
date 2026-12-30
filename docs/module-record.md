@@ -27753,3 +27753,28 @@ not enter, the record said he was there and she was not, and he paid nothing.
   again by the first look's clock, which cannot see a message that came after it; now by the second look's. After
   it: `missed-calls-check`, `end-now-check`, `app-room-check` and `safety-check` again, none failing; all unit tests.
 - **For the lawyer:** point 142 of `docs/for-the-lawyer.md`.
+
+## "My page is ready:" in the middle with a blue address; the share menu reads "Share on …" (29 December 2026)
+
+Two small changes the founder asked for while looking at the last screen of step 2, in one pull request.
+
+- **The link screen.** The heading is "My page is ready:" (his words, in place of "My page is ready to share"),
+  and it stands in the middle of the card with her address under it, also in the middle, in blue (#2563eb) with a
+  blue line under it. Website: `src/app/start/page.tsx` (`top(title, centred)`), the word in
+  `src/lib/home/hosting-frame-words.ts`. Apps: `mobile/src/app/hosting/live.tsx`, with `Title centred` and
+  `TextLink address` in `mobile/src/ui/pieces.tsx` and a new colour `address` in `mobile/src/ui/theme.ts`
+  (#2563eb, on a dark screen #60a5fa, because the darker blue cannot be read there).
+- **The share menu** (`src/lib/share-link.ts`, `src/components/copy-link.tsx`, `src/lib/home/share-link-words.ts`).
+  "Copy link with a sentence" is gone, with `SHARE_WORDS`, `shareSentence` and the word area "share". The lines
+  read "Share on Instagram", "Share on TikTok", "Share on X", "Share on Linktree", "Share on YouTube", "Share on
+  Facebook", in that order (his). "X (Twitter)" became "X": mine, told to him.
+- **Checked.** All unit tests of the website (353 files, 5,128 tests) and of the apps (49 suites, 740 tests); type
+  check and lint of both. In a real browser against a private database: `scripts/two-steps-check.ts` (now also
+  asks for the heading and the address in the middle and for the blue) and `scripts/share-link-check.ts`, both
+  with no failing line. Real pictures of the screen on a computer and at a phone's width, and of the open menu:
+  the whole menu fits under the button.
+- **Found while checking, and fixed:** `scripts/share-link-check.ts` still looked for her address as `/h/name`,
+  which it has not been since 28 December (`/@name`), so most of its lines failed before this change too. It now
+  looks for `/@name`.
+- **Not tried:** the apps' screen on a phone or simulator (type check, lint and the apps' tests only).
+- **For the lawyer:** point 50 of `docs/for-the-lawyer.md` has a sentence about the words "Share on".

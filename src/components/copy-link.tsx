@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { fromRight, leftBeside } from "@/components/from-start";
-import { SHARE_LINK_COPIED_MS, SHARE_PLACES, shareOrCopy, shareSentence, type ShareSaid } from "@/lib/share-link";
+import { SHARE_LINK_COPIED_MS, SHARE_PLACES, shareOrCopy, type ShareSaid } from "@/lib/share-link";
 
 /** For how long the copy-only button says "Copied". */
 const COPIED_MS = 2000;
@@ -62,12 +62,11 @@ const MENU_GAP = 8;
 /**
  * "Share my link" (plans/87-share-menu.md): a press opens Connect's own small menu for the full address of a
  * host's own page. The menu is a short list right by the button, and the page around it stays as it is. "Copy
- * link" copies it, "Copy link with a sentence" copies it with the words that say what it is for
- * (plans/165-found-by-google-and-ai.md, rule 21). X and Facebook open their own "write a post" with the link in it.
- * YouTube, Instagram, TikTok and Linktree take no link from another website, so their lines copy it and open the
- * service, and the sentence beside the button says where to paste. "More…", on a phone or tablet whose browser has
+ * link" copies it. Each service's line reads "Share on …" (the founder, 29 December 2026). X and Facebook open
+ * their own "write a post" with the link in it. Instagram, TikTok, Linktree and YouTube take no link from another
+ * website, so their lines copy it and open the service, and the sentence beside the button says where to paste. "More…", on a phone or tablet whose browser has
  * a share menu, hands the link to that menu (the rule `shareOrCopy`, which was the whole button in
- * plans/74-share-your-link.md). When copying is refused, what could not be copied is written out beside the button. The services and the words are in src/lib/share-link.ts. The pages put
+ * plans/74-share-your-link.md). When copying is refused, her address is written out beside the button. The services and the words are in src/lib/share-link.ts. The pages put
  * the tip line under the button.
  *
  * `said`: everything the button and the menu say, in the reader's language (plans/171, piece 3b). The page that
@@ -138,20 +137,18 @@ export function ShareLink({ address, said }: { address: string; said: ShareSaid 
   const close = () => menu.current?.close();
 
   /**
-   * Copies and says so. With nothing given: the address, and the plain sentence, which goes away again. `place`: a
-   * service's own sentence, which stays. `text` and `copied`: something else than the bare address, and what is
-   * then said (the link with its sentence, plans/165, rule 21).
+   * Copies her address and says so. With nothing given: the plain sentence, which goes away again. `place`: a
+   * service's own sentence, which stays.
    */
-  async function copy(given: { place?: string; text?: string; copied?: string } = {}) {
+  async function copy(given: { place?: string } = {}) {
     close();
-    const text = given.text ?? address;
     try {
       // Reached for at once, within the press: some browsers allow copying only then. Not there at all on a page
       // that was not loaded safely (plain http): that is a refusal too.
-      await navigator.clipboard.writeText(text);
-      setState(given.place ? { said: "place", words: given.place } : { said: "copied", words: given.copied ?? said.copied });
+      await navigator.clipboard.writeText(address);
+      setState(given.place ? { said: "place", words: given.place } : { said: "copied", words: said.copied });
     } catch {
-      setState({ said: "refused", text });
+      setState({ said: "refused", text: address });
     }
   }
 
@@ -203,17 +200,11 @@ export function ShareLink({ address, said }: { address: string; said: ShareSaid 
               <button type="button" onClick={() => void copy()} className={`${MENU_LINE} font-semibold`} data-share-choice="copy">
                 {said.copy}
               </button>
-              {/* The link with the words that say what it is for, in the host's own language: she is the one who posts it. The small line is exactly what is copied. */}
-              <button type="button" onClick={() => void copy({ text: shareSentence(address, said), copied: said.copiedSentence })} className={MENU_LINE} data-share-choice="sentence">
-                <span className="font-semibold">{said.copySentence}</span>
-                {/* A long address breaks wherever it must: the menu never gets wider than a narrow phone. */}
-                <span className="max-w-full text-sm [overflow-wrap:anywhere] text-[#57534e]">{shareSentence(address, said)}</span>
-              </button>
               {SHARE_PLACES.map((place) => (
                 // A real link, followed by the browser itself: a new tab opened from code after the copy would be
                 // stopped as a pop-up. Without "opener" and "referrer", the service learns nothing of this page.
                 <a key={place.key} href={place.opens(address)} target="_blank" rel="noopener noreferrer" onClick={() => choose(said.places[place.key].pasted)} onAuxClick={(event) => event.button === 1 && choose(said.places[place.key].pasted)} className={MENU_LINE} data-share-choice={place.key}>
-                  <span className="font-semibold">{place.name}</span>
+                  <span className="font-semibold">{said.places[place.key].name}</span>
                   <span className="text-sm text-[#57534e]">{said.places[place.key].note}</span>
                 </a>
               ))}

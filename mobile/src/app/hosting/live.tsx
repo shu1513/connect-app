@@ -9,7 +9,7 @@ import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Loading, Page, Problem, TextLink, Title } from "@/ui/pieces";
 
 /**
- * "My page is ready to share": the last screen of the guided way after a new profile (the founder, 27 December 2026), as on
+ * "My page is ready:": the last screen of the guided way after a new profile (the founder, 27 December 2026), as on
  * the website's `/start`. Her page's address, which is the link to her page (as a customer sees it, in the app;
  * the founder, 28 December 2026, in place of a button "Look at my page"), "Share my link" into the phone's own
  * share sheet, and "Continue" to the Hosting screen, where the button of step 3 stands.
@@ -69,8 +69,9 @@ export default function PageIsLiveScreen() {
   return (
     <Page>
       <BackLink onBack={back} />
-      <Title>{said.live}</Title>
-      <TextLink label={address.replace(/^https?:\/\//, "")} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: profile.handle } })} />
+      {/* Heading and address in the middle, the address blue (the founder, 29 December 2026), as on the website. */}
+      <Title centred>{said.live}</Title>
+      <TextLink address label={address.replace(/^https?:\/\//, "")} onPress={() => router.push({ pathname: "/h/[handle]", params: { handle: profile.handle } })} />
       <Button label={shareLabel} kind="plain" onPress={() => void Share.share({ message: address }).catch(() => {})} />
       <Button label={goOn} onPress={() => router.dismissTo("/hosting")} />
     </Page>
