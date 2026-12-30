@@ -1149,7 +1149,9 @@ function MemberStep({
             const name = `choice:${member.membershipId}`;
             return (
               <li key={member.membershipId} className="rounded border border-neutral-400 p-3" data-hours-member={member.membershipId}>
-                <p className="font-medium">{member.words}</p>
+                <p className="font-medium" id={`member-words:${member.membershipId}`}>
+                  {member.words}
+                </p>
                 {member.notes.map((note) => (
                   <p key={note} className="mt-1 opacity-80">
                     {note}
@@ -1179,7 +1181,7 @@ function MemberStep({
                 {ask.message && pick.choice === "pause" && (
                   <label className="mt-2 block">
                     <span className="font-medium">{ask.message.label}</span>
-                    <textarea rows={2} dir="auto" className="mt-1 block w-full rounded border border-neutral-400 bg-transparent px-3 py-2" maxLength={ask.message.most} value={notes[member.membershipId] ?? ""} disabled={pending} onChange={(event) => onNote(member.membershipId, event.target.value)} data-hours-cut-note={member.membershipId} />
+                    <textarea rows={2} dir="auto" className="mt-1 block w-full rounded border border-neutral-400 bg-transparent px-3 py-2" maxLength={ask.message.most} value={notes[member.membershipId] ?? ""} disabled={pending} onChange={(event) => onNote(member.membershipId, event.target.value)} aria-describedby={`member-words:${member.membershipId}`} data-hours-cut-note={member.membershipId} />
                   </label>
                 )}
               </li>

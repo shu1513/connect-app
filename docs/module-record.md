@@ -27928,4 +27928,12 @@ and email". Website and phone apps.
   "Keep"), journeys 31 and 32 of `membership-check`, `app-home-check`; and on the iPhone simulator by hand: the
   step, the field going with "Keep" and coming back with its text, a real Save (Sam's own message stored, Mia's
   empty), and the new row on Sam's Home.
+- **Astra's read (six points).** Taken: each message field is named for its member for a screen reader (website:
+  described by the member's line; apps: "Message: Mia Park: 4 hours a month"); in the apps, what she wrote stays
+  when a Save is refused (the step closes, and comes back with her words: seen on the iPhone simulator, with the
+  step made out of date on purpose). Not taken, and why: an app from before this change sends one message for
+  all, which is no longer read (no app is in a store yet); two open pages of the same host, where the later Save
+  replaces the earlier message (the last Save wins, as everywhere); a `note` that is not text sent to the
+  website's own Save is stored as no message (only she can send it, about her own members); the email's sentence
+  is not word for word the row's (on purpose: it follows the sentence about why the membership was paused).
 - **For the lawyer:** point 144, brought in line (a message to each member she pauses; the row's new sentence).

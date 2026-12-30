@@ -194,6 +194,8 @@ export default function HostCalendarScreen() {
    * member she pauses, by membership, and `earlier` her choices in the step for a shorter week when that one came first (they go back with it).
    */
   const [cut, setCut] = useState<{ set: HoursToSave; ask: AppCalendarCut; picks: Record<string, Pick>; notes: Record<string, string>; earlier?: ReturnType<typeof cutBody> } | null>(null);
+  /** What she wrote to members in the step for dates, kept across a Save that was refused: the step closes then, and comes back with her words. Emptied by a Save that went through. */
+  const drafts = useRef<Record<string, string>>({});
   /** The reading that was started last: only its answer is put on the screen. */
   const newest = useRef<Promise<boolean> | null>(null);
   const working = useRef(false);
@@ -285,11 +287,12 @@ export default function HostCalendarScreen() {
     working.current = true;
     setBusy(choices || dateChoices ? "cut" : "set");
     setSaidFor("set");
+    if (dateChoices && cut) drafts.current = cut.notes;
     // (`datesStep`: this app knows the step for dates she took off, plans/191, rule 2. A server before it reads past both.)
     const answer = await ask<unknown>("/api/app/hosting/calendar/set", { body: { ...set, datesStep: true, ...(choices ? { cut: choices } : {}), ...(dateChoices ? { datesCut: dateChoices } : {}) } });
     const done = answer.ok ? doneOf(answer.data) : null;
     if (done && "ask" in done) {
-      setCut({ set, ask: done.ask, picks: startPicks(done.ask), notes: startNotes(done.ask), earlier: done.ask.kind === "dates" ? choices : undefined });
+      setCut({ set, ask: done.ask, picks: startPicks(done.ask), notes: { ...startNotes(done.ask), ...drafts.current }, earlier: done.ask.kind === "dates" ? choices : undefined });
       // (The landing from her home page is used up: coming back from this step must not move the page to that hour again.)
       setPlace(undefined);
       setSaid(null);
@@ -301,7 +304,10 @@ export default function HostCalendarScreen() {
     const words = done && "said" in done ? done.said : refused ? answer.message : mine.app.notKnown;
     if (refused && answer.code !== "not_valid") void askOpening();
     // Saved: nothing is held any more, also if the reading that follows fails (leaving must not ask about hours that are saved).
-    if (done && "said" in done) setHeld(null);
+    if (done && "said" in done) {
+      setHeld(null);
+      drafts.current = {};
+    }
     setCut(null);
     if (!refused && !(await read())) setPage(null);
     setSaid(words);
@@ -437,7 +443,7 @@ export default function HostCalendarScreen() {
               <Tick radio label={member.pause} checked={chosen?.choice === "pause"} onChange={() => pick(member.membershipId, { choice: "pause" })} />
               {/* Her message to this member, only while "Pause" is their choice; what she typed stays if she comes back to it. */}
               {shown.message && chosen?.choice === "pause" ? (
-                <Field label={shown.message.label} value={cut.notes[member.membershipId] ?? ""} multiline maxLength={shown.message.most} editable={!busy} onChangeText={(note: string) => setCut({ ...cut, notes: { ...cut.notes, [member.membershipId]: note } })} />
+                <Field label={shown.message.label} accessibilityLabel={`${shown.message.label}: ${member.words}`} value={cut.notes[member.membershipId] ?? ""} multiline maxLength={shown.message.most} editable={!busy} onChangeText={(note: string) => setCut({ ...cut, notes: { ...cut.notes, [member.membershipId]: note } })} />
               ) : null}
             </Card>
           );
