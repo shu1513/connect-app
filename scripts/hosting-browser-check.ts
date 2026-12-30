@@ -436,18 +436,20 @@ async function main() {
         shown,
       );
       const parts = await inPage<{ order: boolean; choices: string; note: number; noLess: boolean }>(
-        `(() => { const step = document.querySelector("[data-hours-cut]"); const back = step.querySelector("[data-hours-cut-cancel]"); const member = step.querySelector('[data-hours-member="${dated.id}"]'); return { order: Boolean(back.compareDocumentPosition(member) & Node.DOCUMENT_POSITION_FOLLOWING), choices: [...member.querySelectorAll('input[type="radio"]')].map((one) => one.value + (one.checked ? "*" : "")).join(), note: step.querySelector("[data-hours-cut-note]")?.maxLength ?? 0, noLess: member.querySelector("select") === null }; })()`,
+        `(() => { const step = document.querySelector("[data-hours-cut]"); const back = step.querySelector("[data-hours-cut-cancel]"); const member = step.querySelector('[data-hours-member="${dated.id}"]'); return { order: Boolean(back.compareDocumentPosition(member) & Node.DOCUMENT_POSITION_FOLLOWING), choices: [...member.querySelectorAll('input[type="radio"]')].map((one) => one.value + (one.checked ? "*" : "")).join(), note: member.querySelector("[data-hours-cut-note]")?.maxLength ?? 0, noLess: member.querySelector("select") === null }; })()`,
       );
-      check('"Back to calendar" stands before the members; the member has "Keep" and "Pause on …", pause chosen, no smaller time; one field takes a message of 300 letters at most', (await wordsOf("[data-hours-cut-cancel]")) === "Back to calendar" && parts.order && parts.choices === "keep,pause*" && parts.note === 300 && parts.noLess && /Pause on \w+ \d+/.test(shown) && shown.includes("My members") && shown.includes("Message"), `${JSON.stringify(parts)} / ${shown}`);
+      check('"Back to calendar" stands before the members; the member has "Keep" and "Pause on …", pause chosen, no smaller time; inside the member\'s box a field takes a message of 300 letters at most; the heading reads "Or choose members to pause"', (await wordsOf("[data-hours-cut-cancel]")) === "Back to calendar" && parts.order && parts.choices === "keep,pause*" && parts.note === 300 && parts.noLess && /Pause on \w+ \d+/.test(shown) && shown.includes("Or choose members to pause") && !shown.includes("My members") && shown.includes("Message"), `${JSON.stringify(parts)} / ${shown}`);
       await press("[data-hours-cut-cancel]");
       check('"Back to calendar" brings her back with what she painted still there and still unsaved', (await gone("[data-hours-cut]")) && (await inPage<boolean>(`document.querySelector("[data-hours-unsaved]") !== null && document.querySelector('[data-hours-column="${inTwoWeeks}"] [data-hours-block]') === null`)) && (await ownOf(inTwoWeeks)) === null);
       await press("[data-hours-save]");
       await there('[data-hours-cut="dates"]');
       await press(`[data-hours-member="${dated.id}"] input[value="keep"]`);
       await press("[data-hours-cut-save]");
+      check('with "Keep" picked the member\'s message field is gone', await gone(`[data-hours-member="${dated.id}"] [data-hours-cut-note]`));
       check("keeping a member who does not fit is refused in the step, and nothing is saved", (await there('[data-hours-cut] [data-hours-said="refused"]')) && (await wordsOf("[data-hours-cut] [data-hours-said]")) === "The members you keep do not fit in these hours." && (await ownOf(inTwoWeeks)) === null, await wordsOf("[data-hours-cut] [data-hours-said]"));
       await press(`[data-hours-member="${dated.id}"] input[value="pause"]`);
-      await fill("[data-hours-cut-note]", "Back in February.");
+      await there(`[data-hours-member="${dated.id}"] [data-hours-cut-note]`);
+      await fill(`[data-hours-member="${dated.id}"] [data-hours-cut-note]`, "Back in February.");
       await press("[data-hours-cut-save]");
       await there('[data-hours-said="saved"]');
       const marked = (await db.select().from(schema.memberships).where(eq(schema.memberships.id, dated.id)))[0];

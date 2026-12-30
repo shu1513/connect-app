@@ -710,7 +710,7 @@
     "to": "sam@example.test",
     "key": "membership-paused:m1:3:member",
     "subject": "Your membership with Maya Lopez is paused",
-    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the host's hours no longer have room for it.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused because of Maya Lopez's availability.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
     "expiresAt": null,
     "facts": null
    },
@@ -718,7 +718,7 @@
     "to": "maya@example.test",
     "key": "membership-paused:m1:3:host",
     "subject": "Sam Park's membership is paused",
-    "body": "Hi Maya L.,\n\nSam Park's membership with you is paused, because the host's hours no longer have room for it.\n\nThey stay in your member list as paused and can resume by themselves. If you do not want that, end their membership there.\n\nhttps://app.example.test/host#membership\n",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you is paused because of your availability.\n\nThey stay in your member list as paused and can resume by themselves. If you do not want that, end their membership there.\n\nhttps://app.example.test/host#membership\n",
     "expiresAt": null,
     "facts": null
    }

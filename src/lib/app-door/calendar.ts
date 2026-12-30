@@ -348,18 +348,18 @@ function changeFrom(sent: Record<string, unknown>): { change: HoursChange; days:
 /** The host's choices for her members, as sent with a cut, or null if they are not that. */
 /**
  * Her choices in the step for dates she took off (plans/191, rule 2), read as something anyone could have sent:
- * `{ mark, members: [{ membershipId, choice: "keep" | "pause" }], note? }`. Null: not of that shape.
+ * `{ mark, members: [{ membershipId, choice: "keep" | "pause", note? }] }`. Null: not of that shape.
  */
 function dateChoicesFrom(sent: unknown): DateChoices | null {
-  const cut = sent as { mark?: unknown; members?: unknown; note?: unknown } | null;
+  const cut = sent as { mark?: unknown; members?: unknown } | null;
   if (!cut || typeof cut !== "object" || !text(cut.mark) || !Array.isArray(cut.members) || cut.members.length > 5000) return null;
-  if (cut.note !== undefined && typeof cut.note !== "string") return null;
   const members: DateChoices["members"] = [];
   for (const one of cut.members as Array<Record<string, unknown> | null>) {
     if (!one || !text(one.membershipId) || (one.choice !== "keep" && one.choice !== "pause")) return null;
-    members.push({ membershipId: one.membershipId, choice: one.choice });
+    if (one.note !== undefined && typeof one.note !== "string") return null;
+    members.push({ membershipId: one.membershipId, choice: one.choice, ...(typeof one.note === "string" ? { note: one.note } : {}) });
   }
-  return { mark: cut.mark, members, ...(typeof cut.note === "string" ? { note: cut.note } : {}) };
+  return { mark: cut.mark, members };
 }
 
 function choicesFrom(sent: unknown): { mark: string; members: MemberChoice[] } | null {

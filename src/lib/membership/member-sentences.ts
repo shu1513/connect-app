@@ -70,16 +70,17 @@ export const MEMBERSHIP_WORDS = {
     // Said as what happened, not as how things stand now: the membership may be on again by the time this is read.
     offer_off: "Paused, because the host switched the membership off.",
     switch: "Paused, because memberships are not being renewed at the moment.",
-    no_room: "Paused, because the host's hours no longer have room for it.",
+    // The founder's words (29 December 2026): short, and by her name.
+    no_room: "Paused because of {host}'s availability.",
     offer: "Paused, because the offer of less time was not accepted.",
     hold_lost: "Paused, because your bank released the hold on your card before the payment was taken.",
     card_step: "Paused, because the card step was not finished in time.",
   },
   /** Paused because the host was not taking calls, and she is taking calls again by now. */
   pausedCallsOver: "Paused, because {host} was not taking calls for a while.",
-  /** After the sentence that says why. */
-  pausedCosts: "It costs nothing and gives no member time.",
-  /** The last sentence of the paragraph: one of these five. */
+  /** What she wrote to a member she chose to pause when her hours were short (plans/191, rule 2), under the sentence that says why. */
+  pausedNote: "{host}'s message: “{text}”",
+  /** After the sentence that says why, where there is more to say: when resuming is possible, or that she is not taking calls. (`pausedCanBook` is said in emails only.) */
   pausedUntilPauseOver: "You can resume once that pause is over; we write to you then.",
   pausedUntilCalls: "You can resume once {host} takes calls again; we write to you then.",
   pausedCanBook: "You can still book {host} like any customer.",

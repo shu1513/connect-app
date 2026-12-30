@@ -503,7 +503,7 @@ export default async function HomePage(props: PageProps<"/">) {
         </Link>
       ))}
 
-      {/* "Maya Chen has room for your membership again" (plans/191-members-when-dates-are-taken-off.md, rule 3; the
+      {/* "Maya Chen has new openings" (plans/191-members-when-dates-are-taken-off.md, rule 3; the
           founder, 29 December 2026): a membership paused because her hours had no room can be resumed this minute.
           Under the time a host set aside: both are a host's offer to him. Pressed whole, or at "Resume", it opens the
           membership's page, where he resumes; the small "×" puts it away. */}

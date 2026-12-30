@@ -27929,3 +27929,57 @@ Two small changes the founder asked for while looking at the last screen of step
   white and on the apps' dark card.
 - **Not tried:** the apps' screen on a phone or simulator (type check, lint and the apps' tests only).
 - **For the lawyer:** point 50 of `docs/for-the-lawyer.md` has a sentence about the words "Share on".
+
+## Each paused member has their own message; "Or choose members to pause"; "has new openings" (plan 191, 29 December 2026, evening)
+
+- **Why:** the founder saw the pictures of the step and of the row. His words: 'should we do like "Add 2 more
+  hours.. OR: Choose members to pause.." and shouldn't the message box be in for each member if the radio button
+  "pause" is selected?', and for the row: 'something like "Maya Chen just created more openings. You can resume
+  your membership again. while the openings are still available."'.
+- **The step** (website and phone apps): the heading above her members reads "Or choose members to pause" when
+  there is an "Add …" line, "My members" when there is none. The one message field is gone; inside the box of each
+  member whose choice is "Pause" stands a field "Message" (two lines, 300 letters), which goes with "Keep" and
+  comes back with what she typed. Her choices travel as `{ mark, members: [{ membershipId, choice, note? }] }`
+  (the website's Save and the apps' `datesCut`); the single `note` beside them is no longer read. Each paused
+  member's own words are stored in `memberships.give_way_note`; what is sent for a member she keeps is not stored.
+  A member she chose before has what she wrote then in their field (`wrote` in the step); an emptied field stores
+  nothing. (Before: one message for everyone chosen now, and an earlier message was kept unseen.)
+- **The row and the email** of part 3: "**Maya Chen** has new openings. Resume your membership while they are
+  still available.", subject "Maya Chen has new openings", and in the email "Maya Chen has new openings now: you
+  can resume your membership while they are still available." The builder's own words in place of "just created
+  more openings": room also comes back when another member leaves, and the row can stand for days.
+- **The code:** `saveDateChoices`, `datesCutOf` and `standing` in `src/lib/membership/room.ts`; `datesAnswer` in
+  `src/lib/booking/cut-answer.ts`; `datesOr` in `fewer-hours-words.ts`; `dateChoicesFrom` in
+  `src/lib/app-door/calendar.ts`; `MemberStep` in `src/components/hours-grid.tsx`;
+  `mobile/src/app/hosting/calendar.tsx` with `startNotes` and `datesBody` in `mobile/src/lib/calendar-rules.ts`;
+  `home-words.ts` and `email-sentences.ts`.
+- **Words:** two new English sentences and three changed ones wait for the next translating round.
+- **Checked:** type checks, all unit tests of the website (5,150) and the apps (743); on a private check database:
+  `hours-set-check` (a message written to a kept member is not stored; his field starts on what she wrote before;
+  an emptied field clears it), `hosting-browser-check` (the heading, the field inside the member's box, gone with
+  "Keep"), journeys 31 and 32 of `membership-check`, `app-home-check`; and on the iPhone simulator by hand: the
+  step, the field going with "Keep" and coming back with its text, a real Save (Sam's own message stored, Mia's
+  empty), and the new row on Sam's Home.
+- **Astra's read (six points).** Taken: each message field is named for its member for a screen reader (website:
+  described by the member's line; apps: "Message: Mia Park: 4 hours a month"); in the apps, what she wrote stays
+  when a Save is refused (the step closes, and comes back with her words: seen on the iPhone simulator, with the
+  step made out of date on purpose). Not taken, and why: an app from before this change sends one message for
+  all, which is no longer read (no app is in a store yet); two open pages of the same host, where the later Save
+  replaces the earlier message (the last Save wins, as everywhere); a `note` that is not text sent to the
+  website's own Save is stored as no message (only she can send it, about her own members); the email's sentence
+  is not word for word the row's (on purpose: it follows the sentence about why the membership was paused).
+- **CodeRabbit (one point, taken):** the email about new openings says the row's sentence word for word: "Maya
+  Chen has new openings. Resume your membership while they are still available." (Astra had said the same.)
+- **The paused member's own page**, after the founder saw it (his words: 'something like "Paused because of {host
+  name}'s availability." then {host name}'s message: "I am away...". remove all those "You can book Maya like any
+  other customer"'). The page (website and apps, one function: `paused` and the new `pausedNote` in
+  `member-words.ts`) says "**Paused because of Maya Chen's availability.**" and under it 'Maya Chen's message:
+  "…"'. "It costs nothing and gives no member time. You can still book Maya Chen like any customer." is gone from
+  the page of every paused membership, whatever paused it (`pausedCosts` is deleted; `pausedCanBook` is still said
+  in emails); "You can resume once that pause is over; we write to you then." and its like stay. The pause email
+  has the same reason and the same message line; the host's copy says "…is paused because of your availability."
+  The saved English emails (`emails-english.fixture.json`) were renewed for that one case. Not changed, and asked
+  of the founder: the grey paragraph about what resuming gives, and the email's own explaining sentences. Checked:
+  all unit tests, journeys 31 and 32 of `membership-check`, `app-membership-check`, and Sam's page in a real browser.
+- **For the lawyer:** points 143 and 144, brought in line (a message to each member she pauses; the row's new
+  sentence; the paused page's new and removed sentences).

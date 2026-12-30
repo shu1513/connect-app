@@ -68,7 +68,7 @@ type Said = { words: string; bad: boolean };
 type MemberPick = { choice: "keep" | "less" | "pause"; minutes: number };
 type Choices = { mark: string; members: Array<{ membershipId: string; choice: "keep" | "less" | "pause"; minutes?: number }> };
 /** Her choices in the step for dates she took off (plans/191, rule 2), with what she wrote for the members she pauses. */
-type DateChoices = { mark: string; members: Array<{ membershipId: string; choice: "keep" | "pause" }>; note: string };
+type DateChoices = { mark: string; members: Array<{ membershipId: string; choice: "keep" | "pause"; note?: string }> };
 
 /**
  * "Available hours": the calendar a host sets her hours on (plans/94-available-hours-calendar.md; the founder,
@@ -180,7 +180,7 @@ export function HoursGrid({
   const [shown, setShown] = useState(today);
   const [said, setSaid] = useState<Said | null>(null);
   // `earlier`: her choices in the step for a shorter week, when the step for dates she took off came after it. They go back with it.
-  const [asked, setAsked] = useState<{ set: HoursToSave; ask: AppCalendarCut; picks: Record<string, MemberPick>; earlier?: Choices; note: string } | null>(null);
+  const [asked, setAsked] = useState<{ set: HoursToSave; ask: AppCalendarCut; picks: Record<string, MemberPick>; earlier?: Choices; /** What she wrote to each member she pauses, by membership. */ notes: Record<string, string> } | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   // How far the window of hours is scrolled: kept here, so it is where she left it after a save draws the calendar anew.
@@ -201,7 +201,7 @@ export function HoursGrid({
       if ("ask" in answer) {
         const ask = answer.ask;
         setSaid(null);
-        setAsked({ set, ask, picks: Object.fromEntries(ask.members.map((member) => [member.membershipId, { choice: member.suggested, minutes: member.less?.start ?? 0 }])), earlier: ask.kind === "dates" ? choices : undefined, note: "" });
+        setAsked({ set, ask, picks: Object.fromEntries(ask.members.map((member) => [member.membershipId, { choice: member.suggested, minutes: member.less?.start ?? 0 }])), earlier: ask.kind === "dates" ? choices : undefined, notes: Object.fromEntries(ask.members.flatMap((member) => (member.wrote ? [[member.membershipId, member.wrote]] : []))) });
       } else if ("saved" in answer) {
         setAsked(null);
         setSaid({ words: answer.saved, bad: false });
@@ -224,13 +224,13 @@ export function HoursGrid({
           ask={asked.ask}
           picks={asked.picks}
           onPick={(membershipId, pick) => setAsked((was) => was && { ...was, picks: { ...was.picks, [membershipId]: pick } })}
-          note={asked.note}
-          onNote={(note) => setAsked((was) => was && { ...was, note })}
+          notes={asked.notes}
+          onNote={(membershipId, note) => setAsked((was) => was && { ...was, notes: { ...was.notes, [membershipId]: note } })}
           pending={pending}
           said={said}
           onSave={() =>
             asked.ask.kind === "dates"
-              ? send(asked.set, asked.earlier, { mark: asked.ask.mark, members: asked.ask.members.map((member) => ({ membershipId: member.membershipId, choice: asked.picks[member.membershipId].choice === "pause" ? "pause" : "keep" })), note: asked.note })
+              ? send(asked.set, asked.earlier, { mark: asked.ask.mark, members: asked.ask.members.map((member) => (asked.picks[member.membershipId].choice === "pause" ? { membershipId: member.membershipId, choice: "pause" as const, note: asked.notes[member.membershipId] ?? "" } : { membershipId: member.membershipId, choice: "keep" as const })) })
               : send(asked.set, {
                   mark: asked.ask.mark,
                   members: asked.ask.members.map((member) => {
@@ -1089,14 +1089,15 @@ function Key({ look, words, style }: { look: string; words: string; style?: CSSP
  *
  * The step for dates she took off (plans/191, rule 2; `ask.kind` "dates") is drawn with the same parts: the lines say
  * how many hours to add between which dates, "Back to calendar" stands right under them (what she painted is still
- * there), each member has "Keep" and "Pause on January 10", and one field takes her message.
+ * there), each member has "Keep" and "Pause on January 10", and the box of a member she pauses holds a field for her
+ * message to that member (it goes when she picks "Keep"; what she typed is still there if she picks "Pause" again).
  */
 function MemberStep({
   sentences,
   ask,
   picks,
   onPick,
-  note,
+  notes,
   onNote,
   pending,
   said,
@@ -1107,8 +1108,8 @@ function MemberStep({
   ask: AppCalendarCut;
   picks: Record<string, MemberPick>;
   onPick: (membershipId: string, pick: MemberPick) => void;
-  note: string;
-  onNote: (note: string) => void;
+  notes: Record<string, string>;
+  onNote: (membershipId: string, note: string) => void;
   pending: boolean;
   said: Said | null;
   onSave: () => void;
@@ -1148,7 +1149,9 @@ function MemberStep({
             const name = `choice:${member.membershipId}`;
             return (
               <li key={member.membershipId} className="rounded border border-neutral-400 p-3" data-hours-member={member.membershipId}>
-                <p className="font-medium">{member.words}</p>
+                <p className="font-medium" id={`member-words:${member.membershipId}`}>
+                  {member.words}
+                </p>
                 {member.notes.map((note) => (
                   <p key={note} className="mt-1 opacity-80">
                     {note}
@@ -1175,16 +1178,16 @@ function MemberStep({
                     <input type="radio" name={name} value="pause" disabled={pending} checked={pick.choice === "pause"} onChange={() => onPick(member.membershipId, { ...pick, choice: "pause" })} /> {member.pause}
                   </label>
                 </div>
+                {ask.message && pick.choice === "pause" && (
+                  <label className="mt-2 block">
+                    <span className="font-medium">{ask.message.label}</span>
+                    <textarea rows={2} dir="auto" className="mt-1 block w-full rounded border border-neutral-400 bg-transparent px-3 py-2" maxLength={ask.message.most} value={notes[member.membershipId] ?? ""} disabled={pending} onChange={(event) => onNote(member.membershipId, event.target.value)} aria-describedby={`member-words:${member.membershipId}`} data-hours-cut-note={member.membershipId} />
+                  </label>
+                )}
               </li>
             );
           })}
         </ul>
-      )}
-      {ask.message && (
-        <label className="mt-4 block">
-          <span className="font-medium">{ask.message.label}</span>
-          <textarea rows={2} dir="auto" className="mt-1 block w-full rounded border border-neutral-400 bg-transparent px-3 py-2" maxLength={ask.message.most} value={note} disabled={pending} onChange={(event) => onNote(event.target.value)} data-hours-cut-note />
-        </label>
       )}
       {!ask.plain && ask.after.length > 0 && (
         <ul className="mt-4 list-disc space-y-1 ps-5 opacity-80">

@@ -14,7 +14,6 @@ import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { acceptMoreAction, acceptOfferAction, cancelAction, cancelNowAction, cancelWithin14DaysAction, declineMoreAction, declineOfferAction, keepAction } from "./actions";
-import { hostWroteSaid } from "@/lib/home/host-requests-words";
 
 /** The name of the browser's tab, in the reader's language. The same title whoever asks: nothing is given away before it is known who may see the page. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -177,7 +176,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
               <Parts parts={said.paused(membership.pausedReason, hostName, Boolean(host?.canBook))} />
             </p>
             {/* What she wrote for a member she chose to give way when her hours were short (plans/191, rule 2). */}
-            {membership.pausedReason === "no_room" && membership.giveWayNote && <p className="mt-2" data-pause-note>{hostWroteSaid(words(language, "host-requests"), hostName, membership.giveWayNote, language)}</p>}
+            {membership.pausedReason === "no_room" && membership.giveWayNote && <p className="mt-2" data-pause-note>{said.pausedNote(hostName, membership.giveWayNote)}</p>}
             <p className="mt-2 opacity-80">{said.pausedResuming(membership.pausedReason, hostName, page.otherMoney)}</p>
             {host ? (
               <p className="mt-2">

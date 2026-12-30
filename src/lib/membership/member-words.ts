@@ -269,12 +269,15 @@ export function memberSaid(set: MemberSet, language: Language, currency: string 
     /** `hostTakesCalls`: for a membership paused because the host was not taking calls, whether she is taking calls again by now. */
     paused: (reason: string | null, hostName: string, hostTakesCalls = true): Part[] => {
       const host = { host: hostName };
-      if (reason === HOST_CALLS_PAUSE && hostTakesCalls) return [bold(say(W.pausedCallsOver, host, language)), ` ${W.pausedCosts} ${say(W.pausedCallsAgain, host, language)}`];
+      if (reason === HOST_CALLS_PAUSE && hostTakesCalls) return [bold(say(W.pausedCallsOver, host, language)), ` ${say(W.pausedCallsAgain, host, language)}`];
       // Why, by the reason the database keeps; a reason that has no sentence is not said.
-      const why = reason && Object.hasOwn(W.pausedWhy, reason) ? W.pausedWhy[reason as keyof MembershipWords["pausedWhy"]] : W.paused;
-      const then = reason === ACCOUNT_PAUSE ? W.pausedUntilPauseOver : reason === HOST_CALLS_PAUSE ? say(W.pausedUntilCalls, host, language) : hostTakesCalls ? say(W.pausedCanBook, host, language) : say(W.pausedNotTaking, host, language);
-      return [bold(why), ` ${W.pausedCosts} ${then}`];
+      const why = reason && Object.hasOwn(W.pausedWhy, reason) ? say(W.pausedWhy[reason as keyof MembershipWords["pausedWhy"]], host, language) : W.paused;
+      const then = reason === ACCOUNT_PAUSE ? W.pausedUntilPauseOver : reason === HOST_CALLS_PAUSE ? say(W.pausedUntilCalls, host, language) : hostTakesCalls ? null : say(W.pausedNotTaking, host, language);
+      // (Nothing about what a pause costs, and no "you can still book her": the founder, 29 December 2026.)
+      return then === null ? [bold(why)] : [bold(why), ` ${then}`];
     },
+    /** 'Maya Chen's message: "…"': what she wrote to the member she chose to pause, under the sentence that says why. */
+    pausedNote: (hostName: string, text: string) => say(W.pausedNote, { host: hostName, text }, language),
     /**
      * `anew`: what the member agreed to is in another money than her membership of today (plans/182, part 11;
      * member-page.ts, `otherMoney`). Then nothing of theirs is kept, whatever paused them, and the line says so.

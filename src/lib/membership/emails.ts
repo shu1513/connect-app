@@ -26,8 +26,8 @@ import { membershipEmailsIn } from "./email-said";
 import type { MembershipEmails } from "./email-words";
 import { agreedInOtherMoney } from "./locks";
 import { ACCOUNT_PAUSE, ENDED_BY_DISPUTE, HOST_CALLS_PAUSE } from "./rules";
-import { hostWroteSaid } from "@/lib/home/host-requests-words";
 import type { Language } from "@/lib/home/languages";
+import { say } from "@/lib/home/say";
 import { words } from "@/words/areas";
 
 type Writer = Pick<typeof db, "insert" | "select">;
@@ -119,7 +119,7 @@ export async function queuePausedEmail(tx: Writer, membership: Membership, reaso
   // as someone who joins, plans/182, part 11.)
   // What she wrote for the member she chose to give way (plans/191, rule 2): said with a pause for "no room" only.
   const language = await found.memberLanguage();
-  const wrote = reason === "no_room" && membership.giveWayNote ? hostWroteSaid(words(language, "host-requests"), hostName, membership.giveWayNote, language) : null;
+  const wrote = reason === "no_room" && membership.giveWayNote ? say(words(language, "membership").pausedNote, { host: hostName, text: membership.giveWayNote }, language) : null;
   await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).pausedMember(member, { host: hostName, reason, page: memberPage(membership), anew: await agreedInOtherMoney(tx, membership), wrote }) });
   // The host is paused for missed calls (plans/99-host-misses-calls.md), and this member's month had ended or was
   // only held. Only the member is written to: the host has her own email about her pause. Never why she is paused.

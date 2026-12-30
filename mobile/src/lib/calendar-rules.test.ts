@@ -1,6 +1,6 @@
 import type { AppCalendar, AppCalendarCut } from "../../../src/lib/app-door/types";
 import { LENGTH_WORDS, lengthSaid } from "../../../src/lib/home/length-words";
-import { choicesOf, choicesWithLengths, clockDate, clockOf, clockRead, cutBody, datesBody, dayRead, dayWithClock, doneOf, hoursStamp, isCalendar, keepCardOf, proposeScreenOf, proposeWeekOf, savedHoursOf, stampDate, stampOf, stampWords, startPicks, wordsOf, lengthOf, lengthPriceWords, lengthRowsOf, lengthsToSend, minutesTyped } from "./calendar-rules";
+import { choicesOf, choicesWithLengths, clockDate, clockOf, clockRead, cutBody, datesBody, dayRead, dayWithClock, doneOf, hoursStamp, isCalendar, keepCardOf, proposeScreenOf, proposeWeekOf, savedHoursOf, stampDate, startNotes, stampOf, stampWords, startPicks, wordsOf, lengthOf, lengthPriceWords, lengthRowsOf, lengthsToSend, minutesTyped } from "./calendar-rules";
 
 const choice = (value: number, words: string) => ({ value, words });
 const calendar: AppCalendar = {
@@ -303,8 +303,17 @@ describe("what the calendar screen sends", () => {
     for (const broken of [{ ...dates, kind: "other" }, { ...dates, message: { label: "Message" } }, { ...dates, message: { most: 300 } }]) expect(doneOf({ ask: broken })).toBeNull();
     if (!read || !("ask" in read)) throw new Error("not read");
     const picks = startPicks(read.ask);
-    expect(datesBody(read.ask, picks, "Back in February.")).toEqual({ mark: "abc", members: [{ membershipId: "m1", choice: "keep" }, { membershipId: "m2", choice: "pause" }], note: "Back in February." });
-    expect(datesBody(read.ask, { m1: picks.m1 }, "").members).toEqual([{ membershipId: "m1", choice: "keep" }]);
+    // Each member she pauses has their own message; what she typed for one she keeps is not sent.
+    expect(datesBody(read.ask, picks, { m1: "Not sent.", m2: "Back in February." })).toEqual({ mark: "abc", members: [{ membershipId: "m1", choice: "keep" }, { membershipId: "m2", choice: "pause", note: "Back in February." }] });
+    expect(datesBody(read.ask, picks, {}).members[1]).toEqual({ membershipId: "m2", choice: "pause", note: "" });
+    expect(datesBody(read.ask, { m1: picks.m1 }, {}).members).toEqual([{ membershipId: "m1", choice: "keep" }]);
+    // A member she chose before: their field starts on what she wrote then.
+    const before = { ...dates, members: dates.members.map((one, index) => (index === 1 ? { ...one, wrote: "Back on January 18." } : one)) };
+    const again = doneOf({ ask: before });
+    if (!again || !("ask" in again)) throw new Error("not read");
+    expect(startNotes(again.ask)).toEqual({ m2: "Back on January 18." });
+    expect(startNotes(read.ask)).toEqual({});
+    expect(doneOf({ ask: { ...dates, members: dates.members.map((one) => ({ ...one, wrote: 5 })) } })).toBeNull();
   });
 
   it("her choices start as the server says they stand", () => {

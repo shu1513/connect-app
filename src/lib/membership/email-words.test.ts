@@ -126,6 +126,11 @@ describe("the two areas of the emails about a membership", () => {
     const hosts = W.pausedHost as Record<string, string>;
     const members = W.pausedMember as Record<string, string>;
     for (const reason of Object.keys(hosts)) {
+      // (No room in her hours is said by whose availability it is: "{host}'s" to the member, "your" to her. The founder's words, 29 December 2026.)
+      if (reason === "no_room") {
+        expect([members.no_room, hosts.no_room]).toEqual(["Your membership with {host} is paused because of {host}'s availability.", "{member}'s membership with you is paused because of your availability."]);
+        continue;
+      }
       // The three swaps emails.ts made on the member's words, each once.
       const swapped = because(members[reason]).replace("you cancelled it", "they cancelled it").replace("your bank", "their bank").replace("your card", "their card");
       expect(hosts[reason], reason).toBe(`{member}'s membership with you is paused, because ${swapped}.`);

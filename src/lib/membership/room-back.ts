@@ -1,5 +1,5 @@
 /**
- * "Maya Chen has room for your membership again" (plans/191-members-when-dates-are-taken-off.md, rule 3).
+ * "Maya Chen has new openings" (plans/191-members-when-dates-are-taken-off.md, rule 3).
  *
  * A membership paused because the host's hours had no room never comes back by itself: the member resumes it. When
  * her hours hold it again he is told, on his home page (a row with "Resume" and an "×") and by one email for each
