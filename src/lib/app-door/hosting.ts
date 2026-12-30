@@ -437,7 +437,7 @@ export async function introInPlaceFor(userId: string, language: Language): Promi
 /** Her accounts screen: the list, the slides under it and the part "My intro video", in the asker's language (plans/171, piece 3e). */
 async function accountsPart(userId: string, socials: SocialAccount[], now: Date, language: Language): Promise<AppHostingAccounts> {
   const mine = await accountsSaid(language);
-  return accountsOf(socials, await videoSlidesFor(userId, now, mine), await introPart(userId, mine), mine);
+  return accountsOf(socials, await videoSlidesFor(userId, now, mine), await introPart(userId, mine), mine, (await ownPhotoState(userId)).photo?.network ?? null);
 }
 
 /**
@@ -450,7 +450,7 @@ function hostVideosSlide(social: SocialAccount, language: Language): AppHostVide
   return canShowVideos(social) ? { label: words(language, "people").videosSlide, on: saidYes(social), channel: social.providerAccountId ?? "" } : null;
 }
 
-function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideosSlide>, introVideo: AppHostingIntro, mine: AccountsSaid): AppHostingAccounts {
+function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideosSlide>, introVideo: AppHostingIntro, mine: AccountsSaid, /** The network her profile photo came from, or null. */ photoFrom: string | null): AppHostingAccounts {
   const said = mine.accounts;
   const label = (social: SocialAccount) => (isNetwork(social.network) ? NETWORKS[social.network].label : social.network);
   const introApp = say(said.introApp, { app: APP_NAME }, mine.language);
@@ -477,6 +477,8 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
         ready: null,
         remove: mine.unlink,
         ask: mine.unlinkAsk(label(social)),
+        // As the website's box: her photo and her posts are named only where unlinking really takes them.
+        askLines: mine.unlinkLines(label(social), { photo: photoFrom === social.network, posts: videoSlides.get(social.network)?.on ?? false }),
         // One whole sentence for a screen reader, with the account as the row names it.
         removeSays: mine.unlinkSays(`${label(social)}: @${social.nameKey}`),
         heading: heading?.current === social.id ? said.isHeading : null,

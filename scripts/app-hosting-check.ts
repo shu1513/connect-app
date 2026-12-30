@@ -423,7 +423,7 @@ async function main() {
       // The last confirmed account: an approved host keeps one, someone not approved may remove it.
       check("an approved host cannot remove her last confirmed account", said(await account(hana, `/${added.id}/remove`)) === `refused: ${LAST_CONFIRMED_ACCOUNT}` && (await rowsOf(hana)).some((one) => one.id === added.id));
       await db.update(schema.hostProfiles).set({ status: "pending" }).where(eq(schema.hostProfiles.userId, hana.id));
-      check("a host who is not approved can: removed, with the website's sentence", said(await account(hana, `/${added.id}/remove`)) === ACCOUNT_WORDS.removed && (await rowsOf(hana)).length === 0);
+      check("a host who is not approved can: removed, with the website's sentence, and no word about a photo she never had", JSON.stringify((await account(hana, `/${added.id}/remove`)).json) === JSON.stringify({ said: "TikTok unlinked." }) && (await rowsOf(hana)).length === 0);
     }
 
     // ----------------------------------------------------------------------
@@ -479,7 +479,15 @@ async function main() {
       const picked = said(await account(mia, `/${tiktok.id}/heading`));
       check("she presses \"Use as my heading\" beside her TikTok account: said in the website's sentence, and her page in the app is under it", picked === ACCOUNT_WORDS.headingChanged && (await headingInApp()) === `TikTok @${ttName}` && (await listed()) === "Instagram: TikTok:heading YouTube:button", `${picked} / ${await headingInApp()} / ${await listed()}`);
       check("she can pick the other one back, and switch again", said(await account(mia, `/${tube.id}/heading`)) === ACCOUNT_WORDS.headingChanged && (await headingInApp()) === `YouTube @${ytName}` && said(await account(mia, `/${tiktok.id}/heading`)) === ACCOUNT_WORDS.headingChanged && (await headingInApp()) === `TikTok @${ttName}`, await headingInApp());
-      check("she removes the picked account: the heading falls back to the account that is left, and the button is gone", said(await account(mia, `/${tiktok.id}/remove`)) === ACCOUNT_WORDS.removed && (await headingInApp()) === `YouTube @${ytName}` && (await listed()) === "Instagram: YouTube:", `${await headingInApp()} / ${await listed()}`);
+      // The question before unlinking (the founder, 30 December 2026): that people can no longer find her by the handle,
+      // and her photo is named only where it came from that account. Unlinking then says so, and tells the app that her photo went.
+      const linesOf = async (id: string) => ((await read(mia)).accounts?.list ?? []).find((one) => one.id === id)?.askLines ?? [];
+      check("the question under \"Unlink TikTok?\" says what it takes away, and no photo she does not have", JSON.stringify(await linesOf(tiktok.id)) === JSON.stringify(["People can no longer find you by your TikTok handle."]), JSON.stringify(await linesOf(tiktok.id)));
+      await db.insert(schema.hostPhotos).values({ userId: mia.id, network: "tiktok", sourceNameKey: ttName, sourceAccountId: `open-ah-${RUN}`, sha256: `unlink-${RUN}`, bytes: Buffer.from([255, 216, 255]), takenAt: new Date(), checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3 });
+      check("with her photo from TikTok, the question names it, and only under that account", JSON.stringify(await linesOf(tiktok.id)) === JSON.stringify(["People can no longer find you by your TikTok handle.", "This also removes your profile photo, which came from TikTok."]) && JSON.stringify(await linesOf(tube.id)) === JSON.stringify(["People can no longer find you by your YouTube handle."]), `${JSON.stringify(await linesOf(tiktok.id))} / ${JSON.stringify(await linesOf(tube.id))}`);
+      const unlinked = await account(mia, `/${tiktok.id}/remove`);
+      check("unlinking it says \"TikTok unlinked.\", her photo is gone, and the app is told so (it opens her photo screen)", JSON.stringify(unlinked.json) === JSON.stringify({ said: "TikTok unlinked.", photoGone: true }) && (await db.select().from(schema.hostPhotos).where(eq(schema.hostPhotos.userId, mia.id))).length === 0, JSON.stringify(unlinked.json));
+      check("the heading falls back to the account that is left, and the button is gone", (await headingInApp()) === `YouTube @${ytName}` && (await listed()) === "Instagram: YouTube:", `${await headingInApp()} / ${await listed()}`);
     }
 
     // ----------------------------------------------------------------------

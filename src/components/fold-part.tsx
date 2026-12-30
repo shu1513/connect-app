@@ -10,9 +10,9 @@ import { warm } from "./warm-ui";
  * `open`: drawn open, which the page does for the part a step was just done in (`?at=`, src/lib/profiles/host-part.ts).
  * `said`: what that step has to say, at the top of the open part, where she is looking.
  */
-export function FoldPart({ id, title, value, open = false, said, children }: { id: string; title: string; value?: ReactNode; open?: boolean; said?: string | null; children: ReactNode }) {
+export function FoldPart({ id, title, value, open = false, said, lit = false, children }: { id: string; title: string; value?: ReactNode; open?: boolean; said?: string | null; /** She was just sent here from another part: an outline that fades once. */ lit?: boolean; children: ReactNode }) {
   return (
-    <section id={id} className={warm.part} data-part>
+    <section id={id} className={lit ? `${warm.part} ${warm.partLit}` : warm.part} data-part>
       <details open={open}>
         <summary className={warm.partHead}>
           <h2 className={warm.partName}>{title}</h2>

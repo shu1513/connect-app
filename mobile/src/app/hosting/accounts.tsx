@@ -6,6 +6,7 @@ import type { AppHosting, AppHostingAccount, AppHostingDone } from "../../../../
 import { ask, unreachable } from "@/lib/api";
 import { slideAddress, slideBody } from "@/lib/customer-videos-rules";
 import { guidedEnd, isHosting } from "@/lib/hosting-rules";
+import { HOST_PHOTO_SAID, keepSaid } from "@/lib/just-said";
 import { useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, QuietLink, TextLink, Title, Words } from "@/ui/pieces";
@@ -71,6 +72,8 @@ export default function HostAccountsScreen() {
     }, [read]),
   );
 
+  /** Whether this screen is the one in front. */
+  const inFront = useRef(false);
   /** Sends one step, says the server's sentence about it, and reads everything again. Gives back whether the step went through. */
   async function step(key: string, path: string, body: Record<string, unknown>): Promise<boolean> {
     if (busy) return false;
@@ -86,6 +89,13 @@ export default function HostAccountsScreen() {
     // Said once the screen shows how things stand now.
     setSaid(words);
     setBusy(null);
+    // Her profile photo went with the account she unlinked: her photo screen opens by itself, with the sentence
+    // at its top, so that choosing another is the next thing she sees (as the website opens "My photo").
+    // (Not when she has left this screen meanwhile: an answer that comes late leads nowhere. Astra's check.)
+    if (went && answer.data.photoGone === true && inFront.current) {
+      keepSaid(HOST_PHOTO_SAID, words);
+      router.push("/hosting/photo");
+    }
     return went;
   }
 
@@ -97,9 +107,13 @@ export default function HostAccountsScreen() {
   const leadTurn = useRef(0);
   useFocusEffect(
     useCallback(
-      () => () => {
+      () => {
+        inFront.current = true;
+        return () => {
+        inFront.current = false;
         leadTurn.current += 1;
         setBusy((was) => (was === "lead" ? null : was));
+        };
       },
       [],
     ),
@@ -137,9 +151,9 @@ export default function HostAccountsScreen() {
   // Her photo on the guided way, only once she has an account (the founder, 27 December 2026): the photo she has, or
   // her letter, with "Change photo" to the photo screen. Not for someone whose photo was removed and reported.
   const photo = guided && accounts.list.length > 0 && page.photo && !page.photo.locked && page.profile ? { id: page.photo.id, name: page.profile.displayName } : null;
-  // "Unlink Instagram?", with the account under it. (A server from before plans/137 sends no question: the button's word is asked then.)
+  // "Unlink Instagram?", with what it takes away under it (a server from before that sends the account's name there). (A server from before plans/137 sends no question: the button's word is asked then.)
   const remove = (one: AppHostingAccount) =>
-    askAt(one.ask ?? `${one.remove}?`, one.name, [
+    askAt(one.ask ?? `${one.remove}?`, one.askLines?.length ? one.askLines.join("\n") : one.name, [
       { text: notNow, style: "cancel" },
       { text: one.remove, style: "destructive", onPress: () => void step(`remove:${one.id}`, `/api/app/hosting/accounts/${one.id}/remove`, {}) },
     ]);

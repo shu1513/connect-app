@@ -70,6 +70,9 @@ describe("the server's answer for the Hosting screens", () => {
     expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ ...accounts.list[0], asHeading: true }] } })).toBe(false);
     // The question before "Unlink" (plans/137): words, or missing from a server from before it.
     expect(isHosting(hosting({ profile, accounts: { ...accounts, list: [{ ...accounts.list[0], remove: "Unlink", ask: "Unlink Instagram?" }] } }))).toBe(true);
+    // What stands under the question (the founder, 30 December 2026): lines of text, or none from a server from before it.
+    expect(isHosting(hosting({ profile, accounts: { ...accounts, list: [{ ...accounts.list[0], remove: "Unlink", ask: "Unlink Instagram?", askLines: ["People can no longer find you by your Instagram handle."] }] } }))).toBe(true);
+    expect(isHosting(hosting({ profile, accounts: { ...accounts, list: [{ ...accounts.list[0], remove: "Unlink", ask: "Unlink Instagram?", askLines: "People can no longer find you." as unknown as string[] }] } }))).toBe(false);
     expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ ...accounts.list[0], ask: null }] } })).toBe(false);
     // An answer from a server from before the heading choice has neither field, and is still taken.
     expect(isHosting({ ...hosting({ profile }), accounts: { ...accounts, list: [{ id: "a1", name: "Instagram: @hana", lines: [["Confirmed."]], remove: "Remove" }] } })).toBe(true);

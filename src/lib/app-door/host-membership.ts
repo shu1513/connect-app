@@ -206,6 +206,7 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
       may.sell && form
         ? {
             on: { label: said.formOn, value: form.on },
+            switchOff: offer?.on ? said.switchOff : null,
             price: { label: said.formPrice(input.regularPricePer15Cents, page.currency), value: form.price },
             time: { label: said.formTime, value: form.minutes, choices: MEMBERSHIP_TIMES.map((minutes) => timeChoice(minutes, said)) },
             regularPricePer15Cents: input.regularPricePer15Cents,

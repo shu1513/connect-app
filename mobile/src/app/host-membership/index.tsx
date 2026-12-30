@@ -12,7 +12,7 @@ import { MemberRow } from "@/memberships/member-row";
 import { useMemberSteps } from "@/memberships/member-steps";
 import { useOpening } from "@/lib/opening";
 import { IdNeeded } from "@/requests/id-needed";
-import { BackLink, Button, Card, Field, Heading, Loading, NotFound, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Field, Heading, Loading, NotFound, Notice, Page, Problem, QuietLink, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
 const PATH = "/api/app/host/membership";
@@ -155,7 +155,10 @@ export default function HostMembershipScreen() {
   // Not with the tick off: switching off keeps the price and the time she has, whatever the fields hold.
   // Its two sentences come with the form, as said to her (the area "membership-total" is not one the apps carry).
   const totalSaid = change ? totalSaidOf(change) : null;
-  const total = change && typed?.on ? monthTotalWords({ typedPrice: typed.price, minutes: typed.minutes, timeWords: timeChosen(change.time.choices, typed.minutes) ?? "", regularPricePer15Cents: change.regularPricePer15Cents ?? null, currency: totalCurrencyOf(change) }, totalSaid?.words, totalSaid?.language) : null;
+  // A server from before plans/192 sends no "Switch off" at all: its tick is then drawn as it always was, so that a
+  // membership can still be switched off there (Astra's check).
+  const older = change !== null && change.switchOff === undefined;
+  const total = change && typed && (typed.on || !older) ? monthTotalWords({ typedPrice: typed.price, minutes: typed.minutes, timeWords: timeChosen(change.time.choices, typed.minutes) ?? "", regularPricePer15Cents: change.regularPricePer15Cents ?? null, currency: totalCurrencyOf(change) }, totalSaid?.words, totalSaid?.language) : null;
 
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()} said={unsure ? page.notKnown : said}>
@@ -184,7 +187,7 @@ export default function HostMembershipScreen() {
         // Greyed out, it takes no touch and is not offered to a screen reader either: the line above says why.
         <View style={page.idNeeded ? styles.locked : null} pointerEvents={page.idNeeded ? "none" : "auto"} accessibilityElementsHidden={page.idNeeded !== null} importantForAccessibility={page.idNeeded ? "no-hide-descendants" : "auto"}>
         <Card>
-          <Tick label={change.on.label} checked={typed.on} onChange={(on) => setTyped({ ...typed, on })} />
+          {older ? <Tick label={change.on.label} checked={typed.on} onChange={(on) => setTyped({ ...typed, on })} /> : null}
           {/* The price as she types it. Nothing here judges it: the next screen says what the server makes of it. */}
           <Field label={change.price.label} value={typed.price} onChangeText={(price) => setTyped({ ...typed, price })} keyboardType="decimal-pad" maxLength={12} autoCorrect={false} />
           <Words>{change.time.label}</Words>
@@ -206,8 +209,12 @@ export default function HostMembershipScreen() {
               {page.memberHours.line ? <Words soft>{page.memberHours.line}</Words> : null}
             </>
           ) : null}
-          <Button label={change.button} disabled={!idle || page.idNeeded !== null} onPress={() => router.push({ pathname: "/host-membership/change", params: { on: typed.on ? "1" : "0", price: typed.price, minutes: String(typed.minutes) } })} />
+          <Button label={change.button} disabled={!idle || page.idNeeded !== null} onPress={() => router.push({ pathname: "/host-membership/change", params: { on: !older || typed.on ? "1" : "0", price: typed.price, minutes: String(typed.minutes) } })} />
           <Words soft>{change.small}</Words>
+          {/* No tick box (the founder, 30 December 2026: a ticked one read as "already offered"): the button above always
+              offers it, and switching off is its own small word, only while it is on. It leads to the same screen that
+              says what this changes, with the price and the time as they are saved. */}
+          {change.switchOff ? <QuietLink label={change.switchOff} disabled={!idle} onPress={() => router.push({ pathname: "/host-membership/change", params: { on: "0", price: change.price.value, minutes: String(change.time.value) } })} /> : null}
         </Card>
         </View>
       ) : null}

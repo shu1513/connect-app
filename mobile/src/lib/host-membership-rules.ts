@@ -69,6 +69,8 @@ export function isHostMembership(data: unknown): data is AppHostMembership {
     if (!isThing(change) || !isLabel(change.button) || !isText(change.small)) return false;
     const { on, price, time } = change;
     if (!isThing(on) || !isLabel(on.label) || typeof on.value !== "boolean") return false;
+    // ("Switch off": only while her membership is on. A server from before it sends none.)
+    if (change.switchOff !== undefined && change.switchOff !== null && !isLabel(change.switchOff)) return false;
     if (!isThing(price) || !isLabel(price.label) || !isText(price.value)) return false;
     if (!isThing(time) || !isLabel(time.label) || !isWhole(time.value) || !Array.isArray(time.choices) || time.choices.length === 0) return false;
     // (`said`: the time as the asker's language writes it, plans/171, part 4. A server from before it, and one answering in English, sends none.)

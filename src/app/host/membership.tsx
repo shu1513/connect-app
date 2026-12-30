@@ -51,14 +51,20 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
 
   const { open, offer, room, form, members } = page;
   const regular = props.regularPricePer15Cents;
+  // On the closed row, how her membership stands: nothing on the page looks offered that is not (the founder, 30 December 2026).
+  const stands = offer?.on ? said.rowOn : offer ? said.rowOff : said.rowNotOffered;
 
   return (
-    <FoldPart id="membership" title={said.title} open={props.open} said={props.notice}>
+    <FoldPart id="membership" title={said.title} value={stands} open={props.open} said={props.notice}>
       {!open && <p className="mt-3 rounded border border-neutral-400 p-3 text-sm">{said.notOpenNow}</p>}
 
       {offer?.on ? (
         <p className="mt-3 text-sm">
-          <Parts parts={said.offerOn(page.monthlyCents ?? 0, offer.includedMinutes, offer.pricePer15Cents, page.regularMonthCents, offer.currency)} />
+          <Parts parts={said.offerOn(page.monthlyCents ?? 0, offer.includedMinutes, offer.pricePer15Cents, page.regularMonthCents, offer.currency)} />{" "}
+          {/* Switching off is a step of its own, not a tick in the form: the page it leads to says what it does, and saves nothing before "Save this change". It keeps her price and her time. */}
+          <Link href={`/host/membership?price=${form?.price ?? (offer.pricePer15Cents / 100).toFixed(2)}&minutes=${offer.includedMinutes}`} className="text-xs underline underline-offset-2 opacity-70" data-membership-switch-off>
+            {said.switchOff}
+          </Link>
         </p>
       ) : offer ? (
         <p className="mt-3 text-sm">{said.offerOff}</p>
@@ -78,10 +84,8 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
           )}
           <form method="get" action="/host/membership" className={`mt-4 flex flex-wrap items-end gap-3 text-sm${page.idNeeded ? " opacity-40" : ""}`} data-membership-locked={page.idNeeded ?? undefined}>
             <fieldset disabled={Boolean(page.idNeeded)} className="contents">
-            <label className="flex min-h-11 items-center gap-2">
-              <input type="checkbox" name="on" value="1" defaultChecked={form.on} />
-              {said.formOn}
-            </label>
+            {/* No tick "Offer a membership" (the founder, 30 December 2026: a ticked box reads as "already offered"): this form always asks for a membership that is on. */}
+            <input type="hidden" name="on" value="1" />
             <label>
               {said.formPrice(regular, page.currency)}
               <input dir="ltr" name="price" type="number" min={worthIn(MEMBERSHIP.minPricePer15Cents, page.currency) / 100} max={regular ? regular / 100 : undefined} step="0.01" required defaultValue={form.price} className={`${field} block w-32`} />
@@ -97,7 +101,7 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
               </select>
             </label>
             {/* What a month costs a member, as she types (plans/123). */}
-            <MonthTotal on={form.on} price={form.price} minutes={form.minutes} times={MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: said.formTimeChoice(minutes) }))} regularPricePer15Cents={regular} said={{ words: words(language, "membership-total"), language }} currency={page.currency} />
+            <MonthTotal price={form.price} minutes={form.minutes} times={MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: said.formTimeChoice(minutes) }))} regularPricePer15Cents={regular} said={{ words: words(language, "membership-total"), language }} currency={page.currency} />
             {/* The way to hours for members only: her calendar, with the box for new hours open and "Members only" chosen. */}
             {page.memberHours && !page.idNeeded && (
               <p className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1" data-membership-hours>

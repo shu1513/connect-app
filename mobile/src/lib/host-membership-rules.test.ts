@@ -68,6 +68,9 @@ describe("the server's answers about a host's membership", () => {
     expect(isHostMembership({ ...page, idNeeded: { line: "", button: null } })).toBe(false);
     expect(isHostMembership({ ...page, idNeeded: undefined })).toBe(false);
     expect(isHostMembership(restricted)).toBe(true);
+    // "Switch off" under the form: only while her membership is on (null), and none from a server from before it.
+    expect(isHostMembership({ ...page, change: { ...change, switchOff: "Switch off" } })).toBe(true);
+    expect(isHostMembership({ ...page, change: { ...change, switchOff: null } })).toBe(true);
     expect(isHostMembership({ ...page, closed: "Memberships are not open yet.", lines: [], change: null, members: null })).toBe(true);
     expect(isHostMembership({ ...page, members: { title: "My members", none: "No members yet.", rows: [], small: null }, notice: "The membership has ended." })).toBe(true);
     // A paused member, and a host whose own account is paused: no button at all.
@@ -91,6 +94,8 @@ describe("the server's answers about a host's membership", () => {
       { ...page, change: { ...change, time: { ...change.time, choices: [] } } },
       { ...page, change: { ...change, on: { label: "Offer a membership", value: "yes" } } },
       { ...page, change: { ...change, price: { label: "Member price", value: 7.5 } } },
+      { ...page, change: { ...change, switchOff: 1 } },
+      { ...page, change: { ...change, switchOff: "" } },
       { ...page, change: { ...change, regularPricePer15Cents: "10.00" } },
       { ...page, memberHours: { button: "", line: null } },
       { ...page, memberHours: { button: "Add hours just for members", line: 2 } },

@@ -56,6 +56,8 @@ describe("a host's membership for the phone app, in 'on'", () => {
     ]);
     expect(answer.change).toEqual({
       on: { label: "Offer a membership", value: true },
+      // "Switch off" is offered only while her membership is on, as here.
+      switchOff: "Switch off",
       price: { label: "Member price per 15 minutes, in US dollars (your regular price is $10.00; it cannot be more)", value: "7.50" },
       time: { label: "Time included each month", value: 120, choices: [{ minutes: 30, words: "30 minutes" }, { minutes: 60, words: "1 hour" }, { minutes: 90, words: "1 hour 30 minutes" }, { minutes: 120, words: "2 hours" }] },
       regularPricePer15Cents: 1000,

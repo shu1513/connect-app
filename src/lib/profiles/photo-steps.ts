@@ -37,7 +37,8 @@ export async function stopTriesInStep(tx: Tx, userId: string, now: Date, why: st
  *   there with the same name and number. The try compares these itself before it writes, but
  *   that alone would miss an account that was changed and changed back in between.
  */
-export async function dropPhotoIfSourceGone(tx: Tx, userId: string, now: Date = new Date()): Promise<void> {
+/** Gives back whether a photo went. */
+export async function dropPhotoIfSourceGone(tx: Tx, userId: string, now: Date = new Date()): Promise<boolean> {
   const confirmed = await tx
     .select({ network: schema.socialAccounts.network, nameKey: schema.socialAccounts.nameKey, providerAccountId: schema.socialAccounts.providerAccountId })
     .from(schema.socialAccounts)
@@ -59,7 +60,9 @@ export async function dropPhotoIfSourceGone(tx: Tx, userId: string, now: Date = 
     .where(and(eq(photos.userId, userId), isNull(photos.lockedAt)));
   // An uploaded photo belongs to no account and stays (plans/35). A photo from a network always has its account's
   // name and number; one without them could not be told to be anyone's, and goes.
-  if (!photo || photo.network === "upload") return;
+  if (!photo || photo.network === "upload") return false;
   const { sourceNameKey, sourceAccountId } = photo;
-  if (!sourceNameKey || !sourceAccountId || !sameAccount({ sourceNameKey, sourceAccountId }, entryOn(photo.network))) await deletePhotoInStep(tx, userId);
+  if (sourceNameKey && sourceAccountId && sameAccount({ sourceNameKey, sourceAccountId }, entryOn(photo.network))) return false;
+  await deletePhotoInStep(tx, userId);
+  return true;
 }

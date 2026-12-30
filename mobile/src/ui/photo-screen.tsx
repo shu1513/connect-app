@@ -67,7 +67,7 @@ const ASK_AGAIN_TIMES = 30;
  * "We could not tell whether that was done. …" ("My cards"), and "Unlink Instagram @anna" for a screen reader
  * (the accounts').
  */
-export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null for an answer that is not whole. Must be the same function each time the screen is drawn. */ pick: (data: unknown) => PhotoShown | null; to: { upload: string; remove: string; instagram: string | null; youtube?: string | null; /** Where a sign-in at TikTok is started, and where its try is asked about afterwards. */ tiktok?: { start: string; done: string } | null; /** Where "Unlink" beside a connected account is sent, on the screen that has it (the Account's). */ disconnect?: (id: string) => string }; onBack: () => void }) {
+export function PhotoScreen({ from, pick, to, onBack, saidFirst = null }: { /** A sentence to open with: what the step that led here had to say. */ saidFirst?: string | null; from: string; /** Null for an answer that is not whole. Must be the same function each time the screen is drawn. */ pick: (data: unknown) => PhotoShown | null; to: { upload: string; remove: string; instagram: string | null; youtube?: string | null; /** Where a sign-in at TikTok is started, and where its try is asked about afterwards. */ tiktok?: { start: string; done: string } | null; /** Where "Unlink" beside a connected account is sent, on the screen that has it (the Account's). */ disconnect?: (id: string) => string }; onBack: () => void }) {
   const colors = useColors();
   const language = useLanguage();
   const own = useWords("photo");
@@ -87,7 +87,7 @@ export function PhotoScreen({ from, pick, to, onBack }: { from: string; /** Null
   const watch = useWatch();
   const [page, setPage] = useState<PhotoShown | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(saidFirst);
   const [busy, setBusy] = useState<string | null>(null);
   const newest = useRef(0);
   /** Whether this screen is the one in front, and its timer for asking about a TikTok try again. */

@@ -302,7 +302,7 @@ export async function gatherOfferChange(hostId: string, typed: { on: boolean; pr
   const sameFrom = new Set(change.lowered.map((member) => member.fromPricePer15Cents)).size === 1;
   return {
     kind: "ok",
-    what: change.switchingOff ? "switch_off" : current ? "change" : "first_offer",
+    what: change.switchingOff ? "switch_off" : !current ? "first_offer" : change.switchingOn ? "switch_on" : "change",
     nothingChanges: !change.termsChanged && !change.switchingOn && !change.switchingOff && change.lowered.length === 0,
     save: { on: input.on, priceCents: input.pricePer15Cents, minutes: input.includedMinutes, mark: change.mark },
     // (As where the change is worked out: offers.ts, `workOut`.)

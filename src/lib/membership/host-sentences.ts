@@ -43,6 +43,12 @@ export const HOST_MEMBERSHIP_WORDS = {
 
   // ---- How her offer stands.
   offerOff: "Your membership is switched off. Nobody can be invited, join or resume.",
+  /** On the closed row, beside "Membership": how her membership stands (the founder, 30 December 2026: nothing may look offered that is not). */
+  rowNotOffered: "Not offered",
+  rowOn: "On",
+  rowOff: "Off",
+  /** Beside "Your membership is on.": the way to the page that says what switching off does. Nothing is switched off before "Save this change" there. */
+  switchOff: "Switch off",
   /** `{offered}`: what her weekly hours offer in a month, "10 hours". `{used}`: what her members and invitations use, "4 hours". */
   room: "Your weekly hours offer {offered} a month. Your members and invitations use {used}.",
   /** The same while her offer is on, with the places that are left. */
@@ -116,6 +122,7 @@ export const HOST_MEMBERSHIP_WORDS = {
   nothingChanged: "Nothing was changed.",
   changeTitle: {
     switch_off: "Switch your membership off?",
+    switch_on: "Switch your membership on?",
     change: "Change your membership?",
     first_offer: "Offer this membership?",
   },

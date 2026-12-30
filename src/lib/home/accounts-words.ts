@@ -35,6 +35,12 @@ export const ACCOUNTS_WORDS = {
   unlinkAsk: "Unlink {network}?",
   /** The small word "Unlink" as a screen reader says it, with the account it stands beside: "Unlink Instagram @anna". */
   unlinkSays: "Unlink {account}",
+  /** Under "Unlink Instagram?": what goes. `{network}`: the network's own name. (Search finds a host by a connected handle: src/lib/profiles/search.ts.) */
+  unlinkGoes: "People can no longer find you by your {network} handle.",
+  /** A second line, only where it is true of this account: her photo came from it, its videos are her posts, or both. */
+  unlinkTakesPhoto: "This also removes your profile photo, which came from {network}.",
+  unlinkTakesPosts: "This also removes your posts from {network}.",
+  unlinkTakesBoth: "This also removes your profile photo and your posts from {network}.",
   /** Said to someone with no host profile whose photo came from the account that is now gone (plans/29). */
   photoWentToo: "Your photo came from that account, so it was removed too.",
   /** Only for a host with two or more accounts (plans/62-stand-in-hosts.md, "Heading choice"). */
@@ -42,6 +48,8 @@ export const ACCOUNTS_WORDS = {
   isHeading: "This account is your heading: it stands under your name wherever people find or book you, and first on your page.",
   headingChanged: "Done. That account is now your heading.",
   removed: "That account is no longer on your profile.",
+  /** The same on the website's Hosting page, by the network's name (the founder, 30 December 2026: the line above "seems like my profile has been removed"): "Instagram unlinked." */
+  unlinked: "{network} unlinked.",
   /** The button that sends a person to the network's own sign-in: "Connect my Instagram". */
   connect: "Connect my {network}",
 
