@@ -49,6 +49,7 @@ import { startProblemSaid } from "@/lib/projects/said";
 import { projectsOnFor, sixCountriesOpen, switches } from "@/lib/safety/switches";
 import { failingSources } from "@/lib/posts/jobs";
 import { isPostNetwork } from "@/lib/posts/rules";
+import { networksWithPosts } from "@/lib/posts/sources";
 import { NETWORK_NAMES, slidesOf } from "@/lib/posts/views";
 import { VideosSlide } from "@/components/videos-slide";
 import { CustomerVideosSlide } from "@/components/customer-videos-slide";
@@ -258,6 +259,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   const videosFailing = postsOn.length > 0 ? await failingSources(now, user.id) : [];
   // For the question before "Unlink": a photo taken from an account goes with it (plans/29), and a network as its own name.
   const ownPhoto = (await ownPhotoState(user.id)).photo;
+  // The networks she has posts from, whatever her slide and the founder's switch say: unlinking takes them with it.
+  const hasPosts = await networksWithPosts(user.id);
   const networkName = (network: string) => (isNetwork(network) ? NETWORKS[network].label : network);
   // An account is connected by signing in at its network (plans/106-sign-in-only.md): a button for each network whose sign-in is set up.
   const tiktokOn = tiktokSignInOn();
@@ -661,7 +664,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                         says={accountsMine.unlinkSays(`${networkName(social.network)} @${social.nameKey}`)}
                         sure={{
                           title: accountsMine.unlinkAsk(networkName(social.network)),
-                          lines: accountsMine.unlinkLines(networkName(social.network), { photo: ownPhoto?.network === social.network, posts: videoSlides.get(social.network)?.on ?? false }),
+                          lines: accountsMine.unlinkLines(networkName(social.network), { photo: ownPhoto?.network === social.network, posts: hasPosts.has(social.network) }),
                           yes: accountsMine.unlink,
                           no: accountsMine.notNow,
                         }}
