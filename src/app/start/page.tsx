@@ -340,7 +340,8 @@ export default async function StartPage(props: PageProps<"/start">) {
         {/* The third step's own name: "Verify who I am" alone for a host who needs no payout account. */}
         {top(needsPayouts(facts) ? said.three.accept : idCheckTitle(language))}
         {status && <div className="mt-4">{status}</div>}
-        <div className="mt-6 space-y-3">
+        {/* The button as wide as the card and its agreement line in the middle (warm-ui.css, `startAccept`). */}
+        <div className={`mt-6 space-y-3 ${warm.startAccept}`} data-start-accept>
           {needs.idStand !== "passed" && needs.idStand !== "to_do" && <HostIdNeeded stand={needs.idStand} line="toUse" next="/start" />}
           <AcceptSetup needs={needs} from="start" owner={user.id} />
         </div>

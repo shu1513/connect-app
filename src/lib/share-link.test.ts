@@ -275,6 +275,16 @@ describe('the button and its menu in a reader\'s language (the area "share-link"
     expect(theme).toContain('address: "#60a5fa",');
   });
 
+  it("the screen after it, step 3: its button is as wide as the card and the agreement line stands in the middle, over \"Do this later\" (the founder, 29 December 2026)", () => {
+    expect(read("../app/start/page.tsx")).toContain("<div className={`mt-6 space-y-3 ${warm.startAccept}`} data-start-accept>");
+    expect(read("../components/warm-ui.ts")).toContain('startAccept: "warm-startAccept",');
+    const css = read("../components/warm-ui.css");
+    expect(css).toMatch(/\.warm-auth \.warm-startAccept \[data-accept-setup\] button\[type="submit"\] \{\s*display: flex;\s*width: 100%;\s*align-items: center;\s*justify-content: center;\s*\}/);
+    expect(css).toMatch(/\.warm-startAccept \[data-id-agree\] \{\s*text-align: center;\s*\}/);
+    // The words are as they were.
+    expect(read("./home/hosting-frame-words.ts")).toContain('later: "Do this later",');
+  });
+
   it("the button says nothing by itself: every page that draws it hands it the reader's words, and the copy-only button has no English of its own", () => {
     const code = read("../components/copy-link.tsx");
     expect(code).not.toContain("SHARE_LINK_WORDS");
