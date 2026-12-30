@@ -151,6 +151,14 @@ Almost nothing changes for a person who looks at Maya's page. No new text stands
     Publish). The steps are walked by hand before the words are settled.
 23. Nothing else is added for her: no tip, no reminder, no email.
 
+**Changed on 29 December 2026 (the founder, looking at the menu): rule 21 is taken out.** "'Copy link with a
+sentence' is confusing (maybe it should just be removed)". The line is gone, with its sentence "Book a one-on-one
+video call with me: …" and the word area that held it. What is lost: a link she pastes under a video now stands
+without words beside it, which tells a search engine a little less; her page itself says what it is (rules 1 to
+19). Rule 20's list is now: Copy link, Share on Instagram, Share on TikTok, Share on X, Share on Linktree, Share
+on YouTube, Share on Facebook (his order; see `plans/87-share-menu.md`). Rule 22 stands, under the line "Share on
+YouTube".
+
 ### After it is online
 
 24. **Google and Bing are told.** The list of pages is handed in at Google Search Console and at Bing Webmaster

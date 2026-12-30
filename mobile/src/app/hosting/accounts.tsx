@@ -114,7 +114,7 @@ export default function HostAccountsScreen() {
     if (!answer.ok || !isHosting(answer.data)) return setProblem(answer.ok ? unreachable() : answer.message);
     setPage(answer.data);
     setProblem(null);
-    // "My page is ready to share" where her page is open to everyone; the Hosting screen, where the button of step 3 stands, where not.
+    // "My page is ready:" where her page is open to everyone; the Hosting screen, where the button of step 3 stands, where not.
     if (guidedEnd(answer.data) === "/hosting/live") router.push("/hosting/live");
     else router.dismissTo("/hosting");
   };
@@ -244,7 +244,7 @@ export default function HostAccountsScreen() {
         </Card>
       ) : null}
 
-      {/* The guided way: her accounts are its last screen. On to "My page is ready to share" or to the Hosting screen (`leadOn`). */}
+      {/* The guided way: her accounts are its last screen. On to "My page is ready:" or to the Hosting screen (`leadOn`). */}
       {guided ? <Button label={goOn} busy={busy === "lead"} disabled={busy !== null} onPress={() => void leadOn()} /> : null}
     </Page>
   );

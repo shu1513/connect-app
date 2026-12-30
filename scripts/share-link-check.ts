@@ -57,10 +57,8 @@ const COPIED = "Link copied. Paste it in your bio.";
 const NOT_COPIED = "Could not copy. Your link:";
 const TIP = "copy your link and paste it there";
 /** The second line of the menu (plans/165-found-by-google-and-ai.md, rule 21): what it copies, before the address, and what it then says. */
-const SENTENCE = "Book a one-on-one video call with me: ";
-const COPIED_SENTENCE = "Copied. Paste it under a video or in a post.";
-/** The menu's lines, in order (YouTube and the sentence since plans/165, rule 20). */
-const LINES = "copy sentence youtube instagram tiktok x facebook linktree";
+/** The menu's lines, in the founder's order (29 December 2026); no line copies the link with a sentence any more. */
+const LINES = "copy instagram tiktok x linktree youtube facebook";
 /** The four services that take no link: where their line leads, and the sentence that stays beside the button. */
 const PASTE_PLACES = [
   ["youtube", "https://studio.youtube.com/", "Link copied. In YouTube Studio, open Customization, then Profile, add a link, paste it and press Publish."],
@@ -268,7 +266,8 @@ async function main() {
     await open("/host", "[data-share-link]");
     // Her address as the settings page writes it out. It is the site's public address, which need not be the one
     // this tool was started with (plans/70, choice N2), so it is read from the page and not put together here.
-    const address = (await inPage<string>(`[...document.querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "").find((href) => /^https?:\\/\\/[^/]+\\/h\\/${maya.handle}$/.test(href)) ?? ""`)) ?? "";
+    // Her page is at /@name since 28 December 2026 (until then /h/name, which this tool went on looking for).
+    const address = (await inPage<string>(`[...document.querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "").find((href) => /^https?:\\/\\/[^/]+\\/@${maya.handle}$/.test(href)) ?? ""`)) ?? "";
     check("the settings page writes her address out in full, as a link", address !== "", address);
     /** The button, no line about bios, and no "Copy your link" anywhere on the page that is open. */
     const looks = () =>
@@ -296,19 +295,13 @@ async function main() {
       const first = await menu(path, "takes");
       check(
         'a press opens the menu right by the button, the page around it not dimmed, the keyboard on "Copy link"; nothing is shared or copied; no "More…" on a computer, although the browser has a share menu',
-        first.menu === 1 && first.lines.join(" ") === LINES && first.words.startsWith(`Copy link Copy link with a sentence ${SENTENCE}${address} YouTube Copies my link, then opens YouTube Studio Instagram Copies my link, then opens Instagram TikTok`) && first.words.endsWith("X (Twitter) Write a post with my link Facebook Write a post with my link Linktree Copies my link, then opens Linktree") && first.focus === "copy" && first.fits && first.by && first.under && first.dimmed === "rgba(0, 0, 0, 0)" && first.shared.length === 0 && first.copied.length === 0 && first.said === "",
+        first.menu === 1 && first.lines.join(" ") === LINES && first.words === "Copy link Share on Instagram Copies my link, then opens Instagram Share on TikTok Copies my link, then opens TikTok Share on X Write a post with my link Share on Linktree Copies my link, then opens Linktree Share on YouTube Copies my link, then opens YouTube Studio Share on Facebook Write a post with my link" && !first.words.includes("with a sentence") && first.focus === "copy" && first.fits && first.by && first.under && first.dimmed === "rgba(0, 0, 0, 0)" && first.shared.length === 0 && first.copied.length === 0 && first.said === "",
         first,
       );
       const copied = await choose("copy");
       check('"Copy link": the full address is copied, it says so, the menu is gone and the keyboard is back on the button', copied.copied.length === 1 && copied.copied[0] === address && copied.said === COPIED && copied.menu === 0 && copied.focus === "the button" && copied.shared.length === 0 && copied.opened.length === 0, copied);
       await pause(COPIED_MS + 600);
       check("and the sentence goes away again", (await seen()).said === "", await seen());
-
-      await menu(path, "none");
-      const withSentence = await choose("sentence");
-      check('"Copy link with a sentence": the sentence with the full address is copied, it says so, and nothing is opened or shared', withSentence.copied.length === 1 && withSentence.copied[0] === `${SENTENCE}${address}` && withSentence.said === COPIED_SENTENCE && withSentence.menu === 0 && withSentence.focus === "the button" && withSentence.shared.length === 0 && withSentence.opened.length === 0, withSentence);
-      await pause(COPIED_MS + 600);
-      check("and that goes away again too", (await seen()).said === "", await seen());
 
       await menu(path, "none");
       const x = await choose("x");
@@ -347,9 +340,6 @@ async function main() {
       const refused = await choose("copy");
       check('copying refused at "Copy link": the full address is written out beside the button', refused.said === `${NOT_COPIED} ${address}` && refused.menu === 0, refused);
       await menu(path, "none", "refuses");
-      const refusedSentence = await choose("sentence");
-      check('copying refused at "Copy link with a sentence": the whole sentence is written out beside the button', refusedSentence.said === `${NOT_COPIED} ${SENTENCE}${address}` && refusedSentence.menu === 0, refusedSentence);
-      await menu(path, "none", "refuses");
       const refusedPlace = await choose("linktree");
       check("copying refused at a service's line: the same, and the line still leads to the service", refusedPlace.said === `${NOT_COPIED} ${address}` && refusedPlace.opened.length === 1, refusedPlace);
 
@@ -378,7 +368,8 @@ async function main() {
       const last = JSON.parse(
         await inPage<string>(`JSON.stringify((() => {
           const menu = document.querySelector("dialog[data-share-menu][open]");
-          const line = menu.querySelector('[data-share-choice="linktree"]');
+          // The menu's own last line, whichever service that is (Facebook since 29 December 2026).
+          const line = menu.querySelector('[data-share-choice="${LINES.split(" ").at(-1)}"]');
           line.scrollIntoView({ block: "nearest" });
           const box = menu.getBoundingClientRect();
           const at = line.getBoundingClientRect();

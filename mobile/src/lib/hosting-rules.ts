@@ -296,7 +296,7 @@ export function guidedAfter(hosting: AppHosting): "/hosting/accounts" | "/hostin
  * accounts first; Astra's check). An account only where there is an accounts part to open. Null: nothing to open.
  */
 /**
- * Where the guided way ends: on "My page is ready to share" when her page is open to everyone (the server then sends its
+ * Where the guided way ends: on "My page is ready:" when her page is open to everyone (the server then sends its
  * address to share), and on the Hosting screen when it is not yet.
  */
 export function guidedEnd(hosting: AppHosting): "/hosting/live" | "/hosting" {
