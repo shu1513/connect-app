@@ -33,19 +33,35 @@ type Jar = Awaited<ReturnType<typeof cookies>>;
  * network, no ID check, no payout form). A form of any other page names no owner and is not judged here.
  */
 export function notOwnStartForm(sent: unknown, userId: string): boolean {
-  return sent instanceof FormData && sent.get("from") === "start" && sent.get("owner") !== userId;
+  return sent instanceof FormData && placeOf(sent) !== null && sent.get("owner") !== userId;
 }
 
+/**
+ * The places a sign-in can be started from that it comes back to: the small screens of `/start`, and her own page,
+ * where "Add my intro video" opens in place (the founder, 29 December 2026: no other page).
+ */
+export type BackPlace = "start" | "page";
+const placeOf = (sent: unknown): BackPlace | null => {
+  const from = sent instanceof FormData ? sent.get("from") : null;
+  return from === "start" || from === "page" ? from : null;
+};
+
 export function noteStartBack(jar: Jar, network: Network, sent: unknown, maxAgeSeconds: number): void {
-  if (sent instanceof FormData && sent.get("from") === "start") jar.set(COOKIE, "start", { httpOnly: true, secure: true, sameSite: "lax", path: pathOf(network), maxAge: maxAgeSeconds });
+  const place = placeOf(sent);
+  if (place) jar.set(COOKIE, place, { httpOnly: true, secure: true, sameSite: "lax", path: pathOf(network), maxAge: maxAgeSeconds });
   else jar.delete({ name: COOKIE, path: pathOf(network) });
 }
 
 /** Called where a sign-in returns: whether it was started on `/start`. Read once, then gone. */
 export function takeStartBack(jar: Jar, network: Network): boolean {
-  const started = jar.get(COOKIE)?.value === "start";
+  return takeBackPlace(jar, network) === "start";
+}
+
+/** The same, naming the place: `/start`, her own page, or null for a sign-in started anywhere else. Read once, then gone. */
+export function takeBackPlace(jar: Jar, network: Network): BackPlace | null {
+  const noted = jar.get(COOKIE)?.value;
   jar.delete({ name: COOKIE, path: pathOf(network) });
-  return started;
+  return noted === "start" || noted === "page" ? noted : null;
 }
 
 /** How many of her accounts count for her page being live (`countsForLive`). */

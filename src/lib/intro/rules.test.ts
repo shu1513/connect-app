@@ -162,10 +162,31 @@ describe('"Add my intro video" on her own page (the founder, 28 December 2026)',
     expect(read("../profiles/host-page.ts")).toContain("const addIntro = viewer?.id === profile.userId && profile.openToAll && !introVideo ? await canAddIntroVideo(profile.userId) : false;");
   });
 
-  it("stands in the video's place on the website, and opens the part on her Hosting page", () => {
+  it("stands in the video's place on the website, and opens right there, on no other page (the founder, 29 December 2026)", () => {
     const code = read("../../app/h/[handle]/page.tsx");
-    expect(code).toMatch(/\{introVideo && <IntroVideo [^\n]*\n(\s*\{\/\*[^]*?\*\/\}\n)?\s*\{addIntro && \(\s*<p className="mt-2">\s*<Link href="\/host\?at=intro#intro"[^>]*data-add-intro>\s*\{introWords\.addMine\}/);
+    expect(code).toMatch(/\{introVideo && <IntroVideo [^\n]*\n(\s*\{\/\*[^]*?\*\/\}\n)?\s*\{addIntro && introStand && introSaid && \(\s*<details className="mt-2" open=\{query\.intro === "open"\} data-add-intro>\s*<summary [^>]*>\{introWords\.addMine\}<\/summary>/);
     expect(code.match(/addIntro && /g)?.length).toBe(1);
+    // No way to the Hosting page from it any more.
+    expect(code).not.toContain("/host?at=intro");
+    // Both forms say that they stand on her page and whose they are: the step comes back here, and starts nothing for another account.
+    const part = code.slice(code.indexOf("data-add-intro>"), code.indexOf("</details>"));
+    expect(part.match(/<input type="hidden" name="from" value="page" \/>\s*<input type="hidden" name="owner" value=\{profile\.userId\} \/>/g)?.length).toBe(2);
+    expect(part).toContain("<form action={saveIntro}>");
+    expect(part).toContain("<form action={connectYouTube}>");
+    // "Cancel" shuts the part in both: a link to the plain page, which shuts it right there where the address is already plain.
+    expect(part.match(/<ClosePart href=\{`\/@\$\{profile\.handle\}`\}/g)?.length).toBe(2);
+    expect(read("../../components/close-part.tsx")).toContain('if (!part || window.location.search !== "") return;');
+  });
+
+  it("a step taken on her page comes back to her page: saved shows the video, refused opens the part again", () => {
+    const steps = read("../../app/host/actions.ts");
+    expect(steps).toContain('if (onHerPage && formData.get("owner") !== user.id) redirect("/");');
+    expect(steps).toContain("const herPage = onHerPage ? await ownPageAfterIntro(user.id, notice, !saved) : null;");
+    const back = read("../../app/api/social/youtube/return/route.ts");
+    expect(back).toContain('const herPage = backTo === "page" && host ? await ownPageAfterIntro(user.id, message ?? null, true) : null;');
+    const place = read("../profiles/start-back.ts");
+    expect(place).toContain('return from === "start" || from === "page" ? from : null;');
+    expect(place).toContain("return sent instanceof FormData && placeOf(sent) !== null && sent.get(\"owner\") !== userId;");
   });
 
   it("goes to the phone apps as the link's words, and stands there in the video's place too", () => {

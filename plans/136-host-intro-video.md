@@ -681,3 +681,24 @@ Tried: the unit tests (`src/lib/intro/rules.test.ts`), `scripts/intro-video-chec
 checking (the rule with the two switches on and off, with and without a channel and a video), and a look at her
 page and the opened row on the test website. The app's link was not tried on a phone.
 
+## "Add my intro video" opens on her own page (29 December 2026)
+
+The founder pressed "Add my intro video" on his own page and was led to the Hosting page: "it shouldn't lead to
+another page right?" She stands at the very spot where the video will be, so the press now opens the part right
+there, and the saved video appears in that spot.
+
+- **What opens** is what the Hosting page's "My intro video" holds: with a YouTube channel of hers, the field
+  "Link to a YouTube video from my channel", "It can be public or unlisted.", "Save" and "Cancel"; without one,
+  "Connect your YouTube channel first." with "Connect my YouTube" and "Cancel". It opens without a script.
+- **"Save"** comes back to her own page: with the video in that place, or with the part open again and what was
+  wrong with the link.
+- **"Connect my YouTube"** is the one step that leaves, for Google's own sign-in. It comes back to her own page
+  with the field open (the note that a sign-in carries now names `/start` or her page).
+- **Whose it is**: both forms name the page's owner. A page left open while someone else signed in in the same
+  browser saves nothing and starts no sign-in for that other account.
+- **"Cancel"** shuts the part (Astra, the same day: on a page whose address was already plain it did nothing).
+- The Hosting page keeps its own part, unchanged.
+
+Not built: **the same in the phone apps.** Their "Add my intro video" still opens the Hosting screen's part. Next,
+as its own change.
+
