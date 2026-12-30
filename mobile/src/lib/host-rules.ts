@@ -4,7 +4,7 @@
  * grouping the open times by the phone's own days. The server sends moments on the world's clock;
  * which day each falls on is the phone's to say.
  */
-import { isIntro } from "./intro-rules";
+import { isIntro, isIntroInPlace } from "./intro-rules";
 import type { AppHostPage, AppPart, AppSearch } from "../../../src/lib/app-door/types";
 import type { Language } from "../../../src/lib/home/languages";
 import { dayOf } from "../../../src/lib/home/rules";
@@ -67,6 +67,8 @@ export function isHostPage(data: unknown): data is AppHostPage {
   // "Add my intro video" (the founder, 28 December 2026): the words of a link, and only ever on her own page.
   if (data.addIntro !== undefined && !isTextOrNull(data.addIntro)) return false;
   if (isText(data.addIntro) && data.own !== true) return false;
+  // What a press on it opens in place (29 December 2026): only with the link, a box for a link or a sentence in its place. A server from before sends none.
+  if (data.addIntroPart !== undefined && data.addIntroPart !== null && !(isText(data.addIntro) && isIntroInPlace(data.addIntroPart))) return false;
   if (data.now !== null && !(isThing(data.now) && isLengths(data.now.lengths) && typeof data.now.answerMinutes === "number" && typeof data.now.paid === "boolean" && typeof data.now.freshSeconds === "number")) return false;
   const ask = data.ask;
   if (!isThing(ask) || !isText(ask.title) || !isText(ask.titleNotNow) || !isTextOrNull(ask.closed) || !isTextOrNull(ask.words) || !isLengths(ask.lengths) || !isNumberOrNull(ask.chosen) || !isTextOrNull(ask.noTimes)) return false;

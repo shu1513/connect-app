@@ -21,6 +21,7 @@ import { RequestBox } from "@/hosts/request-box";
 import { ShownZone } from "@/lib/shown-zone";
 import { HostPosts } from "@/posts/host-posts";
 import { HostVideos } from "@/posts/host-videos";
+import { AddIntro } from "@/posts/add-intro";
 import { IntroVideo } from "@/posts/intro-video";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Words, useKeepInSight, usePageView } from "@/ui/pieces";
 import { Photo } from "@/ui/photo";
@@ -429,8 +430,9 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
             else. It starts by itself, without sound. A new box for another video. */}
         {page.intro ? <IntroVideo key={page.intro.videoKey} intro={page.intro} /> : null}
         {/* While she has none: "Add my intro video", for her alone, in the video's place (the founder, 28 December 2026), as on
-            the website's page. It opens her accounts screen, where the part "My intro video" is. */}
-        {page.addIntro ? <TextLink label={page.addIntro} onPress={() => router.push("/hosting/accounts")} /> : null}
+            the website's page. A press opens the part right there (29 December 2026): the box for a link with "Save" and
+            "Cancel". A saved video stands in this place once her page is read again, with the server's sentence at the top. */}
+        {page.addIntro ? <AddIntro label={page.addIntro} part={page.addIntroPart ?? null} onSay={setNotice} onRead={() => latestLoad.current()} /> : null}
 
         {paused && !page.own ? <Notice>{said.pausedHere}</Notice> : null}
         {problem ? <Notice>{problem}</Notice> : null}

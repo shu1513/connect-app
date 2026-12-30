@@ -1,4 +1,4 @@
-import { introMessage, introPage, isHostingIntro, isIntro } from "./intro-rules";
+import { introMessage, introPage, isHostingIntro, isIntro, isIntroInPlace } from "./intro-rules";
 
 const intro = { videoKey: "abcdefghijk", picture: "/h/anna/intro-picture?v=abcdefghijk", play: "Play Anna's intro video", cannotPlay: null };
 
@@ -57,6 +57,25 @@ describe("what the player says", () => {
 
   it("takes not started yet, pausing and anything unknown as nothing", () => {
     for (const message of ["state:-1", "state:2", "state:5", "", "hello", "state:10"]) expect(introMessage(message)).toBeNull();
+  });
+});
+
+describe('what "Add my intro video" opens on her own page', () => {
+  const form = { label: "Link to a YouTube video from my channel", hint: "It can be public or unlisted.", button: "Save", most: 300 };
+
+  it("takes the box for a link, or a sentence in its place, each with \"Cancel\"", () => {
+    expect(isIntroInPlace({ form, note: null, cancel: "Cancel" })).toBe(true);
+    expect(isIntroInPlace({ form: null, note: "Connect your YouTube channel first, on Creator Blvd's website, under \"Hosting\".", cancel: "Cancel" })).toBe(true);
+  });
+
+  it("refuses a part with nothing to show, with no way to shut it, or with a box it cannot draw", () => {
+    expect(isIntroInPlace({ form: null, note: null, cancel: "Cancel" })).toBe(false);
+    expect(isIntroInPlace({ form: null, note: "", cancel: "Cancel" })).toBe(false);
+    expect(isIntroInPlace({ form, note: null })).toBe(false);
+    expect(isIntroInPlace({ form, note: null, cancel: "" })).toBe(false);
+    expect(isIntroInPlace({ form: { ...form, most: 0 }, note: null, cancel: "Cancel" })).toBe(false);
+    expect(isIntroInPlace({ form: { ...form, button: "" }, note: null, cancel: "Cancel" })).toBe(false);
+    expect(isIntroInPlace(null)).toBe(false);
   });
 });
 

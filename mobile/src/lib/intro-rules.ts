@@ -3,7 +3,7 @@
  * server's answer, the small page the app shows YouTube's player in, and what the player's messages mean.
  * No phone in it, so it can be tested on its own.
  */
-import type { AppHostingIntro, AppIntroVideo } from "../../../src/lib/app-door/types";
+import type { AppHostingIntro, AppIntroInPlace, AppIntroVideo } from "../../../src/lib/app-door/types";
 import { APP_ID } from "./post-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -33,6 +33,14 @@ export function isHostingIntro(value: unknown): value is AppHostingIntro {
   const { form, set } = value;
   if (form !== null && !(isThing(form) && isText(form.label) && isText(form.hint) && isText(form.button) && Number.isInteger(form.most) && (form.most as number) > 0)) return false;
   return set === null || (isThing(set) && isText(set.words) && isText(set.remove));
+}
+
+/** What "Add my intro video" opens in place on her own page: the box for a link, or the sentence that stands in its place; and "Cancel". */
+export function isIntroInPlace(value: unknown): value is AppIntroInPlace {
+  if (!isThing(value) || !isText(value.cancel) || value.cancel === "" || !isTextOrNull(value.note)) return false;
+  const form = value.form;
+  if (form === null) return isText(value.note) && value.note !== "";
+  return isThing(form) && isText(form.label) && isText(form.hint) && isText(form.button) && form.button !== "" && Number.isInteger(form.most) && (form.most as number) > 0;
 }
 
 /**

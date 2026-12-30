@@ -675,7 +675,7 @@ So on the live site it does not show yet: the YouTube sign-in and the key are bo
 itself the day they are switched on.
 
 Not built: the app's accounts screen is not scrolled to the part "My intro video" (it is the last part of a short
-screen). In the apps a YouTube channel is still connected on the website, as every account is; the part says so.
+screen). (Since 29 December 2026 the app's link opens the part on her own page; see the next section.) In the apps a YouTube channel is still connected on the website, as every account is; the part says so.
 
 Tried: the unit tests (`src/lib/intro/rules.test.ts`), `scripts/intro-video-check.ts` against a database made for
 checking (the rule with the two switches on and off, with and without a channel and a video), and a look at her
@@ -699,6 +699,14 @@ there, and the saved video appears in that spot.
 - **"Cancel"** shuts the part (Astra, the same day: on a page whose address was already plain it did nothing).
 - The Hosting page keeps its own part, unchanged.
 
-Not built: **the same in the phone apps.** Their "Add my intro video" still opens the Hosting screen's part. Next,
-as its own change.
+**In the phone apps too** (the same day, as its own change). A press on "Add my intro video" on her own page
+screen opens the part right there: the field with "It can be public or unlisted.", "Save" and "Cancel". The server
+sends what the part holds with her page (`addIntroPart`, built from the part of her accounts screen), "Save" goes
+where her accounts screen sends it, and after a saved video her page is read again, with the server's sentence
+under the video. A link that was refused stays in the field, with the reason above it.
+
+Not built in the apps: **"Connect my YouTube".** In the apps every account is still connected on the website
+(plans/106). A host with no channel reads the sentence her accounts screen has ('Connect your YouTube channel
+first, on Creator Blvd's website, under "Hosting".') with "Cancel". An app talking to an older server opens her
+accounts screen, as before.
 
