@@ -328,6 +328,9 @@ server colours nothing.
 - **The Identity Check Notice inside the Host Agreement** (his first idea the same day, so that no line is needed).
   Not built: the notice is about a scan of her face, and some places want a clear yes close to the check; whether
   even today's line is enough is already a question for the lawyer (section 124). His to decide after the lawyer.
+  The laws' own texts and Stripe's own screen were read the same day (section 145 of `docs/for-the-lawyer.md`):
+  the yes cannot rest on the Host Agreement alone in the EU, the UK and Washington, but Stripe's own screen asks
+  a separate yes right before the scan, so the line may be able to go on that footing. The founder decides.
 - **The Home page's button and the address row in the phone apps** (29 December 2026). The apps' Home still has
   "Share my link" under her numbers and no button for step 3; their Hosting screen and their requests have the
   button. Next, as its own change: the apps' Home needs the button's state from the server.
