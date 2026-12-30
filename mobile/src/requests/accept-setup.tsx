@@ -66,7 +66,10 @@ export function AcceptSetup({ setup, main = true, good = false, disabled = false
       // Without the notice there is nothing to agree to, and nothing is started.
       if (!setup.agree) return;
       // `stay`: the page Stripe returns to leads back into the app without opening a screen, so this one stays in front.
-      const started = await ask<AppIdentityStart>("/api/app/identity/start", { body: { agreements: [{ name: setup.agree.name, version: setup.agree.version }], stay: true } });
+      // The press names the notice only if its line was drawn here. For a host who had agreed already nothing is
+      // named: if that is no longer so (the notice changed), the server starts nothing and the screen is read again.
+      const agreements = setup.agreed === true ? [] : [{ name: setup.agree.name, version: setup.agree.version }];
+      const started = await ask<AppIdentityStart>("/api/app/identity/start", { body: { agreements, stay: true } });
       if (!still()) return;
       if (!started.ok) return refused(started);
       if (!isStripeCheckPage(started.data?.url)) return setSaid(unreachable());
@@ -108,7 +111,8 @@ export function AcceptSetup({ setup, main = true, good = false, disabled = false
     <>
       {said ? <Notice>{said}</Notice> : null}
       <Button label={label ?? setup.button} kind={good ? "good" : main ? "main" : "plain"} busy={busy} disabled={disabled} onPress={() => void press()} />
-      {agree ? <MarkedWords soft sentence={agree.line} links={{ notice: () => void openWebsite(agree.href) }} /> : null}
+      {/* A host agreed to the notice with the Host Agreement: then the button stands alone (`agreed`). */}
+      {agree && setup.agreed !== true ? <MarkedWords soft sentence={agree.line} links={{ notice: () => void openWebsite(agree.href) }} /> : null}
     </>
   );
 }

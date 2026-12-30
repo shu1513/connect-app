@@ -148,7 +148,9 @@ async function main() {
       check("and with a Host Agreement version that is not the one in effect: no profile and no line", (await refusal(P.createHostProfile(cara.id, { ...details, sellerKind: "private", agreements: { "host-agreement": "2020-01-01" } }))) === A.STALE_AGREEMENTS && !(await profileOf(cara.id)) && (await linesOf(cara.id)).length === 0);
       await P.createHostProfile(cara.id, { ...details, sellerKind: "business", agreements: shownNow("hosting") });
       const lines = await linesOf(cara.id);
-      check("with both, the profile is made with her answer, and the Host Agreement's line is written with it", (await profileOf(cara.id))?.sellerKind === "business" && lines.length === 1 && lines[0].document === "host-agreement" && lines[0].occasion === "host_application" && (await A.holdsHostAgreement(cara.id, new Date())));
+      // Two lines: the Host Agreement, and the Identity Check Notice, which its section 2.1b names (the founder, 29 December 2026).
+      check("with both, the profile is made with her answer, and the Host Agreement's line is written with it", (await profileOf(cara.id))?.sellerKind === "business" && lines.filter((line) => line.document === "host-agreement").length === 1 && lines.every((line) => line.occasion === "host_application") && (await A.holdsHostAgreement(cara.id, new Date())));
+      check("and with it a line for the Identity Check Notice in effect: she has agreed to it, and is not asked again under her buttons", lines.length === 2 && lines.some((line) => line.document === "identity-check-notice" && line.version === R.currentVersion("identity-check-notice", new Date()).version) && (await A.holdsIdentityNotice(cara.id, new Date())), JSON.stringify(lines.map((line) => [line.document, line.version])));
       check("her page says how she offers calls", (await P.sellerLine(cara.id, "Cara Check")) === "Cara Check says these calls are offered as a business.");
       await P.updateHostProfile(cara.id, { displayName: "Cara Check", about: "", pricePer15Cents: 2000, languages: ["en"], sellerKind: "private" });
       check("she can change her answer, and a form that does not ask leaves it alone", /private person, not as a business/.test((await P.sellerLine(cara.id, "Cara Check")) ?? "") && (await P.updateHostProfile(cara.id, { displayName: "Cara Check", about: "", pricePer15Cents: 2000, languages: ["en"] }).then(() => profileOf(cara.id)))?.sellerKind === "private");
@@ -160,7 +162,7 @@ async function main() {
       check("the box on her Hosting page needs both answers", /tick the box/.test((await refusal(P.answerHostBox(old.id, { sellerKind: "private", agreements: null }))) ?? "") && /business or as a private person/.test((await refusal(P.answerHostBox(old.id, { sellerKind: "", agreements: shownNow("hosting") }))) ?? ""));
       await P.answerHostBox(old.id, { sellerKind: "private", agreements: shownNow("hosting") });
       const oldLines = await linesOf(old.id);
-      check("answering it writes her line and her answer", oldLines.length === 1 && oldLines[0].occasion === "host_new_version" && (await A.holdsHostAgreement(old.id, new Date())) && (await profileOf(old.id))?.sellerKind === "private");
+      check("answering it writes her line, the notice's line with it, and her answer", oldLines.length === 2 && oldLines.every((line) => line.occasion === "host_new_version") && oldLines.map((line) => line.document).sort().join() === "host-agreement,identity-check-notice" && (await A.holdsHostAgreement(old.id, new Date())) && (await profileOf(old.id))?.sellerKind === "private");
 
       // A new version of the Host Agreement is asked for on the welcome step, the next time she opens Connect
       // (plans/91): of a host who accepted an earlier version, and of nobody else.
@@ -202,7 +204,8 @@ async function main() {
           const lines = await hostLines(dana.id);
           const added = lines.find((line) => line.version === "2099-02-01");
           check("pressing the button writes one line for the new version, as a new version, and keeps the earlier line", done === "done" && lines.length === 2 && added?.occasion === "host_new_version" && lines.some((line) => line.version === heldBefore["host-agreement"] && line.occasion === "host_application"), `${done} ${JSON.stringify(lines.map((l) => [l.version, l.occasion]))}`);
-          check("nothing of her general documents is touched: the moment she accepted them and her time zone stay", (await userNow(dana.id)).termsAcceptedAt?.getTime() === stampBefore && (await userNow(dana.id)).timeZone === "UTC" && (await linesOf(dana.id)).length === 5);
+          check("nothing of her general documents is touched: the moment she accepted them and her time zone stay", (await userNow(dana.id)).termsAcceptedAt?.getTime() === stampBefore && (await userNow(dana.id)).timeZone === "UTC" && (await linesOf(dana.id)).length === 6);
+          // (Six lines: the three general documents, the two versions of the Host Agreement, and the Identity Check Notice, written once with the first of them.)
           check("she owes nothing more, holds the version in effect, and a second press writes nothing", (await owes(dana.id, new Date())) === false && (await A.holdsHostAgreement(dana.id, new Date())) && (await A.acceptGeneralAgreements({ userId: dana.id, adult: true, shown: shownNow("hosting"), timeZone: "UTC" })) === "already" && (await hostLines(dana.id)).length === 2);
 
           // Both on one screen: her stamp is set back by hand, as if the general documents had a new version too.
@@ -226,6 +229,10 @@ async function main() {
       await db.insert(schema.hostProfiles).values({ userId: earlier.id, handle: `ag${RUN}earlier`, handleKey: `ag${RUN}earlier`, displayName: "Earlier Host", pricePer15Cents: 2000, status: "approved", usConfirmedAt: new Date() });
       await P.answerHostBox(earlier.id, { sellerKind: "private", agreements: shownNow("hosting") });
       const noticeNow = R.currentVersion("identity-check-notice", new Date()).version;
+      // Accepting the Host Agreement in the box accepted the notice in effect too. For what follows that line is
+      // taken away, as if the notice had changed since: only then can she "owe" a notice.
+      check("answering the box wrote the notice's line with the Host Agreement's", await A.holdsIdentityNotice(earlier.id, new Date()));
+      await db.delete(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, earlier.id), eq(schema.agreementAcceptances.document, "identity-check-notice")));
       const boxNames = async (id: string) => (await A.hostBoxAgreements(id, new Date())).map((one) => `${one.name}@${one.version}`).join();
       check("a host who never passed the identity check owes no notice: her box names the Host Agreement only", !(await A.owesIdentityNotice(earlier.id, new Date())) && (await boxNames(earlier.id)) === `host-agreement@${shownNow("hosting")["host-agreement"]}`);
       await db.insert(schema.identityChecks).values({ userId: earlier.id, stripeSessionId: `vs_agreecheck_${randomUUID()}`, status: "verified", adult: true, noticeVersion: "2026-11-20" });
@@ -266,6 +273,8 @@ async function main() {
       check("agreeing to the notice writes its line and gives back the version for the check's own line", version === R.currentVersion("identity-check-notice", now).version && lines.length === 1 && lines[0].document === "identity-check-notice" && lines[0].occasion === "identity_check" && lines[0].acceptedAt.getTime() === now.getTime());
       await A.acceptIdentityNotice({ userId: dan.id, shown: { "identity-check-notice": version }, now: new Date(now.getTime() + 1000) });
       check("a second check under the same notice keeps the first line as it is", (await linesOf(dan.id)).length === 1 && (await linesOf(dan.id))[0].acceptedAt.getTime() === now.getTime());
+      // No line stands under the button of someone who has agreed (the founder, 29 December 2026), so their page's word is not asked for.
+      check("someone who has agreed to the notice in effect is not asked again: a press that names no notice starts under that version, and writes nothing", (await A.acceptIdentityNotice({ userId: dan.id, shown: {}, now: new Date(now.getTime() + 2000) })) === version && (await linesOf(dan.id)).length === 1);
       await db.insert(schema.identityChecks).values({ userId: dan.id, stripeSessionId: `vs_agreecheck_${randomUUID()}`, status: "started", noticeVersion: version });
       check("and each check's own line can hold the version it was started under", (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, dan.id)))[0].noticeVersion === version);
     }

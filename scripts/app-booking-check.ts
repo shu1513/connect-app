@@ -762,6 +762,8 @@ async function main() {
       // sent, for a copy of the app from before then, which shows its button only with them.
       check("the first sentence comes once more with the mark around \"Stripe\", for the link the app draws", before.body?.whatLine === "To confirm who you are and that you are 18 or older, follow <stripe>Stripe</stripe>'s identity confirmation steps.");
       check("under the button stands one small line, whose marked words are the link to the notice", before.body?.agreeLine === "By continuing you agree to the <notice>Identity Check Notice</notice>.");
+      // Someone who has agreed already (a host, with the Host Agreement) is told so, and the app draws no line for them.
+      check("he has not agreed to the notice yet, and the app is told so: it draws the line", before.body?.agreed === false);
       const { currentVersion, linkFor, textOf, versionHref } = await import("../src/legal/registry");
       const { parse } = await import("../src/legal/parse");
       const due = currentVersion("identity-check-notice", new Date());
@@ -780,7 +782,7 @@ async function main() {
         const tried = await asApp("/api/app/identity/start", { jar: fresh.jar, body });
         check(`a check is not started ${label}: refused in the website's sentence, with no check of this person's and no line of agreement written down`, refusal(tried) === "not_valid" && sentence(tried) === "These documents have changed since this page was opened. Please read them again." && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, fresh.id))).length === 0 && (await acceptedLines()).length === 0, `${tried.status} ${tried.text.slice(0, 120)}`);
       }
-      check("it has exactly the parts the app knows, and is not kept on the way", keys(before.body) === "agreeLine,button,notice,own,passed,pending,refused,small,title,tries,whatLine,words" && keys(before.body?.notice) === "agree,blocks,href,name,open,title,version" && String(before.reply.headers["cache-control"]).includes("no-store"));
+      check("it has exactly the parts the app knows, and is not kept on the way", keys(before.body) === "agreeLine,agreed,button,notice,own,passed,pending,refused,small,title,tries,whatLine,words" && keys(before.body?.notice) === "agree,blocks,href,name,open,title,version" && String(before.reply.headers["cache-control"]).includes("no-store"));
       // The promise that the check is the person's own (plans/62-stand-in-hosts.md, part 2, decision 23) is no longer
       // a box to tick (plans/176, part 4): it stands in the notice the press agrees to. Its sentence is still sent, for
       // an older copy of the app.
