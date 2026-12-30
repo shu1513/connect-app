@@ -113,6 +113,22 @@ or may remove your video or your channel. Your posts, your introduction video, a
 from that account, or the account itself may then disappear from your page without notice. We
 are not responsible for that and owe nothing for it.
 
+2.1b **The identity check, and your agreement to it.** The identity check is done by Stripe, on
+Stripe's own pages: you take a photo of an identity document and a picture of your face, and
+Stripe compares the two by measuring your face. The
+[Identity Check Notice](identity-check-notice.md) says what is collected, what it is used for,
+who gets it and how long it is kept. **By accepting this agreement you confirm that you have
+read that notice, and you agree in writing to what its section 6 says: that Stripe, for
+Connect, may collect the picture of your face and your identity document, make and use
+measurements of your face to compare the two, and keep them for the time the notice states.
+You also make the promise of that section: every identity check on your account is your own.**
+This covers each identity check you start as a host under the notice as it stands when you
+accept this agreement, so no line about the notice stands beside the buttons that start one.
+If the notice changes later, you are asked for its new version by itself: in a line beside the
+button that starts a check, or on your Hosting page. Before it takes any picture, Stripe asks you again on its own page,
+and you can say no there: then no check is made, and section 2.1 says what you cannot do
+without one. Section 7 of the notice says how you withdraw this agreement and what that means.
+
 2.2 **Your country.** You tell us the country you live in when you apply, and it must stay
 right: if you move to another country, you must change it. Your payout account must be in the
 country on your profile, and Stripe never changes the country of a payout account. So a change

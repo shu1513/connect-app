@@ -320,17 +320,50 @@ The founder looked at a request of a host who cannot accept yet and asked for th
 The phone apps do the same; the server sends them the amount to colour (`amount`), and an app talking to an older
 server colours nothing.
 
+## The notice's line leaves the host's buttons (29 December 2026)
+
+The founder found "By continuing you agree to the Identity Check Notice." under his buttons annoying. He asked
+for the law to be read first (section 145 of `docs/for-the-lawyer.md`). The reading: her yes to the face scan
+cannot rest on the Host Agreement alone in the EU, the UK and Washington, but Stripe's own screen asks a separate
+yes right before the photo. The builder advised waiting for the lawyer. He decided: **"take them off"**.
+
+- **The Host Agreement names the notice** (draft of 30 December, new section 2.1b, added in place: that draft had
+  never been online). Accepting the agreement accepts the notice, for each check she starts as a host.
+- **Both are written down together**: wherever she accepts the Host Agreement, a line for the notice in effect is
+  written with it (`hostingLines`, src/legal/accept.ts). Only from the Host Agreement that has section 2.1b
+  (`HOST_AGREEMENT_NAMES_NOTICE_FROM`), and not for a host who holds the agreement already.
+- **One rule for the line: it is drawn only for someone who has not agreed to the notice in effect**
+  (`AcceptNeeds.noticeAgreed`, `holdsIdentityNotice`). A host's buttons stand alone: on Home, on her Hosting page,
+  on a request, on `/start` and on "Verify who I am". A customer reads the line at his first press. A host from
+  before, or anyone after the notice changed, reads it again until they have agreed.
+- **The press**: for someone who has agreed, the server asks for nothing more and writes nothing more
+  (`acceptIdentityNotice`). A form names the notice only where its line is drawn. So a page drawn for someone who
+  had agreed, and pressed by someone who has not (another account in the same browser, or after the notice
+  changed), starts nothing and is drawn again with the line.
+- **The notice and the Privacy Policy** said the notice is linked beside every button, and both had been online:
+  new drafts of 30 December. What is agreed to did not change by a word.
+- **The phone apps**: the server says `agreed`, and the app draws no line then. The notice is still sent with the
+  button, so the press names its version and an older copy of the app keeps working.
+
+**Astra's read (GPT-6.3 Astra, medium, 29 December 2026): "not ready", four points, all taken.** Two came from one
+cause: the form still named the notice where no line was drawn, so a stale page could write a yes to a notice
+nobody had been shown (another account in the browser; a notice that changed at midnight). Two were the texts:
+the Host Agreement promised no line ever, and the notice and the Privacy Policy did not say how a host agrees to
+a notice that changes later. All three texts now say it.
+
+Checked: unit tests; `agreements-check`, `two-steps-check`, `app-booking-check` and `app-requests-check` against a
+private database, brought in line with the rule, with a new check for a stale page; `journey-check` and
+`home-check`; real pictures of her Home page, a request and "Verify who I am". Not run: `stand-in-check` (it
+needs the test accounts file; read by hand, it needs no change). Not looked at on a phone.
+
 ## What is not built, and why (kept up to date)
 
 - **The Identity Check Notice line only after the press** (29 December 2026). The founder finds the sentence
   under the button annoying and asked whether it could show only after the button is pressed, with a "Continue".
   He saw it drawn on his Home page and on a request and did not like it. The line stays under the button.
-- **The Identity Check Notice inside the Host Agreement** (his first idea the same day, so that no line is needed).
-  Not built: the notice is about a scan of her face, and some places want a clear yes close to the check; whether
-  even today's line is enough is already a question for the lawyer (section 124). His to decide after the lawyer.
-  The laws' own texts and Stripe's own screen were read the same day (section 145 of `docs/for-the-lawyer.md`):
-  the yes cannot rest on the Host Agreement alone in the EU, the UK and Washington, but Stripe's own screen asks
-  a separate yes right before the scan, so the line may be able to go on that footing. The founder decides.
+- **The notice's line in the phone apps of before today.** A copy of the app from before 29 December 2026 still
+  draws the small line for a host: it does not know the server's word "agreed". Nothing breaks, and no copy is in
+  anyone's hands yet.
 - **In the phone apps, the Home button does not lead to the Hosting screen afterwards** (29 December 2026). The
   apps' Home has the button and the address row since that day (the server sends the button's state with the Home
   answer, `hosting.accept`). On the website a refused press and the way back from the check lead to her Hosting

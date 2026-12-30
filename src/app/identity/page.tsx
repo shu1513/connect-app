@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { shownValue } from "@/legal/accept";
+import { holdsIdentityNotice } from "@/legal/accept";
 import { idAgreement } from "@/lib/profiles/accept-needs";
 import { STRIPE_ID_HELP } from "@/lib/home/id-check-words";
 import { directionOf } from "@/lib/home/languages";
@@ -55,6 +56,8 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
   if (now?.pausedAt) redirect("/paused");
   // The Identity Check Notice in effect, linked in the small line under the button: pressing the button agrees to it (plans/46, decision 9).
   const agreement = idAgreement(language);
+  // Someone who has agreed to it already reads no line: a host did with the Host Agreement, anyone else at an earlier press.
+  const noticeAgreed = await holdsIdentityNotice(user.id, new Date());
   const refused = refusalWords(said, state.refused, language);
 
   // An arrow follows the reading: "back" points to the right in a language written from the right (plans/171-the-app-in-your-language/06-arabic-from-the-right.md, rule 3).
@@ -109,7 +112,8 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
           ) : (
             <form action={startIdentity} className="mt-4">
               {next && <input type="hidden" name="next" value={next} />}
-              <input type="hidden" name="shown" value={shownValue([{ name: agreement.name, version: agreement.version }])} />
+              {/* The form names the notice only where its line is drawn: a press agrees to nothing the page did not show. */}
+              {!noticeAgreed && <input type="hidden" name="shown" value={shownValue([{ name: agreement.name, version: agreement.version }])} />}
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
                 {startButton(terms, state.pending, idCheckTitle(language))}
               </button>
@@ -119,18 +123,20 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
                   {triesSaid(said, state.triesLeft, language)}
                 </span>
               )}
-              <p className="mt-1 text-xs opacity-70" data-id-agree={agreement.version}>
-                <Marked
-                  sentence={agreement.line}
-                  marks={{
-                    notice: (label) => (
-                      <Link href={agreement.href} target="_blank" className="underline underline-offset-2">
-                        {label}
-                      </Link>
-                    ),
-                  }}
-                />
-              </p>
+              {!noticeAgreed && (
+                <p className="mt-1 text-xs opacity-70" data-id-agree={agreement.version}>
+                  <Marked
+                    sentence={agreement.line}
+                    marks={{
+                      notice: (label) => (
+                        <Link href={agreement.href} target="_blank" className="underline underline-offset-2">
+                          {label}
+                        </Link>
+                      ),
+                    }}
+                  />
+                </p>
+              )}
             </form>
           )}
         </>

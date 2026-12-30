@@ -221,6 +221,8 @@ export function isAcceptSetup(value: unknown): boolean {
   if (!isThing(value) || !(value.does === "both" || value.does === "identity" || value.does === "payouts") || !isText(value.button) || value.button === "") return false;
   const agree = value.agree;
   if (value.does === "payouts") return agree === null;
+  // "She has agreed already": said only as `true`, or not at all.
+  if (value.agreed !== undefined && value.agreed !== true) return false;
   return isThing(agree) && [agree.line, agree.name, agree.version, agree.href].every((words) => isText(words) && words !== "");
 }
 
@@ -339,6 +341,8 @@ export function isIdentity(data: unknown): data is AppIdentity {
   // Nor is one without the sentence of the box that must be ticked first ("I am doing this check myself, with my own ID.").
   // The one small line under the button (plans/176, part 4): a text or nothing. A server from before it sends no such field.
   if (data.agreeLine !== undefined && !isTextOrNull(data.agreeLine)) return false;
+  // "This person has agreed to the notice already" (no line is drawn): yes or no. A server from before it sends no such field.
+  if (data.agreed !== undefined && typeof data.agreed !== "boolean") return false;
   if (data.button !== null) return isIdentityNotice(data.notice) && isText(data.own) && data.own.trim() !== "";
   return data.notice === null || isIdentityNotice(data.notice);
 }

@@ -28088,6 +28088,24 @@ what the Hosting page, with 'My intro video' opened does". He saw it drawn and a
 - **Not built:** the same in the phone apps (noted in plans/136).
 
 
+## The notice's line leaves the host's buttons: she agrees to it with the Host Agreement (29 December 2026)
+
+The founder: the line "By continuing you agree to the Identity Check Notice." under his buttons is annoying. The
+law was read first (docs/for-the-lawyer.md, section 145); the builder advised waiting for the lawyer; he decided
+"take them off".
+
+- **Built:** the Host Agreement's draft of 30 December names the notice (new section 2.1b, in place: never
+  online). Accepting the agreement writes a line for the notice too. The small line is drawn only for someone
+  who has not agreed to the notice in effect, on the website and in the phone apps. New drafts of the Identity
+  Check Notice and the Privacy Policy (both had been online). plans/176, "The notice's line leaves the host's buttons".
+- **A gap found by a real check, closed:** answering the Hosting page's box again, by a host who already holds
+  the agreement, would have written the notice's line without the notice being shown. Now nothing is written for her.
+- **Astra's read: "not ready", four points, all taken** (plans/176): a form named the notice where no line was
+  drawn, and the texts did not say what happens when the notice changes. After the fixes: tests and real checks again, passing.
+- **Checked:** see the plan. Three checks of `app-hosting-check` about connecting accounts fail in the builder's
+  picture set-up only (its test app pretends the sign-ins are on; the script does not): they do not touch this.
+- **For the lawyer:** section 145 says what was built, and asks whether any of it has to go back.
+
 ## The apps' Home: step 3's button on top, her address with "Share my link" beside it (29 December 2026)
 
 The website got this the same day (the section "Her Home page: step 3's button on top" above); the founder's rule
