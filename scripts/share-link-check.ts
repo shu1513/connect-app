@@ -368,7 +368,8 @@ async function main() {
       const last = JSON.parse(
         await inPage<string>(`JSON.stringify((() => {
           const menu = document.querySelector("dialog[data-share-menu][open]");
-          const line = menu.querySelector('[data-share-choice="linktree"]');
+          // The menu's own last line, whichever service that is (Facebook since 29 December 2026).
+          const line = menu.querySelector('[data-share-choice="${LINES.split(" ").at(-1)}"]');
           line.scrollIntoView({ block: "nearest" });
           const box = menu.getBoundingClientRect();
           const at = line.getBoundingClientRect();

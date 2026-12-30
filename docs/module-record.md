@@ -27776,5 +27776,8 @@ Two small changes the founder asked for while looking at the last screen of step
 - **Found while checking, and fixed:** `scripts/share-link-check.ts` still looked for her address as `/h/name`,
   which it has not been since 28 December (`/@name`), so most of its lines failed before this change too. It now
   looks for `/@name`.
+- **Astra's check (gpt-6.3-astra, medium), one point, taken:** `scripts/share-link-check.ts` still moved the list
+  to "Linktree" to prove that the last line can be reached in a low window; the last line is now Facebook. The
+  check takes the menu's own last line now. Run again after it: no failing line.
 - **Not tried:** the apps' screen on a phone or simulator (type check, lint and the apps' tests only).
 - **For the lawyer:** point 50 of `docs/for-the-lawyer.md` has a sentence about the words "Share on".
