@@ -51,7 +51,8 @@ import { isBellKind, type Reminder } from "@/lib/home/check-in";
 import { aboutLines, callLineSaid, hideSaid, messageLineSaid, messageToSaid, seeAllRequestsSaid } from "@/lib/home/home-host-words";
 import { dueSaid } from "@/lib/home/reminder-words";
 import { reminderSaidIn } from "@/lib/people/reminder-said";
-import { requestGroups, requestPriceShort } from "./requests";
+import { homeSetup, requestGroups, requestPriceShort } from "./requests";
+import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
 import { mayInApp } from "./rules";
 import type { AppCall, AppHome, AppReminder, AppSwitches } from "./types";
 import { cardPrice } from "@/lib/home/host-card-words";
@@ -162,6 +163,11 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
   }
   // Her page's handle, while the page is approved and not hidden: only then is there a link to share (plans/70, choice O).
   const ownPage = home.ownProfile?.status === "approved" && !home.ownProfile.hidden ? home.ownProfile.handle : null;
+  // What she still needs before she can accept a call (plans/176-two-steps-to-start.md, part 3), for the one button
+  // at the top of Home, as on the website's home page (the founder, 29 December 2026): for a host whose page is
+  // showing and who is not paused. Not while a request waits on Home: its row carries the same button where
+  // "Accept" would be, and the button stands on a screen once. (The apps list a call asked for right now too.)
+  const accept = ownPage && !person.paused && home.toAnswer.length === 0 ? homeSetup(await acceptNeedsOf(person.id), language) : null;
   // The box of a host who is not taking calls after missed calls, as on the website's home page (plans/99): for
   // whoever has a host profile, also one whose page is not approved at the moment and who has nothing else to host.
   const callsPause = home.ownProfile ? await callsPauseFor(person, switches.memberships !== "off", language) : null;
@@ -181,6 +187,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
           hold,
           page: ownPage,
           shareUrl: ownPage ? hostPageAddress(ownPage) : null,
+          accept,
           visits,
           // "5 followers", the way to her list, as in the website's line "Hosting" (plans/98): nothing while nobody follows her.
           // (Her followers' own word, the area "people", in the asker's language.)

@@ -146,6 +146,15 @@ export function appSetup(needs: AcceptNeeds, language: Language): AppAcceptSetup
 }
 
 /**
+ * The same button for the top of her Home (the founder, 29 December 2026), as on the website's home page: for both
+ * steps it carries the step's own name, "Verify who I am and set up payouts", as at the top of her Hosting page.
+ */
+export function homeSetup(needs: AcceptNeeds, language: Language): AppAcceptSetup | null {
+  const setup = appSetup(needs, language);
+  return setup?.does === "both" ? { ...setup, button: words(language, "hosting").three.accept } : setup;
+}
+
+/**
  * The calendar on which she chooses the time she proposes in place of this request (plans/102-propose-on-a-calendar.md,
  * part 2): the numbers a proposal is itself checked against (`keepWeekFor`), the length that was asked for, and the
  * times of every request that still waits for her. For the host of the request only: the caller has made sure of that.

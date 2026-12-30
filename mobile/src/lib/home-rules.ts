@@ -14,6 +14,7 @@ import { ENGLISH, type Language } from "../../../src/lib/home/languages";
 import { agoWords, dayOf } from "../../../src/lib/home/rules";
 import { say } from "../../../src/lib/home/say";
 import { averageSaid, type SMALL_WORDS } from "../../../src/lib/home/small-words";
+import { isAcceptSetup } from "./book-rules";
 import { dateLocaleNow, momentTogether } from "./date-locale";
 import { isHeading } from "./host-rules";
 import { isDisputeId, isUuid } from "./phone-notice-rules";
@@ -185,8 +186,13 @@ export function isHome(data: unknown): data is AppHome {
   if (!isCallsPauseOrNone(hosting.callsPause)) return false;
   // (`hold`, the box of a host who is on hold, came with plans/179: the same.)
   if (!isHoldOrNone(hosting.hold)) return false;
+  // (`accept`, the button for what she still needs to accept a call, came on 29 December 2026: the same. The screen then draws no button.)
+  if (!(hosting.accept === undefined || hosting.accept === null || isAcceptSetup(hosting.accept))) return false;
   return hosting.visits === undefined || hosting.visits === null || (Array.isArray(hosting.visits) && hosting.visits.every(isText));
 }
+
+/** Her page's address as it is written out at the top of her Home: without "https://", as on the website. */
+export const addressShown = (url: string): string => url.replace(/^https?:\/\//, "");
 
 /**
  * "My member time" from a server from before plans/171, part 4, piece 4c. Such a server sends none of the box's

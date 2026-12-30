@@ -364,9 +364,11 @@ needs the test accounts file; read by hand, it needs no change). Not looked at o
 - **The notice's line in the phone apps of before today.** A copy of the app from before 29 December 2026 still
   draws the small line for a host: it does not know the server's word "agreed". Nothing breaks, and no copy is in
   anyone's hands yet.
-- **The Home page's button and the address row in the phone apps** (29 December 2026). The apps' Home still has
-  "Share my link" under her numbers and no button for step 3; their Hosting screen and their requests have the
-  button. Next, as its own change: the apps' Home needs the button's state from the server.
+- **In the phone apps, the Home button does not lead to the Hosting screen afterwards** (29 December 2026). The
+  apps' Home has the button and the address row since that day (the server sends the button's state with the Home
+  answer, `hosting.accept`). On the website a refused press and the way back from the check lead to her Hosting
+  page, because a web page needs somewhere to say it. In the apps she stays on Home, which is read again, and a
+  refusal is said right over the button, as on a request's row there.
 - **A line on her Home page while an ID check is under way.** Her Hosting page says it; Home stays short.
 
 - **One form at Stripe for both.** Stripe's ID check and Stripe's payout set-up are two services; Stripe offers

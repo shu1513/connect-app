@@ -29,13 +29,19 @@ const SHEET_GONE_MS = 700;
  * is asked for anything. Only ever Stripe's own pages are opened, whatever an answer says, and nothing the sheet
  * shows is believed: `onDone` reads the screen again from the server.
  */
-export function AcceptSetup({ setup, main = true, good = false, disabled = false, onDone, label }: { /** The button's words where it stands alone and carries its step's name (the Hosting screen, plans/183). */ label?: string; setup: AppAcceptSetup; main?: boolean; /** Green, as in "Getting started" on the Hosting screen (the founder, 25 December 2026). */ good?: boolean; disabled?: boolean; /** The screen reads again: how things stand may have changed at Stripe. */ onDone: () => unknown }) {
+export function AcceptSetup({ setup, main = true, good = false, disabled = false, onStart, onDone, label }: { /** Told as a press begins, before anything is asked: for a place that must keep the button while the sheets are up (Home). */ onStart?: () => void; /** The button's words where it stands alone and carries its step's name (the Hosting screen, plans/183). */ label?: string; setup: AppAcceptSetup; main?: boolean; /** Green, as in "Getting started" on the Hosting screen (the founder, 25 December 2026). */ good?: boolean; disabled?: boolean; /** The screen reads again: how things stand may have changed at Stripe. Told what the press said, if anything (a refusal, "not reached"). */ onDone: (said: string | null) => unknown }) {
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const notOpened = useWords("id-check").app.notOpened;
   const noPage = useWords("payouts").noPage;
   const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, showSaid] = useState<string | null>(null);
+  /** What this press has said so far, for whoever is told that it is done: the button may be gone by then, and its sentence with it. */
+  const saidNow = useRef<string | null>(null);
+  const setSaid = (words: string | null) => {
+    saidNow.current = words;
+    showSaid(words);
+  };
   const acting = useRef(false);
 
   // Back in the app while a sheet of this button is up (the link on Connect's page was pressed, which opens no
@@ -98,12 +104,13 @@ export function AcceptSetup({ setup, main = true, good = false, disabled = false
   async function press() {
     if (acting.current) return;
     acting.current = true;
+    onStart?.();
     setBusy(true);
     setSaid(null);
     await run(watch()).catch(() => setSaid(unreachable()));
     acting.current = false;
     setBusy(false);
-    await onDone();
+    await onDone(saidNow.current);
   }
 
   const agree = setup.agree;

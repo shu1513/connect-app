@@ -28106,3 +28106,38 @@ law was read first (docs/for-the-lawyer.md, section 145); the builder advised wa
   picture set-up only (its test app pretends the sign-ins are on; the script does not): they do not touch this.
 - **For the lawyer:** section 145 says what was built, and asks whether any of it has to go back.
 
+## The apps' Home: step 3's button on top, her address with "Share my link" beside it (29 December 2026)
+
+The website got this the same day (the section "Her Home page: step 3's button on top" above); the founder's rule
+is that every feature of the website also goes into the phone apps.
+
+- **Built (server):** the Home answer for the apps carries the button's state, `hosting.accept`
+  (`src/lib/app-door/home.ts`; the rule is the website's `acceptNeedsOf`): for a host whose page is showing and
+  who is not paused, and not while a request waits on Home (its row carries the same button). For both steps the
+  button has the step's name, "Verify who I am and set up payouts" (`homeSetup`). The field is new and optional:
+  an app from before does not read it, and the app of today draws no button for a server that sends none.
+- **Built (phone apps):** at the top of her Home, the green button (`AcceptSetup`, with its small line), then her
+  page's address written out with "Share my link" beside it (`mobile/src/home/share-row.tsx`; the address opens
+  her own page, the button the phone's share sheet). "Share my link" left the part with her numbers.
+- **Checked:** all unit tests, type checks and lint, for the website and the apps; `app-home-check` against a
+  private database, brought in line (the answer's fields) and with new lines for the button: no ID check, with a
+  price, paused, page not showing, ID passed, nothing left, a request waiting; a real look on the iPhone
+  simulator: both steps open, one step left, nothing left, a press of "Set up payouts" (Stripe's own form opened,
+  and Home read again as "Continue payout setup" after it was closed), a press on the address (her page).
+  Not looked at: the Android test phone.
+- **Astra's read (GPT-6.3 Astra, medium, 29 December 2026): "ready with changes", three points, all taken.**
+  (1) Home is read again every minute, also while Stripe's sheets are up: a request that arrived meanwhile took the
+  button off the top, and the step after the ID check (Stripe's payout form) would then not have opened. A press
+  under way now keeps its button until it is done (`mobile/src/home/top-accept.tsx`). (2) The check's line "no
+  button at the top while a request waits" did not look at the request's own button: it does now. (3) The line
+  for a paused account took any address: it names hers. Astra found no privacy, money or old-copy problem.
+  After the fixes: the tests, `app-home-check` and the iPhone again, passing; point 1 tried for real (the page
+  hidden while Stripe's form was open, Home read again, the form closed: the step finished and Home was read anew).
+- **CodeRabbit's read: two points (both minor), both taken.** (1) What a press said was lost when the button was
+  gone once Home was read again: the sentence now stays in the button's place until she leaves Home. (2) A press
+  begun while an earlier press's reading was still under way could lose its button: each press lets go only of its
+  own hold. Its note that one test reads the screen's source and not what is drawn was not taken: the app has no
+  test that draws a screen, and the neighbouring tests are written the same way. After the fixes: the apps' tests,
+  type check and lint, and the iPhone again (a press, Stripe's form, back; and a press refused for a paused
+  account: the button went and "Your account is paused." stayed), passing.
+- **Not built:** in the apps the button does not lead to the Hosting screen afterwards (noted in plans/176).

@@ -108,7 +108,7 @@ const blockClock = (iso: string) => clock(iso).replace(/[\u202f\u00a0]/g, " ");
  * note), a short grid is drawn (plans/76-empty-week-grid.md): the day names, the hours from 9 AM to
  * 5 PM in lower rows, today's column lightly shaded, and in the middle a small box, "Nothing booked
  * this week", with the button "Find a host", which opens the Search place (`findHost`). A host who
- * has a link to share reads only the words: her one "Share my link" is under her numbers
+ * has a link to share reads only the words: her one "Share my link" is at the top of Home
  * (plans/161-post-results.md, part 5). No key under it.
  *
  * `day` is the day the server's answer is for, and the calendar shows those days and no others:

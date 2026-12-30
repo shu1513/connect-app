@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { calendarView, clockAlone, clockWords, datesOf, isHome, isReminderPeople, lengthOf, localSpan, localTime, memberTimeRow, memberTimeTitle, placeOf, ratingWords, rowsInOrder, starsWords, startLine, shortDay, dateOnly } from "./home-rules";
+import { addressShown, calendarView, clockAlone, clockWords, datesOf, isHome, isReminderPeople, lengthOf, localSpan, localTime, memberTimeRow, memberTimeTitle, placeOf, ratingWords, rowsInOrder, starsWords, startLine, shortDay, dateOnly } from "./home-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 import { HOME_WORDS } from "../../../src/lib/home/home-words";
 import { SMALL_WORDS } from "../../../src/lib/home/small-words";
@@ -226,6 +228,29 @@ describe("the server's answer for the home page", () => {
   it("a host's link to share: the full address, or none for a page that is hidden or not live; a server from before it is still taken", () => {
     expect(isHome({ ...home, hosting: { page: null, shareUrl: null } })).toBe(true);
     expect(isHome({ ...home, hosting: { page: "ada" } })).toBe(true);
+  });
+
+  it("the green button for what a host still needs to accept a call: whole, or none; a server from before it is still taken", () => {
+    const hosting = { page: "ada", shareUrl: "https://connect.example/@ada", visits: null };
+    const agree = { line: "By continuing you agree to the <notice>Identity Check Notice</notice>.", name: "identity-check-notice", version: "2026-12-25", href: "/legal/identity-check-notice/2026-12-25" };
+    expect(isHome({ ...home, hosting: { ...hosting, accept: { does: "both", button: "Verify who I am and set up payouts", agree } } })).toBe(true);
+    expect(isHome({ ...home, hosting: { ...hosting, accept: { does: "payouts", button: "Set up payouts", agree: null } } })).toBe(true);
+    expect(isHome({ ...home, hosting: { ...hosting, accept: null } })).toBe(true);
+    expect(isHome({ ...home, hosting })).toBe(true);
+    // A button without words, one that does something unknown, and one that starts a check without its notice are no answer.
+    for (const accept of [{ does: "both", button: "", agree }, { does: "something", button: "Go", agree: null }, { does: "identity", button: "Verify who I am", agree: null }, "Verify who I am", 1]) expect(isHome({ ...home, hosting: { ...hosting, accept } })).toBe(false);
+  });
+
+  it("the top of a host's Home: the button, then her address written out with \"Share my link\", before the next call; and no second \"Share my link\" under her numbers", () => {
+    expect(addressShown("https://creatorblvd.com/@ada")).toBe("creatorblvd.com/@ada");
+    expect(addressShown("http://localhost:3000/@ada")).toBe("localhost:3000/@ada");
+    const read = (path: string) => readFileSync(join(__dirname, path), "utf8");
+    const screen = read("../app/(tabs)/index.tsx");
+    const [button, row, next] = ["<TopAccept setup={home.hosting?.accept ?? null} ", "<ShareRow handle={home.hosting.page} url={home.hosting.shareUrl} />", "<NextCall "].map((mark) => screen.indexOf(mark));
+    expect(button).toBeGreaterThan(-1);
+    expect(row).toBeGreaterThan(button);
+    expect(next).toBeGreaterThan(row);
+    expect(read("../home/numbers.tsx")).not.toContain("Share.share");
   });
 
   it("the lines about visits to a host's page: the server's lines, or none while counting is off; a server from before them is still taken", () => {

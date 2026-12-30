@@ -162,7 +162,7 @@ export function barParts(requests: number, fromPosts: number, most: number): { w
 
 /**
  * What a host's home screen shows of her numbers (plans/161-post-results.md, part 5, point 4):
- * - "waiting": no answer yet. "Share my link" stands alone.
+ * - "waiting": no answer yet. Nothing is drawn ("Share my link" is at the top of Home since 29 December 2026).
  * - "new": the answer of a server with part 5. The graph (if there is one), the link, her button, her best posts.
  * - "old": the answer of a server from before part 5, or no answer at all after a failed reading: her button and
  *   the two links the home screen had before ("5 followers", "Insights"), so she is never left without a way.
