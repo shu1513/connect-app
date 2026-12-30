@@ -516,7 +516,8 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
       // fixed amount too, and the rows then say what part of the payment each is, as they did.
       const rateBps = onCard.terms.percentBps + (onCard.foreignCard ? onCard.terms.foreignCardBps : 0);
       const hostingBps = Math.min(200, Math.max(0, payment.feePercentBps));
-      const atRate = paid > 0 && splitCharge(paid, onCard.terms, onCard.foreignCard).feeCents === split.feeCents;
+      // (Nor where the fee was cut down to the payment itself, on a very small one: that is not the rate either. Astra's point.)
+      const atRate = paid > 0 && split.hostShareCents > 0 && splitCharge(paid, onCard.terms, onCard.foreignCard).feeCents === split.feeCents;
       const fixedCents = onCard.terms.fixedCents;
       // (The fixed amount is counted in cents in US and Australian dollars and written out in every other money, as her fee lines do: payments/fee-parts.ts.)
       const fixedWritten = (payment.currency ?? "usd") !== "usd" && payment.currency !== "aud";

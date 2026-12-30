@@ -17,7 +17,6 @@ import { hasHours } from "@/lib/booking/calendar";
 import { EXAMPLE_PRICE_PER_15_CENTS, examplePriceOf } from "@/lib/payments/fee-parts";
 import { feeLineAt } from "@/lib/home/fee-line";
 import { feeSaidIn } from "@/lib/payments/fee-said";
-import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { countrySaidIn } from "@/lib/profiles/country-said";
 import { asPriceCurrency, MIN_PRICE_PER_15_CENTS, PRICE_CURRENCIES, topPriceOf } from "@/lib/payments/pricing";
 import { moveCountryNotes, moveCurrencyNotes, movePriceField, newPriceField, priceFieldOf } from "@/lib/profiles/price-currency";

@@ -28210,4 +28210,9 @@ they see 3.2% they would be confused and not be happy".
   Not run: `six-countries-sign-up-check`, which stops with "createContext is not a function" before its first check,
   on the unchanged code too (something it imports reaches `next/navigation`); its new line says what the unit test
   says. Not looked at: the phone apps on a simulator.
+- **Astra's read (GPT-6.3 Astra, medium, 30 December 2026): "ready with changes", two points, both taken.**
+  (1) On a very small payment the fee is cut down to the payment itself (one cent left of a 50-cent charge), and the
+  receipt would still have said "2.9% plus 30 cents" beside it: the rate is now said only while something is left for
+  the host. (2) An import left unused in `src/lib/app-door/hosting.ts`. Astra found no wrong amount or rate in any
+  country, no host without a line, and nothing that breaks an older copy of the apps.
 - **Not built:** nothing in the Host Agreement changed; it already names both rates.
