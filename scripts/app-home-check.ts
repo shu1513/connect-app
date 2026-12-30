@@ -407,6 +407,48 @@ async function main() {
       { hostId: hostC.id, customerId: cust.id, text: "My own note about this customer" },
       { hostId: hostA.id, customerId: cust.id, text: "Another host's private note" },
     ]);
+    // The one green button for what she still needs before she can accept a call (plans/176-two-steps-to-start.md, part 3),
+    // at the top of Home over her address, as on the website's home page (the founder, 29 December 2026). Nobody has asked her yet.
+    {
+      const acceptOf = async () => (await home(hostC.jar)).body?.hosting?.accept;
+      const withStripe = Boolean(process.env.STRIPE_SECRET_KEY);
+      // (Her page's address as the server writes it: see "Share my link" below.)
+      const address = `${(process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "")}/@${hostC.handle}`;
+      const [checkBefore] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.identityChecks).where(eq(schema.identityChecks.userId, hostC.id));
+      try {
+        const noId = await acceptOf();
+        check(
+          "a host whose page is showing and who has not confirmed who she is: the button \"Verify who I am\", with the notice its press agrees to",
+          noId?.does === "identity" && noId.button === "Verify who I am" && Object.keys(noId).sort().join(",") === "agree,button,does" && noId.agree?.name === "identity-check-notice" && noId.agree.line.includes("Identity Check Notice") && noId.agree.version.length > 0 && noId.agree.href.includes(noId.agree.version) && checkBefore.n === 0,
+          JSON.stringify(noId ?? null),
+        );
+        // A host who charges also needs a payout account Stripe has approved: one button for both, by the name the step has at the top of her Hosting page.
+        await db.update(schema.hostProfiles).set({ pricePer15Cents: 2000 }).where(eq(schema.hostProfiles.userId, hostC.id));
+        const both = await acceptOf();
+        if (withStripe) check("with a price: one button for both, \"Verify who I am and set up payouts\", and the same notice", both?.does === "both" && both.button === "Verify who I am and set up payouts" && both.agree?.version === noId?.agree?.version, JSON.stringify(both ?? null));
+        else check("with a price while payments are not set up here: still only the ID check", both?.does === "identity", JSON.stringify(both ?? null));
+        await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, hostC.id));
+        const whilePaused = (await home(hostC.jar)).body?.hosting;
+        await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, hostC.id));
+        check("a paused account has no such button, and keeps her address to share", whilePaused?.accept === null && whilePaused.shareUrl === address, JSON.stringify(whilePaused ?? null));
+        await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, hostC.id));
+        const whileHidden = (await home(hostC.jar)).body?.hosting;
+        await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, hostC.id));
+        check("nor a host whose page is not showing", whileHidden?.accept === null && whileHidden.shareUrl === null, JSON.stringify(whileHidden ?? null));
+        // Once she has passed the ID check, only her payouts are left; and with those approved, nothing is.
+        await db.insert(schema.identityChecks).values({ userId: hostC.id, stripeSessionId: `vs_check_${RUN}_hostc_top`, status: "verified", adult: true, checkedAt: now });
+        const idDone = await acceptOf();
+        if (withStripe) check("after the ID check only \"Set up payouts\" is left, with no notice to agree to", idDone?.does === "payouts" && idDone.button === "Set up payouts" && idDone.agree === null, JSON.stringify(idDone ?? null));
+        await db.insert(schema.hostSettings).values({ userId: hostC.id, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { payoutsReady: true } });
+        check("with nothing left to set up there is no button", (await acceptOf()) === null);
+      } finally {
+        // As she was: no price, no ID check, no settings of her own (opening Home writes none).
+        await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, hostC.id));
+        await db.update(schema.hostProfiles).set({ pricePer15Cents: 0, hidden: false }).where(eq(schema.hostProfiles.userId, hostC.id));
+        await db.delete(schema.identityChecks).where(eq(schema.identityChecks.stripeSessionId, `vs_check_${RUN}_hostc_top`));
+        await db.delete(schema.hostSettings).where(eq(schema.hostSettings.userId, hostC.id));
+      }
+    }
     // Two people ask for the very same time.
     const first = await waitingRequest(hostC.id, other.id, 2 * 24 * 60, "First asker");
     const [second] = await db
@@ -423,7 +465,14 @@ async function main() {
       // "Share my link" (plans/70-open-times-calendar.md, part 3): the site's public address, which need not be the one this script was started with (choice N2).
       // It is read from `.env.local`, as the server reads it: a server started with another PUBLIC_APP_URL fails this line though its answer is right.
       const site = (process.env.PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-      check("with her page's full address to share, the one the website's \"Share my link\" gives", body?.hosting?.shareUrl === `${site}/@${hostC.handle}` && Object.keys(body.hosting).sort().join(",") === "callsPause,followers,hold,insights,page,shareUrl,visits,waiting,waitingLead,waitingParts" && body.hosting.hold === null, JSON.stringify(body?.hosting));
+      check("with her page's full address to share, the one the website's \"Share my link\" gives", body?.hosting?.shareUrl === `${site}/@${hostC.handle}` && Object.keys(body.hosting).sort().join(",") === "accept,callsPause,followers,hold,insights,page,shareUrl,visits,waiting,waitingLead,waitingParts" && body.hosting.hold === null, JSON.stringify(body?.hosting));
+      // (She has not confirmed who she is: without the requests that wait, the button would be here.)
+      const rowButtons = body?.toAnswer.groups?.flatMap((group) => group.requests.map((request) => request.answer.setup ?? null)) ?? [];
+      check(
+        "while a request waits on Home there is no button at the top: each request's row carries it, \"Verify who I am\" with its notice",
+        body?.hosting?.accept === null && rowButtons.length === 2 && rowButtons.every((one) => one?.does === "identity" && one.button === "Verify who I am" && one.agree?.name === "identity-check-notice" && one.agree.version.length > 0),
+        JSON.stringify({ top: body?.hosting?.accept ?? null, rows: rowButtons }).slice(0, 300),
+      );
       // "1 person is waiting for a time with you" (plans/162, "The row on her Home"): the sentence, and how it begins for the row's bold; nothing of either while nobody waits (Astra, 24 December 2026).
       check("nobody waits for a time with her: no sentence, and nothing to draw in bold", body?.hosting?.waiting === null && body.hosting.waitingLead === null, JSON.stringify(body?.hosting));
       {

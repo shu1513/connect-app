@@ -331,9 +331,11 @@ server colours nothing.
   The laws' own texts and Stripe's own screen were read the same day (section 145 of `docs/for-the-lawyer.md`):
   the yes cannot rest on the Host Agreement alone in the EU, the UK and Washington, but Stripe's own screen asks
   a separate yes right before the scan, so the line may be able to go on that footing. The founder decides.
-- **The Home page's button and the address row in the phone apps** (29 December 2026). The apps' Home still has
-  "Share my link" under her numbers and no button for step 3; their Hosting screen and their requests have the
-  button. Next, as its own change: the apps' Home needs the button's state from the server.
+- **In the phone apps, the Home button does not lead to the Hosting screen afterwards** (29 December 2026). The
+  apps' Home has the button and the address row since that day (the server sends the button's state with the Home
+  answer, `hosting.accept`). On the website a refused press and the way back from the check lead to her Hosting
+  page, because a web page needs somewhere to say it. In the apps she stays on Home, which is read again, and a
+  refusal is said right over the button, as on a request's row there.
 - **A line on her Home page while an ID check is under way.** Her Hosting page says it; Home stays short.
 
 - **One form at Stripe for both.** Stripe's ID check and Stripe's payout set-up are two services; Stripe offers

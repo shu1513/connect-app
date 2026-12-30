@@ -15,6 +15,8 @@ import { NotLately } from "@/home/not-lately";
 import { NextCall } from "@/home/next-call";
 import { HomeCollect } from "@/home/collect";
 import { HomeNumbers } from "@/home/numbers";
+import { ShareRow } from "@/home/share-row";
+import { TopAccept } from "@/home/top-accept";
 import { UpcomingCalls, YourRequests } from "@/home/own-requests";
 import { GreetingWithNow } from "@/home/now-row";
 import { HostsYouFollow, MemberTime, RequestsForYou, SuggestedHosts } from "@/home/sections";
@@ -42,12 +44,14 @@ import { Card, Heading, Loading, Notice, Page, Problem, Words } from "@/ui/piece
 /**
  * Home (plans/45-phone-apps/04-the-home-page.md): the website's home page on a phone, in the
  * website's own order (plans/69-home-page-in-order.md, decision 1). From top to bottom: the card
+ * for a host whose page is showing, the green button for what she still needs before she can accept a call, and
+ * her page's address with "Share my link" beside it (the founder, 29 December 2026); the card
  * of the next call with its countdown, only while the server says that call is urgent (it starts
  * within 15 minutes, or is under way); the requests other people sent to this person as a host,
  * each with its answers; the calls that are coming and the requests this person sent; one calendar
  * with their calls, their own requests and, for a host, her dated notes and the times she is
- * keeping for one person; their member time; for a host her numbers ("Last 30 days": the graph,
- * "Share my link", the posts that brought requests) and the box for writing a post
+ * keeping for one person; their member time; for a host her numbers ("Last 30 days": the graph
+ * and the posts that brought requests) and the box for writing a post
  * (plans/161-post-results.md, part 5); the hosts they follow; and suggested hosts. One page
  * for everyone; a host sees more on it. No diary, no project, no tip. Nothing about rating: that is
  * in the Calls place, beside each past call.
@@ -179,7 +183,13 @@ export default function HomePlace() {
       {home.hosting?.callsPause ? <CallsPauseBox box={home.hosting.callsPause} busy={lifting} onPress={() => void takeCallsAgain()} /> : null}
       {/* On hold after reports that someone else took her calls (plans/179, part 3): why, and the way to the face check. */}
       {home.hosting?.hold ? <HoldBox box={home.hosting.hold} onBack={() => void reload()} /> : null}
-      {/* "Share my link", "5 followers" and "Insights" stood here until plans/161, part 5: they are in her numbers' part now, under her calendar. */}
+      {/* The one button for what she still needs to accept a call (plans/176, part 3), green, with its small line, as on
+          the website's home page (the founder, 29 December 2026). Always in this place, so that a press under way keeps
+          its button through a newer answer (`TopAccept`). An older server sends none. */}
+      <TopAccept setup={home.hosting?.accept ?? null} onDone={() => reload()} />
+      {/* Her page's address with "Share my link" beside it, before everything else (the founder, 29 December 2026). It was
+          under her numbers from plans/161, part 5 until then. "5 followers" and "Insights" are in her numbers' part. */}
+      {home.hosting?.shareUrl ? <ShareRow handle={home.hosting.page} url={home.hosting.shareUrl} /> : null}
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
       {/* "Maya Chen is available now": a host he asked about, in the hours he marked (plans/160, part 2). An older server sends none. */}
       <AvailableForYou hosts={home.nowForYou} onChanged={reload} refused={refused} />
@@ -235,7 +245,7 @@ export default function HomePlace() {
             currency={home.calendar.currency}
             // Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4).
             nextId={card?.id ?? null}
-            // A host with a link to share reads only "Nothing booked this week" in the box of days that hold nothing: her one "Share my link" is under her numbers (plans/161, part 5).
+            // A host with a link to share reads only "Nothing booked this week" in the box of days that hold nothing: her one "Share my link" is at the top of this screen.
             findHost={!home.hosting?.shareUrl}
             // While a call is coming, days that hold nothing do not say "Nothing booked this week" (plans/141).
             callComing={home.next !== null}
