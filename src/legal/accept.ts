@@ -9,7 +9,7 @@
  */
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { agreementsToAccept, currentVersion, DOCUMENTS, generalStamp, GENERAL_DOCUMENTS, isDocumentName, versionHref, type AgreementToAccept, type DocumentName, type Occasion } from "./versions";
+import { agreementsToAccept, currentVersion, DOCUMENTS, generalStamp, GENERAL_DOCUMENTS, HOST_AGREEMENT_NAMES_NOTICE_FROM, isDocumentName, versionHref, type AgreementToAccept, type DocumentName, type Occasion } from "./versions";
 import { Refusal } from "@/lib/home/refusal";
 import { zoneAtSignUp } from "@/lib/time-zones";
 import { AGREEMENT_REFUSALS } from "./refusal-words";
@@ -72,6 +72,19 @@ async function writeLines(tx: Tx, userId: string, documents: { name: DocumentNam
   for (const document of documents) {
     await tx.insert(schema.agreementAcceptances).values({ userId, document: document.name, version: document.version, occasion, acceptedAt: now }).onConflictDoNothing();
   }
+}
+
+/**
+ * What accepting the Host Agreement writes down: its own line, and a line for the Identity Check Notice in effect
+ * (the founder, 29 December 2026; plans/176-two-steps-to-start.md, "The notice's line leaves the host's buttons").
+ * The Host Agreement's section 2.1b names the notice and says that accepting the one accepts the other, so the
+ * small line no longer stands under her buttons. Only from the version that has that section: accepting an earlier
+ * Host Agreement said nothing about the notice, and writes nothing about it.
+ */
+export function hostingLines(now: Date): { name: DocumentName; version: string }[] {
+  const lines: { name: DocumentName; version: string }[] = agreementsToAccept("hosting", now).map(({ name, version }) => ({ name, version }));
+  if (currentVersion("host-agreement", now).version >= HOST_AGREEMENT_NAMES_NOTICE_FROM) lines.push({ name: "identity-check-notice", version: currentVersion("identity-check-notice", now).version });
+  return lines;
 }
 
 /** Whether a person's own line says "18 or older" and holds the three general documents in the versions in effect now. */
@@ -146,7 +159,7 @@ export async function acceptGeneralAgreements(input: { userId: string; adult: bo
         .set({ adultConfirmedAt: person.adultConfirmedAt ?? now, termsAcceptedAt: now, termsVersion: generalStamp(now), timeZone: zoneAtSignUp(person.timeZone, input.timeZone), updatedAt: now })
         .where(eq(schema.user.id, userId));
     }
-    if (owesHost) await writeLines(tx, userId, agreementsToAccept("hosting", now), "host_new_version", now);
+    if (owesHost) await writeLines(tx, userId, hostingLines(now), "host_new_version", now);
     return "done";
   });
 }
@@ -154,7 +167,11 @@ export async function acceptGeneralAgreements(input: { userId: string; adult: bo
 /** The Host Agreement, accepted inside the step that makes a host profile or answers the box on the Hosting page. */
 export async function acceptHostAgreementIn(tx: Tx, input: { userId: string; shown: Shown; occasion: "host_application" | "host_new_version"; now: Date }): Promise<void> {
   if (!shownIsCurrent("hosting", input.shown, input.now)) throw new AgreementError(STALE_AGREEMENTS);
-  await writeLines(tx, input.userId, agreementsToAccept("hosting", input.now), input.occasion, input.now);
+  // She holds it already (a box answered again): nothing is written. The notice's line belongs to the moment she
+  // accepts the agreement; a notice that changed since is asked for by itself, and must have been shown
+  // (`acceptOwedIdentityNoticeIn`, or the small line under her button).
+  if (await holdsHostAgreement(input.userId, input.now, tx)) return;
+  await writeLines(tx, input.userId, hostingLines(input.now), input.occasion, input.now);
 }
 
 /** What a form that shows the Host Agreement in effect now sends back. Also for check scripts that apply to host. */
@@ -186,9 +203,14 @@ export async function acceptedHostAgreementBefore(userId: string, reader: Pick<t
  * Agreeing to the Identity Check Notice, before an identity check is asked of Stripe. Returns the
  * version agreed to, which the check's own line keeps. Throws when the notice shown is not the
  * current one.
+ *
+ * Someone who has agreed to the notice in effect is not asked again, and no line stands under their button: a host
+ * agreed to it with the Host Agreement (`hostingLines`), and anyone else at an earlier press. Nothing is written
+ * for them, and what their page sent is not judged.
  */
 export async function acceptIdentityNotice(input: { userId: string; shown: Shown; now: Date }): Promise<string> {
   const due = currentVersion("identity-check-notice", input.now).version;
+  if (await holdsIdentityNotice(input.userId, input.now)) return due;
   if (input.shown["identity-check-notice"] !== due) throw new AgreementError(STALE_AGREEMENTS);
   await db.transaction((tx) => writeLines(tx, input.userId, [{ name: "identity-check-notice", version: due }], "identity_check", input.now));
   return due;

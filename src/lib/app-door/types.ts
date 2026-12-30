@@ -1002,7 +1002,17 @@ export type AppIdNeeded = { line: string; button: string | null };
  * the <notice>Identity Check Notice</notice>.", the marked words open `href`), and the notice the press agrees to,
  * which goes back with the press (POST /api/app/identity/start { agreements: [{ name, version }] }).
  */
-export type AppAcceptSetup = { does: "both" | "identity" | "payouts"; button: string; agree: { line: string; name: string; version: string; href: string } | null };
+export type AppAcceptSetup = {
+  does: "both" | "identity" | "payouts";
+  button: string;
+  agree: { line: string; name: string; version: string; href: string } | null;
+  /**
+   * She has agreed to the notice already (a host does with the Host Agreement): the app draws no small line under
+   * the button, and its press names no notice. `agree` is still sent for a copy of the app from before this field,
+   * which draws the line and names the version it drew.
+   */
+  agreed?: true;
+};
 /** One of the two steps of "Getting started" (plans/176, part 1). `missing`: what step 1 still lacks, each by the screen it is done on. */
 export type AppStartStep = { key: "page" | "accept"; done: boolean; line: string; note: string | null; missing: Array<"profile" | "accounts" | "calendar"> };
 /**
@@ -1521,6 +1531,8 @@ export type AppIdentity = {
    * the notice in full nor the box (`own`), which are still sent for a copy from before then. Null with `notice`.
    */
   agreeLine?: string | null;
+  /** The person has agreed to the notice in effect already: the app draws no small line under the button, and its press names no notice. A server from before this sends no such field. */
+  agreed?: boolean;
   small: string;
 };
 

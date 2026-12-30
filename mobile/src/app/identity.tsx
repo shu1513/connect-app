@@ -130,7 +130,7 @@ export default function IdentityScreen() {
     const still = watch();
     setStarting(true);
     setSaid(null);
-    const answer = await ask<AppIdentityStart>("/api/app/identity/start", { body: { agreements: [{ name: notice.name, version: notice.version }], ...(ticks ? { own: true } : {}) } });
+    const answer = await ask<AppIdentityStart>("/api/app/identity/start", { body: { agreements: state?.agreed === true ? [] : [{ name: notice.name, version: notice.version }], ...(ticks ? { own: true } : {}) } });
     setOwn(false);
     if (answer.ok && isStripeCheckPage(answer.data.url)) {
       // Only Stripe's own page is ever opened here, whatever the answer says. And only on the screen it was asked
@@ -176,7 +176,7 @@ export default function IdentityScreen() {
       {state.button && state.notice && agreeLine === null ? <Words>{state.notice.agree}</Words> : null}
       {said ? <Notice>{said}</Notice> : null}
       {state.button && state.notice ? <Button label={state.button} busy={starting} onPress={() => void start()} /> : null}
-      {state.button && state.notice && agreeLine !== null ? <MarkedWords soft sentence={agreeLine} links={{ notice: () => void openWebsite(state.notice!.href) }} /> : null}
+      {state.button && state.notice && agreeLine !== null && state.agreed !== true ? <MarkedWords soft sentence={agreeLine} links={{ notice: () => void openWebsite(state.notice!.href) }} /> : null}
       {state.tries ? <Words soft>{state.tries}</Words> : null}
       {state.passed ? <Button label={goOn} onPress={back} /> : null}
       <Words soft>{state.small}</Words>

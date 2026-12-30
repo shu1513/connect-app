@@ -9,6 +9,7 @@
  */
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { holdsIdentityNotice } from "@/legal/accept";
 import { currentVersion, versionHref } from "@/legal/registry";
 import { startButtonFor, type StartButton } from "@/lib/home/hosting-frame-words";
 import type { Language } from "@/lib/home/languages";
@@ -25,19 +26,25 @@ export type AcceptNeeds = {
   payoutsBegun: boolean;
   /** The one button, or null: nothing is open, or only an ID check that is under way or has no tries left. */
   button: StartButton | null;
+  /**
+   * She has agreed to the Identity Check Notice in effect (with the Host Agreement, or at an earlier press): the
+   * small line "By continuing you agree to the Identity Check Notice." is not drawn under her button.
+   */
+  noticeAgreed: boolean;
 };
 
 type Reader = Pick<typeof db, "select">;
 
 export async function acceptNeedsOf(hostId: string, reader: Reader = db): Promise<AcceptNeeds> {
-  const [[profile], [settings], identity] = await Promise.all([
+  const [[profile], [settings], identity, noticeAgreed] = await Promise.all([
     reader.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)),
     reader.select({ payoutsReady: schema.hostSettings.payoutsReady, accountId: schema.hostSettings.stripeAccountId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId)),
     identityState(hostId, reader),
+    holdsIdentityNotice(hostId, new Date(), reader),
   ]);
   const idStand = hostIdStand(identity);
   const payoutsOpen = Boolean(profile) && profile.pricePer15Cents > 0 && stripeConfigured() && !settings?.payoutsReady;
-  return { idStand, payoutsOpen, payoutsBegun: payoutsOpen && Boolean(settings?.accountId), button: startButtonFor(idStand, payoutsOpen) };
+  return { idStand, payoutsOpen, payoutsBegun: payoutsOpen && Boolean(settings?.accountId), button: startButtonFor(idStand, payoutsOpen), noticeAgreed };
 }
 
 /**
@@ -55,6 +62,9 @@ export function startButtonSaid(needs: Pick<AcceptNeeds, "payoutsBegun"> & { but
  * What stands with a button that starts an ID check: the small line "By continuing you agree to the Identity Check
  * Notice." (with its marks, for whoever draws the link), and the notice in effect, which the press agrees to. The
  * form sends the version back, and the server writes it down before Stripe is asked for anything.
+ *
+ * The line is drawn only for someone who has not agreed to the notice in effect (`AcceptNeeds.noticeAgreed`,
+ * `holdsIdentityNotice`): a host agrees to it with the Host Agreement, so her buttons stand alone.
  */
 export function idAgreement(language: Language, now: Date = new Date()): { line: string; name: "identity-check-notice"; version: string; href: string } {
   const notice = currentVersion("identity-check-notice", now);

@@ -7,7 +7,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { acceptIdentityNotice, type Shown } from "@/legal/accept";
+import { acceptIdentityNotice, holdsIdentityNotice, type Shown } from "@/legal/accept";
 import { parse } from "@/legal/parse";
 import { currentVersion, linkFor, textOf, versionHref } from "@/legal/registry";
 import { DOCUMENTS } from "@/legal/versions";
@@ -76,6 +76,9 @@ export async function identityFor(person: { id: string }, language: Language): P
         }
       : null,
     agreeLine: current ? agreeSaid(terms, language) : null,
+    // Someone who has agreed to the notice in effect reads no line (a host did with the Host Agreement). The line
+    // itself is still sent: to this app it also says that the server is one that asks for no tick.
+    agreed: current ? await holdsIdentityNotice(person.id, new Date()) : false,
     small: said.small,
   };
 }

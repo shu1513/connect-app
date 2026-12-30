@@ -142,7 +142,7 @@ export async function setupFor(hostId: string, language: Language = ENGLISH): Pr
 export function appSetup(needs: AcceptNeeds, language: Language): AppAcceptSetup | null {
   if (needs.button === null) return null;
   const agreement = needs.button === "payouts" ? null : idAgreement(language);
-  return { does: needs.button, button: startButtonSaid({ button: needs.button, payoutsBegun: needs.payoutsBegun }, language), agree: agreement };
+  return { does: needs.button, button: startButtonSaid({ button: needs.button, payoutsBegun: needs.payoutsBegun }, language), agree: agreement, ...(agreement && needs.noticeAgreed ? { agreed: true as const } : {}) };
 }
 
 /**
