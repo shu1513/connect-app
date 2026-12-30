@@ -500,7 +500,7 @@ async function main() {
     const [hers] = await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, maya.id));
     check("she raises her member price to $9.00; the paused members' own prices stay", raised.found && hers.pricePer15Cents === 900 && (await MS(sam.membershipId)).ownPricePer15Cents === 750 && (await MS(ben.membershipId)).ownPricePer15Cents === 700, noticeOf(raised));
     const pausedPage = await page(`/memberships/${sam.membershipId}`, sam.person);
-    check("Sam's own page says of resuming: her time of that day, at the price he had", pausedPage.words.includes("When you resume you get") && pausedPage.words.includes("at the price you had"), pausedPage.words.slice(0, 700));
+    check("Sam's own page says of resuming: his membership at the price he had", pausedPage.words.includes("When you resume, you get your membership at the price you had."), pausedPage.words.slice(0, 700));
     const benPaused = await emailTo(ben.person.email, "is paused");
     check("Ben's email about the pause says the same: at the price he had", Boolean(benPaused?.body.includes("membership time as it is then, at the price you had")), benPaused?.body.slice(0, 600));
     const resumePage = await page(`/@${handle}/membership`, sam.person);

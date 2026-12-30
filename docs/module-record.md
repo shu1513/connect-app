@@ -27997,6 +27997,28 @@ requests page look as before). The words stay "Do this later" (he chose it over 
 - A few lines of look in one place: no Astra and no CodeRabbit round, by the standing rule.
 - The apps are not changed: their buttons already span the screen.
 
+## The paused page says of resuming: "When you resume, you get your membership at the price you had." (29 December 2026)
+
+- **Why:** the founder, of the grey paragraph on a paused member's page: 'i think "When you resume, you get your
+  membership at the price you had." is enough'.
+- **What:** `pausedResumingOwnPrice` in `member-sentences.ts` is that sentence, said for every pause that keeps
+  the member's price (a pause with an account or with her calls too: `pausedResumingKept` is deleted). A pause
+  that keeps nothing of theirs (their own cancelling, a failed payment, another money) says "When you resume, you
+  get Maya Chen's membership as it is on that day." (the builder's words: "the price you had" would be untrue
+  there; "on that day" because "as it is then" stands in an email already, and a sentence stands once). Website
+  and apps, one function (`pausedResuming`). The emails are not changed.
+- **Checked:** all unit tests; `membership-more-time-check` and `own-currency-check` on a private check database.
+- **For the lawyer:** point 143, brought in line.
+
+## The first screen says "creators you follow" (29 December 2026)
+
+- **Why:** the founder: '"Private one-on-one video calls with creators you follow." instead of "Private one-on-one
+  video calls with the people you follow."'
+- **What:** `what` in `src/lib/home/app-words.ts`, the line under "Go from following to talking." on the first
+  screen of the website and of the apps. The 24 translations still hold the old English, so every language reads
+  the new English line until the founder says "translate" (the apps' test of what is left in English names it).
+- **Checked:** type checks and all unit tests of the website and the apps.
+
 ## Her Home page: step 3's button on top, her address with "Share my link" before everything else (29 December 2026)
 
 The founder asked where a host who pressed "Do this later" does step 3 later, saw that her Home page said nothing

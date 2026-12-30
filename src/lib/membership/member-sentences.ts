@@ -290,10 +290,12 @@ export const MEMBER_TERMS = {
   cancelUnpaid: "If the payment is still open when you press this, it is cancelled, your membership is paused at once and nothing is charged. If it has gone through by then, that month is yours, and your membership ends when it is over.",
 
   // ---- Paused: what resuming brings back.
-  pausedResumingKept: "When you resume you come back with the time you had, at the price you had (or at {host}'s member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.",
-  // A pause the member did not cause keeps the member's price (plans/134).
-  pausedResumingOwnPrice: "When you resume you get {host}'s membership time of that day, at the price you had (or at {host}'s member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.",
-  pausedResumingAnew: "Resuming is like joining again: you get {host}'s membership as it is then, tick the box, enter a card, and a new month starts.",
+  // The founder's words (29 December 2026): "When you resume, you get your membership at the price you had." is
+  // enough. Said for every pause that keeps the member's price (plans/134; and a pause with an account or with her
+  // calls, which keeps their time too). The exact time and price stand on the page where they resume.
+  pausedResumingOwnPrice: "When you resume, you get your membership at the price you had.",
+  // A pause that keeps nothing of theirs: never "the price you had".
+  pausedResumingAnew: "When you resume, you get {host}'s membership as it is on that day.",
 
   // ---- Ended. `{reason}`: why, as the database keeps it.
   ended: "<b>Ended.</b> You are not charged for it again. It cannot be resumed or switched back on; coming back needs a new invitation from {host}. Your receipts, and anything paid back, are below.",
