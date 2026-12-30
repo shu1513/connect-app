@@ -9282,8 +9282,13 @@ stand on her calendar in that month. If the member's time no longer fits, no mon
 member is then paused, and told so by email and on their membership page: "Paused because of Maya Chen's
 availability." (the founder's words of 29 December 2026; before: "Paused, because the host's hours no longer have
 room for it."). The page of a paused membership no longer says "It costs nothing and gives no member time. You can
-still book Maya Chen like any customer."; what resuming gives (the price they had) is still said there, and the
-pause email still says that nothing is charged while it is paused. The longest-standing members who fit keep their place. At "Resume" the request is
+still book Maya Chen like any customer."; what resuming gives is said there in one short sentence, the founder's words:
+"When you resume, you get your membership at the price you had." (before: "…Maya Chen's membership time of that
+day, at the price you had (or at Maya Chen's member price of that day, if that is lower): you tick the box, enter
+a card, and a new month starts."). The exact time and price, and the lower price where hers is lower, stand on the
+page where they resume, before they agree. A member whose pause keeps nothing of theirs reads "When you resume,
+you get Maya Chen's membership as it is on that day." The pause email still says that nothing is charged while it
+is paused, and still says the longer sentence about the price. The longest-standing members who fit keep their place. At "Resume" the request is
 refused and the membership stays paused as it was; at "Join" the request is refused and the invitation stays open.
 Neither writes a new pause or sends that email. A member never resumes by itself.
 

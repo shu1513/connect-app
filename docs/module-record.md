@@ -27996,3 +27996,16 @@ requests page look as before). The words stay "Do this later" (he chose it over 
   private database, no failing line; real pictures on a computer and at a phone's width (button 382 of 382 dots).
 - A few lines of look in one place: no Astra and no CodeRabbit round, by the standing rule.
 - The apps are not changed: their buttons already span the screen.
+
+## The paused page says of resuming: "When you resume, you get your membership at the price you had." (29 December 2026)
+
+- **Why:** the founder, of the grey paragraph on a paused member's page: 'i think "When you resume, you get your
+  membership at the price you had." is enough'.
+- **What:** `pausedResumingOwnPrice` in `member-sentences.ts` is that sentence, said for every pause that keeps
+  the member's price (a pause with an account or with her calls too: `pausedResumingKept` is deleted). A pause
+  that keeps nothing of theirs (their own cancelling, a failed payment, another money) says "When you resume, you
+  get Maya Chen's membership as it is on that day." (the builder's words: "the price you had" would be untrue
+  there; "on that day" because "as it is then" stands in an email already, and a sentence stands once). Website
+  and apps, one function (`pausedResuming`). The emails are not changed.
+- **Checked:** all unit tests; `membership-more-time-check` and `own-currency-check` on a private check database.
+- **For the lawyer:** point 143, brought in line.

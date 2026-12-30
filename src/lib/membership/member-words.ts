@@ -285,12 +285,10 @@ export function memberSaid(set: MemberSet, language: Language, currency: string 
     pausedResuming: (reason: string | null, hostName: string, anew = false) =>
       anew
         ? say(T.pausedResumingAnew, { host: hostName }, language)
-        : reason === ACCOUNT_PAUSE || reason === HOST_CALLS_PAUSE
-          ? say(T.pausedResumingKept, { host: hostName }, language)
-          : keepsOwnPrice(reason)
-            ? // A pause the member did not cause keeps the member's price (plans/134).
-              say(T.pausedResumingOwnPrice, { host: hostName }, language)
-            : say(T.pausedResumingAnew, { host: hostName }, language),
+        : reason === ACCOUNT_PAUSE || reason === HOST_CALLS_PAUSE || keepsOwnPrice(reason)
+          ? // A pause the member did not cause keeps the member's price (plans/134); one with an account or with her calls keeps their time too.
+            T.pausedResumingOwnPrice
+          : say(T.pausedResumingAnew, { host: hostName }, language),
     resumeButton: W.resumeButton,
     cannotResume: W.cannotResume,
 

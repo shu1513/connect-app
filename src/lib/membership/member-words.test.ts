@@ -103,15 +103,15 @@ describe("the sentences of a member's own membership, word for word as the websi
     // A membership paused for another reason is not written to when she starts again, so nothing is promised.
     expect(MEMBER_WORDS.resumeNotTakingCalls("Maya", "payment")).toBe("Maya is not taking calls at the moment, so your membership cannot be resumed now. It stays paused and costs nothing.");
     expect(MEMBER_WORDS.resumeKept("Maya", "host_calls")).toBe("Your membership was paused because Maya was not taking calls, so you come back as you were: with the time you had, at the price you had (or at Maya's member price of today, if that is lower). A new month starts today.");
-    expect(MEMBER_WORDS.pausedResuming("account", "Maya")).toBe("When you resume you come back with the time you had, at the price you had (or at Maya's member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.");
-    expect(MEMBER_WORDS.pausedResuming("payment", "Maya")).toBe("Resuming is like joining again: you get Maya's membership as it is then, tick the box, enter a card, and a new month starts.");
+    expect(MEMBER_WORDS.pausedResuming("account", "Maya")).toBe("When you resume, you get your membership at the price you had.");
+    expect(MEMBER_WORDS.pausedResuming("payment", "Maya")).toBe("When you resume, you get Maya's membership as it is on that day.");
     expect(MEMBER_WORDS.pausedResuming("host", "Maya")).toBe(MEMBER_WORDS.pausedResuming("offer", "Maya"));
     expect(MEMBER_WORDS.pausedResuming("member", "Maya")).toBe(MEMBER_WORDS.pausedResuming("payment", "Maya"));
-    expect(MEMBER_WORDS.pausedResuming("offer", "Maya")).toBe("When you resume you get Maya's membership time of that day, at the price you had (or at Maya's member price of that day, if that is lower): you tick the box, enter a card, and a new month starts.");
+    expect(MEMBER_WORDS.pausedResuming("offer", "Maya")).toBe("When you resume, you get your membership at the price you had.");
     expect(MEMBER_WORDS.resumeOwnPrice("Maya")).toBe("You come back with Maya's membership time of today, at the price you had (or at Maya's member price of today, if that is lower). A new month starts today.");
     // A member from before the money of the host's price changed (plans/182, part 11) keeps nothing, whatever paused them: the line that says so.
     for (const reason of ["offer_off", "offer", "host", "no_room", "switch", "account", "host_calls", "payment", null]) {
-      expect(MEMBER_WORDS.pausedResuming(reason, "Tom", true), String(reason)).toBe("Resuming is like joining again: you get Tom's membership as it is then, tick the box, enter a card, and a new month starts.");
+      expect(MEMBER_WORDS.pausedResuming(reason, "Tom", true), String(reason)).toBe("When you resume, you get Tom's membership as it is on that day.");
     }
     expect(MEMBER_WORDS.pausedResuming("offer_off", "Tom", true)).not.toMatch(/price you had/);
     expect(MEMBER_WORDS.pausedResuming("offer_off", "Tom", false)).toBe(MEMBER_WORDS.pausedResuming("offer_off", "Tom"));
