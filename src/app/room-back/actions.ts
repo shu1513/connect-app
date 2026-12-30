@@ -5,7 +5,7 @@ import { putRoomBackAway } from "@/lib/membership/room-back";
 import { requireUser } from "@/lib/session";
 
 /**
- * "×" on the home row "Maya Chen has room for your membership again" (plans/191-members-when-dates-are-taken-off.md,
+ * "×" on the home row "Maya Chen has new openings" (plans/191-members-when-dates-are-taken-off.md,
  * rule 3). The membership is asked for by the signed-in person's own id: anybody else changes nothing. He stays on
  * his home page.
  */

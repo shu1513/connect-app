@@ -47,7 +47,7 @@ export const MEMBERSHIP_EMAIL = {
     host: "Your membership with {host} is paused, because the host paused it.",
     offer_off: "Your membership with {host} is paused, because the host switched the membership off.",
     switch: "Your membership with {host} is paused, because memberships are not being renewed at the moment.",
-    no_room: "Your membership with {host} is paused, because the host's hours no longer have room for it.",
+    no_room: "Your membership with {host} is paused because of {host}'s availability.",
     offer: "Your membership with {host} is paused, because the offer of less time was not accepted.",
     hold_lost: "Your membership with {host} is paused, because your bank released the hold on your card before the payment was taken.",
     card_step: "Your membership with {host} is paused, because the card step was not finished in time.",
@@ -65,7 +65,7 @@ export const MEMBERSHIP_EMAIL = {
     host: "{member}'s membership with you is paused, because the host paused it.",
     offer_off: "{member}'s membership with you is paused, because the host switched the membership off.",
     switch: "{member}'s membership with you is paused, because memberships are not being renewed at the moment.",
-    no_room: "{member}'s membership with you is paused, because the host's hours no longer have room for it.",
+    no_room: "{member}'s membership with you is paused because of your availability.",
     offer: "{member}'s membership with you is paused, because the offer of less time was not accepted.",
     hold_lost: "{member}'s membership with you is paused, because their bank released the hold on their card before the payment was taken.",
     card_step: "{member}'s membership with you is paused, because the card step was not finished in time.",
@@ -77,8 +77,8 @@ export const MEMBERSHIP_EMAIL = {
   // ---- The member can resume: after the pause of an account, and when the host takes calls again.
   canResumeSubject: "You can resume your membership with {host}",
   // Paused because her hours had no room, and there is room again (plans/191, rule 3). The subject is the home row's sentence.
-  roomBackSubject: "{host} has room for your membership again",
-  roomBack: "Your membership with {host} was paused because the host's hours had no room for it. There is room again.",
+  roomBackSubject: "{host} has new openings",
+  roomBack: "Your membership with {host} was paused because of {host}'s availability. {host} has new openings. Resume your membership while they are still available.",
   canResumeAccount: "Your membership with {host} was paused because one of the two accounts was paused. That pause is over.",
   takesCallsAgain: "{host} is taking calls on {app} again.",
 

@@ -162,8 +162,8 @@ class NothingSavedDates extends Error {
   }
 }
 
-/** Her choices in the step about dates she took off: keep or pause for each member she was asked about, the mark of what she was shown, and her message. */
-export type DateChoices = { mark: string; members: Array<{ membershipId: string; choice: "keep" | "pause" }>; note?: string };
+/** Her choices in the step about dates she took off: keep or pause for each member she was asked about, with her message to each one she pauses, and the mark of what she was shown. */
+export type DateChoices = { mark: string; members: Array<{ membershipId: string; choice: "keep" | "pause"; note?: string }> };
 
 /**
  * What a change of weekly hours would need of the host's members, worked out WITHOUT saving

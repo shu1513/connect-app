@@ -5,7 +5,7 @@
  * cannot both get the last place and a place cannot be given while the hours are being cut.
  */
 import { createHash } from "node:crypto";
-import { and, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership } from "@/db/schema";
 import { comingPauses, type Walk, type WalkMember } from "./coming-pauses";
@@ -64,6 +64,8 @@ type Standing = {
   givesWay: boolean;
   /** The month that choice is for: the day it would start. */
   giveWayFrom: Date | null;
+  /** What she wrote to this member with that choice, or null. */
+  giveWayNote: string | null;
   /** When a next month would start: the end of the month they are in, when it has one. */
   monthEndsAt: Date | null;
 };
@@ -81,6 +83,7 @@ async function standing(reader: Reader, hostId: string, now: Date): Promise<Stan
       currentMonthId: m.currentMonthId,
       customerId: m.customerId,
       giveWayFrom: m.giveWayFrom,
+      giveWayNote: m.giveWayNote,
       ownMinutes: m.ownMinutes,
       inviteMinutes: m.inviteMinutes,
       inviteExpiresAt: m.inviteExpiresAt,
@@ -102,7 +105,7 @@ async function standing(reader: Reader, hostId: string, now: Date): Promise<Stan
     .where(and(eq(m.hostId, hostId), inArray(m.status, ["invited", "joining", "active", "unpaid"])));
   return rows.map((row) => {
     const since = row.since ?? row.createdAt;
-    const who = { customerId: row.customerId, givesWay: row.giveWayFrom !== null, giveWayFrom: row.giveWayFrom, monthEndsAt: row.monthEndsAt };
+    const who = { customerId: row.customerId, givesWay: row.giveWayFrom !== null, giveWayFrom: row.giveWayFrom, giveWayNote: row.giveWayNote, monthEndsAt: row.monthEndsAt };
     if (row.status === "invited") return { id: row.id, since, held: row.inviteExpiresAt && row.inviteExpiresAt > now ? (row.inviteMinutes ?? 0) : 0, next: 0, add: 0, ...who };
     const moreOpen = moreTimeOpen(row, row.monthId ? { id: row.monthId, status: row.monthStatus ?? "", endsAt: row.monthEndsAt } : null, now);
     const own = row.ownMinutes ?? 0;
@@ -169,7 +172,7 @@ async function wantingNextMonth(reader: Reader, hostId: string, now: Date = new 
 }
 
 /** A member in the look ahead, with whose membership it is. */
-export type AheadMember = WalkMember & { customerId: string };
+export type AheadMember = WalkMember & { customerId: string; /** What she wrote to this member when she chose them before, or null. */ wrote: string | null };
 /** One look ahead: what it found, every member it walked, and the hours it read (null for a host with no calendar or no member who wants a next month). */
 export type Ahead = { walk: Walk; members: AheadMember[]; hours: { weekly: Array<{ weekday: number; startMinute: number; endMinute: number }>; own: Array<{ day: string; hours: Array<{ startMinute: number; endMinute: number }> }>; timeZone: string } | null };
 
@@ -183,7 +186,7 @@ export async function lookAhead(reader: Reader, hostId: string, now: Date): Prom
   const members: AheadMember[] = (await standing(reader, hostId, now))
     .filter((row) => row.next > 0)
     // A month that is over and waits for its renewal, or a payment that is being tried: the next month would start now.
-    .map((row) => ({ id: row.id, customerId: row.customerId, since: row.since, minutes: row.next, givesWay: row.givesWay, giveWayFrom: row.giveWayFrom, nextStart: row.monthEndsAt && row.monthEndsAt > now ? row.monthEndsAt : now }));
+    .map((row) => ({ id: row.id, customerId: row.customerId, since: row.since, minutes: row.next, givesWay: row.givesWay, giveWayFrom: row.giveWayFrom, wrote: row.givesWay ? row.giveWayNote : null, nextStart: row.monthEndsAt && row.monthEndsAt > now ? row.monthEndsAt : now }));
   if (!calendar || members.length === 0) return { walk: { pauses: [], short: [] }, members, hours: null };
   const weekly = await reader.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId));
   const today = monthSpan(now, calendar.timeZone).first;
@@ -199,7 +202,7 @@ export async function lookAhead(reader: Reader, hostId: string, now: Date): Prom
  */
 export type DatesCut = {
   pauses: Array<{ membershipId: string; customerId: string; first: string; last: string; missing: number }>;
-  members: Array<{ membershipId: string; customerId: string; minutes: number; /** The day a pause would come: the end of their month. */ at: Date; suggested: "keep" | "pause" }>;
+  members: Array<{ membershipId: string; customerId: string; minutes: number; /** The day a pause would come: the end of their month. */ at: Date; suggested: "keep" | "pause"; /** What she wrote to them when she chose them before: their field starts on it. */ wrote: string | null }>;
   timeZone: string;
   /** The state this was worked out from. Saving takes it back and refuses if it no longer fits. */
   mark: string;
@@ -220,13 +223,13 @@ export function datesCutOf(ahead: Ahead): DatesCut {
     members: walk.short
       .map((one) => ({ member: who.get(one.id)!, at: paused.get(one.id)?.at ?? one.at }))
       .sort((a, b) => a.member.since.getTime() - b.member.since.getTime() || (a.member.id < b.member.id ? -1 : 1))
-      .map(({ member, at }) => ({ membershipId: member.id, customerId: member.customerId, minutes: member.minutes, at, suggested: member.givesWay || paused.has(member.id) ? ("pause" as const) : ("keep" as const) })),
+      .map(({ member, at }) => ({ membershipId: member.id, customerId: member.customerId, minutes: member.minutes, at, suggested: member.givesWay || paused.has(member.id) ? ("pause" as const) : ("keep" as const), wrote: member.wrote })),
     timeZone,
     mark,
   };
 }
 
-/** The most a host can write to the members she pauses with that step. */
+/** The most a host can write to a member she pauses with that step. */
 export const GIVE_WAY_NOTE_MOST = 300;
 
 /**
@@ -235,7 +238,7 @@ export const GIVE_WAY_NOTE_MOST = 300;
  * theirs. Refused, with nothing written, when the look ahead with these choices would still pause someone she
  * keeps. Nothing is sent to anybody: a renewal counts again when the month ends.
  */
-export async function saveDateChoices(tx: Pick<typeof db, "select" | "update">, hostId: string, ahead: Ahead, choices: { mark: string; members: Array<{ membershipId: string; choice: "keep" | "pause" }>; note?: string }, refusals: { stale: () => Error; chooseForEach: () => Error; keptNoFit: () => Error }): Promise<void> {
+export async function saveDateChoices(tx: Pick<typeof db, "select" | "update">, hostId: string, ahead: Ahead, choices: { mark: string; members: Array<{ membershipId: string; choice: "keep" | "pause"; note?: string }> }, refusals: { stale: () => Error; chooseForEach: () => Error; keptNoFit: () => Error }): Promise<void> {
   const cut = datesCutOf(ahead);
   if (choices.mark !== cut.mark || !ahead.hours) throw refusals.stale();
   const chosen = new Map(choices.members.map((one) => [one.membershipId, one.choice]));
@@ -247,15 +250,18 @@ export async function saveDateChoices(tx: Pick<typeof db, "select" | "update">, 
   const again = comingPauses({ ...ahead.hours, members });
   const marked = new Set(members.filter((member) => member.givesWay).map((member) => member.id));
   if (again.pauses.some((pause) => !marked.has(pause.id))) throw refusals.keptNoFit();
-  const note = typeof choices.note === "string" ? choices.note.replace(/\s+/g, " ").trim().slice(0, GIVE_WAY_NOTE_MOST) : "";
-  const wrote = note === "" ? null : note;
-  // A member she had chosen before keeps what she wrote to them then: a message typed now is for the ones chosen now.
-  const before = new Set(ahead.members.filter((member) => member.givesWay).map((member) => member.id));
+  // Each member she pauses has their own message (the founder, 29 December 2026): what stands in their field is what is stored, an empty field nothing.
+  const wrote = new Map(
+    choices.members.map((one) => {
+      const note = typeof one.note === "string" ? one.note.replace(/\s+/g, " ").trim().slice(0, GIVE_WAY_NOTE_MOST) : "";
+      return [one.membershipId, note === "" ? null : note];
+    }),
+  );
   for (const member of [...cut.members].sort((a, b) => (a.membershipId < b.membershipId ? -1 : 1))) {
     const pause = chosen.get(member.membershipId) === "pause";
     await tx
       .update(schema.memberships)
-      .set(pause ? { giveWayFrom: member.at, giveWayNote: before.has(member.membershipId) ? sql`coalesce(${schema.memberships.giveWayNote}, ${wrote})` : wrote } : { giveWayFrom: null, giveWayNote: null })
+      .set(pause ? { giveWayFrom: member.at, giveWayNote: wrote.get(member.membershipId) ?? null } : { giveWayFrom: null, giveWayNote: null })
       .where(and(eq(schema.memberships.id, member.membershipId), eq(schema.memberships.hostId, hostId)));
   }
 }

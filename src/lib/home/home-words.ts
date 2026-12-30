@@ -104,7 +104,8 @@ export const HOME_WORDS = {
    * (plans/191-members-when-dates-are-taken-off.md, rule 3): the row, its button (it opens the membership's page,
    * where "Resume" is), and what a screen reader says of its "×".
    */
-  roomBack: "<b>{name}</b> has room for your membership again",
+  // (The founder, 29 December 2026: it says why, and that the openings may go. "New openings" and not "more hours": room also comes back when another member leaves.)
+  roomBack: "<b>{name}</b> has new openings. Resume your membership while they are still available.",
   roomBackResume: "Resume",
   roomBackAway: "Put this notice away",
   /**

@@ -105,8 +105,8 @@ export async function cutAnswerForSet(hostId: string, set: { remove: string[]; a
  * The step for dates she took off (plans/191-members-when-dates-are-taken-off.md, rule 2), as finished words in the
  * shape the step for a shorter week has, so that the website and the phone apps draw it with what they have: the
  * founder's sentence, one "Add 2 more hours between January 10 and February 9 to keep Sam's membership." for each
- * member who would be paused, "Back to calendar", the members she chooses among with "Keep" and "Pause on
- * January 10", and the field for her message.
+ * member who would be paused, "Back to calendar", "Or choose members to pause", the members she chooses among with
+ * "Keep" and "Pause on January 10", and the field for her message to each one she pauses.
  */
 export async function datesAnswer(hostId: string, cut: DatesCut, language: Language = ENGLISH): Promise<AppCalendarCut> {
   const said = cutSaidIn(language);
@@ -114,14 +114,16 @@ export async function datesAnswer(hostId: string, cut: DatesCut, language: Langu
   const ids = [...new Set([...cut.pauses.map((pause) => pause.customerId), ...cut.members.map((member) => member.customerId)])];
   const names = new Map(ids.length > 0 ? (await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, ids))).map((row) => [row.id, row.name]) : []);
   const dayOf = (moment: Date) => todayIn(cut.timeZone, moment);
+  // (A pause that hours on single dates cannot make up for, because her usual week itself is too short, has no line: there is nothing true to tell her to add.)
+  const lines = cut.pauses.filter((pause) => pause.missing > 0).map((pause) => cutDatesAddSaid(said, names.get(pause.customerId) ?? step.aMember, pause.missing, pause.first, pause.last));
   return {
     kind: "dates",
     plain: false,
     title: step.title,
     change: step.datesChange,
-    // (A pause that hours on single dates cannot make up for, because her usual week itself is too short, has no line: there is nothing true to tell her to add.)
-    lines: cut.pauses.filter((pause) => pause.missing > 0).map((pause) => cutDatesAddSaid(said, names.get(pause.customerId) ?? step.aMember, pause.missing, pause.first, pause.last)),
-    heading: words(language, "host-membership").membersTitle,
+    lines,
+    // "Or …" only after a way to add hours; with none, there is nothing it is the other way to.
+    heading: lines.length > 0 ? step.datesOr : words(language, "host-membership").membersTitle,
     intro: "",
     none: null,
     members: cut.members.map((member) => ({
@@ -132,6 +134,7 @@ export async function datesAnswer(hostId: string, cut: DatesCut, language: Langu
       less: null,
       pause: cutDatesPauseSaid(said, dayOf(member.at)),
       suggested: member.suggested,
+      ...(member.wrote !== null ? { wrote: member.wrote } : {}),
     })),
     after: [],
     mark: cut.mark,

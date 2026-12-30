@@ -129,7 +129,7 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
   const CANCEL: Named = { said: set.membership.cancelTitle, english: MEMBERSHIP_WORDS.cancelTitle };
   const NO_THANKS: Named = { said: set.membership.noThanks, english: MEMBERSHIP_WORDS.noThanks };
   const CONTACTS: Named = { said: set.contacts, english: APP_WORDS.contacts };
-  /** "You can still book Maya like any customer.", as the member's page says it. */
+  /** "You can still book Maya like any customer." (kept with the member's page's sentences; the page itself no longer says it). */
   const canBook = (host: string) => put(set.membership.pausedCanBook, MEMBERSHIP_WORDS.pausedCanBook, () => ({ host }));
   /** "Your membership: <the page>", over the link to the member's own page. */
   const yourMembership = (page: string) => word("yourMembership", () => ({ url: page }));
@@ -187,7 +187,7 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
      * `anew` (plans/182, part 11): what the member agreed to is in another money than her membership of today. Then
      * they come back only as someone who joins, and the last sentence is the one that says so, whatever paused them.
      */
-    pausedMember: (member: Receiver, given: { host: string; reason: string; page: string; anew?: boolean; /** What the host wrote for the member with a pause for "no room" (plans/191, rule 2), as its finished sentence: 'Maya wrote: "…"'. */ wrote?: string | null }): Written => {
+    pausedMember: (member: Receiver, given: { host: string; reason: string; page: string; anew?: boolean; /** What the host wrote for the member with a pause for "no room" (plans/191, rule 2), as its finished sentence: 'Maya's message: "…"'. */ wrote?: string | null }): Written => {
       const { host, reason } = given;
       const why = Object.hasOwn(W.pausedMember, reason) ? (reason as keyof MembershipEmailWords["pausedMember"]) : "other";
       const why_ = put(W.pausedMember[why], MEMBERSHIP_EMAIL.pausedMember[why], () => ({ host }));

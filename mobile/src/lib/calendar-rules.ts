@@ -137,6 +137,7 @@ function isCut(value: unknown): value is AppCalendarCut {
       hasTexts(one, ["membershipId", "words", "keep", "pause"]) &&
       isTexts(one.notes) &&
       (one.suggested === "keep" || one.suggested === "pause") &&
+      (one.wrote === undefined || isText(one.wrote)) &&
       (one.less === null || (hasTexts(one.less, ["label", "tail"]) && isChoices(one.less.choices) && one.less.choices.length > 0 && isNumber(one.less.start))),
   );
 }
@@ -240,18 +241,24 @@ export function cutBody(cut: AppCalendarCut, picks: Record<string, Pick>): { mar
   };
 }
 
+/** What each member's message field starts on in the step for dates she took off: what she wrote to them when she chose them before. */
+export function startNotes(cut: AppCalendarCut): Record<string, string> {
+  return Object.fromEntries(cut.members.flatMap((one) => (one.wrote ? [[one.membershipId, one.wrote]] : [])));
+}
+
 /**
  * Her choices in the step for dates she took off (plans/191, rule 2), as the server reads them: "Keep" or "Pause" for
- * each member, and what she wrote for those she pauses.
+ * each member, and with each "Pause" what she wrote to that member (`notes`, by membership). What she typed for a
+ * member she then kept is not sent.
  */
-export function datesBody(cut: AppCalendarCut, picks: Record<string, Pick>, note: string): { mark: string; members: { membershipId: string; choice: "keep" | "pause" }[]; note: string } {
+export function datesBody(cut: AppCalendarCut, picks: Record<string, Pick>, notes: Record<string, string>): { mark: string; members: { membershipId: string; choice: "keep" | "pause"; note?: string }[] } {
   return {
     mark: cut.mark,
-    members: cut.members.flatMap((one) => {
+    members: cut.members.flatMap((one): { membershipId: string; choice: "keep" | "pause"; note?: string }[] => {
       const pick = picks[one.membershipId];
-      return pick ? [{ membershipId: one.membershipId, choice: pick.choice === "pause" ? ("pause" as const) : ("keep" as const) }] : [];
+      if (!pick) return [];
+      return pick.choice === "pause" ? [{ membershipId: one.membershipId, choice: "pause", note: notes[one.membershipId] ?? "" }] : [{ membershipId: one.membershipId, choice: "keep" }];
     }),
-    note,
   };
 }
 
