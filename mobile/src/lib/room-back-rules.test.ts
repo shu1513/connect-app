@@ -1,7 +1,7 @@
 import { roomBackOf } from "./room-back-rules";
 
-describe('the home row "has room for your membership again"', () => {
-  const row = { membershipId: "m1", said: [{ bold: "Maya Chen" }, " has room for your membership again"], resume: "Resume", away: "Put this notice away" };
+describe('the home row "has new openings"', () => {
+  const row = { membershipId: "m1", said: [{ bold: "Maya Chen" }, " has new openings. Resume your membership while they are still available."], resume: "Resume", away: "Put this notice away" };
 
   it("is read as the server sends it", () => {
     expect(roomBackOf([row])).toEqual([row]);

@@ -2,7 +2,7 @@ import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { putRoomBackAway } from "@/lib/membership/room-back";
 
 /**
- * The home row "Maya Chen has room for your membership again", from the phone app
+ * The home row "Maya Chen has new openings", from the phone app
  * (plans/191-members-when-dates-are-taken-off.md, rule 3), on the very function the website uses:
  *
  *   POST /api/app/room-back  { away: membershipId }   "×" on the row

@@ -1,5 +1,5 @@
 /**
- * The home row "Maya Chen has room for your membership again" (plans/191-members-when-dates-are-taken-off.md,
+ * The home row "Maya Chen has new openings" (plans/191-members-when-dates-are-taken-off.md,
  * rule 3), as the server sends it: read as something that may be anything. A row that cannot be read is left out;
  * a server from before the row sends none.
  */

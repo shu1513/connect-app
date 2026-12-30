@@ -662,7 +662,7 @@ export type AppHome = {
    */
   setAside?: Array<{ id: string; handle: string; name: string; before: string; at: string; after: string; said?: AppPart[] }>;
   /**
-   * "Maya Chen has room for your membership again" (plans/191-members-when-dates-are-taken-off.md, rule 3): his
+   * "Maya Chen has new openings" (plans/191-members-when-dates-are-taken-off.md, rule 3): his
    * memberships paused because the host's hours had no room, that could be resumed this minute. `said`: the
    * sentence in parts, her name in bold. `resume`: the button, which opens the membership's screen. `away`: what a
    * screen reader says of the "×". Only where the apps may resume a membership; a server from before sends none.
@@ -3750,6 +3750,8 @@ export type AppCalendarCut = {
     less: { label: string; tail: string; named?: string; choices: AppNumberChoice[]; start: number } | null;
     pause: string;
     suggested: "keep" | "pause";
+    /** Only with `kind: "dates"`: what she wrote to this member when she chose them before. Their message field starts on it. */
+    wrote?: string;
   }>;
   after: string[];
   /** What this was worked out from. Sent back with the choices: if anything changed since, nothing is saved. */
@@ -3759,12 +3761,13 @@ export type AppCalendarCut = {
   /**
    * The step for dates she took off (plans/191, rule 2), drawn like the step for a shorter week: `change` and
    * `lines` tell her how many hours to add between which dates, `cancel` ("Back to calendar") stands right under
-   * them, each member has "Keep" and "Pause on January 10" and no smaller time, and there is one field for a message
-   * to the members she pauses. Her choices go back as that step's own (`dates`), with what she wrote. Missing: the
-   * step for a shorter week, as it always was.
+   * them, `heading` reads "Or choose members to pause", each member has "Keep" and "Pause on January 10" and no
+   * smaller time, and inside the box of each member whose choice is "Pause" stands a field for a message to that
+   * member. Her choices go back as that step's own (`datesCut`), each paused member's with what she wrote as its
+   * `note`. Missing: the step for a shorter week, as it always was.
    */
   kind?: "dates";
-  /** The message field: its name, and the most it takes. Only with `kind: "dates"`. */
+  /** Each member's message field: its name, and the most it takes. Only with `kind: "dates"`. */
   message?: { label: string; most: number };
 };
 

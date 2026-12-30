@@ -2866,7 +2866,7 @@ async function main() {
     check("taking those dates off is not saved: she is shown the step, which names the newer member and the hour that is missing", "askDates" in asked && asked.askDates.pauses.length === 1 && asked.askDates.pauses[0].membershipId === newer.membershipId && asked.askDates.pauses[0].missing === 60 && (await db.select().from(schema.dayHours).where(eq(schema.dayHours.hostId, host.id))).length === 0, JSON.stringify(asked).slice(0, 300));
     if (!("askDates" in asked)) return;
     // She keeps the newer member and chooses the older one, with a message.
-    const chosen = await Cal.saveHours(host.id, set, undefined, new Date(), { knows: true, choices: { mark: asked.askDates.mark, members: [{ membershipId: older.membershipId, choice: "pause" }, { membershipId: newer.membershipId, choice: "keep" }], note: "Back in February." } });
+    const chosen = await Cal.saveHours(host.id, set, undefined, new Date(), { knows: true, choices: { mark: asked.askDates.mark, members: [{ membershipId: older.membershipId, choice: "pause", note: "Back in February." }, { membershipId: newer.membershipId, choice: "keep" }] } });
     check("with her choice the dates are saved; nobody is paused yet, and nobody is written to", "saved" in chosen && (await MS(older.membershipId)).status === "active" && (await MS(older.membershipId)).giveWayFrom !== null && (await mailsTo(older.member, "is paused")).length === 0);
 
     // The renewals follow her choice, and rule 1 decides: the older member is paused, the newer one renewed.
@@ -2881,7 +2881,7 @@ async function main() {
     check("the member she kept is renewed", (await MS(newer.membershipId)).status === "active" && keptMonths.length === 2 && keptMonths[1].status === "held", `${keptMonths[1]?.status} ${keptMonths[1]?.endedHow}`);
 
     // Rule 3. No room yet: no row, no email.
-    check("while there is no room, his home has no row and the helper writes nothing", (await RoomBack.roomBackRowsOf(older.member.id, endNewer)).length === 0 && (await RoomBack.tellRoomBack(endNewer), (await mailsTo(older.member, "has room for your membership again")).length === 0) && (await MS(older.membershipId)).roomBackToldAt === null);
+    check("while there is no room, his home has no row and the helper writes nothing", (await RoomBack.roomBackRowsOf(older.member.id, endNewer)).length === 0 && (await RoomBack.tellRoomBack(endNewer), (await mailsTo(older.member, "has new openings")).length === 0) && (await MS(older.membershipId)).roomBackToldAt === null);
     // She adds an hour on a Tuesday of that month: there is room again.
     const tuesday = Temporal.PlainDate.from(inside[0]).add({ days: 1 }).toString();
     const added = await Cal.saveHours(host.id, { remove: [], add: [], dates: [{ day: tuesday, hours: [{ startMinute: 540, endMinute: 600, membersOnly: false }] }] }, undefined, new Date(), { knows: true });
@@ -2890,9 +2890,9 @@ async function main() {
     check("now his home has the row, with her name", rows.length === 1 && rows[0].membershipId === older.membershipId && rows[0].name.startsWith("Host "), JSON.stringify(rows));
     await RoomBack.tellRoomBack(endNewer);
     await RoomBack.tellRoomBack(endNewer);
-    const told = await mailsTo(older.member, "has room for your membership again");
-    check("and the helper writes him one email, once, however often it runs", told.length === 1 && told[0].includes("There is room again.") && (await MS(older.membershipId)).roomBackToldAt !== null, `${told.length}`);
-    check("the member who was never paused gets no row and no email", (await RoomBack.roomBackRowsOf(newer.member.id, endNewer)).length === 0 && (await mailsTo(newer.member, "has room for your membership again")).length === 0);
+    const told = await mailsTo(older.member, "has new openings");
+    check("and the helper writes him one email, once, however often it runs", told.length === 1 && told[0].includes("has new openings now: you can resume your membership while they are still available.") && (await MS(older.membershipId)).roomBackToldAt !== null, `${told.length}`);
+    check("the member who was never paused gets no row and no email", (await RoomBack.roomBackRowsOf(newer.member.id, endNewer)).length === 0 && (await mailsTo(newer.member, "has new openings")).length === 0);
     // "×": only his own.
     check("someone else cannot put his row away", !(await RoomBack.putRoomBackAway(newer.member.id, older.membershipId, new Date())) && (await RoomBack.roomBackRowsOf(older.member.id, endNewer)).length === 1);
     check('"×" puts the row away', (await RoomBack.putRoomBackAway(older.member.id, older.membershipId, new Date())) && (await RoomBack.roomBackRowsOf(older.member.id, endNewer)).length === 0);
@@ -2902,7 +2902,7 @@ async function main() {
     await C.abandonMonth(again.monthId, "card_step", new Date());
     const fellBack = await MS(older.membershipId);
     await RoomBack.tellRoomBack(endNewer);
-    check("a Resume that was not finished goes back to the pause as it was: no second email, the row stays closed, her message stays", fellBack.status === "paused" && fellBack.pausedReason === "no_room" && fellBack.roomBackToldAt !== null && fellBack.roomBackClosedAt !== null && fellBack.giveWayNote === "Back in February." && (await mailsTo(older.member, "has room for your membership again")).length === 1, JSON.stringify({ status: fellBack.status, why: fellBack.pausedReason }));
+    check("a Resume that was not finished goes back to the pause as it was: no second email, the row stays closed, her message stays", fellBack.status === "paused" && fellBack.pausedReason === "no_room" && fellBack.roomBackToldAt !== null && fellBack.roomBackClosedAt !== null && fellBack.giveWayNote === "Back in February." && (await mailsTo(older.member, "has new openings")).length === 1, JSON.stringify({ status: fellBack.status, why: fellBack.pausedReason }));
     for (const m of [older, newer]) await audit("after her choice of who is paused", m);
 
     // Her choice is used up only when the bank accepts a month. A second Maya chooses her older member the same way,
@@ -2921,7 +2921,7 @@ async function main() {
       const set2 = { remove: [], add: [], dates: mondays2.filter((day) => !inside2.slice(0, 3).includes(day)).map((day) => ({ day, hours: [] })) };
       const asked2 = await Cal.saveHours(host2.id, set2, undefined, new Date(), { knows: true });
       if (!("askDates" in asked2)) throw new Error("the second host was not shown the step");
-      await Cal.saveHours(host2.id, set2, undefined, new Date(), { knows: true, choices: { mark: asked2.askDates.mark, members: [{ membershipId: older2.membershipId, choice: "pause" }, { membershipId: newer2.membershipId, choice: "keep" }], note: "Back in February." } });
+      await Cal.saveHours(host2.id, set2, undefined, new Date(), { knows: true, choices: { mark: asked2.askDates.mark, members: [{ membershipId: older2.membershipId, choice: "pause", note: "Back in February." }, { membershipId: newer2.membershipId, choice: "keep" }] } });
       const tuesday2 = Temporal.PlainDate.from(inside2[0]).add({ days: 1 }).toString();
       await Cal.saveHours(host2.id, { remove: [], add: [], dates: [{ day: tuesday2, hours: [{ startMinute: 540, endMinute: 600, membersOnly: false }] }] }, undefined, new Date(), { knows: true });
       check("(her choice still stands while no month has ended)", (await MS(older2.membershipId)).giveWayFrom !== null);

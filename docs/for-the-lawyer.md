@@ -9297,13 +9297,14 @@ paid back, as before). Paying the unused part back in that case is a money rule 
 What is new on the host's side: when she takes dates off on her calendar and a member's coming month would then
 not fit, nothing is saved at first. She reads: "If you cut these hours, you would not have enough hours to keep
 all your members. Add 2 more hours between January 10 and February 9 to keep Sam's membership." She can go back
-and add hours, or choose for each member "Keep" or "Pause on January 10", and write one message of up to 300
-letters. Nobody is written to at that moment. When the member's month ends and the hours are still short, the
+and add hours, or choose for each member "Keep" or "Pause on January 10", and write to each member she pauses a
+message of their own, of up to 300 letters. Nobody is written to at that moment. When the member's month ends and the hours are still short, the
 member is paused (point 143), and the pause email and the member's own membership page carry her words:
 'Maya Chen wrote: "…"'.
 
 What is new on the member's side: a member paused because the host's hours had no room gets, when there is room
-again, one row on the home page ("Maya Chen has room for your membership again", with "Resume" and an "×") and
+again, one row on the home page ("Maya Chen has new openings. Resume your membership while they are still
+available.", with "Resume" and an "×") and
 one email with the same sentence. One email for each pause. Nothing resumes by itself: the member presses
 "Resume membership" on the membership's page, with the price and the agreement shown there as before.
 

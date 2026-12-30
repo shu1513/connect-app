@@ -10,7 +10,7 @@ import { shape, type, useColors } from "@/ui/theme";
 const STEP = "/api/app/room-back";
 
 /**
- * "Maya Chen has room for your membership again" (plans/191-members-when-dates-are-taken-off.md, rule 3; the
+ * "Maya Chen has new openings" (plans/191-members-when-dates-are-taken-off.md, rule 3; the
  * founder, 29 December 2026): a membership paused because the host's hours had no room can be resumed this minute.
  * Near the top of his home screen, under the time a host set aside: both are a host's offer to him. Pressed at the
  * words or at "Resume", it opens the membership's screen, where he resumes; the small "×" puts it away. The server

@@ -27898,3 +27898,34 @@ and email". Website and phone apps.
   membership's screen with her message, and "×".
 - **For the lawyer:** point 144.
 
+## Each paused member has their own message; "Or choose members to pause"; "has new openings" (plan 191, 29 December 2026, evening)
+
+- **Why:** the founder saw the pictures of the step and of the row. His words: 'should we do like "Add 2 more
+  hours.. OR: Choose members to pause.." and shouldn't the message box be in for each member if the radio button
+  "pause" is selected?', and for the row: 'something like "Maya Chen just created more openings. You can resume
+  your membership again. while the openings are still available."'.
+- **The step** (website and phone apps): the heading above her members reads "Or choose members to pause" when
+  there is an "Add …" line, "My members" when there is none. The one message field is gone; inside the box of each
+  member whose choice is "Pause" stands a field "Message" (two lines, 300 letters), which goes with "Keep" and
+  comes back with what she typed. Her choices travel as `{ mark, members: [{ membershipId, choice, note? }] }`
+  (the website's Save and the apps' `datesCut`); the single `note` beside them is no longer read. Each paused
+  member's own words are stored in `memberships.give_way_note`; what is sent for a member she keeps is not stored.
+  A member she chose before has what she wrote then in their field (`wrote` in the step); an emptied field stores
+  nothing. (Before: one message for everyone chosen now, and an earlier message was kept unseen.)
+- **The row and the email** of part 3: "**Maya Chen** has new openings. Resume your membership while they are
+  still available.", subject "Maya Chen has new openings", and in the email "Maya Chen has new openings now: you
+  can resume your membership while they are still available." The builder's own words in place of "just created
+  more openings": room also comes back when another member leaves, and the row can stand for days.
+- **The code:** `saveDateChoices`, `datesCutOf` and `standing` in `src/lib/membership/room.ts`; `datesAnswer` in
+  `src/lib/booking/cut-answer.ts`; `datesOr` in `fewer-hours-words.ts`; `dateChoicesFrom` in
+  `src/lib/app-door/calendar.ts`; `MemberStep` in `src/components/hours-grid.tsx`;
+  `mobile/src/app/hosting/calendar.tsx` with `startNotes` and `datesBody` in `mobile/src/lib/calendar-rules.ts`;
+  `home-words.ts` and `email-sentences.ts`.
+- **Words:** two new English sentences and three changed ones wait for the next translating round.
+- **Checked:** type checks, all unit tests of the website (5,150) and the apps (743); on a private check database:
+  `hours-set-check` (a message written to a kept member is not stored; his field starts on what she wrote before;
+  an emptied field clears it), `hosting-browser-check` (the heading, the field inside the member's box, gone with
+  "Keep"), journeys 31 and 32 of `membership-check`, `app-home-check`; and on the iPhone simulator by hand: the
+  step, the field going with "Keep" and coming back with its text, a real Save (Sam's own message stored, Mia's
+  empty), and the new row on Sam's Home.
+- **For the lawyer:** point 144, brought in line (a message to each member she pauses; the row's new sentence).

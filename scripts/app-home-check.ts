@@ -1500,7 +1500,7 @@ async function main() {
     }
 
     // ------------------------------------------------------------------------------------------------------------
-    // "Maya has room for your membership again" (plans/191-members-when-dates-are-taken-off.md, rule 3): a row on
+    // "Maya has new openings" (plans/191-members-when-dates-are-taken-off.md, rule 3): a row on
     // the member's home, in the apps and on the website, for a membership paused because the host's hours had no
     // room, while it could be resumed this very minute. "×" puts it away. (The email, and that the reading is what
     // "Resume" itself checks, are played where a real membership is made: scripts/membership-check.ts.)
@@ -1523,15 +1523,15 @@ async function main() {
         await setSwitches({ memberships: "named", membershipsHosts: [...before.membershipsHosts, maya.id], appMemberships: "on" });
         const first = await rowsOf(sam.jar);
         check(
-          'his home has one row, "… has room for your membership again", with her name in bold, "Resume" and what the "×" is called',
-          first?.length === 1 && first[0].membershipId === paused.id && JSON.stringify(first[0].said) === JSON.stringify([{ bold: maya.displayName }, " has room for your membership again"]) && first[0].resume === "Resume" && first[0].away === "Put this notice away",
+          'his home has one row, "… has new openings", with her name in bold, "Resume" and what the "×" is called',
+          first?.length === 1 && first[0].membershipId === paused.id && JSON.stringify(first[0].said) === JSON.stringify([{ bold: maya.displayName }, " has new openings. Resume your membership while they are still available."]) && first[0].resume === "Resume" && first[0].away === "Put this notice away",
           JSON.stringify(first),
         );
         check("someone else's home has no such row", JSON.stringify(await rowsOf(other.jar)) === "[]");
         const site = await (await inBrowser(sam))("/");
         const at = site.html.indexOf(`data-room-back="${paused.id}"`);
         const row = at >= 0 ? site.html.slice(at, site.html.indexOf("data-room-back-resume", at) + 200) : "";
-        check("the website's home page has the same row: it opens his membership's page, and has the \"×\" and \"Resume\"", at >= 0 && row.includes(`href="/memberships/${paused.id}"`) && row.includes("data-room-back-away") && site.words.includes(`${maya.displayName} has room for your membership again`) && /Resume/.test(row), row.slice(0, 300));
+        check("the website's home page has the same row: it opens his membership's page, and has the \"×\" and \"Resume\"", at >= 0 && row.includes(`href="/memberships/${paused.id}"`) && row.includes("data-room-back-away") && site.words.includes(`${maya.displayName} has new openings`) && /Resume/.test(row), row.slice(0, 300));
         // No room: her hours are gone. The row is gone with them, and comes back with them.
         await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.id, monday.id));
         check("while her hours have no room, there is no row", JSON.stringify(await rowsOf(sam.jar)) === "[]");

@@ -185,7 +185,7 @@ export default function HomePlace() {
       <AvailableForYou hosts={home.nowForYou} onChanged={reload} refused={refused} />
       {/* "Jordan Lee set aside Dec 29, 4:00 PM just for you": a time a host keeps for him (the founder, 24 December 2026). An older server sends none. */}
       <SetAside rows={setAside} />
-      {/* "Maya Chen has room for your membership again": a membership paused for no room that he can resume now (plans/191, rule 3). An older server sends none. */}
+      {/* "Maya Chen has new openings": a membership paused for no room that he can resume now (plans/191, rule 3). An older server sends none. */}
       <RoomBackRows rows={home.roomBack} onChanged={() => void reload()} />
       {/* "Check in with Sam": her own reminders whose day has come (plans/158-check-in.md, part 2). An older server sends none. */}
       <CheckInRows reminders={home.reminders} rows={home.checkIns} onChanged={() => void reload()} refused={refused} />

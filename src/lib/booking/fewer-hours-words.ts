@@ -75,8 +75,10 @@ export const FEWER_HOURS_WORDS = {
   datesAddHours: "{count, plural, one {Add # more hour between {from} and {to} to keep {name}'s membership.} other {Add # more hours between {from} and {to} to keep {name}'s membership.}}",
   datesAddMinutes: "Add {count} more minutes between {from} and {to} to keep {name}'s membership.",
   datesAddTime: "Add {time} more between {from} and {to} to keep {name}'s membership.",
-  // (Its heading, "My members", and the name of its field, "Message", are said where they already stand: the
-  // areas "host-membership" and "home-host". A sentence stands once.)
+  // Above her members, after the "Add …" lines and "Back to calendar": the other way out (the founder, 29 December
+  // 2026). Without an "Add …" line the heading is "My members", said where it already stands (the area
+  // "host-membership"); the name of each member's field, "Message", is the area "home-host"'s. A sentence stands once.
+  datesOr: "Or choose members to pause",
   /** The choice that pauses a member when their month ends: `day` is that day ("January 10"). */
   datesPause: "Pause on {day}",
   datesBack: "Back to calendar",

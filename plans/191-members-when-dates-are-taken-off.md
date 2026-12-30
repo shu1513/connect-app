@@ -200,6 +200,20 @@ message; the two sentences of the warning.
   about a later month that is short. The hours to add count all her members (adding them keeps the named member
   whoever else keeps theirs). A member she had chosen before keeps what she wrote to them then. "Add time, then
   invite" looks at dates taken off too and refuses with its one sentence; it cannot show the step.
+- Changed the same evening, after the founder saw the pictures (29 December 2026, his words: 'should we do like
+  "Add 2 more hours.. OR: Choose members to pause.." and shouldn't the message box be in for each member if the
+  radio button "pause" is selected?'):
+  - the heading above her members reads **"Or choose members to pause"** (after an "Add …" line; with none, "My
+    members" as before, since there is nothing it would be the other way to);
+  - the message field stands **inside the box of each member whose choice is "Pause"**, and goes when she picks
+    "Keep" (what she typed is still there if she picks "Pause" again). Each paused member has their own message:
+    choices travel as `{ mark, members: [{ membershipId, choice, note? }] }`, and what is written for a member she
+    keeps is not stored. A member she chose before has what she wrote then in their field (`wrote`); saved with
+    the field emptied, that message is gone.
+  - the row and the email of rule 3 read **"Maya Chen has new openings. Resume your membership while they are
+    still available."** (subject "Maya Chen has new openings"). His words were "just created more openings … while
+    the openings are still available". Mine are "has new openings": room also comes back when another member
+    leaves, without her doing anything, and the row can stand for days, so "just created" would not always be true.
 - Not taken from that read: an older open page that saves over newer hours (any Save of the calendar does; her
   choices still fit what is saved); her choice for a later month staying through a pause of the account; a row put
   away on a phone that stays open across a resume and a new pause.
