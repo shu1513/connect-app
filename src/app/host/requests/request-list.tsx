@@ -1,5 +1,5 @@
 import { and, eq, gt, isNull, lt, or } from "drizzle-orm";
-import { cache, type ReactNode } from "react";
+import { cache, Fragment, type ReactNode } from "react";
 import { AboutCustomer } from "@/components/about-customer";
 import { AcceptSetup } from "@/components/accept-setup";
 import { HostIdNeeded } from "@/components/host-id-needed";
@@ -25,7 +25,8 @@ import { proposalSaid } from "@/lib/booking/proposal-said";
 import { SLOT_STRIP } from "@/lib/booking/slot-strip";
 import { aboutWaiting, byTime, regularsFirst, type Waiting } from "@/lib/booking/waiting-list";
 import { slotStripSaid } from "@/lib/home/home-calendar-words";
-import { HOST_REQUESTS_WORDS, requestLineSaid, requestNoLengthSaid } from "@/lib/home/host-requests-words";
+import { requestAmount } from "@/lib/app-door/requests";
+import { amountCut, HOST_REQUESTS_WORDS, requestLineSaid, requestNoLengthSaid } from "@/lib/home/host-requests-words";
 import { dayOf } from "@/lib/home/rules";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
@@ -201,6 +202,8 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
           <ul className="mt-2 divide-y divide-[#e7e5e4]">
             {rows.map(({ booking, customerName }) => {
               const them = known.get(booking.id)!;
+              /** She cannot accept yet, and one button leads to what is missing: it stands in the place of Accept. */
+              const setUpFirst = !timeTaken.has(booking.id) && !canAccept(booking) && needs.button !== null;
               return (
               // The row is told by the page's style that the fold of "Propose another time" is open (`group-has-`), so the form under it needs no script.
               <li key={booking.id} className="group flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3 text-sm first:pt-0 last:pb-0" data-request={booking.id}>
@@ -208,7 +211,7 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                   <HostPhoto photoId={them.photoId} name={customerName} small />
                   <div className="min-w-0 flex-1">
                   <p>
-                    <Sentence parts={sentenceParts(said.own.named, { name: customerName, about: about(booking) }, {}, language)} />
+                    <Named parts={sentenceParts(said.own.named, { name: customerName, about: about(booking) }, {}, language)} amount={requestAmount(booking)} />
                     {them.known && (
                       <>
                         {" "}
@@ -245,6 +248,9 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                   )}
                   </div>
                 </div>
+                <div className="flex flex-col gap-2">
+                {/* Over the button that stands in the place of Accept: what it is for (the founder, 29 December 2026). */}
+                {setUpFirst && <p data-to-accept>{said.own.toAcceptCall}</p>}
                 {/* The three answers side by side. The third only unfolds its form, which stands under the whole row. */}
                 <div className="flex flex-wrap items-start gap-3" data-answers>
                   {/* A call of hers has taken this time: the request stays, without Accept (plans/135-a-clashing-request-stays.md). */}
@@ -252,7 +258,7 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                     <p className="flex min-h-11 items-center opacity-80" data-time-taken={booking.id}>
                       {said.own.taken}
                     </p>
-                  ) : !canAccept(booking) && needs.button !== null ? (
+                  ) : setUpFirst ? (
                     // In the place of Accept and of "Propose another time" (plans/176, part 3): "Confirm my ID and set up payouts", or the one that is left.
                     <AcceptSetup needs={needs} from="requests" owner={hostId} small />
                   ) : (
@@ -306,6 +312,7 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                     </ProposeBox>
                   )}
                 </div>
+                </div>
               </li>
               );
             })}
@@ -320,4 +327,26 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
         </li>
     ),
   }));
+}
+
+/** "Sam Rivera, 30 minutes, $40.00": the row's sentence, with the amount of money in green so that it stands out (the founder, 29 December 2026). */
+function Named({ parts, amount }: { parts: Parameters<typeof Sentence>[0]["parts"]; amount: string | null }) {
+  return (
+    <>
+      {parts.map((part, index) => {
+        if (typeof part !== "string") return <Sentence key={index} parts={[part]} />;
+        const cut = amountCut(part, amount);
+        if (!cut) return part;
+        return (
+          <Fragment key={index}>
+            {cut[0]}
+            <span className="font-bold text-green-700" data-request-amount>
+              {cut[1]}
+            </span>
+            {cut[2]}
+          </Fragment>
+        );
+      })}
+    </>
+  );
 }

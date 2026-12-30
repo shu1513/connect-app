@@ -186,7 +186,7 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
         <View key={request.id} style={[styles.one, { borderTopColor: colors.line }]}>
           {/* Who asks, with no way on: everything that can be done with the request is in this row (plans/141, part 3). */}
           <View style={styles.open}>
-            <Asker name={request.name} photoId={request.photoId} accounts={request.accounts} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={lineOf(request, said, language)} />
+            <Asker name={request.name} photoId={request.photoId} accounts={request.accounts} rating={request.rating} ratingWords={request.ratingWords} idConfirmed={request.idConfirmed} line={lineOf(request, said, language)} amount={request.amount} />
           </View>
           {/* She has talked with this person before (plans/100): how often, and when last. Nothing for someone new. */}
           {request.callsBefore > 0 ? <CallsBefore calls={request.callsBefore} lastCallAt={request.lastCallAt} /> : null}
@@ -204,7 +204,9 @@ export function RequestGroup({ group, requests, availableNowOn, frame = true, on
                   the one button for her ID check and her payouts, or for the one that is left. The line about an ID
                   check stays only where that button does not start one (a check under way, or no tries left). */}
               {request.answer.idNeeded && (!request.answer.setup || request.answer.setup.does === "payouts") ? <IdNeeded needed={request.answer.idNeeded} main={!request.answer.setup} before={onLeave} /> : null}
-              {request.answer.setup ? <AcceptSetup setup={request.answer.setup} disabled={answering !== null} onDone={reload} /> : null}
+              {/* Over that button, what it is for; and the button is green, as on the website (the founder, 29 December 2026). */}
+              {request.answer.setup ? <Words>{said.toAcceptCall}</Words> : null}
+              {request.answer.setup ? <AcceptSetup setup={request.answer.setup} good disabled={answering !== null} onDone={reload} /> : null}
               {/* A call of hers has taken this time: the request stays, without Accept (plans/135). */}
               {request.answer.taken ? <Words>{request.answer.taken}</Words> : null}
               <View style={styles.buttons}>

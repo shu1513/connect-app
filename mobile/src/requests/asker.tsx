@@ -1,7 +1,7 @@
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppAnswer } from "../../../src/lib/app-door/types";
-import { callsBeforeParts } from "../../../src/lib/home/host-requests-words";
+import { amountCut, callsBeforeParts } from "../../../src/lib/home/host-requests-words";
 import { plainWords } from "@/lib/book-rules";
 import { dateOnly, localTime, ratingWords } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
@@ -19,20 +19,34 @@ import { type, useColors } from "@/ui/theme";
  * "ID confirmed" is the app's own to say, in the language in effect (plans/171, part 3, piece 3o; the area
  * "host-requests").
  */
-export function Asker({ name, photoId, accounts, rating, ratingWords: none, idConfirmed, line }: { name: string; photoId: string | null; /** The accounts they connected, as the server sent them (see `Accounts`). */ accounts?: unknown; rating: { average: number; count: number } | null; ratingWords: string | null; idConfirmed: boolean; line?: string }) {
+export function Asker({ name, photoId, accounts, rating, ratingWords: none, idConfirmed, line, amount }: { name: string; photoId: string | null; /** The accounts they connected, as the server sent them (see `Accounts`). */ accounts?: unknown; rating: { average: number; count: number } | null; ratingWords: string | null; idConfirmed: boolean; line?: string; /** The amount of money the line names, as it is written there: drawn in green. */ amount?: string | null }) {
   const colors = useColors();
   // The small words many screens say alike (the countdown, "ago", a person's average), in the language in effect (plans/171, piece 2a).
   const small = useWords("small");
   const language = useLanguage();
   const said = useWords("host-requests");
   const rated = rating || none ? ratingWords(small, rating, none ?? "", language) : null;
+  // The amount of money in the line, in green so that it stands out (the founder, 29 December 2026).
+  const cut = line ? amountCut(line, amount) : null;
   return (
     <View style={styles.row}>
       <Photo photoId={photoId} name={name} small />
       <View style={styles.words}>
         <Text style={[styles.name, { color: colors.text }]}>{name}</Text>
         <Accounts accounts={accounts} />
-        {line ? <Text style={[styles.small, { color: colors.text }]}>{line}</Text> : null}
+        {line ? (
+          <Text style={[styles.small, { color: colors.text }]}>
+            {cut ? (
+              <>
+                {cut[0]}
+                <Text style={{ color: colors.good, fontWeight: "700" }}>{cut[1]}</Text>
+                {cut[2]}
+              </>
+            ) : (
+              line
+            )}
+          </Text>
+        ) : null}
         {rated ? <Text style={[styles.small, { color: colors.soft }]}>{rated}</Text> : null}
         {idConfirmed ? <Text style={[styles.small, { color: colors.good }]}>{said.idConfirmed}</Text> : null}
       </View>
