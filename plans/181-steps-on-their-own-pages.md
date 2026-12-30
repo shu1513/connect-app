@@ -96,6 +96,13 @@ three of the four, her photo after connecting an account is the fourth and comes
     left; he chose the middle, and asked for the heading in the middle too. It is the one blue link of the app
     (every other link is black on an orange line; in the apps orange): told to him, and he kept it. The apps
     show the same, in a lighter blue on a dark screen. The mouse already became a hand over the address.
+- **Step 3's screen, tidied on 29 December 2026.** The founder, looking at the screen after "Continue": "I feel
+  that the formatting could look better? for the computer one", and whether "Do this later" should read
+  "(Complete this later)". The button and its agreement line stood on the left while "Do this later" stood in
+  the middle. Now the button is as wide as the card, like "Continue" on the screens before, and the agreement
+  line stands in the middle under it. The words stay "Do this later": he chose that of two pictures (my view:
+  "Complete" sounds as if she had begun, and brackets on a link look like a slip). The heading stays on the
+  left. The apps are not changed: their buttons already span the screen.
   - The address is the link, underlined, in a tab of its own on the website, so the screen with "Continue" is
     still there; in the apps it opens her page inside the app. The button "Look at my page" is gone, and so is
     its word (`screens.look`). The address is no longer picked whole by one press; "Share my link" copies it.

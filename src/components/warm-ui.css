@@ -1391,6 +1391,20 @@ details[open] > .warm-partHead::after {
   color: #9a3412;
 }
 
+/* Step 3 on /start: its one button as wide as the card, like "Continue" on the screens before it, and the small
+   line of the agreement in the middle under it, over "Do this later" (the founder, 29 December 2026: the button
+   and the line stood on the left, "Do this later" in the middle). */
+.warm-auth .warm-startAccept [data-accept-setup] button[type="submit"] {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+.warm-startAccept [data-id-agree] {
+  text-align: center;
+}
+
 /* The small "i" beside a question in one of these forms, and the ✕ of its little box: marks, not the card's
    outlined buttons. */
 .warm-auth form button[type="button"][data-about-pop],

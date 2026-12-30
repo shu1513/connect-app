@@ -27983,3 +27983,16 @@ Two small changes the founder asked for while looking at the last screen of step
   all unit tests, journeys 31 and 32 of `membership-check`, `app-membership-check`, and Sam's page in a real browser.
 - **For the lawyer:** points 143 and 144, brought in line (a message to each member she pauses; the row's new
   sentence; the paused page's new and removed sentences).
+
+## Step 3's screen on /start: the button as wide as the card (29 December 2026)
+
+The founder found the screen after "Continue" untidy on a computer: the button "Confirm my ID and set up payouts"
+and its small agreement line stood on the left, "Do this later" in the middle. Now the button spans the card and
+the agreement line is centred under it (`warm-startAccept` in `src/components/warm-ui.css`, set on the button's
+box in `src/app/start/page.tsx`; the button itself, `AcceptSetup`, is untouched, so the Hosting page and the
+requests page look as before). The words stay "Do this later" (he chose it over "(Complete this later)").
+
+- **Checked:** all unit tests; type check and lint; `scripts/two-steps-check.ts` in a real browser against a
+  private database, no failing line; real pictures on a computer and at a phone's width (button 382 of 382 dots).
+- A few lines of look in one place: no Astra and no CodeRabbit round, by the standing rule.
+- The apps are not changed: their buttons already span the screen.
