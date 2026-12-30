@@ -218,6 +218,8 @@ export function HoursGrid({
     <div data-hours-grid>
       {asked && (
         <MemberStep
+          // (The step for dates can follow the one for her usual week: drawn anew, so its heading takes the focus again.)
+          key={asked.ask.kind ?? "week"}
           sentences={sentences}
           ask={asked.ask}
           picks={asked.picks}

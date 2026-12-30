@@ -9276,9 +9276,11 @@ counted room for members from the usual week only, so each member's month renewe
 could be booked, and the unused time became the host's money at the month's end.
 
 What is true now: before a month starts (a renewal, a "Resume", a "Join") the app counts the hours that really
-stand on her calendar in that month. If the member's time no longer fits, the month is not charged, and the member
-is paused with the words that exist already: "Paused, because the host's hours no longer have room for it." The
-longest-standing members who fit keep their place. A member never resumes by itself.
+stand on her calendar in that month. If the member's time no longer fits, no month is charged. At a renewal the
+member is then paused, and told so by email, with the words that exist already: "Paused, because the host's hours
+no longer have room for it." The longest-standing members who fit keep their place. At "Resume" the request is
+refused and the membership stays paused as it was; at "Join" the request is refused and the invitation stays open.
+Neither writes a new pause or sends that email. A member never resumes by itself.
 
 What is still open: a month that has already started is not touched. If the host takes its dates off after it
 started, the member's unused time still expires to her at the month's end (time of a booked call she cancels is

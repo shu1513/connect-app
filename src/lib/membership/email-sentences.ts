@@ -183,6 +183,11 @@ export const MEMBERSHIP_EMAIL_TERMS = {
   canResumeHow:
     "Your membership is still paused, and no new month starts until you resume it yourself. When you resume, a new month starts, with the time you had, at the price you had (or at {host}'s member price of that day, if that is lower). If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.",
 
+  // Under "there is room again" (plans/191, rule 3): a member paused for no room comes back with her membership
+  // time as it is then, at the price they had, as the pause email said. The same paragraph otherwise.
+  roomBackHow:
+    "Your membership is still paused, and no new month starts until you resume it yourself. When you resume, a new month starts, with {host}'s membership time as it is then, at the price you had (or at {host}'s member price of that day, if that is lower). If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.",
+
   // For a member whose price is in another money than the host's membership of today (plans/182, part 14): they
   // come back only as someone who joins. The same paragraph, without "the time you had, at the price you had".
   canResumeHowAnew:

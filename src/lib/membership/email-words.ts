@@ -244,7 +244,7 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
      */
     roomBack: (member: Receiver, given: { host: string; page: string; anew?: boolean }): Written => ({
       subject: word("roomBackSubject", () => ({ host: given.host })),
-      text: text(member, word("roomBack", () => ({ host: given.host })), term(given.anew ? "canResumeHowAnew" : "canResumeHow", () => ({ host: given.host })), yourMembership(given.page)),
+      text: text(member, word("roomBack", () => ({ host: given.host })), term(given.anew ? "canResumeHowAnew" : "roomBackHow", () => ({ host: given.host })), yourMembership(given.page)),
     }),
 
     // ---- Ended for good.

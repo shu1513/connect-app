@@ -25,7 +25,9 @@ export function RoomBackRows({ rows, onChanged }: { rows: unknown; /** After "×
 
   async function putAway(membershipId: string) {
     setAway((before) => [...before, membershipId]);
-    await ask<unknown>(STEP, { body: { away: membershipId } });
+    const answer = await ask<unknown>(STEP, { body: { away: membershipId } });
+    // Not put away on the server (no connection, say): the row comes back, and he can press again.
+    if (!answer.ok) setAway((before) => before.filter((one) => one !== membershipId));
     onChanged();
   }
 

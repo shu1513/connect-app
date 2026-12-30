@@ -216,15 +216,27 @@ export function cutLessTimeSaid(said: CutSaid, minutes: number): string {
  * `last` are the dates of the month that would not start, `minutes` what is missing in it.
  */
 export function cutDatesAddSaid(said: CutSaid, name: string, minutes: number, first: string, last: string): string {
-  const values = { name, from: plainDaySaid(first, "long", said.language), to: plainDaySaid(last, "long", said.language) };
-  if (minutes % 60 === 0) return say(said.words.datesAddHours, { ...values, count: minutes / 60 }, said.language);
-  if (minutes < 60) return say(said.words.datesAddMinutes, { ...values, count: minutes }, said.language);
-  return say(said.words.datesAddTime, { ...values, time: cutTimeSaid(said, minutes) }, said.language);
+  // The dates, the number and the length stand INSIDE the sentence: in its language, English while it waits for its translation.
+  const values = (sentence: string, english: string) => {
+    const language = sentenceLanguage(sentence, english, said.language);
+    return { language, name, from: plainDaySaid(first, "long", language), to: plainDaySaid(last, "long", language) };
+  };
+  if (minutes % 60 === 0) {
+    const { language, ...rest } = values(said.words.datesAddHours, FEWER_HOURS_WORDS.datesAddHours);
+    return say(said.words.datesAddHours, { ...rest, count: minutes / 60 }, language);
+  }
+  if (minutes < 60) {
+    const { language, ...rest } = values(said.words.datesAddMinutes, FEWER_HOURS_WORDS.datesAddMinutes);
+    return say(said.words.datesAddMinutes, { ...rest, count: minutes }, language);
+  }
+  const { language, ...rest } = values(said.words.datesAddTime, FEWER_HOURS_WORDS.datesAddTime);
+  return say(said.words.datesAddTime, { ...rest, time: timeIn(said, said.words.datesAddTime, FEWER_HOURS_WORDS.datesAddTime, minutes) }, language);
 }
 
-/** "Pause on January 10": the choice that pauses a member on the day their month ends. */
+/** "Pause on January 10": the choice that pauses a member on the day their month ends. The day follows the sentence's language. */
 export function cutDatesPauseSaid(said: CutSaid, day: string): string {
-  return say(said.words.datesPause, { day: plainDaySaid(day, "long", said.language) }, said.language);
+  const language = sentenceLanguage(said.words.datesPause, FEWER_HOURS_WORDS.datesPause, said.language);
+  return say(said.words.datesPause, { day: plainDaySaid(day, "long", language) }, language);
 }
 
 /** The names of the people a line is about, joined: "Ben, Ann". They stand INSIDE `sentence`, so they are joined its way: English while it waits. */

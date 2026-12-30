@@ -209,8 +209,10 @@ export function datesCutOf(ahead: Ahead): DatesCut {
   const { walk, members } = ahead;
   const who = new Map(members.map((member) => [member.id, member]));
   const paused = new Map(walk.pauses.map((pause) => [pause.id, pause]));
+  const timeZone = ahead.hours?.timeZone ?? "UTC";
+  // (With the day each "Pause on …" names: not the moment, which is "now" for a month that is over and would differ at every look.)
   const mark = createHash("sha256")
-    .update(JSON.stringify({ pauses: walk.pauses.map((pause) => [pause.id, pause.first, pause.missing]), short: walk.short.map((one) => one.id), members: members.map((member) => [member.id, member.minutes, member.givesWay]) }))
+    .update(JSON.stringify({ pauses: walk.pauses.map((pause) => [pause.id, pause.first, pause.missing]), short: walk.short.map((one) => [one.id, monthSpan(paused.get(one.id)?.at ?? one.at, timeZone).first]), members: members.map((member) => [member.id, member.minutes, member.givesWay]) }))
     .digest("hex")
     .slice(0, 24);
   return {
@@ -219,7 +221,7 @@ export function datesCutOf(ahead: Ahead): DatesCut {
       .map((one) => ({ member: who.get(one.id)!, at: paused.get(one.id)?.at ?? one.at }))
       .sort((a, b) => a.member.since.getTime() - b.member.since.getTime() || (a.member.id < b.member.id ? -1 : 1))
       .map(({ member, at }) => ({ membershipId: member.id, customerId: member.customerId, minutes: member.minutes, at, suggested: member.givesWay || paused.has(member.id) ? ("pause" as const) : ("keep" as const) })),
-    timeZone: ahead.hours?.timeZone ?? "UTC",
+    timeZone,
     mark,
   };
 }

@@ -27884,6 +27884,13 @@ and email". Website and phone apps.
 - **The code:** `src/lib/membership/room-back.ts`, `queueRoomBackEmail`, the row in `src/app/page.tsx` with
   `src/app/room-back/actions.ts`, `roomBack` in the apps' Home answer, `POST /api/app/room-back`,
   `mobile/src/home/room-back-rows.tsx`.
+- **CodeRabbit read the pull request** (774) and found six small points, all taken: the lawyer's text says apart
+  what happens at a renewal, at "Resume" and at "Join"; on the phone a "×" that did not reach the server brings the
+  row back; the step for dates takes the focus again when it follows the step for her usual week; the days and
+  lengths inside the new sentences stay English while the sentence waits for its translation; the "room again"
+  email says "{host}'s membership time as it is then" (not "the time you had": a member paused for no room comes
+  back with her time of that day); and the step's mark holds the day each "Pause on …" names, so a step whose day
+  has moved is asked again. The real checks were run again after these.
 - **Checked:** `app-home-check` (the row in the apps' answer and on the website's page, gone without room, back
   with it, not sent while the apps cannot resume, "×" by its owner only), journey 32 of `membership-check` (no row
   and no email without room; one email however often the helper runs; "Resume" goes through; one not finished
