@@ -394,7 +394,7 @@ export default async function HomePage(props: PageProps<"/">) {
       {/* The one button for what she still needs to accept a call, by the name it has at the top of her Hosting page. A press that is refused, and the way back from the check, lead to that page, which says how things stand. */}
       {acceptNeeds && acceptNeeds.button !== null && (
         <div className="mt-5" data-home-accept={acceptNeeds.button}>
-          <AcceptSetup needs={acceptNeeds} from="host" label={acceptNeeds.button === "both" ? words(language, "hosting").three.accept : undefined} />
+          <AcceptSetup needs={acceptNeeds} from="host" owner={user.id} label={acceptNeeds.button === "both" ? words(language, "hosting").three.accept : undefined} />
         </div>
       )}
       {/* Her page's address with "Share my link" beside it, as at the top of her Hosting page (the founder, 29 December 2026: before everything else, and no button alone in a box). The address in full, and the link leads to that very address (plans/70, choice M). It was under her numbers from 22 to 29 December 2026 (plans/161-post-results.md, part 5). */}

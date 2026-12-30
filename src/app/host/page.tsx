@@ -366,7 +366,7 @@ export default async function HostPage(props: PageProps<"/host">) {
           {/* The line about an ID check that is under way or has no tries left. */}
           {acceptNeeds.idStand !== "passed" && acceptNeeds.idStand !== "to_do" && <HostIdNeeded stand={acceptNeeds.idStand} line="toUse" next="/host" />}
           {/* Not for a paused account: the press would only lead to the page about the pause, which the box above names. The button for both carries the step's own name, which stood over it in the list. */}
-          {!user.paused && <AcceptSetup needs={acceptNeeds} from="host" label={acceptNeeds.button === "both" ? said.three.accept : undefined} />}
+          {!user.paused && <AcceptSetup needs={acceptNeeds} from="host" owner={user.id} label={acceptNeeds.button === "both" ? said.three.accept : undefined} />}
         </div>
       )}
 

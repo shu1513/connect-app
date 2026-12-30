@@ -407,6 +407,11 @@ async function main() {
     for (const [, name, , value] of verifyForm.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) staleSetup.append(name, (value ?? "").replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
     const byOlga = await send("/start", { form: staleSetup, jar: olga.jar });
     check("her button on `/start` names whose it is; sent from another account it starts no ID check and writes no agreement for that account", verifyForm.includes(`name="owner" value="${maya.id}"`) && byOlga.status === 303 && new URL(byOlga.to, BASE).pathname === "/start" && new URL(byOlga.to, BASE).searchParams.has("notice") && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, olga.id))).length === 0 && (await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, olga.id), eq(schema.agreementAcceptances.document, "identity-check-notice")))).length === 0, `${byOlga.status} ${byOlga.to.slice(0, 60)}`);
+    // The same button on her requests (and on her Home page and her Hosting page) names whose it is too.
+    const staleRow = new FormData();
+    for (const [, name, , value] of (setups[0] ?? "").matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) staleRow.append(name, (value ?? "").replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
+    const rowByOlga = await send("/host/requests", { form: staleRow, jar: olga.jar });
+    check("the button on a request names whose it is too; sent from another account it starts nothing and leads back to the requests page", staleRow.get("owner") === maya.id && staleRow.get("from") === "requests" && rowByOlga.status === 303 && new URL(rowByOlga.to, BASE).pathname === "/host/requests" && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, olga.id))).length === 0 && (await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, olga.id), eq(schema.agreementAcceptances.document, "identity-check-notice")))).length === 0, `${rowByOlga.status} ${rowByOlga.to.slice(0, 60)}`);
     // Pressed where a new host stands: on the last screen of `/start`.
     const pressed = await press("/start", ['data-accept-setup="both"'], maya.jar);
     const [checkRow] = await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, maya.id));
@@ -477,7 +482,8 @@ async function main() {
     const done = await send("/host", { jar: maya.jar });
     check("no green button is left on her Hosting page", done.status === 200 && !done.text.includes("data-next-step") && !done.text.includes("data-getting-started"), done.status);
     const homeDone = await send("/", { jar: maya.jar });
-    check("nor on her Home page", homeDone.status === 200 && !homeDone.text.includes("data-accept-setup") && !homeDone.text.includes("data-home-accept"), homeDone.status);
+    // (Two requests still wait there, so this line is about their rows; a host with nothing left and no request is in scripts/home-check.ts.)
+    check("nor on her Home page: her requests carry no button to set anything up", homeDone.status === 200 && !homeDone.text.includes("data-accept-setup") && !homeDone.text.includes("data-home-accept"), homeDone.status);
     check("and her link, with its button, stands at the top", words(partOf(done.text, "data-page-stands", "</p>")).trim().endsWith(`/@${handle} Share my link`) && !words(done.text).includes("Your page is public:"), words(done.text).slice(0, 300));
     const open = await send("/host/requests", { jar: maya.jar });
     check("her requests offer \"Accept\" and \"Propose another time\" again, and no button to set anything up", (open.text.match(/>Accept</g) ?? []).length === 2 && />Propose another time</.test(open.text) && !open.text.includes("data-accept-setup"), open.status);

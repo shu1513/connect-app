@@ -149,7 +149,11 @@ describe("where the button stands", () => {
     // Not while a request waits on the page: its row carries the same button where "Accept" would be.
     expect(home).toContain("const acceptNeeds = ownPageOpen && !user.paused && toList.length === 0 ? await acceptNeedsOf(user.id) : null;");
     // By the name it has at the top of her Hosting page, to which a refused press and the way back from the check lead.
-    expect(home).toContain('<AcceptSetup needs={acceptNeeds} from="host" label={acceptNeeds.button === "both" ? words(language, "hosting").three.accept : undefined} />');
+    expect(home).toContain('<AcceptSetup needs={acceptNeeds} from="host" owner={user.id} label={acceptNeeds.button === "both" ? words(language, "hosting").three.accept : undefined} />');
+    // Every such button names whose it is, and the server starts nothing for another account (a tab left open while someone else signed in).
+    expect(read("../app/host/page.tsx")).toContain('<AcceptSetup needs={acceptNeeds} from="host" owner={user.id} ');
+    expect(read("../app/host/requests/request-list.tsx")).toContain('<AcceptSetup needs={needs} from="requests" owner={hostId} small />');
+    expect(read("../app/host/actions.ts")).toContain('if (typeof owner === "string" && owner !== user.id) redirect(from);');
     expect(home.split("<AcceptSetup").length - 1).toBe(1);
     expect(home.indexOf("data-home-accept=")).toBeLessThan(home.indexOf("data-home-share>"));
   });

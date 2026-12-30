@@ -28,6 +28,7 @@ config({ path: ".env.local", quiet: true });
 
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, isNotNull, like, ne, or, sql } from "drizzle-orm";
+import { acceptNeedsOf } from "../src/lib/profiles/accept-needs";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { APP_NAME } from "../src/lib/home/app-name";
@@ -1494,7 +1495,16 @@ async function main() {
           words(numbersOf(fresh.html)),
         );
         check('the links at the top are her three ways and nothing else: no "Your page", no "Share my link", no number of followers, no "Insights"', topOf(fresh.html) === "Hosting Available hours Earnings Hosting settings", topOf(fresh.html));
-        check('under them her page\'s address, written out, with "Share my link" beside it: before everything else on the page, and the address leads to her page', /^\S+\/@\S+ Share my link$/.test(shareOf(fresh.html)) && !shareOf(fresh.html).startsWith("http") && shareFirst(fresh.html) && tagWith(fresh.html, ["data-home-address", `href="${BASE}/@`]), shareOf(fresh.html));
+        check('under them her page\'s address, written out, with "Share my link" beside it: before everything else on the page, and the address leads to her page', new RegExp(`^[^/ ]+/@${nina.handle} Share my link$`).test(shareOf(fresh.html)) && shareFirst(fresh.html) && new RegExp(`<a[^>]*href="https?://[^/"]+/@${nina.handle}"[^>]*data-home-address|<a[^>]*data-home-address[^>]*href="https?://[^/"]+/@${nina.handle}"`).test(fresh.html), shareOf(fresh.html));
+        // What she still needs to accept a call (plans/176, part 3): the one button, over her address, exactly when something is open; and none once nothing is.
+        const open = (await acceptNeedsOf(nina.id)).button;
+        const topButton = (html: string) => html.match(/data-home-accept="([a-z]+)"/)?.[1] ?? null;
+        check("over it the one button for what she still needs before she can accept a call, when something is open", topButton(fresh.html) === open && (open === null || fresh.html.indexOf("data-home-accept") < fresh.html.indexOf("data-home-share")), `${topButton(fresh.html)} / ${open}`);
+        // (She has no settings of her own here: the row is pretended for this one look, and taken away again.)
+        await db.insert(schema.hostSettings).values({ userId: nina.id, payoutsReady: true });
+        const settled = await whole(nina.jar);
+        await db.delete(schema.hostSettings).where(eq(schema.hostSettings.userId, nina.id));
+        check("a host with nothing left to set up, and no request waiting, has no such button", (await acceptNeedsOf(nina.id)).button === open && topButton(settled.html) === null && !settled.html.includes("data-accept-setup"), String(topButton(settled.html)));
 
         // Six followers (two of them new), three requests in these days of which two came from a post, five posts, and a new price.
         const fans = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => person(`fan${n}`)));

@@ -298,6 +298,9 @@ small line, over her page's address:
 - a press does what the Hosting page's button does, and a refused press and the way back from the check lead to
   her Hosting page (`from="host"`), which says how things stand.
 
+The button names whose it is, on every page it stands on (Astra, the same day): a page left open while someone
+else signed in in the same browser starts no ID check and writes no agreement for that other account.
+
 Under it stands her page's address, written out, with "Share my link" beside it (it was under her numbers,
 plans/161, part 5). "Your page" left the row of links over it: the address is the way to her page.
 
