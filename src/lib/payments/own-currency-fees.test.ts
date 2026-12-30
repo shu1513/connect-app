@@ -2,7 +2,7 @@ import { feeLineAt } from "@/lib/home/fee-line";
 import { describe, expect, it } from "vitest";
 import { HOST_COUNTRIES, SIX_HOST_COUNTRIES } from "@/lib/profiles/countries";
 import { ownCurrencyWords, ownCurrencySaid } from "@/lib/profiles/currency-words";
-import { feeExampleWords, feeParts, feeRuleLinesSaid, feeRuleWords, feeShortWords } from "./fee-parts";
+import { feeExampleWords, feeParts, feeRuleLinesSaid, feeRuleWords } from "./fee-parts";
 import { FEE_TERMS } from "./fee-terms";
 import { exactTipTermsFor, feeTermsOnCard, feeWordsViewFor, hostWayFeeCents, hostWayTipTerms, ownCurrencyOf, paymentTermsFor, priceCurrenciesOf, signUpOwnMoneyLinesSaid } from "./pay-way";
 import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
@@ -148,7 +148,6 @@ describe("Tom's fee in his own words and money (plans/182, part 3)", () => {
     expect(rules).toContain("A card from outside Australia costs another 1.85%.");
     expect(rules).toContain("In addition, a payout fee of 0.25% plus 25¢ is taken");
     expect(rules).not.toContain(FEE_TERMS.rule.exchange);
-    expect(feeShortWords(4000, view)).toBe("At A$40.00 per 15 minutes you get A$38.24 with a card from Australia.");
   });
 
   it("with his price in US dollars he reads what he reads today", () => {

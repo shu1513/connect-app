@@ -28175,3 +28175,50 @@ Hosting page). This is the phone part.
   other press does that already. After the fix: the apps' tests, type check and lint, and the iPhone (a link
   typed, the account paused behind the screen, "Save": the link went and "Your account is paused." stayed), passing.
 - **Not built:** "Connect my YouTube" in the apps (accounts are connected on the website; noted in plans/136).
+
+## Both fees under every host's price, no "Fee details"; the receipt says the rate (30 December 2026)
+
+The founder asked where a host sees Creator Blvd's fee and Stripe's fee, and looked at pictures of every place. Two
+things read wrong to him. A host in the United States saw only "At $25.00 per 15 minutes you get $23.47 with a card
+from the United States." under her price, with the two fees behind "Fee details", while a host in Germany read both
+fees at once; and at sign-up a host in the United States saw no fee at all. His words: "we should do it like in the
+picture. so no collapse and 'Fee details'". And the receipt said "$3.20 (3.2% of the payment)" for Stripe's fee: "now
+they see 3.2% they would be confused and not be happy".
+
+- **Built (the line under the price):** every country has the line that follows the price she types, also the two
+  that are paid Connect's way (`signUpFeeLinesSaid`, `src/lib/payments/pay-way.ts`). Maya in the United States, at
+  $25.00: "If a 15-minute call costs $25.00, you get $23.47: Creator Blvd's fee for hosting is 2% ($0.50) and Stripe's
+  payment processing fee is 2.9% plus 30 cents per call ($1.03). A card from another country can cost up to 1.5% more."
+  It stands on the sign-up form, under her price on the Hosting page, and where she changes her country. A host in
+  Hungary is paid Connect's way too, so the cheap card there is one from the United States and a card from her own
+  country costs more: her last sentence is the one of her fee list, "A card from outside the United States costs
+  another 1.5%." (`feeCountryLineOf`, `abroad`). No new sentence was written.
+- **Taken away:** "Fee details" and what it folded, for every host (the line says both fees already), and the short
+  line "At $25.00 per 15 minutes you get …" with its sentences (`short`, `shortHomeCard`, `feeFold`).
+- **The phone apps** needed no change of their own: they draw the line the server sends, and it now sends one for
+  every country and for every host.
+- **Built (the receipt):** the rows "Stripe's payment processing fee" and "The fee in total" say the rate the payment
+  was charged at, as she was told it before the call: "$3.20 (2.9% plus 30 cents)", "$5.20 (4.9% plus 30 cents)"; for
+  a host in Germany "€0.55 (1.5% plus €0.25)"; where there is no fixed amount (Japan) just the percentage; with a
+  dearer card the higher rate, which the label already explains (`src/lib/call-page/results-words.ts`). Only while the
+  fee is that rate of what is paid: after a part refund the fee shrank with the payment, its fixed amount too, and
+  the rows say what part of the payment each is, as before. Two new sentences (`rateCents`, `rateAmount`), English
+  until the founder says "translate".
+- **Checked:** all unit tests, type check and lint; `app-results-check`, `app-hosting-check` and
+  `country-change-check` against a private database; real pictures of the sign-up form, the Hosting page (a host in
+  the United States and one in Germany) and a receipt, in a hidden Chrome at a phone's width.
+  Not run: `six-countries-sign-up-check`, which stops with "createContext is not a function" before its first check,
+  on the unchanged code too (something it imports reaches `next/navigation`); its new line says what the unit test
+  says. Not looked at: the phone apps on a simulator.
+- **Astra's read (GPT-6.3 Astra, medium, 30 December 2026): "ready with changes", two points, both taken.**
+  (1) On a very small payment the fee is cut down to the payment itself (one cent left of a 50-cent charge), and the
+  receipt would still have said "2.9% plus 30 cents" beside it: the rate is now said only while something is left for
+  the host. (2) An import left unused in `src/lib/app-door/hosting.ts`. Astra found no wrong amount or rate in any
+  country, no host without a line, and nothing that breaks an older copy of the apps.
+- **CodeRabbit's read: two points (minor), one taken.** Taken: after ANY refund the receipt keeps the old wording;
+  $1.00 given back of $100.00 leaves a fee of $5.15, which a fresh charge of $99.00 would cost too, so the comparison
+  alone let "4.9% plus 30 cents" through. Not taken: to say Stripe's rate only where that rate alone gives Stripe's
+  row to the cent. The fee is rounded once, as a whole, and Stripe's row is what is left after the hosting fee, so it
+  can be a cent beside its own rate ($0.68 of $13.33, where 2.9% plus 30 cents is 68.7 cents). Falling back there
+  would bring "5.1% of the payment" back on many ordinary payments, which is what the founder asked to be rid of.
+- **Not built:** nothing in the Host Agreement changed; it already names both rates.

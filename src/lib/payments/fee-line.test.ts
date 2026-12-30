@@ -13,7 +13,7 @@ import { feeParts } from "./fee-parts";
 import { FEE_TERMS } from "./fee-terms";
 import { feeWordsViewFor, signUpFeeLines, signUpOwnMoneyLinesSaid } from "./pay-way";
 import { priceCents } from "@/lib/profiles/hosting-steps";
-import { splitCharge } from "./pricing";
+import { DEFAULT_FEE_TERMS, splitCharge } from "./pricing";
 
 describe("the fee line that follows a typed price", () => {
   const bare = (line: FeeLine): FeeLine => ({ ...line, text: "{price}|{share}|{hostingFee}|{stripeFee}" });
@@ -22,7 +22,8 @@ describe("the fee line that follows a typed price", () => {
     const all: Array<[string, FeeLine]> = [...Object.entries(signUpFeeLines()), ...Object.entries(signUpOwnMoneyLinesSaid(FEE_TERMS))];
     expect(all.length).toBeGreaterThan(60);
     for (const [code, line] of all) {
-      const terms = feeWordsViewFor(code, line.currency === "usd" ? undefined : (line.currency as never))!.terms;
+      // (The United States and Hungary are paid Connect's way: no view of their own, Connect's terms.)
+      const terms = feeWordsViewFor(code, line.currency === "usd" ? undefined : (line.currency as never))?.terms ?? DEFAULT_FEE_TERMS;
       expect({ percentBps: line.percentBps, fixedCents: line.fixedCents }, code).toEqual({ percentBps: terms.percentBps, fixedCents: terms.fixedCents });
       for (const price of [1, 7, 20, 33, 99, 100, 101, 250, 999, 2000, 2555, 3333, 5550, 12345, 99999, 250000, 4000000]) {
         const split = splitCharge(price, terms, false);

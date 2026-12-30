@@ -43,8 +43,6 @@ export const GETTING_PAID_WORDS = {
 
   // What the rules are folded under (the founder, 21 December 2026: less to read).
   feesFold: "Fees and how I am paid",
-  /** The fold under the price field: the same fee, worked out for her price. Named differently, so the page does not have two folds of one name. */
-  feeFold: "Fee details",
   /** The link under "Getting paid" on the website. */
   statement: "My yearly statement",
 

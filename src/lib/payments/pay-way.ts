@@ -20,6 +20,7 @@
  */
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import type { FeeLine } from "@/lib/home/fee-line";
+import { HOME_COUNTRY, hostCountries } from "@/lib/profiles/countries";
 import { CONNECT_PART_BPS, feeCountryLineOf, type FeeWordsView } from "./fee-parts";
 import { FEE_TERMS, type FeeSentences } from "./fee-terms";
 import { DEFAULT_FEE_TERMS, splitCharge, type FeeTerms, type PriceCurrency } from "./pricing";
@@ -397,8 +398,8 @@ export function feeWordsViewFor(hostCountry: string, currency: PriceCurrency = "
 }
 
 /**
- * For the sign-up form (plans/78, part 6; the founder's point of 4 December 2026): what someone who applies from a
- * country whose hosts are paid in their own name reads before she applies. ONE line under her price, once she has
+ * For the sign-up form (plans/78, part 6; the founder's point of 4 December 2026): what someone who applies reads
+ * before she applies, in every country since 30 December 2026. ONE line under her price, once she has
  * typed one: what she gets of it, and the two cuts that explain it, each with its amount (payments/fee-parts.ts,
  * `feeCountryLineOf`; home/fee-line.ts fills in the amounts as she types). By country, as two capital letters.
  *
@@ -411,7 +412,10 @@ export function feeWordsViewFor(hostCountry: string, currency: PriceCurrency = "
  * `terms`: the area "fee-terms" as handed out for the reader.
  */
 export function signUpFeeLinesSaid(terms: FeeSentences, language: Language = ENGLISH): Record<string, FeeLine> {
-  return Object.fromEntries(HOST_WAY_COUNTRIES.map((code) => [code, feeCountryLineOf(terms, feeWordsViewFor(code), language)]));
+  // A country paid Connect's way (the United States, Hungary) has the same line, with Connect's own fee (the founder,
+  // 30 December 2026: "no collapse", like a host in Germany). Outside the United States its last sentence names home.
+  const connectWay = hostCountries(true).filter((country) => !HOST_WAY_COUNTRIES.includes(country.code)).map((country) => [country.code, feeCountryLineOf(terms, undefined, language, country.code !== HOME_COUNTRY)]);
+  return Object.fromEntries([...connectWay, ...HOST_WAY_COUNTRIES.map((code) => [code, feeCountryLineOf(terms, feeWordsViewFor(code), language)])]);
 }
 
 /** The same in English: for the tests and the check scripts. */

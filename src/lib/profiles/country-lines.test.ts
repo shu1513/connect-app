@@ -144,7 +144,7 @@ describe("\"Getting paid\", in English as before", () => {
     expect(GETTING_PAID_WORDS.notStartedNow).toBe("Payout setup could not be started. Please try again.");
     // What the page wrote by hand.
     expect(GETTING_PAID_WORDS.needsProfile).toBe("To host paid calls you set up a payout account at Stripe. First send your host profile above: the account is opened for the country you are based in.");
-    expect([GETTING_PAID_WORDS.feesFold, GETTING_PAID_WORDS.feeFold, GETTING_PAID_WORDS.statement, GETTING_PAID_WORDS.earlierButton]).toEqual(["Fees and how I am paid", "Fee details", "My yearly statement", "Update its bank details at Stripe"]);
+    expect([GETTING_PAID_WORDS.feesFold, GETTING_PAID_WORDS.statement, GETTING_PAID_WORDS.earlierButton]).toEqual(["Fees and how I am paid", "My yearly statement", "Update its bank details at Stripe"]);
     expect(GETTING_PAID_WORDS.noPage).toBe("Stripe's page could not be opened on this phone. Please try again.");
   });
 

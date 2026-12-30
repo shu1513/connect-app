@@ -17,7 +17,6 @@ import { hasHours } from "@/lib/booking/calendar";
 import { EXAMPLE_PRICE_PER_15_CENTS, examplePriceOf } from "@/lib/payments/fee-parts";
 import { feeLineAt } from "@/lib/home/fee-line";
 import { feeSaidIn } from "@/lib/payments/fee-said";
-import { feeWordsViewFor } from "@/lib/payments/pay-way";
 import { countrySaidIn } from "@/lib/profiles/country-said";
 import { asPriceCurrency, MIN_PRICE_PER_15_CENTS, PRICE_CURRENCIES, topPriceOf } from "@/lib/payments/pricing";
 import { moveCountryNotes, moveCurrencyNotes, movePriceField, newPriceField, priceFieldOf } from "@/lib/profiles/price-currency";
@@ -107,7 +106,7 @@ export async function hostingFor(
     db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, person.id)).orderBy(schema.socialAccounts.network),
     hasHours(person.id, now),
   ]);
-  // Her own country's line under her price, in the money her price is in: none for a host paid Connect's way (the United States, Hungary).
+  // Her own country's line under her price, in the money her price is in. Every host has one (the founder, 30 December 2026).
   const ownFeeLines = profile ? (profile.priceCurrency === "usd" ? fees.countryLines() : fees.countryLinesOwnMoney()) : {};
   const ownFeeLine = profile && Object.hasOwn(ownFeeLines, profile.country) ? ownFeeLines[profile.country] : null;
   const sellerKind = profile ? sellerKindOf(profile) : null;
@@ -291,10 +290,9 @@ export async function hostingFor(
         // The fee in its two parts comes first (plans/78, part 1), for the price the field starts with: her saved price, or an example.
         notes: profile
           ? [
-              // One line (the founder, 21 December 2026); the rates stand behind "Fees and how you are paid" on the earnings screen.
-              // A host paid in her own name reads what she gets of her price and the two cuts (the founder, 29 December 2026; no
-              // "card from the European Economic Area"): the line of the sign-up form, worked out here for her saved price.
-              ownFeeLine ? feeLineAt(ownFeeLine, Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS)) : fees.short(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency))),
+              // What she gets of her price and the two cuts (the founder, 29 and 30 December 2026; no "card from the European
+              // Economic Area"): the line of the sign-up form, worked out here for her saved price, for an app from before `line`.
+              ...(ownFeeLine ? [feeLineAt(ownFeeLine, Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS))] : []),
               ...(fees.ownCurrency(profile.country, profile.priceCurrency) ? [fees.ownCurrency(profile.country, profile.priceCurrency)!] : []),
               ...(profile.topPricePer15Cents !== null ? [mine.topPrice(moneyText(topPriceOf(profile, asPriceCurrency(profile.priceCurrency)), profile.priceCurrency))] : []),
               ...(profile.pricePer15Cents === 0 ? [mine.freeNoMore] : []),
