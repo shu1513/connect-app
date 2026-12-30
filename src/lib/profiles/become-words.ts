@@ -86,7 +86,8 @@ export const BECOME = {
   start: "Start",
   // And for someone who has a host profile already.
   goToHosting: "Go to Hosting",
-  continueSetup: "Continue host setup",
+  // The founder's (29 December 2026): without "host", a word the page no longer uses. Before, it read "Continue host setup".
+  continueSetup: "Continue setup",
 
   how: "How it works",
   steps: [
