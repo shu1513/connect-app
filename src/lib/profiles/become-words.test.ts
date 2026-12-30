@@ -22,7 +22,7 @@ describe("the button, by who is looking", () => {
   it("takes a signed-in person straight to Hosting, with words for where she stands", () => {
     // Whoever has not finished is led to the small screens of `/start` (plans/181); a host who has, to her Hosting page.
     expect(button("member")).toEqual({ label: "Start", href: "/start" });
-    expect(button("started")).toEqual({ label: "Continue host setup", href: "/start" });
+    expect(button("started")).toEqual({ label: "Continue setup", href: "/start" });
     expect(button("live")).toEqual({ label: "Go to Hosting", href: "/host" });
   });
 });
