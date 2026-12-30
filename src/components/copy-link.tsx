@@ -64,9 +64,10 @@ const MENU_GAP = 8;
  * host's own page. The menu is a short list right by the button, and the page around it stays as it is. "Copy
  * link" copies it. Each service's line reads "Share on …" (the founder, 29 December 2026). X and Facebook open
  * their own "write a post" with the link in it. Instagram, TikTok, Linktree and YouTube take no link from another
- * website, so their lines copy it and open the service, and the sentence beside the button says where to paste. "More…", on a phone or tablet whose browser has
- * a share menu, hands the link to that menu (the rule `shareOrCopy`, which was the whole button in
- * plans/74-share-your-link.md). When copying is refused, her address is written out beside the button. The services and the words are in src/lib/share-link.ts. The pages put
+ * website, so their lines copy it and open the service, and the sentence beside the button says where to paste.
+ * "More…", on a phone or tablet whose browser has a share menu, hands the link to that menu (the rule
+ * `shareOrCopy`, which was the whole button in plans/74-share-your-link.md). When copying is refused, her address
+ * is written out beside the button. The services and the words are in src/lib/share-link.ts. The pages put
  * the tip line under the button.
  *
  * `said`: everything the button and the menu say, in the reader's language (plans/171, piece 3b). The page that

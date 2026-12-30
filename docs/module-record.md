@@ -27923,5 +27923,9 @@ Two small changes the founder asked for while looking at the last screen of step
 - **Astra's check (gpt-6.3-astra, medium), one point, taken:** `scripts/share-link-check.ts` still moved the list
   to "Linktree" to prove that the last line can be reached in a low window; the last line is now Facebook. The
   check takes the menu's own last line now. Run again after it: no failing line.
+- **CodeRabbit was at its limit** ("Review limit reached", pull request 775), so I read the whole change myself,
+  line by line. Nothing wrong in what it does; one comment line was rewrapped. Checked on the way: the apps'
+  page lets a heading stretch across the screen, so the heading really stands in the middle; the blue reads on
+  white and on the apps' dark card.
 - **Not tried:** the apps' screen on a phone or simulator (type check, lint and the apps' tests only).
 - **For the lawyer:** point 50 of `docs/for-the-lawyer.md` has a sentence about the words "Share on".
