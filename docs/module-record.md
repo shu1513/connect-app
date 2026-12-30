@@ -28082,5 +28082,8 @@ what the Hosting page, with 'My intro video' opened does". He saw it drawn and a
   she was already at, so after opening the part by hand it did nothing. It now shuts the part right there
   (`ClosePart`). Astra found the owner checks, the redirects, the signed notices and the per-network notes sound.
   After the fix: the tests and the real try again, passing.
+- **CodeRabbit's read: one point (minor), taken.** With something else in the address (a call length chosen, say)
+  "Cancel" still left a part open that she had opened by hand. It now shuts the part in every case and goes to the
+  plain page only to clear the address. After the fix: the tests and the real try again, passing.
 - **Not built:** the same in the phone apps (noted in plans/136).
 

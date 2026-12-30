@@ -175,7 +175,10 @@ describe('"Add my intro video" on her own page (the founder, 28 December 2026)',
     expect(part).toContain("<form action={connectYouTube}>");
     // "Cancel" shuts the part in both: a link to the plain page, which shuts it right there where the address is already plain.
     expect(part.match(/<ClosePart href=\{`\/@\$\{profile\.handle\}`\}/g)?.length).toBe(2);
-    expect(read("../../components/close-part.tsx")).toContain('if (!part || window.location.search !== "") return;');
+    const close = read("../../components/close-part.tsx");
+    // Shut here first, in every case; the press goes on to the plain page only where the address holds something.
+    expect(close.indexOf("part.open = false;")).toBeGreaterThan(0);
+    expect(close.indexOf("part.open = false;")).toBeLessThan(close.indexOf('if (window.location.search === "") event.preventDefault();'));
   });
 
   it("a step taken on her page comes back to her page: saved shows the video, refused opens the part again", () => {
