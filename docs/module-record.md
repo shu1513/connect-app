@@ -28045,4 +28045,22 @@ the second of two drawn pictures (her link without a box).
   account starts nothing), `home-check` and `journey-check` again, all passing.
 - **Not built:** the same in the phone apps (noted in plans/176). Asked of the founder and not built: a short line
   "To accept this call:" over a request's button, and the request's amount in green.
+- **CodeRabbit** did not read this change (shu1513/connect-app#780): it answered that the repository gets no
+  automatic reviews. Astra's read above is the only outside read.
 
+## A request she cannot accept yet: "To accept this call:", a green button, the amount in green (29 December 2026)
+
+The founder, looking at a request on his Home page: a line should say what the button is for; the button "would be
+better with green"; the amount "should be green right? so it would pop out". Of two drawn pictures he chose the one
+with the short line.
+
+- **Built (website):** over the button that stands in the place of "Accept" for a host who cannot accept yet, the
+  line "To accept this call:"; that button is green, as on her Home and Hosting pages (`AcceptSetup`, its small
+  form); the amount of money in every request's line is green and bold (`amountCut`, `requestAmount`).
+- **Built (phone apps):** the same three on the list of requests. The server sends the amount to colour.
+- **Checked:** all unit tests (website and apps), type checks and lint; a real picture of the row on a computer
+  and at a phone's width (the page is not wider than the screen); the real checks named in the pull request.
+  Not looked at on a phone: the apps' row.
+- **No outside read:** a few lines of look in one place. I read the change myself.
+- **Not built:** the Identity Check Notice line only after the press (drawn; the founder did not like it), and the
+  notice inside the Host Agreement (noted in plans/176).

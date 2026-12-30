@@ -1537,6 +1537,8 @@ export type AppWaitingOne = {
    * piece 3o, on every request, in the asker's language; a server before it sends it only for a call with no length.
    */
   line?: string;
+  /** The money that line names, as it is written there, for the app to colour ("$40.00"); null with nothing to pay. Missing from a server before 29 December 2026. */
+  amount?: string | null;
   respondBy: string | null;
   known: boolean;
   /** How other hosts have rated them; null when there are too few ratings. Only when `known`. */

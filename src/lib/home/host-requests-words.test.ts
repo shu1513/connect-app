@@ -1,9 +1,10 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HOST_NOTE_WORDS } from "@/lib/booking/host-note";
 import { WAITING_WORDS } from "@/lib/booking/waiting-words";
 import { AREAS, type Area } from "@/words/areas";
 import { APP_NAME } from "./app-name";
-import { callsBeforeParts, HOST_REQUESTS_WORDS, hostWroteSaid, requestLineSaid, requestNoLengthSaid, requestsTitleSaid } from "./host-requests-words";
+import { amountCut, callsBeforeParts, HOST_REQUESTS_WORDS, hostWroteSaid, requestLineSaid, requestNoLengthSaid, requestsTitleSaid } from "./host-requests-words";
 import { callsBeforeWords } from "./rules";
 import { say } from "./say";
 import { sentenceParts } from "./sentence-parts";
@@ -43,6 +44,7 @@ describe('"Requests for calls" as sentences (plans/171, part 3, piece 3o)', () =
       callsBefore: "{calls, plural, one {# call before, on} other {# calls before, the last on}} <when></when>",
       theirNote: "Their note",
       declineSure: "Decline {name}'s request?",
+      toAcceptCall: "To accept this call:",
       accepted: "Accepted. The call is booked.",
       declined: "Declined. The customer has been told.",
       proposeSend: "Propose this time",
@@ -129,5 +131,39 @@ describe('"Requests for calls" as sentences (plans/171, part 3, piece 3o)', () =
     expect(WAITING_WORDS.proposed).toBe(W.proposed);
     expect([HOST_NOTE_WORDS.add, HOST_NOTE_WORDS.box, HOST_NOTE_WORDS.field, HOST_NOTE_WORDS.report]).toEqual(["Add a note", "Add a note (optional)", "Note", "Report"]);
     expect(HOST_NOTE_WORDS.tooLong).toBe("A note can have up to 300 characters.");
+  });
+});
+
+describe("the amount of money in a request's line, in green (the founder, 29 December 2026)", () => {
+  it("is cut out of the line where the line names it", () => {
+    expect(amountCut("30 minutes, $40.00", "$40.00")).toEqual(["30 minutes, ", "$40.00", ""]);
+    expect(amountCut("no fixed length, $20.00 per 15 minutes", "$20.00")).toEqual(["no fixed length, ", "$20.00", " per 15 minutes"]);
+    expect(amountCut("30 Minuten, 40,00 $", "40,00 $")).toEqual(["30 Minuten, ", "40,00 $", ""]);
+  });
+
+  it("leaves the line as it is where there is no amount, or the line does not name it", () => {
+    expect(amountCut("30 minutes, free", null)).toBeNull();
+    expect(amountCut("30 minutes, free", "")).toBeNull();
+    expect(amountCut("30 minutes, $40.00", undefined)).toBeNull();
+    expect(amountCut("30 minutes, $40.00", "$45.00")).toBeNull();
+  });
+
+  it("the website draws it in green, with the short line over the button that stands in the place of Accept", () => {
+    const list = readFileSync(new URL("../../app/host/requests/request-list.tsx", import.meta.url), "utf8");
+    expect(list).toContain('<span className="font-bold text-green-700" data-request-amount>');
+    expect(list).toContain("{setUpFirst && <p data-to-accept>{said.own.toAcceptCall}</p>}");
+    // The line stands only where that button does: not where a call of hers took the time, and not where she can accept.
+    expect(list).toContain("const setUpFirst = !timeTaken.has(booking.id) && !canAccept(booking) && needs.button !== null;");
+    const button = readFileSync(new URL("../../components/accept-setup.tsx", import.meta.url), "utf8");
+    expect(button).not.toContain("bg-blue-600");
+    expect(button).toContain("bg-green-700");
+  });
+
+  it("the phone app does the same", () => {
+    const app = readFileSync(new URL("../../../mobile/src/requests/list.tsx", import.meta.url), "utf8");
+    expect(app).toContain("{request.answer.setup ? <Words>{said.toAcceptCall}</Words> : null}");
+    expect(app).toContain("<AcceptSetup setup={request.answer.setup} good ");
+    // Only the amount the server names: never the word of a request with nothing to pay.
+    expect(app).toContain("amount={request.amount} />");
   });
 });

@@ -65,6 +65,11 @@ export const HOST_REQUESTS_WORDS = {
    * (`noteBox`). Not for a call asked for right now, which is answered where such calls arrive.
    */
   declineSure: "Decline {name}'s request?",
+  /**
+   * Over the button that stands in the place of "Accept" for a host who cannot accept yet ("Confirm my ID and set up
+   * payouts", plans/176, part 3): what that button is for (the founder, 29 December 2026).
+   */
+  toAcceptCall: "To accept this call:",
   // Nobody else is told anything at her yes: a request for the same time stays on her list (plans/135).
   accepted: "Accepted. The call is booked.",
   declined: "Declined. The customer has been told.",
@@ -105,6 +110,16 @@ export function requestsTitleSaid(words: Pick<HostRequestsWords, "title">, count
  */
 export function requestLineSaid(words: Pick<HostRequestsWords, "line" | "lineFree">, minutes: number, price: string | null, language: string): string {
   return price === null ? say(words.lineFree, { minutes }, language) : say(words.line, { minutes, price }, language);
+}
+
+/**
+ * A request's line cut at the amount of money it names, so a screen can colour that amount: "30 minutes, ", "$40.00",
+ * "". `amount`: the amount as the line writes it. Null where the line does not name it: the line then stands as it is.
+ */
+export function amountCut(line: string, amount: string | null | undefined): [before: string, amount: string, after: string] | null {
+  if (!amount) return null;
+  const at = line.indexOf(amount);
+  return at < 0 ? null : [line.slice(0, at), amount, line.slice(at + amount.length)];
 }
 
 /** "no fixed length, $20.00 per 15 minutes" after the name of a person who asks for a call right now that has no length. `per15`: the amount as it is written. */

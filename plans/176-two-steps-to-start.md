@@ -304,8 +304,30 @@ else signed in in the same browser starts no ID check and writes no agreement fo
 Under it stands her page's address, written out, with "Share my link" beside it (it was under her numbers,
 plans/161, part 5). "Your page" left the row of links over it: the address is the way to her page.
 
+## On a request (29 December 2026)
+
+The founder looked at a request of a host who cannot accept yet and asked for three things, each after pictures:
+
+- **A short line over the button: "To accept this call:"** (his longer sentence was "To accept this call, you need
+  to verify your ID and set up your payouts"; the button under it already says that, so the line only says what
+  the button is for). It stands only where the button stands in the place of "Accept".
+- **The button is green there too**, as on her Home and Hosting pages: the colour of the step that leads to her
+  earnings. It was orange, like "Accept".
+- **The amount of money in the request's line is green and bold** ("so it would pop out"): on every request in her
+  list, not only one she cannot accept yet. It is the amount the line names: the call's price, the part by card of
+  a call with member time, or what a quarter of an hour costs for a call now that has no length.
+
+The phone apps do the same; the server sends them the amount to colour (`amount`), and an app talking to an older
+server colours nothing.
+
 ## What is not built, and why (kept up to date)
 
+- **The Identity Check Notice line only after the press** (29 December 2026). The founder finds the sentence
+  under the button annoying and asked whether it could show only after the button is pressed, with a "Continue".
+  He saw it drawn on his Home page and on a request and did not like it. The line stays under the button.
+- **The Identity Check Notice inside the Host Agreement** (his first idea the same day, so that no line is needed).
+  Not built: the notice is about a scan of her face, and some places want a clear yes close to the check; whether
+  even today's line is enough is already a question for the lawyer (section 124). His to decide after the lawyer.
 - **The Home page's button and the address row in the phone apps** (29 December 2026). The apps' Home still has
   "Share my link" under her numbers and no button for step 3; their Hosting screen and their requests have the
   button. Next, as its own change: the apps' Home needs the button's state from the server.

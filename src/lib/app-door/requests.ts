@@ -78,6 +78,16 @@ function priceOf(booking: { totalCents: number; currency?: string; partMonthId?:
 /** What a host is told in the one-time form before she proposes: "Their request for this time ends at once, …" (the area "kept-time"). */
 const proposeHintSaid = (language: Language): string => say(words(language, "kept-time").proposeHint, { hours: PROPOSAL_HOURS }, language);
 
+/**
+ * The money a request's line names, written as the line writes it, so a screen can colour it (the founder, 29
+ * December 2026: green, so it stands out): the call's price (for a call with member time, the part by card), or what
+ * a quarter of an hour costs for a call now that has no length. Null for a request with nothing to pay.
+ */
+export function requestAmount(booking: Pick<Waiting[number]["booking"], "payAfter" | "pricePer15Cents" | "totalCents" | "currency">): string | null {
+  if (booking.payAfter) return formatMoney(booking.pricePer15Cents, booking.currency);
+  return booking.totalCents > 0 ? formatMoney(booking.totalCents, booking.currency) : null;
+}
+
 /** After the name of the person who asks: "30 minutes, $40.00", or the line of a call now that has no length (plans/85). */
 function requestLine(booking: Waiting[number]["booking"], said: HostRequestsSaid): string {
   if (booking.payAfter) return requestNoLengthSaid(said.own, formatMoney(booking.pricePer15Cents, booking.currency), said.language);
@@ -200,6 +210,7 @@ export function waitingOne(row: Waiting[number], about: WaitingAbout, zone: stri
     // The whole line after the name, as the website's list says it: for a call with no length and no total to name
     // (plans/85), and since piece 3o for every request, so that the server says it in the asker's language.
     line: requestLine(booking, said),
+    amount: requestAmount(booking),
     respondBy: booking.respondBy ? booking.respondBy.toISOString() : null,
     known: about.known,
     rating: about.rating ? { average: about.rating.average, count: about.rating.count } : null,
