@@ -50,7 +50,8 @@ describe("the app's own sentences in a language", () => {
     const same = flat(APP_WORDS).filter((sentence, at) => flat(german)[at] === sentence);
     // "Hosting" is the same word in German. The two after it are of the places at the bottom (plans/171, piece 2b),
     // which wait for the founder's "translate": the round that translates them takes them off this list.
-    expect(same).toEqual(["Hosting", "Search", "Messages are not available in the app right now."]);
+    // (The first screen's line was reworded on 29 December 2026, "creators you follow": it waits for that round too.)
+    expect(same).toEqual(["Private one-on-one video calls with creators you follow.", "Hosting", "Search", "Messages are not available in the app right now."]);
   });
 
   it("an area that is not translated yet is said in English in every language (plans/171, part 2)", () => {

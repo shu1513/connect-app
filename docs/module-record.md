@@ -28009,3 +28009,12 @@ requests page look as before). The words stay "Do this later" (he chose it over 
   and apps, one function (`pausedResuming`). The emails are not changed.
 - **Checked:** all unit tests; `membership-more-time-check` and `own-currency-check` on a private check database.
 - **For the lawyer:** point 143, brought in line.
+
+## The first screen says "creators you follow" (29 December 2026)
+
+- **Why:** the founder: '"Private one-on-one video calls with creators you follow." instead of "Private one-on-one
+  video calls with the people you follow."'
+- **What:** `what` in `src/lib/home/app-words.ts`, the line under "Go from following to talking." on the first
+  screen of the website and of the apps. The 24 translations still hold the old English, so every language reads
+  the new English line until the founder says "translate" (the apps' test of what is left in English names it).
+- **Checked:** type checks and all unit tests of the website and the apps.
