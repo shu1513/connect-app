@@ -107,7 +107,8 @@ Mia already stands behind Sam when Sam's month ends on January 10, although Mia'
 When the chosen member's month ends, the count of rule 1 runs with the hours as they are then:
 
 - still short: the member is paused, and the email and the membership page carry her message: 'Maya wrote: "…"'.
-  The message stays with the pause, and is dropped when the member resumes;
+  The message stays with that pause (also when a "Resume" is started and not finished), and is gone with the next
+  pause that is not one she chose him for;
 - she has added the hours meanwhile: the month renews, and her choice and message are dropped.
 
 The step looks at every coming month that her calendar's dates touch, not only the next one. Maya enters two weeks
@@ -177,7 +178,7 @@ message; the two sentences of the warning.
 
 - Database: `memberships.give_way_from` (the end of the month her choice was made for: a renewal on or after it
   drops the choice) and `give_way_note`.
-- `month-room.ts`: `comingPauses(...)` (pure): walks every member's coming months in the order of their dates, up
+- `coming-pauses.ts` (as built; its own file): `comingPauses(...)` (pure): walks every member's coming months in the order of their dates, up
   to the last date with its own hours, with the one rule of rule 1; answers who would be paused, on which day, and
   how many minutes are missing in which month. `placesKept` gets the order "members she chose give way last in
   line".
@@ -190,15 +191,29 @@ message; the two sentences of the warning.
   start the step.
 - The step is sent as finished words (as `cutAnswer` does today), to the website's calendar and to the apps.
 - The pause email and the member's page say her message, for a pause for "no room" only.
-- The mark and the message are dropped when the member resumes or the membership ends, and when a month on or
-  after `give_way_from` renews. Through a pause they stay: the membership page says the message.
+- As built: her choice is used up when the member is paused (a new pause clears it), and dropped together with
+  the message when the bank accepts a month on or after `give_way_from` (not when the renewal is written: a card
+  that fails first gives the member no place back). The message stays through the pause it was written for, and a
+  "Resume" that was not finished leaves it; the membership page says it.
+- As built, after Astra read the code: `give_way_from` is the very day the step named ("Pause on January 10"), and
+  the look-ahead uses a choice up at a renewal that goes through, as a real renewal does, so she is asked again
+  about a later month that is short. The hours to add count all her members (adding them keeps the named member
+  whoever else keeps theirs). A member she had chosen before keeps what she wrote to them then. "Add time, then
+  invite" looks at dates taken off too and refuses with its one sentence; it cannot show the step.
+- Not taken from that read: an older open page that saves over newer hours (any Save of the calendar does; her
+  choices still fit what is saved); her choice for a later month staying through a pause of the account; a row put
+  away on a phone that stays open across a resume and a new pause.
+- As built: the members she chooses among are the ones whose own coming month is short. A member whose own next
+  month has all its hours is not offered (pausing her would not make the short month longer).
+- As built: the apps say `datesStep: true` with a Save when they know the step, and send her choices as
+  `datesCut`; the website's Save always knows it. The step travels in the shape of today's step, with
+  `kind: "dates"` and `message` (the field's name and its 300 letters).
 
 **Part 3 (website and phone apps).**
 
-- Database: `memberships.room_back_told_at`, `room_back_closed_at` (both emptied when the member resumes for
-  good; after Astra, not when a "Resume" that was not finished falls back to the pause, or he would get a second
-  email).
-- One reading, "could this member resume now": what `resume` itself checks (the membership is open, the person may
+- Database: `memberships.room_back_told_at`, `room_back_closed_at` (as built: both emptied by a new pause; after
+  Astra, not when a "Resume" that was not finished falls back to the pause, or he would get a second email).
+- One reading, "could this member resume now" (`couldResume` in `join.ts`, used from `room-back.ts`): what `resume` itself checks (the membership is open, the person may
   agree, today's terms, room for a month that starts now). The Home row and the helper both use it (after Astra).
 - Home (the shared gathering the apps use too): the row for each membership paused for "no room" where resuming
   is open and the member's time fits now.

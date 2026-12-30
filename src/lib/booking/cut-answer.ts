@@ -9,12 +9,13 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { AppCalendarCut } from "@/lib/app-door/types";
-import type { Cut } from "@/lib/membership/room";
+import { GIVE_WAY_NOTE_MOST, type Cut, type DatesCut } from "@/lib/membership/room";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { MEMBERSHIP } from "@/lib/membership/rules";
 import { words } from "@/words/areas";
-import { cutInvitationsSaid, cutLeavingSaid, cutMemberSaid, cutMoreOffersSaid, cutNeededSaid, cutOpenOfferSaid, cutOwedSaid, cutSetChangeSaid, cutLessTimeSaid, lessHalves, namesList, type CutSaid } from "./fewer-hours-words";
+import { cutDatesAddSaid, cutDatesPauseSaid, cutInvitationsSaid, cutLeavingSaid, cutMemberSaid, cutMoreOffersSaid, cutNeededSaid, cutOpenOfferSaid, cutOwedSaid, cutSetChangeSaid, cutLessTimeSaid, lessHalves, namesList, type CutSaid } from "./fewer-hours-words";
 import { readLengths } from "./rules";
+import { todayIn } from "./slots";
 
 /** Everything the step's sentences are filled from, for a reader of `language`. */
 export function cutSaidIn(language: Language): CutSaid {
@@ -98,4 +99,44 @@ export async function cutAnswerForSet(hostId: string, set: { remove: string[]; a
   const removed = set.remove.length > 0 ? await db.select().from(schema.weeklyHours).where(and(inArray(schema.weeklyHours.id, set.remove), eq(schema.weeklyHours.hostId, hostId))) : [];
   const order = (a: { weekday: number; startMinute: number }, b: { weekday: number; startMinute: number }) => a.weekday - b.weekday || a.startMinute - b.startMinute;
   return cutAnswer(hostId, cutSetChangeSaid(cutSaidIn(language), [...removed].sort(order), [...set.add].sort(order)), cut, language);
+}
+
+/**
+ * The step for dates she took off (plans/191-members-when-dates-are-taken-off.md, rule 2), as finished words in the
+ * shape the step for a shorter week has, so that the website and the phone apps draw it with what they have: the
+ * founder's sentence, one "Add 2 more hours between January 10 and February 9 to keep Sam's membership." for each
+ * member who would be paused, "Back to calendar", the members she chooses among with "Keep" and "Pause on
+ * January 10", and the field for her message.
+ */
+export async function datesAnswer(hostId: string, cut: DatesCut, language: Language = ENGLISH): Promise<AppCalendarCut> {
+  const said = cutSaidIn(language);
+  const step = said.words;
+  const ids = [...new Set([...cut.pauses.map((pause) => pause.customerId), ...cut.members.map((member) => member.customerId)])];
+  const names = new Map(ids.length > 0 ? (await db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, ids))).map((row) => [row.id, row.name]) : []);
+  const dayOf = (moment: Date) => todayIn(cut.timeZone, moment);
+  return {
+    kind: "dates",
+    plain: false,
+    title: step.title,
+    change: step.datesChange,
+    // (A pause that hours on single dates cannot make up for, because her usual week itself is too short, has no line: there is nothing true to tell her to add.)
+    lines: cut.pauses.filter((pause) => pause.missing > 0).map((pause) => cutDatesAddSaid(said, names.get(pause.customerId) ?? step.aMember, pause.missing, pause.first, pause.last)),
+    heading: words(language, "host-membership").membersTitle,
+    intro: "",
+    none: null,
+    members: cut.members.map((member) => ({
+      membershipId: member.membershipId,
+      words: cutMemberSaid(said, names.get(member.customerId) ?? step.aMemberFirst, member.minutes),
+      notes: [],
+      keep: step.keep,
+      less: null,
+      pause: cutDatesPauseSaid(said, dayOf(member.at)),
+      suggested: member.suggested,
+    })),
+    after: [],
+    mark: cut.mark,
+    save: step.save,
+    cancel: step.datesBack,
+    message: { label: words(language, "home-host").message, most: GIVE_WAY_NOTE_MOST },
+  };
 }

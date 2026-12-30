@@ -17,7 +17,8 @@ import { giveUpInStep, letHoldGo } from "@/lib/membership/charge";
 import { queueLessTimeOfferEmail, queueLessTimeOutcomeEmail, queueMoreTimeOutcomeEmail, queueRenewalStoppedEmail } from "@/lib/membership/emails";
 import { endInvitation } from "@/lib/membership/join";
 import { lockCalendar, lockMembership, lockMonth } from "@/lib/membership/locks";
-import { cutTouchesSomeone, hostMinutes, workOutCut, type Cut } from "@/lib/membership/room";
+import { pausesSooner } from "@/lib/membership/coming-pauses";
+import { cutTouchesSomeone, datesCutOf, hostMinutes, lookAhead, saveDateChoices, workOutCut, type Cut, type DatesCut } from "@/lib/membership/room";
 import { sql } from "drizzle-orm";
 import { lessTimeWhy, NO_MORE_OFFER } from "@/lib/membership/rules";
 import type { Tx } from "@/lib/payments/operations";
@@ -153,6 +154,16 @@ class NothingSaved extends Error {
     super("nothing saved");
   }
 }
+
+/** The same for the step about dates she took off (plans/191, rule 2). */
+class NothingSavedDates extends Error {
+  constructor(readonly cut: DatesCut) {
+    super("nothing saved");
+  }
+}
+
+/** Her choices in the step about dates she took off: keep or pause for each member she was asked about, the mark of what she was shown, and her message. */
+export type DateChoices = { mark: string; members: Array<{ membershipId: string; choice: "keep" | "pause" }>; note?: string };
 
 /**
  * What a change of weekly hours would need of the host's members, worked out WITHOUT saving
@@ -368,16 +379,33 @@ function checkedSet(set: HoursSet): HoursSet {
  * always shown it first. With her choices the set and the choices are saved together, against the mark of what she
  * was shown.
  *
+ * Dates she took off (plans/191-members-when-dates-are-taken-off.md, rule 2), for a caller that knows that step
+ * (`dates.knows`, or her choices in it): once the set is applied, and her choices for a shorter week with it, the
+ * app looks ahead at every member's coming months. If someone would be paused who would not have been before this
+ * Save, or earlier than before, and she has not chosen in that step yet, nothing is saved and the answer is that
+ * step (`askDates`). With her choices, the set, the choices of both steps and her message are saved together.
+ * Nothing is sent to anybody then: a renewal counts again when the month ends.
+ *
  * The older functions above (changeWeeklyHours and the rest) stay as they are for the phone apps that are already
  * installed; this stands beside them and uses the same pieces.
  */
-export async function saveHours(userId: string, sent: HoursSet, choices?: { mark: string; members: MemberChoice[] }, asOf: Date = new Date()): Promise<{ saved: true } | { ask: Cut }> {
+export async function saveHours(
+  userId: string,
+  sent: HoursSet,
+  choices?: { mark: string; members: MemberChoice[] },
+  asOf: Date = new Date(),
+  dates: { knows?: boolean; choices?: DateChoices } = {},
+): Promise<{ saved: true } | { ask: Cut } | { askDates: DatesCut }> {
   const set = checkedSet(sent);
   // Her choices are of their kind before anything is done with them: a choice that is none of the three would keep a member without counting their time.
   if (choices && (typeof choices.mark !== "string" || !Array.isArray(choices.members) || !choices.members.every((one) => one && typeof one.membershipId === "string" && (one.choice === "keep" || one.choice === "less" || one.choice === "pause")))) {
     throw new CalendarError(NO.chooseForEach);
   }
   // The same rule the page shows the tick by. A tick that cannot be kept is refused, never saved as hours for everyone.
+  const dateChoices = dates.choices;
+  if (dateChoices && (typeof dateChoices.mark !== "string" || !Array.isArray(dateChoices.members) || !dateChoices.members.every((one) => one && typeof one.membershipId === "string" && (one.choice === "keep" || one.choice === "pause")))) {
+    throw new CalendarError(NO.chooseKeepOrPause);
+  }
   const forMembers = set.add.some((stretch) => stretch.membersOnly) || set.dates.some((date) => date.hours?.some((block) => block.membersOnly));
   if (forMembers && !(await mayKeepMemberHours(userId))) throw new CalendarError(NO.membersNotYetKeep);
   let now = asOf;
@@ -389,6 +417,8 @@ export async function saveHours(userId: string, sent: HoursSet, choices?: { mark
       const [calendar] = await tx.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, userId));
       if (!calendar) throw new CalendarError(NO.wentWrong);
       const before = await hostMinutes(tx, userId);
+      // Who would be paused as her calendar stands before this Save: what the look ahead after it is held against.
+      const aheadBefore = dates.knows || dateChoices ? await lookAhead(tx, userId, now) : null;
 
       // The usual week: removals first, so that a stretch can be moved onto the place of one that goes.
       for (const id of set.remove) {
@@ -407,19 +437,34 @@ export async function saveHours(userId: string, sent: HoursSet, choices?: { mark
         else await tx.insert(schema.dayHours).values({ hostId: userId, day: date.day, hours: date.hours }).onConflictDoUpdate({ target: [schema.dayHours.hostId, schema.dayHours.day], set: { hours: date.hours } });
       }
 
-      // Hours that stay the same or grow promise nothing less: no member is looked at, and choices for members belong to nothing.
+      let open: string[] = [];
+      // A usual week that stays the same or grows promises nothing less: no member is looked at for it, and choices for a shorter week belong to nothing.
       if ((await hostMinutes(tx, userId)) >= before) {
         if (choices) throw new CalendarError(LOOK_AGAIN.noCut);
-        return [];
+      } else {
+        const cut = await workOutCut(tx, userId, now);
+        if (choices) open = await saveCut(tx, userId, cut, choices, now);
+        // Thrown inside the step, so nothing of the set stays: she is shown her members, and any invitation that would go, first.
+        else if (cutTouchesSomeone(cut)) throw new NothingSaved(cut);
       }
-      const cut = await workOutCut(tx, userId, now);
-      if (choices) return saveCut(tx, userId, cut, choices, now);
-      // Thrown inside the step, so nothing of the set stays: she is shown her members, and any invitation that would go, first.
-      if (cutTouchesSomeone(cut)) throw new NothingSaved(cut);
-      return [];
+      // Dates she took off: the look ahead again, with the hours as they would be (and her choices for a shorter week).
+      if (aheadBefore) {
+        const aheadAfter = await lookAhead(tx, userId, now);
+        if (dateChoices) {
+          await saveDateChoices(tx, userId, aheadAfter, dateChoices, {
+            stale: () => new CalendarError(LOOK_AGAIN.members),
+            chooseForEach: () => new CalendarError(NO.chooseKeepOrPause),
+            keptNoFit: () => new CalendarError(NO.keptDatesNoFit),
+          });
+        } else if (pausesSooner(aheadBefore.walk, aheadAfter.walk)) {
+          throw new NothingSavedDates(datesCutOf(aheadAfter));
+        }
+      }
+      return open;
     });
   } catch (error) {
     if (error instanceof NothingSaved) return { ask: error.cut };
+    if (error instanceof NothingSavedDates) return { askDates: error.cut };
     throw error;
   }
   for (const monthId of letGo) {

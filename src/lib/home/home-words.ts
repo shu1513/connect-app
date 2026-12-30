@@ -100,6 +100,14 @@ export const HOME_WORDS = {
    */
   setAside: "<b>{name}</b> set aside <when></when> just for you",
   /**
+   * A membership paused because the host's hours had no room, and there is room again
+   * (plans/191-members-when-dates-are-taken-off.md, rule 3): the row, its button (it opens the membership's page,
+   * where "Resume" is), and what a screen reader says of its "×".
+   */
+  roomBack: "<b>{name}</b> has room for your membership again",
+  roomBackResume: "Resume",
+  roomBackAway: "Put this notice away",
+  /**
    * The same time as a row among the requests, with its link: only a phone app built before that day still draws
    * it so ("Book it" was not understood, and the row read as if the person had asked).
    */

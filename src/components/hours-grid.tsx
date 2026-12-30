@@ -67,6 +67,8 @@ const refKey = (ref: BlockRef) => (ref.kind === "usual" ? `usual:${ref.key}` : `
 type Said = { words: string; bad: boolean };
 type MemberPick = { choice: "keep" | "less" | "pause"; minutes: number };
 type Choices = { mark: string; members: Array<{ membershipId: string; choice: "keep" | "less" | "pause"; minutes?: number }> };
+/** Her choices in the step for dates she took off (plans/191, rule 2), with what she wrote for the members she pauses. */
+type DateChoices = { mark: string; members: Array<{ membershipId: string; choice: "keep" | "pause" }>; note: string };
 
 /**
  * "Available hours": the calendar a host sets her hours on (plans/94-available-hours-calendar.md; the founder,
@@ -177,7 +179,8 @@ export function HoursGrid({
   }, [stamp]);
   const [shown, setShown] = useState(today);
   const [said, setSaid] = useState<Said | null>(null);
-  const [asked, setAsked] = useState<{ set: HoursToSave; ask: AppCalendarCut; picks: Record<string, MemberPick> } | null>(null);
+  // `earlier`: her choices in the step for a shorter week, when the step for dates she took off came after it. They go back with it.
+  const [asked, setAsked] = useState<{ set: HoursToSave; ask: AppCalendarCut; picks: Record<string, MemberPick>; earlier?: Choices; note: string } | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   // How far the window of hours is scrolled: kept here, so it is where she left it after a save draws the calendar anew.
@@ -185,20 +188,20 @@ export function HoursGrid({
   // Whether she has been brought to the most wanted hour: kept here, so a save, which draws the calendar anew, does not bring her there a second time.
   const landed = useRef(false);
 
-  const send = (set: HoursToSave, choices?: Choices) => {
+  const send = (set: HoursToSave, choices?: Choices, dateChoices?: DateChoices) => {
     // (In the box "Invite Sam" what she paints stays for members: a save that failed leaves her in the box.)
     if (!invite) setOpenForMembers(false);
     startTransition(async () => {
       let answer: HoursAnswer;
       try {
-        answer = await (save ? save(owner, set) : saveHoursAction(owner, set, choices));
+        answer = await (save ? save(owner, set) : saveHoursAction(owner, set, choices, dateChoices));
       } catch {
         answer = { refused: sentences.words.notSent };
       }
       if ("ask" in answer) {
         const ask = answer.ask;
         setSaid(null);
-        setAsked({ set, ask, picks: Object.fromEntries(ask.members.map((member) => [member.membershipId, { choice: member.suggested, minutes: member.less?.start ?? 0 }])) });
+        setAsked({ set, ask, picks: Object.fromEntries(ask.members.map((member) => [member.membershipId, { choice: member.suggested, minutes: member.less?.start ?? 0 }])), earlier: ask.kind === "dates" ? choices : undefined, note: "" });
       } else if ("saved" in answer) {
         setAsked(null);
         setSaid({ words: answer.saved, bad: false });
@@ -219,16 +222,20 @@ export function HoursGrid({
           ask={asked.ask}
           picks={asked.picks}
           onPick={(membershipId, pick) => setAsked((was) => was && { ...was, picks: { ...was.picks, [membershipId]: pick } })}
+          note={asked.note}
+          onNote={(note) => setAsked((was) => was && { ...was, note })}
           pending={pending}
           said={said}
           onSave={() =>
-            send(asked.set, {
-              mark: asked.ask.mark,
-              members: asked.ask.members.map((member) => {
-                const pick = asked.picks[member.membershipId];
-                return { membershipId: member.membershipId, choice: pick.choice, ...(pick.choice === "less" ? { minutes: pick.minutes } : {}) };
-              }),
-            })
+            asked.ask.kind === "dates"
+              ? send(asked.set, asked.earlier, { mark: asked.ask.mark, members: asked.ask.members.map((member) => ({ membershipId: member.membershipId, choice: asked.picks[member.membershipId].choice === "pause" ? "pause" : "keep" })), note: asked.note })
+              : send(asked.set, {
+                  mark: asked.ask.mark,
+                  members: asked.ask.members.map((member) => {
+                    const pick = asked.picks[member.membershipId];
+                    return { membershipId: member.membershipId, choice: pick.choice, ...(pick.choice === "less" ? { minutes: pick.minutes } : {}) };
+                  }),
+                })
           }
           onCancel={() => {
             setAsked(null);
@@ -1077,12 +1084,18 @@ function Key({ look, words, style }: { look: string; words: string; style?: CSSP
  *
  * Those sentences (`ask`) are the step's own, in the reader's language (plans/171, part 3, piece 3n), what a screen
  * reader says of the list of smaller times among them. The calendar's one here, "Saving…", comes from `sentences`.
+ *
+ * The step for dates she took off (plans/191, rule 2; `ask.kind` "dates") is drawn with the same parts: the lines say
+ * how many hours to add between which dates, "Back to calendar" stands right under them (what she painted is still
+ * there), each member has "Keep" and "Pause on January 10", and one field takes her message.
  */
 function MemberStep({
   sentences,
   ask,
   picks,
   onPick,
+  note,
+  onNote,
   pending,
   said,
   onSave,
@@ -1092,6 +1105,8 @@ function MemberStep({
   ask: AppCalendarCut;
   picks: Record<string, MemberPick>;
   onPick: (membershipId: string, pick: MemberPick) => void;
+  note: string;
+  onNote: (note: string) => void;
   pending: boolean;
   said: Said | null;
   onSave: () => void;
@@ -1100,20 +1115,28 @@ function MemberStep({
   const heading = useRef<HTMLHeadingElement>(null);
   // It takes the calendar's place: its heading takes the keyboard, and is brought into sight.
   useEffect(() => heading.current?.focus(), []);
+  const dates = ask.kind === "dates";
+  const back = (
+    <button type="button" className={dates ? "mt-4 inline-flex min-h-11 items-center rounded border border-neutral-400 px-4 font-medium" : "inline-flex min-h-11 items-center underline underline-offset-2"} disabled={pending} onClick={onCancel} data-hours-cut-cancel>
+      {ask.cancel}
+    </button>
+  );
   return (
-    <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-hours-cut>
+    <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-hours-cut={dates ? "dates" : "week"}>
       <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">
         {ask.title}
       </h2>
       <p className="mt-3">{ask.change}</p>
       <ul className="mt-3 list-disc space-y-2 ps-5">
         {ask.lines.map((line, index) => (
-          <li key={index}>{index === 0 && !ask.plain ? <strong>{line}</strong> : line}</li>
+          <li key={index}>{(index === 0 && !ask.plain) || dates ? <strong>{line}</strong> : line}</li>
         ))}
       </ul>
+      {/* Told first that she can add hours, and how many: the way back to her calendar stands before the choices. */}
+      {dates && back}
       {/* Every member still fits: nothing to choose, and each is sent back as kept. */}
       {!ask.plain && <h3 className="mt-5 font-semibold">{ask.heading}</h3>}
-      {!ask.plain && <p className="mt-1 opacity-70">{ask.intro}</p>}
+      {!ask.plain && ask.intro !== "" && <p className="mt-1 opacity-70">{ask.intro}</p>}
       {ask.plain ? null : ask.none ? (
         <p className="mt-3">{ask.none}</p>
       ) : (
@@ -1155,7 +1178,13 @@ function MemberStep({
           })}
         </ul>
       )}
-      {!ask.plain && (
+      {ask.message && (
+        <label className="mt-4 block">
+          <span className="font-medium">{ask.message.label}</span>
+          <textarea rows={2} dir="auto" className="mt-1 block w-full rounded border border-neutral-400 bg-transparent px-3 py-2" maxLength={ask.message.most} value={note} disabled={pending} onChange={(event) => onNote(event.target.value)} data-hours-cut-note />
+        </label>
+      )}
+      {!ask.plain && ask.after.length > 0 && (
         <ul className="mt-4 list-disc space-y-1 ps-5 opacity-80">
           {ask.after.map((line) => (
             <li key={line}>{line}</li>
@@ -1167,9 +1196,7 @@ function MemberStep({
         <button type="button" className="rounded bg-blue-600 px-4 py-2 font-medium text-white" disabled={pending} onClick={onSave} data-hours-cut-save>
           {pending ? sentences.saving : ask.save}
         </button>
-        <button type="button" className="inline-flex min-h-11 items-center underline underline-offset-2" disabled={pending} onClick={onCancel} data-hours-cut-cancel>
-          {ask.cancel}
-        </button>
+        {!dates && back}
       </div>
     </section>
   );

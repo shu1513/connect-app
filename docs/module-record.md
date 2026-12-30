@@ -27794,6 +27794,100 @@ changed).
 - **Checked:** type check; all unit tests of the website (5,138); on a private check database with Stripe's test
   mode, the new journey 31 of `scripts/membership-check.ts` (a date taken off pauses the newest member and renews
   the other, "Resume" refused and then open after an hour is added on another date, time off half a year ahead
-  stops nothing, a whole month off charges nobody, "Join" refused and then open, both holds let go), and the three
-  long membership checks (`membership-check`, `membership-more-time-check`, `member-calls-check`).
+  stops nothing, a whole month off charges nobody, "Join" refused and then open, both holds let go), and
+  `membership-more-time-check` in full. The whole `membership-check` and `member-calls-check` were run on this
+  branch and on main side by side: what fails in them (four points about a price of zero and inviting, the dispute
+  journeys, and two journeys of `member-calls-check` that stop on "This module cannot be imported from a Client
+  Component module") fails on main in the same way, and none of it is from this change.
 - **For the lawyer:** point 143 of `docs/for-the-lawyer.md`.
+
+## She is warned before her dates pause a member, and chooses whom (plan 191, part 2, 29 December 2026)
+
+The founder: "the host should be explicitly told on screen that she can add hours (and how many hours) elsewhere
+first before proceeding with the cut of the hours and pausing of members", and his wording: "If you cut these
+hours, you would not have enough hours to keep all your members. Add 2 more hours between January 10 and
+February 9 to keep Sam's membership." Website and phone apps.
+
+- **What she sees.** Maya takes a Monday off and presses "Save changes". If a member would then be paused who would
+  not have been before (or earlier than before), nothing is saved. In the calendar's place stands the step: his
+  sentence, one "Add … more hours between … and … to keep …'s membership." for each member who would be paused
+  (the dates are that member's own coming month, the number is what makes everyone fit who wants that month),
+  "Back to calendar" right under it (what she painted is still there), then "My members" with "Keep" or
+  "Pause on January 10" for each member whose coming month is short (the newest start on "Pause"), one field
+  "Message" (300 letters at most), and "Save the new hours and these choices". No other text.
+- **What her choice does.** Nothing is sent at Save. The member she chose is marked (`memberships.give_way_from`,
+  the day they would be paused, and `give_way_note`). From that moment a marked member stands behind the others at
+  every renewal (`placesKept`), and rule 1 (part 1) decides on the day: still short, the member is paused, and the
+  pause email and their membership page carry 'Maya Chen wrote: "…"'; hours added meanwhile, the month renews and
+  the mark and the message are dropped. A new pause uses the mark up; her message stays through the pause it was
+  written for, also when a "Resume" is started and not finished.
+- **She must choose so that it fits:** with her choices the look-ahead runs again, and a member she keeps who would
+  still be paused refuses the Save ("The members you keep do not fit in these hours."). The step has a mark of
+  what it was worked out from; with a stale mark nothing is saved.
+- **It looks at every coming month her dates touch,** not only the next: two weeks off in July are asked about in
+  January, and the choice waits until July. A Save that adds hours, moves hours, or takes off a date no member's
+  month needs asks nothing. The same Save twice asks once.
+- **A cut of her usual week keeps its own step.** When one Save does both, that step comes first and this one
+  after it; the website and the apps send the earlier choices along.
+- **The code:** `src/lib/membership/coming-pauses.ts` (the pure look-ahead, with tests), `lookAhead`, `datesCutOf`,
+  `saveDateChoices` in `room.ts`, `saveHours` in `booking/calendar.ts` (answers `{ askDates }`), `datesAnswer` in
+  `booking/cut-answer.ts` (the step as finished words, in the shape of today's step with `kind: "dates"` and
+  `message`), `MemberStep` in `src/components/hours-grid.tsx`, the apps' `hosting/calendar.tsx` with `datesBody`.
+  Migration `0174_give_way`.
+- **The apps** say `datesStep: true` with a Save. An app from before, "Add time, then invite", and a server asked
+  without that word save as before, and rule 1 decides at the renewal. Only where memberships are fully on for
+  the apps.
+- **Words:** the two sentences are the founder's. "My members" and "Message" are read from where they already
+  stand (one sentence, one place). New English sentences wait for the next translating round.
+- **On the phone** the choices of that step are drawn round (one of two, like the app's other such choices; the
+  older step for her usual week with it), the message field is two lines tall (the website's too), and "Back to
+  calendar" opens the days she was on, with what she painted.
+- **Astra read the code** (high effort) and found eight points. Taken, five: (1) the look-ahead now uses her choice
+  up at a renewal that goes through, as a real renewal does, so a later month is asked about again; (2) her choice
+  is used up when the bank accepts the month, not when the renewal is written (a card that fails first gives the
+  member no place back); (3) "Add time, then invite" (website and apps) looks at dates taken off too, and refuses
+  with its one sentence, as it does for her usual week; (5) a member she had chosen before keeps what she wrote
+  to them then; (6) the hours to add count every member, so adding them keeps the named member whoever else keeps
+  theirs. Her choice is stored for the very month the step named ("Pause on January 10"), and the look-ahead
+  counts with exactly that. Not taken, three: (4) an older open page that saves over newer hours (any Save of the
+  calendar does that, with or without this step; her choices still fit what is saved); (7) a pause of the account
+  leaves her choice for a later month standing (it is still her choice for that month); (8) a row put away on a
+  phone that stays open across a resume and a new pause (months apart; the next opening reads it again).
+- **Checked:** type checks, all unit tests of the website (5,150) and the apps (743), the style check; on a private
+  check database: `hours-set-check` (18 points on this step), `hosting-browser-check` (the step in a real
+  browser), journeys 31 and 32 of `membership-check` with Stripe's test mode (her choice at a real renewal, the
+  pause email with her message, hours added in time: both renew and the choice is used up),
+  `invite-hours-browser-check`, `app-host-membership-check`; and on the iPhone simulator by hand: the step, a
+  message typed, "Back to calendar", and a real Save (the date off and the member marked, read in the database).
+- **For the lawyer:** point 144.
+
+## A paused member is told when there is room again (plan 191, part 3, 29 December 2026)
+
+The founder: memberships "don't resume automatically", the member chooses, and is told "on both their home screen
+and email". Website and phone apps.
+
+- **The row.** On the member's Home, under a time a host set aside: "**Maya Chen** has room for your membership
+  again", a button "Resume" and an "×". The row and the button open the membership's page, where "Resume
+  membership" stands with the price and the agreement as before. It is drawn only while the membership could be
+  resumed this very minute; "×" closes it for that pause.
+- **The email.** One for each pause: subject "Maya Chen has room for your membership again", then that the
+  membership was paused for no room and there is room again, then the paragraph the other "you can resume" emails
+  have. The helper writes it (`tellRoomBack` in the membership jobs, after the renewals), with the phone notice
+  that goes with such an email. The email is ON from the start: it is the founder's own request, and it is a
+  notice about the member's own membership.
+- **One reading for both:** `couldResume` in `join.ts`, which is what "Resume" itself checks (both accounts and
+  her membership open, the person may make a new agreement to pay, room in a month that starts now by the hours
+  that really stand on her calendar). The email and its mark are written in one step under her calendar's lock.
+  Everyone who fits is told; the first to resume gets the room.
+- **Once:** `room_back_told_at` and `room_back_closed_at` (migration `0175_room_back`) start anew only with a new
+  pause. A "Resume" that is not finished falls back to the pause as it was: no second email, the row stays closed.
+- **The code:** `src/lib/membership/room-back.ts`, `queueRoomBackEmail`, the row in `src/app/page.tsx` with
+  `src/app/room-back/actions.ts`, `roomBack` in the apps' Home answer, `POST /api/app/room-back`,
+  `mobile/src/home/room-back-rows.tsx`.
+- **Checked:** `app-home-check` (the row in the apps' answer and on the website's page, gone without room, back
+  with it, not sent while the apps cannot resume, "×" by its owner only), journey 32 of `membership-check` (no row
+  and no email without room; one email however often the helper runs; "Resume" goes through; one not finished
+  falls back with no second email), and on the iPhone simulator by hand: the row, "Resume" opening the
+  membership's screen with her message, and "×".
+- **For the lawyer:** point 144.
+

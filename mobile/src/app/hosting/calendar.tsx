@@ -13,12 +13,12 @@ import { HOURS_WORDS } from "../../../../src/lib/home/hours-words";
 import { ENGLISH, type Language } from "../../../../src/lib/home/languages";
 import { lengthSaid } from "../../../../src/lib/home/length-words";
 import { say } from "../../../../src/lib/home/say";
-import { choicesOf, choicesWithLengths, cutBody, doneOf, hoursStamp, isCalendar, keepCardOf, lengthOf, lengthPriceWords, lengthRowsOf, minutesTyped, savedHoursOf, startPicks, wordsOf, type ChoicesForm, type Pick } from "@/lib/calendar-rules";
+import { choicesOf, choicesWithLengths, cutBody, datesBody, doneOf, hoursStamp, isCalendar, keepCardOf, lengthOf, lengthPriceWords, lengthRowsOf, minutesTyped, savedHoursOf, startPicks, wordsOf, type ChoicesForm, type Pick } from "@/lib/calendar-rules";
 import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { Asker } from "@/requests/asker";
 import { zoneShown } from "@/lib/where-rules";
-import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Field, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { WhenField } from "@/ui/when";
 import { ZoneList } from "@/ui/zone-list";
 import { shape, type, useColors } from "@/ui/theme";
@@ -149,6 +149,8 @@ export default function HostCalendarScreen() {
   const [ahead, setAhead] = useState(0);
   const [place, setPlace] = useState<{ y: number } | undefined>(undefined);
   const hoursAt = useRef<{ top: number | null; down: number | null }>({ top: null, down: null });
+  /** The days her hours calendar showed last: "Back to calendar" from her members step opens it there again, where she took the hours off. */
+  const [daysShown, setDaysShown] = useState<string | null>(null);
   const goThere = () => {
     const { top, down } = hoursAt.current;
     if (top === null || down === null) return;
@@ -186,8 +188,12 @@ export default function HostCalendarScreen() {
   // Her call lengths as she is typing them; null while they stand as the server last said (plans/146-three-typed-call-lengths.md).
   const [typedLengths, setTypedLengths] = useState<string[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  /** The step for a cut in hours: the set it is about, what the server said it does, and her choices so far. */
-  const [cut, setCut] = useState<{ set: HoursToSave; ask: AppCalendarCut; picks: Record<string, Pick> } | null>(null);
+  /**
+   * The step for a cut in hours: the set it is about, what the server said it does, and her choices so far. For the
+   * step about dates she took off (plans/191, rule 2; `ask.kind` "dates"): `note` is what she wrote for the members
+   * she pauses, and `earlier` her choices in the step for a shorter week when that one came first (they go back with it).
+   */
+  const [cut, setCut] = useState<{ set: HoursToSave; ask: AppCalendarCut; picks: Record<string, Pick>; note: string; earlier?: ReturnType<typeof cutBody> } | null>(null);
   /** The reading that was started last: only its answer is put on the screen. */
   const newest = useRef<Promise<boolean> | null>(null);
   const working = useRef(false);
@@ -274,15 +280,16 @@ export default function HostCalendarScreen() {
    * she painted stays, with the server's sentence; a refusal of her choices closes the step, and Save shows it again
    * as things stand then. Not known: the screen is read again, and what the server holds decides.
    */
-  async function saveSet(set: HoursToSave, choices?: ReturnType<typeof cutBody>) {
+  async function saveSet(set: HoursToSave, choices?: ReturnType<typeof cutBody>, dateChoices?: ReturnType<typeof datesBody>) {
     if (working.current) return;
     working.current = true;
-    setBusy(choices ? "cut" : "set");
+    setBusy(choices || dateChoices ? "cut" : "set");
     setSaidFor("set");
-    const answer = await ask<unknown>("/api/app/hosting/calendar/set", { body: choices ? { ...set, cut: choices } : set });
+    // (`datesStep`: this app knows the step for dates she took off, plans/191, rule 2. A server before it reads past both.)
+    const answer = await ask<unknown>("/api/app/hosting/calendar/set", { body: { ...set, datesStep: true, ...(choices ? { cut: choices } : {}), ...(dateChoices ? { datesCut: dateChoices } : {}) } });
     const done = answer.ok ? doneOf(answer.data) : null;
     if (done && "ask" in done) {
-      setCut({ set, ask: done.ask, picks: startPicks(done.ask) });
+      setCut({ set, ask: done.ask, picks: startPicks(done.ask), note: "", earlier: done.ask.kind === "dates" ? choices : undefined });
       // (The landing from her home page is used up: coming back from this step must not move the page to that hour again.)
       setPlace(undefined);
       setSaid(null);
@@ -392,6 +399,9 @@ export default function HostCalendarScreen() {
 
   if (cut) {
     const { ask: shown, picks } = cut;
+    const dates = shown.kind === "dates";
+    // "Back to calendar" (for dates: right under how many hours to add), and what she painted is still there.
+    const back = <Button label={shown.cancel} kind="plain" disabled={Boolean(busy)} onPress={() => setCut(null)} />;
     // While her choices are on their way, nothing on this step answers: what she sees stays what was sent.
     const pick = (id: string, next: Partial<Pick>) => (busy ? undefined : setCut({ ...cut, picks: { ...picks, [id]: { ...picks[id], ...next } } }));
     return (
@@ -403,8 +413,9 @@ export default function HostCalendarScreen() {
           <Words key={line}>• {line}</Words>
         ))}
         {/* Every member still fits: the lines say everything, nothing to choose, and each is sent back as kept. */}
+        {dates ? back : null}
         {shown.plain ? null : <Heading>{shown.heading}</Heading>}
-        {shown.plain ? null : <Words soft>{shown.intro}</Words>}
+        {shown.plain || shown.intro === "" ? null : <Words soft>{shown.intro}</Words>}
         {!shown.plain && shown.none ? <Words>{shown.none}</Words> : null}
         {(shown.plain ? [] : shown.members).map((member) => {
           const chosen = picks[member.membershipId];
@@ -416,14 +427,14 @@ export default function HostCalendarScreen() {
                   {note}
                 </Words>
               ))}
-              <Tick label={member.keep} checked={chosen?.choice === "keep"} onChange={() => pick(member.membershipId, { choice: "keep" })} />
+              <Tick radio label={member.keep} checked={chosen?.choice === "keep"} onChange={() => pick(member.membershipId, { choice: "keep" })} />
               {member.less ? (
                 <>
-                  <Tick label={`${member.less.label} ${wordsOf(member.less.choices, chosen?.minutes ?? member.less.start)} ${member.less.tail}`} checked={chosen?.choice === "less"} onChange={() => pick(member.membershipId, { choice: "less" })} />
-                  {chosen?.choice === "less" ? member.less.choices.map((one) => <Tick key={one.value} label={`     ${one.words}`} checked={chosen.minutes === one.value} onChange={() => pick(member.membershipId, { minutes: one.value })} />) : null}
+                  <Tick radio label={`${member.less.label} ${wordsOf(member.less.choices, chosen?.minutes ?? member.less.start)} ${member.less.tail}`} checked={chosen?.choice === "less"} onChange={() => pick(member.membershipId, { choice: "less" })} />
+                  {chosen?.choice === "less" ? member.less.choices.map((one) => <Tick radio key={one.value} label={`     ${one.words}`} checked={chosen.minutes === one.value} onChange={() => pick(member.membershipId, { minutes: one.value })} />) : null}
                 </>
               ) : null}
-              <Tick label={member.pause} checked={chosen?.choice === "pause"} onChange={() => pick(member.membershipId, { choice: "pause" })} />
+              <Tick radio label={member.pause} checked={chosen?.choice === "pause"} onChange={() => pick(member.membershipId, { choice: "pause" })} />
             </Card>
           );
         })}
@@ -432,8 +443,9 @@ export default function HostCalendarScreen() {
             • {line}
           </Words>
         ))}
-        <Button label={shown.save} busy={busy === "cut"} disabled={off_} onPress={() => void saveSet(cut.set, cutBody(shown, picks))} />
-        <Button label={shown.cancel} kind="plain" disabled={Boolean(busy)} onPress={() => setCut(null)} />
+        {shown.message ? <Field label={shown.message.label} value={cut.note} multiline maxLength={shown.message.most} editable={!busy} onChangeText={(note: string) => setCut({ ...cut, note })} /> : null}
+        <Button label={shown.save} busy={busy === "cut"} disabled={off_} onPress={() => void (dates ? saveSet(cut.set, cut.earlier, datesBody(shown, picks, cut.note)) : saveSet(cut.set, cutBody(shown, picks)))} />
+        {dates ? null : back}
       </Page>
     );
   }
@@ -503,6 +515,8 @@ export default function HostCalendarScreen() {
           onHold={setHolding}
           taken={page.kept.week?.taken}
           land={landing}
+          startAt={daysShown}
+          onShown={setDaysShown}
           ahead={ahead}
           onLand={(down) => {
             setLanding(false);

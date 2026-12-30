@@ -80,6 +80,8 @@ export async function closeMonth(monthId: string, now: Date = new Date()): Promi
       return null;
     }
     const renewal = await writeDownMonth(tx, membership, { originKey: `renewal:${monthId}`, ...next, tryNow: true }, now);
+    // (A choice of the host that this member gives way first, plans/191 rule 2, stays until the bank accepts the
+    // month: a card that fails first must not give the member their place back. charge.ts drops it.)
     return renewal.id;
   });
   if (renewalId) await tryHold(renewalId, now).catch((error) => console.error(`[membership] the first try for renewal month ${renewalId} did not finish; the helper will retry`, error));

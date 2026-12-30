@@ -5,6 +5,7 @@ import { dayOf } from "../../../../src/lib/home/rules";
 import type { AppHostingDone } from "../../../../src/lib/app-door/types";
 import { AvailableForYou } from "@/home/available-for-you";
 import { AutoRefundRows } from "@/home/auto-refund-rows";
+import { RoomBackRows } from "@/home/room-back-rows";
 import { RefundRows } from "@/home/refund-rows";
 import { SetAside } from "@/home/set-aside";
 import { WaitingRow } from "@/home/waiting-row";
@@ -184,6 +185,8 @@ export default function HomePlace() {
       <AvailableForYou hosts={home.nowForYou} onChanged={reload} refused={refused} />
       {/* "Jordan Lee set aside Dec 29, 4:00 PM just for you": a time a host keeps for him (the founder, 24 December 2026). An older server sends none. */}
       <SetAside rows={setAside} />
+      {/* "Maya Chen has room for your membership again": a membership paused for no room that he can resume now (plans/191, rule 3). An older server sends none. */}
+      <RoomBackRows rows={home.roomBack} onChanged={() => void reload()} />
       {/* "Check in with Sam": her own reminders whose day has come (plans/158-check-in.md, part 2). An older server sends none. */}
       <CheckInRows reminders={home.reminders} rows={home.checkIns} onChanged={() => void reload()} refused={refused} />
       {/* Someone with no call coming and nothing else on the page gets the website's line, unless they are new: the server then sends none. Search is its own place in the bar below. */}

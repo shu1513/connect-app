@@ -307,6 +307,28 @@ export async function join(input: { customerId: string; inviteId: string; reques
  * membership as it is now (`offerVersion` is the version the page showed, so nobody agrees to
  * terms they did not see), a new agreement, and room for one more member now.
  */
+/**
+ * Could this paused membership be resumed this minute (plans/191, rule 3)? Everything "Resume" checks that does not
+ * depend on what the person's page showed: both accounts and her membership are open, the person may make a new
+ * agreement to pay, a pause with an account is settled, and a month that starts now has room for the time they come
+ * back with, by the hours that really stand on her calendar. The locks are taken in the order "Resume" takes them
+ * (the caller holds her calendar's lock when it goes on to write). The membership, locked; null when it cannot be resumed.
+ */
+export async function couldResume(tx: Tx, of: { id: string; hostId: string; customerId: string }, now: Date): Promise<Membership | null> {
+  try {
+    const offer = await mustBeOpen(tx, of.hostId, of.customerId, { begins: true });
+    await mustBeFreeToAgree(tx, of.customerId);
+    const membership = await lockMembership(tx, of.id);
+    if (membership.status !== "paused" || membership.customerId !== of.customerId || membership.hostId !== of.hostId) return null;
+    if (membership.pausedReason === ACCOUNT_PAUSE && !membership.cleanupDoneAt) return null;
+    const terms = resumeTerms(membership, offer, (await agreedMoney(tx, membership)) === offer.currency);
+    return (await roomLeftForMonth(tx, of.hostId, now, now, of.id)) >= terms.includedMinutes ? membership : null;
+  } catch (error) {
+    if (error instanceof MembershipError) return null;
+    throw error;
+  }
+}
+
 export async function resume(input: {
   customerId: string;
   membershipId: string;

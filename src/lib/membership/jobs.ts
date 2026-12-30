@@ -17,6 +17,7 @@ import { runDisputeLooks, runEndings } from "./ending";
 import { runFourteenDayRequests } from "./fourteen-days";
 import { runInvitations } from "./join";
 import { runPayBacks } from "./payback";
+import { tellRoomBack } from "./room-back";
 
 const months = schema.membershipMonths;
 const BATCH = 50;
@@ -146,6 +147,10 @@ export async function runMembershipJobs(now: Date = new Date()): Promise<void> {
 
   // A member's booking that was waiting for its month's payment and was never finished ends by itself.
   await runPayingBookings(now).catch((error) => log("could not end the member bookings that were not finished; will retry", error));
+
+  // A member paused because her hours had no room is told, once, when there is room again (plans/191, rule 3).
+  // After the closings above: a renewal that takes the room comes first.
+  await tellRoomBack(now, log).catch((error) => log("could not look for members who can be told that there is room again; will retry", error));
 
   // Last, and on its own: invitations whose 24 hours are over end by themselves, and their places are free
   // again. Nothing about money waits for this, and a failure here is only logged (every step that uses an

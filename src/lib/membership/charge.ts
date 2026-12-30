@@ -508,6 +508,11 @@ export async function recordIntent(seen: MembershipMonth, intent: Stripe.Payment
         .set({ status: "active", since: membership.since ?? authorisedAt, ...(membership.status === "joining" ? { pausedAt: null, pausedReason: null } : {}), updatedAt: now })
         .where(eq(schema.memberships.id, membership.id))
         .returning();
+      // The host had chosen this member to give way first for a month that starts about now (plans/191, rule 2), and
+      // her hours held them after all: the choice and what she wrote with it are used up. (A choice for a later month stays.)
+      if (membership.giveWayFrom && membership.giveWayFrom <= now) {
+        await tx.update(schema.memberships).set({ giveWayFrom: null, giveWayNote: null }).where(eq(schema.memberships.id, membership.id));
+      }
       await queueReceiptEmail(tx, active, held, timing.offeredUntil);
       // The host is told when someone joins or comes back (the member has the receipt).
       if (membership.status === "joining") await queueJoinedEmail(tx, active, held, Boolean(membership.since));

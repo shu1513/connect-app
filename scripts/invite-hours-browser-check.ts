@@ -220,7 +220,9 @@ async function main() {
         await pause(250);
         if (await inPage<boolean>(`location.pathname === ${JSON.stringify(path.split("?")[0])} && document.querySelector(${JSON.stringify(drawn)}) !== null`)) return;
       }
-      throw new Error(`${path} was never drawn in the browser.`);
+      // (What the page showed instead helps to see why: a sign-in page, an error, or the page without what was waited for.)
+      const instead = await inPage<string>(`location.pathname + " | " + (document.body?.innerText ?? "").replace(/\\s+/g, " ").slice(0, 300)`).catch(() => "");
+      throw new Error(`${path} was never drawn in the browser. It showed: ${instead}`);
     };
     const until = async (expression: string) => {
       for (let i = 0; i < 80; i++) {

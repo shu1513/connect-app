@@ -76,6 +76,9 @@ export const MEMBERSHIP_EMAIL = {
 
   // ---- The member can resume: after the pause of an account, and when the host takes calls again.
   canResumeSubject: "You can resume your membership with {host}",
+  // Paused because her hours had no room, and there is room again (plans/191, rule 3). The subject is the home row's sentence.
+  roomBackSubject: "{host} has room for your membership again",
+  roomBack: "Your membership with {host} was paused because the host's hours had no room for it. There is room again.",
   canResumeAccount: "Your membership with {host} was paused because one of the two accounts was paused. That pause is over.",
   takesCallsAgain: "{host} is taking calls on {app} again.",
 

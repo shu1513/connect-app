@@ -2841,6 +2841,99 @@ async function main() {
     for (const m of [atStep, late]) await audit("after a hold that the dates taken off stopped", m);
   });
 
+  // ========================================================================
+  journey("Her choice of who is paused, and \"there is room again\" (plans/191, rules 2 and 3)", async () => {
+    const { Temporal } = await import("@js-temporal/polyfill");
+    const Cal = await import("../src/lib/booking/calendar");
+    const RoomBack = await import("../src/lib/membership/room-back");
+    const dayIn = (moment: Date) => Temporal.Instant.fromEpochMilliseconds(moment.getTime()).toZonedDateTimeISO("America/New_York").toPlainDate();
+    const mailsTo = async (person: Person, subject: string) => (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, person.email), like(schema.emailOutbox.subject, `%${subject}%`)))).map((mail) => mail.body);
+
+    // Maya is open every Monday for an hour: 4 hours in four weeks. Two members with 2 hours each; `older` joined first.
+    const host = await newHost({ weeklyMinutes: 60 });
+    const older = await running(host);
+    const newer = await running(host);
+    const endOlder = (await M(older.monthId)).endsAt!;
+    const endNewer = (await M(newer.monthId)).endsAt!;
+    // She takes Mondays off on her calendar until three are left in the coming month: 3 hours, not 4. Through the real Save.
+    const first = dayIn(endOlder);
+    const last = dayIn(monthEnd(endNewer));
+    const mondays: string[] = [];
+    for (let day = first; Temporal.PlainDate.compare(day, last) <= 0; day = day.add({ days: 1 })) if (day.dayOfWeek === 1) mondays.push(day.toString());
+    const inside = mondays.filter((day) => day !== first.toString() && Temporal.PlainDate.compare(Temporal.PlainDate.from(day), dayIn(monthEnd(endOlder))) < 0);
+    const set = { remove: [], add: [], dates: mondays.filter((day) => !inside.slice(0, 3).includes(day)).map((day) => ({ day, hours: [] })) };
+    const asked = await Cal.saveHours(host.id, set, undefined, new Date(), { knows: true });
+    check("taking those dates off is not saved: she is shown the step, which names the newer member and the hour that is missing", "askDates" in asked && asked.askDates.pauses.length === 1 && asked.askDates.pauses[0].membershipId === newer.membershipId && asked.askDates.pauses[0].missing === 60 && (await db.select().from(schema.dayHours).where(eq(schema.dayHours.hostId, host.id))).length === 0, JSON.stringify(asked).slice(0, 300));
+    if (!("askDates" in asked)) return;
+    // She keeps the newer member and chooses the older one, with a message.
+    const chosen = await Cal.saveHours(host.id, set, undefined, new Date(), { knows: true, choices: { mark: asked.askDates.mark, members: [{ membershipId: older.membershipId, choice: "pause" }, { membershipId: newer.membershipId, choice: "keep" }], note: "Back in February." } });
+    check("with her choice the dates are saved; nobody is paused yet, and nobody is written to", "saved" in chosen && (await MS(older.membershipId)).status === "active" && (await MS(older.membershipId)).giveWayFrom !== null && (await mailsTo(older.member, "is paused")).length === 0);
+
+    // The renewals follow her choice, and rule 1 decides: the older member is paused, the newer one renewed.
+    await closeMonth(older.monthId, endOlder);
+    const paused = await MS(older.membershipId);
+    const pauseMail = await mailsTo(older.member, "is paused");
+    check("at the renewal the member she chose is paused for no room, and no month is charged", paused.status === "paused" && paused.pausedReason === "no_room" && (await monthsOf(older.membershipId)).length === 1, `${paused.status} ${paused.pausedReason}`);
+    check("the pause email carries what she wrote", pauseMail.length === 1 && pauseMail[0].includes("wrote: “Back in February.”"), pauseMail[0]?.slice(0, 400));
+    check("her choice is used up, and her message stays with the pause", paused.giveWayFrom === null && paused.giveWayNote === "Back in February.");
+    await closeMonth(newer.monthId, endNewer);
+    const keptMonths = await monthsOf(newer.membershipId);
+    check("the member she kept is renewed", (await MS(newer.membershipId)).status === "active" && keptMonths.length === 2 && keptMonths[1].status === "held", `${keptMonths[1]?.status} ${keptMonths[1]?.endedHow}`);
+
+    // Rule 3. No room yet: no row, no email.
+    check("while there is no room, his home has no row and the helper writes nothing", (await RoomBack.roomBackRowsOf(older.member.id, endNewer)).length === 0 && (await RoomBack.tellRoomBack(endNewer), (await mailsTo(older.member, "has room for your membership again")).length === 0) && (await MS(older.membershipId)).roomBackToldAt === null);
+    // She adds an hour on a Tuesday of that month: there is room again.
+    const tuesday = Temporal.PlainDate.from(inside[0]).add({ days: 1 }).toString();
+    const added = await Cal.saveHours(host.id, { remove: [], add: [], dates: [{ day: tuesday, hours: [{ startMinute: 540, endMinute: 600, membersOnly: false }] }] }, undefined, new Date(), { knows: true });
+    check("an hour added on another date is saved without a step", "saved" in added);
+    const rows = await RoomBack.roomBackRowsOf(older.member.id, endNewer);
+    check("now his home has the row, with her name", rows.length === 1 && rows[0].membershipId === older.membershipId && rows[0].name.startsWith("Host "), JSON.stringify(rows));
+    await RoomBack.tellRoomBack(endNewer);
+    await RoomBack.tellRoomBack(endNewer);
+    const told = await mailsTo(older.member, "has room for your membership again");
+    check("and the helper writes him one email, once, however often it runs", told.length === 1 && told[0].includes("There is room again.") && (await MS(older.membershipId)).roomBackToldAt !== null, `${told.length}`);
+    check("the member who was never paused gets no row and no email", (await RoomBack.roomBackRowsOf(newer.member.id, endNewer)).length === 0 && (await mailsTo(newer.member, "has room for your membership again")).length === 0);
+    // "×": only his own.
+    check("someone else cannot put his row away", !(await RoomBack.putRoomBackAway(newer.member.id, older.membershipId, new Date())) && (await RoomBack.roomBackRowsOf(older.member.id, endNewer)).length === 1);
+    check('"×" puts the row away', (await RoomBack.putRoomBackAway(older.member.id, older.membershipId, new Date())) && (await RoomBack.roomBackRowsOf(older.member.id, endNewer)).length === 0);
+    // "Resume" goes through. Not finished at the card step, it falls back to the pause as it was: told once, row closed, her message still there.
+    const again = await J.resume({ customerId: older.member.id, membershipId: older.membershipId, requestId: randomUUID(), agreed: true, wordingVersion: WORDING, offerVersion: (await offerOf(host)).version, now: endNewer });
+    check('"Resume" goes through', (await MS(older.membershipId)).status === "joining");
+    await C.abandonMonth(again.monthId, "card_step", new Date());
+    const fellBack = await MS(older.membershipId);
+    await RoomBack.tellRoomBack(endNewer);
+    check("a Resume that was not finished goes back to the pause as it was: no second email, the row stays closed, her message stays", fellBack.status === "paused" && fellBack.pausedReason === "no_room" && fellBack.roomBackToldAt !== null && fellBack.roomBackClosedAt !== null && fellBack.giveWayNote === "Back in February." && (await mailsTo(older.member, "has room for your membership again")).length === 1, JSON.stringify({ status: fellBack.status, why: fellBack.pausedReason }));
+    for (const m of [older, newer]) await audit("after her choice of who is paused", m);
+
+    // Her choice is used up only when the bank accepts a month. A second Maya chooses her older member the same way,
+    // and then adds the missing hour before any month ends: both renew, and the choice and her message are gone.
+    {
+      const host2 = await newHost({ weeklyMinutes: 60 });
+      const older2 = await running(host2);
+      const newer2 = await running(host2);
+      const end2 = (await M(older2.monthId)).endsAt!;
+      const endNewer2 = (await M(newer2.monthId)).endsAt!;
+      const first2 = dayIn(end2);
+      const last2 = dayIn(monthEnd(endNewer2));
+      const mondays2: string[] = [];
+      for (let day = first2; Temporal.PlainDate.compare(day, last2) <= 0; day = day.add({ days: 1 })) if (day.dayOfWeek === 1) mondays2.push(day.toString());
+      const inside2 = mondays2.filter((day) => day !== first2.toString() && Temporal.PlainDate.compare(Temporal.PlainDate.from(day), dayIn(monthEnd(end2))) < 0);
+      const set2 = { remove: [], add: [], dates: mondays2.filter((day) => !inside2.slice(0, 3).includes(day)).map((day) => ({ day, hours: [] })) };
+      const asked2 = await Cal.saveHours(host2.id, set2, undefined, new Date(), { knows: true });
+      if (!("askDates" in asked2)) throw new Error("the second host was not shown the step");
+      await Cal.saveHours(host2.id, set2, undefined, new Date(), { knows: true, choices: { mark: asked2.askDates.mark, members: [{ membershipId: older2.membershipId, choice: "pause" }, { membershipId: newer2.membershipId, choice: "keep" }], note: "Back in February." } });
+      const tuesday2 = Temporal.PlainDate.from(inside2[0]).add({ days: 1 }).toString();
+      await Cal.saveHours(host2.id, { remove: [], add: [], dates: [{ day: tuesday2, hours: [{ startMinute: 540, endMinute: 600, membersOnly: false }] }] }, undefined, new Date(), { knows: true });
+      check("(her choice still stands while no month has ended)", (await MS(older2.membershipId)).giveWayFrom !== null);
+      await closeMonth(older2.monthId, end2);
+      await closeMonth(newer2.monthId, endNewer2);
+      const after2 = await MS(older2.membershipId);
+      const months2 = await monthsOf(older2.membershipId);
+      check("hours added before the month ends: the member she chose is renewed, and her choice and her message are used up when the bank accepts the month", after2.status === "active" && months2.length === 2 && months2[1].status === "held" && after2.giveWayFrom === null && after2.giveWayNote === null && (await MS(newer2.membershipId)).status === "active", `${after2.status} ${months2[1]?.status} ${after2.giveWayFrom}`);
+      for (const m of [older2, newer2]) await audit("after a choice that her added hours made needless", m);
+    }
+  });
+
   if (process.argv.includes("--payouts")) {
     journey("Collecting: expired member time reaches the host only through \"Collect earnings\", from the month's own charge", async () => {
       const { collectEarnings, unsentEarnings } = await import("../src/lib/payments/collect");

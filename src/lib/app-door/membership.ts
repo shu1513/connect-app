@@ -47,6 +47,7 @@ import { words } from "@/words/areas";
 import { shownName } from "./host-membership";
 import { mayInApp, type MembershipStep } from "./rules";
 import type { AppInvitationPop, AppMemberBook, AppMembership, AppMembershipAgree, AppMembershipList, AppMemberships, AppPart, AppSure } from "./types";
+import { hostWroteSaid } from "@/lib/home/host-requests-words";
 
 /** How often the app asks again while a membership is between two states and moves on by itself. */
 const MOVING_REFRESH_SECONDS = 20;
@@ -320,6 +321,8 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
 
   if (membership.status === "paused") {
     lines.push({ words: said.paused(membership.pausedReason, hostName, Boolean(host?.canBook)) });
+    // What she wrote for a member she chose to give way when her hours were short (plans/191, rule 2).
+    if (membership.pausedReason === "no_room" && membership.giveWayNote) lines.push({ words: [hostWroteSaid(words(language, "host-requests"), hostName, membership.giveWayNote, language)] });
     // What resuming is, and the way to it, only where the apps may resume: nothing says where else to.
     if (may("resume")) {
       lines.push({ words: [said.pausedResuming(membership.pausedReason, hostName, page.otherMoney)], soft: true });

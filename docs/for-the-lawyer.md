@@ -9289,3 +9289,27 @@ paid back, as before). Paying the unused part back in that case is a money rule 
    founder decides the pay-back?**
 2. A member is paused, not ended, when the hours do not fit, and is told by email. **Is the existing sentence
    enough, or must the member be told which dates were taken off?**
+
+## 144. A host is warned before her dates pause a member, chooses whom, and may write to them; a paused member is told when there is room again (new, 29 December 2026; plan 191, parts 2 and 3; website and phone apps)
+
+What is new on the host's side: when she takes dates off on her calendar and a member's coming month would then
+not fit, nothing is saved at first. She reads: "If you cut these hours, you would not have enough hours to keep
+all your members. Add 2 more hours between January 10 and February 9 to keep Sam's membership." She can go back
+and add hours, or choose for each member "Keep" or "Pause on January 10", and write one message of up to 300
+letters. Nobody is written to at that moment. When the member's month ends and the hours are still short, the
+member is paused (point 143), and the pause email and the member's own membership page carry her words:
+'Maya Chen wrote: "…"'.
+
+What is new on the member's side: a member paused because the host's hours had no room gets, when there is room
+again, one row on the home page ("Maya Chen has room for your membership again", with "Resume" and an "×") and
+one email with the same sentence. One email for each pause. Nothing resumes by itself: the member presses
+"Resume membership" on the membership's page, with the price and the agreement shown there as before.
+
+1. The host's message is her own free text, sent to a member in an email from us and shown on his page. Like the
+   other short notes a host writes with an answer to a request, it does not pass the word filter that messages in
+   the app's own messaging pass. **Is that acceptable, or must it be checked like a message?**
+2. The "there is room again" email is sent without the member having asked for it. We treat it as a notice about
+   the member's own paid membership (like "your membership is paused"), not as advertising. **Is that right for
+   the United States and for the other countries we open in, or does it need an unsubscribe line?**
+3. The host chooses which member is paused. The longest-standing member is kept unless she chooses otherwise.
+   **Does the membership wording need to say that the host may choose who is paused when her hours are short?**

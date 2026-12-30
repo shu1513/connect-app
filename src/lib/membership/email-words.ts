@@ -187,10 +187,12 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
      * `anew` (plans/182, part 11): what the member agreed to is in another money than her membership of today. Then
      * they come back only as someone who joins, and the last sentence is the one that says so, whatever paused them.
      */
-    pausedMember: (member: Receiver, given: { host: string; reason: string; page: string; anew?: boolean }): Written => {
+    pausedMember: (member: Receiver, given: { host: string; reason: string; page: string; anew?: boolean; /** What the host wrote for the member with a pause for "no room" (plans/191, rule 2), as its finished sentence: 'Maya wrote: "…"'. */ wrote?: string | null }): Written => {
       const { host, reason } = given;
       const why = Object.hasOwn(W.pausedMember, reason) ? (reason as keyof MembershipEmailWords["pausedMember"]) : "other";
-      const because = put(W.pausedMember[why], MEMBERSHIP_EMAIL.pausedMember[why], () => ({ host }));
+      const why_ = put(W.pausedMember[why], MEMBERSHIP_EMAIL.pausedMember[why], () => ({ host }));
+      // Her own words follow the reason, in a paragraph of their own.
+      const because = reason === "no_room" && given.wrote ? `${why_}\n\n${given.wrote}` : why_;
       const subject = word("pausedSubject", () => ({ host }));
       // Paused with an account (plans/53): the paid month is settled as after an ending, and resuming waits for the account.
       // (For a member whose price is in another money than her membership of today, both of these end in the one
@@ -234,6 +236,15 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
         term(given.anew ? "canResumeHowAnew" : "canResumeHow", () => ({ host: given.host })),
         yourMembership(given.page),
       ),
+    }),
+
+    /**
+     * Paused for "no room", and her hours hold this membership again (plans/191, rule 3). `anew` as in `canResume`.
+     * A member paused for no room comes back at the price they had, as the pause email said.
+     */
+    roomBack: (member: Receiver, given: { host: string; page: string; anew?: boolean }): Written => ({
+      subject: word("roomBackSubject", () => ({ host: given.host })),
+      text: text(member, word("roomBack", () => ({ host: given.host })), term(given.anew ? "canResumeHowAnew" : "canResumeHow", () => ({ host: given.host })), yourMembership(given.page)),
     }),
 
     // ---- Ended for good.

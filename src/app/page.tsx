@@ -77,6 +77,7 @@ import { openConversationAction } from "./conversations/actions";
 import { autoRefundRowLead, refundRowAnswerBy, refundRowCall, refundRowLead } from "@/lib/home/refund-row";
 import { AutoRefundShown } from "@/components/auto-refund-watch";
 import { autoRefundAwayAction } from "./auto-refund/actions";
+import { roomBackAwayAction } from "./room-back/actions";
 import { ENGLISH } from "@/lib/home/languages";
 import { Marked } from "@/components/marked";
 import { Sentence } from "@/components/sentence";
@@ -247,7 +248,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const carried = readNotice("/", query);
   const notice = carried === null ? null : again(carried);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTime, waitingCount, checkIns, reminders, hasReminders, lately, followUps, refundRows, autoRefundRows, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, rowPhotos, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true, followers: false, language });
+  const { drawn, day, cut, earnedAllTime, waitingCount, checkIns, reminders, hasReminders, lately, followUps, refundRows, autoRefundRows, roomBackRows, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, rowPhotos, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true, followers: false, language });
   // "Follow up" is one box (the founder, 23 December 2026): the people a day after a first call, then the ones of
   // "Haven't seen lately", each with their own line. Nobody stands in it twice.
   // A host's half of this page in her language (plans/171, part 3, piece 3r): the area "home-host", and her reminders' words (the area "reminders").
@@ -500,6 +501,32 @@ export default async function HomePage(props: PageProps<"/">) {
             <path d="M6 3l5 5-5 5" />
           </svg>
         </Link>
+      ))}
+
+      {/* "Maya Chen has room for your membership again" (plans/191-members-when-dates-are-taken-off.md, rule 3; the
+          founder, 29 December 2026): a membership paused because her hours had no room can be resumed this minute.
+          Under the time a host set aside: both are a host's offer to him. Pressed whole, or at "Resume", it opens the
+          membership's page, where he resumes; the small "×" puts it away. */}
+      {roomBackRows.map((row, at) => (
+        <div
+          key={row.membershipId}
+          className={`${at === 0 ? "mt-6" : "mt-2"} relative flex min-h-12 items-center gap-2 rounded-2xl border border-[#e7e5e4] bg-white py-1 ps-4 pe-3 text-sm text-[#1c1917] hover:bg-[#fafaf9]`}
+          data-room-back={row.membershipId}
+        >
+          {/* The link is the whole row (its "after" covers it); the "×" lies over it. */}
+          <Link href={`/memberships/${row.membershipId}`} className="min-w-0 flex-1 py-1 [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-2xl">
+            <Sentence parts={sentenceParts(said.roomBack, { name: row.name }, {}, language)} />
+          </Link>
+          <form action={roomBackAwayAction} className="relative z-10 shrink-0">
+            <input type="hidden" name="membershipId" value={row.membershipId} />
+            <button type="submit" aria-label={said.roomBackAway} className="flex size-11 items-center justify-center text-lg leading-none text-[#a8a29e] hover:text-[#57534e]" data-room-back-away>
+              ×
+            </button>
+          </form>
+          <span className="shrink-0 rounded-full bg-[#1c1917] px-4 py-2 text-sm font-semibold text-white" aria-hidden="true" data-room-back-resume>
+            {said.roomBackResume}
+          </span>
+        </div>
       ))}
 
       {checkIns.length > 0 && (
