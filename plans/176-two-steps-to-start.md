@@ -284,7 +284,29 @@ database and a second page that sends itself. The plan ties the passing on to th
 no page in between. What a stranger's link could do at most is nothing; what her own old link could do is open
 her own payout form again.
 
+## On her Home page too (29 December 2026)
+
+The founder asked where a host who pressed "Do this later" finds step 3 again. It stood at the top of her Hosting
+page and on each request, and nowhere on her Home page while nobody had asked. Now her Home page has the same green
+button, by the same name ("Verify who I am and set up payouts", or the one of the two that is left), with the same
+small line, over her page's address:
+
+- for a host whose page is showing and whose account is not paused, while the button has something to start
+  (`acceptNeedsOf`; nothing while an ID check is under way or has no tries left: her Hosting page says that);
+- not while a request waits on her Home page: its row carries the button where "Accept" would be, and the button
+  stands on a page once;
+- a press does what the Hosting page's button does, and a refused press and the way back from the check lead to
+  her Hosting page (`from="host"`), which says how things stand.
+
+Under it stands her page's address, written out, with "Share my link" beside it (it was under her numbers,
+plans/161, part 5). "Your page" left the row of links over it: the address is the way to her page.
+
 ## What is not built, and why (kept up to date)
+
+- **The Home page's button and the address row in the phone apps** (29 December 2026). The apps' Home still has
+  "Share my link" under her numbers and no button for step 3; their Hosting screen and their requests have the
+  button. Next, as its own change: the apps' Home needs the button's state from the server.
+- **A line on her Home page while an ID check is under way.** Her Hosting page says it; Home stays short.
 
 - **One form at Stripe for both.** Stripe's ID check and Stripe's payout set-up are two services; Stripe offers
   no way to make them one form.

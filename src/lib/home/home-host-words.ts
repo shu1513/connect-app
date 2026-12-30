@@ -22,7 +22,6 @@ export const HOME_HOST_WORDS = {
   /** The links beside "Hosting" on the website's home page. */
   earnings: "Earnings",
   settings: "Hosting settings",
-  page: "Your page",
   /** The heading of the requests that wait for her answer. It says what they are, and never what to do with them. */
   requests: "Requests for me",
   /** Under the first few times, when a host has more: the way to all of them. It is only there for several. */

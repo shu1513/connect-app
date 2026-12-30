@@ -10,7 +10,9 @@ import { markedEnglish } from "./translated";
  */
 describe('the area "home-host"', () => {
   it("English is what the page said before, to the letter", () => {
-    expect([HOME_HOST_WORDS.earnings, HOME_HOST_WORDS.settings, HOME_HOST_WORDS.page]).toEqual(["Earnings", "Hosting settings", "Your page"]);
+    expect([HOME_HOST_WORDS.earnings, HOME_HOST_WORDS.settings]).toEqual(["Earnings", "Hosting settings"]);
+    // "Your page" left the row on 29 December 2026: her address is written out under it.
+    expect("page" in HOME_HOST_WORDS).toBe(false);
     expect(HOME_HOST_WORDS.requests).toBe("Requests for me");
     expect(seeAllRequestsSaid(HOME_HOST_WORDS, 12, "en")).toBe("See all 12 requests");
     expect([HOME_HOST_WORDS.followUp, HOME_HOST_WORDS.lately, HOME_HOST_WORDS.message]).toEqual(["Follow up", "Haven't seen lately", "Message"]);

@@ -144,12 +144,29 @@ describe("one press of \"More…\", which was the whole button before the menu",
 describe("where the button stands", () => {
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-  it("on the home page (in the part with her numbers, plans/161, part 5) and the hosting settings page, with no line about bios under it, and \"Copy your link\" is gone", () => {
-    // The home page has the button once, in that part and nowhere else: not at its top, and not in an empty calendar week.
-    expect(read("../app/page.tsx")).toContain("<HomeNumbers ");
-    expect(read("../app/page.tsx")).not.toContain("<ShareLink");
+  it("the home page offers what she still needs to accept a call, over her address: once, and not for a paused account", () => {
+    const home = read("../app/page.tsx");
+    // Not while a request waits on the page: its row carries the same button where "Accept" would be.
+    expect(home).toContain("const acceptNeeds = ownPageOpen && !user.paused && toList.length === 0 ? await acceptNeedsOf(user.id) : null;");
+    // By the name it has at the top of her Hosting page, to which a refused press and the way back from the check lead.
+    expect(home).toContain('<AcceptSetup needs={acceptNeeds} from="host" label={acceptNeeds.button === "both" ? words(language, "hosting").three.accept : undefined} />');
+    expect(home.split("<AcceptSetup").length - 1).toBe(1);
+    expect(home.indexOf("data-home-accept=")).toBeLessThan(home.indexOf("data-home-share>"));
+  });
+
+  it("at the top of the home page (beside her address, since 29 December 2026) and of the hosting settings page, with no line about bios under it, and \"Copy your link\" is gone", () => {
+    // The home page has the button once: beside her address, before the search box and everything else, and no longer in the part with her numbers or in an empty calendar week.
+    const home = read("../app/page.tsx");
+    expect(home.split("<ShareLink").length - 1).toBe(1);
+    expect(home).toContain("data-home-share>");
+    expect(home.indexOf("data-home-share>")).toBeLessThan(home.indexOf("<SearchBox", home.indexOf("data-home-main")));
+    expect(home.indexOf("data-home-share>")).toBeLessThan(home.indexOf("data-requests-to-answer"));
+    expect(home).toContain('{hostPageAddress(ownProfile.handle).replace(/^https?:\\/\\//, "")}');
+    // Her address is the way to her page: the row over it no longer says "Your page".
+    expect(home).not.toContain("hostSaid.page");
+    expect(read("../components/home-numbers.tsx")).not.toContain("ShareLink");
     expect(read("../components/calls-calendar.tsx")).not.toContain("<ShareLink");
-    for (const page of ["../components/home-numbers.tsx", "../app/host/page.tsx"]) {
+    for (const page of ["../app/page.tsx", "../app/host/page.tsx"]) {
       const code = read(page);
       expect(code).toContain("<ShareLink address={hostPageAddress(");
       // The founder took the grey line about bios away (7 December 2026): the menu's own lines say where to paste.
@@ -291,7 +308,7 @@ describe('the button and its menu in a reader\'s language (the area "share-link"
     // (Until piece 3b the copy-only button fell back on English when a page handed it no word for "Copied".)
     expect(code).not.toContain('copied = "Copied"');
     expect(code).toContain("copied: string }");
-    for (const page of ["../components/home-numbers.tsx", "../app/host/page.tsx", "../app/host/insights/page.tsx", "../app/start/page.tsx", "../app/h/[handle]/page.tsx"]) {
+    for (const page of ["../app/page.tsx", "../app/host/page.tsx", "../app/host/insights/page.tsx", "../app/start/page.tsx", "../app/h/[handle]/page.tsx"]) {
       expect(read(page)).toContain("said={await shareLinkSaid()} />");
     }
     expect(read("./share-link-said.ts")).toContain('shareSaid(words(language, "share-link"), words(language, "sign-in").copyLink, language)');

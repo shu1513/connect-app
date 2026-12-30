@@ -737,6 +737,13 @@ this piece works unchanged (its request numbers leave members' bookings out, as 
 
 ## What part 5 built, piece 2 (22 December 2026): her Home page, and the mark for a change of her price
 
+**Changed on 29 December 2026 (the founder):** "Share my link" is no longer in this part. He did not like it after
+the search box, and found the button alone in a box awkward. It stands at the top of her Home page now, beside her
+page's address written out, as on her Hosting page (`data-home-share` in `src/app/page.tsx`). The part with her
+numbers holds the graph and her best posts only, and is not drawn at all for a host who has neither
+(`src/components/home-numbers.tsx`). The phone apps still have the button under her numbers: see "What is not
+built" in `plans/176-two-steps-to-start.md`.
+
 On the website only. The apps' Home answer keeps every field it had.
 
 - **Her Home, in the founder's order.** At the top the line "Hosting" keeps its four ways (Available hours,

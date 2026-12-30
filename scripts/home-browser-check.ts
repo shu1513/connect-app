@@ -30,7 +30,7 @@
  *   - plans/76-empty-week-grid.md: days that hold nothing are a short grid (the day names, the hours 9 to 17, about
  *     320 pixels high, today's column shaded) with a box in the middle, "Nothing booked this week" and one button:
  *     "Find a host" for someone whose calls are all over, only the words for a host (her one "Share my link" is
- *     under her numbers, plans/161-post-results.md, part 5). The List view of such days
+ *     at the top of her home page, beside her address). The List view of such days
  *     still says "No calls in these days.", and the arrows still lead to the week of a call, with its full grid.
  *
  * It makes one person who is host and customer, and one who only had a call (two real sign-ups; the rest written straight to the database), needs
@@ -817,7 +817,7 @@ async function main() {
     const setAside = await db.update(schema.calls).set({ cancelledAt: new Date() }).where(and(or(eq(schema.calls.hostId, maria.id), eq(schema.calls.customerId, maria.id)), isNull(schema.calls.cancelledAt), gt(schema.calls.endsAt, new Date()))).returning({ id: schema.calls.id });
     await open(1280, `/?day=${dayOf(new Date(Date.now() + 100 * DAY), ZONE)}`);
     const hostBox = await textOf("[data-calendar-empty]");
-    // Her one "Share my link" is under her numbers since 22 December 2026 (plans/161-post-results.md, part 5): the box of an empty week has only its words.
+    // Her one "Share my link" is at the top of the page, beside her address, since 29 December 2026: the box of an empty week has only its words.
     check('a host, in a week far ahead that holds nothing: the short grid with no shaded column, and the box says only "Nothing booked this week": no "Share my link" in it and no "Find a host"', (await shortGrid(7)) && (await shaded()) === "" && hostBox === "Nothing booked this week" && (await count("[data-calendar-empty] [data-share-link]")) === 0 && (await count("[data-calendar-empty] a")) === 0, await seen());
     // A stand-in clipboard, and no share menu, as in scripts/share-link-check.ts: what the press hands over is written down.
     await inPage(`(() => { window.__copied = []; Object.defineProperty(navigator, "share", { configurable: true, value: undefined }); Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (text) => { window.__copied.push(text); return Promise.resolve(); } } }); return true; })()`);
@@ -826,21 +826,23 @@ async function main() {
       if (!(await until(async () => (await count('dialog[data-share-menu][open] [data-share-choice="copy"]')) === 1))) throw new Error('A press on "Share my link" did not open the menu.');
       await inPage(`document.querySelector('dialog[data-share-menu][open] [data-share-choice="copy"]').click()`);
     };
-    // "Share my link" is there from the first moment, and stays the same button when her numbers arrive around it: the page has it exactly once, in that part, under her calendar and before the hosts beside.
-    await until(async () => (await count('[data-home-numbers="true"] [data-share-link]')) === 1);
-    const placed = await inPage<{ buttons: number; inPart: number; top: number; order: boolean }>(`(() => {
-      const part = document.querySelector('[data-home-numbers="true"]');
+    // "Share my link" stands beside her address at the top of the page since 29 December 2026: the page has it exactly once, under the links at the top, over her calendar, and not in the part with her numbers.
+    await until(async () => (await count("[data-home-share] [data-share-link]")) === 1);
+    const placed = await inPage<{ buttons: number; inRow: number; inPart: number; top: number; address: string; order: boolean }>(`(() => {
+      const row = document.querySelector("[data-home-share]");
       const calendar = document.querySelector("[data-calendar]");
       const after = (a, b) => Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       return {
         buttons: document.querySelectorAll("[data-share-link]").length,
-        inPart: part.querySelectorAll("[data-share-link]").length,
+        inRow: row.querySelectorAll("[data-share-link]").length,
+        inPart: document.querySelectorAll("[data-home-numbers] [data-share-link]").length,
         top: document.querySelectorAll("[data-host-shortcuts] [data-share-link]").length,
-        order: after(calendar, part) && after(part, document.querySelector("[data-home-side]")) && calendar.closest("[data-home-main]") === part.closest("[data-home-main]"),
+        address: row.querySelector("[data-home-address]")?.textContent.trim() ?? "",
+        order: after(document.querySelector("[data-host-shortcuts]"), row) && after(row, calendar) && calendar.closest("[data-home-main]") === row.closest("[data-home-main]"),
       };
     })()`);
-    check('her home page has "Share my link" exactly once: in the part with her numbers, which stands under her calendar in the main column, and not at the top', placed.buttons === 1 && placed.inPart === 1 && placed.top === 0 && placed.order, JSON.stringify(placed));
-    await tap('[data-home-numbers="true"] [data-share-link]');
+    check('her home page has "Share my link" exactly once: beside her address, under the links at the top and over her calendar, and not in the part with her numbers', placed.buttons === 1 && placed.inRow === 1 && placed.inPart === 0 && placed.top === 0 && placed.order && new RegExp(`^[^/]+/@hb${RUN}maria$`).test(placed.address), JSON.stringify(placed));
+    await tap("[data-home-share] [data-share-link]");
     await copyLink();
     await until(async () => (await inPage<number>("window.__copied.length")) === 1);
     const copied = JSON.parse(await inPage<string>("JSON.stringify(window.__copied)")) as string[];
