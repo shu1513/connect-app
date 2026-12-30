@@ -758,7 +758,7 @@ Each piece owns its files. No two pieces touch the same file.
 | **5l Phone notifications, server** | `notifications/phone-words.ts`, `phone-notices.ts` (line 566 and `noticeFor`), `expo.ts` | 21 | helper, apps' door | one area; the account's language at sending |
 | **5m Phone notifications, apps** | `mobile/src/lib/phone-notice-rules.ts`, `mobile/src/lib/phone-notices.ts` | 8 | apps | channel names; whether Android renames a channel that exists is to be tried on the test phone |
 | **5n Calendar** | `calendar/ics.ts`, `way.ts`, `button.ts`, `google.ts`, `microsoft.ts`, `feed.ts`, `round.ts`, `call-page/calendar-file.ts` | 4 | website, helper | 5b hands it the language through `calendarFileFor`: agree the one new argument before both start |
-| **5o The share sentence** | `share-link.ts` | 1 | website, apps | the host sends it to others: in **her** language, a choice to write down |
+| **5o The share sentence** | `share-link.ts` | 1 | website, apps | the host sends it to others: in **her** language, a choice to write down. **Taken out on 29 December 2026** with the menu's line "Copy link with a sentence" (the founder; `plans/87-share-menu.md`): the area "share" no longer exists |
 
 **Then a join**: `src/words/areas.ts` if not done in 5a, `docs/for-the-lawyer.md` (one point per
 piece with "-terms" wording), the marks of section 11 taken out (the two "shown as written" marks

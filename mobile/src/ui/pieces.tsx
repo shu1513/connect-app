@@ -188,10 +188,10 @@ export function useKeepInSight(piece: RefObject<ComponentRef<typeof View> | null
  * A screen's title. It grows with the phone's text size to one and a half times, and no further: at an iPhone's
  * largest sizes a title broke inside its words ("Messa-ges"). Ordinary words grow all the way (plans/61-walk-findings.md).
  */
-export function Title({ children }: { children: ReactNode }) {
+export function Title({ children, centred = false }: { children: ReactNode; /** In the middle of the screen: only "My page is ready:", over her page's address. */ centred?: boolean }) {
   const colors = useColors();
   return (
-    <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
+    <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, centred && styles.centred, { color: colors.text }]}>
       {children}
     </Text>
   );
@@ -369,11 +369,11 @@ export function Tick({ label, checked, onChange, children, radio = false }: { la
 }
 
 /** Words that lead somewhere when touched: another screen, or a page of the website. */
-export function TextLink({ label, onPress, name, soft = false }: { label: string; onPress: () => void; /** What a screen reader says, where the words shown are too short to tell two links apart ("Change"). */ name?: string; /** Small and grey: a way past a screen that should not stand out ("Skip"). */ soft?: boolean }) {
+export function TextLink({ label, onPress, name, soft = false, address = false }: { label: string; onPress: () => void; /** What a screen reader says, where the words shown are too short to tell two links apart ("Change"). */ name?: string; /** Small and grey: a way past a screen that should not stand out ("Skip"). */ soft?: boolean; /** Her page's address on "My page is ready:": blue, in the middle of the screen. */ address?: boolean }) {
   const colors = useColors();
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={name ?? label} onPress={onPress} style={styles.link} hitSlop={4}>
-      <Text style={soft ? [styles.softLink, { color: colors.soft }] : [styles.words, styles.linkWords, { color: colors.accent }]}>{label}</Text>
+    <Pressable accessibilityRole="link" accessibilityLabel={name ?? label} onPress={onPress} style={[styles.link, address && styles.linkCentred]} hitSlop={4}>
+      <Text style={soft ? [styles.softLink, { color: colors.soft }] : [styles.words, styles.linkWords, address && styles.centred, { color: address ? colors.address : colors.accent }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -556,6 +556,7 @@ const styles = StyleSheet.create({
   tickNumberInput: { minWidth: 64, textAlign: "center", paddingHorizontal: 10 },
   tickNumberTail: { minHeight: shape.touch, justifyContent: "center" },
   link: { minHeight: shape.touch, justifyContent: "center", alignSelf: "flex-start" },
+  linkCentred: { alignSelf: "center" },
   back: { minHeight: shape.touch, justifyContent: "center", alignSelf: "flex-start", marginBottom: -8 },
   linkWords: { textDecorationLine: "underline", fontWeight: "600" },
   softLink: { fontSize: type.small, lineHeight: 22, textDecorationLine: "underline" },

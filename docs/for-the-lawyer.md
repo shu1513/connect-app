@@ -3381,7 +3381,9 @@ A host's "Share your link" button on the website now opens a small menu of Conne
 (`plans/87-share-menu.md`). Five of its lines carry the names of other companies' services:
 Instagram, TikTok, X (written "X (Twitter)"; added the same day at the founder's wish), Facebook
 and Linktree. The names are written as plain words. No logo of any
-of them is shown. The X line and the Facebook line each open that service's own page for writing
+of them is shown. (Since 22 December 2026 the menu names YouTube too, and since 29 December 2026 each line reads
+"Share on Instagram", "Share on TikTok", "Share on X", "Share on Linktree", "Share on YouTube" and "Share on
+Facebook": the founder's wording. Question 1 below is now also about the words "Share on" before each name.) The X line and the Facebook line each open that service's own page for writing
 a post, with the
 address of the host's Connect page handed to it in the link. The other three lines copy that
 address and open the service's website in a new tab, with nothing handed over; the new tab is

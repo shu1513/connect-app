@@ -27898,3 +27898,34 @@ and email". Website and phone apps.
   membership's screen with her message, and "×".
 - **For the lawyer:** point 144.
 
+## "My page is ready:" in the middle with a blue address; the share menu reads "Share on …" (29 December 2026)
+
+Two small changes the founder asked for while looking at the last screen of step 2, in one pull request.
+
+- **The link screen.** The heading is "My page is ready:" (his words, in place of "My page is ready to share"),
+  and it stands in the middle of the card with her address under it, also in the middle, in blue (#2563eb) with a
+  blue line under it. Website: `src/app/start/page.tsx` (`top(title, centred)`), the word in
+  `src/lib/home/hosting-frame-words.ts`. Apps: `mobile/src/app/hosting/live.tsx`, with `Title centred` and
+  `TextLink address` in `mobile/src/ui/pieces.tsx` and a new colour `address` in `mobile/src/ui/theme.ts`
+  (#2563eb, on a dark screen #60a5fa, because the darker blue cannot be read there).
+- **The share menu** (`src/lib/share-link.ts`, `src/components/copy-link.tsx`, `src/lib/home/share-link-words.ts`).
+  "Copy link with a sentence" is gone, with `SHARE_WORDS`, `shareSentence` and the word area "share". The lines
+  read "Share on Instagram", "Share on TikTok", "Share on X", "Share on Linktree", "Share on YouTube", "Share on
+  Facebook", in that order (his). "X (Twitter)" became "X": mine, told to him.
+- **Checked.** All unit tests of the website (353 files, 5,128 tests) and of the apps (49 suites, 740 tests); type
+  check and lint of both. In a real browser against a private database: `scripts/two-steps-check.ts` (now also
+  asks for the heading and the address in the middle and for the blue) and `scripts/share-link-check.ts`, both
+  with no failing line. Real pictures of the screen on a computer and at a phone's width, and of the open menu:
+  the whole menu fits under the button.
+- **Found while checking, and fixed:** `scripts/share-link-check.ts` still looked for her address as `/h/name`,
+  which it has not been since 28 December (`/@name`), so most of its lines failed before this change too. It now
+  looks for `/@name`.
+- **Astra's check (gpt-6.3-astra, medium), one point, taken:** `scripts/share-link-check.ts` still moved the list
+  to "Linktree" to prove that the last line can be reached in a low window; the last line is now Facebook. The
+  check takes the menu's own last line now. Run again after it: no failing line.
+- **CodeRabbit was at its limit** ("Review limit reached", pull request 775), so I read the whole change myself,
+  line by line. Nothing wrong in what it does; one comment line was rewrapped. Checked on the way: the apps'
+  page lets a heading stretch across the screen, so the heading really stands in the middle; the blue reads on
+  white and on the apps' dark card.
+- **Not tried:** the apps' screen on a phone or simulator (type check, lint and the apps' tests only).
+- **For the lawyer:** point 50 of `docs/for-the-lawyer.md` has a sentence about the words "Share on".

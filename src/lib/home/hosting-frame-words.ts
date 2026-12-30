@@ -97,7 +97,7 @@ export const HOSTING_FRAME_WORDS = {
      * there. Since 28 December 2026 it does not say "live" (the founder: "not a good way of saying it"), and the
      * address itself is the link to her page, in place of a button "Look at my page".
      */
-    live: "My page is ready to share",
+    live: "My page is ready:",
     /** Beside her photo on "Connect and verify my accounts", once she has an account (the founder, same day). */
     changePhoto: "Change photo",
     hours: "My available hours",

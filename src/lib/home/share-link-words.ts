@@ -5,10 +5,8 @@
  * The phone apps say the button's own words and hand her link to the phone's share sheet; the menu is the
  * website's.
  *
- * Not here: the menu's first line, "Copy link" (the sign-in page's word, ./sign-in-words.ts, `copyLink`); the names
- * of the six services, which no language changes; and the sentence that is copied WITH her link, which she posts
- * for her followers: it is an area of its own, "share" (`SHARE_WORDS`, src/lib/share-link.ts), which only the
- * website reads.
+ * Not here: the menu's first line, "Copy link" (the sign-in page's word, ./sign-in-words.ts, `copyLink`), and the
+ * names of the six services, which no language changes.
  *
  * Sentences only. The steps name other companies' own menus ("Edit profile", "Links", "Customization"): a
  * translation uses the word that company's own app shows in that language.
@@ -18,11 +16,10 @@
 export const SHARE_LINK_WORDS = {
   button: "Share my link",
   copied: "Link copied. Paste it in your bio.",
-  /** Her link, or the sentence with it, follows: written out to copy by hand. */
+  /** Her link follows: written out to copy by hand. */
   notCopied: "Could not copy. Your link:",
-  /** The menu's second line (plans/165, rule 21): it copies her link with the sentence, and that sentence stands under it as the line's small text. */
-  copySentence: "Copy link with a sentence",
-  copiedSentence: "Copied. Paste it under a video or in a post.",
+  /** A service's line in the menu (the founder, 29 December 2026, in place of the bare name). `{place}`: the service's own name ("Instagram", "X"). */
+  shareOn: "Share on {place}",
   /** On a phone or tablet: the phone's own share menu. */
   more: "More…",
   moreNote: "Messages and other apps",
