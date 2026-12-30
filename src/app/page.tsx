@@ -40,7 +40,7 @@ import { writeLineOnHome } from "@/lib/posts/text";
 import { homeFeedFor } from "@/lib/posts/views";
 import { readNotice } from "@/lib/notice";
 import { BECOME_PATH } from "@/lib/profiles/become-words";
-import { siteAddress } from "@/lib/profiles/host-page";
+import { hostPageAddress, siteAddress } from "@/lib/profiles/host-page";
 import { factsText, siteFacts } from "@/lib/profiles/found-words";
 import { firstLines } from "@/lib/projects/rules";
 import { switches } from "@/lib/safety/switches";
@@ -67,6 +67,10 @@ import { AboutPop } from "@/components/about-pop";
 import { ReminderBell } from "@/components/reminder-box";
 import { ReminderWords } from "@/components/reminder-words";
 import { aboutLines, callLineSaid, hideSaid, messageLineSaid, seeAllRequestsSaid } from "@/lib/home/home-host-words";
+import { AcceptSetup } from "@/components/accept-setup";
+import { ShareLink } from "@/components/copy-link";
+import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
+import { shareLinkSaid } from "@/lib/share-link-said";
 import { waitingRowParts } from "@/lib/home/hours-grid-words";
 import { reminderSaidIn } from "@/lib/people/reminder-said";
 import { ReminderSaidHere } from "@/components/reminder-said";
@@ -269,8 +273,8 @@ export default async function HomePage(props: PageProps<"/">) {
   const notHeld = card && notPaidYet(paymentsOf.get(card.call.id) ?? []) ? notHeldWords(said, card.listed.hosting, card.listed.name, language) : null;
   // The room is open and the price is held: the box turns a light green, the colour of "go" (the founder, 6 December 2026).
   const canEnter = Boolean(card) && !notHeld && roomState(card!.call, drawn) === "open";
-  // "Share my link" is for a host whose page is open to everyone. It has one place on this page, under her numbers
-  // (plans/161-post-results.md, part 5): the part "Last 30 days" below, which also holds the link "Insights".
+  // "Share my link" is for a host whose page is open to everyone. It has one place on this page: at its top, beside
+  // her address (the founder, 29 December 2026; it was under her numbers from 22 December, plans/161-post-results.md, part 5).
   const ownPageOpen = ownProfile?.status === "approved" && !ownProfile.hidden;
   // A request for a call right now is answered in the box that pops out wherever she is (plans/89-available-now-everywhere.md),
   // with its countdown: the list of requests below does not show it a second time. The box is there for a host who
@@ -278,6 +282,11 @@ export default async function HomePage(props: PageProps<"/">) {
   const nowSlide = await nowSlideOf(user.id, user.paused);
   const toList = nowSlide && !nowSlide.locked ? toAnswer.filter(({ booking }) => booking.source !== "now") : toAnswer;
   const requestTimes = timesAskedFor(toList);
+  // What she still needs before she can accept a call (plans/176-two-steps-to-start.md, part 3), for the one button at
+  // the top of this page (the founder, 29 December 2026: a host who pressed "Do this later" finds it here, and not
+  // only on her Hosting page). Not while a request waits on this page: its row carries the same button where
+  // "Accept" would be, and the button stands on a page once. Not for a paused account, as on the Hosting page.
+  const acceptNeeds = ownPageOpen && !user.paused && toList.length === 0 ? await acceptNeedsOf(user.id) : null;
   // The line over the home page's search box; none for someone new, who has never asked anyone.
   const noCall = noCallWords(said, requests.length === 0);
   // The calendar is drawn for someone who has anything on it (see below).
@@ -358,13 +367,7 @@ export default async function HomePage(props: PageProps<"/">) {
             <Link href="/host" className={plainLink}>
               {hostSaid.settings}
             </Link>
-            {/* The address itself is not written out any more (the founder, 21 December 2026: less to read): the words are the way to her page. */}
-            {/* "Share my link" stood beside it until 22 December 2026: it has one place now, under her numbers (plans/161-post-results.md, part 5). */}
-            {ownProfile && ownPageOpen && (
-              <Link href={`/@${ownProfile.handle}`} className={plainLink}>
-                {hostSaid.page}
-              </Link>
-            )}
+            {/* No "Your page" here any more (29 December 2026): her address stands under this row, written out, and is the way to her page. */}
           </p>
         </nav>
       )}
@@ -387,6 +390,22 @@ export default async function HomePage(props: PageProps<"/">) {
       {/* Paused for missed calls (plans/99-host-misses-calls.md): the first thing she reads when she next opens Connect. */}
       {ownProfile && !user.paused && <CallsPauseBox hostId={user.id} from="home" />}
       {ownProfile && !user.paused && <HoldBox hostId={user.id} />}
+
+      {/* The one button for what she still needs to accept a call, by the name it has at the top of her Hosting page. A press that is refused, and the way back from the check, lead to that page, which says how things stand. */}
+      {acceptNeeds && acceptNeeds.button !== null && (
+        <div className="mt-5" data-home-accept={acceptNeeds.button}>
+          <AcceptSetup needs={acceptNeeds} from="host" owner={user.id} label={acceptNeeds.button === "both" ? words(language, "hosting").three.accept : undefined} />
+        </div>
+      )}
+      {/* Her page's address with "Share my link" beside it, as at the top of her Hosting page (the founder, 29 December 2026: before everything else, and no button alone in a box). The address in full, and the link leads to that very address (plans/70, choice M). It was under her numbers from 22 to 29 December 2026 (plans/161-post-results.md, part 5). */}
+      {ownProfile && ownPageOpen && (
+        <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2" data-home-share>
+          <Link href={hostPageAddress(ownProfile.handle)} className="underline underline-offset-2" data-home-address>
+            {hostPageAddress(ownProfile.handle).replace(/^https?:\/\//, "")}
+          </Link>
+          <ShareLink address={hostPageAddress(ownProfile.handle)} said={await shareLinkSaid()} />
+        </p>
+      )}
 
       {notice && !saidInCalendar && (
         <p role="status" className="mt-6 rounded border border-neutral-400 p-3 text-sm">
@@ -813,7 +832,7 @@ export default async function HomePage(props: PageProps<"/">) {
           {/* The calendar's own sentences, in the reader's language (plans/171, piece 2d), and what only a host reads on it (`host`, piece 3s). */}
           <div className="mt-2">
             {/* Told which call is next only while its card is shown: without the card, that call's row keeps the customer's details (choice F4). */}
-            {/* A host with a page to share reads only "Nothing booked this week" in the box of days that hold nothing: her one "Share my link" is under her numbers (plans/161, part 5). Anyone else keeps "Find a host". */}
+            {/* A host with a page to share reads only "Nothing booked this week" in the box of days that hold nothing: her one "Share my link" is at the top of the page. Anyone else keeps "Find a host". */}
             {/* The line over the days adds each money by itself (plans/182, part 12): `currency` is the money of her price today, which stands first of two, and "All time" comes already written where she earned in two. */}
             <CallsCalendar said={homeCalendarSaid(language, words(language, "home-calendar"), said, search)} host={hostCalendarSaid(words(language, "host-calendar"), words(language, "cards"))} calls={listed.map((call) => ({ ...call, sayHosting: bothSides }))} asks={asks} askBoxes={askBoxes} notice={saidInCalendar ? notice : null} noticeKey={typeof query.n === "string" ? query.n : null} own={ownAsks} notes={datedNotes} reminders={reminders} remind={ownProfile ? { hostId: user.id } : null} kept={keptTimes} serverNow={drawn.toISOString()} day={day} nextId={card?.call.id ?? null} callComing={next !== null} cut={cut} {...allTimeHanded(earnedAllTime)} {...(ownProfile && ownProfile.priceCurrency !== "usd" ? { currency: ownProfile.priceCurrency } : {})} findHost={!(ownProfile && ownPageOpen)} />
           </div>
@@ -908,11 +927,12 @@ export default async function HomePage(props: PageProps<"/">) {
       )}
 
       {/*
-        Her numbers (plans/161-post-results.md, part 5, F18): "Last 30 days" with the graph, "Share my link", and the
-        posts that brought requests. For everyone with a host profile. The page does not wait for it: the readings are
-        started here and not awaited; until they are there, and if they fail, "Share my link" stands alone.
+        Her numbers (plans/161-post-results.md, part 5, F18): "Last 30 days" with the graph, and the posts that brought
+        requests. For everyone with a host profile. The page does not wait for it: the readings are started here and
+        not awaited; until they are there, and if they fail, the part is not drawn. ("Share my link" stands at the top
+        of the page since 29 December 2026.)
       */}
-      {ownProfile && <HomeNumbers numbers={readHomeNumbers(user.id, user.timeZone ?? "UTC", drawn, ownPageOpen, language)} shareHandle={ownPageOpen ? ownProfile.handle : null} paused={user.paused} />}
+      {ownProfile && <HomeNumbers numbers={readHomeNumbers(user.id, user.timeZone ?? "UTC", drawn, ownPageOpen, language)} pageOpen={ownPageOpen} paused={user.paused} />}
 
       {/* Where she writes a post: right after her numbers and the posts that brought requests (the founder, 22 December
           2026: "and then she could post"), under everything of today. Outside the part above, so the line she is typing

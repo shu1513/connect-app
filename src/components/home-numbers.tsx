@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ShareLink } from "@/components/copy-link";
 import { InsightsGraph, InsightsTotals } from "@/components/insights-graph";
 import { PostResult } from "@/components/post-result";
 import { warm } from "@/components/warm-ui";
@@ -12,8 +11,6 @@ import { words } from "@/words/areas";
 import { insightsSaid } from "@/lib/posts/post-said";
 import { chartFrom, RESULTS } from "@/lib/posts/result-rules";
 import { postResultsFor } from "@/lib/posts/results";
-import { hostPageAddress } from "@/lib/profiles/host-page";
-import { shareLinkSaid } from "@/lib/share-link-said";
 import { visitLinesFor } from "@/lib/visits/line";
 
 type Read = Awaited<ReturnType<typeof numbersOf>> | null;
@@ -34,45 +31,24 @@ export function readHomeNumbers(hostId: string, timeZone: string, now: Date, pag
 /**
  * A host's numbers on her home page (plans/161-post-results.md, part 5, F18): "Last 30 days" with the one graph of
  * her page "Insights" (over it "9 hours 30 minutes talked · $412.50 earned", part 6; her followers as a line, her
- * requests as bars, a change of her price), the two sentences under it, "Share my link", and at most three of her posts that brought requests. The link "Insights" stands at
- * the right of the heading. Whoever draws it has seen that the person has a host profile.
+ * requests as bars, a change of her price), the two sentences under it, and at most three of her posts that brought
+ * requests. The link "Insights" stands at the right of the heading. Whoever draws it has seen that the person has a
+ * host profile.
  *
- * The page does not wait for the numbers, and works without them. "Share my link" is there from the first
- * moment and stays the very same button when the graph arrives over it and the posts under it: a menu she has
- * opened meanwhile stays open. (Two parts that arrive, one reading: `numbers`.)
+ * The page does not wait for the numbers, and works without them: the part arrives when they are there, and is not
+ * drawn when there is nothing in it. ("Share my link" stood here from 22 to 29 December 2026; it is at the top of
+ * the home page now, beside her address, and no button stands alone in a box.)
  *
- * - A host with neither a follower on any of the 30 days nor a request has no graph and no heading: she sees "Share
- *   your link" (and, after this part, the box for writing a post). The link "Insights" then stands alone, and only
- *   when that page has something to read: a post, or lines about visits.
- * - A host whose page is not open to everyone (`shareHandle` null) has her numbers, if there are any, and no
- *   button, no posts and no lone link.
- * - A paused host has her numbers and her button, and no posts.
- *
- * It waits for one thing only, which the page has asked already: the words of "Share my link" in the reader's
- * language (plans/171, piece 3b).
+ * - A host with neither a follower on any of the 30 days nor a request has no graph and no heading. The link
+ *   "Insights" then stands alone, and only when that page has something to read: a post, or lines about visits.
+ * - A host whose page is not open to everyone has her numbers, if there are any, and no posts and no lone link.
+ * - A paused host has her numbers, and no posts.
  */
-export async function HomeNumbers({ numbers, shareHandle, paused }: { numbers: Promise<Read>; shareHandle: string | null; paused: boolean }) {
-  if (!shareHandle) {
-    return (
-      <Suspense fallback={null}>
-        <NumbersAlone numbers={numbers} />
-      </Suspense>
-    );
-  }
+export function HomeNumbers({ numbers, pageOpen, paused }: { numbers: Promise<Read>; pageOpen: boolean; paused: boolean }) {
   return (
-    <section className={`${warm.card} mt-6`} data-home-numbers>
-      <Suspense fallback={null}>
-        <Graph numbers={numbers} />
-      </Suspense>
-      <p className="text-sm" data-home-share>
-        <ShareLink address={hostPageAddress(shareHandle)} said={await shareLinkSaid()} />
-      </p>
-      {!paused && (
-        <Suspense fallback={null}>
-          <BestPosts numbers={numbers} />
-        </Suspense>
-      )}
-    </section>
+    <Suspense fallback={null}>
+      <Numbers numbers={numbers} posts={pageOpen && !paused} />
+    </Suspense>
   );
 }
 
@@ -82,14 +58,34 @@ const insights = (title: string) => (
   </Link>
 );
 
-/** The heading with the link beside it and the graph; or the link alone; or nothing. */
-async function Graph({ numbers }: { numbers: Promise<Read> }) {
+/** The part itself: the graph (or the link alone) and her best posts; nothing when there is neither. */
+async function Numbers({ numbers, posts }: { numbers: Promise<Read>; posts: boolean }) {
   const read = await numbers;
   if (!read) return null;
+  // Her posts that brought requests, the one with the most first: three at most.
+  const best = posts ? (read.results.most ?? []).filter((post) => post.count > 0).slice(0, RESULTS.homePosts) : [];
+  const top = read.hasGraph || read.hasLine || read.link;
+  if (!top && best.length === 0) return null;
+  return (
+    <section className={`${warm.card} mt-6`} data-home-numbers>
+      {top && <Graph read={read} />}
+      {best.length > 0 && (
+        <ul className={top ? "mt-5 space-y-4 border-t border-[#e7e5e4] pt-5 text-sm" : "space-y-4 text-sm"} data-home-posts>
+          {best.map((post) => (
+            <PostResult key={post.id} post={post} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** The heading with the link beside it and the graph; or the link alone. */
+function Graph({ read }: { read: NonNullable<Read> }) {
   const { results, graph, hasGraph, hasLine, link, said } = read;
   if (!hasGraph && !hasLine) return link ? <p>{insights(said.words.title)}</p> : null;
   return (
-    <div className="mb-3" data-home-graph>
+    <div data-home-graph>
       <div className="flex items-center justify-between gap-x-4">
         <h2 className="text-lg font-bold">{graphTitleSaid(RESULTS.chartDays, said)}</h2>
         {insights(said.words.title)}
@@ -101,30 +97,6 @@ async function Graph({ numbers }: { numbers: Promise<Read> }) {
         </div>
       )}
     </div>
-  );
-}
-
-/** Her posts that brought requests, the one with the most first: three at most. */
-async function BestPosts({ numbers }: { numbers: Promise<Read> }) {
-  const best = ((await numbers)?.results.most ?? []).filter((post) => post.count > 0).slice(0, RESULTS.homePosts);
-  if (best.length === 0) return null;
-  return (
-    <ul className="mt-5 space-y-4 border-t border-[#e7e5e4] pt-5 text-sm" data-home-posts>
-      {best.map((post) => (
-        <PostResult key={post.id} post={post} />
-      ))}
-    </ul>
-  );
-}
-
-/** For a host whose page is not open to everyone: her graph in a part of its own, when there is one. Nothing else. */
-async function NumbersAlone({ numbers }: { numbers: Promise<Read> }) {
-  const read = await numbers;
-  if (!read?.hasGraph && !read?.hasLine) return null;
-  return (
-    <section className={`${warm.card} mt-6`} data-home-numbers>
-      <Graph numbers={numbers} />
-    </section>
   );
 }
 

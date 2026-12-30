@@ -28,6 +28,7 @@ config({ path: ".env.local", quiet: true });
 
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, isNotNull, like, ne, or, sql } from "drizzle-orm";
+import { acceptNeedsOf } from "../src/lib/profiles/accept-needs";
 import { TERMS_VERSION } from "../src/lib/terms";
 import { requireLocalDatabase } from "./local-only";
 import { APP_NAME } from "../src/lib/home/app-name";
@@ -618,7 +619,7 @@ async function main() {
       check("also when its customer is a real customer of hers too: not their note, nor their photo", !hers.text.includes(`A note about the tester ${RUN}`) && !hers.text.includes(testersPhoto.id));
       check("the photo of a real customer is asked for beside their call", hers.html.includes(`/host-photos/${regularsPhoto.id}`));
       check("a call she booked as a customer is on the same page, without details", listed(hers.html, sheBooked.id) && detailsOf(hers.html, sheBooked.id) === "" && !hers.text.includes(`Her own words as a customer ${RUN}`));
-      check("the shortcuts for a host are there, with her page", hers.html.includes("data-host-shortcuts") && hers.html.includes(`href="/@${bri.handle}"`) && hers.html.includes('href="/host#paid"'));
+      check("the shortcuts for a host are there, and under them her page's address, which leads to her page", hers.html.includes("data-host-shortcuts") && new RegExp(`data-home-address[^>]*>[^<]*/@${bri.handle}<`).test(markup(hers.html)) && new RegExp(`href="[^"]*/@${bri.handle}"`).test(hers.html) && hers.html.includes('href="/host#paid"'));
       // "Available now" is a slide beside the greeting in the top bar of every page, with an "i" that opens what it is
       // (plans/89-available-now-everywhere.md; first plans/88-available-now-on-home.md). The home page has no greeting of its own.
       // (She has set up no calendar yet, so she cannot switch it on: the slide is drawn greyed, and the reason is behind the "i".)
@@ -1461,13 +1462,23 @@ async function main() {
       /** Her numbers: that part alone ("" when it is not there). */
       const numbersOf = (html: string) => markup(html).match(/<section[^>]*data-home-numbers="true"[\s\S]*?<\/section>/)?.[0] ?? "";
       const topOf = (html: string) => words(markup(html).match(/<nav[^>]*data-host-shortcuts[\s\S]*?<\/nav>/)?.[0] ?? "").trim();
+      /** Her address with "Share my link" beside it, at the top of the page since 29 December 2026 ("" when it is not there). */
+      const shareOf = (html: string) => words(markup(html).match(/<p[^>]*data-home-share[\s\S]*?<\/p>/)?.[0] ?? "").trim();
+      /** Whether that row stands under the links at the top and before the requests, the search box, the calendar and her numbers. */
+      const shareFirst = (html: string) => {
+        const [row, top] = [html.indexOf("data-home-share"), html.indexOf("data-host-shortcuts")];
+        return row > top && top >= 0 && ["data-requests-to-answer", "data-welcome", "data-calendar", 'data-home-numbers="true"'].every((mark) => html.indexOf(mark) < 0 || html.indexOf(mark) > row);
+      };
       /** Whether the markup has an opening tag that carries all these pieces, in whatever order, and (when given) exactly these words inside. */
       const tagWith = (html: string, pieces: string[], inside?: string) => [...html.matchAll(/<([a-z0-9]+)\b[^>]*>/g)].some((tag) => pieces.every((piece) => tag[0].includes(piece)) && (inside === undefined || html.slice((tag.index ?? 0) + tag[0].length).startsWith(`${inside}</${tag[1]}>`)));
       const postsOf = (part: string) => [...part.matchAll(/<li[^>]*data-result-post[\s\S]*?<\/li>/g)].map((one) => words(one[0]).trim());
       /** The box for writing a post: on the page once, right after her numbers and before the hosts beside. */
       const boxPlaced = (html: string) => {
         const [numbers, box] = [html.indexOf('data-home-numbers="true"'), html.indexOf("data-home-write")];
-        if (count(html, "data-home-write") !== 1 || numbers < 0 || box < numbers || box > html.indexOf("data-home-side")) return false;
+        if (count(html, "data-home-write") !== 1 || box > html.indexOf("data-home-side")) return false;
+        // A host with no numbers yet has no such part (29 December 2026: "Share my link" left it for the top of the page): the box stands in the main column all the same.
+        if (numbers < 0) return box > html.indexOf("data-home-main");
+        if (box < numbers) return false;
         // Between the end of her numbers and the box there is one opening of a part: the box's own.
         return count(html.slice(html.indexOf("</section>", numbers), box), "<section") === 1;
       };
@@ -1478,12 +1489,22 @@ async function main() {
         // A new host: nothing to draw.
         const fresh = await whole(nina.jar);
         check(
-          'a new host with no follower and no request has no graph, no heading and no "Insights": "Share my link" stands in that place, and the box for writing a post after it',
-          // (While visits to host pages are counted, her page "Insights" has lines to read, and the link stands alone over the button.)
-          words(numbersOf(fresh.html)).trim() === (switchBefore.pageVisitsOnAt ? "Insights Share my link" : "Share my link") && !fresh.words.includes("Last 30 days") && fresh.html.includes('data-insights="true"') === Boolean(switchBefore.pageVisitsOnAt) && !fresh.words.includes("Nobody follows you yet") && boxPlaced(fresh.html),
+          'a new host with no follower and no request has no graph, no heading and no "Insights": no part for her numbers at all, and the box for writing a post is there',
+          // (While visits to host pages are counted, her page "Insights" has lines to read, and the link stands alone in the part.)
+          words(numbersOf(fresh.html)).trim() === (switchBefore.pageVisitsOnAt ? "Insights" : "") && fresh.html.includes('data-home-numbers="true"') === Boolean(switchBefore.pageVisitsOnAt) && !fresh.words.includes("Last 30 days") && fresh.html.includes('data-insights="true"') === Boolean(switchBefore.pageVisitsOnAt) && !fresh.words.includes("Nobody follows you yet") && boxPlaced(fresh.html),
           words(numbersOf(fresh.html)),
         );
-        check('the links at the top are her four ways and nothing else: no "Share my link", no number of followers, no "Insights"', topOf(fresh.html) === "Hosting Available hours Earnings Hosting settings Your page", topOf(fresh.html));
+        check('the links at the top are her three ways and nothing else: no "Your page", no "Share my link", no number of followers, no "Insights"', topOf(fresh.html) === "Hosting Available hours Earnings Hosting settings", topOf(fresh.html));
+        check('under them her page\'s address, written out, with "Share my link" beside it: before everything else on the page, and the address leads to her page', new RegExp(`^[^/ ]+/@${nina.handle} Share my link$`).test(shareOf(fresh.html)) && shareFirst(fresh.html) && new RegExp(`<a[^>]*href="https?://[^/"]+/@${nina.handle}"[^>]*data-home-address|<a[^>]*data-home-address[^>]*href="https?://[^/"]+/@${nina.handle}"`).test(fresh.html), shareOf(fresh.html));
+        // What she still needs to accept a call (plans/176, part 3): the one button, over her address, exactly when something is open; and none once nothing is.
+        const open = (await acceptNeedsOf(nina.id)).button;
+        const topButton = (html: string) => html.match(/data-home-accept="([a-z]+)"/)?.[1] ?? null;
+        check("over it the one button for what she still needs before she can accept a call, when something is open", topButton(fresh.html) === open && (open === null || fresh.html.indexOf("data-home-accept") < fresh.html.indexOf("data-home-share")), `${topButton(fresh.html)} / ${open}`);
+        // (She has no settings of her own here: the row is pretended for this one look, and taken away again.)
+        await db.insert(schema.hostSettings).values({ userId: nina.id, payoutsReady: true });
+        const settled = await whole(nina.jar);
+        await db.delete(schema.hostSettings).where(eq(schema.hostSettings.userId, nina.id));
+        check("a host with nothing left to set up, and no request waiting, has no such button", (await acceptNeedsOf(nina.id)).button === open && topButton(settled.html) === null && !settled.html.includes("data-accept-setup"), String(topButton(settled.html)));
 
         // Six followers (two of them new), three requests in these days of which two came from a post, five posts, and a new price.
         const fans = await Promise.all([1, 2, 3, 4, 5, 6].map((n) => person(`fan${n}`)));
@@ -1508,7 +1529,7 @@ async function main() {
         check('"6 followers" opens her list of followers', tagWith(part, ['href="/host/followers"', "data-followers-line"], "6 followers") && !full.html.includes("data-follower-count"), said);
         check('"3 requests" with "2 from posts", and no word about "Available now" when none came that way', said.includes("3 requests") && said.includes("2 from posts") && !said.includes("from Available now") && !/\b0 /.test(said), said);
         check('the change of her price: one mark under its day, and the line "… · $50.00 → $60.00 for 30 minutes"', count(part, "data-price-mark=") === 1 && count(part, "data-price-line") === 1 && said.includes("· $50.00 → $60.00 for 30 minutes") && said.includes("your price changed from $50.00 to $60.00 for 30 minutes"), said);
-        check('"Share my link" is on the page once, in that part: not at the top; and every part of the page has arrived', count(said, "Share my link") === 1 && count(full.words, "Share my link") === 1 && !full.html.includes('<template id="B:') && !topOf(full.html).includes("Share my link"), `${count(full.words, "Share my link")} on the page / ${topOf(full.html)}`);
+        check('"Share my link" is on the page once, beside her address at the top: not in that part, and not among the links; and every part of the page has arrived', count(said, "Share my link") === 0 && count(full.words, "Share my link") === 1 && shareOf(full.html).endsWith(" Share my link") && shareFirst(full.html) && !full.html.includes('<template id="B:') && !topOf(full.html).includes("Share my link"), `${count(full.words, "Share my link")} on the page / ${topOf(full.html)}`);
         const posts = postsOf(part);
         check("under it her three posts that brought the most requests, the best first; the fourth and the one without a request are not there", posts.length === 3 && posts[0].startsWith(`Post A ${RUN}`) && posts[0].includes("5 requests · 2 from new people") && posts[1].startsWith(`Post B ${RUN}`) && posts[2].startsWith(`Post D ${RUN}`) && posts[2].includes("2 requests · 1 from a new person") && !said.includes("Post C") && !said.includes("Post E"), posts.join(" | "));
         check("the box for writing a post is on the page once, right after her numbers, in the main column", boxPlaced(full.html));
@@ -1551,25 +1572,25 @@ async function main() {
         await setSwitches({ postResults: false });
         const off = numbersOf((await whole(nina.jar)).html);
         await setSwitches({ postResults: true });
-        check("with the counting switched off: the graph, her requests and her price change stay; no word about posts and no list of posts", words(off).includes("3 requests") && !words(off).includes("from posts") && postsOf(off).length === 0 && !off.includes("data-home-posts") && words(off).includes("$50.00 → $60.00") && words(off).includes("Share my link"), words(off));
+        check("with the counting switched off: the graph, her requests and her price change stay; no word about posts and no list of posts", words(off).includes("3 requests") && !words(off).includes("from posts") && postsOf(off).length === 0 && !off.includes("data-home-posts") && words(off).includes("$50.00 → $60.00") && !words(off).includes("Share my link"), words(off));
 
         // Her page hidden: her numbers, and nothing that sends people to her page.
         await db.update(schema.hostProfiles).set({ hidden: true }).where(eq(schema.hostProfiles.userId, nina.id));
         const hidden = await whole(nina.jar);
         await db.update(schema.hostProfiles).set({ hidden: false }).where(eq(schema.hostProfiles.userId, nina.id));
-        check('with her page hidden: her numbers and "Insights", no "Share my link" anywhere, no posts, no box for writing', words(numbersOf(hidden.html)).includes("6 followers") && numbersOf(hidden.html).includes("data-insights") && !hidden.words.includes("Share my link") && postsOf(numbersOf(hidden.html)).length === 0 && !markup(hidden.html).includes("data-home-write"), words(numbersOf(hidden.html)));
+        check('with her page hidden: her numbers and "Insights", no "Share my link" and no address anywhere, no posts, no box for writing', words(numbersOf(hidden.html)).includes("6 followers") && numbersOf(hidden.html).includes("data-insights") && !hidden.words.includes("Share my link") && shareOf(hidden.html) === "" && postsOf(numbersOf(hidden.html)).length === 0 && !markup(hidden.html).includes("data-home-write"), words(numbersOf(hidden.html)));
 
-        // Her account paused: her numbers and her button, and nothing about posting.
+        // Her account paused: her numbers, her address with its button at the top, and nothing about posting.
         await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, nina.id));
         const paused = await whole(nina.jar);
         await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, nina.id));
-        check('with her account paused: her numbers and "Share my link", no posts, no box for writing', words(numbersOf(paused.html)).includes("6 followers") && words(numbersOf(paused.html)).includes("Share my link") && postsOf(numbersOf(paused.html)).length === 0 && !markup(paused.html).includes("data-home-write"), words(numbersOf(paused.html)));
+        check('with her account paused: her numbers and, at the top, "Share my link"; no posts, no box for writing', words(numbersOf(paused.html)).includes("6 followers") && !words(numbersOf(paused.html)).includes("Share my link") && shareOf(paused.html).endsWith(" Share my link") && postsOf(numbersOf(paused.html)).length === 0 && !markup(paused.html).includes("data-home-write"), words(numbersOf(paused.html)));
 
         // Only posts, nothing to draw: the link stands alone.
         await db.delete(schema.follows).where(eq(schema.follows.hostId, nina.id));
         await db.delete(schema.bookings).where(eq(schema.bookings.hostId, nina.id));
         const onlyPosts = numbersOf((await whole(nina.jar)).html);
-        check('with posts but no follower and no request: no graph and no heading, the link "Insights" alone, and "Share my link"', words(onlyPosts).trim() === "Insights Share my link" && !onlyPosts.includes("data-insights-graph") && !onlyPosts.includes("data-price-line"), words(onlyPosts));
+        check('with posts but no follower and no request: no graph and no heading, the link "Insights" alone', words(onlyPosts).trim() === "Insights" && !onlyPosts.includes("data-insights-graph") && !onlyPosts.includes("data-price-line"), words(onlyPosts));
 
         // Someone who does not host has no such part.
         const his = await whole(cust.jar);

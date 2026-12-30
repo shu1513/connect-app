@@ -17,7 +17,7 @@ import { idAgreement, startButtonSaid, type AcceptNeeds } from "@/lib/profiles/a
  *
  * Nothing is drawn when no button helps (`needs.button` is null); the caller says what stands there instead.
  */
-export async function AcceptSetup({ needs, from, owner, small = false, label }: { needs: AcceptNeeds; from: "host" | "requests" | "start"; /** On `/start`: whose button it is, so that a tab left open while someone else signed in starts nothing for that other account. */ owner?: string; /** Drawn as the answer buttons of a request are. Otherwise it is the green button of "Getting started" (the founder, 25 December 2026). */ small?: boolean; label?: string }) {
+export async function AcceptSetup({ needs, from, owner, small = false, label }: { needs: AcceptNeeds; from: "host" | "requests" | "start"; /** Whose button it is, so that a tab left open while someone else signed in starts nothing for that other account. */ owner?: string; /** Drawn as the answer buttons of a request are. Otherwise it is the green button of "Getting started" (the founder, 25 December 2026). */ small?: boolean; label?: string }) {
   if (needs.button === null) return null;
   const language = await viewerLanguage();
   const startsCheck = needs.button !== "payouts";

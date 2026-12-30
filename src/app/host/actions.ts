@@ -144,6 +144,11 @@ export async function startAcceptSetup(formData: FormData) {
   const user = await requireActiveUser();
   const from = formData.get("from") === "requests" ? "/host/requests" : formData.get("from") === "start" ? "/start" : "/host";
   if (notOwnStartForm(formData, user.id)) return staleStartForm();
+  // The same for the button on her Home page, her Hosting page and her requests, which name whose they are: a page
+  // left open while someone else signed in in this browser starts no ID check and writes no agreement for that
+  // other account. It leads to the page, drawn for the one signed in now.
+  const owner = formData.get("owner");
+  if (typeof owner === "string" && owner !== user.id) redirect(from);
   const needs = await acceptNeedsOf(user.id);
   // Nothing is open any more (a page left open), or only a check that is under way: the page says how things stand.
   if (needs.button === null) redirect(from);

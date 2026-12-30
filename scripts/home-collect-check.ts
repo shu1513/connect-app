@@ -231,7 +231,8 @@ async function main() {
     /** Her Home page, with its last part drawn (the box comes in after the page itself). */
     const home = async (path = "/") => {
       await open(path, "footer");
-      await until(`document.querySelector("[data-home-numbers]")`);
+      // (Her numbers' part is no longer always there: a host with no numbers has none since 29 December 2026.)
+      await until(`document.querySelector("[data-home-main]")`);
       await pause(1500);
     };
     const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;

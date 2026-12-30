@@ -347,6 +347,11 @@ async function main() {
     check("with her profile set up, there is no button \"Set up my profile\"", !hosting.text.includes('data-next-step="page"'));
     check("the one green button is the step she is on, named as plans/180 names it: \"Verify who I am and set up payouts\"", next.includes('data-accept-setup="both"') && words(next).includes("Verify who I am and set up payouts") && !words(next).includes("Confirm my ID and set up payouts") && next.includes("bg-green-700"), words(next));
     check("and one small line with the link to the Identity Check Notice in effect; nothing to tick", AGREE.test(words(next)) && next.includes(`/identity-notice?version=${noticeNow}`) && !/<input type="checkbox"/.test(next));
+    // Her Home page offers the same step (the founder, 29 December 2026: a host who pressed "Do this later" finds it there too), over her address.
+    const homeBefore = await send("/", { jar: maya.jar });
+    const homeForms = formsOf(homeBefore.text).filter((form) => form.includes("data-accept-setup="));
+    check("her Home page has the same green button, once, by the same name and with the small line; a press leads on as from her Hosting page", homeBefore.status === 200 && homeBefore.text.includes('data-home-accept="both"') && homeForms.length === 1 && homeForms[0].includes('data-accept-setup="both"') && words(homeForms[0]).includes("Verify who I am and set up payouts") && AGREE.test(words(homeForms[0])) && /name="from" value="host"/.test(homeForms[0]) && homeForms[0].includes("bg-green-700"), words(homeForms[0] ?? "").slice(0, 200));
+    check("it stands over her address with \"Share my link\", which is on that page once", homeBefore.text.indexOf("data-home-accept") < homeBefore.text.indexOf("data-home-share") && homeBefore.text.indexOf("data-home-accept") > 0 && (homeBefore.text.match(/<button[^>]*data-share-link/g) ?? []).length === 1 && words(partOf(homeBefore.text, "data-home-share", "</p>")).trim().endsWith(`/@${handle} Share my link`), words(partOf(homeBefore.text, "data-home-share", "</p>")));
     // Each part of the page is a row that opens in place, closed when the page is opened plainly.
     const parts = [...hosting.text.matchAll(/<section id="([a-z-]+)"[^>]*data-part[^>]*><details( open="")?>/g)].map((part) => `${part[1]}${part[2] ? " open" : ""}`);
     check("the page's parts are rows, all closed: her profile, her accounts, her photo, getting paid, membership, her two rules", ["profile", "social", "photo", "paid", "membership", "cancelling", "who-can-ask"].every((id) => parts.includes(id)) && !parts.some((part) => part.endsWith(" open")) && !parts.includes("project"), parts.join());
@@ -376,6 +381,10 @@ async function main() {
     const setups = formsOf(requests.text).filter((form) => form.includes('data-accept-setup="both"'));
     check("on her requests, each request has the button \"Confirm my ID and set up payouts\" with the small line", setups.length === 2 && setups.every((form) => words(form).includes("Confirm my ID and set up payouts") && AGREE.test(words(form))), `${requests.status} ${setups.length}`);
     check("no \"Accept\" and no \"Propose another time\" is offered; \"Decline\" still is", !/>Accept</.test(requests.text) && !/>Propose another time</.test(requests.text) && />Decline</.test(requests.text));
+    // On her Home page the requests carry the button, so the one at the top is not drawn a second time.
+    const homeAsked = await send("/", { jar: maya.jar });
+    const askedForms = formsOf(homeAsked.text).filter((form) => form.includes("data-accept-setup="));
+    check("on her Home page, while requests wait, the button stands on the requests and not a second time at the top", homeAsked.status === 200 && !homeAsked.text.includes("data-home-accept") && askedForms.length >= 1 && askedForms.every((form) => words(form).includes("Confirm my ID and set up payouts")) && homeAsked.text.includes("data-home-share"), `${askedForms.length} forms`);
     const inApp = await appAnswers(maya.jar);
     check("the phone app is told the same: the one button with its small line, and no \"Propose another time\"", inApp.length === 2 && inApp.every((answer) => answer.setup?.does === "both" && answer.setup.button === "Confirm my ID and set up payouts" && answer.setup.agree?.line === "By continuing you agree to the <notice>Identity Check Notice</notice>." && answer.setup.agree.version === noticeNow && answer.propose === null), inApp.map((answer) => answer.setup));
     await tellHostsAboutNewRequests(new Date(), maya.id);
@@ -398,6 +407,11 @@ async function main() {
     for (const [, name, , value] of verifyForm.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) staleSetup.append(name, (value ?? "").replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
     const byOlga = await send("/start", { form: staleSetup, jar: olga.jar });
     check("her button on `/start` names whose it is; sent from another account it starts no ID check and writes no agreement for that account", verifyForm.includes(`name="owner" value="${maya.id}"`) && byOlga.status === 303 && new URL(byOlga.to, BASE).pathname === "/start" && new URL(byOlga.to, BASE).searchParams.has("notice") && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, olga.id))).length === 0 && (await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, olga.id), eq(schema.agreementAcceptances.document, "identity-check-notice")))).length === 0, `${byOlga.status} ${byOlga.to.slice(0, 60)}`);
+    // The same button on her requests (and on her Home page and her Hosting page) names whose it is too.
+    const staleRow = new FormData();
+    for (const [, name, , value] of (setups[0] ?? "").matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) staleRow.append(name, (value ?? "").replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
+    const rowByOlga = await send("/host/requests", { form: staleRow, jar: olga.jar });
+    check("the button on a request names whose it is too; sent from another account it starts nothing and leads back to the requests page", staleRow.get("owner") === maya.id && staleRow.get("from") === "requests" && rowByOlga.status === 303 && new URL(rowByOlga.to, BASE).pathname === "/host/requests" && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, olga.id))).length === 0 && (await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, olga.id), eq(schema.agreementAcceptances.document, "identity-check-notice")))).length === 0, `${rowByOlga.status} ${rowByOlga.to.slice(0, 60)}`);
     // Pressed where a new host stands: on the last screen of `/start`.
     const pressed = await press("/start", ['data-accept-setup="both"'], maya.jar);
     const [checkRow] = await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, maya.id));
@@ -467,6 +481,9 @@ async function main() {
     check("`/start` has nothing left for her: it sends her to her Hosting page", sentOn(finished, "/host"), `${finished.status} ${finished.to}`);
     const done = await send("/host", { jar: maya.jar });
     check("no green button is left on her Hosting page", done.status === 200 && !done.text.includes("data-next-step") && !done.text.includes("data-getting-started"), done.status);
+    const homeDone = await send("/", { jar: maya.jar });
+    // (Two requests still wait there, so this line is about their rows; a host with nothing left and no request is in scripts/home-check.ts.)
+    check("nor on her Home page: her requests carry no button to set anything up", homeDone.status === 200 && !homeDone.text.includes("data-accept-setup") && !homeDone.text.includes("data-home-accept"), homeDone.status);
     check("and her link, with its button, stands at the top", words(partOf(done.text, "data-page-stands", "</p>")).trim().endsWith(`/@${handle} Share my link`) && !words(done.text).includes("Your page is public:"), words(done.text).slice(0, 300));
     const open = await send("/host/requests", { jar: maya.jar });
     check("her requests offer \"Accept\" and \"Propose another time\" again, and no button to set anything up", (open.text.match(/>Accept</g) ?? []).length === 2 && />Propose another time</.test(open.text) && !open.text.includes("data-accept-setup"), open.status);

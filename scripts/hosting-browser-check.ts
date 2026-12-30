@@ -221,8 +221,8 @@ async function main() {
     check('on the Hosting page, the one link to the page of weekly hours is called "Available hours"', fromHosting.join(" | ") === "Available hours", fromHosting.join(" | "));
     await open(1280, "/", "[data-host-shortcuts]");
     const shortcuts = await inPage<string[]>(`[...document.querySelectorAll("[data-host-shortcuts] p:first-child a")].map((a) => a.textContent.trim())`);
-    // "Your page" stands in the same row since 22 December 2026, when "Share my link" left the top (plans/161-post-results.md, part 5).
-    check('the home page\'s shortcuts say "Available hours" and "Hosting settings", and no longer "My calendar" or "Settings"', shortcuts.join() === "Available hours,Earnings,Hosting settings,Your page" && (await linksTo("/host/calendar")).join() === "Available hours" && (await linksTo("/host")).includes("Hosting settings"), shortcuts.join());
+    // No "Your page" in the row since 29 December 2026: her address stands under it, written out, with "Share my link" beside it.
+    check('the home page\'s shortcuts say "Available hours" and "Hosting settings", and no longer "My calendar" or "Settings"', shortcuts.join() === "Available hours,Earnings,Hosting settings" && (await linksTo("/host/calendar")).join() === "Available hours" && (await linksTo("/host")).includes("Hosting settings"), shortcuts.join());
     await open(1280, "/host/calendar", "[data-kept-times]");
     const named = await inPage<{ title: string; heading: string }>(`({ title: document.title, heading: document.querySelector("h1").textContent.trim() })`);
     check('the page itself is called "Available hours", in its heading and in the browser\'s tab', named.heading === "Available hours" && named.title.startsWith("Available hours"), `${named.heading} / ${named.title}`);

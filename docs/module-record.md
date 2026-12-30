@@ -28018,3 +28018,31 @@ requests page look as before). The words stay "Do this later" (he chose it over 
   screen of the website and of the apps. The 24 translations still hold the old English, so every language reads
   the new English line until the founder says "translate" (the apps' test of what is left in English names it).
 - **Checked:** type checks and all unit tests of the website and the apps.
+
+## Her Home page: step 3's button on top, her address with "Share my link" before everything else (29 December 2026)
+
+The founder asked where a host who pressed "Do this later" does step 3 later, saw that her Home page said nothing
+about it before a request came, and did not like "Share my link" after the search box, alone in a box. He chose
+the second of two drawn pictures (her link without a box).
+
+- **Built (website):** at the top of her Home page, under the row of links: the green button "Verify who I am and
+  set up payouts" (or the one of the two that is left) with its small line, then her page's address written out
+  with "Share my link" beside it, then everything else. The button is `AcceptSetup` as on the Hosting page
+  (`from="host"`); it is not drawn while a request waits on that page (the request carries it), nor for a paused
+  account. "Share my link" left the part with her numbers, which is not drawn any more when it would be empty.
+  "Your page" left the row of links (mine: the address under it is the same link; told to the founder).
+- **Checked:** all unit tests; type check and lint; `home-check`, `home-browser-check`, `home-collect-check`,
+  `hosting-browser-check`, `journey-check` and `two-steps-check` against a private database, all brought in line
+  and passing; real pictures on a computer and at a phone's width, before a request and with one.
+- **Astra's read (GPT-6.3 Astra, medium, 29 December 2026): "ready with changes", three points, all taken.**
+  (1) The new button did not name whose it is: a Home page left open while someone else signed in in the same
+  browser could have started an ID check, and written the agreement to the notice, for that other account. Now
+  the button names its owner on her Home page, her Hosting page and her requests (it did on `/start` only), and
+  the server starts nothing for another account (`startAcceptSetup`). (2) The step 3 check's last Home line could
+  not catch a finished host who still sees the button, because two requests wait there: `home-check` now looks at
+  a host with nothing left and no request. (3) The Home check's address line accepted any handle: it names hers.
+  After the fixes: all unit tests, `two-steps-check` (with a new line: the button of a request sent from another
+  account starts nothing), `home-check` and `journey-check` again, all passing.
+- **Not built:** the same in the phone apps (noted in plans/176). Asked of the founder and not built: a short line
+  "To accept this call:" over a request's button, and the request's amount in green.
+

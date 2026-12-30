@@ -254,7 +254,7 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                     </p>
                   ) : !canAccept(booking) && needs.button !== null ? (
                     // In the place of Accept and of "Propose another time" (plans/176, part 3): "Confirm my ID and set up payouts", or the one that is left.
-                    <AcceptSetup needs={needs} from="requests" small />
+                    <AcceptSetup needs={needs} from="requests" owner={hostId} small />
                   ) : (
                     <form action={acceptAction}>
                       <input type="hidden" name="id" value={booking.id} />

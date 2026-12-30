@@ -117,7 +117,7 @@ function outOfSight(box: HTMLElement): { earlier: HTMLElement[]; later: HTMLElem
  * When the days in view hold nothing of all this (no call, no request either way, no kept time, no note), a short grid
  * is drawn (plans/76-empty-week-grid.md): the day names, the hours from 9 AM to 5 PM in lower rows, today's column
  * lightly shaded, and in the middle a small box, "Nothing booked this week", with the button "Find a host" (`findHost`);
- * a host who has a link to share reads only the words (her one "Share my link" is under her numbers, plans/161, part 5). The box is left out for someone
+ * a host who has a link to share reads only the words (her one "Share my link" is at the top of her home page). The box is left out for someone
  * with a call coming on a day that is not in view (`callComing`, plans/141). It is all in sight, so it has no
  * window that scrolls; and no key under it.
  *
