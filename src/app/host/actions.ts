@@ -48,7 +48,7 @@ import { startTikTokLogin } from "@/lib/profiles/tiktok-login";
 import { YOUTUBE_COOKIE, YOUTUBE_COOKIE_PATH, youtubeSettings } from "@/lib/profiles/youtube";
 import { startYouTubeLogin } from "@/lib/profiles/youtube-login";
 import { requireActiveUser, requireUser } from "@/lib/session";
-import { removeIntroVideo, saveIntroVideo } from "@/lib/intro/intro";
+import { ownPageAfterIntro, removeIntroVideo, saveIntroVideo } from "@/lib/intro/intro";
 import { accountsSaid } from "@/lib/profiles/accounts-said";
 import { NETWORKS } from "@/lib/profiles/social";
 import { say } from "@/lib/home/say";
@@ -408,14 +408,23 @@ export async function setVideos(formData: FormData) {
 /** "Save" in the part "My intro video" (plans/136-host-intro-video.md). Everything is decided in saveIntroVideo. */
 export async function saveIntro(formData: FormData) {
   const user = await requireActiveUser();
+  // Pressed on her own page, where "Add my intro video" opens in place (the founder, 29 December 2026): she comes
+  // back to that page. A page left open while someone else signed in in this browser saves nothing for that other account.
+  const onHerPage = formData.get("from") === "page";
+  if (onHerPage && formData.get("owner") !== user.id) redirect("/");
   let notice: string;
+  let saved = false;
   const mine = await accountsSaid();
   try {
     const { outcome, name } = await saveIntroVideo({ userId: user.id, link: String(formData.get("link") ?? "") });
     notice = mine.introOutcome(outcome, name);
+    saved = outcome === "saved";
   } catch (error) {
     notice = problemSaid(error, mine.language);
   }
+  // Saved: her page shows the video in that very place. Refused: the part is open again, with what was wrong.
+  const herPage = onHerPage ? await ownPageAfterIntro(user.id, notice, !saved) : null;
+  if (herPage) redirect(herPage);
   back(notice, "intro");
 }
 
@@ -581,7 +590,8 @@ export async function useTikTokPhoto(formData: FormData) {
  */
 export async function connectYouTube(sent?: unknown) {
   const user = await requireActiveUser();
-  if (notOwnStartForm(sent, user.id)) return staleStartForm();
+  // (A form of her own page, drawn for another account: nothing starts, and that page is not hers to come back to.)
+  if (notOwnStartForm(sent, user.id)) return sent instanceof FormData && sent.get("from") === "page" ? redirect("/") : staleStartForm();
   const settings = youtubeSettings();
   if (!settings) return notConnected(user.id, await notSwitchedOn("youtube"));
   const login = startYouTubeLogin({ userId: user.id, now: new Date(), settings });

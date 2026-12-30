@@ -28064,3 +28064,26 @@ with the short line.
 - **No outside read:** a few lines of look in one place. I read the change myself.
 - **Not built:** the Identity Check Notice line only after the press (drawn; the founder did not like it), and the
   notice inside the Host Agreement (noted in plans/176).
+
+## "Add my intro video" opens on her own page, not on the Hosting page (29 December 2026)
+
+The founder: "when a host presses 'Add my intro video', it shouldn't lead to another page right? it should just do
+what the Hosting page, with 'My intro video' opened does". He saw it drawn and asked for it to be built.
+
+- **Built (website):** on her own page the link is now a part that opens in place: the field for a YouTube link
+  with "Save" and "Cancel", or "Connect my YouTube" for a host without a channel. "Save" and Google's sign-in both
+  come back to her own page (`ownPageAfterIntro`; the sign-in's note of where it started, `start-back.ts`, now
+  names `/start` or her page). Both forms name the page's owner.
+- **Checked:** all unit tests, type check and lint; `intro-video-check` and `app-intro-video-check` against a
+  private database; a real try in the running app: opened by a press, with and without a (pretended) channel, a
+  wrong link (back on her page, part open, the reason shown), "Cancel", and a phone's width.
+  Not tried: a real video saved (needs a YouTube key) and Google's real sign-in.
+- **Astra's read (GPT-6.3 Astra, medium): "ready with changes", one point, taken.** "Cancel" linked to the address
+  she was already at, so after opening the part by hand it did nothing. It now shuts the part right there
+  (`ClosePart`). Astra found the owner checks, the redirects, the signed notices and the per-network notes sound.
+  After the fix: the tests and the real try again, passing.
+- **CodeRabbit's read: one point (minor), taken.** With something else in the address (a call length chosen, say)
+  "Cancel" still left a part open that she had opened by hand. It now shuts the part in every case and goes to the
+  plain page only to clear the address. After the fix: the tests and the real try again, passing.
+- **Not built:** the same in the phone apps (noted in plans/136).
+

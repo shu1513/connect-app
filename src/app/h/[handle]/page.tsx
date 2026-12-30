@@ -51,7 +51,12 @@ import { getSignedIn, getUser } from "@/lib/session";
 import { SitePage } from "@/components/site-page";
 import { VisitSignal } from "@/components/visit-signal";
 import { VideoPosts } from "@/components/video-posts";
+import { ClosePart } from "@/components/close-part";
 import { IntroVideo } from "@/components/intro-video";
+import { connectYouTube, saveIntro } from "@/app/host/actions";
+import { introVideoForHosting } from "@/lib/intro/intro";
+import { accountsSaid } from "@/lib/profiles/accounts-said";
+import { NETWORKS } from "@/lib/profiles/social";
 import { pagePosts, readAfter } from "@/lib/posts/rules";
 import { insightsSaid, postsSaid, videoSaid } from "@/lib/posts/post-said";
 import { resultLinesOf } from "@/lib/posts/result-counting";
@@ -183,6 +188,9 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
   const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, part, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo, addIntro, together } = await gatherHostPage(viewer, profile, query, { project: true, kept: true, known: await loadOffer(profile.userId) });
+  // "Add my intro video" opens in place (the founder, 29 December 2026): read only for her, and only while it is offered.
+  const introStand = addIntro ? await introVideoForHosting(profile.userId) : null;
+  const introSaid = addIntro ? await accountsSaid(language) : null;
   // The facts for machines (plans/165, rule 11), only on a page that is open to everyone. The lengths are in them
   // exactly when the title invites to book.
   const askedOf = profile.openToAll ? await loadAsked(profile.userId) : null;
@@ -316,13 +324,50 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           carries the video's number only so that a browser does not show the picture of a video she has replaced. */}
       {introVideo && <IntroVideo key={introVideo} videoKey={introVideo} pictureSrc={`/h/${profile.handle}/intro-picture?v=${introVideo}`} name={profile.displayName} own={viewer?.id === profile.userId} said={{ words: { ownCannotPlay: introWords.ownCannotPlay, frameTitle: introWords.frameTitle, play: introWords.play }, hosting: words(language, "frame").hosting, language }} />}
       {/* While she has none: "Add my intro video", for her alone, in the video's place, so the spot itself shows her
-          where it will stand (the founder, 28 December 2026). It opens the part "My intro video" on her Hosting page. */}
-      {addIntro && (
-        <p className="mt-2">
-          <Link href="/host?at=intro#intro" className="inline-flex min-h-11 items-center underline decoration-[#c2410c] underline-offset-4" data-add-intro>
-            {introWords.addMine}
-          </Link>
-        </p>
+          where it will stand (the founder, 28 December 2026). A press opens the part right there, with what the
+          Hosting page's "My intro video" holds, and leads to no other page (the founder, 29 December 2026): the saved
+          video then stands in this very place. Only "Connect my YouTube" leaves, for Google's own sign-in, and comes
+          back here with the field open. It opens without a script. */}
+      {addIntro && introStand && introSaid && (
+        <details className="mt-2" open={query.intro === "open"} data-add-intro>
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center underline decoration-[#c2410c] underline-offset-4 [&::-webkit-details-marker]:hidden">{introWords.addMine}</summary>
+          <div className="mt-2 max-w-xl text-sm" data-intro-in-place={introStand.channel?.hasNumber ? "link" : "connect"}>
+            {introStand.channel?.hasNumber ? (
+              <form action={saveIntro}>
+                <input type="hidden" name="from" value="page" />
+                <input type="hidden" name="owner" value={profile.userId} />
+                <label className="block">
+                  {introSaid.intro.linkLabel}
+                  <input dir="ltr" type="text" name="link" required maxLength={300} inputMode="url" autoComplete="off" placeholder="https://youtu.be/…" className="mt-1 block w-full rounded border border-neutral-400 px-3 py-2" />
+                </label>
+                <p className="mt-1 opacity-70">{introSaid.intro.linkHint}</p>
+                <p className="mt-3 flex flex-wrap items-center gap-3">
+                  <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
+                    {introSaid.save}
+                  </button>
+                  <ClosePart href={`/@${profile.handle}`} className="rounded border border-neutral-500 px-4 py-2">
+                    {words(language, "notify").cancel}
+                  </ClosePart>
+                </p>
+              </form>
+            ) : (
+              <form action={connectYouTube}>
+                <input type="hidden" name="from" value="page" />
+                <input type="hidden" name="owner" value={profile.userId} />
+                {/* No channel yet, or one from the days of a code in the bio, for which she signs in once. */}
+                <p>{introStand.channel ? introSaid.introOutcome("needs_sign_in", introStand.channel.nameKey) : introSaid.intro.connectFirst}</p>
+                <p className="mt-3 flex flex-wrap items-center gap-3">
+                  <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white">
+                    {introSaid.connect(NETWORKS.youtube.label)}
+                  </button>
+                  <ClosePart href={`/@${profile.handle}`} className="rounded border border-neutral-500 px-4 py-2">
+                    {words(language, "notify").cancel}
+                  </ClosePart>
+                </p>
+              </form>
+            )}
+          </div>
+        </details>
       )}
 
       {notice && (

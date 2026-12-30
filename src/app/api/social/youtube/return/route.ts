@@ -13,7 +13,8 @@ import { hostPartAddress } from "@/lib/profiles/host-part";
 import { photoAddress } from "@/lib/profiles/photo-address";
 import { isHost } from "@/lib/profiles/profiles";
 import { photoAfterConnecting, photoAfterConnectOn } from "@/lib/profiles/photo-after-connect";
-import { afterStartSignIn, provenCount, takeStartBack } from "@/lib/profiles/start-back";
+import { ownPageAfterIntro } from "@/lib/intro/intro";
+import { afterStartSignIn, provenCount, takeBackPlace } from "@/lib/profiles/start-back";
 import { requireUser } from "@/lib/session";
 import { viewerLanguage } from "@/lib/language";
 
@@ -28,7 +29,9 @@ export async function GET(request: NextRequest) {
   jar.delete({ name: YOUTUBE_COOKIE, path: YOUTUBE_COOKIE_PATH });
 
   // Whether the button was pressed on `/start` (plans/181): read, and gone, with the note.
-  const fromStart = takeStartBack(jar, "youtube");
+  // Or on her own page, in "Add my intro video" (the founder, 29 December 2026).
+  const backTo = takeBackPlace(jar, "youtube");
+  const fromStart = backTo === "start";
 
   // Someone who is not logged in is sent to log in, and has to start again: from the Account page, which everyone has.
   const user = await requireUser("/account");
@@ -57,5 +60,8 @@ export async function GET(request: NextRequest) {
   if (photoToo) await photoAfterConnecting({ userId: user.id, network: "youtube", before: provenBefore, after: await provenCount(user.id) });
   // Started on `/start` by a host: back to "Connect and verify my accounts", which shows the account, her photo's place and the way on.
   if (fromStart && host) redirect(afterStartSignIn(message));
+  // Started on her own page: back to it, with "Add my intro video" open, which now has the field for the link.
+  const herPage = backTo === "page" && host ? await ownPageAfterIntro(user.id, message ?? null, true) : null;
+  if (herPage) redirect(herPage);
   redirect(host || (await isHost(user.id)) ? hostPartAddress("social", message) : photoAddress("/account", message));
 }

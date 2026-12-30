@@ -10,6 +10,7 @@
  */
 import { and, desc, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { withNotice } from "@/lib/notice";
 import { YOUTUBE_CHANNEL, YOUTUBE_VIDEO } from "@/lib/posts/rules";
 import { askNetwork } from "@/lib/profiles/bio-check";
 import { handleShapeProblem, tidyHandle } from "@/lib/profiles/handles";
@@ -198,6 +199,19 @@ export async function introVideoForHosting(userId: string): Promise<{ channel: {
   const [row] = await db.select({ videoKey: profiles.introVideoKey, channelId: profiles.introVideoChannel }).from(profiles).where(eq(profiles.userId, userId));
   const hers = Boolean(row?.videoKey && channel?.channelId && row.channelId === channel.channelId && !(await takenDown(db, row.videoKey)));
   return { channel: channel ? { nameKey: channel.nameKey, hasNumber: channel.channelId !== null } : null, videoKey: hers ? row.videoKey : null };
+}
+
+/**
+ * Her own page's address after a step of "Add my intro video" taken on that page (the founder, 29 December 2026: the
+ * press opens the part right there, and leads to no other page). `said`: what the step has to say. `open`: the part
+ * is shown open again, for a link that was refused or a channel that has just been connected. Null for someone
+ * with no page.
+ */
+export async function ownPageAfterIntro(userId: string, said: string | null, open: boolean): Promise<string | null> {
+  const [row] = await db.select({ handle: profiles.handle }).from(profiles).where(eq(profiles.userId, userId));
+  if (!row) return null;
+  const to = `/@${row.handle}${open ? "?intro=open" : ""}`;
+  return said ? withNotice(to, said) : to;
 }
 
 /** Whether her own page offers her "Add my intro video": the rule is `introToAdd` (./rules.ts). */
