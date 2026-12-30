@@ -36,6 +36,7 @@ import { languageNames } from "@/lib/profiles/languages";
 import { hostsToExplore, searchHosts } from "@/lib/profiles/search";
 import { SEARCH, searchTerms } from "@/lib/profiles/search-rules";
 import { resultLinesOf } from "@/lib/posts/result-counting";
+import { introInPlaceFor } from "./hosting";
 import { postsFor, videosFor } from "./posts";
 import { readAfter } from "@/lib/posts/rules";
 import { textPostsOnPage } from "@/lib/posts/text";
@@ -219,8 +220,10 @@ export async function hostPageFor(
         }
       : null,
     // "Add my intro video", for her alone while she has none (the founder, 28 December 2026): the words of the link
-    // in the video's place, which opens her accounts screen. Null for everyone else.
+    // in the video's place. Null for everyone else. And what a press on it opens right there (29 December 2026): the
+    // box for a link, or the sentence about connecting YouTube first, as on her accounts screen.
     addIntro: page.addIntro ? words(language, "intro").addMine : null,
+    addIntroPart: page.addIntro && viewer?.id === profile.userId ? await introInPlaceFor(profile.userId, language) : null,
     // As on the website's page: anyone signed in can report a page that is not their own. Only a page anyone may
     // open: a report about a page is looked up as such a page, so for a hidden page the link would lead to a
     // form that cannot be sent.

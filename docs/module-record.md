@@ -28116,3 +28116,32 @@ is that every feature of the website also goes into the phone apps.
   After the fixes: the tests, `app-home-check` and the iPhone again, passing; point 1 tried for real (the page
   hidden while Stripe's form was open, Home read again, the form closed: the step finished and Home was read anew).
 - **Not built:** in the apps the button does not lead to the Hosting screen afterwards (noted in plans/176).
+
+## The apps: "Add my intro video" opens on her own page (29 December 2026)
+
+The website got this the same day (the section above it, "Add my intro video" opens on her own page, not on the
+Hosting page). This is the phone part.
+
+- **Built (server):** her own page's answer for the apps carries what the link opens, `addIntroPart`
+  (`src/lib/app-door/host-page.ts`, `introInPlaceFor` in `hosting.ts`): the box for a link with "Save", or the
+  sentence that stands in its place, and "Cancel". It is built from the part "My intro video" of her accounts
+  screen, so the two never differ. Sent only with the link, so only to her. New and optional.
+- **Built (phone apps):** on her own page screen a press on "Add my intro video" opens the part right there
+  (`mobile/src/posts/add-intro.tsx`). "Save" goes where her accounts screen sends it. After a saved video her page
+  is read again and the server's sentence stands under the video; a refused link stays in the field with the
+  reason above it. "Cancel" shuts the part. With an older server the link opens her accounts screen, as before.
+- **Checked:** all unit tests, type checks and lint, for the website and the apps; `app-intro-video-check` against a
+  private database, with new lines (the part with and without a channel, the same box as her accounts screen, no
+  visitor, not paused, none with a video); `app-hosts-check`, whose list of a page's fields had fallen behind since
+  "Add my intro video" (28 December) and is brought in line; a real look on the iPhone simulator: the link, the part without a
+  channel, the part with a (pretended) channel, a wrong link (the reason shown, the link kept), "Cancel".
+  Not tried: a real video saved (needs a YouTube key). Not looked at: the Android test phone.
+- **Astra's read (GPT-6.3 Astra, medium, 29 December 2026): "ready with changes", four points, all taken.**
+  (1) After a saved video the part stayed open with the link in it if her page could not be read again, so the
+  same video could be sent twice: it now shuts and empties at once. (2) The link "Add my intro video" could shut
+  the part while a link was being sent, hiding what the server said: not while it is busy. (3) The reading after
+  "Save" could bring back an older choice of call length: it now reads with the newest choices, as the page's
+  other steps do. (4) The check's lines for a visitor and a paused account would have passed on an answer that
+  is no page at all: each now needs a page the app takes. Astra found no owner-only data sent to anyone else and
+  nothing that breaks an older copy. After the fixes: the tests, `app-intro-video-check` and the iPhone again, passing.
+- **Not built:** "Connect my YouTube" in the apps (accounts are connected on the website; noted in plans/136).

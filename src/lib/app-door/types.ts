@@ -838,6 +838,14 @@ export type AppHostingIntro = {
 };
 
 /**
+ * "Add my intro video", opened in place on her own page (the founder, 29 December 2026), as on the website: what
+ * the part "My intro video" of her accounts screen holds for a host with no video. `form`: the box to paste a link
+ * into, with "Save"; null for a host who must connect a YouTube channel first, which is done on the website, and
+ * `note` then says so. `cancel`: the word of the button that shuts the part.
+ */
+export type AppIntroInPlace = { form: AppHostingIntro["form"]; note: string | null; cancel: string };
+
+/**
  * The answer of GET /api/app/hosts/[handle]: a host's page for the person looking at it. No
  * project, no diary, no contribution. The host's account id is never in it.
  */
@@ -865,8 +873,10 @@ export type AppHostPage = {
   posts?: AppPosts | null;
   /** Her introduction video (plans/136-host-intro-video.md, part 3). Null while she has none or it may not be shown; a server from before it sends none. */
   intro?: AppIntroVideo | null;
-  /** "Add my intro video": the words of a link in the video's place, for her alone on her own page while she has none (it opens her accounts screen). Null for everyone else; a server from before it sends none. */
+  /** "Add my intro video": the words of a link in the video's place, for her alone on her own page while she has none. Null for everyone else; a server from before it sends none. */
   addIntro?: string | null;
+  /** What a press on that link opens right there (the founder, 29 December 2026). Sent with `addIntro`, null without it. A server from before sends none: the link then opens her accounts screen, where the part is. */
+  addIntroPart?: AppIntroInPlace | null;
   /** The link to the report form ("Report this page"), for someone signed in looking at another person's page; null otherwise. */
   report: string | null;
   /**

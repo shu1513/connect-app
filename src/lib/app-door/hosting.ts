@@ -61,7 +61,7 @@ import { shownFrom } from "./shown";
 import { callsPauseFor } from "./calls-pause";
 import { holdBoxFor } from "./hold";
 import { videoSlidesFor } from "./posts";
-import type { AppHosting, AppHostingAccounts, AppHostingIntro, AppHostingPhoto, AppHostingStep, AppHostVideosSlide, AppVideosSlide } from "./types";
+import type { AppHosting, AppHostingAccounts, AppHostingIntro, AppIntroInPlace, AppHostingPhoto, AppHostingStep, AppHostVideosSlide, AppVideosSlide } from "./types";
 import { canShowVideos, saidYes } from "@/lib/customer-videos/shown";
 import { introVideoForHosting, introVideoOpen } from "@/lib/intro/intro";
 import { INTRO } from "@/lib/intro/rules";
@@ -425,6 +425,15 @@ async function introPart(userId: string, mine: AccountsSaid): Promise<AppHosting
     note,
     set: intro.videoKey ? { words: own.isSet, remove: mine.remove } : null,
   };
+}
+
+/**
+ * What "Add my intro video" opens in place on her own page in the apps (the founder, 29 December 2026): the box and
+ * the sentences of the part above, for a host with no video, and "Cancel" (the website's word for the same button).
+ */
+export async function introInPlaceFor(userId: string, language: Language): Promise<AppIntroInPlace> {
+  const part = await introPart(userId, await accountsSaid(language));
+  return { form: part.form, note: part.note, cancel: words(language, "notify").cancel };
 }
 
 /** Her accounts screen: the list, the slides under it and the part "My intro video", in the asker's language (plans/171, piece 3e). */

@@ -62,6 +62,14 @@ describe("the server's answers for search and a host's page", () => {
     expect(isHostPage({ ...page, own: true, addIntro: "Add my intro video" })).toBe(true);
     expect(isHostPage({ ...page, addIntro: "Add my intro video" })).toBe(false);
     expect(isHostPage({ ...page, own: true, addIntro: 1 })).toBe(false);
+    // What a press on it opens in place (29 December 2026): only with the link itself; a server from before sends none.
+    const inPlace = { form: { label: "Link to a YouTube video from my channel", hint: "It can be public or unlisted.", button: "Save", most: 300 }, note: null, cancel: "Cancel" };
+    expect(isHostPage({ ...page, own: true, addIntro: "Add my intro video", addIntroPart: inPlace })).toBe(true);
+    expect(isHostPage({ ...page, own: true, addIntro: "Add my intro video", addIntroPart: { form: null, note: "Connect your YouTube channel first.", cancel: "Cancel" } })).toBe(true);
+    expect(isHostPage({ ...page, own: true, addIntro: "Add my intro video", addIntroPart: null })).toBe(true);
+    expect(isHostPage({ ...page, addIntro: null, addIntroPart: null })).toBe(true);
+    expect(isHostPage({ ...page, own: true, addIntro: null, addIntroPart: inPlace })).toBe(false);
+    expect(isHostPage({ ...page, own: true, addIntro: "Add my intro video", addIntroPart: { ...inPlace, cancel: 1 } })).toBe(false);
     // A proposed time says until when it is kept (plans/69, decision 4); an ordinary kept time has no such sentence.
     const until = ["Kept for you until ", { time: "2026-12-23T09:00:00.000Z" }, "."];
     expect(isHostPage({ ...page, kept: { ...keptBox, list: [{ ...keptBox.list[0], until }] } })).toBe(true);
