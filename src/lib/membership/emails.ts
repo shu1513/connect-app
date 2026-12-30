@@ -26,6 +26,9 @@ import { membershipEmailsIn } from "./email-said";
 import type { MembershipEmails } from "./email-words";
 import { agreedInOtherMoney } from "./locks";
 import { ACCOUNT_PAUSE, ENDED_BY_DISPUTE, HOST_CALLS_PAUSE } from "./rules";
+import { hostWroteSaid } from "@/lib/home/host-requests-words";
+import type { Language } from "@/lib/home/languages";
+import { words } from "@/words/areas";
 
 type Writer = Pick<typeof db, "insert" | "select">;
 type Person = { id: string; name: string; email: string; timeZone: string | null; language: string | null };
@@ -45,7 +48,7 @@ const hostPage = () => `${appUrl()}/host#membership`;
  * email is written to: the founder's list of open languages is read at most once, and only for someone who chose
  * another language than English.)
  */
-async function peopleOf(tx: Writer, membership: Pick<Membership, "hostId" | "customerId">): Promise<{ host: Person; member: Person; hostName: string; toMember: () => Promise<MembershipEmails>; toHost: () => Promise<MembershipEmails> } | null> {
+async function peopleOf(tx: Writer, membership: Pick<Membership, "hostId" | "customerId">): Promise<{ host: Person; member: Person; hostName: string; toMember: () => Promise<MembershipEmails>; toHost: () => Promise<MembershipEmails>; /** The language the member is written to in. */ memberLanguage: () => Promise<Language> } | null> {
   const rows = await tx
     .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, timeZone: schema.user.timeZone, language: schema.user.language })
     .from(schema.user)
@@ -55,7 +58,7 @@ async function peopleOf(tx: Writer, membership: Pick<Membership, "hostId" | "cus
   if (!host || !member) return null;
   const [profile] = await tx.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
   const languages = receiverLanguages(tx);
-  return { host, member, hostName: profile?.displayName ?? host.name, toMember: async () => membershipEmailsIn(await languages.of(member)), toHost: async () => membershipEmailsIn(await languages.of(host)) };
+  return { host, member, hostName: profile?.displayName ?? host.name, toMember: async () => membershipEmailsIn(await languages.of(member)), toHost: async () => membershipEmailsIn(await languages.of(host)), memberLanguage: () => languages.of(member) };
 }
 
 /** The monthly receipt: the amount is held now, when it will be taken, and that cancelling before then costs nothing. */
@@ -114,7 +117,10 @@ export async function queuePausedEmail(tx: Writer, membership: Membership, reaso
   // cancelled it"): the email's own sentences, which a test holds against the sentence the member's page says.
   // (What resuming gives is said as it will be: a member from before the money of her price changed comes back only
   // as someone who joins, plans/182, part 11.)
-  await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).pausedMember(member, { host: hostName, reason, page: memberPage(membership), anew: await agreedInOtherMoney(tx, membership) }) });
+  // What she wrote for the member she chose to give way (plans/191, rule 2): said with a pause for "no room" only.
+  const language = await found.memberLanguage();
+  const wrote = reason === "no_room" && membership.giveWayNote ? hostWroteSaid(words(language, "host-requests"), hostName, membership.giveWayNote, language) : null;
+  await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).pausedMember(member, { host: hostName, reason, page: memberPage(membership), anew: await agreedInOtherMoney(tx, membership), wrote }) });
   // The host is paused for missed calls (plans/99-host-misses-calls.md), and this member's month had ended or was
   // only held. Only the member is written to: the host has her own email about her pause. Never why she is paused.
   if (reason === HOST_CALLS_PAUSE) return;
@@ -145,6 +151,20 @@ export async function queueCanResumeEmail(tx: Writer, membership: Membership, at
  * reads on her page and on his membership's page that she is not taking calls and that what he has not used
  * goes back to his card; the email that said so at the pause, and the one at its end, are gone.
  */
+/**
+ * A member paused because the host's hours had no room, and there is room again (plans/191, rule 3): one email for
+ * each pause (the key carries the moment of the pause), to the member, who alone can resume. Whether it was
+ * written: the caller marks the membership as told either way.
+ */
+export async function queueRoomBackEmail(tx: Writer, membership: Membership): Promise<void> {
+  const found = await peopleOf(tx, membership);
+  if (!found) return;
+  const { member, hostName } = found;
+  const key = `membership-room-back:${membership.id}:${membership.pausedAt?.getTime() ?? 0}`;
+  const told = await queueEmail(tx, { to: member.email, key, ...(await found.toMember()).roomBack(member, { host: hostName, page: memberPage(membership), anew: await agreedInOtherMoney(tx, membership) }) });
+  if (told) await needsYouNotice(tx, membership, { key, variant: "resume", expiresAt: null });
+}
+
 export async function queueHostTakesCallsAgainEmail(tx: Writer, membership: Membership, at: Date): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;

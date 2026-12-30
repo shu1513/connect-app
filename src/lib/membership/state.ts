@@ -24,11 +24,20 @@ const noOffer = { offerId: null, offerMonthId: null, offeredMinutes: null, offer
  * nothing new. `reason` is one of the keys in emails.ts. Does nothing for a membership that is
  * already paused or ended. `quiet` is for putting a resuming that was not finished back as it was.
  */
+/**
+ * What a new pause starts afresh (plans/191; not a "Resume" that was not finished, which goes back to the pause as
+ * it was). The host's choice that this member gives way first is used up; what she wrote with it stays only through
+ * the pause it was written for, one for "no room". And "there is room again" is told once for each pause.
+ */
+function newPause(membership: Membership, reason: string) {
+  return { giveWayFrom: null, giveWayNote: reason === "no_room" && membership.giveWayFrom ? membership.giveWayNote : null, roomBackToldAt: null, roomBackClosedAt: null };
+}
+
 export async function pauseMembership(tx: Tx, membership: Membership, reason: string, now: Date, quiet = false): Promise<void> {
   if (membership.status === "paused" || membership.status === "ended") return;
   const [paused] = await tx
     .update(schema.memberships)
-    .set({ status: "paused", pausedAt: now, pausedReason: reason, currentMonthId: null, memberStoppedAt: null, hostStoppedAt: null, offerStoppedAt: null, ...noOffer, updatedAt: now })
+    .set({ status: "paused", pausedAt: now, pausedReason: reason, currentMonthId: null, memberStoppedAt: null, hostStoppedAt: null, offerStoppedAt: null, ...noOffer, ...(quiet ? {} : newPause(membership, reason)), updatedAt: now })
     .where(eq(schema.memberships.id, membership.id))
     .returning();
   await retireCard(tx, membership.id, now);

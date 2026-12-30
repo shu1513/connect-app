@@ -34,13 +34,14 @@ import {
   previewWeeklyHoursChange,
   saveCalendarChoices,
   saveHours,
+  type DateChoices,
   type HoursChange,
   type HoursSet,
   momentIn,
   type HoursInput,
   type MemberChoice,
 } from "@/lib/booking/calendar";
-import { cutAnswer, cutAnswerForSet, cutSaidIn } from "@/lib/booking/cut-answer";
+import { cutAnswer, cutAnswerForSet, cutSaidIn, datesAnswer } from "@/lib/booking/cut-answer";
 import { cutChangeSaid, FEWER_HOURS_REFUSALS } from "@/lib/booking/fewer-hours-words";
 import { ownDaysOf } from "@/lib/booking/own-days";
 import { keepCardFor, keepTime, type KeepWeek, keepWeekFor, keptTimesOfHost, peopleToKeepFor, removeKeptTime } from "@/lib/booking/kept-times";
@@ -345,6 +346,22 @@ function changeFrom(sent: Record<string, unknown>): { change: HoursChange; days:
 }
 
 /** The host's choices for her members, as sent with a cut, or null if they are not that. */
+/**
+ * Her choices in the step for dates she took off (plans/191, rule 2), read as something anyone could have sent:
+ * `{ mark, members: [{ membershipId, choice: "keep" | "pause" }], note? }`. Null: not of that shape.
+ */
+function dateChoicesFrom(sent: unknown): DateChoices | null {
+  const cut = sent as { mark?: unknown; members?: unknown; note?: unknown } | null;
+  if (!cut || typeof cut !== "object" || !text(cut.mark) || !Array.isArray(cut.members) || cut.members.length > 5000) return null;
+  if (cut.note !== undefined && typeof cut.note !== "string") return null;
+  const members: DateChoices["members"] = [];
+  for (const one of cut.members as Array<Record<string, unknown> | null>) {
+    if (!one || !text(one.membershipId) || (one.choice !== "keep" && one.choice !== "pause")) return null;
+    members.push({ membershipId: one.membershipId, choice: one.choice });
+  }
+  return { mark: cut.mark, members, ...(typeof cut.note === "string" ? { note: cut.note } : {}) };
+}
+
 function choicesFrom(sent: unknown): { mark: string; members: MemberChoice[] } | null {
   const cut = sent as { mark?: unknown; members?: unknown } | null;
   if (!cut || typeof cut !== "object" || !text(cut.mark) || !Array.isArray(cut.members) || cut.members.length > 5000) return null;
@@ -467,16 +484,23 @@ async function touchesMemberHours(hostId: string, set: HoursSet): Promise<boolea
  * everything "members only" exactly as it is, and can carry no choice about a member. A set that would be answered
  * with the step for her members is refused; nothing was saved by asking.
  *
+ * The step for dates she took off (plans/191, rule 2) is only for an app that says it knows it (`datesStep: true`)
+ * and only where memberships are fully on for the apps: `datesCut` are her choices in it. Any other app saves as
+ * before that step, and the renewal decides by her real hours.
+ *
  * `language`: the asker's, for the step that is shown (plans/171, part 3, piece 3n); English when left out.
  */
 export async function saveSetFor(person: Host, position: AppMemberships, sent: Record<string, unknown>, now: Date, language: Language = ENGLISH): Promise<AppCalendarDone> {
   const set = { remove: sent.remove, add: sent.add, dates: sent.dates } as HoursSet;
   const choices = sent.cut === undefined ? undefined : choicesFrom(sent.cut);
   if (choices === null) throw new CalendarError(NO.needsAll);
+  const dateChoices = sent.datesCut === undefined ? undefined : dateChoicesFrom(sent.datesCut);
+  if (dateChoices === null) throw new CalendarError(NO.needsAll);
   const full = mayTouchMembers(position);
-  if (!full && (choices || (await touchesMemberHours(person.id, set)))) throw new CalendarError(NO.touchesMembers);
+  if (!full && (choices || dateChoices || (await touchesMemberHours(person.id, set)))) throw new CalendarError(NO.touchesMembers);
   await calendarOf(person.id, person.timeZone);
-  const answer = await saveHours(person.id, set, choices, now);
+  const answer = await saveHours(person.id, set, choices, now, { knows: full && sent.datesStep === true, choices: dateChoices });
+  if ("askDates" in answer) return { ask: await datesAnswer(person.id, answer.askDates, language) };
   if ("ask" in answer) {
     if (!full) throw new CalendarError(NO.touchesMembers);
     return { ask: await cutAnswerForSet(person.id, set, answer.ask, language) };

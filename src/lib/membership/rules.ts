@@ -473,10 +473,11 @@ export function hostMinutesInFourWeeks(weekly: WeeklyStretch[]): number {
  * own time still fits in what is left, going from the longest-standing to the newest. One whose
  * time does not fit uses no room, so a newer member with less time can still fit.
  */
-export function placesKept(input: { hostMinutes: number; members: Array<{ id: string; since: Date; minutes: number }> }): Set<string> {
+export function placesKept(input: { hostMinutes: number; members: Array<{ id: string; since: Date; minutes: number; givesWay?: boolean }> }): Set<string> {
   const kept = new Set<string>();
   let left = input.hostMinutes;
-  const inOrder = [...input.members].sort((a, b) => a.since.getTime() - b.since.getTime() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  // A member the host chose to give way first (plans/191, rule 2) stands behind everyone she did not choose.
+  const inOrder = [...input.members].sort((a, b) => Number(Boolean(a.givesWay)) - Number(Boolean(b.givesWay)) || a.since.getTime() - b.since.getTime() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const member of inOrder) {
     if (member.minutes <= left) {
       kept.add(member.id);

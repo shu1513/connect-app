@@ -573,6 +573,7 @@ export type AppRefundRow = { callId: string; lead: string; callAt: string; call:
  * screen; "×" is POST /api/app/refund-notices { away: callId }, and a look at the home screen with the rows on it is
  * POST /api/app/refund-notices { shown: [callId, …] }.
  */
+export type AppRoomBackRow = { membershipId: string; said: AppPart[]; resume: string; away: string };
 export type AppAutoRefundRow = { callId: string; lead: string; callAt: string; call: string; callSaid: AppPart[]; away: string };
 
 export type AppHome = {
@@ -660,6 +661,13 @@ export type AppHome = {
    * them: her name in bold, and the moment for the phone to write. An app that knows it draws the row from it.
    */
   setAside?: Array<{ id: string; handle: string; name: string; before: string; at: string; after: string; said?: AppPart[] }>;
+  /**
+   * "Maya Chen has room for your membership again" (plans/191-members-when-dates-are-taken-off.md, rule 3): his
+   * memberships paused because the host's hours had no room, that could be resumed this minute. `said`: the
+   * sentence in parts, her name in bold. `resume`: the button, which opens the membership's screen. `away`: what a
+   * screen reader says of the "×". Only where the apps may resume a membership; a server from before sends none.
+   */
+  roomBack?: AppRoomBackRow[];
   /**
    * Requests waiting for this person's answer as a host. Since plans/143-home-rows-say-what-they-are.md (rule B):
    * `groups`, the first few times asked for exactly as her list of requests has them (`AppRequests`), each request
@@ -3748,6 +3756,16 @@ export type AppCalendarCut = {
   mark: string;
   save: string;
   cancel: string;
+  /**
+   * The step for dates she took off (plans/191, rule 2), drawn like the step for a shorter week: `change` and
+   * `lines` tell her how many hours to add between which dates, `cancel` ("Back to calendar") stands right under
+   * them, each member has "Keep" and "Pause on January 10" and no smaller time, and there is one field for a message
+   * to the members she pauses. Her choices go back as that step's own (`dates`), with what she wrote. Missing: the
+   * step for a shorter week, as it always was.
+   */
+  kind?: "dates";
+  /** The message field: its name, and the most it takes. Only with `kind: "dates"`. */
+  message?: { label: string; most: number };
 };
 
 /** What a calendar step answers: the sentence for what was done, or, for a cut that touches members, the step to show first (nothing was saved). */

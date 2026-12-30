@@ -5,9 +5,11 @@
  * cannot both get the last place and a place cannot be given while the hours are being cut.
  */
 import { createHash } from "node:crypto";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Membership } from "@/db/schema";
+import { comingPauses, type Walk, type WalkMember } from "./coming-pauses";
+import { minutesInMonth, monthSpan } from "./month-room";
 import { hostMinutesInFourWeeks, minutesHeld, moreTimeOpen, placesKept, priceFloorOf } from "./rules";
 
 type Reader = Pick<typeof db, "select">;
@@ -20,6 +22,33 @@ export async function hostMinutes(reader: Reader, hostId: string): Promise<numbe
   return hostMinutesInFourWeeks(weekly);
 }
 
+/**
+ * What her hours hold for a month that starts at `startsAt`, in minutes (plans/191-members-when-dates-are-taken-off.md,
+ * rule 1): the smaller of what her usual week offers in four weeks and what really stands on her calendar on the
+ * dates of that month, from the minute it starts to the minute it ends, where a date with its own hours counts
+ * with those and a date taken off with nothing.
+ *
+ * Maya is open every Friday from 3:00 PM to 5:00 PM: 8 hours in four weeks. She takes Friday, January 15 off. A
+ * month that starts on January 10 holds 6 hours; one that starts on January 20 holds 8. Hours she adds on single
+ * dates make up for dates she took off, and never make room for more members than her usual week carries.
+ *
+ * With no date of its own in the month the usual week decides alone, as it always did: a month is never shorter
+ * than four weeks.
+ */
+export async function hostMinutesForMonth(reader: Reader, hostId: string, startsAt: Date): Promise<number> {
+  const [calendar] = await reader.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
+  if (!calendar) return 0;
+  const weekly = await reader.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId));
+  const usual = hostMinutesInFourWeeks(weekly);
+  const span = monthSpan(startsAt, calendar.timeZone);
+  const own = await reader
+    .select({ day: schema.dayHours.day, hours: schema.dayHours.hours })
+    .from(schema.dayHours)
+    .where(and(eq(schema.dayHours.hostId, hostId), gte(schema.dayHours.day, span.first), lte(schema.dayHours.day, span.end)));
+  if (own.length === 0) return usual;
+  return Math.min(usual, minutesInMonth(weekly, own, span));
+}
+
 /** One of a host's live memberships (invited, at the card step, active or unpaid), as the counts of room see it. */
 type Standing = {
   id: string;
@@ -30,6 +59,13 @@ type Standing = {
   next: number;
   /** What an open offer of more time would add to that next month. 0 without one. */
   add: number;
+  customerId: string;
+  /** The host chose this member to give way first (plans/191, rule 2). */
+  givesWay: boolean;
+  /** The month that choice is for: the day it would start. */
+  giveWayFrom: Date | null;
+  /** When a next month would start: the end of the month they are in, when it has one. */
+  monthEndsAt: Date | null;
 };
 
 /** Every live membership of the host with what it counts for. The one reading behind every count below, so they cannot drift apart. */
@@ -43,6 +79,8 @@ async function standing(reader: Reader, hostId: string, now: Date): Promise<Stan
       since: m.since,
       createdAt: m.createdAt,
       currentMonthId: m.currentMonthId,
+      customerId: m.customerId,
+      giveWayFrom: m.giveWayFrom,
       ownMinutes: m.ownMinutes,
       inviteMinutes: m.inviteMinutes,
       inviteExpiresAt: m.inviteExpiresAt,
@@ -64,7 +102,8 @@ async function standing(reader: Reader, hostId: string, now: Date): Promise<Stan
     .where(and(eq(m.hostId, hostId), inArray(m.status, ["invited", "joining", "active", "unpaid"])));
   return rows.map((row) => {
     const since = row.since ?? row.createdAt;
-    if (row.status === "invited") return { id: row.id, since, held: row.inviteExpiresAt && row.inviteExpiresAt > now ? (row.inviteMinutes ?? 0) : 0, next: 0, add: 0 };
+    const who = { customerId: row.customerId, givesWay: row.giveWayFrom !== null, giveWayFrom: row.giveWayFrom, monthEndsAt: row.monthEndsAt };
+    if (row.status === "invited") return { id: row.id, since, held: row.inviteExpiresAt && row.inviteExpiresAt > now ? (row.inviteMinutes ?? 0) : 0, next: 0, add: 0, ...who };
     const moreOpen = moreTimeOpen(row, row.monthId ? { id: row.monthId, status: row.monthStatus ?? "", endsAt: row.monthEndsAt } : null, now);
     const own = row.ownMinutes ?? 0;
     const wants = (row.status === "active" || row.status === "unpaid") && !row.memberStoppedAt && !row.hostStoppedAt && !row.offerStoppedAt && own > 0;
@@ -75,6 +114,7 @@ async function standing(reader: Reader, hostId: string, now: Date): Promise<Stan
       // A member with an open offer of less time counts with the smaller time (the rulebook's row 11): that is the time they can still say yes to.
       next: wants ? ((row.offerId ? row.offeredMinutes : null) ?? own) : 0,
       add: wants && moreOpen !== null ? Math.max(0, moreOpen - own) : 0,
+      ...who,
     };
   });
 }
@@ -91,21 +131,31 @@ export async function promisedMinutes(reader: Reader, hostId: string, now: Date,
   return (await standing(reader, hostId, now)).reduce((sum, row) => (row.id === except ? sum : sum + row.held), 0);
 }
 
-/** How many minutes are free for someone new (an invitation, a joining, a resuming). */
+/** How many minutes are free for someone new, by her usual week: for an invitation, which promises a place and starts no month. */
 export async function roomLeft(reader: Reader, hostId: string, now: Date, except?: string): Promise<number> {
   return (await hostMinutes(reader, hostId)) - (await promisedMinutes(reader, hostId, now, except));
 }
 
 /**
+ * How many minutes are free for a month that starts at `startsAt`, for someone who joins or resumes: the hours that
+ * really stand on her calendar in that month (hostMinutesForMonth), less everything already promised. So nobody
+ * starts a month, and pays for it, while she has taken its dates off.
+ */
+export async function roomLeftForMonth(reader: Reader, hostId: string, startsAt: Date, now: Date, except?: string): Promise<number> {
+  return (await hostMinutesForMonth(reader, hostId, startsAt)) - (await promisedMinutes(reader, hostId, now, except));
+}
+
+/**
  * Whether this member keeps their place for a next month: the one calculation of rules.ts
  * (placesKept), over every member of the host who wants a next month, with the host's hours as
- * they are now. A member whose renewal is stopped by either side does not want one. A member with
+ * they stand for the month that is about to start. A member whose renewal is stopped by either side does not want one. A member with
  * an open offer of less time counts with the smaller time, and one whose payment is being tried
  * keeps their turn. An offer of MORE time that was not accepted is no part of it: it never costs
  * anyone a place, and never the member it was made to.
  */
-export async function keepsPlace(reader: Reader, membership: Pick<Membership, "id" | "hostId">, now: Date = new Date()): Promise<boolean> {
-  const kept = placesKept({ hostMinutes: await hostMinutes(reader, membership.hostId), members: await wantingNextMonth(reader, membership.hostId, now) });
+export async function keepsPlace(reader: Reader, membership: Pick<Membership, "id" | "hostId">, now: Date = new Date(), startsAt: Date = now): Promise<boolean> {
+  // The month that is about to start (`startsAt`) is counted with the hours that really stand on her calendar in it (plans/191, rule 1).
+  const kept = placesKept({ hostMinutes: await hostMinutesForMonth(reader, membership.hostId, startsAt), members: await wantingNextMonth(reader, membership.hostId, now) });
   return kept.has(membership.id);
 }
 
@@ -114,8 +164,100 @@ export async function keepsPlace(reader: Reader, membership: Pick<Membership, "i
  * a member. A member with an open offer of less time counts with the smaller time (the rulebook's
  * row 11): that is the time they can still say yes to.
  */
-async function wantingNextMonth(reader: Reader, hostId: string, now: Date = new Date()): Promise<Array<{ id: string; since: Date; minutes: number }>> {
-  return (await standing(reader, hostId, now)).filter((row) => row.next > 0).map((row) => ({ id: row.id, since: row.since, minutes: row.next }));
+async function wantingNextMonth(reader: Reader, hostId: string, now: Date = new Date()): Promise<Array<{ id: string; since: Date; minutes: number; givesWay: boolean }>> {
+  return (await standing(reader, hostId, now)).filter((row) => row.next > 0).map((row) => ({ id: row.id, since: row.since, minutes: row.next, givesWay: row.givesWay }));
+}
+
+/** A member in the look ahead, with whose membership it is. */
+export type AheadMember = WalkMember & { customerId: string };
+/** One look ahead: what it found, every member it walked, and the hours it read (null for a host with no calendar or no member who wants a next month). */
+export type Ahead = { walk: Walk; members: AheadMember[]; hours: { weekly: Array<{ weekday: number; startMinute: number; endMinute: number }>; own: Array<{ day: string; hours: Array<{ startMinute: number; endMinute: number }> }>; timeZone: string } | null };
+
+/**
+ * The look ahead of plans/191, rule 2: who would be paused, and when, with her hours as `reader` sees them (inside
+ * a Save: as they would be), and every member who wants a next month. It reads and decides nothing; a renewal counts
+ * again when the month ends. The caller holds the host's calendar lock when it is about to save.
+ */
+export async function lookAhead(reader: Reader, hostId: string, now: Date): Promise<Ahead> {
+  const [calendar] = await reader.select({ timeZone: schema.hostCalendars.timeZone }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, hostId));
+  const members: AheadMember[] = (await standing(reader, hostId, now))
+    .filter((row) => row.next > 0)
+    // A month that is over and waits for its renewal, or a payment that is being tried: the next month would start now.
+    .map((row) => ({ id: row.id, customerId: row.customerId, since: row.since, minutes: row.next, givesWay: row.givesWay, giveWayFrom: row.giveWayFrom, nextStart: row.monthEndsAt && row.monthEndsAt > now ? row.monthEndsAt : now }));
+  if (!calendar || members.length === 0) return { walk: { pauses: [], short: [] }, members, hours: null };
+  const weekly = await reader.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, hostId));
+  const today = monthSpan(now, calendar.timeZone).first;
+  const own = await reader.select({ day: schema.dayHours.day, hours: schema.dayHours.hours }).from(schema.dayHours).where(and(eq(schema.dayHours.hostId, hostId), gte(schema.dayHours.day, today)));
+  const hours = { weekly, own, timeZone: calendar.timeZone };
+  return { walk: comingPauses({ ...hours, members }), members, hours };
+}
+
+/**
+ * The step for dates she took off, worked out and not saved (plans/191, rule 2): who would be paused and when, what
+ * is missing in which month, and the members she chooses among (the ones with a coming month of their own that does
+ * not hold everyone), the longest-standing first. A member she chose before, or who would be paused, starts on "pause".
+ */
+export type DatesCut = {
+  pauses: Array<{ membershipId: string; customerId: string; first: string; last: string; missing: number }>;
+  members: Array<{ membershipId: string; customerId: string; minutes: number; /** The day a pause would come: the end of their month. */ at: Date; suggested: "keep" | "pause" }>;
+  timeZone: string;
+  /** The state this was worked out from. Saving takes it back and refuses if it no longer fits. */
+  mark: string;
+};
+
+export function datesCutOf(ahead: Ahead): DatesCut {
+  const { walk, members } = ahead;
+  const who = new Map(members.map((member) => [member.id, member]));
+  const paused = new Map(walk.pauses.map((pause) => [pause.id, pause]));
+  const timeZone = ahead.hours?.timeZone ?? "UTC";
+  // (With the day each "Pause on …" names: not the moment, which is "now" for a month that is over and would differ at every look.)
+  const mark = createHash("sha256")
+    .update(JSON.stringify({ pauses: walk.pauses.map((pause) => [pause.id, pause.first, pause.missing]), short: walk.short.map((one) => [one.id, monthSpan(paused.get(one.id)?.at ?? one.at, timeZone).first]), members: members.map((member) => [member.id, member.minutes, member.givesWay]) }))
+    .digest("hex")
+    .slice(0, 24);
+  return {
+    pauses: walk.pauses.map((pause) => ({ membershipId: pause.id, customerId: who.get(pause.id)!.customerId, first: pause.first, last: pause.last, missing: pause.missing })),
+    members: walk.short
+      .map((one) => ({ member: who.get(one.id)!, at: paused.get(one.id)?.at ?? one.at }))
+      .sort((a, b) => a.member.since.getTime() - b.member.since.getTime() || (a.member.id < b.member.id ? -1 : 1))
+      .map(({ member, at }) => ({ membershipId: member.id, customerId: member.customerId, minutes: member.minutes, at, suggested: member.givesWay || paused.has(member.id) ? ("pause" as const) : ("keep" as const) })),
+    timeZone,
+    mark,
+  };
+}
+
+/** The most a host can write to the members she pauses with that step. */
+export const GIVE_WAY_NOTE_MOST = 300;
+
+/**
+ * Her choices in that step, saved (the caller holds her calendar's lock, and has applied her hours): "pause" marks
+ * a member to give way first, with her message; "keep" takes the mark off. Members she was not asked about keep
+ * theirs. Refused, with nothing written, when the look ahead with these choices would still pause someone she
+ * keeps. Nothing is sent to anybody: a renewal counts again when the month ends.
+ */
+export async function saveDateChoices(tx: Pick<typeof db, "select" | "update">, hostId: string, ahead: Ahead, choices: { mark: string; members: Array<{ membershipId: string; choice: "keep" | "pause" }>; note?: string }, refusals: { stale: () => Error; chooseForEach: () => Error; keptNoFit: () => Error }): Promise<void> {
+  const cut = datesCutOf(ahead);
+  if (choices.mark !== cut.mark || !ahead.hours) throw refusals.stale();
+  const chosen = new Map(choices.members.map((one) => [one.membershipId, one.choice]));
+  if (cut.members.some((member) => !chosen.has(member.membershipId))) throw refusals.chooseForEach();
+  const asked = new Set(cut.members.map((member) => member.membershipId));
+  // Her choice is for the month the step named ("Pause on January 10"): the look ahead counts with exactly what is stored below.
+  const from = new Map(cut.members.map((member) => [member.membershipId, member.at]));
+  const members = ahead.members.map((member) => (asked.has(member.id) ? { ...member, givesWay: chosen.get(member.id) === "pause", giveWayFrom: chosen.get(member.id) === "pause" ? from.get(member.id)! : null } : member));
+  const again = comingPauses({ ...ahead.hours, members });
+  const marked = new Set(members.filter((member) => member.givesWay).map((member) => member.id));
+  if (again.pauses.some((pause) => !marked.has(pause.id))) throw refusals.keptNoFit();
+  const note = typeof choices.note === "string" ? choices.note.replace(/\s+/g, " ").trim().slice(0, GIVE_WAY_NOTE_MOST) : "";
+  const wrote = note === "" ? null : note;
+  // A member she had chosen before keeps what she wrote to them then: a message typed now is for the ones chosen now.
+  const before = new Set(ahead.members.filter((member) => member.givesWay).map((member) => member.id));
+  for (const member of [...cut.members].sort((a, b) => (a.membershipId < b.membershipId ? -1 : 1))) {
+    const pause = chosen.get(member.membershipId) === "pause";
+    await tx
+      .update(schema.memberships)
+      .set(pause ? { giveWayFrom: member.at, giveWayNote: before.has(member.membershipId) ? sql`coalesce(${schema.memberships.giveWayNote}, ${wrote})` : wrote } : { giveWayFrom: null, giveWayNote: null })
+      .where(and(eq(schema.memberships.id, member.membershipId), eq(schema.memberships.hostId, hostId)));
+  }
 }
 
 /** What the host's members need of her hours for their next months, in minutes. A cut in hours may not go below this. */

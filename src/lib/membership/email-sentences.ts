@@ -76,6 +76,9 @@ export const MEMBERSHIP_EMAIL = {
 
   // ---- The member can resume: after the pause of an account, and when the host takes calls again.
   canResumeSubject: "You can resume your membership with {host}",
+  // Paused because her hours had no room, and there is room again (plans/191, rule 3). The subject is the home row's sentence.
+  roomBackSubject: "{host} has room for your membership again",
+  roomBack: "Your membership with {host} was paused because the host's hours had no room for it. There is room again.",
   canResumeAccount: "Your membership with {host} was paused because one of the two accounts was paused. That pause is over.",
   takesCallsAgain: "{host} is taking calls on {app} again.",
 
@@ -179,6 +182,11 @@ export const MEMBERSHIP_EMAIL_TERMS = {
   // ---- The member can resume: how. Under both "you can resume" emails.
   canResumeHow:
     "Your membership is still paused, and no new month starts until you resume it yourself. When you resume, a new month starts, with the time you had, at the price you had (or at {host}'s member price of that day, if that is lower). If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.",
+
+  // Under "there is room again" (plans/191, rule 3): a member paused for no room comes back with her membership
+  // time as it is then, at the price they had, as the pause email said. The same paragraph otherwise.
+  roomBackHow:
+    "Your membership is still paused, and no new month starts until you resume it yourself. When you resume, a new month starts, with {host}'s membership time as it is then, at the price you had (or at {host}'s member price of that day, if that is lower). If resuming is not possible at that moment (the host's hours may be full, say), the page tells you why.",
 
   // For a member whose price is in another money than the host's membership of today (plans/182, part 14): they
   // come back only as someone who joins. The same paragraph, without "the time you had, at the price you had".

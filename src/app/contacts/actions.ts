@@ -270,7 +270,9 @@ export async function inviteWithHoursAction(target: { customerId?: string; callI
       customerId,
       save: async () => {
         await calendarOf(user.id, user.timeZone);
-        return "ask" in (await saveHours(user.id, set)) ? "ask" : "saved";
+        // (Dates she takes off here are looked at like on her calendar, plans/191, rule 2: this box cannot show that step, so nothing is saved and it says why.)
+        const answer = await saveHours(user.id, set, undefined, new Date(), { knows: true });
+        return "ask" in answer || "askDates" in answer ? "ask" : "saved";
       },
     });
   } catch (error) {

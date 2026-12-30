@@ -2870,6 +2870,21 @@ export const memberships = pgTable(
     offerStoppedAt: timestamp("offer_stopped_at", { withTimezone: true }),
     pausedAt: timestamp("paused_at", { withTimezone: true }),
     pausedReason: text("paused_reason"),
+    /**
+     * The host chose this member to give way first when her calendar's hours are short (plans/191, rule 2): the end
+     * of the month the choice was made for. Counts at every member's renewal from the moment it is written; a
+     * renewal of this member on or after it drops the choice, and so does a resuming.
+     */
+    giveWayFrom: timestamp("give_way_from", { withTimezone: true }),
+    /** What she wrote for the member with that choice. Said with a pause for "no room", and kept while it lasts. */
+    giveWayNote: text("give_way_note"),
+    /**
+     * A member paused because her hours had no room is told once when there is room again (plans/191, rule 3): the
+     * moment the email was written, and the moment he closed the row on his home page. Both start anew with a new
+     * pause; a "Resume" that was not finished leaves them as they are.
+     */
+    roomBackToldAt: timestamp("room_back_told_at", { withTimezone: true }),
+    roomBackClosedAt: timestamp("room_back_closed_at", { withTimezone: true }),
     endedAt: timestamp("ended_at", { withTimezone: true }),
     /** host, admin, or the account ID of whoever caused it. */
     endedBy: text("ended_by"),

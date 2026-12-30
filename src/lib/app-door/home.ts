@@ -288,6 +288,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     },
     // A time a host set aside for this person: a row of its own near the top (the founder, 24 December 2026), in the website's words.
     setAside: home.requestChoices.flatMap((choice) => (choice.kind === "kept" && choice.startsAt && choice.handle ? [{ id: choice.id, handle: choice.handle, name: choice.name, at: choice.startsAt, ...setAsideSaid(said, choice.name, choice.startsAt, language) }] : [])),
+    // "Maya Chen has room for your membership again" (plans/191, rule 3): only where the app itself can resume.
+    roomBack: mayInApp(switches.memberships, "resume") ? home.roomBackRows.map((row) => ({ membershipId: row.membershipId, said: sentenceParts(said.roomBack, { name: row.name }, {}, language), resume: said.roomBackResume, away: said.roomBackAway })) : [],
     toAnswer: {
       count: home.toAnswer.length,
       times: times.length,

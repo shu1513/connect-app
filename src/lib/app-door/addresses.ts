@@ -139,6 +139,8 @@ export const APP_OPERATIONS: AppOperation[] = [
   change("reminders/[step]", "check-in-app-check"),
   // The home row "… requested and got an automatic refund" (plans/177, part 1): a look at it, and its "×".
   change("refund-notices", "app-home-check"),
+  // The home row "… has room for your membership again" (plans/191, rule 3): its "×".
+  change("room-back", "app-home-check"),
   read("following", "people-rules:isFollowing"),
   // "My cards" (plans/121-saved-cards.md).
   read("cards", "book-rules:isCards"),
