@@ -221,8 +221,10 @@ message; the two sentences of the warning.
   still book Maya Chen like any customer.") are gone from the page of every paused membership, whatever paused it;
   a pause that waits for something still says so ("You can resume once that pause is over; we write to you then.").
   The pause email says the same reason and the same message line; to her it says "Sam Lee's membership with you is
-  paused because of your availability." Not changed, and waiting for his word: the grey paragraph about what
-  resuming gives, and the email's own explaining sentences.
+  paused because of your availability." The grey paragraph about what resuming gives is, by his words of the same
+  evening, one sentence: "When you resume, you get your membership at the price you had." (for a pause that keeps
+  nothing of theirs: "When you resume, you get Maya Chen's membership as it is on that day."). Not changed: the
+  email's own explaining sentences.
 - Not taken from that read: an older open page that saves over newer hours (any Save of the calendar does; her
   choices still fit what is saved); her choice for a later month staying through a pause of the account; a row put
   away on a phone that stays open across a resume and a new pause.

@@ -1725,7 +1725,7 @@ async function main() {
           );
           const pausedPage = await gatherMembership(sam, joined.membershipId, new Date());
           const pageSaid = pausedPage ? memberSaidIn("en", pausedPage.currency).pausedResuming(pausedPage.membership.pausedReason, pausedPage.hostName, pausedPage.otherMoney) : "";
-          check(`his page says: "${pageSaid}"`, pausedPage?.otherMoney === true && pageSaid === "Resuming is like joining again: you get Tom of the check's membership as it is then, tick the box, enter a card, and a new month starts.", { otherMoney: pausedPage?.otherMoney, pageSaid });
+          check(`his page says: "${pageSaid}"`, pausedPage?.otherMoney === true && pageSaid === "When you resume, you get Tom of the check's membership as it is on that day.", { otherMoney: pausedPage?.otherMoney, pageSaid });
           const pausedScreen = await membershipPageFor({ id: sam, paused: false }, joined.membershipId, "on", new Date());
           check(
             "the phone apps' screen says that same sentence, and offers to resume at US$15.00 per 15 minutes with an hour and a half",
