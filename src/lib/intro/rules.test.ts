@@ -194,7 +194,7 @@ describe('"Add my intro video" on her own page (the founder, 28 December 2026)',
 
   it("goes to the phone apps as the link's words, and stands there in the video's place too", () => {
     expect(read("../app-door/host-page.ts")).toContain('addIntro: page.addIntro ? words(language, "intro").addMine : null,');
-    expect(read("../../../mobile/src/app/h/[handle].tsx")).toMatch(/\{page\.intro \? <IntroVideo [^\n]*\n(\s*\{\/\*[^]*?\*\/\}\n)?\s*\{page\.addIntro \? <AddIntro label=\{page\.addIntro\} part=\{page\.addIntroPart \?\? null\} onSaved=\{setNotice\} onRead=\{\(\) => latestLoad\.current\(\)\} \/> : null\}/);
+    expect(read("../../../mobile/src/app/h/[handle].tsx")).toMatch(/\{page\.intro \? <IntroVideo [^\n]*\n(\s*\{\/\*[^]*?\*\/\}\n)?\s*\{page\.addIntro \? <AddIntro label=\{page\.addIntro\} part=\{page\.addIntroPart \?\? null\} onSay=\{setNotice\} onRead=\{\(\) => latestLoad\.current\(\)\} \/> : null\}/);
   });
 
   it("opens in place in the phone apps too (29 December 2026): the server sends what the part holds, to her alone, and an older server's link still opens her accounts screen", () => {

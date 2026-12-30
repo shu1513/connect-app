@@ -28169,4 +28169,9 @@ Hosting page). This is the phone part.
   other steps do. (4) The check's lines for a visitor and a paused account would have passed on an answer that
   is no page at all: each now needs a page the app takes. Astra found no owner-only data sent to anyone else and
   nothing that breaks an older copy. After the fixes: the tests, `app-intro-video-check` and the iPhone again, passing.
+- **CodeRabbit's read: one point (minor), taken.** A refused "Save" lost its reason when her page, read again, no
+  longer offered the link (she was signed out meanwhile, or paused): the sentence now goes to the top of her page
+  when the part leaves. Its side note, to also ask anew who is signed in after such a refusal, was not taken: every
+  other press does that already. After the fix: the apps' tests, type check and lint, and the iPhone (a link
+  typed, the account paused behind the screen, "Save": the link went and "Your account is paused." stayed), passing.
 - **Not built:** "Connect my YouTube" in the apps (accounts are connected on the website; noted in plans/136).

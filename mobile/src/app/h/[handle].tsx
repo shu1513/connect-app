@@ -432,7 +432,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
         {/* While she has none: "Add my intro video", for her alone, in the video's place (the founder, 28 December 2026), as on
             the website's page. A press opens the part right there (29 December 2026): the box for a link with "Save" and
             "Cancel". A saved video stands in this place once her page is read again, with the server's sentence at the top. */}
-        {page.addIntro ? <AddIntro label={page.addIntro} part={page.addIntroPart ?? null} onSaved={setNotice} onRead={() => latestLoad.current()} /> : null}
+        {page.addIntro ? <AddIntro label={page.addIntro} part={page.addIntroPart ?? null} onSay={setNotice} onRead={() => latestLoad.current()} /> : null}
 
         {paused && !page.own ? <Notice>{said.pausedHere}</Notice> : null}
         {problem ? <Notice>{problem}</Notice> : null}

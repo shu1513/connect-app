@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import type { AppHostingDone, AppIntroInPlace } from "../../../src/lib/app-door/types";
 import { ask } from "@/lib/api";
@@ -17,16 +17,36 @@ import { Button, Field, Notice, TextLink, Words } from "@/ui/pieces";
  * sentence is said at its top, and the video stands in this place. A link that was not saved stays in the box,
  * with the server's sentence about it above.
  *
+ * The link can go while a refusal stands in the part: she was signed out meanwhile, or paused, and her page, read
+ * again, no longer offers it. The sentence then goes to the top of her page, not away with the part (CodeRabbit,
+ * 30 December 2026).
+ *
  * A server from before the part sends none: the link then opens her accounts screen, as it did.
  */
-export function AddIntro({ label, part, onSaved, onRead }: { label: string; part: AppIntroInPlace | null; /** The server's sentence about a saved video, for the top of her page. */ onSaved: (said: string) => void; /** Her page is read again. */ onRead: () => Promise<unknown> }) {
+export function AddIntro({ label, part, onSay, onRead }: { label: string; part: AppIntroInPlace | null; /** A sentence of the server's for the top of her page: about a saved video, or what a press was told when the link has gone meanwhile. */ onSay: (said: string) => void; /** Her page is read again. */ onRead: () => Promise<unknown> }) {
   /** Said when the answer cannot be read: the video may have been saved or not. */
   const notKnown = useWords("accounts").notKnown;
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, showSaid] = useState<string | null>(null);
   const acting = useRef(false);
+  // What a press was told and still stands in the part, kept for the moment the part leaves the screen.
+  const standing = useRef<string | null>(null);
+  const setSaid = (words: string | null) => {
+    standing.current = words;
+    showSaid(words);
+  };
+  const toPage = useRef(onSay);
+  useEffect(() => {
+    toPage.current = onSay;
+  });
+  useEffect(
+    () => () => {
+      if (standing.current) toPage.current(standing.current);
+    },
+    [],
+  );
   if (!part) return <TextLink label={label} onPress={() => router.push("/hosting/accounts")} />;
 
   const close = () => {
@@ -45,7 +65,7 @@ export function AddIntro({ label, part, onSaved, onRead }: { label: string; part
     if (went) {
       // Saved: the part shuts and the field is emptied at once, also when her page cannot be read again right now
       // (the same video is then not sent a second time: Astra, 29 December 2026).
-      onSaved(words);
+      onSay(words);
       setOpen(false);
       setLink("");
     } else setSaid(words);
