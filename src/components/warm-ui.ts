@@ -59,6 +59,8 @@ export const warm = {
   /** The Hosting page's parts, each a row that opens in place (plans/183-hosting-rows-open-in-place.md; `FoldPart`). */
   parts: "warm-parts",
   part: "warm-part",
+  /** A part she was just sent to from another one: an outline that fades once. */
+  partLit: "warm-part-lit",
   partHead: "warm-partHead",
   partName: "warm-partName",
   partValue: "warm-partValue",

@@ -16,6 +16,9 @@ export function saidFor(id: string | null, now = Date.now()): string | null {
   return kept !== null && kept.id === id && now - kept.at >= 0 && now - kept.at < SHOWN_FOR_MS ? kept.words : null;
 }
 
+/** "Instagram unlinked.", for her photo screen, which opens by itself when her photo went with the account (the founder, 30 December 2026). */
+export const HOST_PHOTO_SAID = "host-photo";
+
 /** The sentence a form on its own screen was answered with, for the list of requests it came from (plans/156-propose-in-its-own-box.md). */
 export const REQUESTS_SAID = "requests";
 

@@ -47,7 +47,7 @@ function isAccounts(value: unknown): boolean {
   // The part "My intro video" (plans/136, part 3): a server from before it sends none.
   if (value.introVideo !== undefined && value.introVideo !== null && !isHostingIntro(value.introVideo)) return false;
   // (`ask`, the question before "Unlink", came with plans/137: a server from before it sends none.)
-  return value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isText(one.remove) && (one.ask === undefined || isText(one.ask)) && isTextOrAbsent(one.heading) && isTextOrAbsent(one.asHeading) && (one.videos === undefined || one.videos === null || isVideosSlide(one.videos)) && isHostVideosOrAbsent(one.hostVideos));
+  return value.list.every((one) => isThing(one) && isText(one.id) && isText(one.name) && isSentences(one.lines) && isText(one.remove) && (one.ask === undefined || isText(one.ask)) && (one.askLines === undefined || isTexts(one.askLines)) && isTextOrAbsent(one.heading) && isTextOrAbsent(one.asHeading) && (one.videos === undefined || one.videos === null || isVideosSlide(one.videos)) && isHostVideosOrAbsent(one.hostVideos));
 }
 
 /** A person's photo, as an answer carries it: a host's on the Hosting screens, and that of someone with no host profile on the Account screen. */

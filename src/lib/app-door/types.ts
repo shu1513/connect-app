@@ -2696,7 +2696,10 @@ export type AppHostMembership = {
    * no step. Null where the website shows no form, outside "on", and for a paused host.
    */
   change: {
+    /** No longer drawn (the founder, 30 December 2026: a ticked box read as "already offered"): the form's button always sends "on". Still sent, for an app from before that. */
     on: { label: string; value: boolean };
+    /** "Switch off", small, under the form: only while her membership is on. Absent from a server from before it. */
+    switchOff?: string | null;
     price: { label: string; value: string };
     /** `words`: the time in English, whoever asks: an app from before plans/171, piece 4d puts it into its own English sentence. `said`: the same as the asker's language writes it, where that is not the English; an app since then draws it in place of `words`. */
     time: { label: string; value: number; choices: Array<{ minutes: number; words: string; said?: string }> };
@@ -3022,6 +3025,8 @@ export type AppHostingAccount = {
   remove: string;
   /** The question asked before it is done: "Unlink Instagram?". Missing from a server from before plans/137. */
   ask?: string;
+  /** What stands under the question: that people can no longer find her by this handle and, only where it is so, that her photo or her posts go with it. A server from before it sends none: the account's name stands there then. */
+  askLines?: string[];
   /** The button's word as a screen reader says it, with the account: "Unlink Instagram: @anna" (plans/171, piece 3e: one whole sentence). Missing from a server from before it; the app then puts the word before the account's name itself. */
   removeSays?: string;
   /** Said under the account that is her heading now. Null for every account while fewer than two of hers count. */
@@ -3065,6 +3070,8 @@ export type AppAddressStand = { stand: "free" | "taken" | ""; said: string };
 /** A step that was done: the sentence the website shows after the same step. The app then reads the whole answer again. */
 export type AppHostingDone = {
   said: string;
+  /** Only after an unlinking that took her profile photo with it: the app then opens her photo screen, as the website opens "My photo". */
+  photoGone?: true;
   /**
    * Only after a step that started or goes on with a host's move to another country (plans/83, part 2): Stripe's
    * own form for her new payout account, which the app opens as it opens the payout setup. Absent otherwise, and

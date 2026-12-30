@@ -986,22 +986,24 @@ export async function chooseHeading(userId: string, id: string): Promise<void> {
 }
 
 /** The host removes an account. An approved host keeps at least one confirmed account. */
-export async function removeSocialName(userId: string, id: string): Promise<void> {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
-  await db.transaction(async (tx) => {
+export async function removeSocialName(userId: string, id: string): Promise<{ network: string; photoGone: boolean } | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  return db.transaction(async (tx) => {
     const { profile } = await lockedProfile(tx, userId);
     const [mine] = await tx
-      .select({ confirmedAt: schema.socialAccounts.confirmedAt, confirmedBy: schema.socialAccounts.confirmedBy })
+      .select({ confirmedAt: schema.socialAccounts.confirmedAt, confirmedBy: schema.socialAccounts.confirmedBy, network: schema.socialAccounts.network })
       .from(schema.socialAccounts)
       .where(and(eq(schema.socialAccounts.id, id), eq(schema.socialAccounts.userId, userId)));
-    if (!mine) return;
+    if (!mine) return null;
     // (An extra account, one a person confirmed, can always go: the page does not stand on it.)
     if (countsForLive(mine)) await keepOneConfirmed(tx, userId, profile);
     await tx.delete(schema.socialAccounts).where(and(eq(schema.socialAccounts.id, id), eq(schema.socialAccounts.userId, userId)));
-    // A photo taken from this account goes with it (plans/29).
-    await dropPhotoIfSourceGone(tx, userId);
+    // A photo taken from this account goes with it (plans/29). Whether one went is told from in here, where nothing
+    // else can change her photo meanwhile: the page then opens "My photo" (plans/192, part 2).
+    const photoGone = await dropPhotoIfSourceGone(tx, userId);
     // So do the posts made from its videos (plans/103-new-videos-as-posts.md).
     await dropSourcesIfAccountGone(tx, userId);
+    return { network: mine.network, photoGone };
   });
 }
 

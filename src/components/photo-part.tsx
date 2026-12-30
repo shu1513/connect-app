@@ -51,7 +51,7 @@ export function PhotoSaid({ said }: { said: string | null }) {
  * from a connected TikTok account, at a sign-in there (Connect keeps no key from TikTok), or from a picture the
  * person uploads.
  */
-export async function PhotoPart({ userId, name, back, said, host }: { userId: string; name: string; back: "host" | "account"; said: string | null; host: boolean }) {
+export async function PhotoPart({ userId, name, back, said, host, justRemoved = false }: { userId: string; name: string; back: "host" | "account"; said: string | null; host: boolean; /** Her photo went a moment ago with the account it came from. */ justRemoved?: boolean }) {
   const [state, socials] = await Promise.all([
     ownPhotoState(userId),
     db
@@ -125,7 +125,7 @@ export async function PhotoPart({ userId, name, back, said, host }: { userId: st
         <HostPhoto photoId={photo?.id ?? null} name={name} />
         {/* No date beside the photo (the founder, 16 December 2026): a picture from an account names the account, an uploaded one needs no words. */}
         {photo?.network === "upload" ? null : (
-          <p className="text-sm">{photo ? own.from(isNetwork(photo.network) ? NETWORKS[photo.network].label : photo.network, String(photo.sourceNameKey)) : host ? own.photo.noneLetter : own.photo.noneLetterForHosts}</p>
+          <p className="text-sm">{photo ? own.from(isNetwork(photo.network) ? NETWORKS[photo.network].label : photo.network, String(photo.sourceNameKey)) : justRemoved ? own.photo.letterInstead : host ? own.photo.noneLetter : own.photo.noneLetterForHosts}</p>
         )}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-4">

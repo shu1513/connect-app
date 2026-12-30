@@ -1155,6 +1155,31 @@
 .warm-part + .warm-part {
   border-top: 1px solid #f0eeec;
 }
+/* A part she was just sent to from another one ("My photo" after an unlinking that took her photo): an outline
+   that fades away once. Never a flash, and the card stays white (the founder, 30 December 2026). Drawn inside the
+   part, because the card cuts off what stands outside it. Someone who asked for less motion sees no outline. */
+@keyframes warm-part-lit {
+  from {
+    box-shadow: inset 0 0 0 3px rgb(194 65 12 / 60%);
+  }
+  to {
+    box-shadow: inset 0 0 0 3px rgb(194 65 12 / 0%);
+  }
+}
+.warm-part-lit {
+  animation: warm-part-lit 1.5s ease-out 0.6s 1 both;
+}
+.warm-part-lit:first-child {
+  border-radius: 19px 19px 0 0;
+}
+.warm-part-lit:last-child {
+  border-radius: 0 0 19px 19px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .warm-part-lit {
+    animation: none;
+  }
+}
 /* The row: the part's name, and at its end a few grey words that say what is set now. Where the two do not fit on
    one line (a phone), the grey words stand under the name. The sign at the very end turns when the part is open. */
 .warm-partHead {

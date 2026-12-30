@@ -31,6 +31,8 @@ export const PHOTO_PART_WORDS = {
   /** Beside the letter that stands in for a photo, on the website: for a host, and for anyone else. */
   noneLetter: "You have no photo yet. Your page shows this letter.",
   noneLetterForHosts: "You have no photo yet. Hosts see this letter.",
+  /** For a host whose photo went a moment ago with the account it came from: "yet" would be wrong there. */
+  letterInstead: "Your page now shows this letter instead of your photo.",
   /** The same in the phone apps, which draw no letter beside the sentence. */
   none: "You have no photo yet. Your page shows the first letter of your name.",
   noneForHosts: "You have no photo yet. Hosts see the first letter of your name.",

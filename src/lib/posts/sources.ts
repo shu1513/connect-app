@@ -41,6 +41,16 @@ export async function openSourceInStep(tx: Tx, input: { userId: string; network:
 }
 
 /**
+ * The networks she has stored posts from: what unlinking that account would take with it (plans/192, part 2).
+ * Read from the posts themselves, not from her slide or the founder's switch: a network that is switched off for
+ * now still has her posts, and they would be gone when it is switched on again (CodeRabbit's check).
+ */
+export async function networksWithPosts(userId: string): Promise<Set<string>> {
+  const rows = await db.selectDistinct({ network: sources.network }).from(sources).innerJoin(posts, eq(posts.sourceId, sources.id)).where(eq(sources.userId, userId));
+  return new Set(rows.map((row) => row.network));
+}
+
+/**
  * Called at the end of every step that changes a host's confirmed accounts, beside the step that
  * drops her photo: a source whose account is no longer her confirmed account on that network,
  * under the name it was proven with, is deleted. Its posts go with it, in the same step.

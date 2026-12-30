@@ -7,6 +7,8 @@ import { isPostNetwork } from "@/lib/posts/rules";
 import { NETWORK_NAMES } from "@/lib/posts/views";
 import { slideSaid } from "@/lib/posts/words";
 import { chooseHeading, ProfileError, removeSocialName, switchVideos } from "@/lib/profiles/profiles";
+import { isNetwork, NETWORKS } from "@/lib/profiles/social";
+import { say } from "@/lib/home/say";
 import { words } from "@/words/areas";
 
 const IS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -46,8 +48,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       return answer({ said: slideSaid(outcome, NETWORK_NAMES[mine.network], mine.nameKey, signInOnFor(mine.network), words(asked.language, "videos"), said, asked.language) } satisfies AppHostingDone);
     }
     if (step === "remove") {
-      await removeSocialName(me.id, id);
-      return answer({ said: said.removed } satisfies AppHostingDone);
+      // As the website's button (src/app/host/actions.ts, `removeSocial`): "Instagram unlinked.", and where her
+      // profile photo went with the account, the app is told so and opens her photo screen.
+      const gone = await removeSocialName(me.id, id);
+      const unlinked = gone ? say(said.unlinked, { network: isNetwork(gone.network) ? NETWORKS[gone.network].label : gone.network }, asked.language) : said.removed;
+      return answer({ said: unlinked, ...(gone?.photoGone ? { photoGone: true as const } : {}) } satisfies AppHostingDone);
     }
     await chooseHeading(me.id, id);
     return answer({ said: said.headingChanged } satisfies AppHostingDone);

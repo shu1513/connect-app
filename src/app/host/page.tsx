@@ -49,6 +49,7 @@ import { startProblemSaid } from "@/lib/projects/said";
 import { projectsOnFor, sixCountriesOpen, switches } from "@/lib/safety/switches";
 import { failingSources } from "@/lib/posts/jobs";
 import { isPostNetwork } from "@/lib/posts/rules";
+import { networksWithPosts } from "@/lib/posts/sources";
 import { NETWORK_NAMES, slidesOf } from "@/lib/posts/views";
 import { VideosSlide } from "@/components/videos-slide";
 import { CustomerVideosSlide } from "@/components/customer-videos-slide";
@@ -97,6 +98,9 @@ import { Earnings } from "./earnings";
 import { CountryChangeFields } from "./country-change-fields";
 import { LanguagePicker } from "./language-picker";
 import { MembershipPart } from "./membership";
+import { UnlinkButton } from "./unlink-button";
+import { ShowPart } from "@/components/show-part";
+import { ownPhotoState } from "@/lib/profiles/photo";
 
 // The page's name is the top bar's word (plans/171, piece 3c: a sentence stands once).
 export async function generateMetadata(): Promise<Metadata> {
@@ -253,6 +257,11 @@ export default async function HostPage(props: PageProps<"/host">) {
   const postsOn = (await switches()).postsNetworks;
   const videoSlides = postsOn.length > 0 ? await slidesOf(user.id) : new Map<string, { on: boolean }>();
   const videosFailing = postsOn.length > 0 ? await failingSources(now, user.id) : [];
+  // For the question before "Unlink": a photo taken from an account goes with it (plans/29), and a network as its own name.
+  const ownPhoto = (await ownPhotoState(user.id)).photo;
+  // The networks she has posts from, whatever her slide and the founder's switch say: unlinking takes them with it.
+  const hasPosts = await networksWithPosts(user.id);
+  const networkName = (network: string) => (isNetwork(network) ? NETWORKS[network].label : network);
   // An account is connected by signing in at its network (plans/106-sign-in-only.md): a button for each network whose sign-in is set up.
   const tiktokOn = tiktokSignInOn();
   const instagramOn = instagramSignInOn();
@@ -290,6 +299,9 @@ export default async function HostPage(props: PageProps<"/host">) {
   const drawn: Record<HostPart, boolean> = { profile: Boolean(profile), social: Boolean(profile), intro: Boolean(profile && intro && introShown), photo: Boolean(profile), paid: true, membership: true, project: projectsOn, cancelling: true, "who-can-ask": true };
   const open = (part: HostPart): boolean => at === part;
   const saidIn = (part: HostPart): string | null => (at === part ? sentence : null);
+  // She was sent to "My photo" by an unlinking that took her photo with it (./actions.ts, `removeSocial`): the part
+  // is brought to the top with an outline that fades once, and the line beside her letter says what changed.
+  const photoGone = at === "photo" && query.gone === "1" && !ownPhoto;
   const notice = at && drawn[at] ? null : sentence;
   // The grey words on the row of her accounts: the networks she has connected, as a list in her language.
   const networksSaid = new Intl.ListFormat(language, { style: "narrow", type: "unit" }).format([...new Set(connected.map((social) => (isNetwork(social.network) ? NETWORKS[social.network].label : social.network)))]);
@@ -646,9 +658,17 @@ export default async function HostPage(props: PageProps<"/host">) {
                     )}
                     <form action={removeSocial}>
                       <input type="hidden" name="id" value={social.id} />
-                      <button type="submit" className="underline underline-offset-2">
-                        {accountsMine.unlink}
-                      </button>
+                      {/* Asked first, in a little box at the word (the founder, 30 December 2026): what goes, "Not now" first. */}
+                      <UnlinkButton
+                        label={accountsMine.unlink}
+                        says={accountsMine.unlinkSays(`${networkName(social.network)} @${social.nameKey}`)}
+                        sure={{
+                          title: accountsMine.unlinkAsk(networkName(social.network)),
+                          lines: accountsMine.unlinkLines(networkName(social.network), { photo: ownPhoto?.network === social.network, posts: hasPosts.has(social.network) }),
+                          yes: accountsMine.unlink,
+                          no: accountsMine.notNow,
+                        }}
+                      />
                     </form>
                   </div>
                 </li>
@@ -728,8 +748,9 @@ export default async function HostPage(props: PageProps<"/host">) {
 
       {profile && (
         // The heading is the Account page's, over the same part (plans/171, piece 3f: a sentence stands once). What a step on the photo has to say stands in the part itself, as on the Account page.
-        <FoldPart id="photo" title={words(language, "account-web").photoTitle} open={open("photo")}>
-          <PhotoPart userId={user.id} name={profile.displayName} back="host" said={saidIn("photo")} host />
+        <FoldPart id="photo" title={words(language, "account-web").photoTitle} open={open("photo")} lit={photoGone}>
+          <PhotoPart userId={user.id} name={profile.displayName} back="host" said={saidIn("photo")} host justRemoved={photoGone} />
+          {photoGone && <ShowPart id="photo" />}
         </FoldPart>
       )}
       </div>

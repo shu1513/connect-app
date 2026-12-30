@@ -50,7 +50,7 @@ import { startYouTubeLogin } from "@/lib/profiles/youtube-login";
 import { requireActiveUser, requireUser } from "@/lib/session";
 import { ownPageAfterIntro, removeIntroVideo, saveIntroVideo } from "@/lib/intro/intro";
 import { accountsSaid } from "@/lib/profiles/accounts-said";
-import { NETWORKS } from "@/lib/profiles/social";
+import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { say } from "@/lib/home/say";
 import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
 import { takingAgainSaid } from "@/lib/missed-calls/pause-words";
@@ -446,12 +446,20 @@ export async function removeSocial(formData: FormData) {
   const user = await requireActiveUser();
   let notice: string;
   const mine = await accountsSaid();
+  // Her profile photo goes with the account it came from (plans/29). Then she lands in "My photo", open, where
+  // choosing another is one press away (the founder, 30 December 2026: "Right after unlinking"); never a step
+  // before the unlinking, which a photo check that fails would then stand in the way of.
+  let photoGone = false;
   try {
-    await removeSocialName(user.id, String(formData.get("id") ?? ""));
-    notice = mine.accounts.removed;
+    // What went is told by the step itself: no question of its own that could fail, or see another tab's change.
+    const gone = await removeSocialName(user.id, String(formData.get("id") ?? ""));
+    notice = gone ? mine.unlinked(isNetwork(gone.network) ? NETWORKS[gone.network].label : gone.network) : mine.accounts.removed;
+    photoGone = gone?.photoGone ?? false;
   } catch (error) {
     notice = problemSaid(error, mine.language);
   }
+  // (`gone=1` only tells the page to bring "My photo" to the top and to say what changed; it carries no right.)
+  if (photoGone) redirect(hostPartAddress("photo", notice).replace("#", "&gone=1#"));
   back(notice, "social");
 }
 

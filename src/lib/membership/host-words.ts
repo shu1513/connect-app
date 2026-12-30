@@ -45,7 +45,7 @@ export type CannotOffer = "no_page" | "free_calls" | "payouts";
 export type Renewal = "stopped" | "not_open" | "offer" | "renews";
 
 /** What the page that shows a change is about: switching the membership off, changing it, or offering it for the first time. */
-export type ChangeKind = "switch_off" | "change" | "first_offer";
+export type ChangeKind = "switch_off" | "switch_on" | "change" | "first_offer";
 
 /**
  * The sentences `hostSaid` picks from, as said to one reader: the two areas of a host's membership, the area
@@ -125,6 +125,11 @@ export function hostSaid(set: HostSet, language: Language, currency: string = "u
         ? parts(T.offerOn, { amount: money(monthlyCents, of), time: length(minutes, T.offerOn, ET.offerOn), price: money(pricePer15Cents, of) })
         : parts(T.offerOnRegular, { amount: money(monthlyCents, of), time: length(minutes, T.offerOnRegular, ET.offerOnRegular), price: money(pricePer15Cents, of), regular: money(regularMonthCents, of) }),
     offerOff: W.offerOff,
+    /** On the closed row: "Not offered", "On" or "Off". */
+    rowNotOffered: W.rowNotOffered,
+    rowOn: W.rowOn,
+    rowOff: W.rowOff,
+    switchOff: W.switchOff,
     /** `placesLeft` is said only while her offer is on. */
     room: (hoursMinutes: number, promisedMinutes: number, placesLeft: number | null) =>
       placesLeft === null

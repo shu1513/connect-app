@@ -867,7 +867,7 @@ async function main() {
       const on = okOf(await get(maya, "/change?on=1&price=7.50&minutes=120"));
       const back = pageOf(await post(maya, "/change", saving(on)));
       const twice = await post(maya, "/change", saving(on));
-      check("switched on again with its own mark: saved; the same press again is refused, because what it showed is no longer true", on?.title === "Change your membership?" && back?.notice === "Your membership was saved." && (await offerOf(maya.id)).on === true && linesOf(back).some((line) => line.startsWith("Your membership is on. Members pay $60.00 a month")) && (await site("/host", maya.jar)).includes("Your membership is on.") && refusal(twice) === "not_valid", `${back?.notice} / ${told(twice)}`);
+      check("switched on again with its own mark, under its own heading (plans/192): saved; the same press again is refused, because what it showed is no longer true", on?.title === "Switch your membership on?" && back?.notice === "Your membership was saved." && (await offerOf(maya.id)).on === true && linesOf(back).some((line) => line.startsWith("Your membership is on. Members pay $60.00 a month")) && (await site("/host", maya.jar)).includes("Your membership is on.") && refusal(twice) === "not_valid", `${back?.notice} / ${told(twice)}`);
       check("switching it on again charged nobody and brought no renewal back by itself", (await membershipOf(cleos.membershipId)).offerStoppedAt !== null && (await monthOf(cleos.monthId)).status === cleosMonthBefore.status);
       // (As "Keep my membership" would leave them, for what follows.)
       await plainAgain(cleos.membershipId);
