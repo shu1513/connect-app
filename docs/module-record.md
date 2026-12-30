@@ -28215,4 +28215,10 @@ they see 3.2% they would be confused and not be happy".
   receipt would still have said "2.9% plus 30 cents" beside it: the rate is now said only while something is left for
   the host. (2) An import left unused in `src/lib/app-door/hosting.ts`. Astra found no wrong amount or rate in any
   country, no host without a line, and nothing that breaks an older copy of the apps.
+- **CodeRabbit's read: two points (minor), one taken.** Taken: after ANY refund the receipt keeps the old wording;
+  $1.00 given back of $100.00 leaves a fee of $5.15, which a fresh charge of $99.00 would cost too, so the comparison
+  alone let "4.9% plus 30 cents" through. Not taken: to say Stripe's rate only where that rate alone gives Stripe's
+  row to the cent. The fee is rounded once, as a whole, and Stripe's row is what is left after the hosting fee, so it
+  can be a cent beside its own rate ($0.68 of $13.33, where 2.9% plus 30 cents is 68.7 cents). Falling back there
+  would bring "5.1% of the payment" back on many ordinary payments, which is what the founder asked to be rid of.
 - **Not built:** nothing in the Host Agreement changed; it already names both rates.

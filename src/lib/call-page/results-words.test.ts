@@ -284,6 +284,10 @@ describe("a payment made in the host's name (plans/78, piece 2a)", () => {
     const half = receiptWords(input({ split: { feeCents: 260, hostShareCents: 4740 } }, { ...mayas, refundedCents: 5000 }));
     expect(value(half, "Stripe's payment processing fee")).toEqual(["$1.60 (3.2% of the payment)"]);
     expect(value(half, "The fee in total")).toEqual(["$2.60 (5.2%)"]);
+    // So does a small refund whose fee happens to be what a fresh charge of the rest would cost: $1.00 back of $100.00.
+    const little = receiptWords(input({ split: { feeCents: 515, hostShareCents: 9385 } }, { ...mayas, refundedCents: 100 }));
+    expect(value(little, "Stripe's payment processing fee")).toEqual(["$3.17 (3.2% of the payment)"]);
+    expect(value(little, "The fee in total")).toEqual(["$5.15 (5.2%)"]);
     // One cent is left of a 50-cent charge, and the fee is all of it: cut down to the payment, so no rate is said.
     const cent = receiptWords(input({ split: { feeCents: 1, hostShareCents: 0 } }, { ...mayas, bookedCents: 50, chargedCents: 50, refundedCents: 49 }));
     expect(value(cent, "Stripe's payment processing fee")).toEqual(["$0.01 (100% of the payment)"]);
