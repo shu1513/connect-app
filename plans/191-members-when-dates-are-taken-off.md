@@ -60,7 +60,7 @@ The room for that month is the smaller of the two numbers. So:
 Maya takes Friday, January 15 off. Sam's next month (January 10 to February 9) has the Fridays January 15, 22, 29
 and February 5. Without the 15th that is 6 hours, not 8. Mia (the longer-standing member) keeps her 6 hours; Sam's
 2 hours no longer fit. On January 10 Sam's month is not charged and his membership is paused "because the host's
-hours no longer have room for it". He gets the email and the line on his membership page that exist today. Maya
+hours no longer have room for it" (as built since 29 December: "Paused because of Maya Chen's availability."). He gets the email and the line on his membership page that exist today. Maya
 gets today's email too.
 
 Mia's next month runs from January 20 to February 19: January 15 is not in it. Nothing happens to her.
@@ -106,7 +106,7 @@ message. It counts from that moment, at every member's renewal (after Astra): if
 Mia already stands behind Sam when Sam's month ends on January 10, although Mia's own month ends only on the 20th.
 When the chosen member's month ends, the count of rule 1 runs with the hours as they are then:
 
-- still short: the member is paused, and the email and the membership page carry her message: 'Maya wrote: "…"'.
+- still short: the member is paused, and the email and the membership page carry her message: 'Maya wrote: "…"' (as built since 29 December: 'Maya Chen's message: "…"').
   The message stays with that pause (also when a "Resume" is started and not finished), and is gone with the next
   pause that is not one she chose him for;
 - she has added the hours meanwhile: the month renews, and her choice and message are dropped.
@@ -214,6 +214,15 @@ message; the two sentences of the warning.
     still available."** (subject "Maya Chen has new openings"). His words were "just created more openings … while
     the openings are still available". Mine are "has new openings": room also comes back when another member
     leaves, without her doing anything, and the row can stand for days, so "just created" would not always be true.
+- The paused member's own page, after he saw it (29 December 2026, his words: 'something like "Paused because of
+  {host name}'s availability." then {host name}'s message: "I am away...". remove all those "You can book Maya like
+  any other customer"'): the page says **"Paused because of Maya Chen's availability."** and under it **'Maya
+  Chen's message: "…"'**. The two sentences after the reason ("It costs nothing and gives no member time. You can
+  still book Maya Chen like any customer.") are gone from the page of every paused membership, whatever paused it;
+  a pause that waits for something still says so ("You can resume once that pause is over; we write to you then.").
+  The pause email says the same reason and the same message line; to her it says "Sam Lee's membership with you is
+  paused because of your availability." Not changed, and waiting for his word: the grey paragraph about what
+  resuming gives, and the email's own explaining sentences.
 - Not taken from that read: an older open page that saves over newer hours (any Save of the calendar does; her
   choices still fit what is saved); her choice for a later month staying through a pause of the account; a row put
   away on a phone that stays open across a resume and a new pause.

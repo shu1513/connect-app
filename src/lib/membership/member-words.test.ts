@@ -87,15 +87,17 @@ describe("the sentences of a member's own membership, word for word as the websi
     expect(MEMBER_WORDS.payNow(6000)).toBe("Pay now: $60.00");
     expect(plain(MEMBER_WORDS.unpaidUntil(at, later))).toBe(`We also try your card again on ${T}. If no payment has gone through by ${L}, your membership is paused. Nothing is charged while it is paused.`);
     expect(plain(MEMBER_WORDS.unpaidUntil(null, later))).toBe(`If no payment has gone through by ${L}, your membership is paused. Nothing is charged while it is paused.`);
-    expect(plain(MEMBER_WORDS.paused("payment", "Maya"))).toBe("*Paused, because the monthly payment did not go through.* It costs nothing and gives no member time. You can still book Maya like any customer.");
-    expect(plain(MEMBER_WORDS.paused(null, "Maya"))).toBe("*Paused.* It costs nothing and gives no member time. You can still book Maya like any customer.");
+    expect(plain(MEMBER_WORDS.paused("payment", "Maya"))).toBe("*Paused, because the monthly payment did not go through.*");
+    expect(plain(MEMBER_WORDS.paused("no_room", "Maya Chen"))).toBe("*Paused because of Maya Chen's availability.*");
+    expect(MEMBER_WORDS.pausedNote("Maya Chen", "I am away that Monday.")).toBe("Maya Chen's message: “I am away that Monday.”");
+    expect(plain(MEMBER_WORDS.paused(null, "Maya"))).toBe("*Paused.*");
   });
 
   it("paused with an account: the same sentence whichever of the two accounts it was, and what resuming brings back", () => {
-    expect(plain(MEMBER_WORDS.paused("account", "Maya"))).toBe("*Paused, because one of the two accounts was paused.* It costs nothing and gives no member time. You can resume once that pause is over; we write to you then.");
+    expect(plain(MEMBER_WORDS.paused("account", "Maya"))).toBe("*Paused, because one of the two accounts was paused.* You can resume once that pause is over; we write to you then.");
     // The host was paused for missed calls (plans/99): the page says the truth of the moment, and never why she was paused.
-    expect(plain(MEMBER_WORDS.paused("host_calls", "Maya", false))).toBe("*Paused, because the host is not taking calls at the moment.* It costs nothing and gives no member time. You can resume once Maya takes calls again; we write to you then.");
-    expect(plain(MEMBER_WORDS.paused("host_calls", "Maya", true))).toBe("*Paused, because Maya was not taking calls for a while.* It costs nothing and gives no member time. Maya is taking calls again.");
+    expect(plain(MEMBER_WORDS.paused("host_calls", "Maya", false))).toBe("*Paused, because the host is not taking calls at the moment.* You can resume once Maya takes calls again; we write to you then.");
+    expect(plain(MEMBER_WORDS.paused("host_calls", "Maya", true))).toBe("*Paused, because Maya was not taking calls for a while.* Maya is taking calls again.");
     expect(plain(MEMBER_WORDS.paused("payment", "Maya", true))).toBe(plain(MEMBER_WORDS.paused("payment", "Maya")));
     expect(MEMBER_WORDS.resumeNotTakingCalls("Maya", "host_calls")).toBe("Maya is not taking calls at the moment, so your membership cannot be resumed now. It stays paused and costs nothing. We write to you when Maya takes calls again.");
     // A membership paused for another reason is not written to when she starts again, so nothing is promised.

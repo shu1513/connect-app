@@ -27968,4 +27968,18 @@ Two small changes the founder asked for while looking at the last screen of step
   replaces the earlier message (the last Save wins, as everywhere); a `note` that is not text sent to the
   website's own Save is stored as no message (only she can send it, about her own members); the email's sentence
   is not word for word the row's (on purpose: it follows the sentence about why the membership was paused).
-- **For the lawyer:** point 144, brought in line (a message to each member she pauses; the row's new sentence).
+- **CodeRabbit (one point, taken):** the email about new openings says the row's sentence word for word: "Maya
+  Chen has new openings. Resume your membership while they are still available." (Astra had said the same.)
+- **The paused member's own page**, after the founder saw it (his words: 'something like "Paused because of {host
+  name}'s availability." then {host name}'s message: "I am away...". remove all those "You can book Maya like any
+  other customer"'). The page (website and apps, one function: `paused` and the new `pausedNote` in
+  `member-words.ts`) says "**Paused because of Maya Chen's availability.**" and under it 'Maya Chen's message:
+  "…"'. "It costs nothing and gives no member time. You can still book Maya Chen like any customer." is gone from
+  the page of every paused membership, whatever paused it (`pausedCosts` is deleted; `pausedCanBook` is still said
+  in emails); "You can resume once that pause is over; we write to you then." and its like stay. The pause email
+  has the same reason and the same message line; the host's copy says "…is paused because of your availability."
+  The saved English emails (`emails-english.fixture.json`) were renewed for that one case. Not changed, and asked
+  of the founder: the grey paragraph about what resuming gives, and the email's own explaining sentences. Checked:
+  all unit tests, journeys 31 and 32 of `membership-check`, `app-membership-check`, and Sam's page in a real browser.
+- **For the lawyer:** points 143 and 144, brought in line (a message to each member she pauses; the row's new
+  sentence; the paused page's new and removed sentences).

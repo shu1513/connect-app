@@ -40,7 +40,6 @@ const german: MemberSet = {
     timeLeft: "Bis <when></when>, zu {price} je 15 Minuten: <b>noch {time} in diesem Monat</b>.",
     paused: "Pausiert.",
     pausedWhy: { ...MEMBERSHIP_WORDS.pausedWhy, host: "Pausiert, weil die Gastgeberin sie pausiert hat." },
-    pausedCosts: "Sie kostet nichts.",
     pausedCanBook: "Wie jeder Kunde kannst du {host} weiter buchen.",
     receiptHeadDays: "<from></from> bis <to></to>: Monat {number}",
     standing: { ...MEMBERSHIP_WORDS.standing, paused: "Pausiert" },
@@ -110,11 +109,11 @@ describe("a member's own pages in another language", () => {
   });
 
   it("says why a membership is paused and why a month was not charged from the sentence of that reason", () => {
-    expect(plain(G.paused("host", "Maya"))).toBe("*Pausiert, weil die Gastgeberin sie pausiert hat.* Sie kostet nichts. Wie jeder Kunde kannst du Maya weiter buchen.");
+    expect(plain(G.paused("host", "Maya"))).toBe("*Pausiert, weil die Gastgeberin sie pausiert hat.*");
     // A reason that waits for its translation is the English sentence, whole.
-    expect(plain(G.paused("payment", "Maya"))).toBe("*Paused, because the monthly payment did not go through.* Sie kostet nichts. Wie jeder Kunde kannst du Maya weiter buchen.");
+    expect(plain(G.paused("payment", "Maya"))).toBe("*Paused, because the monthly payment did not go through.*");
     // A reason nobody wrote a sentence for is not said, and neither is a word that only looks like one.
-    for (const reason of [null, "something new", "toString", "constructor"]) expect(plain(G.paused(reason, "Maya"))).toBe("*Pausiert.* Sie kostet nichts. Wie jeder Kunde kannst du Maya weiter buchen.");
+    for (const reason of [null, "something new", "toString", "constructor"]) expect(plain(G.paused(reason, "Maya"))).toBe("*Pausiert.*");
     expect(plain(G.receipt(month({ status: "given_up", endedHow: "no_room", takenCents: null })))).toBe("$60.00: 2 Stunden zu $7.50 je 15 Minuten. Nichts wurde abgebucht, weil kein Platz war.");
     for (const endedHow of ["something new", "toString", "constructor"]) expect(plain(G.receipt(month({ status: "given_up", endedHow, takenCents: null })))).toBe("$60.00: 2 Stunden zu $7.50 je 15 Minuten. Nichts wurde abgebucht.");
     expect(plain(G.receipt(month({})))).toBe(`$60.00: 2 Stunden zu $7.50 je 15 Minuten. Am ${T} bezahlt: $60.00.`);
@@ -149,9 +148,10 @@ describe("the old English object, built on the areas' sentences", () => {
     // page's sentence does, so the page and the email can never give two reasons for one pause.)
     const PAUSED = MEMBERSHIP_EMAIL.pausedMember as Record<string, string>;
     for (const [reason, sentence] of Object.entries(MEMBERSHIP_WORDS.pausedWhy)) {
-      expect(sentence.startsWith("Paused, because ")).toBe(true);
+      // ("Paused because of {host}'s availability." has no comma: the founder's words, 29 December 2026.)
+      expect(/^Paused,? because /.test(sentence)).toBe(true);
       expect(sentence.endsWith(".")).toBe(true);
-      expect(PAUSED[reason], reason).toBe(`Your membership with {host} is paused, because ${sentence.slice("Paused, because ".length)}`);
+      expect(PAUSED[reason], reason).toBe(sentence.replace(/^Paused/, "Your membership with {host} is paused"));
     }
     // One for each reason the page knows, and one for a reason that has no sentence.
     expect(Object.keys(PAUSED).sort()).toEqual([...Object.keys(MEMBERSHIP_WORDS.pausedWhy), "other"].sort());

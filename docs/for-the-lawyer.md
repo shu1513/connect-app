@@ -9279,8 +9279,11 @@ could be booked, and the unused time became the host's money at the month's end.
 
 What is true now: before a month starts (a renewal, a "Resume", a "Join") the app counts the hours that really
 stand on her calendar in that month. If the member's time no longer fits, no month is charged. At a renewal the
-member is then paused, and told so by email, with the words that exist already: "Paused, because the host's hours
-no longer have room for it." The longest-standing members who fit keep their place. At "Resume" the request is
+member is then paused, and told so by email and on their membership page: "Paused because of Maya Chen's
+availability." (the founder's words of 29 December 2026; before: "Paused, because the host's hours no longer have
+room for it."). The page of a paused membership no longer says "It costs nothing and gives no member time. You can
+still book Maya Chen like any customer."; what resuming gives (the price they had) is still said there, and the
+pause email still says that nothing is charged while it is paused. The longest-standing members who fit keep their place. At "Resume" the request is
 refused and the membership stays paused as it was; at "Join" the request is refused and the invitation stays open.
 Neither writes a new pause or sends that email. A member never resumes by itself.
 
@@ -9302,7 +9305,7 @@ all your members. Add 2 more hours between January 10 and February 9 to keep Sam
 and add hours, or choose for each member "Keep" or "Pause on January 10", and write to each member she pauses a
 message of their own, of up to 300 letters. Nobody is written to at that moment. When the member's month ends and the hours are still short, the
 member is paused (point 143), and the pause email and the member's own membership page carry her words:
-'Maya Chen wrote: "…"'.
+'Maya Chen's message: "…"'.
 
 What is new on the member's side: a member paused because the host's hours had no room gets, when there is room
 again, one row on the home page ("Maya Chen has new openings. Resume your membership while they are still

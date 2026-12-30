@@ -2874,7 +2874,7 @@ async function main() {
     const paused = await MS(older.membershipId);
     const pauseMail = await mailsTo(older.member, "is paused");
     check("at the renewal the member she chose is paused for no room, and no month is charged", paused.status === "paused" && paused.pausedReason === "no_room" && (await monthsOf(older.membershipId)).length === 1, `${paused.status} ${paused.pausedReason}`);
-    check("the pause email carries what she wrote", pauseMail.length === 1 && pauseMail[0].includes("wrote: “Back in February.”"), pauseMail[0]?.slice(0, 400));
+    check("the pause email carries what she wrote", pauseMail.length === 1 && pauseMail[0].includes("is paused because of ") && pauseMail[0].includes("'s message: “Back in February.”"), pauseMail[0]?.slice(0, 400));
     check("her choice is used up, and her message stays with the pause", paused.giveWayFrom === null && paused.giveWayNote === "Back in February.");
     await closeMonth(newer.monthId, endNewer);
     const keptMonths = await monthsOf(newer.membershipId);
@@ -2891,7 +2891,7 @@ async function main() {
     await RoomBack.tellRoomBack(endNewer);
     await RoomBack.tellRoomBack(endNewer);
     const told = await mailsTo(older.member, "has new openings");
-    check("and the helper writes him one email, once, however often it runs", told.length === 1 && told[0].includes("has new openings now: you can resume your membership while they are still available.") && (await MS(older.membershipId)).roomBackToldAt !== null, `${told.length}`);
+    check("and the helper writes him one email, once, however often it runs", told.length === 1 && told[0].includes(" has new openings. Resume your membership while they are still available.") && (await MS(older.membershipId)).roomBackToldAt !== null, `${told.length}`);
     check("the member who was never paused gets no row and no email", (await RoomBack.roomBackRowsOf(newer.member.id, endNewer)).length === 0 && (await mailsTo(newer.member, "has new openings")).length === 0);
     // "×": only his own.
     check("someone else cannot put his row away", !(await RoomBack.putRoomBackAway(newer.member.id, older.membershipId, new Date())) && (await RoomBack.roomBackRowsOf(older.member.id, endNewer)).length === 1);
