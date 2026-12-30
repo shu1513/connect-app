@@ -220,7 +220,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   const countryNotes = profile ? moveCurrencyNotes(fees.countryNotes(sixOpen), profile.priceCurrency) : fees.countryNotes(sixOpen);
   const countryLines = profile ? moveCountryNotes(fees.countryLines(), fees.countryLinesOwnMoney(), profile.priceCurrency) : fees.countryLines();
   const priceNow = profile ? (profile.pricePer15Cents / 100).toFixed(2) : "";
-  // Her own country's line, in the money her price is in: none for a host paid Connect's way (the United States, Hungary).
+  // Her own country's line, in the money her price is in. Every host has one (the founder, 30 December 2026: a host in
+  // the United States reads both fees under her price too, with nothing to press).
   const ownFeeLines = profile ? (profile.priceCurrency === "usd" ? fees.countryLines() : fees.countryLinesOwnMoney()) : {};
   const ownFeeLine = profile && Object.hasOwn(ownFeeLines, profile.country) ? ownFeeLines[profile.country] : null;
   // A country that cannot be paid in the money of her price asks for her price in US dollars, in the two country
@@ -501,15 +502,8 @@ export default async function HostPage(props: PageProps<"/host">) {
               <div className="text-sm">
                 {/* A host from before free calls were taken away is shown the lowest price, and must save one. */}
                 <PriceField labels={mine.priceLabels} currency={priceField!.currency} price={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} limits={priceField!.limits} className={field} feeLine={ownFeeLine}>
-                {/* A host who is paid in her own name reads, under the field, what she gets of the price in it and the two cuts, and it
-                    follows the field while she types (the founder, 29 December 2026; no "card from the European Economic Area").
-                    A host paid Connect's way keeps her one short line, for the price the field opens with (plans/78, part 1): her
-                    saved price, or the lowest one as an example for a host from before free calls ended. */}
-                {!ownFeeLine && (
-                  <span className="mt-1 block opacity-70" data-fee-short>
-                    {fees.short(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency)))}
-                  </span>
-                )}
+                {/* Under the field (`feeLine`) every host reads what she gets of the price in it and the two cuts, and it follows
+                    the field while she types (the founder, 29 and 30 December 2026; no "card from the European Economic Area"). */}
                 {/* A host abroad types dollars but is paid in her own currency, named here (the founder's words of 4 December 2026). */}
                 {fees.ownCurrency(profile.country, profile.priceCurrency) && (
                   <span className="mt-1 block opacity-70" data-own-currency>
@@ -529,13 +523,6 @@ export default async function HostPage(props: PageProps<"/host">) {
                 )}
                 </PriceField>
               </div>
-              {/* Outside the label, so that a press on it opens the fold and nothing else. */}
-              <details className="-mt-2 text-sm opacity-70" data-fee-fold>
-                <summary className="cursor-pointer underline underline-offset-2">{paidSaid.feeFold}</summary>
-                <span className="mt-1 block" data-fee-example>
-                  {fees.example(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS), { example: profile.pricePer15Cents === 0, view: feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency)) })}
-                </span>
-              </details>
               <button type="submit" className={smallButton}>
                 {mine.said.save}
               </button>

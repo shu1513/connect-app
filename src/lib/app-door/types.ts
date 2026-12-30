@@ -2945,7 +2945,7 @@ export type AppHosting = {
       start: string;
       notes: string[];
       /**
-       * For a host who is paid in her own name: the line under her price, which follows what she types (29 December
+       * For a host: the line under her price, which follows what she types (29 December
        * 2026). `notes` still holds it written for her saved price, for an app from before; an app that draws this
        * one leaves that note out. Null or absent: there is none (someone who applies reads `feeLines`).
        */

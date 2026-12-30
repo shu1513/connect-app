@@ -201,15 +201,20 @@ export function feeExampleSaid(reader: FeeSentences, pricePer15Cents: number, op
 }
 
 /**
- * The ONE line under the price field (the sign-up form, and where a host changes her country), for a country whose
- * hosts are paid in their own name: "If a 15-minute call costs €20.00, you get €19.05: Creator Blvd's fee for
+ * The ONE line under the price field (the sign-up form, a host's own price, and where she changes her country), for
+ * every country (the founder, 30 December 2026: a host in the United States reads it too, with nothing to press): "If a 15-minute call costs €20.00, you get €19.05: Creator Blvd's fee for
  * hosting is 2% (€0.40) and Stripe's payment processing fee is 1.5% plus €0.25 (€0.55). A card from another country
  * can cost up to 1.65% more." It follows the field while she types, so what comes from here is the sentence with
  * its four amounts left blank and the numbers that fill them (home/fee-line.ts). What she gets is worked out for a
  * card from home; the last sentence stands only where some card costs more, and names the most any of them adds.
  * No kind of card is named (see `country` in fee-terms.ts for the founder's words).
+ *
+ * `abroad`: her own country is not the one whose cards are "from home" (a host in Hungary, who is paid Connect's way:
+ * a card from the United States is the cheap one). "A card from another country" would then be wrong, since a card
+ * from her own country costs more too, so the last sentence names home: "A card from outside the United States costs
+ * another 1.5%.", the sentence of her fee list.
  */
-export function feeCountryLineOf(terms: FeeSentences, view: FeeWordsView = CONNECT_WAY_VIEW, language: Language = ENGLISH): FeeLine {
+export function feeCountryLineOf(terms: FeeSentences, view: FeeWordsView = CONNECT_WAY_VIEW, language: Language = ENGLISH, abroad = false): FeeLine {
   const charged = view.terms;
   const one = <Key extends keyof FeeSentences["country"]>(key: Key, values: (inside: Language) => BlanksOf<FeeSentences["country"][Key]>) => filled(terms.country[key], FEE_TERMS.country[key], language, values);
   // (The four amounts stay blank: each is handed its own name back.)
@@ -221,33 +226,18 @@ export function feeCountryLineOf(terms: FeeSentences, view: FeeWordsView = CONNE
       : charged.fixedCents > 0
         ? one("lineCents", (inside) => ({ ...cuts(inside), cents: charged.fixedCents }))
         : one("linePlain", cuts),
-    ...(most > 0 ? [one("otherCards", (inside) => ({ more: percentIn(most, inside) }))] : []),
+    ...(most <= 0 ? [] : abroad ? [filled(terms.rule.cardOutside, FEE_TERMS.rule.cardOutside, language, (inside) => ({ home: homeIn(view, inside), more: percentIn(most, inside) }))] : [one("otherCards", (inside) => ({ more: percentIn(most, inside) }))]),
   ].join(" ");
   return { text, percentBps: charged.percentBps, fixedCents: charged.fixedCents, hostingBps: CONNECT_PART_BPS, currency: view.currency ?? "usd" };
 }
 
 /**
- * The one line under the price field of a host who has a profile (the founder, 21 December 2026: less to read): what
- * she gets of a 15-minute call, with a card from home. It names the card where another card would leave her less.
- * The whole example stands folded under it, and on the sign-up form in full.
- */
-export function feeShortSaid(reader: FeeSentences, pricePer15Cents: number, view: FeeWordsView = CONNECT_WAY_VIEW, readerLanguage: Language = ENGLISH): string {
-  const terms = sentencesFor(reader, view);
-  const language = languageFor(readerLanguage, view);
-  const home = splitCharge(pricePer15Cents, view.terms, false);
-  const amounts = { price: moneyText(pricePer15Cents, view.currency), share: moneyText(home.hostShareCents, view.currency) };
-  const namesCard = dearerCards(view).length > 0 || view.exchangeIncluded;
-  return namesCard ? filled(terms.shortHomeCard, FEE_TERMS.shortHomeCard, language, (inside) => ({ ...amounts, home: homeIn(view, inside) })) : filled(terms.short, FEE_TERMS.short, language, () => amounts);
-}
-
-/**
- * The same three in English, as one text each: what they have always returned, to the letter. For the tests and the
+ * The same two in English, as one text each: what they have always returned, to the letter. For the tests and the
  * check scripts. No screen reads them any more: the rules above a host's earnings read the lines in the reader's
  * language (./earnings-lines.ts).
  */
 export const feeRuleWords = (view: FeeWordsView = CONNECT_WAY_VIEW): string => feeRuleLinesSaid(FEE_TERMS, view, ENGLISH).join(" ");
 export const feeExampleWords = (pricePer15Cents: number, options: { example?: boolean; view?: FeeWordsView } = {}): string => feeExampleSaid(FEE_TERMS, pricePer15Cents, options, ENGLISH);
-export const feeShortWords = (pricePer15Cents: number, view: FeeWordsView = CONNECT_WAY_VIEW): string => feeShortSaid(FEE_TERMS, pricePer15Cents, view, ENGLISH);
 
 /** The price a new host's form starts with, which the example on the sign-up form is worked out for: $20. */
 export const EXAMPLE_PRICE_PER_15_CENTS = 2000;

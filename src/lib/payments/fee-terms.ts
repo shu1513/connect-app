@@ -82,10 +82,6 @@ export const FEE_TERMS = {
     cardElsewhere: "With a card from anywhere else, Stripe's fee is {stripeFee} (another {more}% of the payment), so {total}% in total, and you get {share}.",
   },
 
-  /** The one line under the price field of a host who has a profile. It names the card where another card would leave her less. */
-  short: "At {price} per 15 minutes you get {share}.",
-  shortHomeCard: "At {price} per 15 minutes you get {share} with a card from {home}.",
-
   /**
    * The ONE line under the price field of someone who applies from a country whose hosts are paid in their own name
    * (plans/78, part 6; plans/189): what she gets of the price she typed, and why, with both cuts by their rates and

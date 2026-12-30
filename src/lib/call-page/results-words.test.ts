@@ -261,7 +261,29 @@ describe("a payment made in the host's name (plans/78, piece 2a)", () => {
   it("an Australian card is a card from home: no word about a dearer card", () => {
     const words = receiptWords(input({ split: { feeCents: 133, hostShareCents: 1867 } }, { ...toms, cardCountry: "AU" }));
     expect(labels(words)).toContain("Stripe's payment processing fee");
-    expect(words.rows.find((row) => row.label === "Stripe's payment processing fee")?.value).toEqual(["$0.93 (4.7% of the payment)"]);
+    expect(words.rows.find((row) => row.label === "Stripe's payment processing fee")?.value).toEqual(["$0.93 (3.65% plus 20 cents)"]);
+    expect(words.rows.find((row) => row.label === "The fee in total")?.value).toEqual(["$1.33 (5.65% plus 20 cents)"]);
+  });
+
+  it("the fee rows say the rate she was told, not the fee as a part of the payment (the founder, 30 December 2026)", () => {
+    const value = (words: ReturnType<typeof receiptWords>, label: string) => words.rows.find((row) => row.label === label)?.value;
+    // Maya in the United States, a call of $100.00: "2.9% plus 30 cents", never "3.2% of the payment".
+    const mayas = { feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, bookedCents: 10_000, chargedCents: 10_000, cardCountry: "US" } as Partial<Payment>;
+    const whole = receiptWords(input({ split: { feeCents: 520, hostShareCents: 9480 } }, mayas));
+    expect(value(whole, "Stripe's payment processing fee")).toEqual(["$3.20 (2.9% plus 30 cents)"]);
+    expect(value(whole, `${APP_NAME}'s fee for hosting`)).toEqual(["$2.00 (2%)"]);
+    expect(value(whole, "The fee in total")).toEqual(["$5.20 (4.9% plus 30 cents)"]);
+    expect(value(whole, "My share")).toEqual(["$94.80 (94.8%)"]);
+    // Marie in Germany, in euros: the fixed amount is written out.
+    const maries = { sellerCountry: "DE", currency: "eur", feePercentBps: 350, feeFixedCents: 25, feeForeignCardBps: 165, feeNearCardBps: 100, bookedCents: 2000, chargedCents: 2000, cardCountry: "DE" } as Partial<Payment>;
+    const euros = receiptWords(input({ split: { feeCents: 95, hostShareCents: 1905 } }, maries));
+    expect(value(euros, "Stripe's payment processing fee")).toEqual(["€0.55 (1.5% plus €0.25)"]);
+    expect(value(euros, "The fee in total")).toEqual(["€0.95 (3.5% plus €0.25)"]);
+    // Half of Maya's call was given back: the fee shrank with the payment, the 30 cents too, so it is no longer that
+    // rate of what is paid, and the rows say what part of the payment each is.
+    const half = receiptWords(input({ split: { feeCents: 260, hostShareCents: 4740 } }, { ...mayas, refundedCents: 5000 }));
+    expect(value(half, "Stripe's payment processing fee")).toEqual(["$1.60 (3.2% of the payment)"]);
+    expect(value(half, "The fee in total")).toEqual(["$2.60 (5.2%)"]);
   });
 
   it("a member call of a month charged in Tom's name shows no fee and no payout of its own: the month is one earning", () => {
@@ -278,8 +300,8 @@ describe("a payment made in the host's name (plans/78, piece 2a)", () => {
 
   it("a card from the United States is the dearer one, and the label says from outside where", () => {
     const words = receiptWords(input({ split: { feeCents: 170, hostShareCents: 1830 } }, { ...toms, cardCountry: "US" }));
-    expect(words.rows.find((row) => row.label === "Stripe's payment processing fee (includes 1.85% for a card from outside Australia)")?.value).toEqual(["$1.30 (6.5% of the payment)"]);
-    expect(words.rows.find((row) => row.label === "The fee in total")?.value).toEqual(["$1.70 (8.5%)"]);
+    expect(words.rows.find((row) => row.label === "Stripe's payment processing fee (includes 1.85% for a card from outside Australia)")?.value).toEqual(["$1.30 (5.5% plus 20 cents)"]);
+    expect(words.rows.find((row) => row.label === "The fee in total")?.value).toEqual(["$1.70 (7.5% plus 20 cents)"]);
   });
 
   it("a host in Gibraltar: the label names the rate that applied, a European card's or any other's", () => {

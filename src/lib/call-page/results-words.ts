@@ -32,6 +32,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { feeParts } from "@/lib/payments/fee-parts";
 import { ENGLISH_MEMBER_TIME, twoSaid, wentWhere, type MemberTimeSaid } from "@/lib/membership/time-words";
 import { feeTermsOnCard, homeCardCountryName, homeIsTheArea } from "@/lib/payments/pay-way";
+import { splitCharge } from "@/lib/payments/pricing";
 import { REPORT_TERMS } from "@/lib/safety/report-sentences";
 import { STAND_IN_SAVED_BLANKS, STAND_IN_WORDS, standInReferenceOf, standInSavedPairs, standInWaitingSaid, type StandInSaid } from "@/lib/safety/stand-in-words";
 import {
@@ -509,6 +510,24 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
       // says nothing about where the card is from, because nobody knows.)
       const dearer = paid > 0 && onCard.foreignCard && payment.cardCountry !== null && onCard.terms.foreignCardBps > 0;
       const extra = onCard.terms.foreignCardBps / 100;
+      // The two fee rows say the rate itself, as she was told it before the call: "$3.20 (2.9% plus 30 cents)", and for a
+      // host in Germany "(1.5% plus €0.25)" (the founder, 30 December 2026: "3.2% of the payment" reads as if the rate had
+      // gone up). Only while the fee IS that rate of what is paid: after a part refund the fee shrank with the payment, its
+      // fixed amount too, and the rows then say what part of the payment each is, as they did.
+      const rateBps = onCard.terms.percentBps + (onCard.foreignCard ? onCard.terms.foreignCardBps : 0);
+      const hostingBps = Math.min(200, Math.max(0, payment.feePercentBps));
+      const atRate = paid > 0 && splitCharge(paid, onCard.terms, onCard.foreignCard).feeCents === split.feeCents;
+      const fixedCents = onCard.terms.fixedCents;
+      // (The fixed amount is counted in cents in US and Australian dollars and written out in every other money, as her fee lines do: payments/fee-parts.ts.)
+      const fixedWritten = (payment.currency ?? "usd") !== "usd" && payment.currency !== "aud";
+      const atItsRate = (cents: number, bps: number, otherwise: string) =>
+        !atRate
+          ? otherwise
+          : fixedCents === 0
+            ? say(H.part, { amount: money(cents), percent: numberIn("part", bps / 100) }, language)
+            : fixedWritten
+              ? say(H.rateAmount, { amount: money(cents), percent: numberIn("rateAmount", bps / 100), fixed: money(fixedCents) }, language)
+              : say(H.rateCents, { amount: money(cents), percent: numberIn("rateCents", bps / 100), cents: fixedCents }, language);
       // For a host in the European Economic Area every card of the Area is a card from home (plans/189): the label
       // names the Area, and a UK card, which has a rate of its own there, by its country.
       const areaHome = payment.sellerCountry !== null && homeIsTheArea(payment.sellerCountry);
@@ -526,10 +545,10 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
               ? say(H.feeStripeOutsideUs, { percent: numberIn("feeStripeOutsideUs", extra) }, language)
               : // Her home by its name, as her language writes it once the sentence around it is translated.
                 say(H.feeStripeOutside, { percent: numberIn("feeStripeOutside", extra), country: countryNameSaid(payment.sellerCountry, homeCardCountryName(payment), sentenceLanguage(H.feeStripeOutside, HOST_RECEIPT_WORDS.feeStripeOutside, language)) }, language),
-        paid > 0 ? say(H.partOfPayment, { amount: money(parts.stripeCents), percent: numberIn("partOfPayment", percentOf(parts.stripeCents)) }, language) : money(parts.stripeCents),
+        atItsRate(parts.stripeCents, rateBps - hostingBps, paid > 0 ? say(H.partOfPayment, { amount: money(parts.stripeCents), percent: numberIn("partOfPayment", percentOf(parts.stripeCents)) }, language) : money(parts.stripeCents)),
       );
       row(say(H.feeHosting, { app: APP_NAME }, language), withPercent(parts.connectCents));
-      row(H.feeTotal, withPercent(split.feeCents));
+      row(H.feeTotal, atItsRate(split.feeCents, rateBps, withPercent(split.feeCents)));
       row(shareLabel, withPercent(split.hostShareCents));
       row(
         H.payout,

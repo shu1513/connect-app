@@ -44,7 +44,15 @@ export const HOST_RECEIPT_WORDS = {
   feeTotal: "The fee in total",
   myShare: "My share",
   payout: "Payout",
-  /** A figure with what part of the payment it is: "$1.16 (2.9% of the payment)". */
+  /**
+   * A fee with the rate it was worked out at, as she was told it before the call: "$3.20 (2.9% plus 30 cents)" (the
+   * founder, 30 December 2026: "3.2% of the payment" read as if the rate had gone up). `cents`: the fixed amount of a
+   * payment in US or Australian dollars; `fixed`: the same written out in any other money, "€0.25". A rate with no
+   * fixed amount is said with `part`.
+   */
+  rateCents: "{amount} ({percent}% plus {cents, plural, one {# cent} other {# cents}})",
+  rateAmount: "{amount} ({percent}% plus {fixed})",
+  /** A figure with what part of the payment it is: "$1.16 (2.9% of the payment)". Stripe's row after a part refund, when the fee is no longer the rate of what is paid. */
   partOfPayment: "{amount} ({percent}% of the payment)",
   /** The same, shorter, on the rows after the first: "$38.04 (95.1%)". */
   part: "{amount} ({percent}%)",

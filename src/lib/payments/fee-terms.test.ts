@@ -7,7 +7,7 @@ import { ownCurrencySaid, ownCurrencyWords, signUpCountryNotes, signUpCountryNot
 import { hostCountries } from "@/lib/profiles/countries";
 import { AREAS } from "@/words/areas";
 import { earningsRuleLines } from "./earnings-words";
-import { feeExampleSaid, feeExampleWords, feeRuleLinesSaid, feeRuleWords, feeShortSaid, feeShortWords } from "./fee-parts";
+import { feeExampleSaid, feeExampleWords, feeRuleLinesSaid, feeRuleWords } from "./fee-parts";
 import { FEE_TERMS, type FeeSentences } from "./fee-terms";
 import { feeLineAt } from "@/lib/home/fee-line";
 import { feeWordsViewFor, signUpFeeLines, signUpFeeLinesSaid } from "./pay-way";
@@ -24,7 +24,6 @@ describe("the fee in words, one whole sentence a line", () => {
       "A card from outside the United States costs another 1.5%.",
       "In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.",
     ]);
-    expect(feeShortSaid(FEE_TERMS, 2500)).toBe("At $25.00 per 15 minutes you get $23.47 with a card from the United States.");
     expect(feeExampleSaid(FEE_TERMS, 2000)).toBe(
       `Of a 15-minute call at $20.00 you get $18.72 (93.6%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the payment company, Stripe, has a payment processing fee of $0.88 (2.9% plus 30 cents): 6.4% in total. With a card from outside the United States, Stripe's fee is $1.18 (another 1.5% of the payment), so 7.9% in total, and you get $18.42.`,
     );
@@ -60,7 +59,6 @@ describe("the fee in words, one whole sentence a line", () => {
       // The Hosting page shows the earnings piece's lines up to these, and then these in the reader's language: they must be that list's end.
       expect(earningsRuleLines(view).slice(-lines.length), code).toEqual(lines);
       for (const price of [100, 2000, 2500, 250_000]) {
-        expect(feeShortWords(price, view), code).toBe(feeShortSaid(FEE_TERMS, price, view));
         expect(feeExampleWords(price, { view }), code).toBe(feeExampleSaid(FEE_TERMS, price, { view }));
         expect(feeExampleWords(price, { example: true, view }), code).toBe(feeExampleSaid(FEE_TERMS, price, { example: true, view }));
       }
@@ -104,7 +102,6 @@ const MADE_UP = {
     partsFixed: "Insgesamt {total} %: {hostingFee} ({hosting} %) für {app}, {stripeFee} ({stripe} % + {cents, plural, one {# Cent} other {# Cent}}) für Stripe.",
     cardOutside: "Du bekommst {share} mit einer Karte von außerhalb von {home}: Stripe nimmt {stripeFee} ({more} % mehr), zusammen {total} %.",
   },
-  shortHomeCard: "Mit einer Karte aus {home} bekommst du {share} von {price} je 15 Minuten.",
   country: { ...FEE_TERMS.country, linePlain: "Von {price} bekommst du {share}: {hosting} % ({hostingFee}) für {app}, {stripe} % ({stripeFee}) für Stripe.", otherCards: "Bis zu {more} % mehr für eine Karte aus einem anderen Land." },
   currency: { ...FEE_TERMS.currency, collect: "Ausgezahlt wird in deiner Währung: {currency}.", callPaid: "Ausgezahlt wird in deiner Währung ({currency}), zum Kurs des Tages der Zahlung." },
 } as unknown as FeeSentences;
@@ -116,7 +113,6 @@ describe("the fee in a reader's language", () => {
       "Plus 1,5 % für eine Karte von außerhalb von Vereinigte Staaten.",
       "Stripe nimmt 25 Cent je Auszahlung.",
     ]);
-    expect(feeShortSaid(MADE_UP, 2500, undefined, "de")).toBe("Mit einer Karte aus Vereinigte Staaten bekommst du $23.47 von $25.00 je 15 Minuten.");
     expect(feeExampleSaid(MADE_UP, 2000, {}, "de")).toBe(
       `Du bekommst $18.72 (93,6 %) von einem Anruf von 15 Minuten zu $20.00. Insgesamt 6,4 %: $0.40 (2 %) für ${APP_NAME}, $0.88 (2,9 % + 30 Cent) für Stripe. Du bekommst $18.42 mit einer Karte von außerhalb von Vereinigte Staaten: Stripe nimmt $1.18 (1,5 % mehr), zusammen 7,9 %.`,
     );
@@ -139,10 +135,10 @@ describe("the fee in a reader's language", () => {
     expect(feeRuleLinesSaid(waiting, undefined, "de")).toEqual(feeRuleLinesSaid(FEE_TERMS));
     expect(feeRuleLinesSaid(waiting, feeWordsViewFor("GI"), "fr")).toEqual(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("GI")));
     expect(feeExampleSaid(waiting, 2000, { example: true, view: feeWordsViewFor("AU") }, "de")).toBe(feeExampleSaid(FEE_TERMS, 2000, { example: true, view: feeWordsViewFor("AU") }));
-    expect(feeShortSaid(waiting, 2500, undefined, "de")).toBe(feeShortSaid(FEE_TERMS, 2500));
+    expect(signUpFeeLinesSaid(waiting, "de")).toEqual(signUpFeeLinesSaid(FEE_TERMS));
     expect(signUpCountryNotesSaid(waiting, true, "de")).toEqual(signUpCountryNotesSaid(FEE_TERMS, true));
     // On a test server each such sentence stands between its marks, whole.
-    expect(feeShortSaid(translated(FEE_TERMS, {}, true), 2500, undefined, "de")).toBe("‹At $25.00 per 15 minutes you get $23.47 with a card from the United States.›");
+    expect(feeRuleLinesSaid(translated(FEE_TERMS, {}, true), undefined, "de")[1]).toBe("‹A card from outside the United States costs another 1.5%.›");
   });
 
   it("a percentage's number: English as it always was, another language's own comma", () => {
@@ -169,7 +165,7 @@ describe("where the fee wording stands", () => {
   it("the page and the door ask for the sentences in the reader's language, and no longer for the English", () => {
     for (const file of ["src/app/host/page.tsx", "src/lib/app-door/hosting.ts"]) {
       expect(source(file), file).toContain("feeSaidIn(language)");
-      expect(source(file), file).not.toMatch(/feeExampleWords|feeShortWords|ownCurrencyWords|signUpCountryNotes\(/);
+      expect(source(file), file).not.toMatch(/feeExampleWords|ownCurrencyWords|signUpCountryNotes\(/);
     }
   });
 });

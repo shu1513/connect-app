@@ -432,6 +432,8 @@ describe("what only a host reads of her money (plans/171, part 3, piece 3k)", ()
       feeTotal: "The fee in total",
       myShare: "My share",
       payout: "Payout",
+      rateCents: "{amount} ({percent}% plus {cents, plural, one {# cent} other {# cents}})",
+      rateAmount: "{amount} ({percent}% plus {fixed})",
       partOfPayment: "{amount} ({percent}% of the payment)",
       part: "{amount} ({percent}%)",
       payoutSent: "Sent {amount}",
