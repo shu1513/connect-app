@@ -37,7 +37,7 @@ export const APP_WORDS = {
 
   // The first screen.
   lead: "Go from following to talking.",
-  what: "Private one-on-one video calls with the people you follow.",
+  what: "Private one-on-one video calls with creators you follow.",
   lookFirst: "Look for a host first",
   becomeHost: "Become a host",
 
