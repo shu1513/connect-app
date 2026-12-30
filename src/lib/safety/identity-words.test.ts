@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/db", async () => ({ db: {}, schema: await import("@/db/schema") }));
 vi.mock("server-only", () => ({}));
 
-import { AgreementError, STALE_AGREEMENTS } from "@/legal/accept";
+import { AgreementError, hostingLines, STALE_AGREEMENTS } from "@/legal/accept";
 import { AGREEMENT_REFUSALS } from "@/legal/refusal-words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
@@ -308,3 +308,51 @@ describe("the pages, the door and the app's screen say nothing by themselves", (
     expect(screen).toContain('useWords("sign-in").goOn');
   });
 });
+
+// The founder, 29 December 2026 ("take them off"): a host agrees to the Identity Check Notice with the Host
+// Agreement, so the small line no longer stands under her buttons (plans/176, "The notice's line leaves the host's buttons").
+describe("the notice is accepted with the Host Agreement", () => {
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+  it("accepting the Host Agreement writes a line for the notice too, from the version that names it and not before", () => {
+    expect(hostingLines(new Date("2026-12-29T12:00:00Z"))).toEqual([{ name: "host-agreement", version: "2026-12-29" }]);
+    expect(hostingLines(new Date("2026-12-30T00:00:00Z"))).toEqual([
+      { name: "host-agreement", version: "2026-12-30" },
+      { name: "identity-check-notice", version: "2026-12-30" },
+    ]);
+  });
+
+  it("someone who has agreed to the notice in effect is not asked again when a check starts", () => {
+    const accept = read("../../legal/accept.ts");
+    const step = accept.slice(accept.indexOf("export async function acceptIdentityNotice"), accept.indexOf("export async function holdsIdentityNotice"));
+    // Judged before anything the page sent: nothing is refused and nothing is written for them.
+    expect(step.indexOf("if (await holdsIdentityNotice(input.userId, input.now)) return due;")).toBeGreaterThan(0);
+    expect(step.indexOf("if (await holdsIdentityNotice(input.userId, input.now)) return due;")).toBeLessThan(step.indexOf("throw new AgreementError(STALE_AGREEMENTS)"));
+    // Every place that accepts the Host Agreement writes the same lines; a host who holds it already gets nothing written.
+    expect(accept).toContain("if (await holdsHostAgreement(input.userId, input.now, tx)) return;");
+    expect(accept.match(/writeLines\(tx, (?:input\.)?userId, hostingLines\(/g)?.length).toBe(2);
+    expect(accept).not.toMatch(/writeLines\(tx, (?:input\.)?userId, agreementsToAccept\("hosting"/);
+  });
+
+  it("the line is drawn only for someone who has not agreed, on the website and in the phone apps", () => {
+    // Where no line is drawn the form names no notice either (Astra): a press agrees to nothing the page did not show.
+    const button = read("../../components/accept-setup.tsx");
+    expect(button).toContain("const agreement = startsCheck && !needs.noticeAgreed ? idAgreement(language) : null;");
+    expect(button).toContain('{agreement && <input type="hidden" name="shown"');
+    const page = read("../../app/identity/page.tsx");
+    expect(page).toContain("const noticeAgreed = await holdsIdentityNotice(user.id, new Date());");
+    expect(page.indexOf("{!noticeAgreed && (")).toBeLessThan(page.indexOf("data-id-agree={agreement.version}"));
+    expect(page).toContain('{!noticeAgreed && <input type="hidden" name="shown"');
+    expect(read("../profiles/accept-needs.ts")).toContain("holdsIdentityNotice(hostId, new Date(), reader),");
+    // The apps: the server says "agreed", and the app draws no line then. The notice itself is still sent.
+    expect(read("../app-door/requests.ts")).toContain("agree: agreement, ...(agreement && needs.noticeAgreed ? { agreed: true as const } : {})");
+    expect(read("../app-door/identity.ts")).toContain("agreed: current ? await holdsIdentityNotice(person.id, new Date()) : false,");
+    const appButton = read("../../../mobile/src/requests/accept-setup.tsx");
+    expect(appButton).toContain("{agree && setup.agreed !== true ? <MarkedWords");
+    expect(appButton).toContain("const agreements = setup.agreed === true ? [] : [{ name: setup.agree.name, version: setup.agree.version }];");
+    const appScreen = read("../../../mobile/src/app/identity.tsx");
+    expect(appScreen).toContain("agreeLine !== null && state.agreed !== true ? <MarkedWords");
+    expect(appScreen).toContain("agreements: state?.agreed === true ? [] : [{ name: notice.name, version: notice.version }]");
+  });
+});
+

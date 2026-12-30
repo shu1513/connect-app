@@ -9327,12 +9327,37 @@ one email with the same sentence. One email for each pause. Nothing resumes by i
 3. The host chooses which member is paused. The longest-standing member is kept unless she chooses otherwise.
    **Does the membership wording need to say that the host may choose who is paused when her hours are short?**
 
-## 145. May the line "By continuing you agree to the Identity Check Notice." leave the host's buttons? (a question, 29 December 2026; asked for by the founder; nothing is built)
+## 145. May the line "By continuing you agree to the Identity Check Notice." leave the host's buttons? (a question, 29 December 2026; BUILT the same day on the founder's word, before your answer)
 
 **What the founder wants.** The small line under every button that starts an ID check (section 124) annoys him. His
 wish: the Host Agreement a host accepts when she presses "Start" says that she also agrees to the Identity Check
 Notice, and the line leaves every host button. He asked for a reading of the law first. What follows is the
-builder's own reading of the texts named, not legal advice. **Nothing is changed until he has decided.**
+builder's own reading of the texts named, not legal advice.
+
+**What was built (29 December 2026).** The founder read the findings below and the builder's advice to wait for
+you, and decided: "take them off". Nobody uses the Service yet, and every text named here is a draft. Please tell
+us if any of it has to go back.
+
+- **The Host Agreement** (draft of 30 December, new section 2.1b) names the Identity Check Notice and says: by
+  accepting the agreement she confirms she has read the notice, agrees in writing to what its section 6 says
+  (the collection, the face measurements, the time they are kept), and promises that every identity check on her
+  account is her own. It says that this covers each check she starts as a host, that no line stands beside her
+  buttons, and that Stripe asks again on its own page, where she can say no.
+- **What is written down.** When she accepts the Host Agreement (at "Start", in the box on her Hosting page, or on
+  the screen for a new version), one line is written for the Host Agreement and one for the Identity Check
+  Notice in effect, with the same moment. The line of each check still keeps the notice's version.
+- **The buttons.** The small line is drawn only for a person who has NOT agreed to the notice in effect. So a
+  host's buttons stand alone. A customer reads the line at his first press, as before, and not again for a later
+  try under the same version of the notice. If the notice changes, a host who has not passed the check reads
+  the line under her button again, and a host who has passed is asked in the box on her Hosting page, as before.
+  A button under which no line is drawn sends no word about the notice, so nothing can be written down as agreed
+  that the page did not show.
+- **The Identity Check Notice** (new draft of 30 December) says how each kind of person agrees, and no longer
+  says it is linked beside every button. What is agreed to (section 6's bold sentence) is unchanged, word for
+  word. **The Privacy Policy** (new draft of 30 December) says the same in the one line of its table in
+  section 3.
+- **Not changed:** Stripe's own screen with "Agree and continue" and "Decline" comes right before the photo, as
+  before. The face check before a call keeps its own consent (the Face Check Notice).
 
 **What was read (29 December 2026), and what each says.**
 
@@ -9391,10 +9416,12 @@ and her promise that the check is her own.
    (no host may take a call without it), so that no consent of our own is needed there?
 4. **The promise "I am doing this check myself, with my own ID"** (section 124): is it enough inside the Host
    Agreement, accepted at "Start", against a manager who does the check for a creator?
-5. **A customer** who verifies his ID never accepts the Host Agreement. His line would stay on the page "Verify
-   who I am". Is that the right split, or should the Terms of Service carry it for him?
-6. **A check that is done again later** (the notice says it "is linked again beside the button that starts it"):
-   does a yes given once in the Host Agreement cover a new check months later?
+5. **A customer** who verifies his ID never accepts the Host Agreement. His line stays on the page "Verify
+   who I am" for his first press; as built, he is not shown it again for a later try under the same version of
+   the notice. Is that the right split, or should the Terms of Service carry it for him?
+6. **A check that is done again later.** As built, a yes given once (in the Host Agreement, or at a customer's
+   first press) covers every later check under the same version of the notice, and the notice's new draft says
+   so. Does it cover a new check months later?
 7. **No other way than the face scan is offered** to a person who presses "Decline". Stripe's pages say some laws
    (they name the GDPR) may require one. Do we need one, in which countries?
 8. Stripe's screen shows the name of our Stripe account. On the test account it reads "connect-app". **Before

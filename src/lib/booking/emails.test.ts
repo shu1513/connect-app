@@ -52,7 +52,7 @@ vi.mock("@/lib/safety/identity", () => ({ identityState: async () => set.idStand
 // payouts are open, with the one button the real rule gives for the two.
 vi.mock("@/lib/profiles/accept-needs", async () => {
   const { startButtonFor } = await import("@/lib/home/hosting-frame-words");
-  return { acceptNeedsOf: async () => ({ idStand: set.idStand, payoutsOpen: set.payoutsOpen, payoutsBegun: false, button: startButtonFor(set.idStand as "passed", set.payoutsOpen) }) };
+  return { acceptNeedsOf: async () => ({ idStand: set.idStand, payoutsOpen: set.payoutsOpen, payoutsBegun: false, button: startButtonFor(set.idStand as "passed", set.payoutsOpen), noticeAgreed: false }) };
 });
 
 import { schema } from "@/db";

@@ -337,6 +337,9 @@ describe("a request's page for its host, and her list", () => {
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, setup: null } } })).toBe(true);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, setup: { does: "both", button: "Confirm my ID and set up payouts", agree } } } })).toBe(true);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, setup: { does: "payouts", button: "Set up payouts", agree: null } } } })).toBe(true);
+    // A host who agreed to the notice with the Host Agreement: the button still names the notice, and "agreed" is only ever `true`.
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, setup: { does: "both", button: "Confirm my ID and set up payouts", agree, agreed: true } } } })).toBe(true);
+    expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, setup: { does: "both", button: "Confirm my ID and set up payouts", agree, agreed: false } } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, setup: { does: "both", button: "Confirm my ID and set up payouts", agree: null } } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, answer: { ...needed, setup: { does: "payouts", button: "", agree: null } } } })).toBe(false);
     expect(isBooking({ ...forHost, host: { ...host, note: { title: "About Ann" } } })).toBe(false);
@@ -417,6 +420,10 @@ describe("where an identity check stands", () => {
     expect(isIdentity({ ...identity, agreeLine: "By continuing you agree to the <notice>Identity Check Notice</notice>." })).toBe(true);
     expect(isIdentity({ ...identity, agreeLine: null })).toBe(true);
     expect(isIdentity({ ...identity, agreeLine: 7 })).toBe(false);
+    // "This person has agreed to the notice already": yes or no, or not sent at all (a server from before it).
+    expect(isIdentity({ ...identity, agreed: true })).toBe(true);
+    expect(isIdentity({ ...identity, agreed: false })).toBe(true);
+    expect(isIdentity({ ...identity, agreed: "yes" })).toBe(false);
     // The box that is ticked before a check: a button without its sentence is no answer; with no button it is not needed.
     expect(isIdentity({ ...identity, own: null })).toBe(false);
     expect(isIdentity({ ...identity, own: " " })).toBe(false);

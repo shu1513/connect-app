@@ -12,8 +12,10 @@ import { idAgreement, startButtonSaid, type AcceptNeeds } from "@/lib/profiles/a
  * `label`: the button's words where it stands alone and carries its step's name (the Hosting page).
  * `from`: the page it stands on, to which a refused press comes back ("start": the small screens of `/start`, plans/181).
  *
- * Under a button that starts an ID check stands one small line, "By continuing you agree to the Identity Check
- * Notice." (part 4): pressing the button is her agreement to the notice in effect, whose version the form carries.
+ * A host agrees to the Identity Check Notice with the Host Agreement, so the button stands alone (the founder,
+ * 29 December 2026). Only for a host who has not agreed to the notice in effect (`needs.noticeAgreed`; one from
+ * before, or a notice that changed since) does the small line "By continuing you agree to the Identity Check
+ * Notice." stand under it (part 4): then the press is her agreement, in the version the form carries.
  *
  * Green wherever it stands, on a request too (the founder, 29 December 2026): the colour of the step that leads to her earnings.
  *
@@ -23,7 +25,10 @@ export async function AcceptSetup({ needs, from, owner, small = false, label }: 
   if (needs.button === null) return null;
   const language = await viewerLanguage();
   const startsCheck = needs.button !== "payouts";
-  const agreement = startsCheck ? idAgreement(language) : null;
+  // Only where the line is drawn does the form name the notice: a press says "I agree to this version" only if the
+  // page showed it. A page drawn for someone who had agreed sends nothing, so if it is pressed by someone who has
+  // not (another account in this browser, or after the notice changed), nothing starts and the page is drawn again.
+  const agreement = startsCheck && !needs.noticeAgreed ? idAgreement(language) : null;
   return (
     <form action={startAcceptSetup} data-accept-setup={needs.button}>
       <input type="hidden" name="from" value={from} />
