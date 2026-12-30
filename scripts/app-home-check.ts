@@ -287,7 +287,7 @@ async function main() {
       const memberTitle = switchBefore.memberships === "off" || switchBefore.appMemberships === "off" ? "" : "memberTimeTitle,";
       check(
         "the answer has exactly the parts the app knows",
-        Object.keys(body ?? {}).sort().join(",") === `autoRefunds,calendar,calls,checkIns,dispute,feed,firstName,followUp,followUpRow,followed,hosting,lately,memberTime,${memberTitle}next,noCall,nowForYou,ownRequests,refreshSeconds,refundRequests,reminders,serverNow,setAside,suggested,takeCalls,toAnswer,upcoming` && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,remind,reminders,shown" && body?.dispute === null,
+        Object.keys(body ?? {}).sort().join(",") === `autoRefunds,calendar,calls,checkIns,dispute,feed,firstName,followUp,followUpRow,followed,hosting,lately,memberTime,${memberTitle}next,noCall,nowForYou,ownRequests,refreshSeconds,refundRequests,reminders,roomBack,serverNow,setAside,suggested,takeCalls,toAnswer,upcoming` && Object.keys(body?.calendar ?? {}).sort().join(",") === "allTimeCents,asks,cut,day,kept,most,notes,own,remind,reminders,shown" && body?.dispute === null,
         Object.keys(body ?? {}).sort().join(","),
       );
       // Someone who has not done "18 and terms" is sent to that step.
@@ -1496,6 +1496,66 @@ async function main() {
         check("the apps' step puts it away for good", (await stateOf(mine.id)).autoNoticePutAwayAt !== null && JSON.stringify(await rowsOf(maya.jar)) === "[]");
       } finally {
         await db.delete(schema.refundRequests).where(inArray(schema.refundRequests.callId, [mine.id, byHost.id, old.id]));
+      }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------
+    // "Maya has room for your membership again" (plans/191-members-when-dates-are-taken-off.md, rule 3): a row on
+    // the member's home, in the apps and on the website, for a membership paused because the host's hours had no
+    // room, while it could be resumed this very minute. "×" puts it away. (The email, and that the reading is what
+    // "Resume" itself checks, are played where a real membership is made: scripts/membership-check.ts.)
+    {
+      const maya = await asHost(await person("p191maya"), "p191maya", `Maya P191 ${RUN}`);
+      const sam = await newPerson("p191sam");
+      const other = await newPerson("p191other");
+      // A host a membership can be resumed with: a real price, payouts ready, a membership of 2 hours, Mondays 9 to 11 (8 hours in four weeks).
+      await db.update(schema.hostProfiles).set({ pricePer15Cents: 1000 }).where(eq(schema.hostProfiles.userId, maya.id));
+      await db.insert(schema.hostSettings).values({ userId: maya.id, payoutsReady: true }).onConflictDoNothing();
+      await db.insert(schema.hostCalendars).values({ userId: maya.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
+      const [monday] = await db.insert(schema.weeklyHours).values({ hostId: maya.id, weekday: 1, startMinute: 540, endMinute: 660 }).returning();
+      await db.insert(schema.membershipOffers).values({ hostId: maya.id, on: true, pricePer15Cents: 750, includedMinutes: 120 });
+      const [paused] = await db.insert(schema.memberships).values({ hostId: maya.id, customerId: sam.id, status: "paused", pausedAt: now, pausedReason: "no_room", period: 1, ownPricePer15Cents: 750, ownMinutes: 120, since: new Date(now.getTime() - 40 * DAY) }).returning();
+      const before = await switches();
+      const step = (jar: Jar, body: unknown) => asApp("/api/app/room-back", { body, jar });
+      const rowsOf = async (jar: Jar) => (await home(jar)).body?.roomBack ?? null;
+      const stateOf = async () => (await db.select().from(schema.memberships).where(eq(schema.memberships.id, paused.id)))[0];
+      try {
+        await setSwitches({ memberships: "named", membershipsHosts: [...before.membershipsHosts, maya.id], appMemberships: "on" });
+        const first = await rowsOf(sam.jar);
+        check(
+          'his home has one row, "… has room for your membership again", with her name in bold, "Resume" and what the "×" is called',
+          first?.length === 1 && first[0].membershipId === paused.id && JSON.stringify(first[0].said) === JSON.stringify([{ bold: maya.displayName }, " has room for your membership again"]) && first[0].resume === "Resume" && first[0].away === "Put this notice away",
+          JSON.stringify(first),
+        );
+        check("someone else's home has no such row", JSON.stringify(await rowsOf(other.jar)) === "[]");
+        const site = await (await inBrowser(sam))("/");
+        const at = site.html.indexOf(`data-room-back="${paused.id}"`);
+        const row = at >= 0 ? site.html.slice(at, site.html.indexOf("data-room-back-resume", at) + 200) : "";
+        check("the website's home page has the same row: it opens his membership's page, and has the \"×\" and \"Resume\"", at >= 0 && row.includes(`href="/memberships/${paused.id}"`) && row.includes("data-room-back-away") && site.words.includes(`${maya.displayName} has room for your membership again`) && /Resume/.test(row), row.slice(0, 300));
+        // No room: her hours are gone. The row is gone with them, and comes back with them.
+        await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.id, monday.id));
+        check("while her hours have no room, there is no row", JSON.stringify(await rowsOf(sam.jar)) === "[]");
+        await db.insert(schema.weeklyHours).values({ hostId: maya.id, weekday: 1, startMinute: 540, endMinute: 660 });
+        check("with her hours back, the row is back", (await rowsOf(sam.jar))?.length === 1);
+        await setSwitches({ appMemberships: "off" });
+        check("with memberships off for the apps, the apps get no row (the app could not resume)", JSON.stringify(await rowsOf(sam.jar)) === "[]");
+        await setSwitches({ appMemberships: "on" });
+        check(
+          "nobody signed in and a browser are refused; a step that names nothing is not valid",
+          refusal(await step(sam.jar, {})) === "not_valid" && refusal(await step(sam.jar, { away: "" })) === "not_valid" && refusal(await asApp("/api/app/room-back", { body: { away: paused.id } })) === "not_signed_in" && refusal(await asBrowser("/api/app/room-back", { body: { away: paused.id }, jar: sam.jar })) === "not_the_app",
+        );
+        await step(other.jar, { away: paused.id });
+        check("someone else's \"×\" changes nothing", (await stateOf()).roomBackClosedAt === null && (await rowsOf(sam.jar))?.length === 1);
+        await step(sam.jar, { away: paused.id });
+        check("his own \"×\" puts the row away, in the apps and on the website", (await stateOf()).roomBackClosedAt !== null && JSON.stringify(await rowsOf(sam.jar)) === "[]" && !(await (await inBrowser(sam))("/")).html.includes("data-room-back="));
+      } finally {
+        await setSwitches({ memberships: before.memberships, membershipsHosts: before.membershipsHosts, appMemberships: before.appMemberships });
+        await db.delete(schema.memberships).where(eq(schema.memberships.id, paused.id));
+        await db.delete(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, maya.id));
+        await db.delete(schema.weeklyHours).where(eq(schema.weeklyHours.hostId, maya.id));
+        await db.delete(schema.hostCalendars).where(eq(schema.hostCalendars.userId, maya.id));
+        await db.delete(schema.hostSettings).where(eq(schema.hostSettings.userId, maya.id));
+        await db.delete(schema.rateLimit);
       }
     }
   } finally {

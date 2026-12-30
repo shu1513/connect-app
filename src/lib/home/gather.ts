@@ -31,6 +31,7 @@ import { choicesWaitingFor } from "@/lib/booking/waiting-choices";
 import { followerCountOf } from "@/lib/follows/followers";
 import { waitingCountOf } from "@/lib/waits/numbers";
 import { autoRefundRowsOf } from "@/lib/refunds/auto-notice";
+import { roomBackRowsOf, type RoomBackRow } from "@/lib/membership/room-back";
 import { requestsToAnswerOf } from "@/lib/refunds/requests";
 import type { AutoRefundRow, RefundRow } from "./refund-row";
 import { availableNowFor } from "@/lib/waits/waits";
@@ -180,7 +181,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedByMoney, followerCount, waitingCount, reminders, lately, nowForYou, followUps, refundRows, autoRefundRows] = await Promise.all([
+  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedByMoney, followerCount, waitingCount, reminders, lately, nowForYou, followUps, refundRows, autoRefundRows, roomBackRows] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
@@ -243,6 +244,13 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     autoRefundRowsOf(user.id, now).catch((error: unknown) => {
       console.error('The rows "got an automatic refund" could not be read:', error instanceof Error ? error.name : "unknown error");
       return [] as AutoRefundRow[];
+    }),
+    // "Maya Chen has room for your membership again" (plans/191, rule 3): his memberships paused for "no room" that
+    // could be resumed this minute. One short question for someone with none. If reading it fails, the home page is
+    // drawn without the rows: his email and the membership's page still tell him.
+    roomBackRowsOf(user.id, now).catch((error: unknown) => {
+      console.error('The rows "has room for your membership again" could not be read:', error instanceof Error ? error.name : "unknown error");
+      return [] as RoomBackRow[];
     }),
   ]);
   const keptTimes: KeptBlock[] = openKept.map((kept) => ({ id: kept.id, name: kept.name, startsAt: kept.startsAt.toISOString(), endsAt: new Date(kept.startsAt.getTime() + kept.lengthMinutes * 60_000).toISOString() }));
@@ -349,6 +357,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     refundRows,
     /** "Sam requested and got an automatic refund" (plans/177, part 1): notices, the newest first. Nothing waits for her. */
     autoRefundRows,
+    /** "Maya Chen has room for your membership again" (plans/191, rule 3): his paused memberships that can be resumed now. */
+    roomBackRows,
     /** The day where she is: the row says a day of another year with its year. */
     today: checkInToday(user.timeZone, now),
     hasCalls,

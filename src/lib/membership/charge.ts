@@ -32,7 +32,7 @@ import { cardInUse, takeCardForMembership } from "./cards";
 import { queueJoinedEmail, queuePaymentFailedEmail, queueReceiptEmail } from "./emails";
 import { isCurrent, lockForMonth, monthOwner, type LockedMonth } from "./locks";
 import { openMonth, recordChargeOwedBack, recordOddCharge } from "./months";
-import { hostMinutes, keepsPlace, promisedMinutes } from "./room";
+import { keepsPlace, roomLeftForMonth } from "./room";
 import { giveUpAt, holdTiming, HOST_CALLS_PAUSE, monthEnd, monthTotalCents, nextTryAt, NO_MORE_OFFER } from "./rules";
 import { settleAfterGivenUp } from "./state";
 
@@ -349,10 +349,11 @@ async function whyNotAccept(tx: Tx, locked: LockedMonth, intent: Stripe.PaymentI
   if (kind === "renewal") {
     // The same one calculation that allowed the renewal to be written down, so the answer cannot
     // depend on whose renewal came first. (Months of other members that have started go on beside it.)
-    if (!(await keepsPlace(tx, membership))) return "no_room";
+    // (For the month as it starts, at the bank's own time of the hold: plans/191, rule 1.)
+    if (!(await keepsPlace(tx, membership, now, authorisedAt))) return "no_room";
   } else {
-    // Someone new (a joining or a resuming): the host's hours, less everything already promised.
-    const room = (await hostMinutes(tx, membership.hostId)) - (await promisedMinutes(tx, membership.hostId, now, membership.id));
+    // Someone new (a joining or a resuming): the hours of the month that starts with this hold, less everything already promised.
+    const room = await roomLeftForMonth(tx, membership.hostId, authorisedAt, now, membership.id);
     if (room < month.includedMinutes) return "no_room";
   }
   return null;
@@ -507,6 +508,11 @@ export async function recordIntent(seen: MembershipMonth, intent: Stripe.Payment
         .set({ status: "active", since: membership.since ?? authorisedAt, ...(membership.status === "joining" ? { pausedAt: null, pausedReason: null } : {}), updatedAt: now })
         .where(eq(schema.memberships.id, membership.id))
         .returning();
+      // The host had chosen this member to give way first for a month that starts about now (plans/191, rule 2), and
+      // her hours held them after all: the choice and what she wrote with it are used up. (A choice for a later month stays.)
+      if (membership.giveWayFrom && membership.giveWayFrom <= now) {
+        await tx.update(schema.memberships).set({ giveWayFrom: null, giveWayNote: null }).where(eq(schema.memberships.id, membership.id));
+      }
       await queueReceiptEmail(tx, active, held, timing.offeredUntil);
       // The host is told when someone joins or comes back (the member has the receipt).
       if (membership.status === "joining") await queueJoinedEmail(tx, active, held, Boolean(membership.since));

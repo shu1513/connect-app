@@ -55,6 +55,9 @@ export const HOURS_REFUSALS = {
   lessOnlyStarted: "Less time can only be offered to a member whose month has started and who has no open offer.",
   keptTooMuch: "The members you keep need {needed} a month, and these hours offer {offered}. Pause more members, or offer less time.",
   monthJustEnded: "This member's month has just ended, so less time can no longer be offered for it. Please look at the page again.",
+  // The step for dates she took off (plans/191, rule 2).
+  chooseKeepOrPause: "Choose for each member whether to keep or pause them.",
+  keptDatesNoFit: "The members you keep do not fit in these hours.",
   /**
    * What her choices for her members are refused with when they were made on facts that have changed since: the step
    * she was shown is out of date, and she must be shown it again as things stand now.

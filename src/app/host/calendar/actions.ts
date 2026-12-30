@@ -3,8 +3,8 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AppCalendarCut } from "@/lib/app-door/types";
-import { CalendarError, CHANGED_MEANWHILE, calendarOf, LOOK_AGAIN, momentIn, saveCalendarChoices, saveHours, type HoursSet, type MemberChoice } from "@/lib/booking/calendar";
-import { cutAnswerForSet } from "@/lib/booking/cut-answer";
+import { CalendarError, CHANGED_MEANWHILE, calendarOf, LOOK_AGAIN, momentIn, saveCalendarChoices, saveHours, type DateChoices, type HoursSet, type MemberChoice } from "@/lib/booking/calendar";
+import { cutAnswerForSet, datesAnswer } from "@/lib/booking/cut-answer";
 import { refusedFor } from "@/lib/booking/hours-refused";
 import { keepCardFor, keepTime, removeKeptTime, type KeepCard } from "@/lib/booking/kept-times";
 import { type Language } from "@/lib/home/languages";
@@ -147,7 +147,7 @@ export type HoursAnswer = { saved: string } | { ask: AppCalendarCut } | { refuse
  * for each of them with the mark of what she was shown. Saved together or not at all; every rule is `saveHours`'s,
  * which reads all of what is sent here as something anyone could have sent.
  */
-export async function saveHoursAction(owner: string, set: HoursSet, choices?: { mark: string; members: MemberChoice[] }): Promise<HoursAnswer> {
+export async function saveHoursAction(owner: string, set: HoursSet, choices?: { mark: string; members: MemberChoice[] }, dateChoices?: DateChoices): Promise<HoursAnswer> {
   // Asked without sending the browser to the sign-in page: someone whose sign-in ran out while painting keeps what she painted.
   const user = await getUser();
   const language = await viewerLanguage();
@@ -157,7 +157,9 @@ export async function saveHoursAction(owner: string, set: HoursSet, choices?: { 
   if (user.paused) redirect("/paused");
   try {
     await calendarOf(user.id, user.timeZone);
-    const answer = await saveHours(user.id, set, choices);
+    // (This page knows the step for dates she took off, plans/191, rule 2: `dateChoices` are her choices in it.)
+    const answer = await saveHours(user.id, set, choices, new Date(), { knows: true, choices: dateChoices });
+    if ("askDates" in answer) return { ask: await datesAnswer(user.id, answer.askDates, language) };
     if ("ask" in answer) {
       // Nothing was saved: she is shown the step first. (The set passed its checks: every id is one.)
       // (The step is said in the reader's language: plans/171, part 3, piece 3n.)
@@ -166,6 +168,7 @@ export async function saveHoursAction(owner: string, set: HoursSet, choices?: { 
     // The page is drawn again in the same answer, with her hours as they are saved now.
     refresh();
     const done = words(language, "hours-terms");
+    // (Her choices for dates she took off are told to nobody yet: only a shorter week's choices are, at once.)
     return { saved: choices ? done.cutSaved : done.hoursSaved };
   } catch (error) {
     const refused = problem(error, language);

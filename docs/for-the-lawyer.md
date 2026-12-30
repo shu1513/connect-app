@@ -9270,3 +9270,50 @@ a call she then has no time in no longer counts as missed.
    if she comes, and nothing if she does not. **Is "less than told" enough, as in section 25?**
 3. A host is still paused after two booked calls she did not come to. With these two doors closed, is there
    anything else a host should be told about how "missed" is decided, beyond the Host Agreement's section on it?
+
+## 143. A member's month is not charged when the host's calendar has no room for it (new, 29 December 2026; plan 191, part 1; built on the server, no screen changed)
+
+What was wrong: a host could take every date off on her calendar while her usual week stayed on paper. The app
+counted room for members from the usual week only, so each member's month renewed and was charged although nothing
+could be booked, and the unused time became the host's money at the month's end.
+
+What is true now: before a month starts (a renewal, a "Resume", a "Join") the app counts the hours that really
+stand on her calendar in that month. If the member's time no longer fits, no month is charged. At a renewal the
+member is then paused, and told so by email, with the words that exist already: "Paused, because the host's hours
+no longer have room for it." The longest-standing members who fit keep their place. At "Resume" the request is
+refused and the membership stays paused as it was; at "Join" the request is refused and the invitation stays open.
+Neither writes a new pause or sends that email. A member never resumes by itself.
+
+What is still open: a month that has already started is not touched. If the host takes its dates off after it
+started, the member's unused time still expires to her at the month's end (time of a booked call she cancels is
+paid back, as before). Paying the unused part back in that case is a money rule the founder has not decided.
+
+1. The membership wording tells a member that unused time expires at the month's end. **Does it need a sentence
+   for the case that the host herself took the month's dates off after it started, or is that covered until the
+   founder decides the pay-back?**
+2. A member is paused, not ended, when the hours do not fit, and is told by email. **Is the existing sentence
+   enough, or must the member be told which dates were taken off?**
+
+## 144. A host is warned before her dates pause a member, chooses whom, and may write to them; a paused member is told when there is room again (new, 29 December 2026; plan 191, parts 2 and 3; website and phone apps)
+
+What is new on the host's side: when she takes dates off on her calendar and a member's coming month would then
+not fit, nothing is saved at first. She reads: "If you cut these hours, you would not have enough hours to keep
+all your members. Add 2 more hours between January 10 and February 9 to keep Sam's membership." She can go back
+and add hours, or choose for each member "Keep" or "Pause on January 10", and write one message of up to 300
+letters. Nobody is written to at that moment. When the member's month ends and the hours are still short, the
+member is paused (point 143), and the pause email and the member's own membership page carry her words:
+'Maya Chen wrote: "…"'.
+
+What is new on the member's side: a member paused because the host's hours had no room gets, when there is room
+again, one row on the home page ("Maya Chen has room for your membership again", with "Resume" and an "×") and
+one email with the same sentence. One email for each pause. Nothing resumes by itself: the member presses
+"Resume membership" on the membership's page, with the price and the agreement shown there as before.
+
+1. The host's message is her own free text, sent to a member in an email from us and shown on his page. Like the
+   other short notes a host writes with an answer to a request, it does not pass the word filter that messages in
+   the app's own messaging pass. **Is that acceptable, or must it be checked like a message?**
+2. The "there is room again" email is sent without the member having asked for it. We treat it as a notice about
+   the member's own paid membership (like "your membership is paused"), not as advertising. **Is that right for
+   the United States and for the other countries we open in, or does it need an unsubscribe line?**
+3. The host chooses which member is paused. The longest-standing member is kept unless she chooses otherwise.
+   **Does the membership wording need to say that the host may choose who is paused when her hours are short?**

@@ -24,7 +24,7 @@ import { writeDownMonth } from "./charge";
 import { ACCOUNT_PAUSE, queueInvitationOverEmail, queueInvitedEmail } from "./emails";
 import { agreedMoney, lockCalendar, lockMembership } from "./locks";
 import { MEMBERSHIP_REFUSALS } from "./refusal-words";
-import { roomLeft } from "./room";
+import { roomLeft, roomLeftForMonth } from "./room";
 import { afterTheWait, CARD_STEP_MS, INVITATION_MS, INVITATIONS_PER_PERSON, INVITATIONS_WINDOW_MS, lengthFor, MembershipError, resumeTerms } from "./rules";
 import { MEMBERSHIP_WORDING_VERSION } from "./wording";
 import { holdCounts } from "@/lib/safety/hold";
@@ -293,6 +293,9 @@ export async function join(input: { customerId: string; inviteId: string; reques
     if (!membership.inviteExpiresAt || membership.inviteExpiresAt <= now) throw new MembershipError(NO.invitationRanOut);
     // An invitation is for the membership as it stood. (A change takes open invitations back; this is the safety net.)
     if (offer.version !== membership.inviteOfferVersion) throw new MembershipError(NOT_OPEN);
+    // The invitation kept a place by her usual week. The month that starts now must have its hours too (plans/191,
+    // rule 1): nobody joins, and pays, while she has taken its dates off. (The invitation itself is left out of the count.)
+    if ((await roomLeftForMonth(tx, found.hostId, now, now, membership.id)) < offer.includedMinutes) throw new MembershipError(NO.noRoomToResume);
     const started = await agreeAndStart(tx, membership, offer, "joined", requestId, now);
     await tx.update(schema.membershipInvitations).set({ outcome: "accepted" }).where(eq(schema.membershipInvitations.inviteId, inviteId));
     return started;
@@ -304,6 +307,28 @@ export async function join(input: { customerId: string; inviteId: string; reques
  * membership as it is now (`offerVersion` is the version the page showed, so nobody agrees to
  * terms they did not see), a new agreement, and room for one more member now.
  */
+/**
+ * Could this paused membership be resumed this minute (plans/191, rule 3)? Everything "Resume" checks that does not
+ * depend on what the person's page showed: both accounts and her membership are open, the person may make a new
+ * agreement to pay, a pause with an account is settled, and a month that starts now has room for the time they come
+ * back with, by the hours that really stand on her calendar. The locks are taken in the order "Resume" takes them
+ * (the caller holds her calendar's lock when it goes on to write). The membership, locked; null when it cannot be resumed.
+ */
+export async function couldResume(tx: Tx, of: { id: string; hostId: string; customerId: string }, now: Date): Promise<Membership | null> {
+  try {
+    const offer = await mustBeOpen(tx, of.hostId, of.customerId, { begins: true });
+    await mustBeFreeToAgree(tx, of.customerId);
+    const membership = await lockMembership(tx, of.id);
+    if (membership.status !== "paused" || membership.customerId !== of.customerId || membership.hostId !== of.hostId) return null;
+    if (membership.pausedReason === ACCOUNT_PAUSE && !membership.cleanupDoneAt) return null;
+    const terms = resumeTerms(membership, offer, (await agreedMoney(tx, membership)) === offer.currency);
+    return (await roomLeftForMonth(tx, of.hostId, now, now, of.id)) >= terms.includedMinutes ? membership : null;
+  } catch (error) {
+    if (error instanceof MembershipError) return null;
+    throw error;
+  }
+}
+
 export async function resume(input: {
   customerId: string;
   membershipId: string;
@@ -348,7 +373,8 @@ export async function resume(input: {
     if (input.shown && (input.shown.pricePer15Cents !== terms.pricePer15Cents || input.shown.includedMinutes !== terms.includedMinutes)) {
       throw new MembershipError(NO.termsChanged);
     }
-    const room = await roomLeft(tx, found.hostId, now, membershipId);
+    // Room for a month that starts now, with the hours that really stand on her calendar in it (plans/191, rule 1).
+    const room = await roomLeftForMonth(tx, found.hostId, now, now, membershipId);
     if (room < terms.includedMinutes) throw new MembershipError(NO.noRoomToResume);
     return agreeAndStart(tx, membership, offer, "resumed", requestId, now, terms);
   });

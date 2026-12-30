@@ -100,7 +100,7 @@ describe("the two areas of the emails about a membership", () => {
     expect(AREAS["membership-email"]).toBe(MEMBERSHIP_EMAIL);
     expect(AREAS["membership-email-terms"]).toBe(MEMBERSHIP_EMAIL_TERMS);
     expect(words("en", "membership-email")).toBe(MEMBERSHIP_EMAIL);
-    expect([sentencesOf(W).length, sentencesOf(T).length]).toEqual([59, 113]);
+    expect([sentencesOf(W).length, sentencesOf(T).length]).toEqual([61, 114]);
     for (const { name, english: sentence } of [...sentencesOf(W), ...sentencesOf(T)]) expect(faultsOfEnglish(sentence), name).toEqual([]);
   });
 

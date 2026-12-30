@@ -149,6 +149,8 @@ export function HoursGrid({
   taken = [],
   land = false,
   onLand,
+  startAt,
+  onShown,
   ahead = 0,
   invite,
 }: {
@@ -179,6 +181,10 @@ export function HoursGrid({
   land?: boolean;
   /** Said once after `land`: how far down this calendar that number's hour is, in points, or null when no number stands out. */
   onLand?: (y: number | null) => void;
+  /** The first day to show when the calendar comes onto the screen: where she was before a step took its place (her members step). Today's days without it. */
+  startAt?: string | null;
+  /** Said each time the days shown change, with the first of them. */
+  onShown?: (day: string) => void;
   /** The server's clock minus the phone's, in milliseconds, measured each time the screen was read (it outlives a step that takes this calendar off the screen). */
   ahead?: number;
 }) {
@@ -198,7 +204,8 @@ export function HoursGrid({
   const removeWords = useWords("cards").remove;
   /** What the sentences with a day or an hour in them are filled with (src/lib/home/hours-grid-words.ts). */
   const said: GridSaid = { words, time, language, own: ownTagNow() };
-  const [shown, setShown] = useState(grid.today);
+  const [shown, setShown] = useState(startAt && startAt > grid.today ? startAt : grid.today);
+  useEffect(() => onShown?.(shown), [shown, onShown]);
   const [box, setBox] = useState<BoxState | null>(null);
   /** New hours start as hers for members only: she came for that, and the server offers the choice. */
   const membersNow = startMembers && tick !== null;

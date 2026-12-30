@@ -58,9 +58,9 @@ async function main() {
   const dates = async (id: string) => (await ownDaysOf(db, id)).map((d) => `${d.day}[${d.hours.map((b) => `${b.startMinute}-${b.endMinute}${b.membersOnly ? "m" : ""}`).join(",")}]`).join(" ");
   const empty = { remove: [] as string[], add: [] as Array<{ weekday: number; startMinute: number; endMinute: number; membersOnly: boolean }>, dates: [] as Array<{ day: string; hours: Array<{ startMinute: number; endMinute: number; membersOnly: boolean }> | null }> };
   /** What a save answered: "saved", "ask", or the sentence it was refused with. */
-  const tried = async (run: Promise<{ saved: true } | { ask: unknown }>) =>
+  const tried = async (run: Promise<{ saved: true } | { ask: unknown } | { askDates: unknown }>) =>
     run.then(
-      (answer) => ("ask" in answer ? "ask" : "saved"),
+      (answer) => ("ask" in answer ? "ask" : "askDates" in answer ? "askDates" : "saved"),
       (error: unknown) => (error instanceof CalendarError ? `refused: ${error.message}` : `ERROR: ${error instanceof Error ? error.message : String(error)}`),
     );
   /** The open times on one of her dates, as clock times in New York. */
@@ -164,6 +164,62 @@ async function main() {
     check("a choice that is none of the three is refused, with the right mark too: nothing is saved", (await tried(saveHours(anna, memberSet, { mark: memberMark, members: [{ membershipId: member.id, choice: "anything" as never }] }))).startsWith("refused: Choose for each member") && (await tried(saveHours(anna, memberSet, { mark: memberMark, members: "x" as never }))).startsWith("refused: Choose for each member") && (await untouched()));
     check("keeping a member who no longer fits is refused: nothing is saved", (await tried(saveHours(anna, memberSet, { mark: memberMark, members: [{ membershipId: member.id, choice: "keep" }] }))).startsWith("refused: The members you keep need") && (await untouched()));
     check("with her choice to pause the member, the whole set is saved and the member's renewal is stopped", (await tried(saveHours(anna, memberSet, { mark: memberMark, members: [{ membershipId: member.id, choice: "pause" }] }))) === "saved" && (await week(anna)) === "1:540-555" && (await dates(anna)) === `${dayIn(6)}[]` && (await memberNow()).hostStoppedAt !== null);
+
+    // ----------------------------------------------------------------------
+    console.log("\n6. Dates taken off, and her members (plans/191, rule 2)");
+    const { datesAnswer } = await import("../src/lib/booking/cut-answer");
+    const Room = await import("../src/lib/membership/room");
+    const { HOURS_REFUSALS } = await import("../src/lib/booking/hours-refusals");
+    // Dora is open every Monday from 9 to 11: 8 hours in four weeks. Eli has 6 hours a month, Finn (the newer member) 2.
+    const dora = await newPerson("dora");
+    const eli = await newPerson("eli");
+    const finn = await newPerson("finn");
+    await db.insert(schema.hostCalendars).values({ userId: dora, timeZone: NY });
+    await db.insert(schema.hostProfiles).values({ userId: dora, handle: `hs${RUN}dora`, handleKey: `hs${RUN}dora`, displayName: `Dora Hours ${RUN}`, pricePer15Cents: 1000, status: "approved", usConfirmedAt: now });
+    await db.insert(schema.weeklyHours).values({ hostId: dora, weekday: 1, startMinute: 540, endMinute: 660 });
+    const [elis] = await db.insert(schema.memberships).values({ hostId: dora, customerId: eli, status: "active", ownMinutes: 360, since: new Date(now.getTime() - 60 * 86_400_000) }).returning();
+    const [finns] = await db.insert(schema.memberships).values({ hostId: dora, customerId: finn, status: "active", ownMinutes: 120, since: new Date(now.getTime() - 10 * 86_400_000) }).returning();
+    // (Neither has a month written down here, so for both a next month would start now.)
+    // The Mondays of the month that starts now (and of its last day, whichever it is): three of them, all well inside it, stay; she takes the others off. 6 hours are left.
+    const mondays = Array.from({ length: 32 }, (_, i) => i).filter((i) => Temporal.PlainDate.from(today).add({ days: i }).dayOfWeek === 1);
+    const stay = mondays.filter((i) => i >= 1 && i <= 27).slice(0, 3);
+    const offSet = { ...empty, dates: mondays.filter((i) => !stay.includes(i)).map((i) => ({ day: dayIn(i), hours: [] })) };
+    const knows = { knows: true };
+    const first = await saveHours(dora, offSet, undefined, now, knows);
+    check("dates taken off that would pause a member are not saved: she is shown the step first", "askDates" in first && (await dates(dora)) === "", JSON.stringify(first).slice(0, 200));
+    const cut = "askDates" in first ? first.askDates : null;
+    check("the step names Finn, the newer member, and what is missing: 2 hours", cut?.pauses.length === 1 && cut.pauses[0].membershipId === finns.id && cut.pauses[0].missing === 120, JSON.stringify(cut?.pauses));
+    check('both members can be chosen: Eli starts on "keep", Finn on "pause"', JSON.stringify(cut?.members.map((member) => [member.membershipId, member.suggested])) === JSON.stringify([[elis.id, "keep"], [finns.id, "pause"]]), JSON.stringify(cut?.members));
+    const words = cut ? await datesAnswer(dora, cut) : null;
+    check("the screen is told the founder's two sentences, with the hours to add and the two dates", words?.change === "If you cut these hours, you would not have enough hours to keep all your members." && words.lines.length === 1 && /^Add 2 more hours between \w+ \d+ and \w+ \d+ to keep Hours finn \w+'s membership\.$/.test(words.lines[0]), words?.lines[0]);
+    check('and "Back to calendar", "Keep" and "Pause on <day>" for each member, and the field "Message"', words?.cancel === "Back to calendar" && words.kind === "dates" && words.members.every((member) => member.keep === "Keep" && /^Pause on \w+ \d+$/.test(member.pause) && member.less === null) && words.message?.label === "Message", JSON.stringify(words?.members[0]));
+    const datesMark = cut?.mark ?? "";
+    const pick = (elisChoice: "keep" | "pause", finnsChoice: "keep" | "pause", note?: string) => ({ knows: true, choices: { mark: datesMark, members: [{ membershipId: elis.id, choice: elisChoice }, { membershipId: finns.id, choice: finnsChoice }], note } });
+    check("keeping both, who do not fit, is refused: nothing is saved", (await tried(saveHours(dora, offSet, undefined, now, pick("keep", "keep")))) === `refused: ${HOURS_REFUSALS.keptDatesNoFit}` && (await dates(dora)) === "");
+    check("a choice for only one of them is refused", (await tried(saveHours(dora, offSet, undefined, now, { knows: true, choices: { mark: datesMark, members: [{ membershipId: finns.id, choice: "pause" }] } }))) === `refused: ${HOURS_REFUSALS.chooseKeepOrPause}` && (await dates(dora)) === "");
+    check("choices made on another state of things are refused", (await tried(saveHours(dora, offSet, undefined, now, { knows: true, choices: { mark: "stale", members: [{ membershipId: elis.id, choice: "keep" }, { membershipId: finns.id, choice: "pause" }] } }))).startsWith("refused: ") && (await dates(dora)) === "");
+    // She keeps Finn and chooses Eli, with a message.
+    check("she keeps Finn and chooses Eli: the dates and her choice are saved together", (await tried(saveHours(dora, offSet, undefined, now, pick("pause", "keep", "  Back in   February.  ")))) === "saved" && (await dates(dora)) !== "");
+    const marks = async (id: string) => (await db.select({ from: schema.memberships.giveWayFrom, note: schema.memberships.giveWayNote, status: schema.memberships.status }).from(schema.memberships).where(eq(schema.memberships.id, id)))[0];
+    check("Eli is marked to give way first, with her message tidied; Finn is not; both are still members", (await marks(elis.id)).from !== null && (await marks(elis.id)).note === "Back in February." && (await marks(finns.id)).from === null && (await marks(elis.id)).status === "active" && (await marks(finns.id)).status === "active", JSON.stringify(await marks(elis.id)));
+    check("nobody was sent anything", (await db.select().from(schema.emailOutbox).where(like(schema.emailOutbox.to, `hoursset-${RUN}-%`))).filter((row) => row.to.includes("-eli@") || row.to.includes("-finn@")).length === 0);
+    check("a renewal now follows her choice: Finn keeps his place, Eli would be paused", (await Room.keepsPlace(db, { id: finns.id, hostId: dora }, now)) && !(await Room.keepsPlace(db, { id: elis.id, hostId: dora }, now)));
+    // The same Save again changes nothing for anybody: no step.
+    check("saving the same dates again asks nothing: nobody new would be paused", (await tried(saveHours(dora, offSet, undefined, now, knows))) === "saved");
+    // She adds the 2 missing hours on a Tuesday of that month: everyone fits again. (A Monday at the month's very end
+    // goes back to her usual week with it: left off, it would make the month after short, and with her choice for
+    // Eli used up by a renewal that goes through, she would rightly be asked about that month too.)
+    const tuesday = dayIn(stay[0] + 1);
+    const atTheEnd = mondays.filter((i) => i >= 28).map((i) => ({ day: dayIn(i), hours: null }));
+    check("hours added on another date of the month are saved without a step", (await tried(saveHours(dora, { ...empty, dates: [{ day: tuesday, hours: [{ startMinute: 540, endMinute: 660, membersOnly: false }] }, ...atTheEnd] }, undefined, now, knows))) === "saved");
+    check("and with them both keep their place at a renewal", (await Room.keepsPlace(db, { id: finns.id, hostId: dora }, now)) && (await Room.keepsPlace(db, { id: elis.id, hostId: dora }, now)));
+    // Taking that Tuesday away again would pause Eli (her earlier choice stands): she is asked again, with Eli on "pause".
+    const again = await saveHours(dora, { ...empty, dates: [{ day: tuesday, hours: null }] }, undefined, now, knows);
+    check('taking those hours away again brings the step back, with her earlier choice: Eli on "pause", Finn on "keep"', "askDates" in again && JSON.stringify(again.askDates.members.map((member) => member.suggested)) === JSON.stringify(["pause", "keep"]), JSON.stringify(again).slice(0, 200));
+    check("a caller that does not know the step (an app installed before it) saves as before", (await tried(saveHours(dora, { ...empty, dates: [{ day: tuesday, hours: null }] }))) === "saved" && !(await dates(dora)).includes(tuesday));
+    await db.update(schema.memberships).set({ giveWayFrom: null, giveWayNote: null }).where(eq(schema.memberships.hostId, dora));
+    await db.delete(schema.dayHours).where(eq(schema.dayHours.hostId, dora));
+    check("with her dates back, nothing would pause anybody", (await Room.lookAhead(db, dora, now)).walk.pauses.length === 0);
   } finally {
     // Only what this run made: its own people, and what hangs on them.
     // A clean-up that fails is a failure of the run: something this run made is still there.

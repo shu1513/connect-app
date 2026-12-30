@@ -21,7 +21,7 @@
  */
 import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
 import { clockSaid, TIME_WORDS, typedClockSaid, type TimeWords } from "@/lib/home/time-words";
-import { sentenceLanguage, weekdaySaid } from "@/lib/home/day-names";
+import { plainDaySaid, sentenceLanguage, weekdaySaid } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { LENGTH_WORDS, lengthSaid } from "@/lib/home/length-words";
 import { LIST_WORDS, listSaid, type ListSentences } from "@/lib/home/list-words";
@@ -64,6 +64,22 @@ export const FEWER_HOURS_WORDS = {
   save: "Save the new hours and these choices",
   savePlain: "Save the new hours",
   cancel: "Do not change anything",
+
+  // --- The step for dates she took off (plans/191-members-when-dates-are-taken-off.md, rule 2). The first sentence
+  // and the "Add …" sentence are the founder's own words.
+  datesChange: "If you cut these hours, you would not have enough hours to keep all your members.",
+  /**
+   * How much to add, between which two dates, to keep whom: in whole hours, in minutes under an hour, and with a
+   * length of time in words for the rest ("1 hour 30 minutes"). `from` and `to` are dates ("January 10").
+   */
+  datesAddHours: "{count, plural, one {Add # more hour between {from} and {to} to keep {name}'s membership.} other {Add # more hours between {from} and {to} to keep {name}'s membership.}}",
+  datesAddMinutes: "Add {count} more minutes between {from} and {to} to keep {name}'s membership.",
+  datesAddTime: "Add {time} more between {from} and {to} to keep {name}'s membership.",
+  // (Its heading, "My members", and the name of its field, "Message", are said where they already stand: the
+  // areas "host-membership" and "home-host". A sentence stands once.)
+  /** The choice that pauses a member when their month ends: `day` is that day ("January 10"). */
+  datesPause: "Pause on {day}",
+  datesBack: "Back to calendar",
 
   // --- Names
   // (How the names of the people an invitation or an offer is for are joined, with commas only and no "and", is
@@ -193,6 +209,34 @@ export function cutOwedSaid(said: CutSaid, owed: number): string {
  */
 export function cutLessTimeSaid(said: CutSaid, minutes: number): string {
   return timeIn(said, said.terms.lessTime, FEWER_HOURS_TERMS.lessTime, minutes);
+}
+
+/**
+ * "Add 2 more hours between January 10 and February 9 to keep Sam's membership." (plans/191, rule 2): `first` and
+ * `last` are the dates of the month that would not start, `minutes` what is missing in it.
+ */
+export function cutDatesAddSaid(said: CutSaid, name: string, minutes: number, first: string, last: string): string {
+  // The dates, the number and the length stand INSIDE the sentence: in its language, English while it waits for its translation.
+  const values = (sentence: string, english: string) => {
+    const language = sentenceLanguage(sentence, english, said.language);
+    return { language, name, from: plainDaySaid(first, "long", language), to: plainDaySaid(last, "long", language) };
+  };
+  if (minutes % 60 === 0) {
+    const { language, ...rest } = values(said.words.datesAddHours, FEWER_HOURS_WORDS.datesAddHours);
+    return say(said.words.datesAddHours, { ...rest, count: minutes / 60 }, language);
+  }
+  if (minutes < 60) {
+    const { language, ...rest } = values(said.words.datesAddMinutes, FEWER_HOURS_WORDS.datesAddMinutes);
+    return say(said.words.datesAddMinutes, { ...rest, count: minutes }, language);
+  }
+  const { language, ...rest } = values(said.words.datesAddTime, FEWER_HOURS_WORDS.datesAddTime);
+  return say(said.words.datesAddTime, { ...rest, time: timeIn(said, said.words.datesAddTime, FEWER_HOURS_WORDS.datesAddTime, minutes) }, language);
+}
+
+/** "Pause on January 10": the choice that pauses a member on the day their month ends. The day follows the sentence's language. */
+export function cutDatesPauseSaid(said: CutSaid, day: string): string {
+  const language = sentenceLanguage(said.words.datesPause, FEWER_HOURS_WORDS.datesPause, said.language);
+  return say(said.words.datesPause, { day: plainDaySaid(day, "long", language) }, language);
 }
 
 /** The names of the people a line is about, joined: "Ben, Ann". They stand INSIDE `sentence`, so they are joined its way: English while it waits. */

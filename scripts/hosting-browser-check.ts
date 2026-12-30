@@ -276,7 +276,7 @@ async function main() {
     const press = (selector: string) => inPage(`document.querySelector(${JSON.stringify(selector)}).click()`);
     /** A field filled the way typing fills it: the page's own code hears it. */
     const fill = (selector: string, value: string) =>
-      inPage(`(() => { const field = document.querySelector(${JSON.stringify(selector)}); const kind = field instanceof HTMLSelectElement ? HTMLSelectElement : HTMLInputElement; Object.getOwnPropertyDescriptor(kind.prototype, "value").set.call(field, ${JSON.stringify(value)}); field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? "change" : "input", { bubbles: true })); })()`);
+      inPage(`(() => { const field = document.querySelector(${JSON.stringify(selector)}); const kind = field instanceof HTMLSelectElement ? HTMLSelectElement : field instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement; Object.getOwnPropertyDescriptor(kind.prototype, "value").set.call(field, ${JSON.stringify(value)}); field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? "change" : "input", { bubbles: true })); })()`);
     const valueOf = (selector: string) => inPage<string>(`document.querySelector(${JSON.stringify(selector)})?.value ?? ""`);
     const wordsOf = (selector: string) => inPage<string>(`(document.querySelector(${JSON.stringify(selector)})?.textContent ?? "").replace(/\\s+/g, " ").trim()`);
     const boxOf = (selector: string) => inPage<{ left: number; top: number; width: number; height: number }>(`(() => { const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { left: box.left, top: box.top, width: box.width, height: box.height }; })()`);
@@ -401,6 +401,63 @@ async function main() {
     await press("[data-hours-usual]");
     await there("[data-hours-unsaved]");
     check("a date taken off is put back to her usual week from its name", (await saveAndWait()) && (await ownOf(inTwoWeeks)) === null && (await there(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-780"]`)), `${await ownOf(inTwoWeeks)}`);
+
+    // Dates taken off, and her members (plans/191-members-when-dates-are-taken-off.md, rule 2). A member with 16 hours a
+    // month fits her usual week exactly (4 hours a week). Taking two dates off leaves less than that in the month that
+    // would start now: nothing is saved, and the step tells her how much to add, before she chooses whom to pause.
+    {
+      // (From her usual week alone: the dates that have their own hours from the parts above are set aside, and put back at the end.)
+      const ownBefore = await db.select().from(schema.dayHours).where(eq(schema.dayHours.hostId, maria.id));
+      await db.delete(schema.dayHours).where(eq(schema.dayHours.hostId, maria.id));
+      const atTwoWeeks = async () => {
+        await open(1280, "/host/calendar", "[data-hours-window]");
+        for (let presses = 0; presses < 6 && !(await inPage<boolean>(`document.querySelector('[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-780"]') !== null`)); presses++) {
+          await press("[data-hours-after]");
+          await pause(400);
+        }
+      };
+      await atTwoWeeks();
+      const [dated] = await db.insert(schema.memberships).values({ hostId: maria.id, customerId: newer.id, status: "active", ownMinutes: 960, since: new Date() }).returning();
+      const takeTwoOff = async () => {
+        await press(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-780"] button`);
+        await there('[data-hours-box="change"]');
+        await press('[data-hours-box] input[name="scope"][value="weeks"]');
+        await fill('[data-hours-box] input[name="weeks"]', "2");
+        await press("[data-hours-remove]");
+        await there("[data-hours-unsaved]");
+      };
+      await takeTwoOff();
+      await press("[data-hours-save]");
+      await there('[data-hours-cut="dates"]');
+      const shown = await wordsOf("[data-hours-cut]");
+      check(
+        "two dates taken off while a member needs them: nothing is saved, and the step says how many hours to add between which dates to keep him",
+        shown.includes("If you cut these hours, you would not have enough hours to keep all your members.") && /Add .+ more .*between \w+ \d+ and \w+ \d+ to keep .+’?'?s membership\./.test(shown) && (await ownOf(inTwoWeeks)) === null,
+        shown,
+      );
+      const parts = await inPage<{ order: boolean; choices: string; note: number; noLess: boolean }>(
+        `(() => { const step = document.querySelector("[data-hours-cut]"); const back = step.querySelector("[data-hours-cut-cancel]"); const member = step.querySelector('[data-hours-member="${dated.id}"]'); return { order: Boolean(back.compareDocumentPosition(member) & Node.DOCUMENT_POSITION_FOLLOWING), choices: [...member.querySelectorAll('input[type="radio"]')].map((one) => one.value + (one.checked ? "*" : "")).join(), note: step.querySelector("[data-hours-cut-note]")?.maxLength ?? 0, noLess: member.querySelector("select") === null }; })()`,
+      );
+      check('"Back to calendar" stands before the members; the member has "Keep" and "Pause on …", pause chosen, no smaller time; one field takes a message of 300 letters at most', (await wordsOf("[data-hours-cut-cancel]")) === "Back to calendar" && parts.order && parts.choices === "keep,pause*" && parts.note === 300 && parts.noLess && /Pause on \w+ \d+/.test(shown) && shown.includes("My members") && shown.includes("Message"), `${JSON.stringify(parts)} / ${shown}`);
+      await press("[data-hours-cut-cancel]");
+      check('"Back to calendar" brings her back with what she painted still there and still unsaved', (await gone("[data-hours-cut]")) && (await inPage<boolean>(`document.querySelector("[data-hours-unsaved]") !== null && document.querySelector('[data-hours-column="${inTwoWeeks}"] [data-hours-block]') === null`)) && (await ownOf(inTwoWeeks)) === null);
+      await press("[data-hours-save]");
+      await there('[data-hours-cut="dates"]');
+      await press(`[data-hours-member="${dated.id}"] input[value="keep"]`);
+      await press("[data-hours-cut-save]");
+      check("keeping a member who does not fit is refused in the step, and nothing is saved", (await there('[data-hours-cut] [data-hours-said="refused"]')) && (await wordsOf("[data-hours-cut] [data-hours-said]")) === "The members you keep do not fit in these hours." && (await ownOf(inTwoWeeks)) === null, await wordsOf("[data-hours-cut] [data-hours-said]"));
+      await press(`[data-hours-member="${dated.id}"] input[value="pause"]`);
+      await fill("[data-hours-cut-note]", "Back in February.");
+      await press("[data-hours-cut-save]");
+      await there('[data-hours-said="saved"]');
+      const marked = (await db.select().from(schema.memberships).where(eq(schema.memberships.id, dated.id)))[0];
+      check("with the member chosen to pause, the dates, her choice and her message are saved together; he is still a member, and nobody is written to", (await gone("[data-hours-cut]")) && (await ownOf(inTwoWeeks)) === "" && (await ownOf(inThreeWeeks)) === "" && marked.status === "active" && marked.giveWayFrom !== null && marked.giveWayNote === "Back in February." && (await wordsOf("[data-hours-said]")) === CALENDAR_WORDS.hoursSaved, `${marked.status} ${marked.giveWayNote} / ${await wordsOf("[data-hours-said]")}`);
+      // As it was before this part: the member gone, her dates as the parts above left them, the page read again at that week.
+      await db.delete(schema.memberships).where(eq(schema.memberships.id, dated.id));
+      await db.delete(schema.dayHours).where(eq(schema.dayHours.hostId, maria.id));
+      if (ownBefore.length > 0) await db.insert(schema.dayHours).values(ownBefore);
+      await atTwoWeeks();
+    }
 
     // A member with 2 hours a month. Removing her only hours would leave him no room: the step is shown, and nothing is saved before she chooses.
     const [member] = await db.insert(schema.memberships).values({ hostId: maria.id, customerId: newer.id, status: "active", ownMinutes: 120, since: new Date() }).returning();

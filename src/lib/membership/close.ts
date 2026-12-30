@@ -26,7 +26,7 @@ const months = schema.membershipMonths;
  * Why this member gets no next month, as a reason for the pause (the keys of emails.ts), or null
  * when a renewal is allowed. The caller holds the host's calendar lock and the membership's lock.
  */
-async function whyNoRenewal(tx: Tx, membership: Membership): Promise<{ pause: string } | { pricePer15Cents: number; includedMinutes: number; agreementId: string }> {
+async function whyNoRenewal(tx: Tx, membership: Membership, now: Date): Promise<{ pause: string } | { pricePer15Cents: number; includedMinutes: number; agreementId: string }> {
   const stopped = earlierStop(membership);
   if (stopped) return { pause: stopped };
   // The host is paused for missed calls (plans/99-host-misses-calls.md): no new month is charged while she is. After
@@ -48,7 +48,9 @@ async function whyNoRenewal(tx: Tx, membership: Membership): Promise<{ pause: st
   // off in its own step, so this is never reached; if it ever is, the member is paused the same way. A month that
   // cannot be written would otherwise undo this whole step, and the month that ended would never be closed.
   if (!canBePaidIn(hostPage?.country, offer.currency)) return { pause: "offer_off" };
-  if (!(await keepsPlace(tx, membership))) return { pause: "no_room" };
+  // Counted for the month that would start now, with the hours that really stand on her calendar in it (plans/191,
+  // rule 1): a member is not charged for a month whose dates she has taken off.
+  if (!(await keepsPlace(tx, membership, now))) return { pause: "no_room" };
   // The time the member agreed to, at the lower of two prices: their own, and the membership's member price now.
   return { pricePer15Cents: Math.min(membership.ownPricePer15Cents, offer.pricePer15Cents), includedMinutes: membership.ownMinutes, agreementId: membership.agreementId };
 }
@@ -72,12 +74,14 @@ export async function closeMonth(monthId: string, now: Date = new Date()): Promi
 
     // A month from before a pause, or of an ended membership, is closed like any other and renews nothing.
     if (!isCurrent(locked) || membership.status !== "active") return null;
-    const next = await whyNoRenewal(tx, membership);
+    const next = await whyNoRenewal(tx, membership, now);
     if ("pause" in next) {
       await pauseMembership(tx, membership, next.pause, now);
       return null;
     }
     const renewal = await writeDownMonth(tx, membership, { originKey: `renewal:${monthId}`, ...next, tryNow: true }, now);
+    // (A choice of the host that this member gives way first, plans/191 rule 2, stays until the bank accepts the
+    // month: a card that fails first must not give the member their place back. charge.ts drops it.)
     return renewal.id;
   });
   if (renewalId) await tryHold(renewalId, now).catch((error) => console.error(`[membership] the first try for renewal month ${renewalId} did not finish; the helper will retry`, error));

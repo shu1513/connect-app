@@ -129,6 +129,9 @@ export function isCalendar(value: unknown): value is AppCalendar {
 
 function isCut(value: unknown): value is AppCalendarCut {
   if (!hasTexts(value, ["title", "change", "heading", "intro", "mark", "save", "cancel"]) || !isTexts(value.lines) || !isTexts(value.after) || !isTextOrNull(value.none) || !Array.isArray(value.members)) return false;
+  // The step for dates she took off (plans/191, rule 2): its mark, and its field for a message.
+  if (value.kind !== undefined && value.kind !== "dates") return false;
+  if (value.message !== undefined && (!hasTexts(value.message, ["label"]) || !isNumber(value.message.most))) return false;
   return value.members.every(
     (one) =>
       hasTexts(one, ["membershipId", "words", "keep", "pause"]) &&
@@ -234,6 +237,21 @@ export function cutBody(cut: AppCalendarCut, picks: Record<string, Pick>): { mar
       if (!pick) return [];
       return [{ membershipId: one.membershipId, choice: pick.choice, ...(pick.choice === "less" && pick.minutes !== null ? { minutes: pick.minutes } : {}) }];
     }),
+  };
+}
+
+/**
+ * Her choices in the step for dates she took off (plans/191, rule 2), as the server reads them: "Keep" or "Pause" for
+ * each member, and what she wrote for those she pauses.
+ */
+export function datesBody(cut: AppCalendarCut, picks: Record<string, Pick>, note: string): { mark: string; members: { membershipId: string; choice: "keep" | "pause" }[]; note: string } {
+  return {
+    mark: cut.mark,
+    members: cut.members.flatMap((one) => {
+      const pick = picks[one.membershipId];
+      return pick ? [{ membershipId: one.membershipId, choice: pick.choice === "pause" ? ("pause" as const) : ("keep" as const) }] : [];
+    }),
+    note,
   };
 }
 
