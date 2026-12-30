@@ -28115,6 +28115,13 @@ is that every feature of the website also goes into the phone apps.
   for a paused account took any address: it names hers. Astra found no privacy, money or old-copy problem.
   After the fixes: the tests, `app-home-check` and the iPhone again, passing; point 1 tried for real (the page
   hidden while Stripe's form was open, Home read again, the form closed: the step finished and Home was read anew).
+- **CodeRabbit's read: two points (both minor), both taken.** (1) What a press said was lost when the button was
+  gone once Home was read again: the sentence now stays in the button's place until she leaves Home. (2) A press
+  begun while an earlier press's reading was still under way could lose its button: each press lets go only of its
+  own hold. Its note that one test reads the screen's source and not what is drawn was not taken: the app has no
+  test that draws a screen, and the neighbouring tests are written the same way. After the fixes: the apps' tests,
+  type check and lint, and the iPhone again (a press, Stripe's form, back; and a press refused for a paused
+  account: the button went and "Your account is paused." stayed), passing.
 - **Not built:** in the apps the button does not lead to the Hosting screen afterwards (noted in plans/176).
 
 ## The apps: "Add my intro video" opens on her own page (29 December 2026)
