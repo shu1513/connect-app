@@ -9326,3 +9326,78 @@ one email with the same sentence. One email for each pause. Nothing resumes by i
    the United States and for the other countries we open in, or does it need an unsubscribe line?**
 3. The host chooses which member is paused. The longest-standing member is kept unless she chooses otherwise.
    **Does the membership wording need to say that the host may choose who is paused when her hours are short?**
+
+## 145. May the line "By continuing you agree to the Identity Check Notice." leave the host's buttons? (a question, 29 December 2026; asked for by the founder; nothing is built)
+
+**What the founder wants.** The small line under every button that starts an ID check (section 124) annoys him. His
+wish: the Host Agreement a host accepts when she presses "Start" says that she also agrees to the Identity Check
+Notice, and the line leaves every host button. He asked for a reading of the law first. What follows is the
+builder's own reading of the texts named, not legal advice. **Nothing is changed until he has decided.**
+
+**What was read (29 December 2026), and what each says.**
+
+- *Stripe's own screen* (read in Stripe's test mode, on the screen a real person gets before the photo and the
+  selfie). Its words: "[business name] works with Stripe to verify your identity. You'll take a photo of a valid
+  photo ID, then take a selfie to make sure it's yours. [business name] will only have access to this
+  verification data. Stripe uses biometric technology on your images to make sure it's you. You can delete your
+  data at any time." Two buttons: "Agree and continue" and "Decline". So a separate yes, with a way to say no, is
+  asked right before anything is captured, on a screen that names us. Stripe's pages say "Where Stripe collects
+  biometric information, Stripe asks for your consent before collecting and using it"
+  (docs.stripe.com/identity/explaining-identity), that by consenting there the person is "also granting consent
+  for that business to use and access information captured" (support.stripe.com, "Managing your ID verification
+  information"), and that "The business will not see the biometric identifiers". But Stripe's terms leave the
+  duty with us: "User must obtain all consents from Submitted Individuals that are required for (a) User's use of
+  Submitted Data", "User remains solely responsible for ensuring that User meets User's legal obligations", and
+  "If Law requires, User must provide each individual with an alternative method of verification"
+  (stripe.com/legal/identity, sections 5.6, 4.2(b), 2.3(a)).
+- *EU and UK (GDPR).* Face data used to identify a person needs "explicit consent" or another ground of Article
+  9(2). Article 7(2): a request for consent inside a declaration that covers other matters must be "clearly
+  distinguishable from the other matters". The EU board's Guidelines 05/2020 on consent: "if consent is requested
+  by electronic means, the consent request has to be separate and distinct, it cannot simply be a paragraph within
+  terms and conditions" (paragraph 71); "consent cannot be obtained through the same motion as agreeing to a
+  contract or accepting general terms and conditions of a service" (paragraph 81); "If consent is bundled up as a
+  non-negotiable part of terms and conditions it is presumed not to have been freely given" (paragraph 13). The
+  UK regulator's pages could not be opened (a robot check); what a search shows of them says the same: consent
+  "separate from other terms and conditions", explicit consent "expressly confirmed in words".
+- *Washington, My Health My Data Act* (RCW 19.373.010, .030). Face data from which a template can be made is
+  "biometric data", which is "consumer health data". Consent "may not be obtained by" a "consumer's acceptance of
+  a general or broad terms of use agreement or a similar document". The request for consent must come before the
+  collection and "clearly and conspicuously disclose" the kinds of data, the purpose, who receives it and how to
+  withdraw. There is no size limit for the business. One way round consent: collecting what is "necessary to
+  provide a product or service that the consumer" asked for.
+- *Washington, biometric identifiers* (RCW 19.375). Its notice-and-consent rule does not reach a check made for a
+  "security purpose", which includes preventing fraud.
+- *Illinois* (740 ILCS 14/15(b), as amended in 2024). Before collecting: tell the person "in writing" that
+  biometric data is collected, "the specific purpose and length of term", and receive "a written release", which
+  now includes an "electronic signature". The text does not ask for a separate paper.
+- *Texas* (Business and Commerce Code 503.001(b)). The person must be informed "before capturing the biometric
+  identifier" and give consent. No form is named.
+
+**The builder's reading.** Her yes to the face scan cannot rest on the Host Agreement alone: for the EU, the UK
+and Washington the texts say in so many words that such a yes may not be a paragraph in a general agreement
+accepted with the same press. Illinois and Texas would allow it on paper. But the line may still be able to go,
+on another footing: the separate yes is Stripe's own screen ("Agree and continue" / "Decline"), right before the
+scan; the Host Agreement then carries the information (our Identity Check Notice, with the purpose and how long)
+and her promise that the check is her own.
+
+1. **Is Stripe's own screen a valid consent for us too** (explicit consent in the EU and the UK; consent under
+   Washington's My Health My Data Act; a written release in Illinois; consent in Texas), given that it names us
+   but says nothing of how long, and that Stripe's terms leave the duty to obtain consents with us?
+2. **If it is, may our own line leave the host's buttons**, with the Identity Check Notice accepted as part of the
+   Host Agreement at "Start", possibly days or weeks before the check? Or must the notice (purpose, length, who
+   receives the data, how to withdraw) stand, or at least be linked, at the button, to count as "informed" and
+   "before"?
+3. **Washington:** may we rely on "necessary to provide a service the consumer requested" for a host's ID check
+   (no host may take a call without it), so that no consent of our own is needed there?
+4. **The promise "I am doing this check myself, with my own ID"** (section 124): is it enough inside the Host
+   Agreement, accepted at "Start", against a manager who does the check for a creator?
+5. **A customer** who verifies his ID never accepts the Host Agreement. His line would stay on the page "Verify
+   who I am". Is that the right split, or should the Terms of Service carry it for him?
+6. **A check that is done again later** (the notice says it "is linked again beside the button that starts it"):
+   does a yes given once in the Host Agreement cover a new check months later?
+7. **No other way than the face scan is offered** to a person who presses "Decline". Stripe's pages say some laws
+   (they name the GDPR) may require one. Do we need one, in which countries?
+8. Stripe's screen shows the name of our Stripe account. On the test account it reads "connect-app". **Before
+   launch the live account must show "Creator Blvd"**, or the yes names a business nobody knows. (A to-do for the
+   founder, not a question.)
+
