@@ -143,7 +143,8 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
               words: ratedSaid(said, otherName, rating.mine),
               // The stars as shapes, and until when another can be pressed (plans/157).
               stars: rating.mine,
-              title: rateTitleSaid(said, otherName),
+              // Over the stars, in the question's place: what was given. (An app draws whatever title it is sent.)
+              title: ratedSaid(said, otherName, rating.mine),
               labels: [1, 2, 3, 4, 5].map((stars) => starsSaid(said, stars)),
               changeUntil: rating.canChange && rating.changeUntil ? rating.changeUntil.toISOString() : null,
             }

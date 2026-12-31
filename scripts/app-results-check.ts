@@ -398,11 +398,11 @@ async function main() {
       const after = await results(fin.id, cust.jar);
       const hers = await results(fin.id, host.jar);
       check("his answer now says what he gave; hers is as it was, and holds nothing of his rating", after.body?.rating?.state === "given" && after.body.rating.words === RESULTS_WORDS.rated(hostName, 4) && hers.body?.rating?.state === "open" && !hers.reply.text.includes("4 stars."));
-      // Plans/157: the stars given travel as a number too, with the question and the stars' names, and until when another can be pressed.
+      // Plans/157: the stars given travel as a number too, with their title (what he gave, in the question's place) and the stars' names, and until when another can be pressed.
       {
         const given = after.body?.rating?.state === "given" ? after.body.rating : null;
         const until = given?.changeUntil ? new Date(given.changeUntil).getTime() : 0;
-        check("his answer carries the 4 stars to draw, and the moment until which he can press another: five minutes from his press", given?.stars === 4 && given.title === RESULTS_WORDS.rateTitle(hostName) && given.labels?.length === 5 && given.labels[3] === RESULTS_WORDS.stars(4) && Math.abs(until - (mine.createdAt.getTime() + 5 * 60_000)) < 1000, JSON.stringify(given));
+        check("his answer carries the 4 stars to draw, and the moment until which he can press another: five minutes from his press", given?.stars === 4 && given.title === RESULTS_WORDS.rated(hostName, 4) && given.labels?.length === 5 && given.labels[3] === RESULTS_WORDS.stars(4) && Math.abs(until - (mine.createdAt.getTime() + 5 * 60_000)) < 1000, JSON.stringify(given));
         const next = ((await asApp(`/api/app/calls/${fin.id}/results?next=1`, { jar: cust.jar })).json as AppResults).next;
         check('once he has rated, "Next call with …" is behind him: nothing is first', next === null, JSON.stringify(next));
       }

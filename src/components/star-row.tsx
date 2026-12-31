@@ -20,6 +20,12 @@ function Star({ filled }: { filled: boolean }) {
 }
 
 /**
+ * A star is 32 wide in a place 44 wide to press, so 6 stand empty round it: the row is pulled out by that much, so that
+ * the first star begins where the words over it begin, and the box has as much room under the stars as over the words.
+ */
+const ROW = { marginInlineStart: -6, marginBottom: -6 } as const;
+
+/**
  * The five stars to press (plans/157-next-call-first.md; the founder, 21 December 2026: "actual stars like Uber
  * and no 'save' button"). It stands inside the form that saves a rating: each star is that form's own button, so
  * a press on the fourth star sends "4" at once, also with scripts switched off. While the press is on its way
@@ -40,7 +46,7 @@ export function StarRow({ given, labels, until }: { given: number | null; /** Wh
   const sending = pending ? Number(data?.get("stars")) || null : null;
   const lit = over ?? sending ?? given ?? 0;
   return (
-    <div className="mt-2 flex" data-star-row onMouseLeave={() => setOver(null)}>
+    <div className="mt-2 flex" style={ROW} data-star-row onMouseLeave={() => setOver(null)}>
       {[1, 2, 3, 4, 5].map((stars) => (
         <button
           key={stars}
@@ -66,7 +72,7 @@ export function StarRow({ given, labels, until }: { given: number | null; /** Wh
 /** The stars a person gave, once they can no longer be changed: drawn, not pressed. */
 export function StarsGiven({ stars, words }: { stars: number; /** "You gave Maya 4 stars." */ words: string }) {
   return (
-    <div className="mt-2 flex" role="img" aria-label={words} data-star-row="given">
+    <div className="mt-2 flex" style={ROW} role="img" aria-label={words} data-star-row="given">
       {[1, 2, 3, 4, 5].map((one) => (
         <span key={one} className="inline-flex items-center justify-center" style={{ minHeight: 44, minWidth: 44 }}>
           <Star filled={one <= stars} />

@@ -347,12 +347,12 @@ async function main() {
 
       await happenedAlready(callId, booking.id, 15);
       const results = await page(`/calls/${callId}/results`, customer.jar);
-      check("after the call, the customer's page is headed with who the call was with and offers to rate it; a call with no payment has no line about money (plans/153)", results.status === 200 && results.text.includes(`>Call with Jo Journey ${RUN}</h1>`) && results.words.includes(`How was your call with Jo Journey ${RUN}?`) && !results.words.includes("This was a free call.") && !results.text.includes("data-money-line"), String(results.status));
+      check("after the call, the customer's page is headed with who the call was with and offers to rate it; a call with no payment has no line about money (plans/153)", results.status === 200 && results.text.includes(`>Call with Jo Journey ${RUN}</h1>`) && results.words.includes(`Rate Jo Journey ${RUN}`) && !results.words.includes("This was a free call.") && !results.text.includes("data-money-line"), String(results.status));
       // (No "Book another call with …" on this page any more: her calendar comes before it, as "Next call with …". The founder, 21 December 2026.)
       check('and no "Book another call" any more', !results.words.includes("Book another call"));
       check("the raw record from the video service is not shown to the two people", !results.words.includes("Messages received from the video service") && !results.words.includes("Room confirmed closed") && !results.text.includes("PA_"));
       const hostResults = await page(`/calls/${callId}/results`, host.jar);
-      check("the host's results page offers to rate, and has no \"book again\"", hostResults.words.includes(`How was your call with ${customer.name}?`) && !hostResults.words.includes("Book another call"));
+      check("the host's results page offers to rate, and has no \"book again\"", hostResults.words.includes(`Rate ${customer.name}`) && !hostResults.words.includes("Book another call"));
       // Rating has left the home page for "Past calls" (plans/69-home-page-in-order.md, decision 5).
       const pastRow = async () => (await page("/calls", customer.jar)).text.match(new RegExp(`<tr[^>]*data-call="${callId}"[\\s\\S]*?</tr>`))?.[0] ?? "";
       check("the home page says nothing about rating", !(await page("/", customer.jar)).words.includes("Waiting for your rating"));
