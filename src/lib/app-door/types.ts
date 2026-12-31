@@ -2259,6 +2259,12 @@ export type AppResults = {
    * `hours` (plans/163-add-time-then-invite.md): her hours have no room for one more member, so the button opens the
    * screen "Invite Sam" with the calendar of her hours, which sends { hours } to the same address.
    */
+  /**
+   * For a host who has no membership yet, after a good call (plans/199-first-membership-after-a-call.md): the one
+   * button "Offer Sam a membership", and the heading and "Not now" of the form it opens in place. The form itself is
+   * the Membership screen's, asked of its own address. Left out where there is no such box, and by an older server.
+   */
+  createMembership?: { button: string; title: string; notNow: string } | null;
   invite?: { kind: "invite"; button: string; hours?: AppInviteHours | null; /** What the button asks before anything is sent (plans/195-invite-with-a-message.md). Left out by an older server, and where her offer could not be read: the button then invites at once. */ ask?: AppInviteAsk | null } | { kind: "invited"; words: AppPart[] } | null;
   /**
    * For the customer: the follow box. `handle` names the host at the addresses for following

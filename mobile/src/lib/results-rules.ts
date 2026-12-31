@@ -78,6 +78,9 @@ export function isResults(data: unknown): data is AppResults {
   if (isThing(invite) && invite.kind === "invite" && invite.hours !== undefined && invite.hours !== null && inviteHoursOf(invite.hours) === null) return false;
   // What the button asks first (plans/195-invite-with-a-message.md; an older server sends none): whole, or the answer is not read.
   if (isThing(invite) && invite.kind === "invite" && invite.ask !== undefined && invite.ask !== null && inviteAskOf(invite.ask) === null) return false;
+  // The way to a first membership (plans/199; sent only where there is such a box): the host's, and whole, or the answer is not read.
+  const first = data.createMembership;
+  if (first !== undefined && first !== null && !(isThing(first) && said(first.button) && said(first.title) && said(first.notNow) && data.role === "host")) return false;
   // The host's note is the host's, and the follow box and "Book another call" the customer's: never the other way round.
   if ((note !== null && data.role !== "host") || ((data.follow !== null || bookAgain !== null) && data.role !== "customer")) return false;
   if (!(data.ended === null || isSentence(data.ended)) || !(data.cancelled === null || isSentence(data.cancelled))) return false;

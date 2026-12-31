@@ -2,23 +2,15 @@ import { hourBox } from "@/lib/home/hourly-price";
 import Link from "next/link";
 import { FoldPart } from "@/components/fold-part";
 import { HostIdNeeded } from "@/components/host-id-needed";
-import { MonthTotal } from "@/components/month-total";
 import { LocalTime } from "@/components/local-time";
 import type { Part } from "@/lib/booking/book-words";
 import { gatherHostMembership, gatherOfferChange, MEMBERSHIP_TIMES, type HostMember } from "@/lib/membership/host-page";
-import { hoursGridOf } from "@/lib/membership/add-time-invite";
 import { END_MESSAGE_MAX } from "@/lib/membership/end-message";
 import { membershipRow, type MembershipRowStep, type MembershipTyped } from "@/lib/membership/row-address";
-import { hoursGridSaid } from "@/lib/hours-grid-said";
-import { HoursGrid } from "@/components/hours-grid";
-import { InviteHoursBox } from "@/components/invite-hours-box";
-import { CalendarZone } from "@/components/calendar-zone";
-import { APP_NAME } from "@/lib/home/app-name";
-import { say } from "@/lib/home/say";
-import { timeZones } from "@/lib/time-zones";
 import { moneyMark } from "@/lib/home/money";
-import { saveZoneAction } from "./calendar/actions";
 import { SwitchOffButton } from "./switch-off-button";
+import { MembershipFields } from "./membership-fields";
+import { MemberHoursBox } from "@/components/member-hours-box";
 import { viewerLanguage } from "@/lib/language";
 import { hostSaidIn, hostWhySaid } from "@/lib/membership/host-said";
 import type { HostSaid } from "@/lib/membership/host-words";
@@ -26,7 +18,6 @@ import { words } from "@/words/areas";
 import { EndMemberButton } from "./end-member-button";
 import { endMemberAction, openMemberHoursAction, pauseMemberAction, proposeMembershipAction, saveMembershipAction, takeBackOfferAction, undoPauseAction, offerLessAction, offerMoreAction, takeBackMoreAction } from "./membership-actions";
 
-const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
 const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
 const mainButton = "rounded bg-blue-600 px-4 py-2 font-medium text-white";
 
@@ -95,7 +86,7 @@ export async function MembershipPart(props: {
   const off = offer?.on ? await gatherOfferChange(props.hostId, { on: false, price: hourBox(offer.pricePer15Cents), minutes: offer.includedMinutes }) : null;
   const offAsk = off?.kind === "ok" ? off : null;
   // The box with her calendar, where what she paints is for members only: over this page, and closed back to this row.
-  const hoursBox = props.step === "hours" && kept && page.memberHours && !page.idNeeded ? await hoursGridOf({ id: props.hostId, timeZone: props.timeZone ?? null }, props.now) : null;
+  const hoursOpen = props.step === "hours" && Boolean(page.memberHours) && !page.idNeeded;
 
   return (
     <FoldPart id="membership" title={said.title} value={stands} open={props.open} said={props.notice}>
@@ -160,27 +151,8 @@ export async function MembershipPart(props: {
             {/* The Enter key in the price field presses a form's first button. That is this one, which no eye and no screen reader meets: it sends the form as "Offer membership" / "Save" does, and not as "Add members-only hours", which stands before that button. */}
             <button type="submit" tabIndex={-1} aria-hidden className="sr-only" data-membership-enter />
             {/* No tick "Offer a membership" (the founder, 30 December 2026: a ticked box reads as "already offered"): this form always asks for a membership that is on. */}
-            {/* The money's sign in front of the field and "per hour" behind it (the founder, 30 December 2026; plans/194, part 4). The browser judges only that it is an amount: the lowest price and "not above your regular price" are the server's, in words, for the price as it is taken ($29.99 is taken as $30.00). */}
-            <label className="basis-full">
-              {said.formPriceShort}
-              <span className="mt-1 flex items-center gap-2">
-                <span aria-hidden>{sign}</span>
-                <input dir="ltr" name="price" type="number" min={0} step="0.01" required defaultValue={fields.price} aria-label={said.formPrice(regular, page.currency)} className="w-32 rounded border border-neutral-400 bg-transparent px-3 py-2" />
-                <span>{said.formPer}</span>
-              </span>
-            </label>
-            <label>
-              {said.formTime}
-              <select name="minutes" defaultValue={fields.minutes} className={`${field} block`}>
-                {MEMBERSHIP_TIMES.map((minutes) => (
-                  <option key={minutes} value={minutes}>
-                    {said.formTimeChoice(minutes)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {/* What a month costs a member, as she types (plans/123). */}
-            <MonthTotal price={fields.price} minutes={fields.minutes} times={MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: said.formTimeChoice(minutes) }))} regularPricePer15Cents={regular} said={{ words: words(language, "membership-total"), language }} currency={page.currency} takenAs={words(language, "host-profile").priceTakenAs} />
+            {/* Her price, the time, and the line about a month: shared with the box on the page after a call (plans/199). */}
+            <MembershipFields said={said} language={language} sign={sign} currency={page.currency} regular={regular} fields={fields} />
             {/* The way to hours for members only, before she offers too (the founder, 30 December 2026): her calendar in a box over this page, where what she paints is for members only. It carries what she typed, and saves nothing. */}
             {page.memberHours && !page.idNeeded && (
               <p className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1" data-membership-hours>
@@ -199,12 +171,7 @@ export async function MembershipPart(props: {
             </fieldset>
           </form>
           )}
-          {hoursBox && kept && (
-            <InviteHoursBox title={said.memberHoursTitle} close={words(language, "home-calendar").close} closeTo={membershipRow(kept)}>
-              <CalendarZone zones={timeZones()} saved={hoursBox.timeZone} owner={props.hostId} words={words(language, "zones")} label={words(language, "hours").zoneLabel} save={said.formSave} notSent={say(words(language, "app").unreachable, { app: APP_NAME }, language)} action={saveZoneAction} />
-              <HoursGrid {...hoursBox} forMembers boxed said={await hoursGridSaid()} startMembers then={membershipRow(kept)} />
-            </InviteHoursBox>
-          )}
+          {hoursOpen && kept && <MemberHoursBox user={{ id: props.hostId, timeZone: props.timeZone ?? null }} now={props.now} backTo={membershipRow(kept)} />}
           </>
         )
       )}

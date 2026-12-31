@@ -163,6 +163,13 @@ export const HOST_MEMBERSHIP_WORDS = {
   manage: "Manage membership",
   invite: "Invite {name} to my membership",
   /**
+   * For a host who has no membership yet, on the page after a good call (plans/199-first-membership-after-a-call.md;
+   * the founder, 31 December 2026): the one button, and the heading of the form it opens in place. No sentence
+   * beside the button (his: "the button is enough").
+   */
+  offerAfterCall: "Offer {name} a membership",
+  myMembership: "My membership",
+  /**
    * What that button asks, in place, before anything is sent (the founder, 30 December 2026, his words:
    * plans/195-invite-with-a-message.md): what her members pay and get, and room for a few words to this person.
    * Its buttons are "Invite" (the area "invite") and "Not now" (the area "app"): a sentence stands once.

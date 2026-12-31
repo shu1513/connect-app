@@ -52,7 +52,14 @@ import { blockSaidIn, blockWebSaidIn, reportSaidIn } from "@/lib/safety/said";
 import { RateBox } from "@/components/rate-box";
 import { InviteHours } from "@/components/invite-hours";
 import { hostSaidIn } from "@/lib/membership/host-said";
-import { inviteAfterCallAction, refundAction } from "../actions";
+import { createMembershipAfterCallAction, inviteAfterCallAction, openMemberHoursAfterCallAction, refundAction } from "../actions";
+import { CreateMembershipAsk } from "@/components/create-membership-ask";
+import { MemberHoursBox } from "@/components/member-hours-box";
+import { MembershipFields } from "@/app/host/membership-fields";
+import { firstMembershipForm } from "@/lib/membership/first-membership";
+import { MEMBERSHIP_TIMES } from "@/lib/membership/host-page";
+import { afterCallMemberStep, afterCallMembership } from "@/lib/membership/row-address";
+import { moneyMark } from "@/lib/home/money";
 import { InviteAsk } from "@/components/invite-ask";
 import { inviteAskFacts } from "@/lib/membership/after-call";
 import { INVITE_MESSAGE_MAX } from "@/lib/membership/invite-message";
@@ -196,6 +203,13 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const detailsOpen = founder || role === "admin" || Boolean(money?.open) || refund.request !== null;
   // Her offer, for the question the button asks before an invitation (plans/195-invite-with-a-message.md).
   const inviteFacts = invite?.kind === "invite" ? await inviteAskFacts(user.id) : null;
+  // A host who has no membership yet, after a good call: the form of her first one, opened in place by "Offer Sam a
+  // membership" (plans/199-first-membership-after-a-call.md). Her Hosting row's own reading, asked again here.
+  const firstMembership = invite?.kind === "create" && !user.paused ? await firstMembershipForm(user.id, now) : null;
+  // What the address says of that box: open, or open with her calendar over it; and what she typed, as on her Hosting row.
+  const memberStep = firstMembership ? afterCallMemberStep(query.member) : null;
+  const typedMemberMinutes = Number(typeof query.memberMinutes === "string" ? query.memberMinutes : "");
+  const memberFields = firstMembership ? { price: typeof query.memberPrice === "string" && memberStep ? query.memberPrice : firstMembership.page.form.price, minutes: memberStep && MEMBERSHIP_TIMES.includes(typedMemberMinutes) ? typedMemberMinutes : firstMembership.page.form.minutes } : null;
   // (Not rounded: a call now ends at the second it was ended, and a rounded length can put the end a minute late.)
   const minutes = Math.max(1 / 60, (call.endsAt.getTime() - call.startsAt.getTime()) / 60_000);
 
@@ -249,7 +263,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         )}
       </p>
 
-      {notice && (
+      {/* (What is said about the form of a first membership is said in its box, where she typed: plans/199.) */}
+      {notice && !memberStep && (
         <p role="status" className="mt-4 rounded border border-neutral-400 p-3 text-sm">
           {notice}
         </p>
@@ -321,7 +336,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
 
       {/* For the host, right after a call: inviting this customer to her membership while the call is fresh (plans/124). */}
       {/* In her language (plans/171, part 4, piece 4d: the area "host-membership"). */}
-      {invite && (
+      {invite && invite.kind !== "create" && (
         <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-invite-after-call={invite.kind}>
           {invite.kind === "invite" ? (
             invite.week === null || user.paused ? (
@@ -332,6 +347,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
                   fields={{ callId: call.id }}
                   max={INVITE_MESSAGE_MAX}
                   buttonClass="inline-flex min-h-11 items-center rounded bg-blue-600 px-4 py-2 font-medium text-white"
+                  // She has just made her first membership in this box, for this very person: the question is open at once (plans/199).
+                  startOpen={query.invite === "1"}
                   said={{ button: hostSaidIn(language).invite(() => otherName), ...hostSaidIn(language, inviteFacts.currency).inviteAsk(() => otherName, inviteFacts.monthlyCents, inviteFacts.minutes) }}
                 />
               ) : (
@@ -354,6 +371,37 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
             </p>
           )}
         </section>
+      )}
+      {/* For a host who has no membership yet, after a good call: one button, which opens the form of her first
+          membership where it stands (plans/199-first-membership-after-a-call.md; the founder, 31 December 2026). The
+          fields are her Hosting row's own. "Create membership" saves it, and the question above takes this box's place. */}
+      {firstMembership && memberFields && (
+        <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-invite-after-call="create">
+          <CreateMembershipAsk
+            action={createMembershipAfterCallAction}
+            fields={{ callId: call.id, owner: user.id }}
+            said={{ button: hostSaidIn(language).offerAfterCall(() => otherName), title: hostSaidIn(language).myMembership, create: hostSaidIn(language).formCreate, notNow: words(language, "app").notNow }}
+            openHref={afterCallMembership(call.id, null, "open")}
+            closeHref={`/calls/${call.id}/results`}
+            startOpen={memberStep !== null}
+            problem={memberStep ? notice : null}
+            buttonClass="inline-flex min-h-11 items-center rounded bg-blue-600 px-4 py-2 font-medium text-white"
+          >
+            <MembershipFields said={hostSaidIn(language)} language={language} sign={moneyMark(firstMembership.page.currency).trim()} currency={firstMembership.page.currency} regular={firstMembership.regularPricePer15Cents} fields={memberFields} />
+            {/* The way to hours for members only, before she offers (the founder: it belongs in this box too). It carries what she typed, and saves nothing. */}
+            {firstMembership.page.memberHours && (
+              <p className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1" data-membership-hours>
+                <button type="submit" formAction={openMemberHoursAfterCallAction} formNoValidate className="inline-flex min-h-11 items-center rounded border border-neutral-500 px-3 py-1.5 text-sm">
+                  {hostSaidIn(language).memberHoursAdd}
+                </button>
+                {firstMembership.page.memberHours.weeklyMinutes > 0 && <span>{hostSaidIn(language).memberHoursNow(firstMembership.page.memberHours.weeklyMinutes)}</span>}
+              </p>
+            )}
+          </CreateMembershipAsk>
+        </section>
+      )}
+      {firstMembership && memberFields && memberStep === "hours" && firstMembership.page.memberHours && (
+        <MemberHoursBox user={user} now={now} backTo={afterCallMembership(call.id, { price: memberFields.price, minutes: String(memberFields.minutes) }, "open")} />
       )}
       {invite?.kind === "invite" && invite.week !== null && !user.paused && query.hours === "1" && <InviteHours user={user} name={otherName} week={invite.week} target={{ callId: call.id }} closeTo={`/calls/${call.id}/results`} />}
 

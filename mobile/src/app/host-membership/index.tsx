@@ -5,16 +5,16 @@ import type { AppHostMembership, AppHostOfferChange } from "../../../../src/lib/
 import { ask, unreachable } from "@/lib/api";
 import { plainWords } from "@/lib/book-rules";
 import { localTime } from "@/lib/home-rules";
-import { monthTotalWords } from "../../../../src/lib/home/membership-total";
-import { afterStep, changePath, formKey, isHostMembership, isHostOfferChange, staysAfter, timeBeside, timeChosen, timeSaid, totalCurrencyOf, totalSaidOf, typedFrom, type StepOutcome, type Typed } from "@/lib/host-membership-rules";
+import { afterStep, changePath, formKey, isHostMembership, isHostOfferChange, staysAfter, typedFrom, type StepOutcome, type Typed } from "@/lib/host-membership-rules";
 import { useWatch } from "@/lib/here";
 import { useWords } from "@/lib/language";
 import { MemberRow } from "@/memberships/member-row";
+import { OfferFields } from "@/memberships/offer-fields";
 import { useMemberSteps } from "@/memberships/member-steps";
 import { useOpening } from "@/lib/opening";
 import { IdNeeded } from "@/requests/id-needed";
 import { askAt } from "@/ui/ask-box";
-import { BackLink, Button, Card, Field, Heading, Loading, NotFound, Notice, Page, Problem, QuietLink, TextLink, Tick, Title, Words } from "@/ui/pieces";
+import { BackLink, Button, Card, Heading, Loading, NotFound, Notice, Page, Problem, QuietLink, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
 const PATH = "/api/app/host/membership";
@@ -244,14 +244,9 @@ export default function HostMembershipScreen() {
   const offAsk = change?.switchOffAsk ?? null;
   // The way to hours for members only: with a membership, or before she has offered one (the server names that one apart, for the apps from before it).
   const hoursWay = page.memberHours ?? page.memberHoursBefore ?? null;
-  // What a month costs a member, said while she types (plans/123). Shown only: the next screen is the server's own figures.
-  // Not with the tick off: switching off keeps the price and the time she has, whatever the fields hold.
-  // Its two sentences come with the form, as said to her (the area "membership-total" is not one the apps carry).
-  const totalSaid = change ? totalSaidOf(change) : null;
   // A server from before plans/192 sends no "Switch off" at all: its tick is then drawn as it always was, so that a
   // membership can still be switched off there (Astra's check).
   const older = change !== null && change.switchOff === undefined;
-  const total = change && typed && (typed.on || !older) ? monthTotalWords({ typedPrice: typed.price, minutes: typed.minutes, timeWords: timeChosen(change.time.choices, typed.minutes) ?? "", regularPricePer15Cents: change.regularPricePer15Cents ?? null, currency: totalCurrencyOf(change) }, totalSaid?.words, totalSaid?.language) : null;
 
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()} said={unsure ? page.notKnown : said}>
@@ -281,22 +276,8 @@ export default function HostMembershipScreen() {
         <View style={page.idNeeded ? styles.locked : null} pointerEvents={page.idNeeded ? "none" : "auto"} accessibilityElementsHidden={page.idNeeded !== null} importantForAccessibility={page.idNeeded ? "no-hide-descendants" : "auto"}>
         <Card>
           {older ? <Tick label={change.on.label} checked={typed.on} onChange={(on) => setTyped({ ...typed, on })} /> : null}
-          {/* The price as she types it. (Not while her offer is being sent: the answer would put the fields back to what was sent, over what she typed since.) Nothing here judges it: the next screen says what the server makes of it. */}
-          {/* "Member price" over the field, the money's sign in it, and "per hour" under it (the founder, 30 December 2026; she types her price per hour, plans/194, part 4). A server from before sends the whole label alone. */}
-          <Field label={change.price.short ?? change.price.label} accessibilityLabel={change.price.label} start={change.price.sign} value={typed.price} onChangeText={(price) => setTyped({ ...typed, price })} editable={working === null} keyboardType="decimal-pad" maxLength={12} autoCorrect={false} />
-          {change.price.per ? <Words soft>{change.price.per}</Words> : null}
-          <Words>{change.time.label}</Words>
-          <Heading>{timeChosen(change.time.choices, typed.minutes) ?? timeSaid(change.time.choices[0])}</Heading>
-          {/* The time is chosen from the server's list, one place along it at a time. */}
-          <View style={styles.row}>
-            <Button label={own.lessTime} kind="plain" disabled={working !== null} onPress={() => setTyped({ ...typed, minutes: timeBeside(change.time.choices, typed.minutes, -1) })} />
-            <Button label={own.moreTime} kind="plain" disabled={working !== null} onPress={() => setTyped({ ...typed, minutes: timeBeside(change.time.choices, typed.minutes, 1) })} />
-          </View>
-          {total ? (
-            <View accessibilityLiveRegion="polite">
-              <Words>{total}</Words>
-            </View>
-          ) : null}
+          {/* Her price, the time, and the line about a month: shared with the box on the screen after a call (plans/199). The line not with the tick off: switching off keeps the price and the time she has, whatever the fields hold. */}
+          <OfferFields change={change} typed={typed} onTyped={setTyped} editable={working === null} total={typed.on || !older} />
           {/* The way to hours for members only, before she offers too (the founder, 30 December 2026): her calendar, with the box for new hours open and "Members only" chosen. What she typed here stays while she is there. */}
           {hoursWay ? (
             <>
@@ -332,6 +313,5 @@ export default function HostMembershipScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   locked: { opacity: 0.4 },
 });

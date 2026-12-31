@@ -6,9 +6,10 @@ vi.mock("@/lib/attendance/load", () => ({ inTheCallNow: async () => ({ host: fal
 vi.mock("@/lib/safety/block-check", () => ({ isBlockedEitherWay: async () => false }));
 vi.mock("./access", () => ({ hostForMember: async () => null, invitingFor: async () => ({ canInvite: false, byCustomer: new Map() }) }));
 vi.mock("./offers", () => ({ offerOfHost: async () => null }));
+vi.mock("./first-membership", () => ({ firstMembershipFacts: async () => ({ able: false, personOpen: false, otherGoodCalls: 0 }) }));
 vi.mock("./room", () => ({ hostMinutes: async () => 0, promisedMinutes: async () => 0 }));
 
-import { inviteAfterCallOf, LOW_STARS } from "./after-call";
+import { createAfterCallOf, FIRST_GOOD_CALLS, inviteAfterCallOf, LOW_STARS } from "./after-call";
 
 const until = new Date("2026-12-15T23:03:00.000Z");
 const can = { standing: { kind: "invite" } as const, tookPlace: true, oldStop: false, blocked: false, week: null, myStars: null };
@@ -43,5 +44,29 @@ describe("what a host is shown about her membership right after a call", () => {
   });
   it("is nothing for someone who is a member already", () => {
     expect(inviteAfterCallOf({ ...can, standing: { kind: "member" } as never })).toBeNull();
+  });
+});
+
+describe("a host with no membership, right after a call (plans/199)", () => {
+  const good = { tookPlace: true, oldStop: false, blocked: false, myStars: 5, able: true, personOpen: true, otherGoodCalls: 0 };
+  it("is shown the way to make one after 4 or 5 stars, and not before she rates or after 3 or fewer", () => {
+    expect(createAfterCallOf(good)).toBe(true);
+    expect(createAfterCallOf({ ...good, myStars: 4 })).toBe(true);
+    expect(createAfterCallOf({ ...good, myStars: null })).toBe(false);
+    expect(createAfterCallOf({ ...good, myStars: 3 })).toBe(false);
+  });
+  it("three times, then never again: counted by her other good calls", () => {
+    expect(FIRST_GOOD_CALLS).toBe(3);
+    expect(createAfterCallOf({ ...good, otherGoodCalls: 2 })).toBe(true);
+    expect(createAfterCallOf({ ...good, otherGoodCalls: 3 })).toBe(false);
+  });
+  it("not where she could not make one, or could not invite this person afterwards", () => {
+    expect(createAfterCallOf({ ...good, able: false })).toBe(false);
+    expect(createAfterCallOf({ ...good, personOpen: false })).toBe(false);
+  });
+  it("not for a call that did not take place, one ended with the earlier button, or across a block", () => {
+    expect(createAfterCallOf({ ...good, tookPlace: false })).toBe(false);
+    expect(createAfterCallOf({ ...good, oldStop: true })).toBe(false);
+    expect(createAfterCallOf({ ...good, blocked: true })).toBe(false);
   });
 });

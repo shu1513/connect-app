@@ -220,6 +220,7 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
       ? await inviteAfterCall({
           hostId: userId,
           customerId: call.customerId,
+          callId: call.id,
           startsAt: call.startsAt,
           cancelled: call.cancelledAt !== null,
           joined: new Set(attendance.events.flatMap((event) => (event.type === "participant_joined" && event.participantIdentity ? [event.participantIdentity] : []))),
