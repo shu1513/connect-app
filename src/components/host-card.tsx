@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { HostPhoto } from "@/components/host-photo";
 import { Rating } from "@/components/rating";
-import { cardLanguages, cardPrice } from "@/lib/home/host-card-words";
+import { cardLanguages } from "@/lib/home/host-card-words";
 import type { Language } from "@/lib/home/languages";
 import { warm } from "@/components/warm-ui";
+import { cardPriceLine } from "@/lib/profiles/card-line";
 import { headingInOneLine, hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import type { SearchResult } from "@/lib/profiles/search";
@@ -53,7 +54,8 @@ export function HostCard({ host, short = false, available = false, language }: {
             <Rating shown={host.rating} words={words(language, "small")} language={language} /> ·{" "}
           </>
         )}
-        {cardPrice(said, host.pricePer15Cents, language, host.priceCurrency)}
+        {/* Her shortest call and what it costs (plans/194, part 1). */}
+        <span data-card-price>{cardPriceLine(host, language)}</span>
       </p>
       {languages.length > 0 && <p className="mt-1">{cardLanguages(said, languages, language)}</p>}
       {!short && host.socials.length > 0 && (

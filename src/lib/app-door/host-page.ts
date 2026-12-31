@@ -44,7 +44,7 @@ import { mayInApp } from "./rules";
 import { switches as siteSwitches } from "@/lib/safety/switches";
 import { waitOf } from "@/lib/waits/waits";
 import type { AppHostPage, AppPosts, AppSearch, AppSwitches } from "./types";
-import { cardPrice } from "@/lib/home/host-card-words";
+import { cardPriceLine } from "@/lib/profiles/card-line";
 import { moreSaid, tooShortSaid } from "@/lib/home/search-words";
 
 /**
@@ -85,7 +85,7 @@ export async function searchFor(viewer: { id: string } | null, q: unknown, switc
       // For the short rows while someone types: what the typed words found leads (heading.ts, typedHeading).
       matched: typedHeading(host.displayName, host.socials, typed),
       about: host.about,
-      price: cardPrice(card, host.pricePer15Cents, language, host.priceCurrency),
+      price: cardPriceLine(host, language),
       languages: languageNames(host.languages),
       socials: host.socials.map((social) => ({ label: social.label, name: social.name })),
       rating: host.rating ? { average: host.rating.average, count: host.rating.count } : null,
@@ -104,7 +104,7 @@ export async function searchFor(viewer: { id: string } | null, q: unknown, switc
                     handle: host.handle,
                     name: host.displayName,
                     heading: hostHeading(host.displayName, host.socials[0]),
-                    price: cardPrice(card, host.pricePer15Cents, language, host.priceCurrency),
+                    price: cardPriceLine(host, language),
                     rating: host.rating ? { average: host.rating.average, count: host.rating.count } : null,
                     photoId: host.photoId,
                     availableNow: host.availableNow,

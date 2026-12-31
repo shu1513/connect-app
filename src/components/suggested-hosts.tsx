@@ -3,11 +3,12 @@ import { HostPhoto } from "@/components/host-photo";
 import { LocalTime } from "@/components/local-time";
 import { Marked } from "@/components/marked";
 import { Rating } from "@/components/rating";
-import { cardLanguages, cardPrice } from "@/lib/home/host-card-words";
+import { cardLanguages } from "@/lib/home/host-card-words";
 import type { Language } from "@/lib/home/languages";
 import { hideSaid, showMoreSaid } from "@/lib/home/suggested-words";
 import { SeenSuggestions, SuggestedLink } from "@/components/suggestions-watch";
 import { warm } from "@/components/warm-ui";
+import { cardPriceLine } from "@/lib/profiles/card-line";
 import { headingInOneLine, hostHeading } from "@/lib/profiles/host-page-words";
 import { languageNames } from "@/lib/profiles/languages";
 import { SUGGEST } from "@/lib/suggestions/rules";
@@ -43,7 +44,7 @@ function Card({ day, host, language }: { day: string; host: SuggestedHost; langu
               <Rating shown={host.rating} words={words(language, "small")} language={language} /> ·{" "}
             </>
           )}
-          {cardPrice(card, host.pricePer15Cents, language, host.priceCurrency)}
+          <span data-card-price>{cardPriceLine(host, language)}</span>
         </p>
         {languages.length > 0 && <p className="text-[#57534e]">{cardLanguages(card, languages, language)}</p>}
         <p className="mt-1" data-suggested-open={host.open.availableNow ? "now" : "later"}>

@@ -9428,3 +9428,63 @@ and her promise that the check is her own.
    launch the live account must show "Creator Blvd"**, or the yes names a business nobody knows. (A to-do for the
    founder, not a question.)
 
+## 146. A host would type her price per hour, while the agreements speak of a price for each 15 minutes (a plan, 30 December 2026; NOT built)
+
+From `plans/194-price-of-a-real-call-and-an-hourly-price-box.md`. **Built so far:** a host's card says the price of
+her shortest call length ("$80.00 for 30 minutes"). Everything else here, and everything the questions ask about,
+is not built yet.
+
+**What is planned.** The box where a host sets her price would ask for a **price per hour** ("Price per hour, in
+US dollars"), and show her the price per minute under it. The app would go on storing a quarter of that as her
+price for each 15 minutes, and every charge would be counted from that stored number exactly as today.
+Customers would not be shown an hourly price: a host's card says the price of her shortest call length
+("$80.00 for 30 minutes", built), and her page already lists each length with its price.
+
+**Questions.**
+
+1. The Host Agreement, section 6.1, says "You set a price for each 15 minutes." The plan is a new draft that says
+   she sets a price per hour and that a call's price is that price in proportion to its length. Is that enough,
+   or must the agreement also name the stored price for each 15 minutes, since the Payment Terms tell the
+   customer that "The price of a call is the host's price for each 15 minutes"?
+2. An hourly price that cannot be divided by four to the cent ($99.99) would be taken as the nearest one that
+   can ($100.00), and the page would say "Taken as $100.00 per hour." before she saves. Is a line on the page
+   enough, or should the agreement say that a price may be rounded in this way?
+3. The sentence under the box that says what she gets ("If a 15-minute call costs $25.00, you get $23.47: …",
+   section 6 of the Host Agreement and point 141) would be worked out for a 1-hour call at the price that is taken (the price she typed, rounded as in point 2:
+   $100.00 for a typed $99.99).
+   The payment company's fixed 30 cents weigh less on a long call, so the share shown is a little higher than
+   for her short calls (94.8% against 93.9% in that example). Is an example for one hour fair, or should the
+   sentence be worked out for her shortest call?
+4. **A call that starts right now** (the founder's decision of 30 December): the screens would say only the price
+   by the minute ("$1.67 a minute. You pay for the minutes you talk."). The sentence the customer agrees to beside
+   the button and the Payment Terms keep the price for 15 minutes as well, until you answer. May the screen that
+   shows the price before the customer asks name only the price by the minute, which is rounded to the cent, when
+   the charge is counted to the second from the price for 15 minutes? And may the agreed sentence then drop the
+   price for 15 minutes too?
+5. **An invitation to a membership** (the founder's decision of 30 December): the heading would read "$60.00 a
+   month for 2 hours of talk time with Maya", and under it only "70% off Maya's regular price and you do not need approval to book calls with Maya." in place of "Your member
+   price is $7.50 per 15 minutes. Maya's regular price is $25.00 per 15 minutes, so the same time would cost
+   $200.00 the ordinary way." The percentage is the member price against her regular price on that day, rounded
+   down. Her regular price can change later, while a member's price stays. Is a percentage alone enough beside
+   the sentences a person agrees to, or must the two prices stay somewhere on that page? Are there rules on
+   announcing a price reduction that such a line must follow, for a service, in the countries we open in?
+6. **The host's member price** would be typed per hour as well, and stored as a quarter of it. The Host Agreement,
+   section 10.1, says "a member price for each 15 minutes": the same question as point 1.
+7. **A receipt and the page of a booked call** would name the price of the call that was booked ("$50.00 for 30
+   minutes") in place of the price for 15 minutes, and a member's own lines would no longer name the member price
+   for 15 minutes ("2 hours left this month", "$60.00 for 2 hours is held on your card when this month ends").
+   A charge is still counted by the time in the call from the price for 15 minutes. Must a receipt show that
+   rate, or is the price of the booked call with the time together and the total enough?
+8. **The button that places the hold** would read "Confirm the call" in place of "Hold $80.00 and confirm the
+   call". The amount stands in the line above it ("$80.00 is held on your card now. …"). Is a button without the
+   amount enough for the customer's agreement to the hold?
+9. **"You do not need approval to book calls with Maya"** (the invitation, the founder's words) is true for a
+   call booked from member time. One call does need her answer: when the member's time left is shorter than her
+   shortest call, he can ask for it part from his time and part by card at the regular price (plan 169). Must
+   the line say so, or is it enough that the request's own screen does?
+10. **"My next payment: $60.00 on Jan 30."** names the day the amount is held on the card. It is taken at the
+    member's first booking of that month or 72 hours later. Is the day of the hold the right day to name?
+11. **"Nothing is charged until after the call"** stands on the booked call's page (today already, and in the new
+    sentence for more than 2 days ahead). A late cancellation is charged at the moment of cancelling, which can be
+    before the call's start; the cancelling rule stands beside the sentence. Is that enough?
+

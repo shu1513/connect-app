@@ -25,7 +25,7 @@ import { hasOpenTime, inPlaces, mostPointsFirst, type OpenTime, openPoints, peop
 const DAY = 24 * 3_600_000;
 const hostId = schema.hostProfiles.userId;
 
-type Candidate = { hostId: string; handle: string; displayName: string; pricePer15Cents: number; priceCurrency: string; languages: string[] };
+type Candidate = { hostId: string; handle: string; displayName: string; pricePer15Cents: number; priceCurrency: string; /** Her call lengths as stored, for the card's price line (plans/194, part 1); null before she has saved a calendar. */ lengths: string | null; languages: string[] };
 
 /**
  * The hosts who can be suggested to this person, before their open time is looked at (decisions 1
@@ -37,7 +37,7 @@ async function candidates(viewerId: string, only?: string[]): Promise<Candidate[
   if (only && only.length === 0) return [];
   const none = (found: SQL) => sql`not exists (${found})`;
   return db
-    .select({ hostId, handle: schema.hostProfiles.handle, displayName: schema.hostProfiles.displayName, pricePer15Cents: schema.hostProfiles.pricePer15Cents, priceCurrency: schema.hostProfiles.priceCurrency, languages: schema.hostProfiles.languages })
+    .select({ hostId, handle: schema.hostProfiles.handle, displayName: schema.hostProfiles.displayName, pricePer15Cents: schema.hostProfiles.pricePer15Cents, priceCurrency: schema.hostProfiles.priceCurrency, lengths: sql<string | null>`(select c.lengths from ${schema.hostCalendars} c where c.user_id = ${hostId})`, languages: schema.hostProfiles.languages })
     .from(schema.hostProfiles)
     .innerJoin(schema.user, eq(schema.user.id, hostId))
     .where(

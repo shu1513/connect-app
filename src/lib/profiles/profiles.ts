@@ -645,6 +645,8 @@ export type PublicProfile = {
   pricePer15Cents: number;
   /** The money of her price (plans/182-a-hosts-own-currency.md). */
   priceCurrency: string;
+  /** Her call lengths as her calendar stores them ("15,30,60"), for the price line of her link's preview (plans/194, part 1); null before she has saved a calendar. */
+  lengths: string | null;
   freeCancelMinutes: number;
   /** The codes of the languages the host can hold a call in (languages.ts). Empty for a host who has not chosen yet. */
   languages: string[];
@@ -675,10 +677,12 @@ export async function publicProfile(typedHandle: string): Promise<PublicProfile 
       languages: schema.hostProfiles.languages,
       unlisted: schema.hostProfiles.unlisted,
       freeCancelMinutes: schema.hostSettings.freeCancelMinutes,
+      lengths: schema.hostCalendars.lengths,
     })
     .from(schema.hostProfiles)
     .innerJoin(schema.user, eq(schema.user.id, schema.hostProfiles.userId))
     .leftJoin(schema.hostSettings, eq(schema.hostSettings.userId, schema.hostProfiles.userId))
+    .leftJoin(schema.hostCalendars, eq(schema.hostCalendars.userId, schema.hostProfiles.userId))
     .where(
       and(
         eq(schema.hostProfiles.handle, handle),
@@ -701,6 +705,7 @@ export async function publicProfile(typedHandle: string): Promise<PublicProfile 
     about: row.about,
     pricePer15Cents: row.pricePer15Cents,
     priceCurrency: row.priceCurrency,
+    lengths: row.lengths ?? null,
     freeCancelMinutes: row.freeCancelMinutes ?? 0,
     languages: row.languages,
     unlisted: row.unlisted,

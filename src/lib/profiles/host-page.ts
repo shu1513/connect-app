@@ -59,7 +59,8 @@ export async function hostProfileFor(viewer: { id: string } | null, handle: stri
   // page is open to all and listed nowhere: the page tells a search engine so, and is otherwise a public one.
   if (open) return { ...open, photoId: (await photosOf([open.userId])).get(open.userId) ?? null, openToAll: true, listed: !open.unlisted };
   const forMember = viewer ? await hostForMemberByHandle(viewer.id, handle) : null;
-  return forMember ? { ...forMember, socials: [] as PublicProfile["socials"], photoId: null, openToAll: false, listed: false } : null;
+  // (`lengths`: only the card of a link's preview reads them, and a page that is not open to everyone has no such card.)
+  return forMember ? { ...forMember, lengths: null as string | null, socials: [] as PublicProfile["socials"], photoId: null, openToAll: false, listed: false } : null;
 }
 export type HostProfileShown = NonNullable<Awaited<ReturnType<typeof hostProfileFor>>>;
 

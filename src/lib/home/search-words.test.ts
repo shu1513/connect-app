@@ -2,9 +2,11 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FRONT_WORDS } from "@/lib/profiles/front-words";
 import { APP_WORDS } from "./app-words";
+import { BOOKING_WORDS } from "./booking-words";
 import { CALL_WORDS } from "./call-words";
 import { FRAME_WORDS } from "./frame-words";
 import { HOST_CARD_WORDS, cardLanguages, cardPrice } from "./host-card-words";
+import { LENGTH_WORDS } from "./length-words";
 import { saidAgain } from "./said-again";
 import { say } from "./say";
 import { SEARCH_WORDS, moreSaid, tooShortSaid } from "./search-words";
@@ -26,6 +28,13 @@ const JAPANESE_CARD = translated(HOST_CARD_WORDS, {
   list: [HOST_CARD_WORDS.list, "{before}、{next}"],
   availableNow: [HOST_CARD_WORDS.availableNow, "今すぐ通話できます"],
 });
+// What a card's price line is written from (plans/194, part 1): the card's words, the booking page's sentence, a length in words.
+const CARD_SAID = { card: HOST_CARD_WORDS, book: BOOKING_WORDS, lengths: LENGTH_WORDS };
+const JAPANESE_SAID = {
+  card: JAPANESE_CARD,
+  book: translated(BOOKING_WORDS, { price: [BOOKING_WORDS.price, "{length}で{price}"] }),
+  lengths: translated(LENGTH_WORDS, { minutes: [LENGTH_WORDS.minutes, "{minutes}分"] }),
+};
 const GERMAN_SUGGESTED = translated(SUGGESTED_WORDS, {
   showMore: [SUGGESTED_WORDS.showMore, "{count, plural, one {# weiteren} other {# weitere}} zeigen"],
   hide: [SUGGESTED_WORDS.hide, "{name} nicht mehr vorschlagen"],
@@ -46,11 +55,14 @@ describe("finding a host, a host's card and \"Suggested hosts\" (plans/171, piec
     expect(SEARCH_WORDS.exploreTitle).toBe("Hosts to explore");
   });
 
-  it("a card says in English what it always said: the price, \"Available now\", her languages in a row", () => {
-    expect(cardPrice(HOST_CARD_WORDS, 2500, "en")).toBe("$25.00 per 15 minutes");
-    expect(cardPrice(HOST_CARD_WORDS, 123456, "en")).toBe("$1,234.56 per 15 minutes");
+  it("a card says her shortest call and what it costs (plans/194, part 1), \"Available now\", her languages in a row", () => {
+    expect(cardPrice(CARD_SAID, { minutes: 30, cents: 8000 }, "en")).toBe("$80.00 for 30 minutes");
+    expect(cardPrice(CARD_SAID, { minutes: 60, cents: 123456 }, "en")).toBe("$1,234.56 for 1 hour");
+    expect(cardPrice(CARD_SAID, { minutes: 90, cents: 5000 }, "en", "aud")).toBe("A$50.00 for 1 hour 30 minutes");
+    // The same sentence as the booking page's price line, so it exists once.
+    expect(BOOKING_WORDS.price).toBe("{price} for {length}");
     // A price of zero can only be one set before 19 November 2026.
-    expect(cardPrice(HOST_CARD_WORDS, 0, "en")).toBe("Free calls");
+    expect(cardPrice(CARD_SAID, { minutes: 15, cents: 0 }, "en")).toBe("Free calls");
     expect(HOST_CARD_WORDS.availableNow).toBe("Available now");
     expect(cardLanguages(HOST_CARD_WORDS, ["English"], "en")).toBe("Languages: English");
     expect(cardLanguages(HOST_CARD_WORDS, ["English", "German", "Spanish"], "en")).toBe("Languages: English, German, Spanish");
@@ -92,7 +104,7 @@ describe("finding a host, a host's card and \"Suggested hosts\" (plans/171, piec
     expect(tooShortSaid(GERMAN_SEARCH, 2, "de")).toBe("Gib mindestens 2 Buchstaben oder Zahlen ein.");
     expect(moreSaid(GERMAN_SEARCH, 20, "de")).toBe("Das sind die 20 besten Treffer. Tippe mehr, um die Liste zu kürzen.");
     // The amount stays "$25.00" and stands after the words; the names are put in a row the language's own way.
-    expect(cardPrice(JAPANESE_CARD, 2500, "ja")).toBe("15分あたり$25.00");
+    expect(cardPrice(JAPANESE_SAID, { minutes: 30, cents: 5000 }, "ja")).toBe("30分で$50.00");
     expect(cardLanguages(JAPANESE_CARD, ["English", "German", "Spanish"], "ja")).toBe("言語：English、German、Spanish");
     expect(showMoreSaid(GERMAN_SUGGESTED, 1, "de")).toBe("1 weiteren zeigen");
     expect(showMoreSaid(GERMAN_SUGGESTED, 3, "de")).toBe("3 weitere zeigen");
@@ -102,7 +114,7 @@ describe("finding a host, a host's card and \"Suggested hosts\" (plans/171, piec
   });
 
   it("a sentence that waits for its translation stands in English, counted the English way", () => {
-    expect(cardPrice(JAPANESE_CARD, 0, "ja")).toBe("Free calls");
+    expect(cardPrice(JAPANESE_SAID, { minutes: 15, cents: 0 }, "ja")).toBe("Free calls");
     // Polish has a form of its own for 2 to 4, which the English sentence does not have: it is counted the English way.
     expect(tooShortSaid(translated(SEARCH_WORDS, {}), 2, "pl")).toBe("Type at least 2 letters or numbers.");
     expect(moreSaid(translated(SEARCH_WORDS, {}), 20, "fr")).toBe("Showing the 20 best matches. Type more to narrow it down.");
