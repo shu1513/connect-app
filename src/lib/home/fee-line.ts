@@ -1,7 +1,10 @@
 /**
- * The line under a host's price field that says what she gets of the price she typed, and why: "If a 15-minute call
- * costs €20.00, you get €19.05: Creator Blvd's fee for hosting is 2% (€0.40) and Stripe's payment processing fee is
- * 1.5% plus €0.25 (€0.55)."
+ * The line under a host's price field that says what she gets of the price she typed, and why: "If a 1-hour call
+ * costs €80.00, you get €77.95: Creator Blvd's fee for hosting is 2% (€1.60) and Stripe's payment processing fee is
+ * 1.5% plus €0.25 (€1.45)."
+ *
+ * She types her price per hour, and the line is worked out for a call of one hour at the price as it is taken
+ * (plans/194, part 2; the founder, 30 December 2026: ./hourly-price.ts).
  *
  * The founder, 29 December 2026: "we use 20 because that was what the person typed. so this whole description
  * shouldn't even appear if nothing was in the money amount box", and each cut "{add actual money amount here}". So
@@ -14,6 +17,7 @@
  *
  * In this folder, importing nothing outside it, because the phone app reads it too.
  */
+import { hourTaken } from "./hourly-price";
 import { moneyText } from "./money";
 
 /** What the server hands a form for one country. `percentBps`: the whole fee's percentage, hosting and the payment company together; `hostingBps`: the hosting part of it. */
@@ -42,8 +46,12 @@ export function feeLineAt(line: FeeLine, priceCents: number): string {
   return put(put(put(put(line.text, "{price}", money(priceCents)), "{share}", money(priceCents - fee)), "{hostingFee}", money(hosting)), "{stripeFee}", money(fee - hosting));
 }
 
-/** The line for what stands in the field, or null while nothing that is a price stands there, or the country has no line. */
+/**
+ * The line for what stands in the field, her price per hour: for a 1-hour call at that price as it is taken. Null
+ * while nothing that is a price stands there, or the country has no line.
+ */
 export function feeLineTyped(line: FeeLine | null | undefined, typed: string): string | null {
   const cents = typedPriceCents(typed);
-  return line && cents !== null ? feeLineAt(line, cents) : null;
+  const taken = cents === null ? 0 : hourTaken(cents);
+  return line && taken > 0 ? feeLineAt(line, taken) : null;
 }

@@ -96,11 +96,11 @@ describe("her price came down with her top price: the founder pressed, the host 
     expect(reader).toEqual(step);
     expect(switches).toHaveBeenCalledWith(step);
     expect(email.to).toBe("hana@example.test");
-    expect(email.subject).toBe(`$1,500.00 für 15 Minuten: dein neuer Preis bei ${APP_NAME}`);
+    expect(email.subject).toBe(`$6,000.00 für 15 Minuten: dein neuer Preis bei ${APP_NAME}`);
     expect(email.text.startsWith("Hallo Hana,\n\n")).toBe(true);
     expect(email.text.endsWith(`\n\n—\nFragen an ${SUPPORT_EMAIL} · ${APP_NAME}`)).toBe(true);
     // A sentence with no German yet is English whole, with its amounts.
-    expect(email.text).toContain("Your price was $2,000.00 per 15 minutes, which is more than that, so we have set it to $1,500.00.");
+    expect(email.text).toContain("Your price was $8,000.00 per hour, which is more than that, so we have set it to $6,000.00.");
   });
 
   it("an English host, one with no language kept, and one whose language is closed: English to the letter", async () => {

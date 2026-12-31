@@ -241,15 +241,15 @@ describe("an English receiver's email is to the letter what it was", () => {
 
   it("her price that came down with her top price", () => {
     expect(topPriceEmail({ name: "Hana" }, { topPricePer15Cents: 150_000, priceWas: 200_000 }, "https://connect.example")).toEqual({
-      subject: `Your price on ${APP_NAME} is now $1,500.00 per 15 minutes`,
+      subject: `Your price on ${APP_NAME} is now $6,000.00 per hour`,
       text: [
         "Hi Hana,",
         "",
-        `The highest price your ${APP_NAME} page can charge has changed: it is now $1,500.00 per 15 minutes.`,
+        `The highest price your ${APP_NAME} page can charge has changed: it is now $6,000.00 per hour.`,
         "",
-        "Your price was $2,000.00 per 15 minutes, which is more than that, so we have set it to $1,500.00. New requests are at the new price. Requests and calls already made keep the price they were made at.",
+        "Your price was $8,000.00 per hour, which is more than that, so we have set it to $6,000.00. New requests are at the new price. Requests and calls already made keep the price they were made at.",
         "",
-        "You can change your price on your Hosting page. The highest it can be is $1,500.00 per 15 minutes:",
+        "You can change your price on your Hosting page. The highest it can be is $6,000.00 per hour:",
         "https://connect.example/host",
         "",
         `If you have a question about this, write to ${SUPPORT_EMAIL}. A person reads it.`,
@@ -359,15 +359,15 @@ describe("the same emails for a German receiver (made-up translations, sentences
   it("\"You can now receive payments\", and her price that came down", () => {
     expect(payoutsReadyWords({ name: "Maya", link: "https://x.test/host" }, GERMAN)).toEqual({ subject: "Du kannst jetzt Zahlungen erhalten", text: "Hallo Maya,\n\nDu kannst jetzt Zahlungen erhalten.\n\nhttps://x.test/host" });
     expect(topPriceEmail({ name: "Hana" }, { topPricePer15Cents: 150_000, priceWas: 200_000 }, "https://connect.example", GERMAN)).toEqual({
-      subject: `$1,500.00 für 15 Minuten: dein neuer Preis bei ${APP_NAME}`,
+      subject: `$6,000.00 für 15 Minuten: dein neuer Preis bei ${APP_NAME}`,
       text: [
         "Hallo Hana,",
         "",
-        `Jetzt $1,500.00 für 15 Minuten: der höchste Preis deiner Seite bei ${APP_NAME} hat sich geändert.`,
+        `Jetzt $6,000.00 für 15 Minuten: der höchste Preis deiner Seite bei ${APP_NAME} hat sich geändert.`,
         "",
-        "Wir haben deinen Preis auf $1,500.00 gesetzt, denn er war $2,000.00 für 15 Minuten.",
+        "Wir haben deinen Preis auf $6,000.00 gesetzt, denn er war $8,000.00 für 15 Minuten.",
         "",
-        "Höchstens $1,500.00 für 15 Minuten. Ändern kannst du deinen Preis hier:",
+        "Höchstens $6,000.00 für 15 Minuten. Ändern kannst du deinen Preis hier:",
         "https://connect.example/host",
         "",
         `Ein Mensch liest, was du an ${SUPPORT_EMAIL} schreibst.`,

@@ -15,6 +15,7 @@ import { feeWordsViewFor, payWayOf } from "@/lib/payments/pay-way";
 import { asPriceCurrency, MIN_PRICE_PER_15_CENTS, topPriceOf } from "@/lib/payments/pricing";
 import { moveCountryNotes, moveCurrencyNotes, movePriceField, priceFieldOf } from "@/lib/profiles/price-currency";
 import { PriceField } from "@/components/price-field";
+import { hourBox, hourOf } from "@/lib/home/hourly-price";
 import { moneyText } from "@/lib/home/money";
 import { countryChoicesIn, HOME_COUNTRY, hostCountries } from "@/lib/profiles/countries";
 import { FREE_CANCEL_CHOICES_MINUTES } from "@/lib/payments/rules";
@@ -224,14 +225,15 @@ export default async function HostPage(props: PageProps<"/host">) {
   // one line that says what she gets of her price there, in the money her price will be in (plans/189).
   const countryNotes = profile ? moveCurrencyNotes(fees.countryNotes(sixOpen), profile.priceCurrency) : fees.countryNotes(sixOpen);
   const countryLines = profile ? moveCountryNotes(fees.countryLines(), fees.countryLinesOwnMoney(), profile.priceCurrency) : fees.countryLines();
-  const priceNow = profile ? (profile.pricePer15Cents / 100).toFixed(2) : "";
+  // (Her price as the field shows it: per hour, plans/194, part 2.)
+  const priceNow = profile ? hourBox(profile.pricePer15Cents) : "";
   // Her own country's line, in the money her price is in. Every host has one (the founder, 30 December 2026: a host in
   // the United States reads both fees under her price too, with nothing to press).
   const ownFeeLines = profile ? (profile.priceCurrency === "usd" ? fees.countryLines() : fees.countryLinesOwnMoney()) : {};
   const ownFeeLine = profile && Object.hasOwn(ownFeeLines, profile.country) ? ownFeeLines[profile.country] : null;
   // A country that cannot be paid in the money of her price asks for her price in US dollars, in the two country
   // forms (plans/182, part 11). None for a price in US dollars.
-  const movePrice = profile ? { ...movePriceField(hostCountries(sixOpen), profile.priceCurrency), labels: mine.priceLabels } : null;
+  const movePrice = profile ? { ...movePriceField(hostCountries(sixOpen), profile.priceCurrency), labels: mine.priceLabels, box: mine.priceBox } : null;
   // A host with a project who could move to a country where she is paid in her own name reads what that does to
   // her project (website only). Not tied to the six-country switch: since plans/189 Germany or France stop a project too.
   const projectNote = profile && (countryWay.is === "move" || (countryWay.is === "at_once" && countryWay.anyWay)) ? await projectNoteFor(user.id, profile.country) : false;
@@ -406,7 +408,7 @@ export default async function HostPage(props: PageProps<"/host">) {
       {profile && (
       <div className={warm.parts} data-parts="page">
       {profile && (
-      <FoldPart id="profile" title={mine.said.title} value={profile.pricePer15Cents > 0 ? say(mine.said.rowPrice, { price: formatMoney(profile.pricePer15Cents, profile.priceCurrency) }, language) : null} open={open("profile")} said={saidIn("profile")}>
+      <FoldPart id="profile" title={mine.said.title} value={profile.pricePer15Cents > 0 ? say(mine.said.rowPrice, { price: formatMoney(hourOf(profile.pricePer15Cents), profile.priceCurrency) }, language) : null} open={open("profile")} said={saidIn("profile")}>
           <>
             {/* Above the profile's own form, not inside it: the change of country is a form of its own, so that Enter in a field of the profile saves the profile. */}
             <div className="max-w-md space-y-3">
@@ -514,7 +516,7 @@ export default async function HostPage(props: PageProps<"/host">) {
               {sellerChoice(sellerKind, "seller-asked-profile")}
               <div className="text-sm">
                 {/* A host from before free calls were taken away is shown the lowest price, and must save one. */}
-                <PriceField labels={mine.priceLabels} currency={priceField!.currency} price={(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)} limits={priceField!.limits} className={field} feeLine={ownFeeLine}>
+                <PriceField labels={mine.priceLabels} currency={priceField!.currency} price={hourBox(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS))} limits={priceField!.limits} className={field} feeLine={ownFeeLine} box={mine.priceBox}>
                 {/* Under the field (`feeLine`) every host reads what she gets of the price in it and the two cuts, and it follows
                     the field while she types (the founder, 29 and 30 December 2026; no "card from the European Economic Area"). */}
                 {/* A host abroad types dollars but is paid in her own currency, named here (the founder's words of 4 December 2026). */}
@@ -526,7 +528,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                 {/* Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */}
                 {profile.topPricePer15Cents !== null && (
                   <span className="mt-1 block text-sm" data-top-price>
-                    {mine.topPrice(moneyText(topPriceOf(profile, priceField!.currency), priceField!.currency))}
+                    {mine.topPrice(moneyText(hourOf(topPriceOf(profile, priceField!.currency)), priceField!.currency))}
                   </span>
                 )}
                 {profile.pricePer15Cents === 0 && (

@@ -503,7 +503,10 @@ duty to act in your interest beyond what this agreement says.
 
 ## 6. Prices and our fees
 
-6.1 **Your price.** You set a price for each 15 minutes. You offer one, two or three call
+6.1 **Your price.** You set a price per hour. A quarter of it, to the nearest cent, is your
+price for each 15 minutes, and every call is counted from that. So a price per hour that
+cannot be divided by four to the cent is taken as the nearest one that can, and you are shown
+the price as it is taken before you save it. You offer one, two or three call
 lengths, each a whole number of minutes from 5 to 360. The price of a call is your price in
 proportion to its length, rounded to the nearest cent. The lowest and the highest price the
 Service allows are the ones shown where you set your price. We may change them at any time,
@@ -511,7 +514,7 @@ and they may be different while the Service is being tried out. Calls already bo
 their price. A request keeps the price and the cancelling rule the customer was shown when
 they sent it: if you accept it, you accept that price, also if you have changed yours since.
 Changing these limits is not a change of our fees (section 6.7). A member price may not be higher than your regular price. Prices are in US dollars, except where section 21.8b applies.
-We may allow one host a higher top price, up to US $2,500.00 for each 15 minutes. That is our
+We may allow one host a higher top price, up to US $10,000.00 per hour. That is our
 choice alone, and we may take it back at any time: a price above the limit is then set down to
 the limit at once, we email you, and calls already booked keep their price.
 
@@ -1747,9 +1750,9 @@ taken for its collection.
 higher top price of section 6.1, the US $1,000 of section 7.2, the smallest charge of section
 8.1), an amount in your currency applies in its place. The higher top price and the amount of
 section 7.2 are the same number in Australian, Canadian, New Zealand and Singapore dollars,
-euros, pounds and Swiss francs (A$2,500.00 and A$1,000); 5 times that number in zloty and lei;
+euros, pounds and Swiss francs (A$10,000.00 per hour and A$1,000); 5 times that number in zloty and lei;
 and 10 times that number in Danish, Norwegian and Swedish kronor and in Hong Kong dollars. In
-Czech koruna they are 40,000 and 25,000 koruna. The
+Czech koruna they are 160,000 koruna per hour and 25,000 koruna. The
 smallest charge is the smallest amount Stripe charges a card in your currency: A$0.50, CA$0.50,
 NZ$0.50, S$0.50, 0.50 euros, 0.50 Swiss francs, 30 pence, HK$4.00, 2.00 zloty, 2.00 lei, 2.50
 Danish kroner, 3.00 Norwegian or Swedish kronor and 15 Czech koruna. These are

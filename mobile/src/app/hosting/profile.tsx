@@ -6,7 +6,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
-import { applyBody, asksPriceFor, changeBody, countryBody, countryNoteOf, feeLineOf, moveFeeLineOf, ownFeeLineOf, priceNotesOf, guidedAfter, isHosting, isStripePayoutPage, moneyStartOf, priceInMoney, priceKeptOf, priceLabelOf, priceSignOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
+import { applyBody, asksPriceFor, changeBody, countryBody, countryNoteOf, feeLineOf, moveFeeLineOf, ownFeeLineOf, priceBoxOf, priceNotesOf, guidedAfter, isHosting, isStripePayoutPage, moneyStartOf, priceInMoney, priceKeptOf, priceLabelOf, priceSignOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { PressLine } from "@/hosting/press-line";
@@ -217,7 +217,10 @@ export default function HostProfileScreen() {
   const change = (part: Partial<ProfileForm>) => (sending ? undefined : setForm((now) => (now ? { ...now, ...part } : now)));
   const labelOf = (choices: AppChoice[], value: string) => choices.find((one) => one.value === value)?.label ?? "";
   const countryNote = form ? countryNoteOf(page, form.country, form.priceCurrency) : null;
-  const feeLine = !form ? null : applying ? feeLineOf(page, form.country, form.priceCurrency, form.price) : ownFeeLineOf(page, form.price);
+  // Under the price field while she types (plans/194, part 2): the price per minute, "Taken as …", or one red line
+  // for a price that is too low or too high, which stands alone.
+  const priceBox = form ? priceBoxOf(page, form.priceCurrency, form.price) : null;
+  const feeLine = !form || priceBox?.red ? null : applying ? feeLineOf(page, form.country, form.priceCurrency, form.price) : ownFeeLineOf(page, form.price);
   const pressLine = applying ? pressSaid(rules, own.create, agreements) : null;
   const pressLineParts = applying ? pressParts(rules, own.create, agreements) : null;
 
@@ -448,7 +451,9 @@ export default function HostProfileScreen() {
       ) : null}
 
       {/* The money of her price is never asked (the founder, 28 December 2026): the label and the mark in the field name it (plans/182, part 4). */}
-      <Field label={priceLabelOf(page, form.priceCurrency)} start={priceSignOf(page, form.priceCurrency)} value={form.price} onChangeText={(price) => change({ price })} editable={!sending} keyboardType="decimal-pad" />
+      <Field label={priceLabelOf(page, form.priceCurrency)} start={priceSignOf(page, form.priceCurrency)} value={form.price} onChangeText={(price) => change({ price })} editable={!sending} keyboardType="decimal-pad" problem={priceBox?.red ?? undefined} />
+      {priceBox?.perMinute ? <Words>{priceBox.perMinute}</Words> : null}
+      {priceBox?.takenAs ? <Words soft>{priceBox.takenAs}</Words> : null}
       {/* Once a price stands in the field: what she gets of it, and the two cuts that explain it (the founder, 29 December 2026). */}
       {feeLine ? <Words soft>{feeLine}</Words> : null}
       {applying ? null : priceNotesOf(page).map((note) => <Words key={note}>{note}</Words>)}

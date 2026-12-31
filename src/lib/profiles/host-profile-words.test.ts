@@ -110,20 +110,24 @@ describe("the words of a host's profile, in English as before", () => {
 
   it("her price, with its lowest and its top", () => {
     expect(MIN_PRICE_PER_15_CENTS).toBe(100);
-    expect(lowestPriceSaid()).toBe("$1");
-    expect(english.priceLabel).toBe("Price per 15 minutes, in US dollars (at least $1)");
+    // She types her price per hour, and the label names no lowest price (plans/194, part 2; the founder, 30 December 2026).
+    expect(lowestPriceSaid()).toBe("$4");
+    expect(english.priceLabel).toBe("Price per hour, in US dollars");
     // The label by the money of her price (plans/182, part 4): US dollars to the letter as before.
-    expect(english.priceLabels.usd).toBe("Price per 15 minutes, in US dollars (at least $1)");
-    expect(english.priceLabels.aud).toBe("Price per 15 minutes, in Australian dollars (at least A$1)");
-    // Every other money of a host country by its name, with its own lowest price (plans/189).
-    expect(english.priceLabels.eur).toBe("Price per 15 minutes, in euros (at least €1)");
-    expect(english.priceLabels.gbp).toBe("Price per 15 minutes, in British pounds (at least £1)");
-    expect(english.priceLabels.sek).toBe("Price per 15 minutes, in Swedish kronor (at least SEK 10)");
-    expect(english.priceLabels.czk).toBe("Price per 15 minutes, in Czech koruna (at least CZK 25)");
+    expect(english.priceLabels.usd).toBe("Price per hour, in US dollars");
+    expect(english.priceLabels.aud).toBe("Price per hour, in Australian dollars");
+    // Every other money of a host country by its name (plans/189).
+    expect(english.priceLabels.eur).toBe("Price per hour, in euros");
+    expect(english.priceLabels.gbp).toBe("Price per hour, in British pounds");
+    expect(english.priceLabels.sek).toBe("Price per hour, in Swedish kronor");
+    expect(english.priceLabels.czk).toBe("Price per hour, in Czech koruna");
+    for (const label of Object.values(english.priceLabels)) expect(label).not.toMatch(/at least|\d/);
     expect(Object.keys(english.priceLabels)).toEqual([...PRICE_CURRENCIES]);
     expect(english.priceLabelIn("usd")).toBe(english.priceLabel);
-    expect(english.topPrice("$40.00")).toBe("Your price can be up to $40.00 per 15 minutes.");
-    expect(english.freeNoMore).toBe("You can no longer set a price of zero. Saving this form sets your price for new requests to at least $1 per 15 minutes. Requests and calls already made keep their price.");
+    expect(english.topPrice("$160.00")).toBe("Your price can be up to $160.00 per hour.");
+    // The four sentences under the field, each with its blank, for her device to fill in as she types (home/price-box.ts).
+    expect(english.priceBox).toEqual({ perMinute: "{amount} per minute", takenAs: "Taken as {amount} per hour.", atLeast: "Your price must be at least {amount} per hour.", upTo: "Your price can be up to {amount} per hour." });
+    expect(english.freeNoMore).toBe("You can no longer set a price of zero. Saving this form sets your price for new requests to at least $4 per hour. Requests and calls already made keep their price.");
   });
 
   it("what each step answers with", () => {
@@ -178,15 +182,15 @@ describe("the same in a made-up language that orders its words another way", () 
     address: "/@{handle} ist meine Adresse bei {app}",
     reason: "„{reason}“ ist der Grund",
     languagesChoose: "1 bis {most} Sprachen wählen, in denen ich ein Gespräch führen kann",
-    priceLabel: "Mindestens {lowest}: Preis für 15 Minuten, in US-Dollar",
-    topPrice: "Bis zu {amount} für 15 Minuten kann dein Preis betragen.",
+    priceLabel: "In US-Dollar: Preis pro Stunde",
+    topPrice: "Bis zu {amount} pro Stunde kann dein Preis betragen.",
     pending: "Noch nicht öffentlich.",
   } as unknown as typeof HOST_PROFILE_WORDS;
   const TERMS = {
     ...HOST_PROFILE_TERMS,
     cancelAnyTime: "Jederzeit vor dem Beginn (unsere Voreinstellung)",
     cancelUntil: "{hours, plural, one {Bis # Stunde} other {Bis # Stunden}} vor dem Beginn",
-    freeNoMore: "{lowest} für 15 Minuten ist ab jetzt der niedrigste Preis.",
+    freeNoMore: "{lowest} pro Stunde ist ab jetzt der niedrigste Preis.",
   } as unknown as typeof HOST_PROFILE_TERMS;
   const german = hostProfileLines(SAID, TERMS, "de");
 
@@ -208,9 +212,9 @@ describe("the same in a made-up language that orders its words another way", () 
     expect(german.reason("Zu laut.")).toBe("„Zu laut.“ ist der Grund");
     expect(german.languagesChoose).toBe("1 bis 5 Sprachen wählen, in denen ich ein Gespräch führen kann");
     // Money is written alike in every language.
-    expect(german.priceLabel).toBe("Mindestens $1: Preis für 15 Minuten, in US-Dollar");
-    expect(german.topPrice("$40.00")).toBe("Bis zu $40.00 für 15 Minuten kann dein Preis betragen.");
-    expect(german.freeNoMore).toBe("$1 für 15 Minuten ist ab jetzt der niedrigste Preis.");
+    expect(german.priceLabel).toBe("In US-Dollar: Preis pro Stunde");
+    expect(german.topPrice("$160.00")).toBe("Bis zu $160.00 pro Stunde kann dein Preis betragen.");
+    expect(german.freeNoMore).toBe("$4 pro Stunde ist ab jetzt der niedrigste Preis.");
     expect(FREE_CANCEL_CHOICES_MINUTES.map((minutes) => german.cancelChoice(minutes))).toEqual(["Jederzeit vor dem Beginn (unsere Voreinstellung)", "Bis 1 Stunde vor dem Beginn", "Bis 12 Stunden vor dem Beginn", "Bis 24 Stunden vor dem Beginn"]);
     expect(german.stands({ status: "pending", hidden: false })).toBe("Noch nicht öffentlich.");
     // A sentence nobody translated is the English one.
@@ -227,11 +231,11 @@ describe("what a host's profile is refused with (the area \"host-profile-refusal
 
   it("her price: a refusal that knows its sentence and its amount", () => {
     const low = hostPriceProblem(99);
-    expect(low?.message).toBe("Your price must be at least $1.00 per 15 minutes.");
+    expect(low?.message).toBe("Your price must be at least $4.00 per hour.");
     expect(low?.sentence).toBe(HOST_PROFILE_REFUSALS.priceAtLeast);
-    expect(low?.values).toEqual({ amount: "$1.00" });
+    expect(low?.values).toEqual({ amount: "$4.00" });
     const high = hostPriceProblem(200_001, 200_000);
-    expect(high?.message).toBe("Your price can be up to $2,000.00 per 15 minutes.");
+    expect(high?.message).toBe("Your price can be up to $8,000.00 per hour.");
     expect(high?.sentence).toBe(HOST_PROFILE_REFUSALS.priceUpTo);
     expect(hostPriceProblem(12.5)?.message).toBe("The price must be a whole number of cents.");
     expect(new Refusal(HOST_PROFILE_REFUSALS.priceUnderMembers, { amount: "$5.00" }).message).toBe(
@@ -273,7 +277,7 @@ describe("what a host's profile is refused with (the area \"host-profile-refusal
   it("a made-up language that orders its words another way gets the same values", () => {
     const GERMAN = { priceAtLeast: "Mindestens {amount} für 15 Minuten muss dein Preis betragen.", handleLength: "{max, plural, one {Höchstens # Zeichen} other {Höchstens # Zeichen}} und mindestens {min} hat ein Handle.", languagesTooMany: "{most, plural, one {Höchstens # Sprache} other {Höchstens # Sprachen}} wählen." };
     const low = hostPriceProblem(1)!;
-    expect(say(GERMAN.priceAtLeast, low.values as { amount: string }, "de")).toBe("Mindestens $1.00 für 15 Minuten muss dein Preis betragen.");
+    expect(say(GERMAN.priceAtLeast, low.values as { amount: string }, "de")).toBe("Mindestens $4.00 für 15 Minuten muss dein Preis betragen.");
     const short = handleProblem("ab")!;
     expect(say(GERMAN.handleLength, short.values as { min: number; max: number }, "de")).toBe("Höchstens 30 Zeichen und mindestens 3 hat ein Handle.");
     const many = chosenLanguages(["en", "es", "fr", "de", "it", "pt"]);

@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, feeLineOf, moveFeeLineOf, ownFeeLineOf, priceNotesOf, countryStartOf, guidedAfter, guidedEnd, priceInMoney, priceKeptOf, moneyStartOf, priceLabelOf, priceSignOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
+import { applyBody, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, feeLineOf, moveFeeLineOf, ownFeeLineOf, priceBoxOf, priceNotesOf, countryStartOf, guidedAfter, guidedEnd, priceInMoney, priceKeptOf, moneyStartOf, priceLabelOf, priceSignOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -288,7 +288,7 @@ describe("the form", () => {
   });
   it("a change of country may ask for her price in US dollars, for the countries the server names (plans/182, part 11)", () => {
     const change = { open: "I have moved to another country", hint: "…", choose: "Choose my country", button: "Start the move", sure: "Start your move?", countries: [{ value: "GB", label: "United Kingdom" }, { value: "NZ", label: "New Zealand" }] };
-    const price = { countries: ["GB", "NZ"], label: "Price per 15 minutes, in US dollars (at least $1)" };
+    const price = { countries: ["GB", "NZ"], label: "Price per hour, in US dollars" };
     const asking = hosting({ profile: { ...profile, countryChange: { ...change, price } } });
     expect(isHosting(asking)).toBe(true);
     expect(isHosting(hosting({ profile: { ...profile, countryChange: { ...change, price: { countries: "GB", label: "Price" } } as never } }))).toBe(false);
@@ -375,6 +375,23 @@ describe("the form", () => {
     expect(priceNotesOf(priced({}))).toEqual(["Of €20.00 you get €19.05: €0.40 and €0.55.", "Another note."]);
     expect(isHosting(priced({ line: null }))).toBe(true);
     expect(isHosting(priced({ line: { ...own, currency: 7 } }))).toBe(false);
+    // Under the field while she types her price per hour (plans/194, part 2): the price per minute, "Taken as" for a
+    // price that cannot be divided by four, or one red line for a price that is too low or too high.
+    const box = { perMinute: "{amount} per minute", takenAs: "Taken as {amount} per hour.", atLeast: "Your price must be at least {amount} per hour.", upTo: "Your price can be up to {amount} per hour." };
+    const boxed = priced({ box, limits: { eur: { min: 4, max: 4000 } } });
+    expect(isHosting(boxed)).toBe(true);
+    expect(priceBoxOf(boxed, "eur", "100")).toEqual({ red: null, perMinute: "€1.67 per minute", takenAs: null });
+    expect(priceBoxOf(boxed, "eur", "99.99")).toEqual({ red: null, perMinute: "€1.67 per minute", takenAs: "Taken as €100.00 per hour." });
+    expect(priceBoxOf(boxed, "eur", "3")).toEqual({ red: "Your price must be at least €4.00 per hour.", perMinute: null, takenAs: null });
+    expect(priceBoxOf(boxed, "eur", "4001").red).toBe("Your price can be up to €4,000.00 per hour.");
+    expect(priceBoxOf(boxed, "eur", "")).toEqual({ red: null, perMinute: null, takenAs: null });
+    // A money the server sent no limits for: no red line. A server from before: nothing under the field.
+    expect(priceBoxOf(boxed, "sek", "3").red).toBeNull();
+    expect(priceBoxOf(priced({}), "eur", "100")).toEqual({ red: null, perMinute: null, takenAs: null });
+    expect(isHosting(priced({ box: { ...box, upTo: 7 } }))).toBe(false);
+    expect(isHosting(priced({ limits: { eur: { min: "4", max: 4000 } } }))).toBe(false);
+    // The fee line is for a 1-hour call at the price as it is taken: €99.99 per hour is taken as €100.00.
+    expect(ownFeeLineOf(priced({ line: own }), "99.99")).toBe(ownFeeLineOf(priced({ line: own }), "100"));
     // What is sent: the money the field showed, with the price.
     expect(applyBody({ ...typed, country: "AU", priceCurrency: "aud" }, []).priceCurrency).toBe("aud");
     expect("priceCurrency" in applyBody(typed, [])).toBe(false);

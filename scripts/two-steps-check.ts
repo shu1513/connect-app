@@ -209,7 +209,7 @@ async function main() {
       new RegExp(`<span id="${asked.replace(/[^\w:-]/g, "\\$&")}"[^>]*>How do you offer paid calls\\?</span>`).test(firstScreen.text) && /data-seller-question[^>]*>[\s\S]*?<button[^>]*type="button"[^>]*aria-label="About this question"/.test(firstScreen.text) && !/<legend[^>]*data-seller-question/.test(firstScreen.text),
       asked,
     );
-    const typed = { displayName: "Maya Check", handle, about: "", languages: "en", price: "20", country: "US", sellerKind: "private" };
+    const typed = { displayName: "Maya Check", handle, about: "", languages: "en", price: "80", country: "US", sellerKind: "private" };
     const profileOf = async () => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, maya.id)))[0];
     // No box is ticked for the Host Agreement (plans/181, part 2): one line right above "Continue" names the button
     // and the agreement, whose name is a link to the version in effect. Pressing the button is her yes.

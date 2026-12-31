@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 import { CountryField } from "@/app/host/country-field";
 import { PriceField } from "@/components/price-field";
 import type { FeeLine } from "@/lib/home/fee-line";
+import type { PriceBoxLines } from "@/lib/home/price-box";
 import { warm } from "@/components/warm-ui";
 import { addressStand, checkFirstPart, createFromStart, saveFromStart } from "./actions";
 
@@ -126,7 +127,7 @@ export function ProfileScreens(props: {
    * The money of her price (plans/182, part 4): the money by the country she picks (a country that is not in it
    * is US dollars), the label and the limits by money, and the line under her price for a price in her own money.
    */
-  money: { byCountry: Record<string, string>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }>; feeLines: Record<string, FeeLine> };
+  money: { byCountry: Record<string, string>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }>; feeLines: Record<string, FeeLine>; box: PriceBoxLines };
   languageList: readonly { code: string; name: string }[];
   countries: readonly { code: string; name: string }[];
   /** Under her country, for a price in US dollars abroad: the currency she is paid in. */
@@ -399,7 +400,7 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
           </label>
         )}
         {/* Under the field, once a price stands in it: what she gets of it, and the two cuts that explain it. */}
-        <PriceField labels={money.labels} currency={currency} price={priceShown} limits={money.limits} feeLine={Object.hasOwn(linesNow, country) ? linesNow[country] : null} />
+        <PriceField labels={money.labels} currency={currency} price={priceShown} limits={money.limits} feeLine={Object.hasOwn(linesNow, country) ? linesNow[country] : null} box={money.box} />
         {/* The question alone names the two choices: the "i" and its little box stand beside it, not inside a
             legend, so a screen reader never reads them as part of the question (Astra's check). (Positioned: the
             box hangs under the question, and greys out nothing.) */}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PriceField } from "@/components/price-field";
 import { feeLineTyped, type FeeLine } from "@/lib/home/fee-line";
+import type { PriceBoxLines } from "@/lib/home/price-box";
 import { CountryField } from "./country-field";
 
 /**
@@ -36,7 +37,7 @@ export function CountryChangeFields({
   /** Her price as it stands, in the money it is in: the line is worked out for it where no new price is asked. */
   priceNow: string;
   /** The countries that ask for a new price, the money each of them brings (plans/189), the field's label by money and its limits. */
-  price: { countries: readonly string[]; currency: string; byCountry: Record<string, string>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }> };
+  price: { countries: readonly string[]; currency: string; byCountry: Record<string, string>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }>; box: PriceBoxLines };
   className: string;
 }) {
   const [picked, setPicked] = useState("");
@@ -50,7 +51,7 @@ export function CountryChangeFields({
       </label>
       {/* A new price is asked: the line follows what she types. None is asked: the line is for the price she has. */}
       {price.countries.includes(picked) ? (
-        <PriceField labels={price.labels} currency={price.byCountry[picked] ?? price.currency} price="" limits={price.limits} className={className} sendsMoney={false} feeLine={line} />
+        <PriceField labels={price.labels} currency={price.byCountry[picked] ?? price.currency} price="" limits={price.limits} className={className} sendsMoney={false} feeLine={line} box={price.box} />
       ) : line && feeLineTyped(line, priceNow) ? (
         <span className="block opacity-70" aria-live="polite" data-fee-line={line.currency}>
           {feeLineTyped(line, priceNow)}

@@ -22,5 +22,5 @@ export const HOST_PROFILE_TERMS = {
   /** Every other choice, each a whole number of hours: "Until 12 hours before the start". */
   cancelUntil: "Until {hours, plural, one {# hour} other {# hours}} before the start",
   /** `{lowest}`: the lowest price as the form says it, "$1". */
-  freeNoMore: "You can no longer set a price of zero. Saving this form sets your price for new requests to at least {lowest} per 15 minutes. Requests and calls already made keep their price.",
+  freeNoMore: "You can no longer set a price of zero. Saving this form sets your price for new requests to at least {lowest} per hour. Requests and calls already made keep their price.",
 } as const;

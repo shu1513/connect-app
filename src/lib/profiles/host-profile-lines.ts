@@ -12,29 +12,31 @@
 import { APP_NAME } from "@/lib/home/app-name";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { HOST_PROFILE_WORDS } from "@/lib/home/host-profile-words";
+import { hourOf } from "@/lib/home/hourly-price";
 import type { Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
-import { moneyNameIn, moneyText } from "@/lib/home/money";
-import { MIN_PRICE_PER_15_CENTS, PRICE_CURRENCIES, priceLimitsOf, type PriceCurrency } from "@/lib/payments/pricing";
+import { moneyNameIn } from "@/lib/home/money";
+import type { PriceBoxLines } from "@/lib/home/price-box";
+import { MIN_PRICE_PER_15_CENTS, PRICE_CURRENCIES, type PriceCurrency } from "@/lib/payments/pricing";
 import { countryNameIn } from "./countries";
 import type { HOST_PROFILE_TERMS } from "./host-profile-terms";
 import { MAX_LANGUAGES } from "./languages";
 
-/** The lowest price as the form says it: "$1", or "$1.50" when it is not a whole number of dollars. Money is written alike in every language. */
-export const lowestPriceSaid = (): string => `$${MIN_PRICE_PER_15_CENTS % 100 === 0 ? MIN_PRICE_PER_15_CENTS / 100 : (MIN_PRICE_PER_15_CENTS / 100).toFixed(2)}`;
-
-/** The same in the money of a price (plans/182): "A$1". */
-export const lowestPriceIn = (currency: PriceCurrency): string => (currency === "usd" ? lowestPriceSaid() : moneyText(priceLimitsOf(currency).minPricePer15Cents, currency).replace(/\.00$/, ""));
+/** The lowest price per hour as a sentence says it: "$4", or "$4.50" when it is not a whole number of dollars (she types her price per hour: plans/194, part 2). Money is written alike in every language. */
+export const lowestPriceSaid = (): string => `$${hourOf(MIN_PRICE_PER_15_CENTS) % 100 === 0 ? hourOf(MIN_PRICE_PER_15_CENTS) / 100 : (hourOf(MIN_PRICE_PER_15_CENTS) / 100).toFixed(2)}`;
 
 export function hostProfileLines(said: typeof HOST_PROFILE_WORDS, terms: typeof HOST_PROFILE_TERMS, language: Language) {
   const lowest = lowestPriceSaid();
   /** The price field's label in the money of the price. */
   // (US and Australian dollars keep the sentences they had; every other money is named inside one sentence, in that
   // sentence's language: English while it still waits for its translation.)
+  // (The label names no lowest price since plans/194, part 2: a price that is too low gets a red line under the field.)
   const priceLabelIn = (currency: PriceCurrency): string =>
     currency === "usd" || currency === "aud"
-      ? say(currency === "aud" ? said.priceLabelAud : said.priceLabel, { lowest: lowestPriceIn(currency) }, language)
-      : say(said.priceLabelOwn, { money: moneyNameIn(currency, sentenceLanguage(said.priceLabelOwn, HOST_PROFILE_WORDS.priceLabelOwn, language)), lowest: lowestPriceIn(currency) }, language);
+      ? currency === "aud"
+        ? said.priceLabelAud
+        : said.priceLabel
+      : say(said.priceLabelOwn, { money: moneyNameIn(currency, sentenceLanguage(said.priceLabelOwn, HOST_PROFILE_WORDS.priceLabelOwn, language)) }, language);
   return {
     language,
     /** The sentences with nothing to put in, as they are. */
@@ -73,8 +75,10 @@ export function hostProfileLines(said: typeof HOST_PROFILE_WORDS, terms: typeof 
     about: (max: number): string => say(said.about, { max }, language),
     /** The line the website's list of languages folds behind. */
     languagesChoose: say(said.languagesChoose, { most: MAX_LANGUAGES }, language),
-    priceLabel: say(said.priceLabel, { lowest }, language),
+    priceLabel: said.priceLabel,
     priceLabelIn,
+    /** The four sentences under the price field, each with the blank {amount} that her device fills in as she types (home/price-box.ts). */
+    priceBox: { perMinute: said.pricePerMinute, takenAs: said.priceTakenAs, atLeast: said.priceAtLeast, upTo: said.topPrice } satisfies PriceBoxLines,
     /** The label for every money a price can be in, for a field that lets her choose. */
     priceLabels: Object.fromEntries(PRICE_CURRENCIES.map((one) => [one, priceLabelIn(one)])) as Record<PriceCurrency, string>,
     /** `amount`: her own top price, as money. */

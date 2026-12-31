@@ -184,17 +184,17 @@ describe("what a host is told ahead of time about a collection (the founder, 27 
     expect(Object.keys(lines).sort()).toEqual([...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].map((country) => country.code).filter((code) => code !== "US" && code !== "JP" && code !== "HU").sort());
     // Marie in Belgium types 20: the fixed amount written out and "per call", no cents sign, and no kind of card
     // named (the founder, 29 December 2026: "what does the European Economic Area even meant?").
-    expect(at("BE", 2000)).toBe("If a 15-minute call costs €20.00, you get €19.05: Creator Blvd's fee for hosting is 2% (€0.40) and Stripe's payment processing fee is 1.5% plus €0.25 per call (€0.55). A card from another country can cost up to 1.65% more.");
+    expect(at("BE", 2000)).toBe("If a 1-hour call costs €20.00, you get €19.05: Creator Blvd's fee for hosting is 2% (€0.40) and Stripe's payment processing fee is 1.5% plus €0.25 per call (€0.55). A card from another country can cost up to 1.65% more.");
     // She types 35 instead: every amount follows.
-    expect(at("BE", 3500)).toBe("If a 15-minute call costs €35.00, you get €33.52: Creator Blvd's fee for hosting is 2% (€0.70) and Stripe's payment processing fee is 1.5% plus €0.25 per call (€0.78). A card from another country can cost up to 1.65% more.");
+    expect(at("BE", 3500)).toBe("If a 1-hour call costs €35.00, you get €33.52: Creator Blvd's fee for hosting is 2% (€0.70) and Stripe's payment processing fee is 1.5% plus €0.25 per call (€0.78). A card from another country can cost up to 1.65% more.");
     // Stockholm, 200 kronor. London, pounds. Hungary has no line: it is still paid Connect's way and in US dollars
     // (the plan, "What is not built").
-    expect(at("SE", 20000)).toBe("If a 15-minute call costs SEK 200.00, you get SEK 191.20: Creator Blvd's fee for hosting is 2% (SEK 4.00) and Stripe's payment processing fee is 1.5% plus SEK 1.80 per call (SEK 4.80). A card from another country can cost up to 1.65% more.");
+    expect(at("SE", 20000)).toBe("If a 1-hour call costs SEK 200.00, you get SEK 191.20: Creator Blvd's fee for hosting is 2% (SEK 4.00) and Stripe's payment processing fee is 1.5% plus SEK 1.80 per call (SEK 4.80). A card from another country can cost up to 1.65% more.");
     expect(lines.HU).toBeUndefined();
-    expect(at("GB", 2000)).toBe("If a 15-minute call costs £20.00, you get £19.10: Creator Blvd's fee for hosting is 2% (£0.40) and Stripe's payment processing fee is 1.5% plus £0.20 per call (£0.50). A card from another country can cost up to 1.65% more.");
-    expect(at("CH", 2000)).toMatch(/^If a 15-minute call costs CHF 20\.00, you get CHF \d+\.\d\d: .* plus CHF 0\.\d\d per call \(CHF \d\.\d\d\)\. A card from another country can cost up to \d+(\.\d+)?% more\.$/);
+    expect(at("GB", 2000)).toBe("If a 1-hour call costs £20.00, you get £19.10: Creator Blvd's fee for hosting is 2% (£0.40) and Stripe's payment processing fee is 1.5% plus £0.20 per call (£0.50). A card from another country can cost up to 1.65% more.");
+    expect(at("CH", 2000)).toMatch(/^If a 1-hour call costs CHF 20\.00, you get CHF \d+\.\d\d: .* plus CHF 0\.\d\d per call \(CHF \d\.\d\d\)\. A card from another country can cost up to \d+(\.\d+)?% more\.$/);
     // Tom in Australia, in Australian dollars: the fixed amount is counted in cents there, as in US dollars.
-    expect(at("AU", 2000)).toBe("If a 15-minute call costs A$20.00, you get A$18.97: Creator Blvd's fee for hosting is 2% (A$0.40) and Stripe's payment processing fee is 1.65% plus 30 cents per call (A$0.63). A card from another country can cost up to 1.85% more.");
+    expect(at("AU", 2000)).toBe("If a 1-hour call costs A$20.00, you get A$18.97: Creator Blvd's fee for hosting is 2% (A$0.40) and Stripe's payment processing fee is 1.65% plus 30 cents per call (A$0.63). A card from another country can cost up to 1.85% more.");
     // Nothing is exchanged, so nothing says so; and no line names a kind of card or runs to a paragraph.
     for (const [code, line] of Object.entries(lines)) {
       expect(line.text, code).not.toMatch(/convert|turning dollars|US dollars|European Economic Area|United Kingdom/i);

@@ -7,6 +7,7 @@
  * can never disagree.
  */
 import { db } from "@/db";
+import { hourOf } from "@/lib/home/hourly-price";
 import { Refusal } from "@/lib/home/refusal";
 import { canBePaidIn, ownCurrencyOf } from "@/lib/payments/pay-way";
 import { asPriceCurrency, hostPriceProblem, priceLimitsOf, topPriceOf, type PriceCurrency } from "@/lib/payments/pricing";
@@ -31,21 +32,24 @@ export async function newHostCurrencies(countries: readonly { code: string }[], 
 /** What the price field of a form is drawn from (src/components/price-field.tsx; the phone apps get the same). */
 export type PriceFieldView = {
   currency: PriceCurrency;
-  /** The lowest and the highest price by money, in whole units of it. */
+  /** The lowest and the highest price per hour by money, in whole units of it (she types her price per hour: plans/194, part 2). */
   limits: Record<string, { min: number; max: number }>;
 };
+
+/** Everyone's lowest and highest price per hour in one money, in whole units of it. */
+const hourlyLimitsOf = (currency: PriceCurrency): { min: number; max: number } => ({ min: hourOf(priceLimitsOf(currency).minPricePer15Cents) / 100, max: hourOf(priceLimitsOf(currency).maxPricePer15Cents) / 100 });
 
 /** The price field of a host there is: the money her price is in, and its limits, with her own top price from the founder. */
 export function priceFieldOf(profile: { priceCurrency: string; topPricePer15Cents: number | null }): PriceFieldView {
   const currency = asPriceCurrency(profile.priceCurrency);
-  return { currency, limits: { [currency]: { min: priceLimitsOf(currency).minPricePer15Cents / 100, max: topPriceOf(profile, currency) / 100 } } };
+  return { currency, limits: { [currency]: { min: hourOf(priceLimitsOf(currency).minPricePer15Cents) / 100, max: hourOf(topPriceOf(profile, currency)) / 100 } } };
 }
 
 /** The price field of someone who applies: the money by the country she picks, and the limits of every money on it. US dollars where her country has no money of its own. */
 export async function newPriceField(countries: readonly { code: string }[], reader: Reader = db): Promise<{ byCountry: Record<string, PriceCurrency>; limits: Record<string, { min: number; max: number }> }> {
   const byCountry = await newHostCurrencies(countries, reader);
   const moneys = [...new Set<PriceCurrency>(["usd", ...Object.values(byCountry)])];
-  return { byCountry, limits: Object.fromEntries(moneys.map((one) => [one, { min: priceLimitsOf(one).minPricePer15Cents / 100, max: priceLimitsOf(one).maxPricePer15Cents / 100 }])) };
+  return { byCountry, limits: Object.fromEntries(moneys.map((one) => [one, hourlyLimitsOf(one)])) };
 }
 
 /**
@@ -111,7 +115,7 @@ export function movePriceField(
     countries: changing,
     currency: "usd",
     byCountry,
-    limits: Object.fromEntries(moneys.map((one) => [one, { min: priceLimitsOf(one).minPricePer15Cents / 100, max: priceLimitsOf(one).maxPricePer15Cents / 100 }])),
+    limits: Object.fromEntries(moneys.map((one) => [one, hourlyLimitsOf(one)])),
   };
 }
 

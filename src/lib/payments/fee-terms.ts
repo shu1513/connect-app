@@ -95,9 +95,9 @@ export const FEE_TERMS = {
    * however long. `otherCards`: one short sentence more where some cards cost more, with the most any of them adds.
    */
   country: {
-    lineCents: "If a 15-minute call costs {price}, you get {share}: {app}'s fee for hosting is {hosting}% ({hostingFee}) and Stripe's payment processing fee is {stripe}% plus {cents, plural, one {# cent} other {# cents}} per call ({stripeFee}).",
-    lineAmount: "If a 15-minute call costs {price}, you get {share}: {app}'s fee for hosting is {hosting}% ({hostingFee}) and Stripe's payment processing fee is {stripe}% plus {amount} per call ({stripeFee}).",
-    linePlain: "If a 15-minute call costs {price}, you get {share}: {app}'s fee for hosting is {hosting}% ({hostingFee}) and Stripe's payment processing fee is {stripe}% ({stripeFee}).",
+    lineCents: "If a 1-hour call costs {price}, you get {share}: {app}'s fee for hosting is {hosting}% ({hostingFee}) and Stripe's payment processing fee is {stripe}% plus {cents, plural, one {# cent} other {# cents}} per call ({stripeFee}).",
+    lineAmount: "If a 1-hour call costs {price}, you get {share}: {app}'s fee for hosting is {hosting}% ({hostingFee}) and Stripe's payment processing fee is {stripe}% plus {amount} per call ({stripeFee}).",
+    linePlain: "If a 1-hour call costs {price}, you get {share}: {app}'s fee for hosting is {hosting}% ({hostingFee}) and Stripe's payment processing fee is {stripe}% ({stripeFee}).",
     otherCards: "A card from another country can cost up to {more}% more.",
   },
 

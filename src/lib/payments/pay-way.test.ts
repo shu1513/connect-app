@@ -80,17 +80,17 @@ describe("which way a host is paid", () => {
     expect(Object.keys(notes).sort()).toEqual([...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES].map((country) => country.code).sort());
     // Aiko in Japan: 5.6% for Stripe and 2% for Connect, with every card, and no fixed piece. Of $20.00 she gets $18.48.
     // ONE line says so, with both cuts and their amounts (the founder, 29 December 2026); every card costs the same there, so nothing more.
-    expect(feeLineAt(notes.JP, 2000)).toBe("If a 15-minute call costs $20.00, you get $18.48: Creator Blvd's fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 5.6% ($1.12).");
+    expect(feeLineAt(notes.JP, 2000)).toBe("If a 1-hour call costs $20.00, you get $18.48: Creator Blvd's fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 5.6% ($1.12).");
     // Tom in Australia: what he gets with an Australian card, and the most any other card adds.
-    expect(feeLineAt(notes.AU, 2000)).toBe("If a 15-minute call costs $20.00, you get $18.67: Creator Blvd's fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 3.65% plus 20 cents per call ($0.93). A card from another country can cost up to 1.85% more.");
-    for (const { code } of SIX_HOST_COUNTRIES) expect(feeLineAt(notes[code], 2000)).toMatch(/^If a 15-minute call costs \$20\.00, you get \$/);
+    expect(feeLineAt(notes.AU, 2000)).toBe("If a 1-hour call costs $20.00, you get $18.67: Creator Blvd's fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 3.65% plus 20 cents per call ($0.93). A card from another country can cost up to 1.85% more.");
+    for (const { code } of SIX_HOST_COUNTRIES) expect(feeLineAt(notes[code], 2000)).toMatch(/^If a 1-hour call costs \$20\.00, you get \$/);
     // Maya in the United States reads the same line, with nothing to press (the founder, 30 December 2026). Of $25.00 she gets
     // $23.47, to the cent what a payment of hers is split into.
-    expect(feeLineAt(notes.US, 2500)).toBe(`If a 15-minute call costs $25.00, you get $23.47: ${APP_NAME}'s fee for hosting is 2% ($0.50) and Stripe's payment processing fee is 2.9% plus 30 cents per call ($1.03). A card from another country can cost up to 1.5% more.`);
+    expect(feeLineAt(notes.US, 2500)).toBe(`If a 1-hour call costs $25.00, you get $23.47: ${APP_NAME}'s fee for hosting is 2% ($0.50) and Stripe's payment processing fee is 2.9% plus 30 cents per call ($1.03). A card from another country can cost up to 1.5% more.`);
     expect(splitCharge(2500, DEFAULT_FEE_TERMS, false).hostShareCents).toBe(2347);
     // Ilona in Hungary is paid Connect's way: the cheap card is one from the United States, and a card from her own
     // country costs more too. So her last sentence names home, and never says "another country".
-    expect(feeLineAt(notes.HU, 2500)).toBe(`If a 15-minute call costs $25.00, you get $23.47: ${APP_NAME}'s fee for hosting is 2% ($0.50) and Stripe's payment processing fee is 2.9% plus 30 cents per call ($1.03). A card from outside the United States costs another 1.5%.`);
+    expect(feeLineAt(notes.HU, 2500)).toBe(`If a 1-hour call costs $25.00, you get $23.47: ${APP_NAME}'s fee for hosting is 2% ($0.50) and Stripe's payment processing fee is 2.9% plus 30 cents per call ($1.03). A card from outside the United States costs another 1.5%.`);
   });
 
   it("a payment for a host in the United States is written exactly as it always was", () => {

@@ -8,6 +8,7 @@
  */
 import { isHostingIntro } from "./intro-rules";
 import { feeLineTyped } from "../../../src/lib/home/fee-line";
+import { priceBoxRead, type PriceBoxRead } from "../../../src/lib/home/price-box";
 import type { AppAgreement, AppChoice, AppHosting, AppHostingPayouts, AppHostingPhoto, AppPart } from "../../../src/lib/app-door/types";
 import { isAcceptSetup, isIdNeeded } from "./book-rules";
 import { isCallsPauseOrNone, isHoldOrNone } from "./home-rules";
@@ -150,6 +151,9 @@ export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(form.name) || !isLimit(form.name.max) || !isText(form.name.hint) || !isText(form.name.start) || !isThing(form.handle) || !isLimit(form.handle.max) || !isText(form.handle.hint) || !isThing(form.about) || !isLimit(form.about.max)) return false;
   if (!isThing(form.price) || !isText(form.price.label) || !isText(form.price.start) || !isTexts(form.price.notes)) return false;
   if (form.price.line !== undefined && form.price.line !== null && !isFeeLinesOrAbsent({ own: form.price.line })) return false;
+  // What stands under the field while she types (plans/194, part 2): the four sentences, and the limits by money. A server from before sends neither.
+  if (form.price.box !== undefined && !(isThing(form.price.box) && isText(form.price.box.perMinute) && isText(form.price.box.takenAs) && isText(form.price.box.atLeast) && isText(form.price.box.upTo))) return false;
+  if (form.price.limits !== undefined && !(isThing(form.price.limits) && Object.values(form.price.limits).every((one) => isThing(one) && typeof one.min === "number" && typeof one.max === "number"))) return false;
   // The money of her price (plans/182, part 4): a server from before it sends none.
   const money = form.price.money;
   if (money !== undefined && !(isThing(money) && isText(money.currency) && isChoices(money.choices) && isThing(money.byCountry) && Object.values(money.byCountry).every(isChoices) && isThing(money.labels) && Object.values(money.labels).every(isText) && isThing(money.countryFees) && Object.values(money.countryFees).every(isText) && isFeeLinesOrAbsent(money.feeLines) && (money.signs === undefined || (isThing(money.signs) && Object.values(money.signs).every(isText))) && (money.own === undefined || (isThing(money.own) && Object.values(money.own).every(isText))))) return false;
@@ -243,6 +247,16 @@ export function feeLineOf(hosting: AppHosting, country: string, priceCurrency: s
  * The same for a host who already has a price: her own line, for what stands in the field now. And her notes
  * without the one that says the same for her saved price (a server sends both, for an app from before).
  */
+/**
+ * What stands under the price field for what she typed, her price per hour (plans/194, part 2): "$1.67 per minute",
+ * "Taken as $100.00 per hour." for a price that cannot be divided by four, or one red line for a price that is too
+ * low or too high, in place of everything else under the field. Nothing with a server from before it.
+ */
+export function priceBoxOf(hosting: AppHosting, priceCurrency: string | null, typed: string): PriceBoxRead {
+  const { box, limits, money } = hosting.form.price;
+  const currency = priceCurrency ?? money?.currency ?? "usd";
+  return priceBoxRead(box, typed, currency, limits && Object.hasOwn(limits, currency) ? limits[currency] : undefined);
+}
 export function ownFeeLineOf(hosting: AppHosting, typed: string): string | null {
   return feeLineTyped(hosting.form.price.line, typed);
 }

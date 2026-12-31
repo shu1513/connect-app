@@ -1,6 +1,6 @@
 # Plan 194: a card says the price of a real call, and a host types her price per hour
 
-**Built so far: part 1 (a host's card) and part 3 ("Call lengths I offer").** The founder said "build it" on 30 December 2026: piece by piece, in the
+**Built so far: part 1 (a host's card), part 3 ("Call lengths I offer") and part 2 (the host types her price per hour).** The founder said "build it" on 30 December 2026: piece by piece, in the
 build flow, the whole plan. It was written that day, after he looked at pictures of the real screens with the new
 wordings laid over them.
 
@@ -308,7 +308,17 @@ that pins a changed sentence is changed and run in the same pull request.
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 2, 4, 5 and 6**, until each one's pull request is merged. Parts 1 and 3 are built.
+- **Parts 4, 5 and 6**, until each one's pull request is merged. Parts 1, 3 and 2 are built.
+- **Part 2, an installed phone app** shows the new label and the fee sentence for an hour at once (both are the
+  server's), and what she types is read per hour. It does not draw "$1.67 per minute", "Taken as …" or the red
+  line until it is updated, and its fee sentence is worked out for the price as typed, not as taken ($99.99, not
+  $100.00).
+- **Part 2, one sentence of an installed app** still speaks of 15 minutes: "For example, of a 15-minute call at
+  $20.00 you get …", which the server sends for someone who applies and which no screen draws today.
+- **Part 2, the sentence "Your regular price cannot be lower than your member price ($5.00 per 15 minutes)"**
+  changes with the member price box, in part 4.
+- **Part 2, a typed price is not kept as typed.** $99.99 per hour is stored as $25.00 for 15 minutes, and the box
+  shows $100.00 the next time. The line "Taken as $100.00 per hour." says so before she saves.
 - **Part 3, an installed phone app** goes on drawing the two small headings "Minutes" and "Price" over the rows
   until it is updated: the server sends it the word "minutes" as something new, which only a new build reads. Its
   heading changes to "Call lengths I offer" at once.

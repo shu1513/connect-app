@@ -72,11 +72,11 @@ describe("the fee in words, one whole sentence a line", () => {
   it("what a host paid in her own name reads under her price: ONE line for the price she typed, both cuts with their amounts, no kind of card named", () => {
     // (The founder, 29 December 2026: "If a call costs 20 … Creator blvd's fee for hosting is 2% {add actual money amount here} …", and 'should it be "plus €0.25 per call"?')
     const lines = signUpFeeLinesSaid(FEE_TERMS);
-    expect(lines.JP).toEqual({ text: `If a 15-minute call costs {price}, you get {share}: ${APP_NAME}'s fee for hosting is 2% ({hostingFee}) and Stripe's payment processing fee is 5.6% ({stripeFee}).`, percentBps: 760, fixedCents: 0, hostingBps: 200, currency: "usd" });
-    expect(feeLineAt(lines.JP, 2000)).toBe(`If a 15-minute call costs $20.00, you get $18.48: ${APP_NAME}'s fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 5.6% ($1.12).`);
-    expect(feeLineAt(lines.AU, 2000)).toBe(`If a 15-minute call costs $20.00, you get $18.67: ${APP_NAME}'s fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 3.65% plus 20 cents per call ($0.93). A card from another country can cost up to 1.85% more.`);
+    expect(lines.JP).toEqual({ text: `If a 1-hour call costs {price}, you get {share}: ${APP_NAME}'s fee for hosting is 2% ({hostingFee}) and Stripe's payment processing fee is 5.6% ({stripeFee}).`, percentBps: 760, fixedCents: 0, hostingBps: 200, currency: "usd" });
+    expect(feeLineAt(lines.JP, 2000)).toBe(`If a 1-hour call costs $20.00, you get $18.48: ${APP_NAME}'s fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 5.6% ($1.12).`);
+    expect(feeLineAt(lines.AU, 2000)).toBe(`If a 1-hour call costs $20.00, you get $18.67: ${APP_NAME}'s fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 3.65% plus 20 cents per call ($0.93). A card from another country can cost up to 1.85% more.`);
     // Her own number, not an example: at $55.50 the amounts are those of $55.50.
-    expect(feeLineAt(lines.JP, 5550)).toBe(`If a 15-minute call costs $55.50, you get $51.28: ${APP_NAME}'s fee for hosting is 2% ($1.11) and Stripe's payment processing fee is 5.6% ($3.11).`);
+    expect(feeLineAt(lines.JP, 5550)).toBe(`If a 1-hour call costs $55.50, you get $51.28: ${APP_NAME}'s fee for hosting is 2% ($1.11) and Stripe's payment processing fee is 5.6% ($3.11).`);
     for (const line of Object.values(lines)) expect(line.text).not.toMatch(/European Economic Area|fee is different|CONNECT\*|For example/);
     // (A host in Germany with a US-dollar price: paid in her own name since plans/189, so changed when a call is paid.)
     expect(ownCurrencySaid(FEE_TERMS, "DE")).toBe("You'll be paid in your own currency, the euro. Stripe converts it at the rate on the day a call is paid.");
@@ -119,7 +119,7 @@ describe("the fee in a reader's language", () => {
     expect(feeRuleLinesSaid(MADE_UP, feeWordsViewFor("AU"), "de")[2]).toBe("Plus 1,85 % für eine Karte von außerhalb von Australien.");
     // A translated sentence writes its numbers as its language does; one that still waits (New Zealand's has cents) stays English through and through.
     expect(feeLineAt(signUpFeeLinesSaid(MADE_UP, "de").JP, 2000)).toBe(`Von $20.00 bekommst du $18.48: 2 % ($0.40) für ${APP_NAME}, 5,6 % ($1.12) für Stripe.`);
-    expect(feeLineAt(signUpFeeLinesSaid(MADE_UP, "de").NZ, 2000)).toMatch(/^If a 15-minute call costs \$20\.00, you get \$\d+\.\d\d: .* plus \d+ cents per call \(\$\d+\.\d\d\)\. Bis zu \d+(,\d+)? % mehr für eine Karte aus einem anderen Land\.$/);
+    expect(feeLineAt(signUpFeeLinesSaid(MADE_UP, "de").NZ, 2000)).toMatch(/^If a 1-hour call costs \$20\.00, you get \$\d+\.\d\d: .* plus \d+ cents per call \(\$\d+\.\d\d\)\. Bis zu \d+(,\d+)? % mehr für eine Karte aus einem anderen Land\.$/);
     // The name of a money comes from the server's own knowledge of them: nobody translates it.
     const money = (code: string) => new Intl.DisplayNames("de", { type: "currency" }).of(code);
     expect(ownCurrencySaid(MADE_UP, "DE", "de")).toBe(`Ausgezahlt wird in deiner Währung (${money("EUR")}), zum Kurs des Tages der Zahlung.`);

@@ -2976,8 +2976,16 @@ export type AppHosting = {
     languagesNone: string;
     price: {
       label: string;
+      /** Her price as the field starts with it. Per hour since plans/194, part 2: the label says so, and the server reads what she sends per hour. */
       start: string;
       notes: string[];
+      /**
+       * What stands under the field while she types (plans/194, part 2; home/price-box.ts): the four sentences, each
+       * with the blank {amount}, and the lowest and highest price per hour by money, in whole units. Absent from a
+       * server older than this: the label and the fee line alone.
+       */
+      box?: { perMinute: string; takenAs: string; atLeast: string; upTo: string };
+      limits?: Record<string, { min: number; max: number }>;
       /**
        * For a host: the line under her price, which follows what she types (29 December
        * 2026). `notes` still holds it written for her saved price, for an app from before; an app that draws this
