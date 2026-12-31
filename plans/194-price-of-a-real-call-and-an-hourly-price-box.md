@@ -173,8 +173,8 @@ pictures on 30 December; **his yes is still to come**:
   Maya's page.)
 - Next payment: under the heading "My next payment" only **"$60.00 on Jan 30."** The founder found "is held on your
   card when this month ends" "very confusing" ("most people don't know about holding for credit cards") and asked
-  whether the line is needed at all. The builder's answer: one short line, so he sees how much and when. Not yet
-  confirmed by him.
+  whether the line is needed at all. The builder's answer: one short line, so he sees how much and when. The
+  founder: "is fine".
 - Before cancelling: only **"If you cancel and come back later, you get Maya's membership rate at that time."**
   (the founder's words). The sentence before it goes ("this whole sentence says nothing").
 - A month's receipt: "2 hours of talk time: $60.00."
@@ -210,6 +210,9 @@ still to come**:
   call starts. Nothing is charged until after the call."** (the founder's words) in place of "You can confirm your
   card for this call from Dec 30, 12:00 AM. That is 2 days before it starts." It is also truer: the card he gave
   when he booked is held by itself at that moment, as the booking email already says.
+- A call that is sooner than 2 days away keeps its line, shortened to match: **"$80.00 is held on your card now.
+  Nothing is charged until after the call."** (the founder; today it goes on ", and you are never charged more
+  than that.")
 - The blue button reads **"Confirm the call"** (the founder), in place of "Hold $80.00 and confirm the call". The
   amount stands in the line over it. The word "held" stays (his own sentence uses it).
 - A receipt: **"Price: $50.00 for 30 minutes"**, the call he booked (today: "Price: $25.00 per 15 minutes"). For
