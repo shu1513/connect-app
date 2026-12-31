@@ -24,7 +24,7 @@ describe("a host's calendar, as the website and the app both say it", () => {
   const grid = read("src/components/hours-grid.tsx");
 
   it("every sentence of the calendar page that the app says too is in the page's source, to the letter", () => {
-    const { choicesSaved, lengthsWrong, lengthsNone, lengthsTooMany, lengthsEndsWrong, lengthsLabel, lengthsMinutes, lengthsPrice, addLength, removeLength, shortest, longest, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, dayPast, dayTooFar, hoursSaved, hoursTitle, remove, ...onThePage } = CALENDAR_WORDS;
+    const { choicesSaved, lengthsWrong, lengthsNone, lengthsTooMany, lengthsEndsWrong, lengthsLabel, lengthsMinutes, lengthsMinutesWord, lengthsPrice, addLength, removeLength, shortest, longest, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, dayPast, dayTooFar, hoursSaved, hoursTitle, remove, ...onThePage } = CALENDAR_WORDS;
     // The page says its own from the area "hours", in the reader's language (plans/171, part 3, piece 3l): it asks for the area
     // and writes none of these sentences itself. The six of the old list of weekly hours are the calendar's words too:
     // each stands once, in the page's areas ("hours", and "hours-terms" for what the tick does), and the calendar reads it there.
@@ -61,8 +61,13 @@ describe("a host's calendar, as the website and the app both say it", () => {
     // the two labels of the old lists are only an installed app's now, and the note under them is empty.
     const field = read("src/components/call-lengths-field.tsx");
     expect(page).toContain("<CallLengthsField ");
-    for (const word of ["lengthsLabel", "lengthsMinutes", "lengthsPrice", "addLength", "removeLength"]) expect(field, word).toContain(`words.${word}`);
-    expect([lengthsLabel, lengthsMinutes, lengthsPrice, addLength, removeLength]).toEqual(["Call lengths", "Minutes", "Price", "Add length", "Remove this length"]);
+    for (const word of ["lengthsLabel", "lengthsMinutes", "lengthsMinutesWord", "addLength", "removeLength"]) expect(field, word).toContain(`words.${word}`);
+    // "Call lengths I offer", and "minutes" beside each box in place of the two headings (plans/194, part 3; the founder, 30 December 2026).
+    expect([lengthsLabel, lengthsMinutes, lengthsMinutesWord, addLength, removeLength]).toEqual(["Call lengths I offer", "Minutes", "minutes", "Add length", "Remove this length"]);
+    expect(field).not.toContain("words.lengthsPrice");
+    // The two headings are only an installed phone app's now: the server still sends them, with the new word beside them.
+    expect(lengthsPrice).toBe("Price");
+    expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toMatch(/minutesLabel: said\.lengthsMinutes,\n\s+priceLabel: said\.lengthsPrice,[\s\S]{0,300}minutesWord: said\.lengthsMinutesWord,/);
     expect([shortest, longest]).toEqual(["Shortest call", "Longest call"]);
     expect(readFileSync("src/lib/app-door/calendar.ts", "utf8")).toMatch(/longestLabel: said\.longest,\n\s+hint: "",/);
     expect([lengthsNone, lengthsWrong, lengthsTooMany]).toEqual(["Offer at least one call length.", "A call length is from 5 to 360 minutes.", "Offer up to 3 call lengths."]);

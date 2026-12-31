@@ -214,6 +214,9 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
         ...(ownProfile ? { currency: ownProfile.priceCurrency } : {}),
         minutesLabel: said.lengthsMinutes,
         priceLabel: said.lengthsPrice,
+        // The word beside each box, "[15] minutes" (plans/194, part 3). An app that reads it draws no headings over
+        // the rows; one installed before it goes on drawing the two labels above.
+        minutesWord: said.lengthsMinutesWord,
         add: said.addLength,
         remove: said.removeLength,
         // What an app installed before 18 December 2026 reads: two lists, her shortest and her longest (the ends of

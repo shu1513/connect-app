@@ -1,6 +1,6 @@
 # Plan 194: a card says the price of a real call, and a host types her price per hour
 
-**Built so far: part 1 (a host's card).** The founder said "build it" on 30 December 2026: piece by piece, in the
+**Built so far: part 1 (a host's card) and part 3 ("Call lengths I offer").** The founder said "build it" on 30 December 2026: piece by piece, in the
 build flow, the whole plan. It was written that day, after he looked at pictures of the real screens with the new
 wordings laid over them.
 
@@ -308,7 +308,10 @@ that pins a changed sentence is changed and run in the same pull request.
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 2 to 6**, until each one's pull request is merged. Part 1 is built.
+- **Parts 2, 4, 5 and 6**, until each one's pull request is merged. Parts 1 and 3 are built.
+- **Part 3, an installed phone app** goes on drawing the two small headings "Minutes" and "Price" over the rows
+  until it is updated: the server sends it the word "minutes" as something new, which only a new build reads. Its
+  heading changes to "Call lengths I offer" at once.
 - **Part 1, two edges Astra named in the code and that stay** (30 December): a host whose every length is too
   short to charge (only a call of 5 minutes at under $1.50 per 15 minutes) has her shortest length named, though
   asking for it is refused; and a calendar whose stored lengths cannot be read is shown with the lengths a new
