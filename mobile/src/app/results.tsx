@@ -316,7 +316,20 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
             {page.who}
           </Text>
-          {summary ? <Text style={[styles.small, { color: colors.soft }]}>{whenWords(summary.when)}</Text> : <Sentence parts={page.booked} soft />}
+          {/* When the call was, and beside it the one line about the money (the founder, 30 December 2026: "right below" the heading "and next to the time"). */}
+          {summary ? (
+            <Text style={[styles.small, { color: colors.soft }]}>
+              {whenWords(summary.when)}
+              {summary.money ? (
+                <>
+                  {" · "}
+                  <Text style={[styles.bold, { color: colors.text }]}>{summary.money}</Text>
+                </>
+              ) : null}
+            </Text>
+          ) : (
+            <Sentence parts={page.booked} soft />
+          )}
         </View>
         {actions && !actions.front ? (
           // The three dots and their small menu, right under them: "Ask for a refund" (the founder, 21 December 2026:
@@ -449,8 +462,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
 
       {/* Asking for a refund (one line, closed until pressed), and a request with its answer. A host's own refund of a payment is under "Details". */}
       {refund ? <RefundBox id={page.id} refund={refund} onSettled={load} show="request" guard={refundGuard} tucked={Boolean(actions && !actions.front)} asked={refundAsked} /> : null}
-      {/* One line about the money, under the refund box (the founder, 23 December 2026: over a refund request it was out of place), and under it everything the line is worked out from, closed until it is pressed. */}
-      {summary?.money ? <Text style={[styles.money, { color: colors.text }]}>{summary.money}</Text> : null}
+      {/* Everything the line about the money (beside the call's time, at the top) is worked out from, closed until it is pressed. */}
       {summary ? <TextLink label={`${signs.fold(showDetails)} ${summary.details}`} name={summary.details} onPress={() => setDetailsOpen(!showDetails)} /> : null}
       {/* (Her refund form stays where it is while "Details" is closed, drawing nothing: a refund sent with no clear answer yet keeps its number, so that pressing again can only count once.) */}
       <Details page={page} open={showDetails}>
@@ -581,5 +593,4 @@ const styles = StyleSheet.create({
   followLine: { flexDirection: "row", alignItems: "center", gap: 16 },
   top: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   topWords: { flex: 1 },
-  money: { fontSize: type.body, lineHeight: 24, fontWeight: "700" },
 });
